@@ -470,7 +470,7 @@ FULL_PATHS = ('build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'g
               'ops/test-inputs.properties', 'ops/inputs.tsv', '.tool-versions')
 # The cargo workspace's own files (Cargo.toml, buildSrc's Cargo): they reach the projects that run cargo.
 CARGO_PATHS = ('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/')
-CARGO_PROJECTS = (':bot-lang-rs', ':launcher-rs', ':launcher-gui-rs', ':nav-rust')
+CARGO_PROJECTS = (':bot-lang-rs', ':launcher-rs', ':launcher-gui-rs', ':nav-rust', ':rust')
 # The pnpm workspace's own files and its lint rules: they reach the projects that install and build its packages.
 PNPM_PATHS = ('pnpm-workspace.yaml', 'pnpm-lock.yaml', 'package.json', 'rsc-map-renderer/eslint-config/')
 PNPM_PROJECTS = (':live-map-web', ':frontend', ':web:frontend')
@@ -801,12 +801,16 @@ def failed(directory):
             mods = dict(line.rstrip('\n').split('\t') for line in open(t, encoding='utf-8') if '\t' in line)
             break
     classes = {}
+    tasks = set()
     for d in shard_dirs:
         for head, task, f in reports(d):
             a = suite(f)
             if a and (int(a.get('failures', 0)) or int(a.get('errors', 0))):
-                classes.setdefault(task_path(mods, head, task), set()).add(a.get('name', '').split('$')[0])
-    tasks = set()
+                # The node tests' tasks take no --tests: the whole task runs again.
+                if os.path.basename(f) == 'TEST-node.xml':
+                    tasks.add(task_path(mods, head, task))
+                else:
+                    classes.setdefault(task_path(mods, head, task), set()).add(a.get('name', '').split('$')[0])
     for d in shard_dirs:
         log = os.path.join(d, 'gradle.log')
         if os.path.isfile(log):

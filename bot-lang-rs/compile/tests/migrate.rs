@@ -1,6 +1,7 @@
 //! The migrations (src/migrate.rs): each over its fixture, tests/migrations/<n>-<name>/before.ts to after.ts, and
-//! again over its own output, which it leaves as it is unless it rescales numbers; the scripts they leave alone; and
-//! the repo's scripts and library, which are at the latest version.
+//! again over its own output, which it leaves as it is unless it rescales numbers, or, for one that only retires names,
+//! stuck.ts, which it leaves stuck where and as stuck.txt says; the scripts they leave alone; and the repo's scripts
+//! and library, which are at the latest version.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -43,6 +44,16 @@ fn each_migration_has_its_fixture() {
 fn each_migration_rewrites_its_fixture_and_leaves_its_output_as_it_is() {
     for (n, dir) in fixtures() {
         let m = &MIGRATIONS[n as usize - 1];
+        if dir.join("stuck.ts").is_file() {
+            let text = read(&dir.join("stuck.ts"));
+            let want = read(&dir.join("stuck.txt"));
+            let (at, why) = want.trim_end().split_once(": ").unwrap_or_else(|| panic!("{}: <text>: <why>", m.note));
+            let e = apply(m, &text, n - 1).expect_err(m.note);
+            let units: Vec<u16> = text.encode_utf16().collect();
+            let got = String::from_utf16_lossy(&units[e.at as usize..e.end as usize]);
+            assert_eq!((e.version, got.as_str(), e.message.as_str()), (n - 1, at, why), "{}", m.note);
+            continue;
+        }
         let before = read(&dir.join("before.ts"));
         let after = read(&dir.join("after.ts"));
         let (out, places) = apply(m, &before, n - 1).unwrap_or_else(|e| panic!("{}: {e:?}", m.note));
@@ -66,6 +77,20 @@ fn a_script_is_taken_through_each_migration_after_its_version() {
     assert_eq!(migrate(text, API_VERSION), Ok(current));
 }
 
+#[test]
+fn the_librarys_open_bank_is_the_bots_and_its_import_goes() {
+    let open = "import {Bank, openBank} from \"@fastrsc/library\";\nexport function onTick() {\n    return \
+                openBank(Bank.DRAYNOR);\n}\n";
+    let opened = "import {Bank} from \"@fastrsc/library\";\nexport function onTick() {\n    return \
+                  bot.openBank(Bank.DRAYNOR);\n}\n";
+    assert_eq!(migrate(open, 6).map(|m| m.text), Ok(opened.to_owned()));
+    let both = "import {openBank, packed} from \"@fastrsc/library\";\nexport function onTick() {\n    return \
+                packed([ItemId.LOBSTER]) > 0 ? openBank() : idle();\n}\n";
+    let rewritten = "export function onTick() {\n    return bot.count([ItemId.LOBSTER], {worn: false}) > 0 ? \
+                     bot.openBank() : idle();\n}\n";
+    assert_eq!(migrate(both, 6).map(|m| m.text), Ok(rewritten.to_owned()));
+}
+
 fn stuck(text: &str) -> (u32, String, String) {
     let e: Stuck = migrate(text, 0).expect_err("stuck");
     let units: Vec<u16> = text.encode_utf16().collect();
@@ -86,6 +111,25 @@ fn a_script_a_migration_cannot_rewrite_is_left_as_it_is_and_named() {
     // A rewrite that would not parse: `bot.npcs = x` has no call to assign to.
     assert_eq!(stuck("bot.npcs = [];").2, "Cannot be rewritten here");
     assert_eq!(migrate("x", API_VERSION + 1).expect_err("later").message, "Written for a later API");
+    let banks =
+        "import {bankDeposit, walkTo} from \"@fastrsc/library\";\nexport function onTick() {\n    return idle();\n}\n";
+    assert_eq!(
+        stuck(banks),
+        (6, "bankDeposit".to_owned(), "bankDeposit: banking is bot.ensureLoadout(loadout) now".to_owned())
+    );
+    let arrives =
+        "export function onTick() {\n    const r = bot.route(1, 2);\n    return r?.arrives ? idle() : done();\n}\n";
+    assert_eq!(stuck(arrives), (6, "r?.arrives".to_owned(), "a route step's arrives is gone".to_owned()));
+    let peer = "export function onTick() {\n    return bot.botMemory(\"a\")?.n ? idle() : done();\n}\n";
+    assert_eq!(
+        stuck(peer),
+        (9, "bot.botMemory".to_owned(), "bot.botMemory is gone: share through bot.worldMemory".to_owned())
+    );
+    let passed = "import {walkTo} from \"@fastrsc/library\";\nconst go = walkTo;\n";
+    assert_eq!(stuck(passed), (8, "walkTo".to_owned(), "walkTo not called".to_owned()));
+    // A script's own `have` is not the library's.
+    let own = "function have(): number {\n    return 1;\n}\nconst n = have();\n";
+    assert_eq!(migrate(own, 6).map(|m| m.text), Ok(own.to_owned()));
 }
 
 /// `text` through the memory migration alone, at its version.

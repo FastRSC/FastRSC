@@ -1,0 +1,36 @@
+[package]
+name = "fastrsc-backbone"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "fastrsc_backbone"
+path = "src/lib.rs"
+
+[features]
+# The hosted engine's hub a deployment's worlds share (`DeploymentHost::engine_hub`): the engine's host side.
+host = ["fastrsc-server/host", "dep:fastrsc-map"]
+
+[dependencies]
+# The engine's store interfaces this crate implements, without its host's side.
+fastrsc-server = { path = "../server", default-features = false }
+fastrsc-addresses = { path = "../addresses" }
+fastrsc-java = { path = "../java" }
+fastrsc-prelogin = { path = "../prelogin" }
+# The owners' pages' bots as the map links write them (`HostedOwners`), with the host.
+fastrsc-map = { path = "../map", optional = true }
+# Each connection is driven by a current-thread runtime of its own, on the thread that uses it.
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
+tokio-postgres = { version = "0.7", default-features = false, features = ["runtime"] }
+# A batch's statements sent together and read in order.
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+# The migrations' checksums, the schema's template name and the rows' digests.
+sha2 = { version = "0.10", default-features = false }
+
+[dev-dependencies]
+# The world a saved character's digest is computed in, booted from a data root on disk.
+fastrsc-server = { path = "../server", features = ["host"] }
+# A lock on a port's file that a JVM holding the port by java.nio's FileLock sees: fcntl's, which std's is not.
+rustix = { version = "1", default-features = false, features = ["std", "fs"] }

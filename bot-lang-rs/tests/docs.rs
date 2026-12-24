@@ -31,9 +31,9 @@ fn about(units: u32) -> String {
     cpu((units + 50) / 100 * 100)
 }
 
-/// A fact's cost: its node and the host's.
+/// A bot's fact's cost: its node and the host's, `BOT_ASK` with it where its question is kept (api.rs `ask_cost`).
 fn fact(name: &str) -> u32 {
-    NODE + Name::of(name).map_or(0, host_cost)
+    NODE + Name::of(name).map_or(0, |n| ask_cost(n, false))
 }
 
 /// The facts of `bot` that answer a list.
@@ -81,11 +81,32 @@ const HOST_TYPES: &[&str] = &[
     "RouteAnswer",
     "RouteCast",
     "RouteItemCommand",
+    "RouteUseOnItem",
+    "RouteBuy",
     "TradeRequest",
     "TradeWindow",
     "TradeItem",
     "PrivateMessage",
 ];
+
+/// The types of `HOST_TYPES` that are defs and their lookups, whose facts the host answers as data: the others are the
+/// host's things (handles), a fact of which asked of the host costs `MEMBER_ASK` more.
+const DEF_TYPES: &[&str] = &["ItemDef", "NpcDef", "SceneryDef", "WallDef", "PrayerDef", "SpellDef", "Defs"];
+
+/// Whether a fact of `ty` is a thing's (a handle's), asked of the host as `member`.
+fn thing(ty: &str) -> bool {
+    HOST_TYPES.contains(&ty) && !DEF_TYPES.contains(&ty)
+}
+
+/// A fact of `ty`'s cost asked of the host: its node and the host's, and `MEMBER_ASK` for a thing's, `BOT_ASK` for the
+/// bot's (api.rs `ask_cost`); a def's, its node and `host_cost`.
+fn fact_of(ty: &str, name: &str) -> u32 {
+    match Name::of(name) {
+        Some(n) if DEF_TYPES.contains(&ty) => NODE + host_cost(n),
+        Some(n) => NODE + ask_cost(n, thing(ty)),
+        None => NODE,
+    }
+}
 
 /// What each item of an answered list adds.
 fn per_answer() -> String {
@@ -166,7 +187,9 @@ fn route() -> String {
          steps, plus the walker's work in the step (its near walk and the route it reads), up \
          to ~{}; {} when it plans a new route, one a tick \
          (another tile that needs one that tick, or one the bucket does not cover, waits at {}); never more than {} \
-         a call. A tile a near walk of {NEAR_WALK} steps reaches needs no new route.",
+         a call. A tile a walk of {NEAR_WALK} steps reaches needs no new route; one within {NEAR_WALK} tiles that \
+         no such walk reaches is planned the call after, the call that looked for the walk answering a wait at a \
+         step's cost.",
         cpu(again),
         cpu(step),
         about(ROUTE_STEP_WORK),
@@ -191,8 +214,46 @@ fn budget() -> String {
     )
 }
 
+/// A `bot.packet` call's cost: `bot.logout()`'s and its command's bytes (api.rs `command_cost`), and what its lists and
+/// texts add, their items `ARG_ITEM` each, nested ones too, and their bytes `PACKET_BYTE` each.
+fn packet(name: &str) -> String {
+    let c = Command::of(&format!("packet.{name}")).unwrap_or_else(|| panic!("bot.packet.{name}: no command of api.rs"));
+    let base = NODE + command_cost(c);
+    let text = format!("+{} per UTF-8 byte of", cpu(PACKET_BYTE));
+    match name {
+        "walk" | "walkToEntity" => {
+            format!("{}, +{} per step", cpu(base), cpu(PACKET_STEP_BYTES * PACKET_BYTE + 3 * ARG_ITEM))
+        }
+        "tradeOffer" | "duelOffer" => {
+            format!("{}, +{} per item", cpu(base), cpu(PACKET_OFFER_BYTES * PACKET_BYTE + 4 * ARG_ITEM))
+        }
+        "appearance" => cpu(base + 10 * ARG_ITEM),
+        // "cancel", the client's own text, in place of a PIN's 4 digits.
+        "bankPin" => format!("{}, +{} with no PIN", cpu(base), cpu(2 * PACKET_BYTE)),
+        "sleepWord" => format!("{}, {text} the word", cpu(base)),
+        "chat" | "command" => format!("{}, {text} the line", cpu(base)),
+        "privateMessage" => format!("{}, {text} the name and the line", cpu(base)),
+        _ if name.starts_with("friend") || name.starts_with("ignore") => format!("{}, {text} the name", cpu(base)),
+        _ => cpu(base),
+    }
+}
+
+/// Whether the compiler answers a def's fact in place where the script names the def (compile's api.rs
+/// `DefTable::known`, build.rs `facts`).
+fn known(ty: &str, name: &str) -> bool {
+    let facts: &[&str] = match ty {
+        "ItemDef" => &["stackable", "members", "wearable", "value", "wieldLevel", "wieldSkill", "heals"],
+        "NpcDef" => &["attack", "strength", "defense", "hits", "combatLevel"],
+        "SceneryDef" => &["width", "height"],
+        "PrayerDef" | "SpellDef" => &["level"],
+        "WallDef" => &[],
+        _ => return false,
+    };
+    name == "id" || name == "name" || facts.contains(&name)
+}
+
 /// The types of bot.d.ts that only TypeScript reads: a script names none of their members.
-const TS_ONLY: &[&str] = &["Skills", "Command", "DoneType", "SeenByOptions"];
+const TS_ONLY: &[&str] = &["Skills", "Command", "DoneType", "SeenByOptions", "PlayerFilters", "Bank", "Loadout"];
 
 /// The cost line of `name`, a member of `ty` declared as `decl` ("" for a function); None for `bot.cpu`, whose doc is
 /// the budget, and the members of `TS_ONLY`'s types.
@@ -201,18 +262,73 @@ fn cost(ty: &str, name: &str, decl: &str) -> Option<String> {
         || decl.trim_start().starts_with(&format!("{name}<"));
     let line = match ty {
         "Bot" => Some(match name {
-            "cpu" => return None,
+            "cpu" | "packet" => return None,
             "route" => route(),
+            "setStatus" => format!("{}, +{} per value", cpu(NODE + NOTE), cpu(NOTE_HOLE)),
+            "log" => format!("{}, +{} per value", cpu(NODE + NOTE + LOG_ENTRY), cpu(NOTE_HOLE)),
             "seenBy" if decl.contains("tiles:") => {
                 format!("{}, +{} per tile, {}", cpu(fact("seenBy")), cpu(3 * ARG_ITEM + ANSWER_ITEM), sight())
             }
             "seenBy" => format!("{}, {}", cpu(fact("seenBy")), sight()),
+            "ensureLoadout" => format!(
+                "{}, +{} per band, +{} per item it names, +{} per bank listed, +{} per item carried, worn and, at the \
+                 open bank, banked, +{} per command it makes, +{} per NPC in view at the bank; on the way to the bank \
+                 as `bot.route`, beside its own",
+                cpu(NODE + command_cost(Command::EnsureLoadout)),
+                cpu(LOADOUT_BAND),
+                cpu(LOADOUT_REF),
+                cpu(LOADOUT_BANK),
+                cpu(LOADOUT_ITEM),
+                cpu(LOADOUT_PACKET),
+                cpu(VIEW_ITEM)
+            ),
+            "openBank" => format!(
+                "{}, +{} per bank listed, +{} per NPC in view at the bank; on the way to the bank as `bot.route`, \
+                 beside its own",
+                cpu(NODE + command_cost(Command::OpenBank)),
+                cpu(LOADOUT_BANK),
+                cpu(VIEW_ITEM)
+            ),
+            "openShop" => format!(
+                "{}, +{} per keeper listed, and the keeper's `nearestNpc` when it looks for one",
+                cpu(NODE + command_cost(Command::OpenShop)),
+                cpu(ARG_ITEM)
+            ),
+            "walkTo" => format!(
+                "{} standing on the tile; else {}, +{} per packet it sends, and the step's work as `bot.route` \
+                 charges it beyond its own",
+                cpu(NODE + command_cost(Command::WalkTo)),
+                cpu(NODE + command_cost(Command::WalkTo) + host_cost(Name::Route)),
+                cpu(LOADOUT_PACKET)
+            ),
             "walk" if decl.contains("tiles:") => {
                 format!("{}, +{} per tile", cpu(NODE + command_cost(Command::Walk)), cpu(ARG_ITEM))
             }
             _ if method && let Some(c) = Command::of(name) => cpu(NODE + command_cost(c)),
             "reachable" => format!("{} + the search's work", cpu(fact(name))),
             "nearestPlayer" => nearest_asked(name),
+            "players" if decl.contains("filters:") => format!(
+                "{}, {}, {}, +{} per filter given and player it tests ({} for `notFriends`, {} against a list of more \
+                 than {} names, {} for a line of fire from or to a tile outside the Wilderness), +{} per name of \
+                 `nameIn` and `nameNotIn`, +{} per player sorted",
+                cpu(fact(name)),
+                if decl.contains("names:") {
+                    format!("+{} per name given", cpu(ARG_ITEM + VIEW_AT))
+                } else {
+                    read_cells()
+                },
+                per_answer(),
+                cpu(PLAYER_TEST),
+                cpu(PLAYER_FRIEND),
+                cpu(PLAYER_NAMES_LARGE),
+                PLAYER_NAMES_SMALL,
+                cpu(PLAYER_LINE_WALK),
+                cpu(ARG_ITEM + PLAYER_NAME),
+                cpu(PLAYER_SORTED)
+            ),
+            "players" if decl.contains("names:") => {
+                format!("{}, +{} per name given, {}", cpu(fact(name)), cpu(ARG_ITEM + VIEW_AT), per_answer())
+            }
             _ if VIEW_LISTS.contains(&name) && (decl.contains("indices") || decl.contains("names")) => format!(
                 "{}, +{} per {} given and per item answered",
                 cpu(fact(name)),
@@ -247,11 +363,13 @@ fn cost(ty: &str, name: &str, decl: &str) -> Option<String> {
             "memory" => bot_memory(),
             "worldMemory" => format!("{}; its objects as bot.memory's", cpu(NODE)),
             "userMemory" => cpu(NODE),
-            "botMemory" => format!(
-                "{}, +{STEP} CPU per {} characters of the name; its objects as bot.memory's",
-                cpu(NODE + FIND),
-                1 << TEXT_SHIFT
+            "nearestGroundItem" => format!(
+                "{}, +{} per def in a list given, +{} per item carried with `fits` and a full pack",
+                nearest_asked(name),
+                cpu(ARG_ITEM),
+                cpu(VIEW_ITEM)
             ),
+            "freeTileBeside" => format!("{}, +{} per NPC in view where NPCs block", cpu(fact(name)), cpu(VIEW_ITEM)),
             _ if NEAREST.contains(&name) => {
                 format!("{}, +{} per def in a list given", nearest_asked(name), cpu(ARG_ITEM))
             }
@@ -263,6 +381,7 @@ fn cost(ty: &str, name: &str, decl: &str) -> Option<String> {
             }
         }),
         "Bot.cpu" | "Tick" => Some(cpu(NODE)),
+        "BotPacket" => Some(packet(name)),
         "UserMemory" | "MemoryRequest" => memory_cost(ty, name, decl),
         "" if let Some(c) = Command::of(name) => Some(cpu(NODE + command_cost(c))),
         "" => Some(match name {
@@ -278,10 +397,17 @@ fn cost(ty: &str, name: &str, decl: &str) -> Option<String> {
         _ if TS_ONLY.contains(&ty) => None,
         _ if HOST_TYPES.contains(&ty) => Some(match name {
             "byId" | "byName" => cpu(NODE + FACT),
-            _ if MEMBER_LISTS.contains(&name) => answered(fact(name)),
+            "kind" if !ty.starts_with("Route") => cpu(NODE + KIND),
+            _ if known(ty, name) => format!(
+                "{}; {} of a def written in place (`ItemId.SHARK`) where every realm has it alike",
+                cpu(fact_of(ty, name)),
+                cpu(NODE)
+            ),
+            _ if MEMBER_LISTS.contains(&name) => answered(fact_of(ty, name)),
+            "sees" => format!("{}, +{} for its sight walk", cpu(fact_of(ty, name)), cpu(SIGHT_TEST + SIGHT_WALK)),
             _ => {
                 assert!(Name::of(name).is_some(), "{ty}.{name}: no fact of api.rs");
-                cpu(fact(name))
+                cpu(fact_of(ty, name))
             }
         }),
         _ => panic!("{ty}.{name}: no cost in docs.rs: say what it costs there, or name {ty} in TS_ONLY"),
@@ -296,26 +422,63 @@ fn asked_again_line(ty: &str, name: &str, decl: &str, line: String) -> String {
     let command = decl.trim_start().starts_with(&format!("{name}(")) && Command::of(name).is_some();
     match Name::of(name) {
         Some(n)
-            if fact && !command && !name.starts_with("nearest") && asked_again(n) && again_cost(n) < host_cost(n) =>
+            if fact
+                && !command
+                && !name.starts_with("nearest")
+                && asked_again(n)
+                && NODE + again_cost(n, again_extra(decl), thing(ty)) < fact_of(ty, name) =>
         {
-            format!("{line}; {} asked again this tick", cpu(NODE + again_cost(n)))
+            format!("{line}; {} asked again this tick", cpu(NODE + again_cost(n, again_extra(decl), thing(ty))))
         }
         _ => line,
     }
 }
 
+/// What a fact declared as `decl` adds to its price asked again with all its arguments (asks.rs `again_extra`):
+/// `AGAIN_TEXT` a text of them and of its answer, `AGAIN_ARG` another argument. A fixed set's name (`Skill`, `Realm`,
+/// src/sets.rs) is no text here: the runtime asks with its id.
+fn again_extra(decl: &str) -> u32 {
+    let text = |ty: &str| ty.trim().trim_end_matches(';').trim() == "string";
+    let (params, answer) = match (decl.find('('), decl.rfind("):")) {
+        (Some(open), Some(close)) if open < close => (&decl[open + 1..close], &decl[close + 2..]),
+        _ => ("", decl.split_once(':').map_or("", |(_, ty)| ty)),
+    };
+    let (mut depth, mut from, mut each) = (0, 0, Vec::new());
+    for (i, c) in params.char_indices() {
+        match c {
+            '(' | '<' | '{' | '[' => depth += 1,
+            ')' | '>' | '}' | ']' => depth -= 1,
+            ',' if depth == 0 => {
+                each.push(&params[from..i]);
+                from = i + 1;
+            }
+            _ => {}
+        }
+    }
+    each.push(&params[from..]);
+    let args: u32 = each
+        .iter()
+        .filter(|a| !a.trim().is_empty())
+        .map(|a| if a.split_once(':').is_some_and(|(_, ty)| text(ty)) { AGAIN_TEXT } else { AGAIN_ARG })
+        .sum();
+    args + if text(answer) { AGAIN_TEXT } else { 0 }
+}
+
 /// `bot.memory`'s cost, and what a memory's objects cost beside an object's (run.rs `touch`, `entry_saved`,
-/// `copy_into`, store.rs `movable`).
+/// `save_bytes`, `copy_into`, store.rs `movable`).
 fn bot_memory() -> String {
     format!(
         "{}; its fields as an object's, and: a field, or a Set's or Map's entry, of a memory set or deleted, \
          +{SAVE_ENTRY} CPU and +{STEP} CPU per {} characters of its key, as it is saved; a list of a memory \
          changed, +{SAVE_LIST} CPU as it is first changed in a tick and +{SAVE_ITEM} CPU per item added, taken off \
-         or written, as it is saved; a Set or Map of a memory cleared, +{RESAVE} CPU and +{STEP} CPU per \
-         {ITEM_BYTES} bytes it held, as it is saved again; a value put in, +{KEEP_LIST} CPU per object it moves in and +{STEP} CPU per item; one of \
-         another memory, copied first, +{COPY_OBJECT} CPU per object and +{STEP} CPU per item",
+         or written, as it is saved; a Set or Map of a memory cleared, or a list of one sorted, reversed, spliced or cut \
+         short, +{RESAVE} CPU and +{STEP} CPU per {ITEM_BYTES} bytes it held, as it is saved again; each value \
+         written, +{STEP} CPU per {} bytes of it as saved, whether it was there already or not; a value put in, \
+         +{KEEP_LIST} CPU per object it moves in and +{STEP} CPU per item; one of another memory, copied first, \
+         +{COPY_OBJECT} CPU per object and +{STEP} CPU per item",
         cpu(NODE),
-        1 << TEXT_SHIFT
+        1 << TEXT_SHIFT,
+        1 << SAVE_SHIFT
     )
 }
 
@@ -373,6 +536,13 @@ fn language() -> (String, Vec<String>) {
                  shorter of two) or kept; a whole number written, +{DIGITS} CPU, one with a fraction, +{}; a list \
                  written, +{STEP} CPU per item.",
                 cpu(FRACTION)
+            ),
+            format!(
+                "remainder: `a % b`, +{}, or +{} where the exponent of `a` is more than {REM_NEAR_BITS} \
+                 above that of `b` (`a` some 2^{} times `b` or more).",
+                cpu(REM),
+                cpu(REM_FAR),
+                REM_NEAR_BITS + 1
             ),
             format!("first change: a list made this tick, as it is first changed: +{STEP} CPU per item."),
             format!("kept change: a list, Set or Map from an earlier tick, changed: +{KEPT_CHANGE} CPU."),
@@ -435,7 +605,7 @@ fn language_cost(ty: &str, name: &str) -> Option<String> {
             1 << SEARCH_SHIFT,
             1 << (SEARCH_SHIFT - 1)
         ),
-        (_, "length" | "at") if list => cpu(NODE),
+        ("ReadonlyArray", "length") | (_, "at") if list => cpu(NODE),
         ("ReadonlyArray", "[n") => cpu(NODE),
         ("Array", "[n") => {
             format!("{STEP} CPU; written (`a[i] = x`), +{STEP} CPU per item it adds past the end; {changes}, keeping")
@@ -449,6 +619,19 @@ fn language_cost(ty: &str, name: &str) -> Option<String> {
         }
         ("Array", "push" | "unshift") => format!("{STEP} CPU, +{STEP} CPU per item given; {changes}, keeping"),
         ("Array", "pop" | "shift") => format!("{STEP} CPU; {changes}"),
+        ("Array", "length") => {
+            format!("{STEP} CPU; written (`a.length = n`), +{STEP} CPU per item it cuts off or adds; {changes}")
+        }
+        ("Array", "splice") => {
+            format!("{} CPU, +{STEP} CPU per item from `start` on and per item given; {changes}, keeping", STEP + LIST)
+        }
+        ("Array", "sort") => format!(
+            "{STEP} CPU, +{STEP} CPU per item, and +{SORT_ITEM} CPU per item times the bits of their count \
+             (`⌈log2 n⌉`, as many as it passes over them), and each text's text extra that many times; {changes}"
+        ),
+        ("Array", "reverse") => format!("{STEP} CPU, +{REVERSE_ITEM} CPU per item; {changes}"),
+        ("ArrayConstructor", "isArray") => cpu(NODE),
+        ("", "Array") => return None,
         (_, "size") if coll => cpu(NODE),
         (_, "has") if coll => format!("{} CPU, {key}", NODE + FIND),
         ("ReadonlyMap", "get") => format!("{} CPU, {key}", NODE + FIND),
@@ -812,11 +995,11 @@ fn a_cost_line_goes_in_its_members_doc() {
 ";
     let want = format!(
         "interface Bot {{
-    /** @cost 210 CPU */
+    /** @cost 420 CPU; 294 CPU asked again this tick */
     readonly x: number;
     /**
      * The skill's level now.
-     * @cost 210 CPU
+     * @cost 420 CPU
      */
     level(skill: Skill): number;
     /**
@@ -844,7 +1027,7 @@ fn a_cost_line_goes_in_its_members_doc() {
     );
     assert_eq!(costed(src), want);
     assert_eq!(costed(&want), want, "written once, the same again");
-    assert!(route().starts_with("1,050 CPU when following its route"), "{}", route());
+    assert!(route().starts_with("1,092 CPU when following its route"), "{}", route());
     assert!(
         route().contains("500,000 CPU when it plans a new route")
             && route().contains("never more than 500,000 CPU a call")

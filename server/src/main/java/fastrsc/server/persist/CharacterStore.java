@@ -268,6 +268,29 @@ public interface CharacterStore extends AutoCloseable {
     }
 
     /**
+     * User {@code userId}'s kept memory as its rows hold it (docs/hosted-engine.md §10.1): the hosted bot's of character
+     * {@code characterId}, none for 0; their {@code bot.worldMemory} on world {@code world}, none for 0; and their {@code
+     * bot.userMemory}. A store that keeps none has none.
+     */
+    @CheckResult
+    default CompletableFuture<HostedMemory.Loaded> hostedMemoryRows(long userId, long characterId, String character, int world) {
+        return CompletableFuture.completedFuture(new HostedMemory.Loaded(userId, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY,
+                HostedMemory.User.NONE));
+    }
+
+    /**
+     * One of user {@code userId}'s kept memory's rows replaced, where it still holds what {@code was} read of it ({@link
+     * #hostedMemoryRows}): the bot's of character {@code characterId} by {@code bot}, else the world's of {@code world} by
+     * {@code world}'s, else theirs by {@code user}, over {@code was}'s version alone. False, nothing written, where it
+     * changed since. A store that keeps none refuses.
+     */
+    @CheckResult
+    default CompletableFuture<Boolean> hostedMemoryReplace(long userId, long characterId, String character, int world,
+            HostedMemory.Loaded was, HostedMemory.Kept kept, HostedMemory.User user) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("this store keeps no hosted memory"));
+    }
+
+    /**
      * What a login token whose SHA-256 is {@code token} opens now, {@code NONE} once revoked or lapsed: a bot link's
      * session (docs/bot-transport.md §12.2). A store that keeps no tokens finds none.
      */

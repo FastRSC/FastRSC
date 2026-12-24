@@ -501,6 +501,11 @@ final class WebFixture implements AutoCloseable {
         }
     }
 
+    /** The website's bean of {@code type}. */
+    <T> T bean(Class<T> type) {
+        return web.map().context().getBean(type);
+    }
+
     /** The rows of {@code sql}, each its columns joined by spaces, read straight from the database. */
     List<String> query(String sql) throws Exception {
         List<String> out = new ArrayList<>();

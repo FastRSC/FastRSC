@@ -31,12 +31,11 @@ async function run(files: Files, bots: string[]): Promise<LabSession> {
 
 const RANGE = {x: 87, y: 685};
 /** From Al Kharid's fishing spots, out of view of the kitchen's range, to beside it, the range looked up once. */
-const COOK = `import {walkTo} from "@fastrsc/library";
-export const scriptConfig: ScriptConfig = {lab: {start: {x: 88, y: 712}}};
+const COOK = `export const scriptConfig: ScriptConfig = {lab: {start: {x: 88, y: 712}}};
 const range = bot.sceneryAt(${String(RANGE.x)}, ${String(RANGE.y)}, SceneryId.RANGE);
 export function onTick(): Action {
     if (!range || range.def != SceneryId.RANGE) return idle();
-    return range.distance > 1 ? walkTo(87, 684) : idle();
+    return range.distance > 1 ? bot.walkTo(87, 684) : idle();
 }
 `;
 
@@ -93,12 +92,11 @@ export function onTick(): Action {
 }
 `;
 /** Out of view of the tree, the tree looked up once: walked to while it is a leafy tree, stood still at once not. */
-const WATCHER = `import {walkTo} from "@fastrsc/library";
-export const scriptConfig: ScriptConfig = {lab: {start: {x: 114, y: 632}}};
+const WATCHER = `export const scriptConfig: ScriptConfig = {lab: {start: {x: 114, y: 632}}};
 const tree = bot.sceneryAt(${String(TREE.x)}, ${String(TREE.y)});
 export function onTick(): Action {
     if (!tree) return idle();
-    return tree.def == SceneryId.LEAFY_TREE ? walkTo(tree.x, tree.y + 1) : idle();
+    return tree.def == SceneryId.LEAFY_TREE ? bot.walkTo(tree.x, tree.y + 1) : idle();
 }
 `;
 

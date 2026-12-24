@@ -230,7 +230,7 @@ export function Hiscores({realms, realm, search}: {realms: Realm[]; realm: strin
                     <div className="hs-sep">NPCs</div>
                     {NPC_CHOICES.map(choice)}
                 </nav>
-                <label className="field hs-select">
+                <label className="field select-field hs-select">
                     <select
                         value={chosen.key}
                         aria-label="Table"

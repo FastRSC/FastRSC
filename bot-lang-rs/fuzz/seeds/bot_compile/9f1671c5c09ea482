@@ -1,7 +1,0 @@
-let s: Seen | undefined = undefined;
-let n: Npc | undefined = undefined;
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-return done();
-}

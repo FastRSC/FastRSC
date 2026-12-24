@@ -4,8 +4,9 @@
 Sets two rrec verify reports side by side, recording by recording: each result line without its time, and each
 divergence report's text, with the paths under /home/builder read as this machine's, a recording's path from its
 `fastrsc-corpus/` on (a builder's, this machine's and a gh-replays clone's are one recording), and the server log directories,
-the target jar's sha256 (two trees' jars differ by design) and the note that the world feed was on (a coverage run's
-option, not the recording's) left out. Prints every recording whose line or report
+the target jar's sha256 (two trees' jars differ by design), the target a divergence report's `file` line names (a jar
+and the same jar behind `process:rrec-host` are one target; the Rust server is another whose verdicts are to be the same)
+and the note that the world feed was on (a coverage run's option, not the recording's) left out. Prints every recording whose line or report
 differs, and a summary. With --all, a recording in one report and not the other is a difference; without it, only the
 recordings both hold are compared (a quick-tier run against a full one). Exits 0 when nothing differs.
 """
@@ -24,6 +25,7 @@ def norm(s):
     s = re.sub(r'target log: \S+', 'target log: <log>', s)
     s = re.sub(r'; target [0-9a-f]{64}', '; target <jar>', s)
     s = re.sub(r'/tmp/rrec-logs-[^/\s]+/[^/\s]+', '<logs>', s)
+    s = re.sub(r'^(\s*file\s+\S.*?) → .*$', r'\1 → <target>', s)
     return s
 
 

@@ -235,7 +235,7 @@ impl LinkErr {
     }
     /// Whether every link this side connects meets it again: a session rejected, a protocol not spoken.
     pub fn refuses_every_link(&self) -> bool {
-        matches!(self, LinkErr::Server { code, .. } if *code == wire::ERROR_SESSION_REJECTED || *code == wire::ERROR_UNSUPPORTED)
+        matches!(self, LinkErr::Server { code, .. } if *code == wire::SESSION_REJECTED as i64 || *code == wire::UNSUPPORTED as i64)
     }
     /// A connect the host refused outright.
     pub fn refused_connect(&self) -> bool {
@@ -913,7 +913,9 @@ impl BotLink {
         fresh: &mut Option<ZstdIn>,
         reader: &mut wire::Reader,
     ) -> Result<(), LinkErr> {
-        let proto = LinkErr::io;
+        fn proto(m: impl Into<String>) -> LinkErr {
+            LinkErr::io(m)
+        }
         if f.data() {
             self.live.locked().last_data = Instant::now();
             let c = {
@@ -935,28 +937,28 @@ impl BotLink {
         let mut i = In::new(&f.payload);
         match f.kind() {
             wire::WELCOME => {
-                let protocol = i.uv_int().map_err(proto)?;
-                let capabilities = i.uv_int().map_err(proto)?;
-                let realm = i.str().map_err(proto)?;
-                let count = i.uv_int().map_err(proto)?;
+                let protocol = i.uv_int(i32::MAX).map_err(proto)?;
+                let capabilities = i.uv_int(i32::MAX).map_err(proto)?;
+                let realm = i.str(i32::MAX).map_err(proto)?;
+                let count = i.uv_int(i32::MAX).map_err(proto)?;
                 if count as usize > f.payload.len() {
                     return Err(proto(format!("WELCOME names {} worlds", count)));
                 }
                 let mut worlds = Vec::new();
                 for _ in 0..count {
-                    worlds.push(i.uv_int().map_err(proto)?);
+                    worlds.push(i.uv_int(i32::MAX).map_err(proto)?);
                 }
                 let w = Welcome {
                     protocol,
                     capabilities,
                     realm,
                     worlds,
-                    max_channels: i.uv_int().map_err(proto)?,
-                    max_frame: i.uv_int().map_err(proto)?,
-                    opens_in_flight: i.uv_int().map_err(proto)?,
-                    heartbeat_s: i.uv_int().map_err(proto)?,
-                    hold_s: i.uv_int().map_err(proto)?,
-                    configs: i.bytes().map_err(proto)?,
+                    max_channels: i.uv_int(i32::MAX).map_err(proto)?,
+                    max_frame: i.uv_int(i32::MAX).map_err(proto)?,
+                    opens_in_flight: i.uv_int(i32::MAX).map_err(proto)?,
+                    heartbeat_s: i.uv_int(i32::MAX).map_err(proto)?,
+                    hold_s: i.uv_int(i32::MAX).map_err(proto)?,
+                    configs: i.bytes(i32::MAX).map_err(proto)?,
                 };
                 if w.capabilities as u64 & wire::ZSTD != 0 {
                     if zstd_on || fresh.is_some() {
@@ -975,7 +977,7 @@ impl BotLink {
                 });
             }
             wire::OPENED => {
-                let id = i.uv_int().map_err(proto)?;
+                let id = i.uv_int(i32::MAX).map_err(proto)?;
                 let status = i.u8().map_err(proto)?;
                 let code = i.u8().map_err(proto)?;
                 let retry = i.uv().map_err(proto)?;
@@ -1021,14 +1023,14 @@ impl BotLink {
                 }
             }
             wire::CLOSED => {
-                let id = i.uv_int().map_err(proto)?;
+                let id = i.uv_int(i32::MAX).map_err(proto)?;
                 let reason = i.u8().map_err(proto)?;
                 let c = self.st.locked().channels.remove(&id);
                 if let Some(c) = c {
                     let why = match reason {
-                        wire::CLOSED_ANSWER => End::Closed,
-                        wire::CLOSED_LINK_RULES => End::LinkRules,
-                        wire::CLOSED_TAKEN_OVER => End::TakenOver,
+                        wire::ANSWER => End::Closed,
+                        wire::LINK_RULES => End::LinkRules,
+                        wire::TAKEN_OVER => End::TakenOver,
                         _ => End::ClosedByServer,
                     };
                     if why == End::TakenOver {
@@ -1070,8 +1072,8 @@ impl BotLink {
             }
             wire::HELLO => {}
             wire::ERROR => {
-                let code = i.uv_int().map_err(proto)? as i64;
-                let text = i.str().map_err(proto)?;
+                let code = i.uv_int(i32::MAX).map_err(proto)? as i64;
+                let text = i.str(i32::MAX).map_err(proto)?;
                 (self.options.log)(&format!("bot link to {} ended by the server: error {}: {}", self.uri, code, text));
                 return Err(LinkErr::Server { code, text });
             }
@@ -1256,7 +1258,7 @@ async fn read_loop(link: Arc<BotLink>, mut r: pipe::Reader) {
                         link.lose(e, Why::Done);
                     } else {
                         link.send_control(
-                            Out::new().uv(wire::ERROR_PROTOCOL).str(&e.message()).control(wire::ERROR),
+                            Out::new().uv(wire::PROTOCOL_ERROR).str(&e.message()).control(wire::ERROR),
                             true,
                         );
                         link.lose(e, Why::Protocol);

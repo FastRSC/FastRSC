@@ -1,0 +1,23 @@
+# Three client families, each at a banker: the menu answered with the bank, answered with the question whose reply
+# opens a second menu, and never answered until it times out.
+world rsccabbage.conf 0
+content
+player 0 220 446 10009
+player 1 220 456 235
+player 2 220 466 203
+npc 95 221 446 0
+npc 95 221 456 0
+npc 95 221 466 0
+watch 220 446
+watch 220 456
+watch 220 466
+tick 1
+in 0 TargetMob NPC_TALK_TO 0
+in 1 TargetMob NPC_TALK_TO 1
+in 2 TargetMob NPC_TALK_TO 2
+tick 6
+in 0 MenuOption QUESTION_DIALOG_ANSWER 0
+in 1 MenuOption QUESTION_DIALOG_ANSWER 1
+tick 12
+in 1 MenuOption QUESTION_DIALOG_ANSWER 0
+tick 40

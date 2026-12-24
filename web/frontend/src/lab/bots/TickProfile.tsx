@@ -45,15 +45,21 @@ function where(program: Compiled | null, p: Place | null): string {
 /**
  * Where a tick looked at spent its CPU (lang/profile.ts), as a profiler shows a run: by line, its own, biggest first, and
  * by function; in time, each call, game call and new route where it ran in the tick; and as a flame graph, the stacks
- * merged, a frame clicked zoomed into. A row or a frame clicked goes to its line (`onGo`).
+ * merged, a frame clicked zoomed into. A row or a frame clicked goes to its line (`onGo`). ‹ and › look at the tick
+ * before and after (`onLook`), as a click on its column in the CPU strip does.
  */
 export function TickProfile({
     use,
+    step,
+    onLook,
     profile,
     program,
     onGo,
 }: {
     use: TickUse;
+    /** The ticks ‹ and › go to; null at the strip's ends. */
+    step: {back: number | null; on: number | null};
+    onLook: (tick: number) => void;
     /** The tick's profile; null when its script did not run in it. */
     profile: Uint8Array | null;
     program: Compiled | null;
@@ -71,8 +77,28 @@ export function TickProfile({
                         </button>
                     ))}
                 </span>
-                <span className="bl-prof-total">
-                    Tick {use.tick} · Spent {cpuText(spentIn(use))}
+                <span className="bl-prof-tick">
+                    <span className="bl-speed">
+                        <button
+                            type="button"
+                            aria-label="Previous tick"
+                            disabled={step.back === null}
+                            onClick={() => step.back !== null && onLook(step.back)}
+                        >
+                            ‹
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="Next tick"
+                            disabled={step.on === null}
+                            onClick={() => step.on !== null && onLook(step.on)}
+                        >
+                            ›
+                        </button>
+                    </span>
+                    <span className="bl-prof-total">
+                        Tick {use.tick} · Spent {cpuText(spentIn(use))}
+                    </span>
                 </span>
             </div>
             <div className="bl-prof-body">

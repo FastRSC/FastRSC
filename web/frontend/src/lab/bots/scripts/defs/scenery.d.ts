@@ -2,7 +2,7 @@
 // A value Kimchi's conf changes is either realm's.
 // Kimchi's own are in @fastrsc/kimchi's defs/scenery.d.ts.
 // @cost 42 CPU to name a def or read one of its fields; a list field
-// (`commands`, `gives`, `gives2`) +84 CPU per item.
+// (`commands`, `gives`, `gives2`) +126 CPU per item.
 
 /** Scenery, as the game names it. */
 type SceneryName = keyof SceneryNames & string;
@@ -410,6 +410,7 @@ interface SceneryIds {
         gives: [ItemIds["LOGS"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEAFY_TREE: {
@@ -422,6 +423,7 @@ interface SceneryIds {
         gives: [ItemIds["LOGS"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WELL: {
@@ -434,6 +436,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TABLE: {
@@ -446,6 +449,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREESTUMP: {
@@ -458,6 +462,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_GENERIC_UP: {
@@ -470,6 +475,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_GENERIC_DOWN: {
@@ -482,6 +488,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHAIR: {
@@ -494,6 +501,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOGS: {
@@ -506,6 +514,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LONGTABLE: {
@@ -518,6 +527,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly THRONE: {
@@ -530,6 +540,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly RANGE: {
@@ -542,6 +553,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRAVESTONE: {
@@ -554,6 +566,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly MOSSY_GRAVESTONE: {
@@ -566,6 +579,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BED_LARGE: {
@@ -578,6 +592,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BED_WHITE: {
@@ -590,6 +605,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BAR: {
@@ -602,6 +618,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_GENERIC_OPEN: {
@@ -614,6 +631,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_GENERIC_CLOSED: {
@@ -626,6 +644,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ALTAR: {
@@ -638,6 +657,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_POST: {
@@ -650,6 +670,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WOODEN_SUPPORT: {
@@ -662,6 +683,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BARREL_EMPTY: {
@@ -674,6 +696,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BENCH_GENERIC: {
@@ -686,6 +709,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PAINTING_PORTRAIT: {
@@ -698,6 +722,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CANDLES: {
@@ -710,6 +735,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FOUNTAIN: {
@@ -722,6 +748,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PAINTING_LANDSCAPE: {
@@ -734,6 +761,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly MILLSTONES: {
@@ -746,6 +774,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHOP_COUNTER: {
@@ -758,6 +787,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly MARKET_STALL: {
@@ -770,6 +800,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ARCHERY_TARGET: {
@@ -782,6 +813,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PALM_TREE_NICE: {
@@ -794,6 +826,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PALM_TREE_SHADY: {
@@ -806,6 +839,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FERN: {
@@ -818,6 +852,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CACTUS: {
@@ -830,6 +865,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BULLRUSHES: {
@@ -842,6 +878,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FLOWER: {
@@ -854,6 +891,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly MUSHROOM: {
@@ -866,6 +904,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly COFFIN_CLOSED: {
@@ -878,6 +917,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly COFFIN_OPEN: {
@@ -890,6 +930,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_WOODEN_GENERIC_UP: {
@@ -902,6 +943,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_WOODEN_GENERIC_DOWN: {
@@ -914,6 +956,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_STONE_GENERIC_UP: {
@@ -926,6 +969,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_STONE_GENERIC_DOWN: {
@@ -938,6 +982,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly RAILING_WOODEN: {
@@ -950,6 +995,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILLAR_MARBLE: {
@@ -962,6 +1008,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BOOKCASE: {
@@ -974,6 +1021,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SINK: {
@@ -986,6 +1034,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DUMMY: {
@@ -998,6 +1047,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ANVIL: {
@@ -1010,6 +1060,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TORCH: {
@@ -1022,6 +1073,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HOPPER_LUMBRIDGE: {
@@ -1034,6 +1086,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHUTE: {
@@ -1046,6 +1099,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CART_GENERIC: {
@@ -1058,6 +1112,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SACKS: {
@@ -1070,6 +1125,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_GENERIC_CLOSED: {
@@ -1082,6 +1138,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_METAL_GENERIC_CLOSED: {
@@ -1094,6 +1151,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_METAL_GENERIC_OPEN: {
@@ -1106,6 +1164,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_WOODEN_GENERIC_OPEN: {
@@ -1118,6 +1177,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_WOODEN_GENERIC_CLOSED: {
@@ -1130,6 +1190,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_VARROCK: {
@@ -1142,6 +1203,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_WIZARDS_TOWER: {
@@ -1154,6 +1216,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOOR_BANK_OPEN: {
@@ -1166,6 +1229,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOOR_BANK_CLOSED: {
@@ -1178,6 +1242,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_PLAYER_OWNED_HOUSES: {
@@ -1190,6 +1255,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_LUMBRIDGE_CASTLE: {
@@ -1202,6 +1268,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BOOKCASE_SEARCHABLE: {
@@ -1214,6 +1281,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HENGE: {
@@ -1226,6 +1294,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOLMEN: {
@@ -1238,6 +1307,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_UNHEALTHY_GENERIC: {
@@ -1250,6 +1320,7 @@ interface SceneryIds {
         gives: [ItemIds["LOGS"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_GENERIC_OPEN: {
@@ -1262,6 +1333,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WHEAT: {
@@ -1274,6 +1346,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_BLUE_MOON_INN: {
@@ -1286,6 +1359,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WINDMILL_SAILS: {
@@ -1298,6 +1372,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_ESTATE_AGENT: {
@@ -1310,6 +1385,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_JOLLY_BOAR_INN: {
@@ -1322,6 +1398,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DRAIN: {
@@ -1334,6 +1411,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly MANHOLE_CLOSED: {
@@ -1346,6 +1424,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly MANHOLE_OPEN: {
@@ -1358,6 +1437,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PIPE: {
@@ -1370,6 +1450,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_PHOENIX_GANG_OPEN: {
@@ -1382,6 +1463,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_PHOENIX_GANG_CLOSED: {
@@ -1394,6 +1476,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BARREL_NEWTS_EYES: {
@@ -1406,6 +1489,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_BLACK_ARM_CLOSED: {
@@ -1418,6 +1502,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_BLACK_ARM_OPEN: {
@@ -1430,6 +1515,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FOUNTAIN_DRAYNOR_MANOR: {
@@ -1442,6 +1528,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_DRAYNOR_MANOR: {
@@ -1454,6 +1541,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_UNHEALTHY_APPROACHABLE: {
@@ -1466,6 +1554,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_GENERAL_STORE: {
@@ -1478,6 +1567,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_LOWES_ARCHERY_STORE: {
@@ -1490,6 +1580,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_VARROCK_CLOTHING_SHOP: {
@@ -1502,6 +1593,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_VARROCK_SWORDS: {
@@ -1514,6 +1606,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_RED_DRAGONS_AND_RETRO_PLAYER_HOUSES: {
@@ -1526,6 +1619,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_UNUSED_AND_RETRO_DRAYNOR_MANOR: {
@@ -1538,6 +1632,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_BOBS_AXES: {
@@ -1550,6 +1645,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_STAFF_SHOP: {
@@ -1562,6 +1658,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FIRE: {
@@ -1574,6 +1671,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_GENERIC: {
@@ -1586,6 +1684,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_GENERIC2: {
@@ -1598,6 +1697,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_COPPER: {
@@ -1610,6 +1710,7 @@ interface SceneryIds {
         gives: [ItemIds["COPPER_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_COPPER2: {
@@ -1622,6 +1723,7 @@ interface SceneryIds {
         gives: [ItemIds["COPPER_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_IRON: {
@@ -1634,6 +1736,7 @@ interface SceneryIds {
         gives: [ItemIds["IRON_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_IRON2: {
@@ -1646,6 +1749,7 @@ interface SceneryIds {
         gives: [ItemIds["IRON_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_TIN: {
@@ -1658,6 +1762,7 @@ interface SceneryIds {
         gives: [ItemIds["TIN_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_TIN2: {
@@ -1670,6 +1775,7 @@ interface SceneryIds {
         gives: [ItemIds["TIN_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_MITHRIL: {
@@ -1682,6 +1788,7 @@ interface SceneryIds {
         gives: [ItemIds["MITHRIL_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_MITHRIL2: {
@@ -1694,6 +1801,7 @@ interface SceneryIds {
         gives: [ItemIds["MITHRIL_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_ADAMITE: {
@@ -1706,6 +1814,7 @@ interface SceneryIds {
         gives: [ItemIds["ADAMANTITE_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_ADAMITE2: {
@@ -1718,6 +1827,7 @@ interface SceneryIds {
         gives: [ItemIds["ADAMANTITE_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_COAL: {
@@ -1730,6 +1840,7 @@ interface SceneryIds {
         gives: [ItemIds["COAL"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_COAL2: {
@@ -1742,6 +1853,7 @@ interface SceneryIds {
         gives: [ItemIds["COAL"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_GOLD: {
@@ -1754,6 +1866,7 @@ interface SceneryIds {
         gives: [ItemIds["GOLD"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_GOLD2: {
@@ -1766,6 +1879,7 @@ interface SceneryIds {
         gives: [ItemIds["GOLD"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_CLAY: {
@@ -1778,6 +1892,7 @@ interface SceneryIds {
         gives: [ItemIds["CLAY"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_CLAY2: {
@@ -1790,6 +1905,7 @@ interface SceneryIds {
         gives: [ItemIds["CLAY"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WEB_CEILING: {
@@ -1802,6 +1918,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WEB_FLOOR: {
@@ -1814,6 +1931,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FURNACE: {
@@ -1826,6 +1944,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly COOKS_RANGE: {
@@ -1838,6 +1957,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly MACHINE: {
@@ -1850,6 +1970,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SPINNING_WHEEL: {
@@ -1862,6 +1983,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_UP_UNUSED: {
@@ -1874,6 +1996,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_DOWN_UNUSED: {
@@ -1886,6 +2009,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_A: {
@@ -1898,6 +2022,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_B: {
@@ -1910,6 +2035,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_C: {
@@ -1922,6 +2048,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_D: {
@@ -1934,6 +2061,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_E: {
@@ -1946,6 +2074,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_F: {
@@ -1958,6 +2087,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_DRAYNOR_MANOR_BASEMENT_UP: {
@@ -1970,6 +2100,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_FORGE: {
@@ -1982,6 +2113,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_BARBARIAN_VILLAGE: {
@@ -1994,6 +2126,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_AL_KHARID: {
@@ -2006,6 +2139,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly COMPOST_HEAP: {
@@ -2018,6 +2152,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly COFFIN_DRAYNOR_MANOR_CLOSED: {
@@ -2030,6 +2165,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly COFFIN_DRAYNOR_MANOR_OPEN: {
@@ -2042,6 +2178,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_TAVERLY_AND_RETRO_ASGARNIA: {
@@ -2054,6 +2191,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_CRAFTING_GUILD_RETRO_BANK_VAULT: {
@@ -2066,6 +2204,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_BANK: {
@@ -2078,6 +2217,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_DRAYNOR_GARLIC_CLOSED: {
@@ -2090,6 +2230,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_DRAYNOR_GARLIC_OPEN: {
@@ -2102,6 +2243,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BLACK_KNIGHTS_FORTRESS_DOORS: {
@@ -2114,6 +2256,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TORCH_SCARY: {
@@ -2126,6 +2269,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ALTAR_ZAMORAK: {
@@ -2138,6 +2282,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIELD: {
@@ -2150,6 +2295,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRILL: {
@@ -2162,6 +2308,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAULDRON: {
@@ -2174,6 +2321,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRILL_LISTEN: {
@@ -2186,6 +2334,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly MINECART: {
@@ -2198,6 +2347,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BUFFERS: {
@@ -2210,6 +2360,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TRAIN_TRACK_TURN: {
@@ -2222,6 +2373,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TRAIN_TRACK_JUNCTION: {
@@ -2234,6 +2386,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TRAIN_TRACK: {
@@ -2246,6 +2399,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HOLE_BLACK_KNIGHTS_FORTRESS: {
@@ -2258,6 +2412,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP: {
@@ -2270,6 +2425,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_FRONT_ARDOUGNE_BRIMHAVEN: {
@@ -2282,6 +2438,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_BACK_ARDOUGNE_BRIMHAVEN: {
@@ -2294,6 +2451,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_EMERGENCY_ESCAPE: {
@@ -2306,6 +2464,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_WYDINS_GROCERY: {
@@ -2318,6 +2477,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_RUSTY_ANCHOR: {
@@ -2330,6 +2490,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_FRONT_KARAMJA_PORT_SARIM: {
@@ -2342,6 +2503,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_MIDDLE_KARAMJA_PORT_SARIM: {
@@ -2354,6 +2516,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_BACK_KARAMJA_PORT_SARIM: {
@@ -2366,6 +2529,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_GENERIC3: {
@@ -2378,6 +2542,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_COPPER3: {
@@ -2390,6 +2555,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_IRON3: {
@@ -2402,6 +2568,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_TIN3: {
@@ -2414,6 +2581,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_MITHRIL3: {
@@ -2426,6 +2594,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_ADAMITE3: {
@@ -2438,6 +2607,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_COAL3: {
@@ -2450,6 +2620,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_GOLD3: {
@@ -2462,6 +2633,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_CLAY3: {
@@ -2474,6 +2646,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HOPPER_COOKING_GUILD: {
@@ -2486,6 +2659,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_FALADOR_CASTLE_WHITE_KNIGHT_CLOSED: {
@@ -2498,6 +2672,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_FALADOR_CASTLE_WHITE_KNIGHT_OPEN: {
@@ -2510,6 +2685,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_BLURITE: {
@@ -2522,6 +2698,7 @@ interface SceneryIds {
         gives: [ItemIds["BLURITE_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ANVIL_DORIC: {
@@ -2534,6 +2711,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly POTTERY_OVEN: {
@@ -2546,6 +2724,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly POTTERY_WHEEL: {
@@ -2558,6 +2737,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_AL_KHARID_CLOSED: {
@@ -2570,6 +2750,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_GENERIC_OPEN: {
@@ -2582,6 +2763,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRATE_BANANAS_KARAMJA: {
@@ -2594,6 +2776,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BANANA_TREE_FULL: {
@@ -2606,6 +2789,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BANANA_TREE_EMPTY: {
@@ -2618,6 +2802,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRATE_BANANAS_PORT_SARIM: {
@@ -2630,6 +2815,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_PIRATES_TREASURE_VARROCK_OPEN: {
@@ -2642,6 +2828,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_PIRATES_TREASURE_VARROCK_CLOSED: {
@@ -2654,6 +2841,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FLOWER_PIRATES_TREASURE_FALADOR: {
@@ -2666,6 +2854,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_FISHING_SUPPLIES: {
@@ -2678,6 +2867,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_JEWELLERS: {
@@ -2690,6 +2880,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly POTATO: {
@@ -2702,6 +2893,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_LURE_BAIT: {
@@ -2714,6 +2906,7 @@ interface SceneryIds {
         gives: [ItemIds["RAW_SALMON"], ItemIds["RAW_TROUT"]];
         level2: 25;
         gives2: [ItemIds["RAW_PIKE"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_NET_BAIT: {
@@ -2726,6 +2919,7 @@ interface SceneryIds {
         gives: [ItemIds["RAW_ANCHOVIES"], ItemIds["RAW_SHRIMP"]];
         level2: 5;
         gives2: [ItemIds["RAW_HERRING"], ItemIds["RAW_SARDINE"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_HARPOON_CAGE: {
@@ -2738,6 +2932,7 @@ interface SceneryIds {
         gives: [ItemIds["RAW_SWORDFISH"], ItemIds["RAW_TUNA"]];
         level2: 40;
         gives2: [ItemIds["RAW_LOBSTER"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_SILVER: {
@@ -2750,6 +2945,7 @@ interface SceneryIds {
         gives: [ItemIds["SILVER"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_SILVER2: {
@@ -2762,6 +2958,7 @@ interface SceneryIds {
         gives: [ItemIds["SILVER"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_SILVER3: {
@@ -2774,6 +2971,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_MONASTERY_UP: {
@@ -2786,6 +2984,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_BLACK_HOLE_DOWN: {
@@ -2798,6 +2997,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ALTAR_MONKS: {
@@ -2810,6 +3010,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_MELZAR_DOWN: {
@@ -2822,6 +3023,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly COFFIN_GENERIC_CLOSED: {
@@ -2834,6 +3036,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly COFFIN_GENERIC_OPEN: {
@@ -2846,6 +3049,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TABLE_SMASHED: {
@@ -2858,6 +3062,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FUNGUS: {
@@ -2870,6 +3075,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHAIR_SMASHED: {
@@ -2882,6 +3088,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILLAR_BROKEN: {
@@ -2894,6 +3101,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_FALLEN: {
@@ -2906,6 +3114,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_DANGER: {
@@ -2918,6 +3127,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_RUNITE: {
@@ -2930,6 +3140,7 @@ interface SceneryIds {
         gives: [ItemIds["RUNITE_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_RUNITE2: {
@@ -2942,6 +3153,7 @@ interface SceneryIds {
         gives: [ItemIds["RUNITE_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_RUNITE3: {
@@ -2954,6 +3166,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRAVESTONE_LARGE: {
@@ -2966,6 +3179,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BONE_CURVED: {
@@ -2978,6 +3192,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BONE_LARGE: {
@@ -2990,6 +3205,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CARCASS: {
@@ -3002,6 +3218,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SKULL_ANIMAL: {
@@ -3014,6 +3231,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly VINE_RED: {
@@ -3026,6 +3244,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly VINE_RED_TURN: {
@@ -3038,6 +3257,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly VINE_RED_JUNCTION: {
@@ -3050,6 +3270,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_MUDDY_KEY_OPEN: {
@@ -3062,6 +3283,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_MUDDY_KEY_CLOSED: {
@@ -3074,6 +3296,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_MINING_GUILD_DOWN: {
@@ -3086,6 +3309,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_FRONT_LUMBRIDGE_LADY_PORT_SARIM: {
@@ -3098,6 +3322,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_BACK_LUMBRIDGE_LADY_PORT_SARIM: {
@@ -3110,6 +3335,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HOLE_BROKEN_WALL_SHIP: {
@@ -3122,6 +3348,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_BROKEN_SHIP_UP: {
@@ -3134,6 +3361,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_MELZAR_OPEN: {
@@ -3146,6 +3374,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_MELZAR_CLOSED: {
@@ -3158,6 +3387,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_DWARVEN_OPEN: {
@@ -3170,6 +3400,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_DWARVEN_CLOSED: {
@@ -3182,6 +3413,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HOLE_BROKEN_WALL_SHIP2: {
@@ -3194,6 +3426,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_FRONT_LUMBRIDGE_LADY_CRANDOR: {
@@ -3206,6 +3439,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_BACK_LUMBRIDGE_LADY_CRANDOR: {
@@ -3218,6 +3452,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ALTAR_OF_GUTHIX: {
@@ -3230,6 +3465,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAULDRON_OF_THUNDER: {
@@ -3242,6 +3478,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_LEAFY: {
@@ -3254,6 +3491,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_FRONT_ENTRANA: {
@@ -3266,6 +3504,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_MIDDLE_ENTRANA: {
@@ -3278,6 +3517,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_BACK_ENTRANA: {
@@ -3290,6 +3530,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_FRONT_PORT_SARIM: {
@@ -3302,6 +3543,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_MIDDLE_PORT_SARIM: {
@@ -3314,6 +3556,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_BACK_PORT_SARIM: {
@@ -3326,6 +3569,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_ENTRANA_DOWN: {
@@ -3338,6 +3582,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_DRAMEN: {
@@ -3350,6 +3595,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HOPPER_ZANARIS: {
@@ -3362,6 +3608,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_CRYSTAL_KEY_OPEN: {
@@ -3374,6 +3621,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_CRYSTAL_KEY_CLOSED: {
@@ -3386,6 +3634,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_ZANARIS_MARKET_UP: {
@@ -3398,6 +3647,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_TWO_HANDED_SWORDS: {
@@ -3410,6 +3660,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_HERBALIST: {
@@ -3422,6 +3673,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_UNUSED2: {
@@ -3434,6 +3686,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_UNUSED3: {
@@ -3446,6 +3699,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_KARAMJA: {
@@ -3458,6 +3712,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOOR_MAT: {
@@ -3470,6 +3725,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_METAL_WITCHES_HOUSE_CLOSED: {
@@ -3482,6 +3738,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAULDRON_WITCHES_HOUSE: {
@@ -3494,6 +3751,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_WITCHES_HOUSE_CLOSED: {
@@ -3506,6 +3764,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_WITCHES_HOUSE_OPEN: {
@@ -3518,6 +3777,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_BANK_VAULT: {
@@ -3530,6 +3790,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_NET_HARPOON: {
@@ -3551,6 +3812,7 @@ interface SceneryIds {
         ];
         level2: 76;
         gives2: [ItemIds["RAW_SHARK"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_HARRYS_FISHING_SHACK: {
@@ -3563,6 +3825,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_BRIMHAVEN_HEROS_QUEST_CLOSED: {
@@ -3575,6 +3838,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_BRIMHAVEN_HEROS_QUEST_OPEN: {
@@ -3587,6 +3851,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_BRIMHAVEN_HEROS_QUEST_OPEN: {
@@ -3599,6 +3864,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_BRIMHAVEN_HEROS_QUEST_CLOSED: {
@@ -3611,6 +3877,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_SHRIMP_AND_PARROT: {
@@ -3623,6 +3890,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_PALM_STREET: {
@@ -3635,6 +3903,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKSLIDE: {
@@ -3647,6 +3916,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_ICE_QUEEN_UP: {
@@ -3659,6 +3929,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_LAVA: {
@@ -3671,6 +3942,7 @@ interface SceneryIds {
         gives: [ItemIds["RAW_LAVA_EEL"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BARREL_ALE: {
@@ -3683,6 +3955,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TABLE_STURDY: {
@@ -3695,6 +3968,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FIREPLACE: {
@@ -3707,6 +3981,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly EGG: {
@@ -3719,6 +3994,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly EGGS: {
@@ -3731,6 +4007,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALAGMITES: {
@@ -3743,6 +4020,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STOOL: {
@@ -3755,6 +4033,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BENCH_JAILCELL: {
@@ -3767,6 +4046,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TABLE_ROUND: {
@@ -3779,6 +4059,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TABLE_HANDY: {
@@ -3791,6 +4072,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FOUNTAIN_OF_HEROS: {
@@ -3803,6 +4085,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BUSH: {
@@ -3815,6 +4098,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HEDGE: {
@@ -3827,6 +4111,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FLOWER_COLOURFUL: {
@@ -3839,6 +4124,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PLANT: {
@@ -3851,6 +4137,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GIANT_CRYSTAL: {
@@ -3863,6 +4150,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_DEAD_MANS_CHEST: {
@@ -3875,6 +4163,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_RISING_SUN: {
@@ -3887,6 +4176,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRATE_EMPTY: {
@@ -3899,6 +4189,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRATE_BUCKET: {
@@ -3911,6 +4202,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_FRONT_MERCHANT: {
@@ -3923,6 +4215,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_BACK_MERCHANT: {
@@ -3935,6 +4228,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BEEHIVE: {
@@ -3947,6 +4241,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_JEWELLERY_SHOP_UP: {
@@ -3959,6 +4254,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ALTAR_ZAMORAK_WILDERNESS: {
@@ -3971,6 +4267,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_HICKTONS_ARCHERY_STORE: {
@@ -3983,6 +4280,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_CAMELOT: {
@@ -3995,6 +4293,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ARCHWAY: {
@@ -4007,6 +4306,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly OBELISK_OF_WATER: {
@@ -4019,6 +4319,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly OBELISK_OF_FIRE: {
@@ -4031,6 +4332,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SAND_PIT: {
@@ -4043,6 +4345,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly OBELISK_OF_AIR: {
@@ -4055,6 +4358,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly OBELISK_OF_EARTH: {
@@ -4067,6 +4371,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_EDGEVILLE_DUNGEON: {
@@ -4079,6 +4384,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_OAK: {
@@ -4091,6 +4397,7 @@ interface SceneryIds {
         gives: [ItemIds["OAK_LOGS"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_WILLOW: {
@@ -4103,6 +4410,7 @@ interface SceneryIds {
         gives: [ItemIds["WILLOW_LOGS"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_MAPLE: {
@@ -4115,6 +4423,7 @@ interface SceneryIds {
         gives: [ItemIds["MAPLE_LOGS"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_YEW: {
@@ -4127,6 +4436,7 @@ interface SceneryIds {
         gives: [ItemIds["YEW_LOGS"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_MAGIC: {
@@ -4139,6 +4449,7 @@ interface SceneryIds {
         gives: [ItemIds["MAGIC_LOGS"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_BARBARIAN_AGILITY: {
@@ -4151,6 +4462,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_FORESTERS_ARMS: {
@@ -4163,6 +4475,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FLAX: {
@@ -4175,6 +4488,7 @@ interface SceneryIds {
         gives: [ItemIds["FLAX"]];
         level2: 1;
         gives2: [ItemIds["FLAX"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREESTUMP_LARGE: {
@@ -4187,6 +4501,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_GOLD: {
@@ -4199,6 +4514,7 @@ interface SceneryIds {
         gives: [ItemIds["GOLD_FAMILYCREST"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_FAMILY_CREST_DUNGEON_HALL_UP: {
@@ -4211,6 +4527,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_FAMILY_CREST_DUNGEON_ROOM_TWO_UP: {
@@ -4223,6 +4540,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_FAMILY_CREST_DUNGEON_ROOM_ONE_UP: {
@@ -4235,6 +4553,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_WILDERNESS_BLACK_DRAGON: {
@@ -4247,6 +4566,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_FRONT_ARDOUGNE: {
@@ -4259,6 +4579,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_BACK_ARDOUGNE: {
@@ -4271,6 +4592,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALL_BAKERS: {
@@ -4283,6 +4605,7 @@ interface SceneryIds {
         gives: [];
         level2: 5;
         gives2: [ItemIds["CAKE"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALL_SILK: {
@@ -4295,6 +4618,7 @@ interface SceneryIds {
         gives: [];
         level2: 20;
         gives2: [ItemIds["SILK"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALL_FUR: {
@@ -4307,6 +4631,7 @@ interface SceneryIds {
         gives: [];
         level2: 35;
         gives2: [ItemIds["GREY_WOLF_FUR"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALL_SILVER: {
@@ -4319,6 +4644,7 @@ interface SceneryIds {
         gives: [];
         level2: 50;
         gives2: [ItemIds["SILVER"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALL_SPICES: {
@@ -4331,6 +4657,7 @@ interface SceneryIds {
         gives: [];
         level2: 65;
         gives2: [ItemIds["SPICE"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALL_GEMS: {
@@ -4348,6 +4675,7 @@ interface SceneryIds {
             ItemIds["UNCUT_RUBY"],
             ItemIds["UNCUT_DIAMOND"],
         ];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRATE_ARDOUGNE_TO_WIZARDS_TOWER: {
@@ -4360,6 +4688,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRATE_ARDOUGNE_HANDELMORT_MANSION: {
@@ -4372,6 +4701,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_RPDT_DEPOT: {
@@ -4384,6 +4714,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_STONE_UP_TRAPPED: {
@@ -4396,6 +4727,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_ARDOUGNE_TRIBAL_TOTEM_OPEN: {
@@ -4408,6 +4740,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_ARDOUGNE_TRIBAL_TOTEM_CLOSED: {
@@ -4420,6 +4753,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_CLOSED_10_GOLD: {
@@ -4432,6 +4766,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_CLOSED_NATURE_RUNE: {
@@ -4444,6 +4779,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_CLOSED_50_GOLD: {
@@ -4456,6 +4792,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_CLOSED_BLOOD_RUNE: {
@@ -4468,6 +4805,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_CLOSED_PALADIN: {
@@ -4480,6 +4818,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_OPEN_STEALING: {
@@ -4492,6 +4831,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_CLOSED_EMPTY: {
@@ -4504,6 +4844,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALL_EMPTY: {
@@ -4516,6 +4857,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_STONE_ARDOUGNE_CASTLE_UP: {
@@ -4528,6 +4870,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HOPPER_PROBABLY_ARDOUGNE: {
@@ -4540,6 +4883,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_ARDOUGNE_CITY_ZOO: {
@@ -4552,6 +4896,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_FLYING_HORSE: {
@@ -4564,6 +4909,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_WILDERNESS_ICE_GIANT: {
@@ -4576,6 +4922,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_NE_WILDERNESS: {
@@ -4588,6 +4935,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_ARDOUGNE_TO_WILDERNESS_UP: {
@@ -4600,6 +4948,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_WILDERNESS_TO_ARDOUGNE_UP: {
@@ -4612,6 +4961,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PIPE_FISHING_CONTEST: {
@@ -4624,6 +4974,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_BAIT_FISHING_CONTEST_REGULAR_SPOT: {
@@ -4636,6 +4987,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_BAIT_FISHING_CONTEST_CARPS_SPOT: {
@@ -4648,6 +5000,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_BAIT_FISHING_CONTEST_DAVE_SPOT: {
@@ -4660,6 +5013,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_BAIT_FISHING_CONTEST_JOSHUA_SPOT: {
@@ -4672,6 +5026,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly VINE_RED_FISHING_CONTEST: {
@@ -4684,6 +5039,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MCGRUBORS_WOOD: {
@@ -4696,6 +5052,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_WOODEN_FISHING_CONTEST_KARAMJA_GLIDER_OPEN: {
@@ -4708,6 +5065,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_WOODEN_FISHING_CONTEST_CLOSED: {
@@ -4720,6 +5078,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_STONE_WHITE_WOLF_PASS_DOWN: {
@@ -4732,6 +5091,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CART_BROKEN: {
@@ -4744,6 +5104,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_UP_TRAPPED: {
@@ -4756,6 +5117,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CLOCK_POLE_BLUE: {
@@ -4768,6 +5130,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CLOCK_POLE_RED: {
@@ -4780,6 +5143,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CLOCK_POLE_PURPLE: {
@@ -4792,6 +5156,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CLOCK_POLE_BLACK: {
@@ -4804,6 +5169,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WALLCLOCKFACE: {
@@ -4816,6 +5182,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_BRACKET: {
@@ -4828,6 +5195,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_CLOCK_TOWER_UP: {
@@ -4840,6 +5208,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_WOODEN_TEMPLE_OF_IKOV_DUNGEON_UP: {
@@ -4852,6 +5221,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_WOODEN_TEMPLE_OF_IKOV_DUNGEON_DOWN: {
@@ -4864,6 +5234,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_METAL_QUEST_CLOSED: {
@@ -4876,6 +5247,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_METAL_QUEST_OPEN: {
@@ -4888,6 +5260,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_CLOCK_TOWER_DUNGEON_UP: {
@@ -4900,6 +5273,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_CLOCK_TOWER_DUNGEON_DOWN: {
@@ -4912,6 +5286,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FOODTROUGH: {
@@ -4924,6 +5299,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_CAGE_HARPOON: {
@@ -4936,6 +5312,7 @@ interface SceneryIds {
         gives: [ItemIds["RAW_LOBSTER"]];
         level2: 35;
         gives2: [ItemIds["RAW_SWORDFISH"], ItemIds["RAW_TUNA"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SPEARWALL: {
@@ -4948,6 +5325,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SKULL_HORNED: {
@@ -4960,6 +5338,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_HEMENSTER_CLOSED: {
@@ -4972,6 +5351,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_CLOSED: {
@@ -4984,6 +5364,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_GUARDS_CLOSED: {
@@ -4996,6 +5377,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_GUARDS_OPEN: {
@@ -5008,6 +5390,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly COAL_TRUCK: {
@@ -5020,6 +5403,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_FRONT_BRIMHAVEN: {
@@ -5032,6 +5416,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_MIDDLE_BRIMHAVEN: {
@@ -5044,6 +5429,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_BACK_BRIMHAVEN: {
@@ -5056,6 +5442,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_HOUSE: {
@@ -5068,6 +5455,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BALLISTA: {
@@ -5080,6 +5468,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LARGE_SPEAR: {
@@ -5092,6 +5481,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SPIRIT_TREE: {
@@ -5104,6 +5494,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly YOUNG_SPIRIT_TREE: {
@@ -5116,6 +5507,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_TREE_GNOME_VILLAGE_TRACKER_2_CLOSED: {
@@ -5128,6 +5520,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WALL_KHAZARD_BATTLEFIELD_DAMAGED: {
@@ -5140,6 +5533,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_EXOTIC1: {
@@ -5152,6 +5546,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_EXOTIC2: {
@@ -5164,6 +5559,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FERN_EXOTIC1: {
@@ -5176,6 +5572,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FERN_EXOTIC2: {
@@ -5188,6 +5585,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FERN_EXOTIC3: {
@@ -5200,6 +5598,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FERN_EXOTIC4: {
@@ -5212,6 +5611,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FLY_TRAP: {
@@ -5224,6 +5624,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FERN_EXOTIC: {
@@ -5236,6 +5637,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FERN_SPIKEY: {
@@ -5248,6 +5650,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PLANT_UNUSUAL: {
@@ -5260,6 +5663,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PLANT_ODD: {
@@ -5272,6 +5676,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PLANT_JUNGLE_FOLIAGE: {
@@ -5284,6 +5689,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_HEAD: {
@@ -5296,6 +5702,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_DEAD: {
@@ -5308,6 +5715,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SACKS_HOLY_GRAIL: {
@@ -5320,6 +5728,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_KHAZARD_OPEN: {
@@ -5332,6 +5741,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_KHAZARD_CLOSED: {
@@ -5344,6 +5754,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOORFRAME_CARNILLEAN: {
@@ -5356,6 +5767,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SEWER_VALVE: {
@@ -5368,6 +5780,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SEWER_VALVE2: {
@@ -5380,6 +5793,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SEWER_VALVE3: {
@@ -5392,6 +5806,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SEWER_VALVE4: {
@@ -5404,6 +5819,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SEWER_VALVE5: {
@@ -5416,6 +5832,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAVE_ENTRANCE_HAZEEL_CULT: {
@@ -5428,6 +5845,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_BRIDGE: {
@@ -5440,6 +5858,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_BRIDGE_BOTTOM: {
@@ -5452,6 +5871,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_PLATFORM_BOTTOM: {
@@ -5464,6 +5884,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_PLATFORM: {
@@ -5476,6 +5897,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_UNUSED: {
@@ -5488,6 +5910,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_PLATFORM_KING_BOLREN: {
@@ -5500,6 +5923,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_PLATFORM_KING_BOLREN_BOTTOM: {
@@ -5512,6 +5936,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_BRIDGE_TURN_BOTTOM: {
@@ -5524,6 +5949,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_BRIDGE_TURN: {
@@ -5536,6 +5962,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_PLATFORM_CENTER: {
@@ -5548,6 +5975,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_PLATFORM_CENTER_BOTTOM: {
@@ -5560,6 +5988,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TRIBAL_BREW: {
@@ -5572,6 +6001,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PINEAPPLE_TREE: {
@@ -5584,6 +6014,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PINEAPPLE_TREE_EMPTY: {
@@ -5596,6 +6027,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_RAFT_CLIVET: {
@@ -5608,6 +6040,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_RAFT_PIPE_EXIT: {
@@ -5620,6 +6053,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TOMB_OF_HAZEEL: {
@@ -5632,6 +6066,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly RANGE_CARNILLEAN: {
@@ -5644,6 +6079,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BOOKCASE_CARNILLEAN: {
@@ -5656,6 +6092,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CARNILLEAN_CHEST_OPEN: {
@@ -5668,6 +6105,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CARNILLEAN_CHEST_CLOSED: {
@@ -5680,6 +6118,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRATE_CARNILLEAN: {
@@ -5692,6 +6131,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BUTLERS_CUPBOARD_CLOSED: {
@@ -5704,6 +6144,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BUTLERS_CUPBOARD_OPEN: {
@@ -5716,6 +6157,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_WOODEN_SHEEP_HERDER_OPEN: {
@@ -5728,6 +6170,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_WOODEN_SHEEP_HERDER_CLOSED: {
@@ -5740,6 +6183,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CATTLE_FURNACE: {
@@ -5752,6 +6196,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ARDOUNGE_WALL: {
@@ -5764,6 +6209,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ARDOUNGE_WALL_CORNER: {
@@ -5776,6 +6222,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DUG_UP_SOIL_EDMONDS_PLACE: {
@@ -5788,6 +6235,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_MUD_EXIT_ARDOUGNE_SEWER: {
@@ -5800,6 +6248,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LARGE_SEWER_PIPE: {
@@ -5812,6 +6261,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ARDOUNGE_WALL_GATEWAY: {
@@ -5824,6 +6274,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_PLAGUE_CITY_CLOSED: {
@@ -5836,6 +6287,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CUPBOARD_PLAGUE_CITY_OPEN: {
@@ -5848,6 +6300,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISHING_CRANE: {
@@ -5860,6 +6313,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROWBOAT_HOLGART: {
@@ -5872,6 +6326,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DAMAGED_ROWBOAT: {
@@ -5884,6 +6339,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BARREL_NEAR_ELENA: {
@@ -5896,6 +6352,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_NEAR_ELENA: {
@@ -5908,6 +6365,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_SEA_PLATFORM_UP: {
@@ -5920,6 +6378,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISHING_CRANE2: {
@@ -5932,6 +6391,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISHING_CRANE3: {
@@ -5944,6 +6404,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WATERFALL: {
@@ -5956,6 +6417,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEAFLESSTREE_WATERFALL1: {
@@ -5968,6 +6430,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEAFLESSTREE_WATERFALL2: {
@@ -5980,6 +6443,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_RAFT_WATERFALL: {
@@ -5992,6 +6456,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOORS_WATERFALL: {
@@ -6004,6 +6469,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WELL_WATERFALL: {
@@ -6016,6 +6482,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TOMB_OF_GLARIAL: {
@@ -6028,6 +6495,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WATERFALL2: {
@@ -6040,6 +6508,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WATERFALL3: {
@@ -6052,6 +6521,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BOOKCASE_WATERFALL_HADLEYS_HOUSE: {
@@ -6064,6 +6534,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOORS_WATERFALL_CLOSED: {
@@ -6076,6 +6547,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOORS_WATERFALL_OPEN: {
@@ -6088,6 +6560,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_STAND_WATERFALL: {
@@ -6100,6 +6573,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_STAND_WATERFALL2: {
@@ -6112,6 +6586,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_STAND_WATERFALL3: {
@@ -6124,6 +6599,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_STAND_WATERFALL4: {
@@ -6136,6 +6612,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_STAND_WATERFALL5: {
@@ -6148,6 +6625,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_STAND_WATERFALL6: {
@@ -6160,6 +6638,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GLARIALS_GRAVESTONE: {
@@ -6172,6 +6651,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_NEAR_GOLRIE_CLOSED: {
@@ -6184,6 +6664,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRATE_NEAR_GOLRIE: {
@@ -6196,6 +6677,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEAFLESSTREE_WATERFALL3: {
@@ -6208,6 +6690,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STATUE_OF_GLARIAL: {
@@ -6220,6 +6703,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHALICE_OF_ETERNITY: {
@@ -6232,6 +6716,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHALICE_OF_ETERNITY2: {
@@ -6244,6 +6729,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOORS_CHALICE_ROOM_CLOSED: {
@@ -6256,6 +6742,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_TO_KING_BLACK_DRAGON: {
@@ -6268,6 +6755,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_FROM_KING_BLACK_DRAGON: {
@@ -6280,6 +6768,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_RAFT_REMAINS: {
@@ -6292,6 +6781,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_TUTORIAL_UNRELEASED: {
@@ -6304,6 +6794,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly RANGE_TUTORIAL_ISLAND: {
@@ -6316,6 +6807,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRATE_WATERFALL: {
@@ -6328,6 +6820,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_NET_TUTORIAL: {
@@ -6340,6 +6833,7 @@ interface SceneryIds {
         gives: [ItemIds["RAW_SHRIMP"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WATCH_TOWER_ARDOUGNE_GATEWAY: {
@@ -6352,6 +6846,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_BAXTORIAN: {
@@ -6364,6 +6859,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_TIN_TUTORIAL: {
@@ -6376,6 +6872,7 @@ interface SceneryIds {
         gives: [ItemIds["TIN_ORE"]];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOORS_OPEN_NOT_CLOSABLE: {
@@ -6388,6 +6885,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROPE_LADDER_CROSS_ARDOUGNE: {
@@ -6400,6 +6898,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly JERICOS_CUPBOARD_CLOSED: {
@@ -6412,6 +6911,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly JERICOS_CUPBOARD_OPEN: {
@@ -6424,6 +6924,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROPE_LADDER_UNRELEASED: {
@@ -6436,6 +6937,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly COOKING_POT_MOURNERS: {
@@ -6448,6 +6950,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GALLOW: {
@@ -6460,6 +6963,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MOURNERS_HOUSE: {
@@ -6472,6 +6976,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DISTILLATOR_CRATE: {
@@ -6484,6 +6989,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GLARIALS_URN_CUPBOARD_CLOSED: {
@@ -6496,6 +7002,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GLARIALS_URN_CUPBOARD_OPEN: {
@@ -6508,6 +7015,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_WILDERNESS_KBD: {
@@ -6520,6 +7028,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly NURSES_SARAH_CUPBOARD_CLOSED: {
@@ -6532,6 +7041,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly NURSES_SARAH_CUPBOARD_OPEN: {
@@ -6544,6 +7054,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_TAILOR: {
@@ -6556,6 +7067,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRAND_TREE_OUTSIDE_GROUND_F: {
@@ -6568,6 +7080,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_VARROCK_BIOHAZARD_CLOSED: {
@@ -6580,6 +7093,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_VARROCK_BIOHAZARD_OPEN: {
@@ -6592,6 +7106,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED1: {
@@ -6604,6 +7119,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED2: {
@@ -6616,6 +7132,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED3: {
@@ -6628,6 +7145,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED4: {
@@ -6640,6 +7158,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED5: {
@@ -6652,6 +7171,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED6: {
@@ -6664,6 +7184,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED7: {
@@ -6676,6 +7197,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED8: {
@@ -6688,6 +7210,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED9: {
@@ -6700,6 +7223,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_BRIDGE_GRAND_TREE: {
@@ -6712,6 +7236,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WATCH_TOWER_GRAND_TREE_GROUND_F: {
@@ -6724,6 +7249,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_BRIDGE_GRAND_TREE_LOWER: {
@@ -6736,6 +7262,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CLIMBING_ROCKS: {
@@ -6748,6 +7275,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_CORNER_UNCROSSABLE: {
@@ -6760,6 +7288,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_STRAIGHT_UNCROSSABLE: {
@@ -6772,6 +7301,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_GENERIC_UNCROSSABLE: {
@@ -6784,6 +7314,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_OTHER_MODEL_UNCROSSABLE: {
@@ -6796,6 +7327,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED10: {
@@ -6808,6 +7340,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED11: {
@@ -6820,6 +7353,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED12: {
@@ -6832,6 +7366,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED13: {
@@ -6844,6 +7379,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED14: {
@@ -6856,6 +7392,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED15: {
@@ -6868,6 +7405,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED16: {
@@ -6880,6 +7418,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED17: {
@@ -6892,6 +7431,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED18: {
@@ -6904,6 +7444,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED19: {
@@ -6916,6 +7457,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED20: {
@@ -6928,6 +7470,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED21: {
@@ -6940,6 +7483,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED22: {
@@ -6952,6 +7496,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED23: {
@@ -6964,6 +7509,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED24: {
@@ -6976,6 +7522,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_BRODER_CEDRIC_EMPTY: {
@@ -6988,6 +7535,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED25: {
@@ -7000,6 +7548,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED26: {
@@ -7012,6 +7561,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED27: {
@@ -7024,6 +7574,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED28: {
@@ -7036,6 +7587,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNUSED29: {
@@ -7048,6 +7600,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PALMTREE: {
@@ -7060,6 +7613,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SCORCHED_EARTH: {
@@ -7072,6 +7626,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly MOSSY_ROCKS: {
@@ -7084,6 +7639,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_DANCING_DONKEY_INN: {
@@ -7096,6 +7652,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FISH_UNRELEASED: {
@@ -7108,6 +7665,7 @@ interface SceneryIds {
         gives: [ItemIds["RAW_SWORDFISH"], ItemIds["RAW_TUNA"]];
         level2: 40;
         gives2: [ItemIds["RAW_LOBSTER"]];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKY_WALKWAY_STEP_1: {
@@ -7120,6 +7678,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKY_WALKWAY_STEP_2: {
@@ -7132,6 +7691,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKY_WALKWAY_STEP_3: {
@@ -7144,6 +7704,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKY_WALKWAY_STEP_4: {
@@ -7156,6 +7717,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FIGHT_DUMMY: {
@@ -7168,6 +7730,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_COMBAT_CAMP: {
@@ -7180,6 +7743,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly JUNGLE_VINE: {
@@ -7192,6 +7756,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STATUE_GENERIC: {
@@ -7204,6 +7769,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_YE_OLDE_DRAGON_INN: {
@@ -7216,6 +7782,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRAND_TREE_INSIDE_GROUND_F: {
@@ -7228,6 +7795,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRAND_TREE_INSIDE_1ST_F: {
@@ -7240,6 +7808,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRAND_TREE_INSIDE_2ND_F: {
@@ -7252,6 +7821,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRAND_TREE_OUTSIDE_JUNCTION_1ST_F: {
@@ -7264,6 +7834,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRAND_TREE_OUTSIDE_JUNCTION_2ND_F: {
@@ -7276,6 +7847,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HILLSIDE_ENTRANCE: {
@@ -7288,6 +7860,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_SHILO_SECRET_DOORWAY: {
@@ -7300,6 +7873,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_BRIDGE_SIDES_GRANDTREE: {
@@ -7312,6 +7886,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_PLATFORM_GRAND_TREE_2ND_F: {
@@ -7324,6 +7899,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_PLATFORM_GRAND_TREE_1ST_F: {
@@ -7336,6 +7912,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly METALIC_DUNGEON_GATE: {
@@ -7348,6 +7925,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_BRIDGE_JUNCTION_GRANDTREE_1ST_F: {
@@ -7360,6 +7938,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_BRIDGE_JUNCTION_GRANDTREE_2ND_F: {
@@ -7372,6 +7951,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WATCH_TOWER_GRAND_TREE_1ST_F: {
@@ -7384,6 +7964,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WATCH_TOWER_GRAND_TREE_2ND_F: {
@@ -7396,6 +7977,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHALLOW_WATER: {
@@ -7408,6 +7990,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOORS_HILLSIDE_EXIT: {
@@ -7420,6 +8003,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRAND_TREE_3RD_F: {
@@ -7432,6 +8016,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_LADDER_UP: {
@@ -7444,6 +8029,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_LADDER_DOWN: {
@@ -7456,6 +8042,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BLURBERRYS_COCKTAIL_BAR: {
@@ -7468,6 +8055,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GEM_ROCKS: {
@@ -7480,6 +8068,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GIANNES_PLACE: {
@@ -7492,6 +8081,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROPESWING_GNOME_UNCROSSABLE: {
@@ -7504,6 +8094,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly NET: {
@@ -7516,6 +8107,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FRAME: {
@@ -7528,6 +8120,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_WITHOUT_ROPE_UNRELEASED: {
@@ -7540,6 +8133,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_WITH_ROPE_UNRELEASED: {
@@ -7552,6 +8146,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_WITH_VINES_UNRELEASED: {
@@ -7564,6 +8159,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CART_UNUSED: {
@@ -7576,6 +8172,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FENCE: {
@@ -7588,6 +8185,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BEAM: {
@@ -7600,6 +8198,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_README: {
@@ -7612,6 +8211,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_BLURBERRYS_BAR: {
@@ -7624,6 +8224,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_GIANNES_CUISINE: {
@@ -7636,6 +8237,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_HECKEL_FUNCHS_GROCERY: {
@@ -7648,6 +8250,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_HUDO_GLENFADS_GROCERY: {
@@ -7660,6 +8263,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_ROMETTIS_FASHION: {
@@ -7672,6 +8276,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_GNOME_BANK: {
@@ -7684,6 +8289,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_GNOME_SWAMP: {
@@ -7696,6 +8302,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_GNOME_COURSE: {
@@ -7708,6 +8315,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_GRAND_TREE: {
@@ -7720,6 +8328,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROOT_DECOY_ONE: {
@@ -7732,6 +8341,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROOT_DECOY_TWO: {
@@ -7744,6 +8354,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly METAL_GATE_SHILO_VILLAGE_CLOSED: {
@@ -7756,6 +8367,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly METAL_GATE_SHILO_VILLAGE_OPEN: {
@@ -7768,6 +8380,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly A_FARM_CART: {
@@ -7780,6 +8393,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_YANILLE_DUNGEON_NORTH: {
@@ -7792,6 +8406,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_YANILLE_DUNGEON_SOUTH: {
@@ -7804,6 +8419,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_GRAND_TREE_DUNGEON: {
@@ -7816,6 +8432,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAGE_PRISON_GRAND_TREE: {
@@ -7828,6 +8445,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GLIDER_FLYABLE: {
@@ -7840,6 +8458,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GLOUGHS_CUPBOARD_CLOSED: {
@@ -7852,6 +8471,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GLOUGHS_CUPBOARD_OPEN: {
@@ -7864,6 +8484,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_YANILLE_DUNGEON_SPIDERS: {
@@ -7876,6 +8497,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GLIDER_BROKEN: {
@@ -7888,6 +8510,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_SHIPYARD_OPEN: {
@@ -7900,6 +8523,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_SHIPYARD_CLOSED: {
@@ -7912,6 +8536,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHAOS_ALTAR: {
@@ -7924,6 +8549,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GNOME_STRONGHOLD_GATE: {
@@ -7936,6 +8562,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROPESWING_YANILLE_DUNGEON_NORTH: {
@@ -7948,6 +8575,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROPESWING_YANILLE_DUNGEON_SOUTH: {
@@ -7960,6 +8588,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_CHAOS_WARRIOR_UP: {
@@ -7972,6 +8601,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STAIRS_CHAOS_WARRIOR_DOWN: {
@@ -7984,6 +8614,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_GLOUGHS_OPEN: {
@@ -7996,6 +8627,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_GLOUGHS_CLOSED: {
@@ -8008,6 +8640,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_RUBBLE_TO_SALARIN: {
@@ -8020,6 +8653,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_STAND: {
@@ -8032,6 +8666,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WATCH_TOWER_GLOUGH: {
@@ -8044,6 +8679,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_RUBBLE_FROM_SALARIN: {
@@ -8056,6 +8692,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROOT_DACONIA_ROCK: {
@@ -8068,6 +8705,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROOT_GRAND_TREE_SOUTH: {
@@ -8080,6 +8718,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROOT_GRAND_TREE_NORTH: {
@@ -8092,6 +8731,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_GLOUGHS_PLACE: {
@@ -8104,6 +8744,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HAMMOCK: {
@@ -8116,6 +8757,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GOAL: {
@@ -8128,6 +8770,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_TILE: {
@@ -8140,6 +8783,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_SINISTER_KEY_OPEN: {
@@ -8152,6 +8796,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_SINISTER_KEY_CLOSED: {
@@ -8164,6 +8809,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WATCH_TOWER_GLOUGH_UPSTAIRS: {
@@ -8176,6 +8822,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly NET_GNOME_COURSE_START: {
@@ -8188,6 +8835,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WATCH_TOWER_GNOME_COURSE_1ST_F: {
@@ -8200,6 +8848,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WATCH_TOWER_GNOME_COURSE_2ND_F: {
@@ -8212,6 +8861,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROPESWING_GNOME_COURSE: {
@@ -8224,6 +8874,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BUMPY_DIRT: {
@@ -8236,6 +8887,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PIPE_UNCROSSABLE: {
@@ -8248,6 +8900,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly NET_GNOME_COURSE_END: {
@@ -8260,6 +8913,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PIPE_GNOME_COURSE: {
@@ -8272,6 +8926,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_GNOME_COURSE: {
@@ -8284,6 +8939,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PIPE_TO_SINISTER_PLACE: {
@@ -8296,6 +8952,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PIPE_FROM_SINISTER_PLACE: {
@@ -8308,6 +8965,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HANDHOLDS_TO_WATCHTOWER: {
@@ -8320,6 +8978,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_WATCHTOWER_GROUND_F_UP: {
@@ -8332,6 +8991,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_WOODEN_KARAMJA_GLIDER_CLOSED: {
@@ -8344,6 +9004,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STRONGHOLD_SPIRIT_TREE: {
@@ -8356,6 +9017,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_GREW_ISLAND_NO_ROPE: {
@@ -8368,6 +9030,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_GREW_ISLAND_ROPE: {
@@ -8380,6 +9043,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_GREW_ISLAND_SWINGBACK: {
@@ -8392,6 +9056,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SPIKED_PIT_DOWN_VIEW: {
@@ -8404,6 +9069,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SPIKED_PIT_FRONT_VIEW: {
@@ -8416,6 +9082,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAVE_MONK_ZAMORAK_UNREACHABLE: {
@@ -8428,6 +9095,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_PEBBLE: {
@@ -8440,6 +9108,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_RUBBLE_DECORATION: {
@@ -8452,6 +9121,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_RUBBLE_SHILO_CAVE_CROSS: {
@@ -8464,6 +9134,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PIPE_TO_BARBARIAN_COURSE: {
@@ -8476,6 +9147,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PIPE_FROM_BARBARIAN_COURSE: {
@@ -8488,6 +9160,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE: {
@@ -8500,6 +9173,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_SHILO_VILLAGE: {
@@ -8512,6 +9186,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROPESWING_BARBARIAN_COURSE: {
@@ -8524,6 +9199,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_BARBARIAN_COURSE: {
@@ -8536,6 +9212,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly NET_BARBARIAN_COURSE: {
@@ -8548,6 +9225,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_BARBARIAN_COURSE: {
@@ -8560,6 +9238,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HANDHOLDS_EXIT_BARBARIAN_COURSE: {
@@ -8572,6 +9251,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_FROM_BROTHER_GALAHAD: {
@@ -8584,6 +9264,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_TO_BROTHER_GALAHAD: {
@@ -8596,6 +9277,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROTTEN_GALLOWS: {
@@ -8608,6 +9290,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_RUBBLE_SHILO_CAVE_SCROLL: {
@@ -8620,6 +9303,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROPESWING_EDGEVILLE_DUNGEON_SOUTH: {
@@ -8632,6 +9316,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROPESWING_EDGEVILLE_DUNGEON_NORTH: {
@@ -8644,6 +9329,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly MOSSY_OCKS_UNUSED: {
@@ -8656,6 +9342,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_DEAD_UNUSED: {
@@ -8668,6 +9355,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WELL_STACKED_ROCKS: {
@@ -8680,6 +9368,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TOMB_DOLMEN_CAIRN_ISLE: {
@@ -8692,6 +9381,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HANDHOLDS_EXIT_TOMB_BERVIRIUS: {
@@ -8704,6 +9394,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BRIDGE_BLOCKADE: {
@@ -8716,6 +9407,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LOG_BRIDGE_KARAMJA_JUNGLE: {
@@ -8728,6 +9420,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly HANDHOLDS_TO_FALADOR: {
@@ -8740,6 +9433,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_ROPE_TO_MOSS_GIANT_ISLAND: {
@@ -8752,6 +9446,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TREE_ROPE_FROM_MOSS_GIANT_ISLAND: {
@@ -8764,6 +9459,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WET_ROCKS: {
@@ -8776,6 +9472,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SMASHED_TABLE: {
@@ -8788,6 +9485,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRUDE_RAFT: {
@@ -8800,6 +9498,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DACONIA_ROCK: {
@@ -8812,6 +9511,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STATUE_FRONT_ZADIMUS_BURIAL: {
@@ -8824,6 +9524,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STEPPING_STONES: {
@@ -8836,6 +9537,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_GNOME_BALL: {
@@ -8848,6 +9550,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_TO_WILDERNESS_COURSE: {
@@ -8860,6 +9563,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_FROM_WILDERNESS_COURSE: {
@@ -8872,6 +9576,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PIPE_WILDERNESS_COURSE: {
@@ -8884,6 +9589,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROPESWING_WILDERNESS_COURSE: {
@@ -8896,6 +9602,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_WILDERNESS_COURSE: {
@@ -8908,6 +9615,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_WILDERNESS_COURSE: {
@@ -8920,6 +9628,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly VINE_WILDERNESS_COURSE: {
@@ -8932,6 +9641,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_CLIMBABLE_TO_CAIRN_ISLE: {
@@ -8944,6 +9654,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WOODEN_GATE_SHILO_VILLAGE_OPEN_UNUSED: {
@@ -8956,6 +9667,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WOODEN_GATE_SHILO_VILLAGE_CLOSED: {
@@ -8968,6 +9680,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_BRIDGE_UNDERGROUND_DECORATION_1: {
@@ -8980,6 +9693,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_BRIDGE_UNDERGROUND_DECORATION_2: {
@@ -8992,6 +9706,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_BRIDGE_UNDERGROUND_DECORATION_3: {
@@ -9004,6 +9719,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_BRIDGE_UNDERGROUND_DECORATION_4: {
@@ -9016,6 +9732,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_PLATFORM: {
@@ -9028,6 +9745,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FENCE_DIAGONAL: {
@@ -9040,6 +9758,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_RASHILIYIAS_TOMB: {
@@ -9052,6 +9771,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_BRIDGE_UNDERGROUND_COLLAPSED_1: {
@@ -9064,6 +9784,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_BRIDGE_UNDERGROUND_COLLAPSED_2: {
@@ -9076,6 +9797,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_OF_IBAN: {
@@ -9088,6 +9810,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WOODEN_DOOR_GATE_IBAN_ZAMORAK_OPEN: {
@@ -9100,6 +9823,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TOMB_DOLMEN_RASHILIYIA_TOMB: {
@@ -9112,6 +9836,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAVE_ENTRANCE_UNDERGROUND_PASS: {
@@ -9124,6 +9849,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly OLD_BRIDGE_CLOSED: {
@@ -9136,6 +9862,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly OLD_BRIDGE_OPEN: {
@@ -9148,6 +9875,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRUMBLED_ROCK: {
@@ -9160,6 +9888,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALAGMITE_BIG: {
@@ -9172,6 +9901,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALAGMITE_SMALL: {
@@ -9184,6 +9914,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_CLIMB_OLD_BRIDGE: {
@@ -9196,6 +9927,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_OLD_BRIDGE: {
@@ -9208,6 +9940,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_UNDERGROUND_OLD_BRIDGE: {
@@ -9220,6 +9953,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALACTITE_BIG: {
@@ -9232,6 +9966,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALACTITE_SMALL: {
@@ -9244,6 +9979,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALACTITE_HUGE_CLIMBABLE_UNUSED: {
@@ -9256,6 +9992,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_RETURN_OLD_BRIDGE: {
@@ -9268,6 +10005,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN1: {
@@ -9280,6 +10018,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN2: {
@@ -9292,6 +10031,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN3: {
@@ -9304,6 +10044,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN4: {
@@ -9316,6 +10057,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN5: {
@@ -9328,6 +10070,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN6: {
@@ -9340,6 +10083,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN7: {
@@ -9352,6 +10096,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN8: {
@@ -9364,6 +10109,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN9: {
@@ -9376,6 +10122,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN10: {
@@ -9388,6 +10135,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN11: {
@@ -9400,6 +10148,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN12: {
@@ -9412,6 +10161,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_MAP1_1: {
@@ -9424,6 +10174,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_MAP1_2: {
@@ -9436,6 +10187,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_MAP1_3: {
@@ -9448,6 +10200,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_MAP1_4: {
@@ -9460,6 +10213,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SWAMP_UNDERGROUND_PASS_ENTRANCE_TRAP: {
@@ -9472,6 +10226,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SWAMP_UNDERGROUND_PASS_ENTRANCE_SUNK: {
@@ -9484,6 +10239,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN_SWAMP1: {
@@ -9496,6 +10252,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN_SWAMP2: {
@@ -9508,6 +10265,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN_SWAMP3: {
@@ -9520,6 +10278,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN_SWAMP4: {
@@ -9532,6 +10291,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN_SWAMP5: {
@@ -9544,6 +10304,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN_SWAMP6: {
@@ -9556,6 +10317,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN_SWAMP7: {
@@ -9568,6 +10330,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN_SWAMP8: {
@@ -9580,6 +10343,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN_SWAMP9: {
@@ -9592,6 +10356,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN_SWAMP10: {
@@ -9604,6 +10369,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MAIN_SWAMP11: {
@@ -9616,6 +10382,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_MUD_EXIT_UNDERGROUND_SWAMP: {
@@ -9628,6 +10395,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TRAVEL_CART_SHILO_TO_BRIMHAVEN: {
@@ -9640,6 +10408,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TRAVEL_CART_BRIMHAVEN_TO_SHILO: {
@@ -9652,6 +10421,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_PASS_MINABLE_ROCKS: {
@@ -9664,6 +10434,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALACTITE_UNDERGROUND_FIRST: {
@@ -9676,6 +10447,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_CLEAR: {
@@ -9688,6 +10460,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_ACTIVATED_TRAP: {
@@ -9700,6 +10473,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_CROSSING_SWAMP: {
@@ -9712,6 +10486,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGN_PARAMAYA_HOSTEL: {
@@ -9724,6 +10499,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_PARAMAYA_DORMITORY_UP: {
@@ -9736,6 +10512,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRILL_UNDERGROUND_MAZE_STEP_1: {
@@ -9748,6 +10525,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SPIKED_PIT_UNDERGROUND_PASS_OPEN_GRILL: {
@@ -9760,6 +10538,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_SHILO_FURNACE: {
@@ -9772,6 +10551,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_FRONT_LADY_WAVES_KARAMJA_JUNGLE: {
@@ -9784,6 +10564,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SHIP_BACK_LADY_WAVES_KARAMJA_JUNGLE: {
@@ -9796,6 +10577,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRILL_UNDERGROUND_MAZE_TRAP: {
@@ -9808,6 +10590,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SACKS_SHILO_CAVE_SCROLL: {
@@ -9820,6 +10603,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ZAMORAKIAN_TEMPLE: {
@@ -9832,6 +10616,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRILL_UNDERGROUND_MAZE_STEP_2: {
@@ -9844,6 +10629,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRILL_UNDERGROUND_MAZE_STEP_2_5: {
@@ -9856,6 +10642,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRILL_UNDERGROUND_MAZE_STEP_3: {
@@ -9868,6 +10655,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRILL_UNDERGROUND_MAZE_STEP_4: {
@@ -9880,6 +10668,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRILL_UNDERGROUND_MAZE_STEP_4_3: {
@@ -9892,6 +10681,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRILL_UNDERGROUND_MAZE_STEP_4_6: {
@@ -9904,6 +10694,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRILL_UNDERGROUND_MAZE_STEP_5: {
@@ -9916,6 +10707,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_MAZE_EAST_WALK_SOUTH: {
@@ -9928,6 +10720,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_MAZE_WEST_WALK_SOUTH: {
@@ -9940,6 +10733,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TOMB_DOORS: {
@@ -9952,6 +10746,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SWAMP_UNDERGROUND_PASS_OLD_BRIDGE: {
@@ -9964,6 +10759,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_NORTH_WEST_MAZE: {
@@ -9976,6 +10772,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_NORTH_EAST_MAZE: {
@@ -9988,6 +10785,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALACTITE_UNDERGROUND_SECOND_CROSS_EAST: {
@@ -10000,6 +10798,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALACTITE_UNDERGROUND_SECOND_CROSS_WEST: {
@@ -10012,6 +10811,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SPIKED_PIT_UNDERGROUND_PASS_UNREACHABLE: {
@@ -10024,6 +10824,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEVER_UNDERGROUND_MAZE: {
@@ -10036,6 +10837,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAGE_UNDERGROUND_MAZE_CLOSED: {
@@ -10048,6 +10850,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAGE_UNDERGROUND_MAZE_OPEN: {
@@ -10060,6 +10863,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_NOT_USED: {
@@ -10072,6 +10876,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SPEAR_TRAP: {
@@ -10084,6 +10889,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_EAST_FROM_GRILL_MAZE: {
@@ -10096,6 +10902,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_CENTER_FROM_GRILL_MAZE: {
@@ -10108,6 +10915,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_WEST_FROM_GRILL_MAZE: {
@@ -10120,6 +10928,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_EAST_FROM_FURNACE: {
@@ -10132,6 +10941,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_CENTER_FROM_FURNACE: {
@@ -10144,6 +10954,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_WEST_FROM_FURNACE: {
@@ -10156,6 +10967,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_ESCAPE_FURNACE: {
@@ -10168,6 +10980,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FURNACE_UNDERGROUND_PASS: {
@@ -10180,6 +10993,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WELL_UNDERGROUND_PASS: {
@@ -10192,6 +11006,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PASSAGE_UNDERGROUND_EAST_SIDE: {
@@ -10204,6 +11019,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PASSAGE_UNDERGROUND_ESCAPE_ORB_LIGHT: {
@@ -10216,6 +11032,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PASSAGE_UNDERGROUND_ESCAPE_ROPE_ORB_LIGHT: {
@@ -10228,6 +11045,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALAGMITE_TO_CROSS_UNDERGROUND_PASSAGE: {
@@ -10240,6 +11058,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_EASTERN_MOST_FROM_ALTAR: {
@@ -10252,6 +11071,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_EAST_FROM_ALTAR: {
@@ -10264,6 +11084,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_CENTER_EAST_FROM_ALTAR: {
@@ -10276,6 +11097,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_CENTER_WEST_FROM_ALTAR: {
@@ -10288,6 +11110,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_WEST_FROM_ALTAR: {
@@ -10300,6 +11123,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAPS_WESTERN_MOST_FROM_ALTAR: {
@@ -10312,6 +11136,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PASSAGE_UNDERGROUND_NORTH: {
@@ -10324,6 +11149,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SNAP_TRAP: {
@@ -10336,6 +11162,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WOODEN_PLANKS_CROSS_NORTH_PASSAGE: {
@@ -10348,6 +11175,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PASSAGE_UNDERGROUND_NORTHERN: {
@@ -10360,6 +11188,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PASSAGE_UNDERGROUND_NORTHERN_MOST: {
@@ -10372,6 +11201,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly FLAMES_OF_ZAMORAK: {
@@ -10384,6 +11214,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PLATFORM_WITH_SOULESS_CAGED: {
@@ -10396,6 +11227,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_UNDERGROUND_SCRIPTURE_ENTRANCE: {
@@ -10408,6 +11240,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_UNDERGROUND_SCRIPTURE_TOWARDS_GRILL: {
@@ -10420,6 +11253,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_UNDERGROUND_SCRIPTURE_FURNACE: {
@@ -10432,6 +11266,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_UNDERGROUND_SCRIPTURE_ALTAR: {
@@ -10444,6 +11279,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WALL_GRILL_UNDERGROUND_PASS_EAST_SIDE: {
@@ -10456,6 +11292,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_OBSTACLE_ALONG_WALL_GRID: {
@@ -10468,6 +11305,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly WALL_GRILL_UNDERGROUND_PASS_WEST_SIDE: {
@@ -10480,6 +11318,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DUG_UP_SOIL_FROM_UNDERGROUND_PRISON: {
@@ -10492,6 +11331,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DUG_UP_SOIL_TO_UNDERGROUND_PRISON: {
@@ -10504,6 +11344,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_MUD_RETURN_RANDAS_WELL: {
@@ -10516,6 +11357,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STALAGMITE_UNUSED: {
@@ -10528,6 +11370,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_MUD_UNDERGROUND_MAZE_1: {
@@ -10540,6 +11383,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_MUD_UNDERGROUND_MAZE_2: {
@@ -10552,6 +11396,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_MUD_UNDERGROUND_MAZE_3: {
@@ -10564,6 +11409,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_MUD_UNDERGROUND_MAZE_4: {
@@ -10576,6 +11422,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_MUD_UNDERGROUND_MAZE_5: {
@@ -10588,6 +11435,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SPIKED_PIT_UNDERGROUND_MAZE_DECORATION: {
@@ -10600,6 +11448,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_START: {
@@ -10612,6 +11461,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_HEADING_EAST: {
@@ -10624,6 +11474,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_TOWARDS_SOUTH: {
@@ -10636,6 +11487,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_CONTINUING_EAST: {
@@ -10648,6 +11500,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_TOWARDS_NORTH: {
@@ -10660,6 +11513,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_NORTH_PATH: {
@@ -10672,6 +11526,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_CENTER_KEEP_EAST: {
@@ -10684,6 +11539,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_CENTER_TAKE_SOUTH: {
@@ -10696,6 +11552,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_CENTER_TAKE_NORTH: {
@@ -10708,6 +11565,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_CENTER_TAKE_NORTH_CONTINUED: {
@@ -10720,6 +11578,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_CENTER_TAKE_SOUTH_CONTINUED: {
@@ -10732,6 +11591,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_AGILITY_ROUTE_HEADING_EAST_IMMEDIATE: {
@@ -10744,6 +11604,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNUSED: {
@@ -10756,6 +11617,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_TO_EXIT_UNICORN_PLACE: {
@@ -10768,6 +11630,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_TO_YIELD_KOFTIK: {
@@ -10780,6 +11643,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_TO_YIELD_UNICORN: {
@@ -10792,6 +11656,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_TO_GET_BOULDER: {
@@ -10804,6 +11669,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_UNDERGROUND_TO_DESCEND_FROM_BOULDER: {
@@ -10816,6 +11682,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BOULDER: {
@@ -10828,6 +11695,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CRATE_UNDERGROUND_PASS_KOFTIK_SUPPLIES: {
@@ -10840,6 +11708,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DOOR_ZAMORAKIAN_TEMPLE: {
@@ -10852,6 +11721,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PLATFORM_BIG_ATTACHED_STONE_BRIDGE: {
@@ -10864,6 +11734,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAGE_REMAINS: {
@@ -10876,6 +11747,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LEDGE_RETURN_TO_CAGED_SCORPION: {
@@ -10888,6 +11760,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PASSAGE_UNDERGROUND_SHORTCUT_START_MIDDLE: {
@@ -10900,6 +11773,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PASSAGE_UNDERGROUND_SHORTCUT_END: {
@@ -10912,6 +11786,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_OF_ZAMORAK: {
@@ -10924,6 +11799,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_TOP_GATE_IBAN_UNK_PURPOSE: {
@@ -10936,6 +11812,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BRIDGE_SUPPORT: {
@@ -10948,6 +11825,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TOMB_OF_IBAN: {
@@ -10960,6 +11838,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CLAWS_OF_IBAN: {
@@ -10972,6 +11851,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BARREL_DWARF_BREW: {
@@ -10984,6 +11864,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_UNDERGROUND_SCRIPTURE_DEEP_DUNGEON: {
@@ -10996,6 +11877,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAP_NORTH_TOWARDS_FLAME_ZAMORAK: {
@@ -11008,6 +11890,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKS_UNDERGROUND_TRAP_SOUTH_TOWARDS_FLAME_ZAMORAK: {
@@ -11020,6 +11903,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SWAMP_UNDERGROUND_PASS_SURFACE: {
@@ -11032,6 +11916,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_OF_KARDIA_WITCH: {
@@ -11044,6 +11929,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_BRIDGE: {
@@ -11056,6 +11942,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAGE_UNDERGROUND_PASS_EMPTY: {
@@ -11068,6 +11955,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CAGE_UNDERGROUND_PASS_IBAN_CONSCIENCE: {
@@ -11080,6 +11968,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_STEPS_UNDERGROUND_PASS_NORTH: {
@@ -11092,6 +11981,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PILE_OF_MUD: {
@@ -11104,6 +11994,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_UNDERGROUND_PASS_DEMONS_OPEN: {
@@ -11116,6 +12007,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_UNDERGROUND_PASS_DEMONS_CLOSED: {
@@ -11128,6 +12020,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly PIT_OF_THE_DAMNED: {
@@ -11140,6 +12033,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly OPEN_DOOR_ZAMORAKIAN_TEMPLE: {
@@ -11152,6 +12046,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SIGNPOST_OBSERVATORY: {
@@ -11164,6 +12059,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_GATE: {
@@ -11176,6 +12072,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_UNUSED: {
@@ -11188,6 +12085,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ZODIAC_UNUSED: {
@@ -11200,6 +12098,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_UNUSED1: {
@@ -11212,6 +12111,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_UNDERGROUND_PASS_UP: {
@@ -11224,6 +12124,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly STONE_STEPS_UNDERGROUND_PASS_SOUTH: {
@@ -11236,6 +12137,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_UNDERGROUND_SCRIPTURE_IBAN_RESURRECTION: {
@@ -11248,6 +12150,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_UNDERGROUND_SCRIPTURE_IBAN_SHADOW: {
@@ -11260,6 +12163,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCK_UNDERGROUND_SCRIPTURE_UNUSED: {
@@ -11272,6 +12176,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly TELESCOPE: {
@@ -11284,6 +12189,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_OBSERVATORY_DUNGEON: {
@@ -11296,6 +12202,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly SACKS_OBSERVATORY_DUNGEON_LENS: {
@@ -11308,6 +12215,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_OBSERVATORY_RECEPTION_DOWN: {
@@ -11320,6 +12228,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_OBSERVATORY_DUNGEON_SPIDER: {
@@ -11332,6 +12241,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_OBSERVATORY_DUNGEON_KEEP_KEY: {
@@ -11344,6 +12254,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BOOKCASE_SECRET_ENTRANCE_LEGENDS_DUNGEON: {
@@ -11356,6 +12267,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly IRON_GATE: {
@@ -11368,6 +12280,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly LADDER_OBSERVATORY_DOWN: {
@@ -11380,6 +12293,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_OBSERVATORY_DUNGEON_CURE_POISON_OPEN: {
@@ -11392,6 +12306,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_OBSERVATORY_DUNGEON_CURE_POISON_CLOSED: {
@@ -11404,6 +12319,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_OBSERVATORY_DUNGEON_EMPTY_OPEN: {
@@ -11416,6 +12332,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly CHEST_OBSERVATORY_DUNGEON_EMPTY_CLOSED: {
@@ -11428,6 +12345,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ROCKSLIDE_SCENERY_GRAVE_SCORPIUS: {
@@ -11440,6 +12358,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly ALTAR_ZAMORAK_REPLACED: {
@@ -11452,6 +12371,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly COLUMN_GOBLIN_CAVE: {
@@ -11464,6 +12384,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GRAVE_OF_SCORPIUS: {
@@ -11476,6 +12397,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly BANK_CHEST: {
@@ -11488,6 +12410,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DWARF_MULTICANNON: {
@@ -11500,6 +12423,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DISTURBED_SAND_CLOSEST_SHANTAY_PASS: {
@@ -11512,6 +12436,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DISTURBED_SAND_CLOSEST_MINING_CAMP: {
@@ -11524,6 +12449,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DWARF_MULTICANNON_BASE: {
@@ -11536,6 +12462,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DWARF_MULTICANNON_STAND: {
@@ -11548,6 +12475,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly DWARF_MULTICANNON_BARRELS: {
@@ -11560,6 +12488,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
     readonly GATE_MEMBERS_DIGSITE: {
@@ -11572,6 +12501,7 @@ interface SceneryIds {
         gives: [];
         level2: number;
         gives2: [];
+        kind: "sceneryDef";
         [defKind]: "scenery";
     };
 }

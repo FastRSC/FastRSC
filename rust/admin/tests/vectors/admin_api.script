@@ -1,0 +1,902 @@
+# The admin API's requests, scenario by scenario (rust/admin/tests/parity/AdminApiProof.java runs them on Java's AdminApi;
+# rust/admin/tests/admin_api.rs on the Rust one), written by gen_admin_api_script.py beside the first. Made from the Java tests it translates: AdminApiTest, LoginHistoryApiTest,
+# FilterWordsTest's API, MapSessionsTest's API, WebMainTest's call, and the frame's edges. A website session is seeded by SQL
+# as a sign-in writes it, with a fixed id and token, so both servers see the same rows.
+# Normalised: nothing. The accounts' clock is fixed by the script, every session's id and token are seeded, ids come from
+# a fresh database each scenario, and no answer holds another random value or the server's port; the replay compares each
+# reply's status, Content-Type and body byte for byte (the other headers, Date among them, are not recorded).
+
+scenario every_request_needs_the_secret
+> GET /v1/health
+A -
+> GET /v1/health
+A Bearer\x20
+> GET /v1/health
+A Bearer 0123456789abcdef0123456789abcdef-testx
+> GET /v1/health
+A Bearer 123456789abcdef0123456789abcdef-test
+> GET /v1/health
+A Basic 0123456789abcdef0123456789abcdef-test
+> GET /v1/health
+A bearer 0123456789abcdef0123456789abcdef-test
+> GET /v1/health
+A Bearer \x090123456789abcdef0123456789abcdef-test\x20\x20
+> POST /v1/accounts
+A -
+B {"name":"Bob","password":"hunter22"}
+> POST /v1/nothing
+A -
+B {not json
+> GET /v1/accounts/Bob
+> GET /v1/health
+> POST /v1/health
+> HEAD /v1/health
+> GET /v1/health/
+> GET //v1/health
+> GET /v1//health
+> GET /v1/health?x=1
+
+scenario a_name_only_an_admin_gives_takes_admin_only
+> GET /v1/names/Shar
+> POST /v1/accounts
+B {"name":"shar","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Shar","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"SHAR","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Shar","password":"hunter22","adminOnly":false}
+> POST /v1/accounts
+B {"name":"Shar","password":"hunter22","adminOnly":"yes"}
+> POST /v1/accounts
+B {"name":"Bob","password":"hunter22"}
+> POST /v1/accounts/Bob/rename
+B {"newName":"sHaR","by":"Mod Jane"}
+> POST /v1/accounts/Bob/rename
+B {"newName":"Shar","adminOnly":true}
+> POST /v1/accounts
+B {"name":"SHAR","password":"hunter22","adminOnly":true}
+
+scenario the_account_endpoints
+> GET /v1/names/Bob
+> POST /v1/accounts
+B {"name":"Bob","password":"hunter22","creationIp":"10.0.0.9"}
+> GET /v1/names/BOB
+> GET /v1/names/Mod%20Bob
+> POST /v1/accounts
+B {"name":"bob","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Mod Bob","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Bob"}
+> POST /v1/accounts
+B {not json
+> POST /v1/accounts
+B []
+> POST /v1/accounts
+B {"name":"Ipv6","password":"hunter22","creationIp":"2001:DB8:0:0:0:0:0:1"}
+> POST /v1/accounts
+B {"name":"Ipmapped","password":"hunter22","creationIp":"::ffff:10.0.0.1"}
+> POST /v1/accounts
+B {"name":"Badip","password":"hunter22","creationIp":"10.0.0"}
+> POST /v1/accounts
+B {"name":"Numip","password":"hunter22","creationIp":5}
+> PUT /v1/accounts/bob/password
+B {"password":"newpass1"}
+> PUT /v1/accounts/Bob/password
+B {"password":"x"}
+> PUT /v1/accounts/Nobody/password
+B {"password":"newpass1"}
+> PUT /v1/accounts/Bob/group
+B {"group":8}
+> PUT /v1/accounts/Bob/group
+B {"group":"Moderator"}
+> PUT /v1/accounts/Bob/group
+B {"group":0}
+> PUT /v1/accounts/Bob/group
+B {"group":0,"owner":true}
+> PUT /v1/accounts/Bob/group
+B {"realm":"radium","group":3}
+> PUT /v1/accounts/Bob/group
+B {"group":true}
+> PUT /v1/accounts/Bob/group
+B {"group":3.5}
+> PUT /v1/accounts/Bob/group
+B {"group":"Nonsense"}
+> PUT /v1/accounts/Bob/group
+B {"group":99}
+> POST /v1/accounts/Bob/bans
+B {"minutes":-1,"by":"website"}
+> POST /v1/accounts/Bob/bans
+B {"minutes":5}
+> POST /v1/accounts/Bob/bans
+B {"minutes":0}
+> POST /v1/accounts/Bob/bans
+B {"minutes":"5"}
+> POST /v1/accounts/Bob/bans
+B {"minutes":5,"realm":"kimchi"}
+> DELETE /v1/accounts/Bob/bans?realm=kimchi
+> DELETE /v1/accounts/Bob/bans
+> DELETE /v1/accounts/Bob/bans
+> PUT /v1/accounts/Bob/bans
+B {"minutes":5}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":-1,"globalChatOnly":true}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":5,"realm":"radium"}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":5}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":0}
+> POST /v1/accounts/Bob/rename
+B {"newName":"Robert","reason":"asked"}
+> POST /v1/accounts/Robert/rename
+B {"newName":"Mod Robert"}
+> POST /v1/accounts/Robert/rename
+B {"newName":"Robert"}
+> POST /v1/accounts/Robert/rename
+B {"newName":"Ipv6"}
+> POST /v1/accounts/Robert/rename
+B {"newName":"Bobby","inappropriate":true,"reason":"rude","by":"Mod Jane"}
+> GET /v1/accounts/bobby
+> GET /v1/accounts/Bob
+> GET /v1/accounts/Robert
+> DELETE /v1/accounts/Bobby
+> GET /v1/nothing
+> GET /v1/accounts/Bobby/nothing
+> GET /v1/accounts/Bobby/password/x
+> GET /v1/accounts/Bobby/password
+> POST /v1/accounts/Bobby/rename
+> GET /v1/accounts
+> GET /v2/accounts/Bobby
+> GET /v1
+> GET /
+> GET /v1/names
+> GET /v1/names/a/b
+> POST /v1/names/Bob
+> GET /v1/names/%E2%9C%93ok
+> GET /v1/names/a+b
+> GET /v1/names/ab%2Bc
+> GET /v1/names/x%2Fy
+> GET /v1/names/aaaaaaaaaaaaaaaaaaaa
+> GET /v1/accounts/Ipv6
+
+scenario a_staff_member_logs_in_to_the_map
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Plain Joe","password":"hunter22"}
+> PUT /v1/accounts/Kestrel/group
+B {"group":"Moderator"}
+> PUT /v1/accounts/Plain%20Joe/group
+B {"group":"Player Moderator"}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokKestrel1________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-plain joe', 'Plain Joe', 'Plain Joe', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Plain Joe'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokPlainJoe2_______________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Plain Joe' AND l.provider = 'discord'
+> GET /v1/map-sessions/00000000000000000000000005e55101
+> GET /v1/map-sessions/00000000000000000000000005e55102
+> GET /v1/map-sessions/0123
+> PUT /v1/accounts/Kestrel/group
+B {"group":10}
+> GET /v1/map-sessions/00000000000000000000000005e55101
+> PUT /v1/accounts/Kestrel/group
+B {"group":3}
+> POST /v1/accounts/Kestrel/bans
+B {"minutes":5}
+> GET /v1/map-sessions/00000000000000000000000005e55101
+> DELETE /v1/accounts/Kestrel/bans
+> GET /v1/map-sessions/00000000000000000000000005e55101
+> POST /v1/map-sessions/00000000000000000000000005e55101/end
+B {"reason":"logout"}
+> POST /v1/map-sessions/00000000000000000000000005e55101/end
+B {"reason":"expired"}
+> GET /v1/map-sessions/00000000000000000000000005e55101
+> POST /v1/map-sessions/0123/end
+B {"reason":"logout"}
+> POST /v1/map-sessions/00000000000000000000000005e55102/end
+B {}
+> POST /v1/map-sessions/00000000000000000000000005e55102/end
+B {"reason":7}
+> GET /v1/map-sessions/00000000000000000000000005e55102/end
+> PUT /v1/map-sessions/00000000000000000000000005e55102
+> GET /v1/map-sessions/00000000000000000000000005e55102/end/x
+> GET /v1/map-sessions
+
+scenario a_moderator_manages_the_chat_filters_lists
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+> PUT /v1/accounts/Kestrel/group
+B {"group":"Moderator"}
+> POST /v1/accounts
+B {"name":"Pammy","password":"hunter22"}
+> PUT /v1/accounts/Pammy/group
+B {"group":"Player Moderator"}
+> POST /v1/accounts
+B {"name":"Ada","password":"hunter22"}
+> PUT /v1/accounts/Ada/group
+B {"group":1}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokKestrel1________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-pammy', 'Pammy', 'Pammy', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Pammy'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokPammy2__________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Pammy' AND l.provider = 'discord'
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-ada', 'Ada', 'Ada', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Ada'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55103', sha256(convert_to('tokAda3____________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Ada' AND l.provider = 'discord'
+> GET /v1/filter-words
+H X-Map-Token: tokKestrel1________________________________
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"Foo Bar"}
+> POST /v1/filter-words/good
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"foo bar"}
+> POST /v1/filter-words/ugly
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"zap"}
+> DELETE /v1/filter-words/bad/foo%20bar
+H X-Map-Token: tokKestrel1________________________________
+> DELETE /v1/filter-words/bad/zap
+H X-Map-Token: tokKestrel1________________________________
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+H X-Map-Peer: 10.0.0.9
+B {"word":" Foo Bar "}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokAda3____________________________________
+B {"word":"qux"}
+> POST /v1/filter-words/good
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"Hello"}
+> POST /v1/filter-words/alert
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"\\"exact\\""}
+> DELETE /v1/filter-words/bad/FOO%20BAR
+H X-Map-Token: tokKestrel1________________________________
+> GET /v1/filter-words
+H X-Map-Token: tokKestrel1________________________________
+H X-Map-Peer:   
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"FOO"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"qux"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"hello"}
+> POST /v1/filter-words/good
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"qux"}
+> POST /v1/filter-words/alert
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"qux"}
+> POST /v1/filter-words/alert
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"hello"}
+> POST /v1/filter-words/alert
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"Hello"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"ab"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"   ab   "}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"two\\nlines"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"ÄÖÜ straße"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":5}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {}
+> DELETE /v1/filter-words/bad/nope
+H X-Map-Token: tokKestrel1________________________________
+> DELETE /v1/filter-words/bad/%20%20QUX%20
+H X-Map-Token: tokKestrel1________________________________
+> DELETE /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+> GET /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+> POST /v1/filter-words/bad/zap
+H X-Map-Token: tokKestrel1________________________________
+> GET /v1/filter-words/ugly/zap
+H X-Map-Token: tokKestrel1________________________________
+> PUT /v1/filter-words
+H X-Map-Token: tokKestrel1________________________________
+> GET /v1/filter-words
+H X-Map-Token: tokPammy2__________________________________
+> POST /v1/filter-words/bad
+H X-Map-Token: tokPammy2__________________________________
+B {"word":"zap"}
+> DELETE /v1/filter-words/alert/%22exact%22
+H X-Map-Token: tokPammy2__________________________________
+sql INSERT INTO staff_rules (capability, min_group) VALUES ('manage_filter', 8) ON CONFLICT (capability) DO UPDATE SET min_group = excluded.min_group
+> POST /v1/filter-words/bad
+H X-Map-Token: tokPammy2__________________________________
+B {"word":"zap"}
+sql INSERT INTO staff_rules (capability, min_group) VALUES ('manage_filter', 1) ON CONFLICT (capability) DO UPDATE SET min_group = excluded.min_group
+> GET /v1/filter-words
+H X-Map-Token: tokKestrel1________________________________
+> GET /v1/filter-words
+H X-Map-Token: tokAda3____________________________________
+> GET /v1/filter-words
+H X-Map-Token: 00000000000000000000000005e55101
+> POST /v1/filter-words/bad
+H X-Map-Token: 00000000000000000000000005e55101
+B {"word":"zap"}
+> GET /v1/filter-words
+> POST /v1/filter-words/bad
+B {"word":"zap"}
+> GET /v1/filter-words
+H X-Map-Token: 0123
+> POST /v1/filter-words/bad
+H X-Map-Token: 0123
+B {"word":"zap"}
+> GET /v1/filter-words
+H X-Map-Token: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+> POST /v1/filter-words/bad
+H X-Map-Token: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+B {"word":"zap"}
+> GET /v1/filter-words
+H X-Map-Token: tokKestrel1________________________________x
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________x
+B {"word":"zap"}
+> GET /v1/filter-words
+H X-Map-Token: 
+> POST /v1/filter-words/bad
+H X-Map-Token: 
+B {"word":"zap"}
+> GET /v1/filter-words
+H X-Map-Session: 00000000000000000000000005e55103
+> POST /v1/accounts/Ada/bans
+B {"minutes":5}
+> GET /v1/filter-words
+H X-Map-Token: tokAda3____________________________________
+> POST /v1/map-sessions/00000000000000000000000005e55103/end
+B {"reason":"logout"}
+> GET /v1/filter-words
+H X-Map-Token: tokAda3____________________________________
+
+scenario a_map_session_is_resolved_by_its_token_across_a_restart
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+> PUT /v1/accounts/Kestrel/group
+B {"group":"Moderator"}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokKestrel1________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+players false
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+> POST /v1/map-sessions/resolve
+B {"token":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
+> POST /v1/map-sessions/resolve
+B {"token":"garbage"}
+> POST /v1/map-sessions/resolve
+B {"token":""}
+> POST /v1/map-sessions/resolve
+B {}
+> POST /v1/map-sessions/resolve
+B {"token":null}
+> POST /v1/map-sessions/resolve
+B {"token":["x"]}
+> POST /v1/map-sessions/resolve
+B 
+> POST /v1/map-sessions/resolve
+> GET /v1/map-sessions/resolve
+> POST /v1/map-sessions/logout
+B {"token":"tokKestrel1________________________________"}
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+> POST /v1/map-sessions/logout
+B {"token":"tokKestrel1________________________________"}
+> POST /v1/map-sessions/00000000000000000000000005e55101/end
+B {"reason":"logout"}
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokKestrel2________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+> POST /v1/map-sessions/logout
+B {"token":"tokKestrel2________________________________","reason":"revoked"}
+> POST /v1/map-sessions/logout
+B {"token":"tokKestrel2________________________________","reason":5}
+> POST /v1/map-sessions/logout
+B {}
+> GET /v1/map-sessions/logout
+
+scenario with_player_logins_on_every_account_logs_in_to_the_map
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Plain Joe","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Banned Bob","password":"hunter22"}
+> PUT /v1/accounts/Kestrel/group
+B {"group":"Moderator"}
+> POST /v1/accounts/Banned%20Bob/bans
+B {"minutes":5}
+players true
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-plain joe', 'Plain Joe', 'Plain Joe', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Plain Joe'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokPlainJoe1_______________________________', 'UTF8')), l.user_id, l.id, false, 1794618000000, 1794618000000, 1797210000000, '10.0.0.8', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Plain Joe' AND l.provider = 'discord'
+> GET /v1/map-sessions/00000000000000000000000005e55101
+> POST /v1/map-sessions/resolve
+B {"token":"tokPlainJoe1_______________________________"}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokKestrel2________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+> PUT /v1/accounts/Kestrel/group
+B {"group":10}
+> GET /v1/map-sessions/00000000000000000000000005e55102
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55103', sha256(convert_to('tokKestrel3________________________________', 'UTF8')), l.user_id, l.id, false, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+> GET /v1/map-sessions/00000000000000000000000005e55103
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-banned bob', 'Banned Bob', 'Banned Bob', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Banned Bob'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55104', sha256(convert_to('tokBannedBob4______________________________', 'UTF8')), l.user_id, l.id, false, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Banned Bob' AND l.provider = 'discord'
+> GET /v1/map-sessions/00000000000000000000000005e55104
+> POST /v1/map-sessions/resolve
+B {"token":"tokBannedBob4______________________________"}
+> POST /v1/accounts/Plain%20Joe/bans
+B {"minutes":5}
+> GET /v1/map-sessions/00000000000000000000000005e55101
+players false
+> GET /v1/map-sessions/00000000000000000000000005e55103
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel3________________________________"}
+
+scenario a_session_lasts_thirty_days_after_its_last_use_and_ninety_at_most
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+> PUT /v1/accounts/Kestrel/group
+B {"group":"Moderator"}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokKestrel1________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+clock 1797123600000
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+clock 1799629200000
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+clock 1802134800000
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+clock 1802307600000
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+clock 1802394000000
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+> GET /v1/map-sessions/00000000000000000000000005e55101
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokKestrel2________________________________', 'UTF8')), l.user_id, l.id, true, 1802394000000, 1802394000000, 1804986000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+clock 1805072400000
+> GET /v1/map-sessions/00000000000000000000000005e55102
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel2________________________________"}
+
+scenario an_export_is_submitted
+> POST /v1/imports
+H Content-Type: application/zip
+B \x01\x02\x03
+> POST /v1/imports
+H Content-Type: application/zip
+Z 1048577
+> POST /v1/imports?name=Old%20Boss
+H Content-Type: application/zip
+Z 22
+> GET /v1/imports
+> POST /v1/imports/x
+
+scenario the_spec_matches_the_routes
+> GET /openapi.yaml
+> POST /openapi.yaml
+> GET /openapi.yaml/x
+> GET /v1/openapi.yaml
+> OPTIONS /v1/health
+> OPTIONS /v1/names/Nobody
+> OPTIONS /v1/accounts
+> OPTIONS /v1/accounts/Nobody
+> OPTIONS /v1/accounts/Nobody/password
+> OPTIONS /v1/accounts/Nobody/group
+> OPTIONS /v1/accounts/Nobody/bans
+> OPTIONS /v1/accounts/Nobody/mute
+> OPTIONS /v1/accounts/Nobody/rename
+> OPTIONS /v1/users
+> OPTIONS /v1/users/%231
+> OPTIONS /v1/users/%231/accounts
+> OPTIONS /v1/users/%231/sessions
+> OPTIONS /v1/users/%231/sessions/none
+> OPTIONS /v1/imports
+> OPTIONS /v1/map-sessions/resolve
+> OPTIONS /v1/map-sessions/logout
+> OPTIONS /v1/map-sessions/none
+> OPTIONS /v1/map-sessions/none/end
+> OPTIONS /v1/logins
+> OPTIONS /v1/logins/online
+> OPTIONS /v1/logins/ips
+> OPTIONS /v1/logins/accounts
+> OPTIONS /v1/login-refusals
+> OPTIONS /v1/filter-words
+> OPTIONS /v1/filter-words/bad
+> OPTIONS /v1/filter-words/bad/none
+> OPTIONS /openapi.yaml
+
+scenario the_websites_lookup
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+> GET /v1/accounts/Kestrel
+
+scenario login_history
+> POST /v1/accounts
+B {"name":"Ada","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Mo","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Pat","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Zed","password":"hunter22"}
+> PUT /v1/accounts/Ada/group
+B {"group":1}
+> PUT /v1/accounts/Mo/group
+B {"group":3}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-ada', 'Ada', 'Ada', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Ada'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokAda1____________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.1', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Ada' AND l.provider = 'discord'
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-mo', 'Mo', 'Mo', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Mo'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokMo2_____________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.1', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Mo' AND l.provider = 'discord'
+sql INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port, websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, logout_ms, logout_reason) VALUES (1000, 7, 1, 1, 1, (SELECT id FROM accounts WHERE username = 'Pat'), 11, 'Pat', '10.0.0.5', '10.0.0.5', 50001, false, 'custom', 10010, false, 99, false, 64, 120, 5000, 'logout')
+sql INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port, websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, logout_ms, logout_reason) VALUES (6000, 7, 2, 1, 1, (SELECT id FROM accounts WHERE username = 'Pat'), 11, 'Pat', '10.0.0.77', '10.0.0.77', 50002, false, 'custom', 10010, false, 99, false, 64, 120, null, null)
+sql INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port, websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, logout_ms, logout_reason) VALUES (7000, 7, 3, 2, 1, (SELECT id FROM accounts WHERE username = 'Pat'), 11, 'Pat', '2001:db8:1:3::1', '2001:db8:1:3::1', 50003, false, 'custom', 10010, false, 99, false, 64, 120, null, null)
+sql INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port, websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, logout_ms, logout_reason) VALUES (2000, 7, 4, 2, 1, (SELECT id FROM accounts WHERE username = 'Zed'), 12, 'Zed', '10.0.0.200', '10.0.0.200', 50004, false, 'custom', 10010, false, 99, false, 64, 120, 9000, 'logout')
+sql INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port, websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, logout_ms, logout_reason) VALUES (3000, 7, 5, 1, 1, (SELECT id FROM accounts WHERE username = 'Zed'), 12, 'Zed', '2001:db8:1:2::5', '2001:db8:1:2::5', 50005, false, 'custom', 10010, false, 99, false, 64, 120, 4000, 'logout')
+sql INSERT INTO login_refusals (at_ms, world, realm, name, account_id, refusal, response, reconnect, ip, net, port, websocket, client_version, android) VALUES (8000, 1, 1, 'PAT', (SELECT id FROM accounts WHERE username = 'Pat'), 'invalid_credentials', 3, false, '10.9.9.9', '10.9.9.9', 1, false, 10010, false), (8500, 1, 1, 'nobody', null, 'attempts_exceeded', 7, false, '10.9.9.10', '10.9.9.10', 1, false, 10010, false)
+> GET /v1/logins?account=Pat
+> GET /v1/logins?account=Pat
+H X-Map-Session: 
+> GET /v1/logins?account=Pat
+H X-Map-Session: no-such-session
+> GET /v1/logins?account=Pat
+H X-Map-Token: tokAda1____________________________________
+> GET /v1/logins?account=Pat
+> GET /v1/logins?account=Pat
+A -
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=pat
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/logins?ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/logins/ips?account=Pat
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/logins/accounts?ip=10.0.0.0%2F24
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/login-refusals?ip=10.9.9.9
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/logins/online?at=3500&ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/logins?account=Pat
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=PAT
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?character=12
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=10.0.0.50
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=10.0.0.0%2F24
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=10.0.0.99%2F24
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=2001%3Adb8%3A1%3A2%3A%3A%2F64
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=2001%3Adb8%3A1%3A%3A%2F48
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&world=2
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&from=2000&to=7000
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&limit=2
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&limit=2&before=6000%3A7%3A2
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&limit=600
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&limit=%201%20
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&account=Zed
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&world=99999999999
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?character=11&ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=10.0.0.5&ip=
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Nobody
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&before=0%3A0%3A0
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=nonsense
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=10.0.0.0%2F4
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=2001%3Adb8%3A%3A%2F8
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&before=x
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?character=x
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins/online
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&limit=0
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins/ips
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins/accounts
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins/online?at=3500&ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&limit=-5
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?account=Pat&from=1.5
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins/online?at=x
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=10.0.0.0%2F33
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins?ip=%25
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins/nope
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins/online/x
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/login-refusals/x
+H X-Map-Session: 00000000000000000000000005e55101
+> POST /v1/logins
+H X-Map-Session: 00000000000000000000000005e55101
+B {}
+> POST /v1/logins/nope
+H X-Map-Session: 00000000000000000000000005e55101
+B {}
+> GET /v1/logins/online?at=3500
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/logins/online?at=3500&world=1
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/logins/online?at=7000
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/logins/online?at=9000
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/logins/online?at=3500&limit=1
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/logins/online?at=3500&limit=1&before=3000%3A7%3A5
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/logins/ips?account=Pat
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins/ips?account=pat&limit=1
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins/ips?account=Pat&from=6500
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins/accounts?ip=10.0.0.0%2F24
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/logins/accounts?ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/login-refusals
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/login-refusals?name=pat
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/login-refusals?ip=10.9.9.10
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/login-refusals?limit=1
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/login-refusals?limit=1&before=8500%3A1
+H X-Map-Session: 00000000000000000000000005e55102
+> GET /v1/login-refusals?from=8200&to=9000
+H X-Map-Session: 00000000000000000000000005e55101
+> GET /v1/login-refusals?before=x
+H X-Map-Session: 00000000000000000000000005e55101
+> PUT /v1/accounts/Mo/group
+B {"group":10}
+> GET /v1/logins?account=Pat
+H X-Map-Session: 00000000000000000000000005e55102
+
+scenario the_frame
+> POST /v1/accounts
+B {"name":"Bob","password":"hunter22"}
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/health HTTP/1.0\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\n\r\n
+R GET /v1/health\r\nHost: x\r\n\r\n
+R GET\r\n\r\n
+R GET /v1/health HTTP/1.1\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nHost: y\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/health HTTP/1.1\r\nHost: x,y\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/he%zzalth HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/a[1] HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET //v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET http://x/v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nBad Name: y\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nContent-Length: 2\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nContent-Length: 2\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n{}
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nTransfer-Encoding: gzip\r\nConnection: close\r\n\r\n{}
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nContent-Length: x\r\nConnection: close\r\n\r\n{}
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nContent-Length: -1\r\nConnection: close\r\n\r\n{}
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\ne\r\n{"name":"Chu",\r\n17;x=y\r\n"password":"hunter22"}\r\n0\r\n\r\n
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\ne\r\n{"name":"Chu",\r\n16;x=y\r\n"password":"hunter22"}\r\n0\r\n\r\n
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nExpect: 100-continue\r\nContent-Length: 36\r\nConnection: close\r\n\r\n{"name":"Exp","password":"hunter22"}
+R HEAD /v1/accounts/Bob HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R BREW /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R get /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nauthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer nope\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nAuthorization: Bearer nope\r\nConnection: close\r\n\r\n
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization:\r\n Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\xe9\r\nConnection: close\r\n\r\n
+R \r\n\r\nGET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/health HTTP/1.1\nHost: x\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\nConnection: close\n\n
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\n\r\nGET /v1/names/Bob HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nContent-Length: 5\r\n\r\n{}   GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabcd
+> POST /v1/accounts
+B {"name":"Deep","password":"x","z":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}
+> POST /v1/accounts
+B {"name":"Deep","password":"x","z":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}
+> POST /v1/accounts
+B {"name":"Trail","password":"hunter22"} x
+> POST /v1/accounts
+B {"name":"Ctl\x01","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Esc\\q","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Uni\\u0041","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Sur\\ud800","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Hex\\u12zz","password":"hunter22"}
+> POST /v1/accounts
+B {"name":12,"password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Num","password":"hunter22","adminOnly":1}
+> POST /v1/accounts
+B {"name":"Dup","name":"Dup2","password":"hunter22"}
+> POST /v1/accounts
+B {"name":"Big","password":"hunter22","x":99999999999999999999}
+> POST /v1/accounts
+B {"name":"Flt","password":"hunter22","x":1.5e3}
+> POST /v1/accounts
+B "text"
+> POST /v1/accounts
+B null
+> POST /v1/accounts
+B 
+> POST /v1/accounts
+B \xff\xfe
+> POST /v1/accounts/Bob/bans
+B {"minutes":5.0}
+> POST /v1/accounts/Bob/bans
+B {"minutes":99999999999}
+> POST /v1/accounts/Bob/bans
+B {"minutes":-5}
+> POST /v1/accounts/Bob/bans
+B {"minutes":5,"by":7}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":5,"globalChatOnly":"yes"}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":5,"globalChatOnly":null}
+> POST /v1/accounts
+Z 65537
+> POST /v1/accounts
+Z 65536
+> GET /v1/accounts/Bob?x=%zz
+> GET /v1/accounts/Bob?x=%
+> GET /v1/accounts/Bob?&&
+> GET /v1/accounts/Bob?realm
+> DELETE /v1/accounts/Bob/bans?realm
+> DELETE /v1/accounts/Bob/bans?re%61lm=x
+> DELETE /v1/accounts/Bob/bans?x=1&
+> GET /v1/accounts/B%6Fb
+> GET /v1/accounts/%42ob/
+> GET /v1/accounts/Bob#frag
+> GET /v1/names/%C3
+> GET /v1/names/%
+> GET /v1/names/%2
+> GET /v1/names/a%20b%20c%20d%20e%20f%20g%20h
+> GET /v1/names/Mod%20%20Bob
+> GET /v1/names/%20Bob
+> GET /v1/names/Global
+> GET /v1/names/ab
+> GET /v1/names/abcdefghijklm
+> GET /v1/names/bob_x
+> GET /v1/names/b%C3%B6b
+
+scenario users
+sql CREATE SEQUENCE proof_handles
+sql CREATE OR REPLACE FUNCTION user_handle() RETURNS text LANGUAGE sql VOLATILE AS $$ SELECT 'hdl' || lpad(nextval('proof_handles')::text, 5, '0') $$
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+> POST /v1/users
+B {"label":"Claude test"}
+> POST /v1/users
+B {}
+> POST /v1/users
+B {"label":"  "}
+> POST /v1/users
+B {"label":7}
+> GET /v1/users
+> POST /v1/users/%232
+> GET /v1/users/%232
+> GET /v1/users/label:Claude%20test
+> GET /v1/users/account:Kestrel
+> GET /v1/users/handle:hdl00002
+> GET /v1/users/%23999
+> GET /v1/users/%23x
+> GET /v1/users/%232/nothing
+> GET /v1/users/%232/accounts
+> GET /v1/users/%232/sessions/x/y
+> DELETE /v1/users/%232/accounts/x
+> POST /v1/users/%232/accounts
+B {"name":"Tester","creationIp":"10.0.0.9"}
+> POST /v1/users/%232/accounts
+B {"name":"Tester"}
+> POST /v1/users/%232/accounts
+B {"name":"Tester Two","creationIp":"nonsense"}
+> POST /v1/users/%232/accounts
+B {"name":"Mod Tester"}
+> POST /v1/users/%232/accounts
+B {"name":"Mod Tester","adminOnly":true}
+> POST /v1/users/%23999/accounts
+B {"name":"Nobody"}
+> GET /v1/users/%232
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":24}
+operator-sessions true
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":0}
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":721}
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":-5}
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":99999999999}
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":1.5}
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":"1"}
+> POST /v1/users/%232/sessions
+B {"label":"Claude"}
+> POST /v1/users/%232/sessions
+B {"hours":1}
+> POST /v1/users/%232/sessions
+B {"label":"   ","hours":1}
+> POST /v1/users/%232/sessions
+B {"label":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","hours":1}
+> POST /v1/users/%232/sessions
+B {"label":"a\\u0007b","hours":1}
+> POST /v1/users/%23999/sessions
+B {"label":"Claude","hours":1}
+> PUT /v1/users/%232/sessions
+sql UPDATE users SET banned_until_ms = -1 WHERE id = 2
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":1}
+sql UPDATE users SET banned_until_ms = 0 WHERE id = 2
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent, operator_until_ms, label) VALUES ('00000000000000000000000005e55132', sha256(convert_to('tokSeeded50________________________________', 'UTF8')), 2, NULL, false, 1794618000000, 1794618000000, 1794704400000, '', '', 1794704400000, 'Seeded')
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55133', sha256(convert_to('tokKestrel51_______________________________', 'UTF8')), l.user_id, l.id, false, 1794618000000, 1794618000000, 1797210000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+> DELETE /v1/users/%231/sessions/00000000000000000000000005e55133
+> DELETE /v1/users/%231/sessions/00000000000000000000000005e55132
+> DELETE /v1/users/%232/sessions/none
+> DELETE /v1/users/%232/sessions/00000000000000000000000005e55132
+> DELETE /v1/users/%232/sessions/00000000000000000000000005e55132
+> GET /v1/users/%232/sessions/00000000000000000000000005e55132
+> DELETE /v1/users/%23999/sessions/00000000000000000000000005e55132
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel51_______________________________"}
+operator-sessions false
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":1}
+

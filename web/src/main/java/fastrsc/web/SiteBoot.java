@@ -32,19 +32,19 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * What a page knows at its first paint: the home page and its routes ({@link Home#ROUTES}), the browser client's page
- * ({@link #CLIENT}, a route of the home page's while the settings name a client) and the map's page are sent from here,
- * their {@code index.html} with {@code <script id="boot" type="application/json">{"session", "build", "me", "site",
- * "worlds", "activity", "realmPlayers"}</script>} before its {@code </head>}: {@code session} the login the page is
- * served as, in {@code /api/auth/status}'s shape ({@link AuthEndpoints#sessionOf}), {@code build} the build it is
- * ({@link PageBuild}; absent for a dev build), {@code me} the {@code /api/me} answer for the request's session (null
- * signed out), {@code site}, {@code worlds} and {@code activity} the {@code /api/site}, {@code /api/worlds} and {@code
- * /api/activity} ones, and {@code realmPlayers} the {@code /api/realms/players} one. So the page draws who is signed
- * in, and each realm's facts, figures and card's shot, without asking first; {@code me} and the facts after it are left
- * out while they cannot be read, and the page asks for them itself. Beside it go the page's link-preview tags ({@link
- * LinkTags}: its title, the online counts, the absolute URL of the page and of a realm's 3D card image, {@code
- * RealmCard3d}'s), for the readers of a shared link that run no script. The
- * page is never kept ({@code no-store}), so one sent to a session is not another's; its assets are the same for all and
- * kept as ever. A page whose {@code index.html} the jar does not hold is left to the host pages ({@code HostPages}).
+ * ({@link #CLIENT}, a route of the home page's while the settings name a client), the map's page and the lab's ({@link
+ * WebMain#LAB}) are sent from here, their {@code index.html} with {@code <script id="boot" type="application/json">{
+ * "session", "build", "me", "site", "worlds", "activity", "realmPlayers"}</script>} before its {@code </head>}: {@code
+ * session} the login the page is served as, in {@code /api/auth/status}'s shape ({@link AuthEndpoints#sessionOf}),
+ * {@code build} the build it is ({@link PageBuild}; absent for a dev build), {@code me} the {@code /api/me} answer for
+ * the request's session (null signed out), {@code site}, {@code worlds} and {@code activity} the {@code /api/site},
+ * {@code /api/worlds} and {@code /api/activity} ones, and {@code realmPlayers} the {@code /api/realms/players} one. So
+ * the page draws who is signed in, and each realm's facts, figures and card's shot, without asking first; {@code me}
+ * and the facts after it are left out while they cannot be read, and the page asks for them itself. Beside it go the
+ * page's link-preview tags ({@link LinkTags}: its title, the online counts, the absolute URL of the page and of a
+ * realm's 3D card image, {@code RealmCard3d}'s), for the readers of a shared link that run no script. The page is never
+ * kept ({@code no-store}), so one sent to a session is not another's; its assets are the same for all and kept as ever.
+ * A page whose {@code index.html} the jar does not hold is left to the host pages ({@code HostPages}).
  */
 @Component
 @Order(Ordered.LOWEST_PRECEDENCE - 10)
@@ -54,6 +54,7 @@ class SiteBoot extends OncePerRequestFilter {
     private static final String HEAD_END = "</head>";
     private static final String HOME = "/fastrsc/web/pages/home/index.html";
     private static final String MAP = "/fastrsc/web/pages/world/index.html";
+    private static final String LAB = "/fastrsc/web/pages/lab/index.html";
     private static final List<PathPattern> HOME_ROUTES =
             Home.ROUTES.stream().map(PathPatternParser.defaultInstance::parse).toList();
     /** The browser client's page, a route of the home page's; its frame and files are the map's ({@code PlayEndpoints}). */
@@ -95,7 +96,8 @@ class SiteBoot extends OncePerRequestFilter {
     /**
      * The page a request loads: the home page at {@code /} (but an old map link, {@code /?world=}, which {@link Home}
      * redirects), at its routes, with a {@code client} at {@link #CLIENT}, and with the {@code launcher} at {@link
-     * #LINK}; the map's at {@code /map} and any path below it that names no file outside its assets.
+     * #LINK}; the map's at {@code /map} and any path below it that names no file outside its assets; the lab's at
+     * {@link WebMain#LAB}.
      */
     static @Nullable String page(HttpServletRequest request, boolean client, boolean launcher) {
         if (!"GET".equals(request.getMethod())) {
@@ -113,6 +115,9 @@ class SiteBoot extends OncePerRequestFilter {
         }
         if (path.equals(Home.MAP) || path.equals(Home.MAP + "/")) {
             return MAP;
+        }
+        if (path.equals(WebMain.LAB) || path.equals(WebMain.LAB + "/")) {
+            return LAB;
         }
         if (path.startsWith(Home.MAP + "/")) {
             String last = path.substring(path.lastIndexOf('/') + 1);

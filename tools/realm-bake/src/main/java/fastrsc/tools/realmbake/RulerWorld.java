@@ -37,7 +37,8 @@ import openrsc.gamedata.landscape.LandscapeSource;
  *   <li>{@code version}: the file's {@link #VERSION}, its first row, which a reader of another refuses;
  *   <li>{@code rules}: game tick (ms), fatigue (1 kept), batching, {@code npc_blocking} mode, equipment tab,
  *       respawn x, y, the ticks from the warning to move to the logout of a player who does not, and whether a fight's
- *       ticks count towards it (the world's movement timer, {@link PlayerEvents#idleTimer});
+ *       ticks count towards it (the world's movement timer, {@link PlayerEvents#idleTimer}), and whether a banker's
+ *       {@code Bank} command opens the bank ({@code right_click_bank}, Bankers.java:163);
  *   <li>{@code npc}: id, attackable, aggressive, combat level, hits, strength, respawn (s), for every NPC def;
  *   <li>{@code spawn}: an NPC's id and start x, y, in load order;
  *   <li>{@code scenery}: id, x, y, direction, its def's width and height; {@code wall}: id, x, y, direction; each
@@ -52,7 +53,7 @@ import openrsc.gamedata.landscape.LandscapeSource;
 public final class RulerWorld {
 
     /** The rows' shape: a change to any row's fields changes it, and the engine's {@code PLACEMENT_VERSION}. */
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
     private static final int WOODCUT = 8;
     private static final int MINING = 14;
@@ -89,7 +90,7 @@ public final class RulerWorld {
         row(w, "version", VERSION);
         row(w, "rules", r.gameTickMs(), bit(r.fatigue()), bit(r.batching()), r.npcBlocking().ordinal(),
                 bit(r.equipmentTab()), data.world().respawn().x(), data.world().respawn().y(), idle.timeOutTicks(),
-                bit(idle.countsFights()));
+                bit(idle.countsFights()), bit(r.quickBank()));
         for (int id = 0; id < data.npcDefs().size(); id++) {
             NpcDef d = data.npcDefs().get(id);
             if (d != null) {

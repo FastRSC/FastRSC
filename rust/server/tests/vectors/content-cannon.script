@@ -1,0 +1,81 @@
+world rsccabbage.conf 0
+content
+player 0 160 660 10009
+player 1 161 660 10009
+npc 11 164 661 0
+npc 3 157 662 0
+watch 160 660
+watch 161 661
+quest 0 45 -1
+quest 1 45 -1
+inv 0 1032 1 f f
+inv 0 1033 1 f f
+inv 0 1034 1 f f
+inv 0 1035 1 f f
+inv 0 1041 4 f f
+inv 0 1032 1 f f
+inv 0 1033 1 f f
+inv 0 1032 1 f f
+inv 1 1033 1 f f
+tick 1
+view
+# The base set down on the player's own tile; a stranger's stand and pick up refused from beside it.
+in 0 ItemCommand ITEM_COMMAND 0 1 0 0
+tick 6
+in 1 ItemOnObject USE_ITEM_ON_SCENERY 160 660 0 0 1033
+tick 3
+in 1 TargetObject OBJECT_COMMAND 160 660 0
+tick 3
+# The stand on the own tile, the barrels from the tile west, the furnace after a walk to the diagonal.
+in 0 ItemOnObject USE_ITEM_ON_SCENERY 160 660 0 1 1033
+tick 3
+in 0 Walk WALK_TO_POINT 159 660
+tick 3
+in 0 ItemOnObject USE_ITEM_ON_SCENERY 160 660 0 2 1034
+tick 3
+in 0 Walk WALK_TO_POINT 162 662
+tick 4
+in 0 Walk WALK_TO_ENTITY 161 661
+in 0 ItemOnObject USE_ITEM_ON_SCENERY 160 660 0 2 1035
+tick 4
+# A stranger's fire and pick up refused; the balls load automatically.
+in 1 TargetObject OBJECT_COMMAND 160 660 0
+tick 6
+in 1 TargetObject OBJECT_COMMAND2 160 660 0
+tick 3
+in 0 ItemOnObject USE_ITEM_ON_SCENERY 160 660 0 2 1041
+tick 3
+# Firing at the NPCs in view until the balls run out, then out of ammo; the cannon picked up.
+view
+in 0 TargetObject OBJECT_COMMAND 160 660 0
+tick 10
+view
+in 0 TargetObject OBJECT_COMMAND 160 660 0
+tick 3
+in 0 TargetObject OBJECT_COMMAND2 160 660 0
+tick 3
+# A base set down and picked up on the own tile; another with its stand and, from the tile beside it, its barrels,
+# picked up from there; a third with its stand, picked up from the tile west.
+in 0 ItemCommand ITEM_COMMAND 0 1 0 0
+tick 6
+in 0 TargetObject OBJECT_COMMAND 161 661 0
+tick 3
+in 0 ItemCommand ITEM_COMMAND 0 1 0 0
+tick 6
+in 0 ItemOnObject USE_ITEM_ON_SCENERY 161 661 0 1 1033
+tick 3
+in 0 Walk WALK_TO_POINT 161 662
+tick 3
+in 0 ItemOnObject USE_ITEM_ON_SCENERY 161 661 0 4 1034
+tick 3
+in 0 TargetObject OBJECT_COMMAND 161 661 0
+tick 3
+in 0 ItemCommand ITEM_COMMAND 0 1 0 0
+tick 6
+in 0 ItemOnObject USE_ITEM_ON_SCENERY 161 662 0 1 1033
+tick 3
+in 0 Walk WALK_TO_POINT 160 662
+tick 3
+in 0 TargetObject OBJECT_COMMAND 161 662 0
+tick 3
+view

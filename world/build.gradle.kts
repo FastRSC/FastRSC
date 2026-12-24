@@ -95,3 +95,26 @@ tasks.register<JavaExec>("extractDrops") {
     bootsReference()
     args(layout.projectDirectory.file("src/main/resources/fastrsc/world/drops/npc-drops.tsv").asFile.absolutePath)
 }
+
+// Each realm's world image as text (ImageDump), which the Rust port's loaders are held to: rust/world/tests/golden.rs
+// compares its own dump with these, by the hashes it has committed.
+tasks.register<JavaExec>("dumpImage") {
+    description = "Each realm's world image as text, in build/world-golden, for the Rust port's golden test."
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "fastrsc.world.golden.ImageDump"
+    maxHeapSize = "1g"
+    TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    TestInputs.declare(this, "world.upstreamServer") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    val out = layout.buildDirectory.dir("world-golden")
+    outputs.dir(out).withPropertyName("dumps")
+    argumentProviders.add(CommandLineArgumentProvider { listOf(out.get().asFile.absolutePath) })
+}
+
+// Rewrites the vectors the Rust port's readers are held to (Vectors): what org.json, commons-compress's bzip2 and
+// java.util.zip make of texts and streams, whole and damaged.
+tasks.register<JavaExec>("rustVectors") {
+    description = "What the libraries the loaders read with make of texts and streams, into rust/world/tests/vectors."
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "fastrsc.world.golden.Vectors"
+    args(rootDir.resolve("rust/world/tests/vectors").absolutePath)
+}

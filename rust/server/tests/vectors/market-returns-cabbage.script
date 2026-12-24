@@ -1,0 +1,74 @@
+# What a lost answer brings to a player with no room left for it: a claim at the auctioneer, asked again while the
+# store fails it; and what was held, given back where it was.
+world rsccabbage.conf want_custom_banks=false
+player 0 alice 10009 10000 10
+player 1 bob 10009 10000 10
+player 2 carol 235 1289 10
+fill 0 81 1 5
+inv 0 11 900
+inv 1 14 1
+inv 1 10 5000
+inv 1 14 1
+inv 2 10 5000
+fillbank 1 2000 192
+fillbank 2 2000 192
+market
+sell 0 81 1 100
+sell 0 81 1 100
+sell 0 11 900 90
+sell 0 81 2 100
+process
+# The purchase landed unknown to its buyer, whose pack and bank have since filled: the sword is owed.
+fail lost
+fail throw
+buy 1 1 1
+process
+fill 1 14 1 28
+process
+ticks 2
+process
+ticks 3
+fail error
+process
+process
+ticks 5
+process
+collect 1
+process
+bankdel 1 0
+collect 1
+process
+# A purchase that did not land: the coins back onto their stack, to their slot, or to the bank.
+fail drop
+buy 2 2 1
+process
+process
+invdel 2 0
+inv 2 10 100
+inv 2 14 1
+fail drop
+buy 2 2 1
+process
+fill 2 14 1 28
+process
+bankdel 2 0
+fail drop
+buy 2 2 1
+process
+inv 2 14 1
+process
+# A sale that did not land with the pack full since: the items to the bank, else to a claim.
+fail drop
+sell 0 81 2 100
+process
+fill 0 14 1 30
+process
+invdel 0 0
+fillbank 0 2000 192
+fail drop
+sell 0 81 1 100
+process
+inv 0 14 1
+process
+collect 0
+process

@@ -26,6 +26,10 @@ impl Host for Lab {
         "npc"
     }
 
+    fn thing_kind(&self, _: u8) -> Option<u16> {
+        None
+    }
+
     fn bot(&mut self, cx: &mut Cx<u32>, name: Name, _: Option<&[Value<u32>]>) -> Value<u32> {
         if name != Name::Y {
             return Value::Num(self.spin);
@@ -138,18 +142,18 @@ export function onTick(): Action {
         let took = (o.work + o.aside()) as f64;
         let [a, b, c, d, had] = globals(&m, &p, &bot)[..] else { panic!("five variables") };
         assert!(a > 0.0 && a < 10.0 * STEP as f64, "a few nodes in: {a}");
-        assert!(b > a + 300.0 * STEP as f64 && b < 1500.0 * STEP as f64, "the count: {b}");
+        assert!(b > a + 300.0 * STEP as f64 && b < 1600.0 * STEP as f64, "the count: {b}");
         assert!(c - b >= PRICE as f64 && c - b < (PRICE + 40 * STEP) as f64, "the route's price: {}", c - b);
         // The last reading is the tick's charge, but for what came after it: the assignment and the walk.
         let walk = (20 * STEP + command_cost(Command::Walk)) as f64;
         assert!(d <= took && took - d < walk, "{d} of {took}");
-        // 875,000 CPU, some 542,900 taken: 332,100 left.
+        // 875,000 CPU, some 564,300 taken: 310,700 left.
         assert_eq!(had, 0.0, "neither 375,000 nor 400,000 left of {}", 875_000.0 - c);
         let mut wide = lab();
         wide.spin = 100.0;
         let mut bot = m.start(&p, &mut wide).expect("a start");
-        m.tick_within(&p, &mut bot, &mut wide, trace, limit + 1300 * STEP);
-        assert_eq!(globals(&m, &p, &bot)[4], 1.0, "54,600 more: 375,000 left, not 400,000");
+        m.tick_within(&p, &mut bot, &mut wide, trace, limit + 1600 * STEP);
+        assert_eq!(globals(&m, &p, &bot)[4], 1.0, "67,200 more: 377,900 left, not 400,000");
         // Units, not time: the same again.
         let mut again = lab();
         again.spin = 100.0;

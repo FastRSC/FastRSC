@@ -1,0 +1,1046 @@
+> world default.conf
+> player 0 alice
+> player 1 bob
+> player 2 carol
+> player 3 dave
+> ip 0 10.0.0.1
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 0 draws 0
+> ip 1 10.0.0.2
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 0 draws 0
+> ip 2 10.0.0.3
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 0 draws 0
+> ip 3 10.0.0.4
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 0 draws 0
+> ip 0 10.1.0.1
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 0 draws 0
+> pin 0 1234
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 0 draws 0
+processed
+pins alice bankpin=null pin=- sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 1 draws 0
+processed 1
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> ip 0 10.1.0.2
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 1 draws 0
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> pin 0 1234
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 1 draws 0
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 2 draws 0
+processed 2
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> ip 1 10.1.0.3
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 2 draws 0
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> pinchange 1 - 1234
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 2 draws 0
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 3 draws 4
+processed 3
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=$2y$10$qkWVS4FRlPLEGqv4En1VZuu.1ZuEXuyk0ShwpEum2rYlb5Yh2e2ce sent=00168300000000030042616e6b2070696e207365740a
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> unpin 1
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 3 draws 4
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$qkWVS4FRlPLEGqv4En1VZuu.1ZuEXuyk0ShwpEum2rYlb5Yh2e2ce sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> ip 1 10.1.0.4
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 3 draws 4
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$qkWVS4FRlPLEGqv4En1VZuu.1ZuEXuyk0ShwpEum2rYlb5Yh2e2ce sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> pin 1 1234
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 3 draws 4
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$qkWVS4FRlPLEGqv4En1VZuu.1ZuEXuyk0ShwpEum2rYlb5Yh2e2ce sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 4 draws 4
+processed 4
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=$2y$10$qkWVS4FRlPLEGqv4En1VZuu.1ZuEXuyk0ShwpEum2rYlb5Yh2e2ce sent=003283000000000000596f75206861766520636f72726563746c7920656e746572656420796f75722062616e6b2070696e0a
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> unpin 1
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 4 draws 4
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$qkWVS4FRlPLEGqv4En1VZuu.1ZuEXuyk0ShwpEum2rYlb5Yh2e2ce sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> ip 1 10.1.0.5
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 4 draws 4
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$qkWVS4FRlPLEGqv4En1VZuu.1ZuEXuyk0ShwpEum2rYlb5Yh2e2ce sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> pin 1 9999
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 4 draws 4
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$qkWVS4FRlPLEGqv4En1VZuu.1ZuEXuyk0ShwpEum2rYlb5Yh2e2ce sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+log Bank pin guess fail for bob
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 5 draws 4
+processed 5
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$qkWVS4FRlPLEGqv4En1VZuu.1ZuEXuyk0ShwpEum2rYlb5Yh2e2ce sent=001c8300000000000042616e6b2070696e20696e636f72726563740a
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> ip 1 10.1.0.6
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 5 draws 4
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$qkWVS4FRlPLEGqv4En1VZuu.1ZuEXuyk0ShwpEum2rYlb5Yh2e2ce sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> pinchange 1 1234 4321
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 5 draws 4
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$qkWVS4FRlPLEGqv4En1VZuu.1ZuEXuyk0ShwpEum2rYlb5Yh2e2ce sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 6 draws 8
+processed 6
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=$2y$10$Aid1Wt4ZzWvZmUQqucPbJuSyNM9obSFKqbLxMD4W8Ce7eUMofCy/m sent=001a8300000000030042616e6b2070696e206368616e6765640a
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> unpin 1
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 6 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$Aid1Wt4ZzWvZmUQqucPbJuSyNM9obSFKqbLxMD4W8Ce7eUMofCy/m sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> ip 1 10.1.0.7
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 6 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$Aid1Wt4ZzWvZmUQqucPbJuSyNM9obSFKqbLxMD4W8Ce7eUMofCy/m sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> pin 1 4321
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 6 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=null pin=$2y$10$Aid1Wt4ZzWvZmUQqucPbJuSyNM9obSFKqbLxMD4W8Ce7eUMofCy/m sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 7 draws 8
+processed 7
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=$2y$10$Aid1Wt4ZzWvZmUQqucPbJuSyNM9obSFKqbLxMD4W8Ce7eUMofCy/m sent=003283000000000000596f75206861766520636f72726563746c7920656e746572656420796f75722062616e6b2070696e0a
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> ip 1 10.1.0.8
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 7 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=$2y$10$Aid1Wt4ZzWvZmUQqucPbJuSyNM9obSFKqbLxMD4W8Ce7eUMofCy/m sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> pinchange 1 9999 1111
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 7 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=$2y$10$Aid1Wt4ZzWvZmUQqucPbJuSyNM9obSFKqbLxMD4W8Ce7eUMofCy/m sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+log Bank pin guess fail for bob
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 8 draws 8
+processed 8
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=$2y$10$Aid1Wt4ZzWvZmUQqucPbJuSyNM9obSFKqbLxMD4W8Ce7eUMofCy/m sent=00378300000000030043616e206e6f74206368616e67652062616e6b2070696e3a20496e76616c6964206f6c642062616e6b2070696e0a
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> ip 1 10.1.0.9
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 8 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=$2y$10$Aid1Wt4ZzWvZmUQqucPbJuSyNM9obSFKqbLxMD4W8Ce7eUMofCy/m sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> pinchange 1 4321 -
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[bank_pin]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 8 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=$2y$10$Aid1Wt4ZzWvZmUQqucPbJuSyNM9obSFKqbLxMD4W8Ce7eUMofCy/m sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 9 draws 8
+processed 9
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=002883000000000300596f75722062616e6b2070696e20686173206265656e2072656d6f7665640a
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> ip 2 10.1.0.10
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 9 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> pinchange 2 - -
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 9 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> ip 2 10.1.0.11
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 9 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> pinchange 2 1234 -
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 9 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> ip 2 10.1.0.12
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 9 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+> pinchange 2 1111 2222
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 9 draws 8
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=- sent=-
+log player carol suspicious for no new or old bank pin set when attempting to change bank pin
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 10 draws 10
+processed 10 11 12
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=002e83000000000300596f7520646f206e6f74206861766520612062616e6b2070696e20746f2072656d6f76650a00538300000000030042616e6b2070696e206e6f742061626c6520746f2062652072657365742064756520746f2070726576696f75732072657175657374732e20506c656173652074727920616761696e2e0a
+pins dave bankpin=null pin=- sent=-
+> pincache 3 notahash
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 10 draws 10
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 3 10.1.0.13
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 10 draws 10
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pinchange 3 - 1234
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 10 draws 10
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 3 10.1.0.14
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 10 draws 10
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 3 1234
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 10 draws 10
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+log Bank pin guess fail for dave
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 11 draws 11
+processed 13 14
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=001c8300000000000042616e6b2070696e20696e636f72726563740a002583000000000300596f7520616c7265616479206861766520612062616e6b2070696e0a
+> data 2 none
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 11 draws 11
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 2 10.1.0.15
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 11 draws 11
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 2 1111
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 11 draws 11
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 2 10.1.0.16
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 11 draws 11
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pinchange 2 - 1111
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 11 draws 11
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+log could not verify carol's bank pin: no account
+log Skipping bank pin change for Player carol: java.lang.IllegalStateException: no account carol
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 12 draws 12
+processed 15 16
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=00468300000000000054686572652077617320616e206572726f72207768696c6520617474656d7074696e6720746f2076657269667920796f75722062616e6b2070696e2e0a00458300000000030054686572652077617320616e206572726f72207768696c6520617474656d7074696e6720746f206368616e676520796f75722062616e6b2070696e0a
+pins dave bankpin=null pin=notahash sent=-
+> data 2 fail
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 12 draws 12
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 2 10.1.0.17
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 12 draws 12
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 2 1111
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 12 draws 12
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 2 10.1.0.18
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 12 draws 12
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pinchange 2 - 1111
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 12 draws 12
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+log Skipping bank pin change for Player carol: java.lang.IllegalStateException: refused
+log could not verify carol's bank pin: java.lang.IllegalStateException: refused
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 13 draws 13
+processed 17 18
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=00458300000000030054686572652077617320616e206572726f72207768696c6520617474656d7074696e6720746f206368616e676520796f75722062616e6b2070696e0a00468300000000000054686572652077617320616e206572726f72207768696c6520617474656d7074696e6720746f2076657269667920796f75722062616e6b2070696e2e0a
+pins dave bankpin=null pin=notahash sent=-
+> data 2 salt
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 13 draws 13
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 2 10.1.0.19
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 13 draws 13
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pinchange 2 - 2468
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 13 draws 13
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 0 10.1.0.20
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 13 draws 13
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pinchange 0 - 1357
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 13 draws 13
+processed
+pins alice bankpin=true pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> unpin 0
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 13 draws 13
+processed
+pins alice bankpin=null pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 0 10.1.0.21
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 13 draws 13
+processed
+pins alice bankpin=null pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 0 0000
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 13 draws 13
+processed
+pins alice bankpin=null pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 3 10.1.0.22
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 13 draws 13
+processed
+pins alice bankpin=null pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 3 0000
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 13 draws 13
+processed
+pins alice bankpin=null pin=- sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=- sent=-
+pins dave bankpin=null pin=notahash sent=-
+log Bank pin guess fail for dave
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 14 draws 24
+processed 19 20 21 22
+pins alice bankpin=true pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=00168300000000030042616e6b2070696e207365740a
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=true pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=00168300000000030042616e6b2070696e207365740a
+pins dave bankpin=null pin=notahash sent=001c8300000000000042616e6b2070696e20696e636f72726563740a
+> unpin 2
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 14 draws 24
+processed
+pins alice bankpin=true pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 2 10.1.0.23
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 14 draws 24
+processed
+pins alice bankpin=true pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 2 2468
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 14 draws 24
+processed
+pins alice bankpin=true pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed 23
+pins alice bankpin=true pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=true pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=003283000000000000596f75206861766520636f72726563746c7920656e746572656420796f75722062616e6b2070696e0a
+pins dave bankpin=null pin=notahash sent=-
+> ip 0 10.0.0.9
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=true pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=true pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 1 10.0.0.9
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=true pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=true pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 2 10.0.0.9
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=true pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=true pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> ip 3 10.0.0.9
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=true pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=true pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> unpin 0
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=true pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> unpin 1
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=true pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> unpin 2
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> unpin 3
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 0 1
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 1 2
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 2 3
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 3 4
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 0 5
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 1 6
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 2 7
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 3 8
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 0 9
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 1 10
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 2 11
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+> pin 3 12
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 15 draws 24
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=null pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-
+log Bank pin guess fail for carol
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 16 draws 35
+processed 24 25 26 27 28 29 30 31 32 33 34 35
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=00568300000000000042616e6b2070696e206e6f742061626c6520746f2062652076657269666965642064756520746f2070726576696f75732072657175657374732e20506c656173652074727920616761696e2e0a00568300000000000042616e6b2070696e206e6f742061626c6520746f2062652076657269666965642064756520746f2070726576696f75732072657175657374732e20506c656173652074727920616761696e2e0a00568300000000000042616e6b2070696e206e6f742061626c6520746f2062652076657269666965642064756520746f2070726576696f75732072657175657374732e20506c656173652074727920616761696e2e0a
+pins bob bankpin=true pin=- sent=00568300000000000042616e6b2070696e206e6f742061626c6520746f2062652076657269666965642064756520746f2070726576696f75732072657175657374732e20506c656173652074727920616761696e2e0a00568300000000000042616e6b2070696e206e6f742061626c6520746f2062652076657269666965642064756520746f2070726576696f75732072657175657374732e20506c656173652074727920616761696e2e0a
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=001c8300000000000042616e6b2070696e20696e636f72726563740a00568300000000000042616e6b2070696e206e6f742061626c6520746f2062652076657269666965642064756520746f2070726576696f75732072657175657374732e20506c656173652074727920616761696e2e0a00568300000000000042616e6b2070696e206e6f742061626c6520746f2062652076657269666965642064756520746f2070726576696f75732072657175657374732e20506c656173652074727920616761696e2e0a
+pins dave bankpin=null pin=notahash sent=00568300000000000042616e6b2070696e206e6f742061626c6520746f2062652076657269666965642064756520746f2070726576696f75732072657175657374732e20506c656173652074727920616761696e2e0a00568300000000000042616e6b2070696e206e6f742061626c6520746f2062652076657269666965642064756520746f2070726576696f75732072657175657374732e20506c656173652074727920616761696e2e0a00568300000000000042616e6b2070696e206e6f742061626c6520746f2062652076657269666965642064756520746f2070726576696f75732072657175657374732e20506c656173652074727920616761696e2e0a
+> run
+alice joint=- hand=0 committed=-1 x=120 cache=[bank_pin]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[bank_pin]
+dave joint=- hand=0 committed=-1 x=123 cache=[bank_pin]
+pass 17 draws 35
+processed
+pins alice bankpin=null pin=$2y$10$GtDPOmIipLQOUKzNBDaamugtzRuSSchbX2oYYyo8.DN2Thhakxa2C sent=-
+pins bob bankpin=true pin=- sent=-
+pins carol bankpin=null pin=$2y$10$0C.GZ26ikHVgHvNuliulM.wYYyi9NYpBGhF7bz6lItEeRL5X2Y2ja sent=-
+pins dave bankpin=null pin=notahash sent=-

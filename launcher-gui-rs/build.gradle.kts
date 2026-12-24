@@ -23,6 +23,12 @@ val cargoTest by tasks.registering(Exec::class) {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(rootProject.fileTree("launcher-rs") { include("src/**", "resources/**", "Cargo.toml") })
         .withPropertyName("cliCrate").withPathSensitivity(PathSensitivity.RELATIVE)
+    // And the game server's crates launcher-rs builds on (rust/).
+    inputs.files(rootProject.fileTree("rust") {
+        for (c in listOf("java", "addresses", "prelogin", "net", "botlink")) {
+            include("$c/src/**", "$c/Cargo.toml")
+        }
+    }).withPropertyName("sharedCrates").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(cli).withPropertyName("cli").withPathSensitivity(PathSensitivity.NONE)
     fastrsc.gradle.Cargo.workspace(this)
     fastrsc.gradle.Cargo.cachedTest(this)

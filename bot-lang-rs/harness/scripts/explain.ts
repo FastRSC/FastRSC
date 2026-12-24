@@ -1,7 +1,7 @@
 // A done(WARNING) worded from the conditions that led to it, with their values: every way the words are made; a
 // done(note) beside one, which no condition words.
 
-import {inventoryFull, lowHP, walkTo} from "@fastrsc/library";
+import {inventoryFull, lowHP} from "@fastrsc/library";
 
 let turn = 0;
 let goal = 5;
@@ -78,7 +78,7 @@ function rung(k: number): Action {
             return outer();
         case 15:
             if (lowHP()) return done();
-            return walkTo(-5, -5);
+            return bot.walkTo(-5, -5);
         case 16:
             if (turn > goal) return done(WARNING, `${turn} > ${goal}`);
             return done(WARNING);

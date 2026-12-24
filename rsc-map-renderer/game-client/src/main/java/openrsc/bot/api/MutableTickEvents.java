@@ -71,6 +71,15 @@ public final class MutableTickEvents {
         npcDeaths.add(death);
     }
 
+    public boolean npcDied(int npcId) {
+        for (NpcDeath d : npcDeaths) {
+            if (d.id() == npcId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void npcDamage(int serverIndex, int damage) {
         damagedNpcs.add(serverIndex);
         if (damage > maxNpcDamage) {

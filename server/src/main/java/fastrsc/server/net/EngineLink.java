@@ -54,6 +54,11 @@ public final class EngineLink {
         return written;
     }
 
+    /** Whether the link was welcomed and is not closing: an ask of no seat may go to it. */
+    synchronized boolean open() {
+        return welcomed && !closing;
+    }
+
     /** Whether the server has closed the link. */
     public boolean closing() {
         return closing;
@@ -82,6 +87,12 @@ public final class EngineLink {
         switch (f.type()) {
             case EngineFrames.HELLO -> hello(in);
             case EngineFrames.COMMANDS -> commands(in);
+            case EngineFrames.MEMORY_ANSWER -> {
+                if (!welcomed) {
+                    throw new EngineFrames.Malformed("MEMORY before HELLO");
+                }
+                hub.asks().answered(this, EngineFrames.memoryAnswer(in));
+            }
             default -> throw new EngineFrames.Malformed("no frame of type " + f.type());
         }
     }
@@ -182,6 +193,10 @@ public final class EngineLink {
                 n++;
             }
             entries.u8(EngineFrames.RUN).u64(b.id()).str(b.user()).str(b.character()).str(b.token()).bytes(hash, 0, hash.length);
+            entries.u16(b.mine().length);
+            for (long h : b.mine()) {
+                entries.u64(h);
+            }
             n++;
             if (entries.size() > EngineFrames.BOTS_FRAME || n == 0xFFFF) {
                 out.add(EngineLinks.bots(world, n, entries));
@@ -274,11 +289,12 @@ public final class EngineLink {
                     int end = body.u8();
                     int code = body.u8();
                     String why = body.str();
+                    byte[] last = body.bytes(body.u16());
                     done(body);
-                    if (state < EngineFrames.STATE_RUNNING || state > EngineFrames.STATE_PARKED || end > EngineFrames.END_DETACHED) {
+                    if (state < EngineFrames.STATE_RUNNING || state > EngineFrames.STATE_STOPPED || end > EngineFrames.END_DETACHED) {
                         throw new EngineFrames.Malformed("a STATUS of state " + state + ", end " + end);
                     }
-                    w.status(this, seat, new EngineLinks.Status(w.number, bot, state, end, code, why));
+                    w.status(this, seat, new EngineLinks.Status(w.number, bot, state, end, code, why), last);
                 }
                 case EngineFrames.CPU -> {
                     int turn = body.u8();
@@ -304,6 +320,18 @@ public final class EngineLink {
                     }
                     done(body);
                     w.heard(this, seat, lines);
+                }
+                case EngineFrames.NOTES -> {
+                    int flags = body.u8();
+                    String status =
+                            (flags & EngineFrames.NOTES_STATUS) != 0 ? BotNotes.status(body.bytes(body.u16()), w::defName) : null;
+                    int n = body.u8();
+                    List<String> log = new ArrayList<>(n);
+                    for (int k = 0; k < n; k++) {
+                        log.add(BotNotes.entry(body.bytes(body.u16()), w::defName));
+                    }
+                    done(body);
+                    w.notes(this, seat, status, (flags & EngineFrames.NOTES_WHOLE) != 0, log);
                 }
                 default -> throw new EngineFrames.Malformed("no entry of kind " + kind);
             }

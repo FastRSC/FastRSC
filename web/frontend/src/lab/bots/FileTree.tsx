@@ -1,5 +1,8 @@
 import {type DragEvent, type KeyboardEvent, memo, type ReactNode, useEffect, useMemo, useRef, useState} from "react";
+import {Tooltip} from "@rsc-map-renderer/world3d";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {EXAMPLES, isExample} from "./examples.ts";
+import type {SyncState} from "./account.ts";
 import {isFile, isPath} from "./folder.ts";
 
 /** A folder of the tree, and what it holds. */
@@ -79,6 +82,10 @@ export const FileTree = memo(function FileTree(props: {
     builtIns: readonly string[];
     library: string;
     conflicts: ReadonlySet<string>;
+    /** The files' sync with the user's account; null signed out, the files this browser's alone. */
+    sync?: SyncState | null;
+    /** A sync conflict's note put away, by its copy. */
+    onDismiss?: (copy: string) => void;
     error: string | null;
     onOpen: (path: string) => void;
     onCreate: (path: string, folder: boolean) => Promise<void>;
@@ -297,6 +304,7 @@ export const FileTree = memo(function FileTree(props: {
                     <KindIcon kind={script ? "script" : "lib"} />
                     <span className="bl-tree-name">{nameOf(f)}</span>
                     {props.running === f && <span className="bl-tree-dot" aria-label="Running" />}
+                    <FileSync path={f} sync={props.sync ?? null} />
                 </li>
             );
         }),
@@ -458,14 +466,70 @@ export const FileTree = memo(function FileTree(props: {
                     </button>
                 </div>
             )}
+            {props.sync?.conflicts.map((c) => (
+                <div key={c.copy} className="bl-tree-note" role="alert">
+                    <span>
+                        {nameOf(c.path)} changed elsewhere: yours is{" "}
+                        <button type="button" className="bl-tree-link" onClick={() => props.onOpen(c.copy)}>
+                            {nameOf(c.copy)}
+                        </button>
+                    </span>
+                    <button
+                        type="button"
+                        className="bl-tree-x"
+                        aria-label="Dismiss"
+                        onClick={() => props.onDismiss?.(c.copy)}
+                    >
+                        <Icon name="x" />
+                    </button>
+                </div>
+            ))}
             {(failed ?? props.error) != null && (
                 <p className="bl-tree-error" role="alert">
                     {failed ?? props.error}
                 </p>
             )}
+            <div className="bl-tree-foot">
+                <SyncChip sync={props.sync ?? null} />
+            </div>
         </aside>
     );
 });
+
+/** The files' state with the account, beside the tree's name: where they are kept, and whether all are there. */
+function SyncChip({sync}: {sync: SyncState | null}) {
+    const [cls, text] =
+        sync === null
+            ? ["local", "This browser"]
+            : sync.state === "out"
+              ? ["out", "Signed out"]
+              : sync.state === "offline"
+                ? ["offline", "Offline"]
+                : sync.refused.size > 0
+                  ? ["out", "Not saved"]
+                  : sync.state === "saving"
+                    ? ["saving", "Saving"]
+                    : ["synced", "Saved"];
+    return (
+        <span className={`bl-sync ${cls}`} role="status">
+            {cls === "synced" && <Icon name="check" size={12} />}
+            {text}
+        </span>
+    );
+}
+
+/** A file's own state with the account, where it is not there as it is here: still to go, or refused and why. */
+function FileSync({path, sync}: {path: string; sync: SyncState | null}) {
+    const why = sync?.refused.get(path);
+    if (why !== undefined)
+        return (
+            <Tooltip content={why}>
+                <span className="bl-tree-sync refused" role="img" aria-label={`Not saved: ${why}`} />
+            </Tooltip>
+        );
+    if (sync?.pending.has(path)) return <span className="bl-tree-sync pending" role="img" aria-label="Saving" />;
+    return null;
+}
 
 // A row's icon and the gap after it: a child's icon starts where its folder's name does.
 const indent = (depth: number) => `${String(4 + depth * 18)}px`;

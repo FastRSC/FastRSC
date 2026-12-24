@@ -1,0 +1,304 @@
+== worlds
+# HELP fastrsc_world_info A world of this JVM: its number, realm and name.
+# TYPE fastrsc_world_info gauge
+fastrsc_world_info{world="1",realm="cabbage",name="Cabbage \"one\"\\ \n line"} 1
+fastrsc_world_info{world="2",realm="cabbage",name="Two"} 1
+fastrsc_world_info{world="-3",realm="uran\"ium\n",name="Ünïcødé ✓ 😀"} 1
+# HELP fastrsc_tick_seconds Live ticks' durations on the game thread.
+# TYPE fastrsc_tick_seconds histogram
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="0.005"} 4
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="0.01"} 6
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="0.025"} 6
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="0.05"} 6
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="0.1"} 6
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="0.2"} 6
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="0.32"} 6
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="0.43"} 7
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="0.64"} 8
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="1"} 9
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="2"} 9
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="5"} 10
+fastrsc_tick_seconds_bucket{world="1",realm="cabbage",le="+Inf"} 11
+fastrsc_tick_seconds_sum{world="1",realm="cabbage"} 15.73
+fastrsc_tick_seconds_count{world="1",realm="cabbage"} 11
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="0.005"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="0.01"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="0.025"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="0.05"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="0.1"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="0.2"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="0.32"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="0.43"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="0.64"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="1"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="2"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="5"} 1
+fastrsc_tick_seconds_bucket{world="2",realm="cabbage",le="+Inf"} 1
+fastrsc_tick_seconds_sum{world="2",realm="cabbage"} 0.001
+fastrsc_tick_seconds_count{world="2",realm="cabbage"} 1
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.005"} 0
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.01"} 0
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.025"} 0
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.05"} 0
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.1"} 0
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.2"} 0
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.32"} 0
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.43"} 0
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.64"} 0
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="1"} 0
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="2"} 0
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="5"} 1
+fastrsc_tick_seconds_bucket{world="-3",realm="uran\"ium\n",le="+Inf"} 1
+fastrsc_tick_seconds_sum{world="-3",realm="uran\"ium\n"} 3
+fastrsc_tick_seconds_count{world="-3",realm="uran\"ium\n"} 1
+# HELP fastrsc_ticks_late_total Ticks after which the next started more than a tenth of a tick after it was due.
+# TYPE fastrsc_ticks_late_total counter
+fastrsc_ticks_late_total{world="1",realm="cabbage"} 3
+fastrsc_ticks_late_total{world="2",realm="cabbage"} 0
+fastrsc_ticks_late_total{world="-3",realm="uran\"ium\n"} 0
+# HELP fastrsc_ticks_skipped_total Ticks skipped because the world fell whole ticks behind.
+# TYPE fastrsc_ticks_skipped_total counter
+fastrsc_ticks_skipped_total{world="1",realm="cabbage"} 9.223372036854776E18
+fastrsc_ticks_skipped_total{world="2",realm="cabbage"} 0
+fastrsc_ticks_skipped_total{world="-3",realm="uran\"ium\n"} 0
+# HELP fastrsc_players_online Players in the world list, as of the last tick.
+# TYPE fastrsc_players_online gauge
+fastrsc_players_online{world="1",realm="cabbage"} 10
+fastrsc_players_online{world="2",realm="cabbage"} 7
+fastrsc_players_online{world="-3",realm="uran\"ium\n"} -2147483648
+# HELP fastrsc_players_by_family Players in the world list by client family.
+# TYPE fastrsc_players_by_family gauge
+fastrsc_players_by_family{world="1",realm="cabbage",family="custom"} 2
+fastrsc_players_by_family{world="1",realm="cabbage",family="r38"} -1
+fastrsc_players_by_family{world="1",realm="cabbage",family="r177"} 1
+# HELP fastrsc_connections Open connections, by transport.
+# TYPE fastrsc_connections gauge
+fastrsc_connections{world="1",realm="cabbage",transport="tcp"} 3
+fastrsc_connections{world="1",realm="cabbage",transport="websocket"} 4
+fastrsc_connections{world="2",realm="cabbage",transport="tcp"} 0
+fastrsc_connections{world="2",realm="cabbage",transport="websocket"} 0
+fastrsc_connections{world="-3",realm="uran\"ium\n",transport="tcp"} 2147483647
+fastrsc_connections{world="-3",realm="uran\"ium\n",transport="websocket"} -1
+# HELP fastrsc_bot_links Open bot transport links.
+# TYPE fastrsc_bot_links gauge
+fastrsc_bot_links{world="1",realm="cabbage"} 2
+# HELP fastrsc_bot_link_channels Channels on the open bot transport links.
+# TYPE fastrsc_bot_link_channels gauge
+fastrsc_bot_link_channels{world="1",realm="cabbage"} 5
+# HELP fastrsc_bot_link_channels_max The most channels on one open bot transport link.
+# TYPE fastrsc_bot_link_channels_max gauge
+fastrsc_bot_link_channels_max{world="1",realm="cabbage"} 3
+# HELP fastrsc_bot_link_opens_in_flight Opens not yet answered on the open bot transport links.
+# TYPE fastrsc_bot_link_opens_in_flight gauge
+fastrsc_bot_link_opens_in_flight{world="1",realm="cabbage"} 1
+# HELP fastrsc_bot_link_queue_peak_bytes The most any open bot transport link has had waiting to be written since it opened.
+# TYPE fastrsc_bot_link_queue_peak_bytes gauge
+fastrsc_bot_link_queue_peak_bytes{world="1",realm="cabbage"} 1099511627776
+# HELP fastrsc_bot_link_write_seconds_max The longest any open bot transport link's write under way has taken; 0 for none.
+# TYPE fastrsc_bot_link_write_seconds_max gauge
+fastrsc_bot_link_write_seconds_max{world="1",realm="cabbage"} 1.5
+# HELP fastrsc_bot_link_since_write_seconds_max The longest since any open bot transport link's last write ended.
+# TYPE fastrsc_bot_link_since_write_seconds_max gauge
+fastrsc_bot_link_since_write_seconds_max{world="1",realm="cabbage"} 0
+# HELP fastrsc_bot_link_read_bytes_total Bytes the bot transport's links have read.
+# TYPE fastrsc_bot_link_read_bytes_total counter
+fastrsc_bot_link_read_bytes_total{world="1",realm="cabbage"} 9.223372036854776E18
+# HELP fastrsc_bot_link_written_bytes_total Bytes the bot transport's links have written, as sent.
+# TYPE fastrsc_bot_link_written_bytes_total counter
+fastrsc_bot_link_written_bytes_total{world="1",realm="cabbage"} 12345
+# HELP fastrsc_logins_total Logins answered with a success and loaded.
+# TYPE fastrsc_logins_total counter
+fastrsc_logins_total{world="1",realm="cabbage"} 3
+fastrsc_logins_total{world="2",realm="cabbage"} 0
+fastrsc_logins_total{world="-3",realm="uran\"ium\n"} 0
+# HELP fastrsc_login_refusals_total Logins refused, by the answer's code (upstream's LoginResponse).
+# TYPE fastrsc_login_refusals_total counter
+fastrsc_login_refusals_total{world="1",realm="cabbage",code="0"} 1
+fastrsc_login_refusals_total{world="1",realm="cabbage",code="3"} 2
+fastrsc_login_refusals_total{world="1",realm="cabbage",code="7"} 1
+fastrsc_login_refusals_total{world="1",realm="cabbage",code="10"} 1
+fastrsc_login_refusals_total{world="1",realm="cabbage",code="255"} 2
+# HELP fastrsc_login_queue Logins waiting for the login lane, with the one it runs.
+# TYPE fastrsc_login_queue gauge
+fastrsc_login_queue{world="1",realm="cabbage"} 4
+fastrsc_login_queue{world="2",realm="cabbage"} 0
+fastrsc_login_queue{world="-3",realm="uran\"ium\n"} 0
+# HELP fastrsc_save_seconds Saves from the pass that asks to their completion.
+# TYPE fastrsc_save_seconds histogram
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="0.002"} 3
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="0.005"} 3
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="0.01"} 3
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="0.025"} 3
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="0.05"} 3
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="0.1"} 3
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="0.25"} 3
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="0.5"} 3
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="1"} 3
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="2.5"} 4
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="5"} 4
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="10"} 4
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="30"} 5
+fastrsc_save_seconds_bucket{world="1",realm="cabbage",le="+Inf"} 6
+fastrsc_save_seconds_sum{world="1",realm="cabbage"} 62.503000001
+fastrsc_save_seconds_count{world="1",realm="cabbage"} 6
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="0.002"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="0.005"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="0.01"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="0.025"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="0.05"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="0.1"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="0.25"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="0.5"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="1"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="2.5"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="5"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="10"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="30"} 0
+fastrsc_save_seconds_bucket{world="2",realm="cabbage",le="+Inf"} 0
+fastrsc_save_seconds_sum{world="2",realm="cabbage"} 0
+fastrsc_save_seconds_count{world="2",realm="cabbage"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.002"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.005"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.01"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.025"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.05"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.1"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.25"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="0.5"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="1"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="2.5"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="5"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="10"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="30"} 0
+fastrsc_save_seconds_bucket{world="-3",realm="uran\"ium\n",le="+Inf"} 0
+fastrsc_save_seconds_sum{world="-3",realm="uran\"ium\n"} 0
+fastrsc_save_seconds_count{world="-3",realm="uran\"ium\n"} 0
+# HELP fastrsc_saves_total Saves completed, by outcome.
+# TYPE fastrsc_saves_total counter
+fastrsc_saves_total{world="1",realm="cabbage",outcome="written"} 2
+fastrsc_saves_total{world="1",realm="cabbage",outcome="unreachable"} 2
+fastrsc_saves_total{world="1",realm="cabbage",outcome="session_lost"} 1
+fastrsc_saves_total{world="1",realm="cabbage",outcome="failed"} 1
+fastrsc_saves_total{world="2",realm="cabbage",outcome="written"} 0
+fastrsc_saves_total{world="2",realm="cabbage",outcome="unreachable"} 0
+fastrsc_saves_total{world="2",realm="cabbage",outcome="session_lost"} 0
+fastrsc_saves_total{world="2",realm="cabbage",outcome="failed"} 0
+fastrsc_saves_total{world="-3",realm="uran\"ium\n",outcome="written"} 0
+fastrsc_saves_total{world="-3",realm="uran\"ium\n",outcome="unreachable"} 0
+fastrsc_saves_total{world="-3",realm="uran\"ium\n",outcome="session_lost"} 0
+fastrsc_saves_total{world="-3",realm="uran\"ium\n",outcome="failed"} 0
+# HELP fastrsc_saves_waiting Saves the database was out of reach for, waiting to be written again.
+# TYPE fastrsc_saves_waiting gauge
+fastrsc_saves_waiting{world="1",realm="cabbage"} 2
+fastrsc_saves_waiting{world="2",realm="cabbage"} 0
+fastrsc_saves_waiting{world="-3",realm="uran\"ium\n"} -7
+# HELP fastrsc_saves_failing Characters whose save fails for a reason other than an outage, asked again: each is at its last save until one goes through.
+# TYPE fastrsc_saves_failing gauge
+fastrsc_saves_failing{world="1",realm="cabbage"} 1
+fastrsc_saves_failing{world="2",realm="cabbage"} 0
+fastrsc_saves_failing{world="-3",realm="uran\"ium\n"} 0
+# HELP fastrsc_audit_lines_total Lines written to the world's audit log.
+# TYPE fastrsc_audit_lines_total counter
+fastrsc_audit_lines_total{world="1",realm="cabbage"} 10
+fastrsc_audit_lines_total{world="2",realm="cabbage"} 9.223372036854776E18
+fastrsc_audit_lines_total{world="-3",realm="uran\"ium\n"} 0
+# HELP fastrsc_audit_bytes_total Bytes written to the world's audit log, uncompressed.
+# TYPE fastrsc_audit_bytes_total counter
+fastrsc_audit_bytes_total{world="1",realm="cabbage"} 2048
+fastrsc_audit_bytes_total{world="2",realm="cabbage"} -1
+fastrsc_audit_bytes_total{world="-3",realm="uran\"ium\n"} 0
+# HELP fastrsc_audit_write_failures_total Writes of the audit log that failed, each losing its lines.
+# TYPE fastrsc_audit_write_failures_total counter
+fastrsc_audit_write_failures_total{world="1",realm="cabbage"} 1
+fastrsc_audit_write_failures_total{world="2",realm="cabbage"} 0
+fastrsc_audit_write_failures_total{world="-3",realm="uran\"ium\n"} 0
+# HELP fastrsc_not_built_contained_total Actions that reached something fastrsc has not built, contained.
+# TYPE fastrsc_not_built_contained_total counter
+fastrsc_not_built_contained_total{world="1",realm="cabbage"} 2
+fastrsc_not_built_contained_total{world="2",realm="cabbage"} 0
+fastrsc_not_built_contained_total{world="-3",realm="uran\"ium\n"} 0
+# HELP fastrsc_unreachable_contained_total Actions that reached a guard no caller should take, contained.
+# TYPE fastrsc_unreachable_contained_total counter
+fastrsc_unreachable_contained_total{world="1",realm="cabbage"} 1
+fastrsc_unreachable_contained_total{world="2",realm="cabbage"} 0
+fastrsc_unreachable_contained_total{world="-3",realm="uran\"ium\n"} 0
+# HELP fastrsc_exceptions_contained_total Exceptions logged and gone past, by where they were thrown.
+# TYPE fastrsc_exceptions_contained_total counter
+fastrsc_exceptions_contained_total{world="1",realm="cabbage",kind="plugin"} 3
+fastrsc_exceptions_contained_total{world="1",realm="cabbage",kind="engine"} 1
+fastrsc_exceptions_contained_total{world="2",realm="cabbage",kind="plugin"} 0
+fastrsc_exceptions_contained_total{world="2",realm="cabbage",kind="engine"} 0
+fastrsc_exceptions_contained_total{world="-3",realm="uran\"ium\n",kind="plugin"} 0
+fastrsc_exceptions_contained_total{world="-3",realm="uran\"ium\n",kind="engine"} 0
+# HELP fastrsc_realm_players_online Players across the realm's worlds in this JVM.
+# TYPE fastrsc_realm_players_online gauge
+fastrsc_realm_players_online{realm="cabbage"} 17
+fastrsc_realm_players_online{realm="uran\"ium\n"} -2147483648
+== reads
+online 10 7 -2147483648
+ticks 11 late 3 skipped 9223372036854775807
+logins 3 refusals 2 2 2 1
+saved WRITTEN 2
+saved UNREACHABLE 2
+saved SESSION_LOST 1
+saved FAILED 1
+contained 2 1 3 1
+== values
+count 6
+# HELP odd_values Values that are no whole number below 10^15.
+# TYPE odd_values gauge
+odd_values{at="0"} NaN
+odd_values{at="1"} +Inf
+odd_values{at="2"} -Inf
+odd_values{at="3"} 1.0E15
+odd_values{at="4"} 999999999999999
+odd_values{at="5"} -1.0E15
+odd_values{at="6"} -999999999999999
+odd_values{at="7"} 0.1
+odd_values{at="8"} 0
+odd_values{at="9"} 1.0E-7
+odd_values{at="10"} 1.0E-300
+odd_values{at="11"} 9.223372036854776E18
+odd_values{at="12"} -9.223372036854776E18
+odd_values{at="13"} 1.23456789123E8
+odd_values{at="14"} 2.5
+odd_values{at="15"} -2.5
+odd_values{at="16"} 1.0E21
+odd_values{at="17"} 1.00000005E7
+odd_values{at="18"} 4.9E-324
+odd_values{at="19"} 1.7976931348623157E308
+odd_values{at="20"} 33.333333333333336
+odd_values{at="21"} 0.001
+odd_values{at="22"} 0.003
+odd_values{at="23"} 4.35
+odd_values{at="24"} 9.007199254740992E15
+odd_values{at="25"} 1.0E16
+odd_values{at="26"} 1.23456789E7
+odd_values{at="27"} 1000000
+odd_values{at="28"} 1.0E-5
+odd_values{at="again"} 3
+# HELP odd_labels Help with "quotes" and \ back
+slash.
+# TYPE odd_labels counter
+odd_labels{k="a\\b\"c\nde	f ✓ 😀",empty=""} 1
+odd_labels 2
+# HELP given A histogram from counts.
+# TYPE given histogram
+given_bucket{w="1",le="0.1"} 1
+given_bucket{w="1",le="1"} 1
+given_bucket{w="1",le="2.5"} 4
+given_bucket{w="1",le="+Inf"} 6
+given_sum{w="1"} 7.25
+given_count{w="1"} 6
+given_bucket{le="+Inf"} 4
+given_sum NaN
+given_count 4
+# HELP recorded_seconds A histogram recorded.
+# TYPE recorded_seconds histogram
+recorded_seconds_bucket{a="b",le="0.001"} 3
+recorded_seconds_bucket{a="b",le="0.5"} 5
+recorded_seconds_bucket{a="b",le="1"} 5
+recorded_seconds_bucket{a="b",le="1.0E-10"} 5
+recorded_seconds_bucket{a="b",le="+Inf"} 6
+recorded_seconds_sum{a="b"} 2.501999996
+recorded_seconds_count{a="b"} 6

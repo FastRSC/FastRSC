@@ -1,0 +1,50 @@
+# The executor's rules at a banker's dialogue: a second trigger while the first runs (the same NPC again, another NPC
+# and a command), walking away with the menu open, the player's events stopped as a logout stops them, a menu answered
+# -1, an answer past the menu's options, and an answer with no menu open.
+world rsccabbage.conf 0
+content
+player 0 220 446 10009
+player 1 220 456 235
+player 2 220 466 10009
+player 3 220 476 235
+player 4 220 486 10009
+player 5 220 496 10009
+npc 95 221 446 0
+npc 95 221 456 0
+npc 95 221 466 0
+npc 95 221 476 0
+npc 95 221 486 0
+npc 95 219 446 0
+watch 220 446
+watch 220 456
+watch 220 466
+watch 220 476
+watch 220 486
+watch 220 496
+tick 1
+in 5 MenuOption QUESTION_DIALOG_ANSWER 0
+in 0 TargetMob NPC_TALK_TO 0
+in 1 TargetMob NPC_TALK_TO 1
+in 2 TargetMob NPC_TALK_TO 2
+in 3 TargetMob NPC_TALK_TO 3
+in 4 TargetMob NPC_TALK_TO 4
+tick 2
+in 0 TargetMob NPC_TALK_TO 0
+tick 1
+in 0 TargetMob NPC_TALK_TO 5
+tick 1
+in 0 Command COMMAND 6b696c6c73
+tick 3
+in 0 TargetMob NPC_TALK_TO 5
+in 1 Walk WALK_TO_POINT 215 456
+in 2 MenuOption QUESTION_DIALOG_ANSWER -1
+in 4 MenuOption QUESTION_DIALOG_ANSWER 9
+stopevents 3
+tick 6
+in 0 MenuOption QUESTION_DIALOG_ANSWER 0
+in 1 TargetMob NPC_TALK_TO 1
+in 3 TargetMob NPC_TALK_TO 3
+tick 10
+in 1 MenuOption QUESTION_DIALOG_ANSWER 0
+in 3 MenuOption QUESTION_DIALOG_ANSWER 2
+tick 12

@@ -229,7 +229,7 @@ impl Flow<'_> {
                 self.cond(e, on);
                 let realm = self.realm(e);
                 let tested = |t: &Option<Node<Expr>>| match t {
-                    Some(Node { k: Expr::Lit(Lit::Str(s)), .. }) => {
+                    Some(Node { k: Expr::Lit(Lit::Str(s, _)), .. }) => {
                         Realms::of(&String::from_utf16_lossy(s)).unwrap_or(Realms::NONE)
                     }
                     _ => Realms::ALL,
@@ -283,8 +283,8 @@ impl Flow<'_> {
                 self.cond(l, on);
                 self.cond(r, on);
                 let named = match (&l.k, &r.k) {
-                    (_, Expr::Lit(Lit::Str(s))) if self.realm(l) => Some(s),
-                    (Expr::Lit(Lit::Str(s)), _) if self.realm(r) => Some(s),
+                    (_, Expr::Lit(Lit::Str(s, _))) if self.realm(l) => Some(s),
+                    (Expr::Lit(Lit::Str(s, _)), _) if self.realm(r) => Some(s),
                     _ => None,
                 };
                 let Some(s) = named else { return (on, on) };
@@ -329,7 +329,7 @@ impl Flow<'_> {
         match &n.k {
             Expr::Lit(_) | Expr::Undef | Expr::Local { .. } | Expr::Global { .. } => {}
             Expr::List(xs) => self.all(xs, on),
-            Expr::Spread(e) | Expr::Chain(e) | Expr::Un { e, .. } | Expr::DefOf { e, .. } => {
+            Expr::Spread(e) | Expr::Chain(e) | Expr::Hole(e) | Expr::Un { e, .. } | Expr::DefOf { e, .. } | Expr::Known { e, .. } => {
                 self.cond(e, on);
             }
             Expr::Tmpl { parts, .. } => {
@@ -368,7 +368,13 @@ impl Flow<'_> {
                 }
                 self.runs[f] = self.runs[f].or(on);
             }
-            Expr::Cmd { args, .. } | Expr::Math { args, .. } => self.all(args, on),
+            Expr::Cmd { fun, args } => {
+                self.all(args, on);
+                if bot_lang::api::Command::of(fun).is_some_and(|c| c.kimchi_only()) {
+                    self.uses(n, Realms::kimchi(), on);
+                }
+            }
+            Expr::Math { args, .. } => self.all(args, on),
             Expr::Done { msg, .. } => {
                 if let Some(m) = msg {
                     self.cond(m, on);
@@ -379,7 +385,7 @@ impl Flow<'_> {
                     self.all(args, on);
                     if skills().1.contains(name.as_str()) {
                         for a in args {
-                            if let Expr::Lit(Lit::Str(s)) = &a.k {
+                            if let Expr::Lit(Lit::Str(s, _)) = &a.k {
                                 self.uses(a, skill_realms(&String::from_utf16_lossy(s)), on);
                             }
                         }
@@ -404,8 +410,10 @@ impl Flow<'_> {
         }
         let file = self.file as usize;
         let text = utf16_slice(self.c.sources[file], n.span);
-        // `ItemId.BONECRUSHER` says BONECRUSHER; the rest is said as written.
+        // `ItemId.BONECRUSHER` says BONECRUSHER; a call its callee, `bot.packet.bankPin`; the rest is said as written.
+        let text = text.split_once('(').map_or(text, |(callee, _)| callee);
         let name = match text.rsplit_once('.') {
+            _ if text.starts_with("bot.") => text,
             Some((_, n)) if n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') => n,
             _ => text,
         };

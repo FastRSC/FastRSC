@@ -37,13 +37,15 @@
 //   - text: +42 CPU per 32 characters of text written (a template, `+`, a
 //     note), compared (the shorter of two) or kept; a whole number written, +84
 //     CPU, one with a fraction, +1,680 CPU; a list written, +42 CPU per item.
+//   - remainder: `a % b`, +168 CPU, or +378 CPU where the exponent of `a` is
+//     more than 53 above that of `b` (`a` some 2^54 times `b` or more).
 //   - first change: a list made this tick, as it is first changed: +42 CPU per
 //     item.
-//   - kept change: a list, Set or Map from an earlier tick, changed: +105 CPU.
+//   - kept change: a list, Set or Map from an earlier tick, changed: +126 CPU.
 //   - object: `{…}`, +252 CPU, and each field as it is added. While it has a
 //     shape, 32 fields at most none of which was deleted or added by a computed
 //     key, a field the code names (`o.x`) is read for +42 CPU, written for +84
-//     and added for +336; else, and by a computed key (`o[k]`), with `in` and
+//     and added for +357; else, and by a computed key (`o[k]`), with `in` and
 //     `delete`, a field is a Map's key: +126 CPU found, +210 CPU added, and +42
 //     CPU per 16 characters of the key. Giving up its shape, +168 CPU per place
 //     of the index it takes.
@@ -92,8 +94,12 @@ interface ReadonlyArray<T> {
     [Symbol.iterator](): IterableIterator<T>;
 }
 interface Array<T> {
-    /** @cost 42 CPU */
-    readonly length: number;
+    /**
+     * Written, cut to that many items, or made that long with undefined.
+     * @cost 42 CPU; written (`a.length = n`), +42 CPU per item it cuts off or
+     * adds; extras: first change, kept change
+     */
+    length: number;
     /**
      * The item at `index`; from the end when negative.
      * @cost 42 CPU
@@ -132,6 +138,39 @@ interface Array<T> {
      * keeping
      */
     unshift(...items: T[]): number;
+    /**
+     * The `deleteCount` items from `start` (from the end when negative) taken
+     * out, all those to the end when it is not given, and `items` put in their
+     * place: those taken, a new list.
+     * @cost 294 CPU, +42 CPU per item from `start` on and per item given;
+     * extras: first change, kept change, keeping
+     */
+    splice(start: number, deleteCount?: number, ...items: T[]): T[];
+    /**
+     * Sorted in place, and the list: texts by their characters' codes, as
+     * JavaScript's `sort()` orders them; numbers from the least with
+     * `(a, b) => a - b`, from the most with `(a, b) => b - a`, the one callback
+     * each takes. Items in the same place keep their order, and undefined ones
+     * go last. A number sorted without one, a text with one, or NaN, faults.
+     * @cost 42 CPU, +42 CPU per item, and +10 CPU per item times the bits of
+     * their count (`⌈log2 n⌉`, as many as it passes over them), and each
+     * text's text extra that many times; extras: first change, kept change
+     */
+    sort(this: (string | undefined)[]): this;
+    /**
+     * @cost 42 CPU, +42 CPU per item, and +10 CPU per item times the bits of
+     * their count (`⌈log2 n⌉`, as many as it passes over them), and each
+     * text's text extra that many times; extras: first change, kept change
+     */
+    sort(
+        this: (number | undefined)[],
+        compare: (a: number, b: number) => number,
+    ): this;
+    /**
+     * Reversed in place, and the list.
+     * @cost 42 CPU, +5 CPU per item; extras: first change, kept change
+     */
+    reverse(): this;
     /**
      * @cost 42 CPU; written (`a[i] = x`), +42 CPU per item it adds past the
      * end; extras: first change, kept change, keeping
@@ -327,6 +366,15 @@ interface ObjectConstructor {
     assign<T extends object>(o: T, ...from: (object | null | undefined)[]): T;
 }
 declare const Object: ObjectConstructor;
+
+interface ArrayConstructor {
+    /**
+     * Whether it is a list.
+     * @cost 42 CPU
+     */
+    isArray(arg: unknown): arg is unknown[];
+}
+declare const Array: ArrayConstructor;
 
 // TypeScript needs these to check a script; no script calls them.
 

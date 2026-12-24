@@ -1,0 +1,5 @@
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+
+export function onTick(): Action {
+return (ItemDef.byId(bot.x)?.value ?? 0) > 1 ? done() : idle();
+}

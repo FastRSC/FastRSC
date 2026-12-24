@@ -76,7 +76,7 @@ function Give({viewer, onSet}: {viewer: number; onSet: () => void}) {
                         }}
                     />
                 </label>
-                <label className="field st-rank-field">
+                <label className="field select-field st-rank-field">
                     <select
                         aria-label="Length"
                         value={length}

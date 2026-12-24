@@ -1,0 +1,332 @@
+> world default.conf
+> player 0 alice
+> player 1 bob
+> player 2 carol
+> player 3 dave
+> player 4 erin
+> together 0 1
+alice joint=alice+bob hand=0 committed=-1 x=120 cache=[]
+bob joint=alice+bob hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 0 draws 0
+> save 0
+alice joint=alice+bob hand=0 saving durable committed=-1 x=120 cache=[]
+bob joint=alice+bob hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 0 draws 0
+> save 1
+alice joint=alice+bob hand=0 saving durable committed=-1 x=120 cache=[]
+bob joint=alice+bob hand=0 saving durable committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 0 draws 0
+saveAll 2
+  bob group=1 joint=1 x=121 cache=[last_spell_cast] rides=-> written
+  alice group=1 joint=1 x=120 cache=[last_spell_cast] rides=-> written
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 1 draws 1
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 2 draws 1
+> together 0 1
+alice joint=alice+bob hand=0 committed=0 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 2 draws 1
+> save 0
+alice joint=alice+bob hand=0 saving durable committed=0 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 2 draws 1
+saveAll 0
+> run
+alice joint=alice+bob hand=0 saving durable committed=0 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 saving durable committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 3 draws 1
+saveAll 2
+  alice group=2 joint=1 x=120 cache=[last_spell_cast] rides=-> written
+  bob group=2 joint=1 x=121 cache=[last_spell_cast] rides=-> written
+> run
+alice joint=- hand=0 committed=3 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=3 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 4 draws 2
+> run
+alice joint=- hand=0 committed=3 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=3 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 5 draws 2
+> together 2 3
+alice joint=- hand=0 committed=3 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=3 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 5 draws 2
+> run
+alice joint=- hand=0 committed=3 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=3 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 6 draws 2
+> periodic 2
+alice joint=- hand=0 committed=3 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=3 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 6 draws 2
+saveAll 0
+> run
+alice joint=- hand=0 committed=3 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=3 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=0 saving durable committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 7 draws 2
+saveAll 2
+  dave group=3 joint=1 x=123 cache=[last_spell_cast] rides=-> written
+  carol periodic group=3 joint=1 x=122 cache=[last_spell_cast] rides=-> written
+> run
+alice joint=- hand=0 committed=3 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=3 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=7 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=7 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 8 draws 3
+> together 0 1
+alice joint=alice+bob hand=0 committed=3 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 committed=3 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=7 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=7 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 8 draws 3
+> together 1 2
+alice joint=alice+bob+carol hand=0 committed=3 x=120 cache=[last_spell_cast]
+bob joint=alice+bob+carol hand=0 committed=3 x=121 cache=[last_spell_cast]
+carol joint=alice+bob+carol hand=0 committed=7 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=7 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 8 draws 3
+> save 2
+alice joint=alice+bob+carol hand=0 committed=3 x=120 cache=[last_spell_cast]
+bob joint=alice+bob+carol hand=0 committed=3 x=121 cache=[last_spell_cast]
+carol joint=alice+bob+carol hand=0 saving durable committed=7 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=7 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 8 draws 3
+saveAll 0
+> run
+alice joint=alice+bob+carol hand=0 saving durable committed=3 x=120 cache=[last_spell_cast]
+bob joint=alice+bob+carol hand=0 saving durable committed=3 x=121 cache=[last_spell_cast]
+carol joint=alice+bob+carol hand=0 saving durable committed=7 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=7 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 9 draws 3
+saveAll 3
+  bob group=4 joint=1 x=121 cache=[last_spell_cast] rides=-> written
+  alice group=4 joint=1 x=120 cache=[last_spell_cast] rides=-> written
+  carol group=4 joint=1 x=122 cache=[last_spell_cast] rides=-> written
+> run
+alice joint=- hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=7 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 10 draws 5
+> run
+alice joint=- hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=7 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 11 draws 5
+> save 3
+alice joint=- hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 saving durable committed=7 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+pass 11 draws 5
+> together 3 4
+alice joint=- hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=dave+erin hand=0 saving durable committed=7 x=123 cache=[last_spell_cast]
+erin joint=dave+erin hand=0 committed=-1 x=124 cache=[]
+pass 11 draws 5
+saveAll 0
+> run
+alice joint=- hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=dave+erin hand=0 saving durable committed=7 x=123 cache=[last_spell_cast]
+erin joint=dave+erin hand=0 saving durable committed=-1 x=124 cache=[]
+pass 12 draws 5
+saveAll 2
+  erin group=5 joint=1 x=124 cache=[last_spell_cast] rides=-> written
+  dave group=5 joint=1 x=123 cache=[last_spell_cast] rides=-> written
+> run
+alice joint=- hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=12 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 13 draws 6
+> together 0 1
+alice joint=alice+bob hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=12 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 13 draws 6
+> together 2 3
+alice joint=alice+bob hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 committed=12 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 13 draws 6
+> together 1 2
+alice joint=alice+bob+carol+dave hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=alice+bob+carol+dave hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=alice+bob+carol+dave hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=alice+bob+carol+dave hand=0 committed=12 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 13 draws 6
+> together 0 3
+alice joint=alice+bob+carol+dave hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=alice+bob+carol+dave hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=alice+bob+carol+dave hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=alice+bob+carol+dave hand=0 committed=12 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 13 draws 6
+> together 0 1
+alice joint=alice+bob+carol+dave hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=alice+bob+carol+dave hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=alice+bob+carol+dave hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=alice+bob+carol+dave hand=0 committed=12 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 13 draws 6
+> save 0
+alice joint=alice+bob+carol+dave hand=0 saving durable committed=9 x=120 cache=[last_spell_cast]
+bob joint=alice+bob+carol+dave hand=0 committed=9 x=121 cache=[last_spell_cast]
+carol joint=alice+bob+carol+dave hand=0 committed=9 x=122 cache=[last_spell_cast]
+dave joint=alice+bob+carol+dave hand=0 committed=12 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 13 draws 6
+saveAll 0
+> run
+alice joint=alice+bob+carol+dave hand=0 saving durable committed=9 x=120 cache=[last_spell_cast]
+bob joint=alice+bob+carol+dave hand=0 saving durable committed=9 x=121 cache=[last_spell_cast]
+carol joint=alice+bob+carol+dave hand=0 saving durable committed=9 x=122 cache=[last_spell_cast]
+dave joint=alice+bob+carol+dave hand=0 saving durable committed=12 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 14 draws 6
+saveAll 4
+  bob group=6 joint=1 x=121 cache=[last_spell_cast] rides=-> written
+  alice group=6 joint=1 x=120 cache=[last_spell_cast] rides=-> written
+  dave group=6 joint=1 x=123 cache=[last_spell_cast] rides=-> written
+  carol group=6 joint=1 x=122 cache=[last_spell_cast] rides=-> written
+> run
+alice joint=- hand=0 committed=14 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=14 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=14 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=14 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 15 draws 9
+> together 0 1
+alice joint=alice+bob hand=0 committed=14 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 committed=14 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=14 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=14 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 15 draws 9
+> together 2 3
+alice joint=alice+bob hand=0 committed=14 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 committed=14 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 committed=14 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 committed=14 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 15 draws 9
+> save 0
+alice joint=alice+bob hand=0 saving durable committed=14 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 committed=14 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 committed=14 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 committed=14 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 15 draws 9
+> save 1
+alice joint=alice+bob hand=0 saving durable committed=14 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 saving durable committed=14 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 committed=14 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 committed=14 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 15 draws 9
+> save 2
+alice joint=alice+bob hand=0 saving durable committed=14 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 saving durable committed=14 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 saving durable committed=14 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 committed=14 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 15 draws 9
+> save 3
+alice joint=alice+bob hand=0 saving durable committed=14 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 saving durable committed=14 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 saving durable committed=14 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving durable committed=14 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=12 x=124 cache=[last_spell_cast]
+pass 15 draws 9
+> save 4
+alice joint=alice+bob hand=0 saving durable committed=14 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=0 saving durable committed=14 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 saving durable committed=14 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving durable committed=14 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 saving durable committed=12 x=124 cache=[last_spell_cast]
+pass 15 draws 9
+saveAll 5
+  alice group=7 joint=1 x=120 cache=[last_spell_cast] rides=-> written
+  erin group=0 joint=0 x=124 cache=[last_spell_cast] rides=-> written
+  bob group=7 joint=1 x=121 cache=[last_spell_cast] rides=-> written
+  dave group=7 joint=2 x=123 cache=[last_spell_cast] rides=-> written
+  carol group=7 joint=2 x=122 cache=[last_spell_cast] rides=-> written
+> run
+alice joint=- hand=0 committed=15 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=15 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=15 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=15 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=15 x=124 cache=[last_spell_cast]
+pass 16 draws 13
+> run
+alice joint=- hand=0 committed=15 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=15 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=15 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=15 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=15 x=124 cache=[last_spell_cast]
+pass 17 draws 13

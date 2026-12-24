@@ -10,7 +10,10 @@ body {
     padding: 24px;
 }
 
-/* The page fills the window and never scrolls as a whole: what is long scrolls in its own place. */
+/*
+ * The lab: the site's top bar, the run's toolbar under it, and the workspace filling the rest of the window, which never
+ * scrolls as a whole: what is long scrolls in its own place.
+ */
 .bl {
     position: relative;
     height: 100vh;
@@ -19,114 +22,218 @@ body {
     flex-direction: column;
     overflow: hidden;
 }
+.ov .bl-site {
+    position: relative;
+    z-index: 5;
+    flex: none;
+    height: calc(var(--ov-top-h) + env(safe-area-inset-top, 0px));
+}
 
-/* The lab's own controls; the character's panels keep the site's (staff.css). */
-:is(.bl-bar, .bl-prog, .bl-map, .bl-tabs) :is(button, select, input) {
-    font: inherit;
-    color: var(--ov-text);
-    background: var(--ov-raised);
-    border: 1px solid var(--ov-line-strong);
-    border-radius: var(--ov-r-ctl);
+/* The lab's own small controls, the debugging panes' (the toolbar's are the site's buttons). */
+:is(.bl-prog, .bl-map, .bl-side) :is(button, select, input):not(.btn, .seg *) {
     height: 26px;
     padding: 0 8px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-ctl);
+    background: transparent;
+    color: var(--ov-text);
+    font: 500 var(--ov-fs-meta) / 1 var(--ov-font);
 }
-:is(.bl-bar, .bl-prog, .bl-map, .bl-tabs) select {
+:is(.bl-prog, .bl-map, .bl-side) input:not(.btn) {
+    background: var(--ov-hover);
+    font-weight: 400;
+}
+:is(.bl-prog, .bl-map, .bl-side) select {
     field-sizing: content;
 }
-.bl-bar :is(.bl-realm, .bl-runconfig) {
-    field-sizing: fixed;
-    max-width: 100%;
-    text-overflow: ellipsis;
-}
-.bl-bar .bl-realm {
-    width: 7rem;
-}
-.bl-bar .bl-runconfig {
-    width: 16rem;
-}
-:is(.bl-bar, .bl-prog, .bl-map, .bl-tabs) button:hover:not(:disabled) {
+:is(.bl-prog, .bl-map, .bl-side) button:not(.btn, .seg *):hover:not(:disabled) {
     background: var(--ov-hover);
 }
-:is(.bl-bar, .bl-prog, .bl-map, .bl-tabs) button:disabled {
+:is(.bl-prog, .bl-map, .bl-side) button:not(.btn, .seg *):disabled {
     opacity: 0.4;
+    cursor: default;
+}
+:is(.bl-prog, .bl-map, .bl-side) button:not(.btn, .seg *) {
+    cursor: pointer;
 }
 .bl :focus-visible {
     outline: 2px solid var(--ov-focus);
     outline-offset: 1px;
 }
-.bl .bl-primary {
-    background: var(--ov-accent);
-    color: var(--ov-on-accent);
-    border-color: transparent;
-    font-weight: 600;
-    min-width: 64px;
-}
-.bl .bl-primary:hover:not(:disabled) {
-    background: var(--ov-accent-text);
+/* A pane's name, as the site's cards name theirs. */
+.ov .bl-label {
+    margin: 0;
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
 }
 
+/* The run's toolbar: what runs and where, the run's own controls, its speed and seed, its clock; then where it goes. */
 .bl-bar {
     flex: none;
     display: flex;
     align-items: center;
-    gap: 8px;
-    height: var(--ov-top-h);
-    padding: 0 var(--ov-edge);
+    gap: 8px 16px;
+    min-height: 40px;
+    padding: 4px max(8px, env(safe-area-inset-left, 0px));
     border-bottom: 1px solid var(--ov-line);
 }
-.bl-title {
-    font-size: var(--ov-fs-brand);
-    font-weight: 600;
-    margin-right: 8px;
-}
-/* A row of buttons, one of them on: the speeds. */
-.bl-speed {
-    display: inline-flex;
-}
-.bl-speed button {
-    border-radius: 0;
-    margin-left: -1px;
-    font-variant-numeric: tabular-nums;
-}
-.bl-speed button:first-child {
-    border-radius: var(--ov-r-ctl) 0 0 var(--ov-r-ctl);
-}
-.bl-speed button:last-child {
-    border-radius: 0 var(--ov-r-ctl) var(--ov-r-ctl) 0;
-}
-.bl-speed button.on {
-    background: var(--ov-selected);
-    color: var(--ov-accent-text);
-}
-.bl-seed {
+.bl-group {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--ov-text-2);
+    min-width: 0;
 }
-.bl-seed input {
-    width: 190px;
+.ov .bl-bar .btn:disabled {
+    cursor: default;
+    opacity: 0.45;
+}
+.ov .bl-bar .bl-primary {
+    min-width: 84px;
+}
+.ov .bl-bar .bl-primary:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ov-accent) 88%, white);
+}
+/* The script Run runs: a select drawn as the site's buttons, its chevron its own. */
+.bl-select {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+}
+.bl-select select {
+    width: 17rem;
+    max-width: 100%;
+    height: var(--ov-ctl-h);
+    padding: 0 30px 0 10px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-ctl);
+    background: transparent;
+    color: var(--ov-text);
+    font: 500 var(--ov-fs-body) / 1 var(--ov-font);
+    text-overflow: ellipsis;
+    appearance: none;
+    cursor: pointer;
+}
+.bl-select select:hover {
+    background: var(--ov-hover);
+}
+.bl-select select option {
+    background: var(--ov-raised);
+}
+.bl-select .ov-i {
+    position: absolute;
+    right: 9px;
+    color: var(--ov-text-2);
+    pointer-events: none;
+}
+.ov .bl-speed button {
+    min-width: 0;
+    padding: 0 8px;
+    font-variant-numeric: tabular-nums;
+}
+.ov .bl-seed {
+    gap: 8px;
+    width: calc(21ch + 64px);
+    flex: none;
+    font-size: var(--ov-fs-meta);
+}
+.ov .bl-seed span {
+    color: var(--ov-text-3);
+    font-weight: 600;
+}
+.ov .bl-seed input {
     font-variant-numeric: tabular-nums;
 }
 .bl-clock {
-    margin-left: auto;
-    font-variant-numeric: tabular-nums;
+    min-width: 4ch;
     color: var(--ov-text-2);
+    font-size: var(--ov-fs-title);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+/* Where the run is, in a word, and why it stopped: as wide whatever it says, so nothing after it moves. */
+.bl-phase {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: 15ch;
+    min-width: 0;
+    margin-left: -6px;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bl-phase::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ov-text-3);
+}
+.bl-phase.running::before {
+    background: var(--ov-live);
+}
+.bl-phase.paused::before,
+.bl-phase.stopped::before {
+    background: var(--ov-accent);
+}
+.bl-phase.ended {
+    color: var(--ov-danger);
+}
+.bl-phase.ended::before {
+    background: var(--ov-danger);
+}
+/* What the run made of the edits of its script. */
+.bl-editstate {
+    flex: none;
+    padding: 2px 8px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-ctl);
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+    white-space: nowrap;
+}
+.bl-editstate.live {
+    border-color: color-mix(in srgb, var(--ov-live) 45%, transparent);
+    color: var(--ov-live);
+}
+.bl-editstate.blocked,
+.bl-editstate.config {
+    border-color: color-mix(in srgb, var(--ov-danger) 50%, transparent);
+    color: var(--ov-danger);
+}
+.ov .bl-bar .btn.bl-due {
+    border-color: var(--ov-accent);
+    color: var(--ov-accent-text);
+}
+.ov .bl-bar .spacer {
+    margin-left: -16px;
+}
+.ov .bl-panes {
+    display: none;
 }
 
 /*
- * The script, the world and the bot's character, the window's height. The script's column is the tree and an editor
- * of 80 columns of its 13px code and its gutter, whatever the width; the world takes what is left. The character is
- * the game's sidebar, as wide as its inventory's five slots, and as tall as its stats. Wide, the three stand side by
- * side; narrower, the character goes under the world, with the bot's status, state and log beside it; narrower still,
- * those go under the script.
+ * The workspace: the script's column (the files' tree, then the run's diagnostics over the editor), the world, and the
+ * bot's character. The script's column is the tree and an editor of 80 columns of its 13px code and its gutter, whatever
+ * the width; the world takes what is left. The character is the game's sidebar, as wide as its inventory's five slots,
+ * and as tall as its stats. Wide, the three stand side by side; narrower, the character goes under the world, with the
+ * bot's status, state and log beside it; narrower still, those go under the script.
  */
 .bl-main {
     flex: 1 1 0;
     min-height: 0;
     display: grid;
-    gap: 8px var(--ov-gap);
-    padding: var(--ov-edge);
+    gap: 8px;
+    padding: 8px max(8px, env(safe-area-inset-left, 0px));
     --bl-tree-w: clamp(127px, 9.3vw, 180px);
     --bl-char-w: 250px;
     --bl-char-h: 404px;
@@ -180,9 +287,8 @@ body {
             "prog char status"
             "prog char side";
     }
-    .bl-side > .bl-log {
+    .bl-side > .bl-log-part {
         flex: 1 1 0;
-        height: auto;
     }
 }
 @media (min-width: 761px) and (max-width: 1359px) {
@@ -197,10 +303,30 @@ body {
     }
 }
 
+/* The panes: each a card of the site's. */
+.bl-tree,
+.bl-diag,
+.bl-code,
+.bl-crumbs,
+.bl-map,
+.bl-status,
+.bl-side > section,
+.bl-memory {
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-panel);
+    background: var(--ov-raised);
+}
+/* The character's edge drawn inside it: the game's sidebar keeps all its width. */
+.bl-char {
+    border-radius: var(--ov-r-panel);
+    background: var(--ov-raised);
+    box-shadow: inset 0 0 0 1px var(--ov-line);
+}
+
 /*
  * The files' tree, then the script: its editor, or its chart, fills what is left of the column. The column's width is
  * counted in the editor's own characters: 80 of them, 3 more for the line numbers, and the gutter's pixels, the costs'
- * column's among them, the room for a note after a line of 80 (code.css), and the scrollbar's.
+ * column's among them, the room for a note after a line of 80 (code.css), the scrollbar's, and the card's border.
  */
 .bl-main > .bl-prog {
     flex-direction: row;
@@ -222,7 +348,7 @@ body {
 .bl-script > .bl-code {
     flex: 1 1 0;
 }
-/* The tree's toggle, then the running chain. */
+/* The running chain and the script's view. */
 .bl-head {
     display: flex;
     gap: 8px;
@@ -231,19 +357,71 @@ body {
     flex: 1 1 0;
     min-width: 0;
 }
-.bl .bl-tree-toggle {
-    flex: none;
-    height: 30px;
-}
-.bl .bl-tree-toggle.on {
-    background: var(--ov-selected);
-    color: var(--ov-accent-text);
-}
 .bl-script > .sc {
     flex: 1 1 0;
     min-height: 0;
+    padding: 12px;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-panel);
+    background: var(--ov-raised);
     overflow-y: auto;
     scrollbar-width: thin;
+}
+/*
+ * The run's diagnostics: why the last tick ran and the CPU it took, as high as the CPU's strip; shut, a line; all of
+ * it, the CPU by kind; what woke the tick, on demand; a tick's profile.
+ */
+.bl-diag {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px 10px 10px;
+}
+.bl-diag.closed {
+    padding-bottom: 6px;
+}
+.bl-diag-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 24px;
+    min-width: 0;
+}
+.bl-diag-head > .spacer {
+    flex: 1;
+}
+.bl .bl-diag-toggle {
+    flex: none;
+    width: 24px;
+    min-height: 0;
+    height: 24px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--ov-text-2);
+}
+.bl .bl-diag-toggle .ov-i {
+    transition: rotate 0.12s;
+}
+.bl .bl-diag-toggle[aria-expanded="false"] .ov-i {
+    rotate: -90deg;
+}
+.bl .bl-diag-more {
+    flex: none;
+    min-height: 0;
+    height: 24px;
+    padding: 0 10px;
+    font-size: var(--ov-fs-meta);
+}
+.bl .bl-diag-more.on {
+    border-color: color-mix(in srgb, var(--ov-accent) 40%, transparent);
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+.bl-diag-head > .bl-evals {
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 /* Which ticks the script ran; the failures it remembers. */
@@ -257,95 +435,56 @@ body {
     color: var(--ov-text-2);
     font-variant-numeric: tabular-nums;
 }
-/* What woke the script: the last run's reads the skip gate watches, those that changed lit. */
+/* The CPU's numbers in a line, the diagnostics shut. */
+.bl-quota-line {
+    display: flex;
+    gap: 14px;
+    font-size: var(--ov-fs-meta);
+    color: var(--ov-text-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.bl-quota-line b {
+    font-weight: 400;
+    color: var(--ov-text);
+}
+.bl-quota-line .bad,
+.bl-quota-line .bad b {
+    color: var(--ov-danger);
+}
+/* What woke the script: each read the skip gate watches, in a row, those that changed lit; or the reasons, counted. */
 .bl-wake {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ov-line);
     font-size: var(--ov-fs-meta);
     color: var(--ov-text-2);
     font-variant-numeric: tabular-nums;
 }
 .bl-wake-top {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    gap: 12px;
 }
-.bl-wake-open {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1 1 0;
-    min-width: 0;
+.ov .bl-wake-views button {
+    min-height: 0;
+    height: 24px;
+    padding: 0 10px;
+    font-size: var(--ov-fs-meta);
 }
 .bl-wake-status {
     flex: 1 1 0;
     min-width: 0;
-    height: 18px;
-    line-height: 18px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--ov-text);
 }
-/* Two rows of badges high whatever the tick read, so that nothing below moves as the reads come and go; its scrollbar's
-   room kept, so that one coming does not move the badges. */
-.bl-wake-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    align-items: center;
-    gap: 3px;
-    height: 39px;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-gutter: stable;
-}
-.bl .bl-wake-b {
-    min-height: 0;
-    height: 18px;
-    padding: 0 6px;
-    border: 1px solid var(--ov-line);
-    border-radius: var(--ov-r-ctl);
-    background: transparent;
-    color: var(--ov-text-2);
-    font-size: var(--ov-fs-meta);
-    line-height: 16px;
-    white-space: nowrap;
-}
-.bl .bl-wake-b.on {
-    border-color: var(--ov-accent);
-    background: var(--ov-selected);
-    color: var(--ov-accent-text);
-}
-.bl .bl-wake-b.same {
-    border-style: dashed;
-    border-color: var(--ov-accent);
-}
-.bl-wake-b.reason {
-    box-sizing: border-box;
-    display: inline-block;
-}
-.bl .bl-wake-b.off {
-    color: var(--ov-text-3);
-}
-.bl .bl-wake-b.picked {
-    outline: 1px solid var(--ov-text-2);
-    outline-offset: 0;
-}
-.bl-wake-x {
-    margin-left: 3px;
-    color: var(--ov-text-3);
-}
 .bl-wake-n {
     flex: none;
-    align-self: flex-start;
-    display: flex;
-    align-items: center;
-    gap: 8px;
     white-space: nowrap;
-}
-.bl-wake-n b {
-    width: 2ch;
 }
 .bl-wake-n b,
 .bl-wake-most b {
@@ -355,82 +494,102 @@ body {
     text-align: right;
     color: var(--ov-text);
 }
-.bl .bl-wake-n button {
-    min-height: 0;
-    height: 18px;
-    padding: 0 8px;
-}
-.bl .bl-wake-n button.on {
-    background: var(--ov-selected);
-    color: var(--ov-accent-text);
-}
-.bl-wake-detail {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 18px;
-    white-space: nowrap;
-    overflow: hidden;
-}
-.bl-wake-detail .at,
-.bl-wake-detail .what {
-    flex: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.bl-wake-detail .at {
-    width: 16ch;
-    text-align: left;
-}
-.bl-wake-detail .what {
-    width: 24ch;
-}
-.bl .bl-wake-detail .at {
-    min-height: 0;
-    height: 18px;
-    padding: 0 4px;
-    background: transparent;
-    border-color: transparent;
-    color: var(--ov-accent-text);
-}
-.bl-wake-detail .what {
-    color: var(--ov-text);
-}
-.bl-wake-detail .change {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.bl-wake-detail .was {
-    color: var(--ov-text-3);
-}
-.bl-wake-detail .now {
-    color: var(--ov-text);
-}
-/* As high whatever the reasons counted, so that nothing below moves as they come. */
+/* As high whatever the tick read, so that the editor under it does not move as the reads come and go. */
+.bl-wake-list,
 .bl-wake-totals {
-    align-self: flex-start;
-    height: 120px;
+    height: 168px;
     overflow-y: auto;
     scrollbar-width: thin;
+    scrollbar-gutter: stable;
 }
+.bl-wake-list table,
 .bl-wake-totals table {
     table-layout: fixed;
-    width: calc(6ch + 32ch + 16ch);
+    width: 100%;
+}
+.bl-wake-list td,
+.bl-wake-totals td {
+    height: 22px;
+    padding: 0 8px 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.bl-wake-list col.state {
+    width: 18px;
+}
+.bl-wake-list col.what {
+    width: 34%;
+}
+.bl-wake-list col.x {
+    width: 5ch;
+}
+.bl-wake-list col.at {
+    width: 17ch;
+}
+.bl-wake-list td.x {
+    color: var(--ov-text-3);
+    text-align: right;
+}
+.bl-wake-list td.what {
+    color: var(--ov-text);
+}
+.bl-wake-list td.at,
+.bl-wake-totals td.at {
+    color: var(--ov-accent-text);
+}
+.bl-wake-list td.state i {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--ov-line-strong);
+    border-radius: 50%;
+}
+.bl-wake-list tr.on td.state i {
+    border-color: var(--ov-accent);
+    background: var(--ov-accent);
+}
+.bl-wake-list tr.same td.state i {
+    border-style: dashed;
+    border-color: var(--ov-accent);
+}
+.bl-wake-list tr.off td {
+    color: var(--ov-text-3);
+}
+.bl-wake-list tr.on td.what {
+    color: var(--ov-accent-text);
+}
+.bl-wake-list tr.go,
+.bl-wake-totals tr.go {
+    cursor: pointer;
+}
+.bl-wake-list tr.go:hover td,
+.bl-wake-totals tr.go:hover td {
+    background: var(--ov-hover);
+}
+.bl-wake-list span.change {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bl-wake-list .was {
+    color: var(--ov-text-3);
+}
+.bl-wake-list .now {
+    color: var(--ov-text);
+}
+.bl-wake-most {
+    padding-bottom: 4px;
 }
 .bl-wake-totals col.runs {
     width: 6ch;
 }
-.bl-wake-totals col.what {
-    width: 32ch;
-}
 .bl-wake-totals col.at {
-    width: 16ch;
+    width: 17ch;
 }
-.bl-wake-totals td {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.bl-wake-totals td.runs {
+    text-align: right;
+    color: var(--ov-text);
 }
 .bl-wake-totals tr.sum td {
     color: var(--ov-text-3);
@@ -568,6 +727,12 @@ body {
     flex: 1;
     height: auto;
     min-height: 56px;
+}
+.bl-quota.compact .bl-quota-plot .bl-quota-strip {
+    min-height: 34px;
+}
+.bl-quota.compact > .bl-quota-nums {
+    align-self: flex-start;
 }
 .bl-quota-strip.picks {
     cursor: pointer;
@@ -738,6 +903,15 @@ body {
 .bl-prof-total {
     font-variant-numeric: tabular-nums;
 }
+.bl-prof-tick {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.bl-prof-head .bl-prof-tick button {
+    width: 24px;
+    padding: 0;
+}
 .bl-prof-body {
     height: 200px;
     overflow: auto;
@@ -887,10 +1061,8 @@ body {
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    min-height: 30px;
-    padding: 2px 8px;
-    border-radius: var(--ov-r-ctl);
-    background: var(--ov-raised);
+    min-height: 36px;
+    padding: 4px 4px 4px 8px;
 }
 .bl-crumb {
     display: inline-flex;
@@ -898,10 +1070,11 @@ body {
     gap: 4px;
 }
 .bl .bl-crumb button {
-    background: transparent;
+    height: 24px;
+    padding: 0 6px;
     border-color: transparent;
-    padding: 0 4px;
-    height: 22px;
+    background: transparent;
+    font: 13px var(--ov-mono);
 }
 .bl .bl-crumb button.on {
     background: var(--ov-selected);
@@ -916,9 +1089,8 @@ body {
     position: relative;
     flex: 1 1 0;
     min-height: 0;
-    border: 1px solid var(--ov-line-strong);
-    border-radius: var(--ov-r-ctl);
     overflow: hidden;
+    background: var(--ov-surface-solid);
 }
 /* The run's bots over the world view's foot: the one shown picked, each removable, and the form a new one is added with. */
 .bl-fleet {
@@ -957,21 +1129,57 @@ body {
 .bl-fleet input {
     width: 10ch;
 }
+/* The world on its way, or why it is not: in the middle of the view. */
 .bl-booting {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
     margin: 0;
-    padding: 12px;
+    padding: 24px;
     color: var(--ov-text-2);
+    font-size: var(--ov-fs-title);
+    text-align: center;
+}
+.bl-booting.failed {
+    color: var(--ov-danger);
+}
+.bl-booting .spin {
+    width: 16px;
+    height: 16px;
 }
 
+/* What the bot does, or why it does not. */
 .bl-status {
-    padding: 4px 8px;
-    border-radius: var(--ov-r-ctl);
-    background: var(--ov-raised);
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 3px 12px;
     font-variant-numeric: tabular-nums;
 }
+.bl-status::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--ov-text-3);
+}
+.bl-status.running::before {
+    background: var(--ov-live);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ov-live) 22%, transparent);
+}
 .bl-status.stopped {
-    background: rgb(255 123 114 / 0.15);
+    border-color: color-mix(in srgb, var(--ov-danger) 35%, transparent);
+    background: color-mix(in srgb, var(--ov-danger) 12%, var(--ov-raised));
     color: var(--ov-danger);
+}
+.bl-status.stopped::before {
+    background: var(--ov-danger);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ov-danger) 22%, transparent);
 }
 /*
  * The bot's character as the staff page shows one: its facts, its one strip of tabs filling the column, and what the
@@ -1072,25 +1280,41 @@ body {
     position: static;
     box-shadow: none;
 }
+/* The script's variables, the bots' memory and the log: each a card, its name over it. */
 .bl-side {
     flex: none;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
+}
+.bl-side > section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    padding: 10px 12px;
+}
+/* The variables one row with their name, as the chips are high. */
+.bl-side > .bl-vars-part {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px;
 }
 .bl-vars {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
     margin: 0;
 }
 .bl-vars div {
     display: inline-flex;
+    align-items: baseline;
     gap: 6px;
     padding: 2px 8px;
     border-radius: var(--ov-r-ctl);
-    background: var(--ov-raised);
+    background: var(--ov-hover);
 }
 .bl-vars dt {
     color: var(--ov-text-2);
@@ -1102,14 +1326,20 @@ body {
 }
 
 .bl-log {
-    list-style: none;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: clamp(80px, 11vh, 180px);
     margin: 0;
-    padding: 4px 8px;
-    height: clamp(96px, 18vh, 196px);
+    padding: 0;
+    list-style: none;
     overflow: auto;
-    background: var(--ov-raised);
-    border-radius: var(--ov-r-ctl);
+    scrollbar-width: thin;
     font-size: var(--ov-fs-meta);
+}
+/* A line's text wrapped under itself, its time before it. */
+.bl-log li {
+    padding: 1px 0 1px calc(4ch + 8px);
+    text-indent: calc(-4ch - 8px);
 }
 /* A "no route" line's hint: opens the Route panel on its tick's state. */
 .bl-log .bl-hint {
@@ -1125,6 +1355,10 @@ body {
     text-decoration: underline;
 }
 .bl-t {
+    display: inline-block;
+    min-width: 4ch;
+    margin-right: 4px;
+    text-indent: 0;
     color: var(--ov-text-3);
     font-variant-numeric: tabular-nums;
 }
@@ -1307,84 +1541,6 @@ body {
     white-space: pre;
 }
 
-/* On a phone the script and the bot take turns, and the page scrolls as one. */
-.bl-tabs {
-    display: none;
-}
-@media (max-width: 760px) {
-    .bl {
-        height: auto;
-        min-height: 100dvh;
-        overflow: visible;
-    }
-    .bl-bar {
-        flex-wrap: wrap;
-        height: auto;
-        padding: 6px 8px;
-        gap: 6px;
-    }
-    .bl-title {
-        display: none;
-    }
-    .bl-main {
-        grid-template-columns: minmax(0, 1fr);
-        padding: 8px 8px 64px;
-    }
-    .bl-main > .bl-prog {
-        width: auto;
-    }
-    .bl-main.pane-prog > :is(.bl-world, .bl-char),
-    .bl-main.pane-world > .bl-prog {
-        display: none;
-    }
-    .bl-main > .bl-prog {
-        flex-direction: column;
-    }
-    .bl-tree {
-        width: auto;
-        max-height: 30dvh;
-    }
-    .bl-tree .bl-tree-list {
-        flex: 0 1 auto;
-    }
-    .bl-script > .bl-code,
-    .bl-map {
-        flex: none;
-    }
-    .bl-prog .bl-monaco {
-        flex: none;
-        height: 70dvh;
-    }
-    .bl-map {
-        aspect-ratio: 4 / 3;
-    }
-    .bl-panels {
-        flex: none;
-        height: 520px;
-    }
-    .bl-tabs {
-        display: flex;
-        position: fixed;
-        z-index: 4;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        border-top: 1px solid var(--ov-line);
-        background: var(--ov-surface-solid);
-    }
-    .bl .bl-tabs button {
-        flex: 1;
-        height: 48px;
-        border: 0;
-        border-radius: 0;
-        background: none;
-    }
-    .bl .bl-tabs button.on {
-        color: var(--ov-accent-text);
-        box-shadow: inset 0 2px 0 var(--ov-accent);
-    }
-}
-
 /* The files' tree, as an editor's explorer: each file's kind a badge, the script running lit; only the list scrolls. */
 .bl-tree {
     flex: none;
@@ -1392,8 +1548,7 @@ body {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--ov-line);
-    border-radius: var(--ov-r-panel);
+    overflow: hidden;
     font: 12px var(--ov-mono);
 }
 .bl-tree[hidden] {
@@ -1405,18 +1560,117 @@ body {
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 4px 6px;
+    padding: 6px 8px;
+    font-family: var(--ov-font);
 }
 .bl-tree-head {
+    min-height: 40px;
     border-bottom: 1px solid var(--ov-line);
+}
+/* Where the files are kept, at the tree's foot. */
+.bl-tree-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 4px 10px;
+    border-top: 1px solid var(--ov-line);
+    font-family: var(--ov-font);
+}
+.bl-tree-head .bl-label {
+    margin-right: 4px;
+}
+.bl-tree-head .spacer {
+    flex: 1;
+}
+/* Where the files are kept, and whether the account has them all. */
+.bl-sync {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.bl-sync.synced {
+    color: var(--ov-live);
+}
+.bl-sync.saving::before,
+.bl-sync.offline::before,
+.bl-sync.out::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentcolor;
+}
+.bl-sync.saving {
+    color: var(--ov-accent-text);
+}
+.bl-sync.offline {
+    color: var(--ov-warn);
+}
+.bl-sync.out {
+    color: var(--ov-danger);
+}
+/* A file not on the account as it is here: a ring while it goes, a red dot where the account refused it. */
+.bl-tree-sync {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-left: auto;
+    border-radius: 50%;
+}
+.bl-tree-dot + .bl-tree-sync {
+    margin-left: 4px;
+}
+.bl-tree-sync.pending {
+    border: 1.5px solid var(--ov-accent-text);
+}
+.bl-tree-sync.refused {
+    background: var(--ov-danger);
+}
+/* A sync's conflict: where the page's text went, open with a click. */
+.bl-tree-note {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 6px 4px 6px 8px;
+    border-top: 1px solid var(--ov-line);
+    background: color-mix(in srgb, var(--ov-warn) 12%, transparent);
+    color: var(--ov-text);
+    font: var(--ov-fs-meta) / 1.4 var(--ov-font);
+}
+.bl-tree-note > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.bl .bl-tree .bl-tree-link {
+    height: auto;
+    padding: 0;
+    border: 0;
+    color: var(--ov-accent-text);
+    font: inherit;
+    text-decoration: underline;
+}
+.bl .bl-tree .bl-tree-x {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    color: var(--ov-text-2);
 }
 .bl-tree-acts {
     border-top: 1px solid var(--ov-line);
 }
 .bl .bl-tree :is(.bl-tree-head, .bl-tree-acts, .asking) button {
-    height: 22px;
-    padding: 0 6px;
-    font-size: 12px;
+    height: 24px;
+    padding: 0 7px;
+    font-size: var(--ov-fs-meta);
     white-space: nowrap;
 }
 .bl-tree-list {
@@ -1436,8 +1690,10 @@ body {
     display: flex;
     align-items: center;
     gap: 4px;
-    height: 22px;
+    height: 24px;
+    margin: 0 4px;
     padding-right: 6px;
+    border-radius: 4px;
     white-space: nowrap;
     color: var(--ov-text-2);
     cursor: pointer;
@@ -1448,7 +1704,8 @@ body {
 }
 .bl-tree-row.selected,
 .bl-tree-row.on {
-    background: var(--ov-raised);
+    background: var(--ov-press);
+    color: var(--ov-text);
 }
 .bl-tree-row.script .bl-tree-name {
     color: var(--ov-text);
@@ -1595,11 +1852,13 @@ body {
 }
 
 /* The route planner's panel over the world view; the button that opens it on the view's left. */
-.bl-route-open {
+.ov .bl-route-open {
     position: absolute;
-    left: 8px;
-    top: 8px;
+    left: 10px;
+    top: 10px;
     z-index: 1;
+    height: 30px;
+    box-shadow: var(--ov-shadow-1);
 }
 .bl-route {
     position: absolute;
@@ -1825,12 +2084,116 @@ body {
     color: var(--ov-danger);
 }
 .bl-memory {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 4px 16px;
+    padding: 8px 12px;
+}
+.bl-memory > section {
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;
 }
 .bl-memory header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    min-height: 24px;
+}
+.ov .bl-memory .btn.sm {
+    height: 22px;
+    padding: 0 8px;
+    font-size: var(--ov-fs-label);
+}
+.bl-memory .bl-label {
+    text-transform: none;
+    letter-spacing: 0;
+    font-family: var(--ov-mono);
+    font-weight: 600;
+}
+
+/*
+ * On a phone the script and the world take turns, the toolbar's Script and World picking, and the page scrolls as one
+ * above the site's tab bar.
+ */
+@media (max-width: 760px) {
+    .bl {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+    }
+    .bl-bar {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px;
+    }
+    .bl-bar > .bl-group:first-child {
+        flex: 1 1 100%;
+    }
+    .bl-bar > .bl-group:first-child .bl-select {
+        flex: 1 1 0;
+    }
+    .bl-select select {
+        width: 100%;
+    }
+    .ov .bl-seed {
+        flex: 1 1 auto;
+        width: auto;
+    }
+    .ov .bl-bar .spacer {
+        display: none;
+    }
+    .ov .bl-panes {
+        display: inline-flex;
+        margin-left: auto;
+    }
+    .bl-main {
+        flex: 1 0 auto;
+        grid-template-columns: minmax(0, 1fr);
+        padding: 8px 8px calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+    .bl-main > .bl-prog {
+        width: auto;
+    }
+    .bl-main.pane-prog > :is(.bl-world, .bl-char),
+    .bl-main.pane-world > .bl-prog {
+        display: none;
+    }
+    .bl-main > .bl-prog {
+        flex-direction: column;
+    }
+    .bl-tree {
+        width: auto;
+        max-height: 30dvh;
+    }
+    .bl-tree .bl-tree-list {
+        flex: 0 1 auto;
+    }
+    .bl-script > .bl-code,
+    .bl-map {
+        flex: none;
+    }
+    .bl-prog .bl-monaco {
+        flex: none;
+        height: 70dvh;
+    }
+    .bl-map {
+        aspect-ratio: 4 / 3;
+    }
+    /* The character as the home page shows one on a phone: each tab's pane under the last, the page scrolling. */
+    .bl-panels,
+    .ov .bl-panels > .st-panels,
+    .ov .bl-panels .st-panes,
+    .ov .bl-panels .st-panes > .cd-pane.on {
+        flex: none;
+        overflow: visible;
+    }
+    .bl-panels .cd-pane[aria-label="Inventory"] {
+        container-type: normal;
+    }
+    .bl-panels .cd-pane[aria-label="Inventory"] .slot-grid.insp-slots {
+        width: auto;
+    }
 }

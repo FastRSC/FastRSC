@@ -1,7 +1,11 @@
 //! The compiler's output: lang/ir.ts's form, written as lang/export.ts's `irJson` writes it, key for key.
 
+use std::cell::Cell;
+
+use bot_lang::sets::Set;
 use bot_lang::text::js_num;
 
+use crate::shapes::Shape;
 use crate::types::Declared;
 
 /// A span in the source, in UTF-16 code units, as the lab's editor counts.
@@ -16,7 +20,9 @@ pub type Text = Box<[u16]>;
 
 pub enum Lit {
     Num(f64),
-    Str(Text),
+    /// A string, and the fixed set of names (bot_lang's sets.rs) it is one of where its place declares one: src/types.rs
+    /// marks it so, and the runtime makes it that name's id.
+    Str(Text, Cell<Option<Set>>),
     Bool(bool),
 }
 
@@ -57,10 +63,14 @@ pub enum Expr {
     Undef,
     List(Vec<Node<Expr>>),
     Spread(Box<Node<Expr>>),
+    /// `t` its index in `Compiled::templates`, where a note keeps it (src/notes.rs).
     Tmpl {
         head: Text,
         parts: Vec<(Node<Expr>, Text)>,
+        t: Option<u32>,
     },
+    /// A template's value kept for a note (src/notes.rs): `e`, a list or an object written as text.
+    Hole(Box<Node<Expr>>),
     Local {
         slot: u32,
         name: String,
@@ -118,6 +128,14 @@ pub enum Expr {
         id: u32,
         text: String,
     },
+    /// A fact of a def the script names (`ItemId.SHARK.heals`) that the compiler knows (api.rs `DefTable::known`): the
+    /// member `e.name`, `e` the def, and `v` its value, a literal. The IR writes it as the member, with `v` as its
+    /// `known`, and the runtime answers `v` as a literal, the trace reading it as the member.
+    Known {
+        e: Box<Node<Expr>>,
+        name: String,
+        v: Box<Node<Expr>>,
+    },
     /// A lookup by a value: `ItemDef.byId(n)`, by "id", or `ItemDef.byName(name)`, by "name".
     DefOf {
         kind: &'static str,
@@ -173,6 +191,9 @@ pub struct Fn {
     pub slot_tys: Vec<Declared>,
     /// The declared return type, where it is one src/types.rs knows.
     pub ret: Declared,
+    /// Each local's declared type, the parameters' first, and the return's, where it may refuse a string literal.
+    pub slot_shapes: Vec<Option<Shape>>,
+    pub ret_shape: Option<Shape>,
 }
 
 pub struct Global {
@@ -183,6 +204,8 @@ pub struct Global {
     pub init: Node<Expr>,
     /// The declared type, where it is one src/types.rs knows.
     pub ty: Declared,
+    /// The declared type, where it may refuse a string literal.
+    pub shape: Option<Shape>,
 }
 
 /// JSON as `JSON.stringify` writes it.
@@ -252,7 +275,7 @@ impl Json {
         }
     }
 
-    fn list<T>(&mut self, xs: &[T], f: impl std::ops::Fn(&mut Self, &T)) {
+    pub(crate) fn list<T>(&mut self, xs: &[T], f: impl std::ops::Fn(&mut Self, &T)) {
         self.0.push('[');
         for (i, x) in xs.iter().enumerate() {
             if i > 0 {
@@ -278,6 +301,7 @@ impl Json {
             Expr::List(_) => "list",
             Expr::Spread(_) => "spread",
             Expr::Tmpl { .. } => "tmpl",
+            Expr::Hole(_) => "hole",
             Expr::Local { .. } => "local",
             Expr::Global { .. } => "global",
             Expr::Un { .. } => "un",
@@ -287,7 +311,7 @@ impl Json {
             Expr::Cmd { .. } => "cmd",
             Expr::Done { .. } => "done",
             Expr::Bot { .. } => "bot",
-            Expr::Member { .. } => "member",
+            Expr::Member { .. } | Expr::Known { .. } => "member",
             Expr::Chain(_) => "chain",
             Expr::Def { .. } => "def",
             Expr::DefOf { .. } => "defOf",
@@ -301,7 +325,13 @@ impl Json {
                 self.key("v");
                 match v {
                     Lit::Num(x) => self.num(*x),
-                    Lit::Str(s) => self.text(s),
+                    Lit::Str(s, set) => {
+                        self.text(s);
+                        if let Some(set) = set.get() {
+                            self.key("set");
+                            self.str(set.name());
+                        }
+                    }
                     Lit::Bool(b) => self.raw(if *b { "true" } else { "false" }),
                 }
             }
@@ -314,7 +344,15 @@ impl Json {
                 self.key("e");
                 self.expr(x);
             }
-            Expr::Tmpl { head, parts } => {
+            Expr::Hole(x) => {
+                self.key("e");
+                self.expr(x);
+            }
+            Expr::Tmpl { head, parts, t } => {
+                if let Some(t) = t {
+                    self.key("t");
+                    self.uint(*t);
+                }
                 self.key("head");
                 self.text(head);
                 self.key("parts");
@@ -400,6 +438,16 @@ impl Json {
                     self.key("opt");
                     self.raw("true");
                 }
+            }
+            Expr::Known { e, name, v } => {
+                self.key("e");
+                self.expr(e);
+                self.key("name");
+                self.str(name);
+                self.key("args");
+                self.args(None);
+                self.key("known");
+                self.expr(v);
             }
             Expr::Chain(x) => {
                 self.key("e");

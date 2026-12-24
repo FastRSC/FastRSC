@@ -1,0 +1,213 @@
+> world rsccabbage.conf 0
+> content
+> player 0 160 660 10009
+> player 1 161 660 10009
+> npc 11 164 661 0
+npc 0
+> npc 3 157 662 0
+npc 1
+> watch 160 660
+> watch 161 661
+> quest 0 45 -1
+> quest 1 45 -1
+> inv 0 1032 1 f f
+> inv 0 1033 1 f f
+> inv 0 1034 1 f f
+> inv 0 1035 1 f f
+> inv 0 1041 4 f f
+> inv 0 1032 1 f f
+> inv 0 1033 1 f f
+> inv 0 1032 1 f f
+> inv 1 1033 1 f f
+> tick 1
+p0 at=160,660 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1034*1.1035*1.1041*4.1032*1.1033*1.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p0 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+p1 at=161,660 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p1 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+ground 160,660 
+ground 161,661 
+script n0 id=11 at=164,661 busy=false with=- wants=false menu=-1 said=-
+script n1 id=3 at=157,662 busy=false with=- wants=false menu=-1 said=-
+rng plugin-order 0 453
+> view
+out p0 000bbf14029400000208000032ea000100010570310a0c00000000000000000000000000000000000000000000000002080e0001000000000a00000000000e4f00000101002c007d080030
+out p1 000bbf142294000001f8000032ea000100000570300a0c00000000000000000000000000000000000000000000000002080e0001000000000a00000000000e4f000000c1002c007c080030
+> in 0 ItemCommand ITEM_COMMAND 0 1 0 0
+in ok
+p0 at=160,660 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1034*1.1035*1.1041*4.1032*1.1033*1.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Cannon.onOpInv;
+> tick 6
+p0 at=160,660 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1034*1.1035*1.1041*4.1032*1.1033*1.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Cannon.onOpInv;
+out p0 003183000000000000796f7520706c616365207468652063616e6e6f6e2062617365206f6e207468652067726f756e640a
+p0 at=160,660 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1034*1.1035*1.1041*4.1032*1.1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=1;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+out p0 00047b07
+> in 1 ItemOnObject USE_ITEM_ON_SCENERY 160 660 0 0 1033
+in ok
+p1 at=161,660 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 3
+p1 at=161,660 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 003683000000000000796f752063616e206f6e6c79206164642074686973207374616e6420746f20796f7572206f776e20626173650a
+> in 1 TargetObject OBJECT_COMMAND 160 660 0
+in ok
+p1 at=161,660 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 3
+p1 at=161,660 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 003983000000000000796f752063616e2774207069636b20746861742075702c20746865206f776e657273207374696c6c2061726f756e640a
+> in 0 ItemOnObject USE_ITEM_ON_SCENERY 160 660 0 1 1033
+in ok
+p0 at=160,660 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1034*1.1035*1.1041*4.1032*1.1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=1;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> tick 3
+p0 at=160,660 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1034*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+out p0 00047b06001b83000000000000796f752061646420746865207374616e640a
+> in 0 Walk WALK_TO_POINT 159 660
+in ok
+p0 at=160,660 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=1 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1034*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> tick 3
+p0 at=159,660 sprite=6 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1034*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> in 0 ItemOnObject USE_ITEM_ON_SCENERY 160 660 0 2 1034
+in ok
+p0 at=159,660 sprite=6 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1034*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> tick 3
+p0 at=159,660 sprite=6 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=3;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+out p0 00047b02001d83000000000000796f7520616464207468652062617272656c730a
+> in 0 Walk WALK_TO_POINT 162 662
+in ok
+p0 at=159,660 sprite=6 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=3 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=3;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> tick 4
+p0 at=160,661 sprite=3 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=2 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=3;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+p0 at=161,662 sprite=3 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=1 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=3;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+p0 at=162,662 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=3;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> in 0 Walk WALK_TO_ENTITY 161 661
+in ok
+p0 at=162,662 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=1 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=3;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> in 0 ItemOnObject USE_ITEM_ON_SCENERY 160 660 0 2 1035
+in ok
+p0 at=162,662 sprite=2 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=1 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=3;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> tick 4
+p0 at=161,661 sprite=7 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1035*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=3;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+p0 at=161,661 sprite=7 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+out p0 00047b02001d83000000000000796f752061646420746865206675726e6163650a
+> in 1 TargetObject OBJECT_COMMAND 160 660 0
+in ok
+p1 at=161,660 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 6
+p1 at=161,660 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Cannon.onOpLoc;
+out p1 002783000000000000796f752063616e2774206669726520746869732063616e6e6f6e2e2e2e0a
+p1 at=161,660 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0025830000000000002e2e2e697420646f65736e27742062656c6f6e6720746f20796f750a
+> in 1 TargetObject OBJECT_COMMAND2 160 660 0
+in ok
+p1 at=161,660 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=1 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 3
+p1 at=161,660 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=1 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 003983000000000000796f752063616e2774207069636b20746861742075702c20746865206f776e657273207374696c6c2061726f756e640a
+> in 0 ItemOnObject USE_ITEM_ON_SCENERY 160 660 0 2 1041
+in ok
+p0 at=161,661 sprite=7 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> tick 3
+p0 at=161,661 sprite=7 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+out p0 0028830000000000007468652063616e6e6f6e206c6f616473206175746f6d61746963616c6c790a
+> view
+out p0 0008bf1422957010000f4f02ff0000c0002c007c04003000083003afffff00
+out p1 0008bf14229400100032ea000100000570300a0c00000000000000000000000000000000000000000000000002080e0001000000000a00000000000f4f02ff0000c1002c007c08003000083003afff0000
+> in 0 TargetObject OBJECT_COMMAND 160 660 0
+in ok
+p0 at=161,661 sprite=7 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> tick 10
+p0 at=161,661 sprite=7 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*4.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=fastrsc.content.api.event.rsc.impl.projectile.FireCannonEvent;
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*3.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=fastrsc.content.api.event.rsc.impl.projectile.FireCannonEvent;ProjectileEvent;
+out p0 001f83000000000000736561726368696e6720666f7220746172676574730a000b5a02041100000000030009cc73686f6f740a
+rng cannon-damage 500 1
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*3.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+out p0 001f83000000000000736561726368696e6720666f7220746172676574730a003483000000000000746865726520617265206e6f20617661696c61626c652063726561747572657320746f207461726765740a
+> view
+out p0 0008bf1422952010000cea000100000300050000000f4f02ff0000c0002c007c040030000b680001000002000707
+out p1 0008bf1422940010000cea000100000300050000000f4f02ff0000c1002c007c080030000b680001000002000707
+> in 0 TargetObject OBJECT_COMMAND 160 660 0
+in ok
+p0 at=161,661 sprite=2 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*3.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> tick 3
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*3.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=fastrsc.content.api.event.rsc.impl.projectile.FireCannonEvent;
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=fastrsc.content.api.event.rsc.impl.projectile.FireCannonEvent;ProjectileEvent;
+out p0 001f83000000000000736561726368696e6720666f7220746172676574730a000b5a02041100000000020009cc73686f6f740a
+rng cannon-damage 500 2
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+out p0 001f83000000000000736561726368696e6720666f7220746172676574730a003483000000000000746865726520617265206e6f20617661696c61626c652063726561747572657320746f207461726765740a
+> in 0 TargetObject OBJECT_COMMAND2 160 660 0
+in ok
+p0 at=161,661 sprite=2 busy=false wta=true follow=-/-1 inter=-/null click=1 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4;cannon_x=160;cannon_y=660;has_cannon=true; ev=
+> tick 3
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=1 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1032*1.1033*1.1034*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4; ev=
+out p0 002083000000000000796f75207069636b207570207468652063616e6e6f6e0a001b8300000000000069742773207265616c6c792068656176790a00075a0404080000075a0504090000075a06040a0000075a07040b00
+> in 0 ItemCommand ITEM_COMMAND 0 1 0 0
+in ok
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=1 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1032*1.1033*1.1034*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4; ev=Cannon.onOpInv;
+> tick 6
+p0 at=161,661 sprite=2 busy=true wta=false follow=-/-1 inter=-/null click=1 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1032*1.1033*1.1034*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=4; ev=Cannon.onOpInv;
+out p0 003183000000000000796f7520706c616365207468652063616e6e6f6e2062617365206f6e207468652067726f756e640a
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=1 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1033*1.1034*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=1;cannon_x=161;cannon_y=661;has_cannon=true; ev=
+out p0 00047b04
+> in 0 TargetObject OBJECT_COMMAND 161 661 0
+in ok
+p0 at=161,661 sprite=2 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1033*1.1034*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=1;cannon_x=161;cannon_y=661;has_cannon=true; ev=
+> tick 3
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1033*1.1034*1.1035*1.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 002083000000000000796f75207069636b207570207468652063616e6e6f6e0a001b8300000000000069742773207265616c6c792068656176790a00075a07040800
+> in 0 ItemCommand ITEM_COMMAND 0 1 0 0
+in ok
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1033*1.1034*1.1035*1.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Cannon.onOpInv;
+> tick 6
+p0 at=161,661 sprite=2 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1033*1.1034*1.1035*1.1032*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Cannon.onOpInv;
+out p0 003183000000000000796f7520706c616365207468652063616e6e6f6e2062617365206f6e207468652067726f756e640a
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1033*1.1034*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=1;cannon_x=161;cannon_y=661;has_cannon=true; ev=
+out p0 00047b07
+> in 0 ItemOnObject USE_ITEM_ON_SCENERY 161 661 0 1 1033
+in ok
+p0 at=161,661 sprite=2 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1033*1.1034*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=1;cannon_x=161;cannon_y=661;has_cannon=true; ev=
+> tick 3
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1034*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=161;cannon_y=661;has_cannon=true; ev=
+out p0 00047b04001b83000000000000796f752061646420746865207374616e640a
+> in 0 Walk WALK_TO_POINT 161 662
+in ok
+p0 at=161,661 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=1 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1034*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=161;cannon_y=661;has_cannon=true; ev=
+> tick 3
+p0 at=161,662 sprite=4 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1034*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=161;cannon_y=661;has_cannon=true; ev=
+> in 0 ItemOnObject USE_ITEM_ON_SCENERY 161 661 0 4 1034
+in ok
+p0 at=161,662 sprite=4 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1034*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=161;cannon_y=661;has_cannon=true; ev=
+> tick 3
+p0 at=161,662 sprite=4 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=3;cannon_x=161;cannon_y=661;has_cannon=true; ev=
+out p0 00047b04001d83000000000000796f7520616464207468652062617272656c730a
+> in 0 TargetObject OBJECT_COMMAND 161 661 0
+in ok
+p0 at=161,662 sprite=4 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=3;cannon_x=161;cannon_y=661;has_cannon=true; ev=
+> tick 3
+p0 at=161,662 sprite=4 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1.1032*1.1033*1.1034*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 002583000000000000796f75207069636b207570207468652063616e6e6f6e20626173650a001b8300000000000069742773207265616c6c792068656176790a00075a0504080000075a0604090000075a07040a00
+> in 0 ItemCommand ITEM_COMMAND 0 1 0 0
+in ok
+p0 at=161,662 sprite=4 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1.1032*1.1033*1.1034*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Cannon.onOpInv;
+> tick 6
+p0 at=161,662 sprite=4 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1.1032*1.1033*1.1034*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Cannon.onOpInv;
+out p0 003183000000000000796f7520706c616365207468652063616e6e6f6e2062617365206f6e207468652067726f756e640a
+p0 at=161,662 sprite=4 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1.1033*1.1034*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=1;cannon_x=161;cannon_y=662;has_cannon=true; ev=
+out p0 00047b05
+> in 0 ItemOnObject USE_ITEM_ON_SCENERY 161 662 0 1 1033
+in ok
+p0 at=161,662 sprite=4 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1.1033*1.1034*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=1;cannon_x=161;cannon_y=662;has_cannon=true; ev=
+> tick 3
+p0 at=161,662 sprite=4 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1.1034*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=161;cannon_y=662;has_cannon=true; ev=
+out p0 00047b05001b83000000000000796f752061646420746865207374616e640a
+> in 0 Walk WALK_TO_POINT 160 662
+in ok
+p0 at=161,662 sprite=4 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=1 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1.1034*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=161;cannon_y=662;has_cannon=true; ev=
+> tick 3
+p0 at=160,662 sprite=6 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1.1034*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=161;cannon_y=662;has_cannon=true; ev=
+> in 0 TargetObject OBJECT_COMMAND 161 662 0
+in ok
+p0 at=160,662 sprite=6 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1.1034*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cannon_stage=2;cannon_x=161;cannon_y=662;has_cannon=true; ev=
+> tick 3
+p0 at=160,662 sprite=6 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1032*1.1033*1.1041*2.1032*1.1035*1.1034*1.1032*1.1033*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 002083000000000000796f75207069636b207570207468652063616e6e6f6e0a001b8300000000000069742773207265616c6c792068656176790a00075a0604080000075a07040900
+> view
+out p0 0008bf1402966010000cea000100000300050000000f4f02ff00013f002c007d000030000b680001000002010607000830ea6000fe00
+out p1 0008bf14229400100039ea00020000030005000000000570300a0c00000000000000000000000000000000000000000000000002080e0001000000000a00000000000f4f02ff0000c1002c007c080030000b680001000002010607000830ea60ff0000

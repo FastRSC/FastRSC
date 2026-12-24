@@ -1,0 +1,2061 @@
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 776 120 651 1
+npc 0
+> npc 45 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 3 1
+tick 0
+sent p0 PlaySound[name=combat1a]
+sent p1 PlaySound[name=combat3b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=776 at=120,650 lv=100,60,100,90,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=45 at=122,651 lv=32,30,35,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng combat-script:NpcPoisonPlayerScript@npc 0 1
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+tick 1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=45 at=122,651 lv=32,30,35,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+sent p0 PlaySound[name=combat1b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=776 at=120,650 lv=100,60,100,85,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+> nstat n0 3 0
+> stopfight n0
+> stopfight n1
+> tick 6 0
+tick 3
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144010]
+sent p0 Fatigue[serverFatigue=50]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144010]
+sent p0 Fatigue[serverFatigue=100]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144010]
+sent p0 Fatigue[serverFatigue=150]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196010]
+sent p0 Fatigue[serverFatigue=200]
+sent p0 PlaySound[name=victory]
+sent p0 NpcKills[total=1, recentNpcId=776, recentKills=1]
+vacuum n1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144010,144010,144010,196010,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=200 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/776 pk=0 app=false range=3 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=776 at=120,650 lv=100,60,100,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+n1 id=45 at=122,651 lv=32,30,35,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 4
+tick 5
+tick 6
+tick 7
+tick 8
+> ground
+ground 120,650 20x1@500d
+> events
+events Register_Item:195 Respawn_NPC:91
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 421 120 651 1
+npc 0
+> npc 29 122 651 1
+npc 1
+> fight p0 n0
+fight ok
+> fight p1 n1
+fight ok
+> tick 3 1
+tick 0
+sent p0 PlaySound[name=combat1b]
+sent p1 PlaySound[name=combat1b]
+log KILL_NPC for p1 needs content
+sent p1 ExperienceChange[skill=0, current=60, max=60, xp=144024]
+sent p1 Fatigue[serverFatigue=120]
+sent p1 ExperienceChange[skill=1, current=60, max=60, xp=144024]
+sent p1 Fatigue[serverFatigue=240]
+sent p1 ExperienceChange[skill=2, current=60, max=60, xp=144024]
+sent p1 Fatigue[serverFatigue=360]
+sent p1 ExperienceChange[skill=3, current=70, max=70, xp=196024]
+sent p1 Fatigue[serverFatigue=480]
+sent p1 PlaySound[name=victory]
+sent p1 NpcKills[total=1, recentNpcId=29, recentKills=1]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144024,144024,144024,196024,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=480 cs=WON opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/29 pk=0 app=true range=0 cache= ev=
+n0 id=421 at=120,651 lv=38,39,40,34,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=29 at=122,651 lv=3,4,2,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=LOST opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=501:2; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+tick 1
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144024,144024,144024,196024,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=480 cs=WON opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000640 chat=- proj=- skull=false kills=1/29 pk=0 app=false range=0 cache= ev=
+n0 id=421 at=120,651 lv=38,39,40,34,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=29 at=122,651 lv=3,4,2,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=LOST opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000640 chat=- proj=- resp=true exec=false cd=501:2; rd= md=
+tick 2
+> dmg n0 r 501 60
+> nstat n0 3 -4
+> stopfight n0
+> tick 6 1
+tick 3
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144012]
+sent p0 Fatigue[serverFatigue=60]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144012]
+sent p0 Fatigue[serverFatigue=120]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144012]
+sent p0 Fatigue[serverFatigue=180]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196012]
+sent p0 Fatigue[serverFatigue=240]
+sent p1 ExperienceChange[skill=4, current=60, max=60, xp=144392]
+sent p1 Fatigue[serverFatigue=3616]
+sent p1 Stat[skill=4, current=60, max=60, xp=144392]
+sent p1 PlaySound[name=victory]
+sent p1 NpcKills[total=2, recentNpcId=29, recentKills=1]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144012,144012,144012,196012,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=240 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/421 pk=0 app=false range=3 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144024,144024,144024,196024,144392,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=3616 cs=WON opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000640 chat=- proj=- skull=false kills=2/29 pk=0 app=false range=0 cache= ev=
+n0 id=421 at=120,651 lv=38,39,40,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd=501:60; md=
+rng npc-drop 0 1
+tick 4
+n0 id=421 at=120,651 lv=38,39,40,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd=501:60; md=
+tick 5
+tick 6
+tick 7
+tick 8
+> ground
+ground 120,651 20x1@501d 10x28@501d
+ground 122,651 20x1@501d
+> events
+events Register_Item:192 Respawn_NPC:108 Register_Item:195 Register_Item:195 Respawn_NPC:94
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 232 120 651 1
+npc 0
+> npc 47 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 1 1
+tick 0
+sent p0 PlaySound[name=combat1a]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=232 at=120,650 lv=32,33,26,27,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=You shall not pass/p0 proj=- resp=false exec=false cd= rd= md=
+n1 id=47 at=122,651 lv=16,12,15,7,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+> stopfight n0
+> tick 6 0
+tick 1
+vacuum n0
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=232 at=120,650 lv=32,33,26,27,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=47 at=122,651 lv=16,12,15,7,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+tick 3
+sent p1 PlaySound[name=combat1b]
+p1 at=122,651 lv=60,60,60,69,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=1 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=47 at=122,651 lv=16,12,15,7,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat1b]
+p1 at=122,651 lv=60,60,60,69,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=47 at=122,651 lv=16,12,15,3,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=4 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:7; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=47 at=122,651 lv=16,12,15,3,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:7; rd= md=
+tick 6
+> ground
+> events
+events CombatEvent:1
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 184 120 651 1
+npc 0
+> npc 184 122 651 1
+npc 1
+> fight p0 n0
+fight ok
+> fight p1 n1
+fight ok
+> tick 1 1
+tick 0
+sent p0 PlaySound[name=combat1b]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=184 at=120,651 lv=86,87,88,82,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=184 at=122,651 lv=86,87,88,84,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+> nstat n0 3 0
+> stopfight n0
+> tick 6 1
+tick 1
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144011]
+sent p0 Fatigue[serverFatigue=55]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144011]
+sent p0 Fatigue[serverFatigue=110]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144011]
+sent p0 Fatigue[serverFatigue=165]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196011]
+sent p0 Fatigue[serverFatigue=220]
+sent p0 PlaySound[name=victory]
+sent p0 NpcKills[total=1, recentNpcId=184, recentKills=1]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144011,144011,144011,196011,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=220 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/184 pk=0 app=false range=1 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=184 at=120,651 lv=86,87,88,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+n1 id=184 at=122,651 lv=86,87,88,84,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng npc-drop 0 1
+tick 2
+n0 id=184 at=120,651 lv=86,87,88,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+tick 3
+sent p1 PlaySound[name=combat1b]
+p1 at=122,651 lv=60,60,60,67,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=184 at=122,651 lv=86,87,88,84,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,67,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=184 at=122,651 lv=86,87,88,84,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=184 at=122,651 lv=86,87,88,84,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+> ground
+ground 120,651 181x1@500d 10x44@500d
+> events
+events CombatEvent:1 Register_Item:195 Register_Item:195 Respawn_NPC:115
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 34 120 651 1
+npc 0
+> npc 40 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 3 1
+tick 0
+sent p0 PlaySound[name=combat1a]
+sent p1 PlaySound[name=combat3b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=34 at=120,650 lv=5,2,1,2,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=40 at=122,651 lv=24,20,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+tick 1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=40 at=122,651 lv=24,20,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+sent p0 PlaySound[name=combat1b]
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144024]
+sent p0 Fatigue[serverFatigue=120]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144024]
+sent p0 Fatigue[serverFatigue=240]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144024]
+sent p0 Fatigue[serverFatigue=360]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196024]
+sent p0 Fatigue[serverFatigue=480]
+sent p0 PlaySound[name=victory]
+sent p0 NpcKills[total=1, recentNpcId=34, recentKills=1]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144024,144024,144024,196024,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=480 cs=WON opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/34 pk=0 app=false range=2 cache= ev=
+n0 id=34 at=120,650 lv=5,2,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=LOST opp=p0 last=- ce=run hm=1 kt=0 dmg=5 pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:2; rd= md=
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+> dmg n0 r 501 60
+> nstat n0 3 -4
+> stopfight n0
+> stopfight n1
+> tick 6 0
+tick 3
+vacuum n1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144024,144024,144024,196024,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=480 cs=WON opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/34 pk=0 app=false range=2 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=34 at=120,650 lv=5,2,1,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=LOST opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:2; rd=501:60; md=
+n1 id=40 at=122,651 lv=24,20,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 4
+tick 5
+tick 6
+tick 7
+tick 8
+> ground
+> events
+events Respawn_NPC:123
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 263 120 651 1
+npc 0
+> npc 204 122 651 1
+npc 1
+> fight p0 n0
+fight ok
+> fight p1 n1
+fight ok
+> tick 4 1
+tick 0
+sent p0 PlaySound[name=combat1b]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=263 at=120,651 lv=60,66,65,60,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=204 at=122,651 lv=28,32,28,27,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+tick 1
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=263 at=120,651 lv=60,66,65,60,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=204 at=122,651 lv=28,32,28,27,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+tick 3
+sent p0 PlaySound[name=combat1a]
+sent p1 PlaySound[name=combat1a]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=263 at=120,651 lv=60,66,65,60,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=204 at=122,651 lv=28,32,28,27,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 0 2
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 0 1
+rng melee-damage@npc 1 1
+> stopfight n0
+> tick 6 1
+tick 4
+sent p1 PlaySound[name=combat1a]
+vacuum n0
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=263 at=120,651 lv=60,66,65,60,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=204 at=122,651 lv=28,32,28,27,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n0 id=263 at=120,651 lv=60,66,65,60,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=204 at=122,651 lv=28,32,28,27,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+sent p0 PlaySound[name=combat1a]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000003840 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=263 at=120,651 lv=60,66,65,60,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000003840 chat=- proj=- resp=false exec=true cd=500:5; rd= md=
+rng melee-accuracy@npc 0 4
+rng melee-damage@npc 0 2
+tick 7
+sent p1 PlaySound[name=combat1a]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000003840 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=204 at=122,651 lv=28,32,28,27,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 4
+rng melee-damage@npc 1 2
+tick 8
+sent p1 PlaySound[name=combat1b]
+sent p0 PlaySound[name=combat1b]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000003840 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=3 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=263 at=120,651 lv=60,66,65,59,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=1 pois=0/false busy=false removed=false killed=false timer=1000000000003840 chat=- proj=- resp=false exec=true cd=500:6; rd= md=
+n1 id=204 at=122,651 lv=28,32,28,21,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=6 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:9; rd= md=
+rng melee-accuracy 500 4
+rng melee-accuracy 501 6
+rng melee-damage 500 2
+rng melee-damage 501 3
+tick 9
+n0 id=263 at=120,651 lv=60,66,65,59,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000003840 chat=- proj=- resp=false exec=true cd=500:6; rd= md=
+n1 id=204 at=122,651 lv=28,32,28,21,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:9; rd= md=
+> ground
+> events
+events CombatEvent:2 CombatEvent:1
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 60 120 651 1
+npc 0
+> npc 57 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 3 1
+tick 0
+sent p0 PlaySound[name=combat1a]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=60 at=120,650 lv=27,24,27,24,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=57 at=122,651 lv=15,15,12,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+tick 1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=57 at=122,651 lv=15,15,12,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+sent p0 PlaySound[name=combat1b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=60 at=120,650 lv=27,24,27,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+> nstat n0 3 0
+> stopfight n0
+> tick 6 0
+tick 3
+sent p1 PlaySound[name=combat1a]
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=70]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=140]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=210]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196014]
+sent p0 Fatigue[serverFatigue=280]
+sent p0 PlaySound[name=victory]
+sent p0 NpcKills[total=1, recentNpcId=60, recentKills=1]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144014,144014,144014,196014,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=280 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/60 pk=0 app=false range=3 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=60 at=120,650 lv=27,24,27,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+n1 id=57 at=122,651 lv=15,15,12,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+rng npc-drop 0 1
+tick 4
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=57 at=122,651 lv=15,15,12,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=57 at=122,651 lv=15,15,12,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+tick 7
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=57 at=122,651 lv=15,15,12,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 4
+rng melee-damage@npc 1 2
+tick 8
+sent p1 PlaySound[name=combat1b]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=3 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=57 at=122,651 lv=15,15,12,3,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=6 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:9; rd= md=
+rng melee-accuracy 501 6
+rng melee-damage 501 3
+> ground
+ground 120,650 20x1@500d 31x7@500d
+> events
+events CombatEvent:3 Register_Item:195 Register_Item:195 Respawn_NPC:110
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 343 120 651 1
+npc 0
+> npc 94 122 651 1
+npc 1
+> fight p0 n0
+sent p0 Stat[skill=5, current=30, max=60, xp=144000]
+sent p0 ServerMessage[icon=0, type=3, message=The spider drains your prayer]
+fight ok
+> fight p1 n1
+fight ok
+> tick 3 1
+tick 0
+sent p0 PlaySound[name=combat1b]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,651 lv=60,60,60,70,60,30,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=343 at=120,651 lv=54,51,52,50,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+tick 1
+p0 at=120,651 lv=60,60,60,70,60,30,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=343 at=120,651 lv=54,51,52,50,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+> dmg n0 r 501 60
+> nstat n0 3 -4
+> stopfight n0
+> tick 6 1
+tick 3
+sent p1 PlaySound[name=combat1a]
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144011]
+sent p0 Fatigue[serverFatigue=55]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144011]
+sent p0 Fatigue[serverFatigue=110]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144011]
+sent p0 Fatigue[serverFatigue=165]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196011]
+sent p0 Fatigue[serverFatigue=220]
+sent p1 ExperienceChange[skill=4, current=60, max=60, xp=144495]
+sent p1 Fatigue[serverFatigue=3960]
+sent p1 Stat[skill=4, current=60, max=60, xp=144495]
+sent p1 PlaySound[name=victory]
+sent p1 NpcKills[total=1, recentNpcId=-1, recentKills=0]
+p0 at=120,651 lv=60,60,60,70,60,30,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144011,144011,144011,196011,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=220 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/343 pk=0 app=false range=3 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144495,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=3960 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n0 id=343 at=120,651 lv=54,51,52,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd=501:60; md=
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144495,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=3960 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n0 id=343 at=120,651 lv=54,51,52,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd=501:60; md=
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+tick 7
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144495,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=3960 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 4
+rng melee-damage@npc 1 2
+tick 8
+sent p1 PlaySound[name=combat1b]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144495,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=3960 cs=WAITING opp=n1 last=- ce=run hm=3 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n1 id=94 at=122,651 lv=20,17,20,7,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=6 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:9; rd= md=
+rng melee-accuracy 501 6
+rng melee-damage 501 3
+> ground
+> events
+events CombatEvent:3 Respawn_NPC:115
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 195 120 651 1
+npc 0
+> npc 25 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 5 1
+tick 0
+sent p0 PlaySound[name=combat3a]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=195 at=120,650 lv=52,50,55,59,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=25 at=122,651 lv=10,20,5,5,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+tick 1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=25 at=122,651 lv=10,20,5,5,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+sent p0 PlaySound[name=combat3b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=195 at=120,650 lv=52,50,55,54,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+tick 3
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=195 at=120,650 lv=52,50,55,54,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=25 at=122,651 lv=10,20,5,5,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p0 PlaySound[name=combat3a]
+sent p1 PlaySound[name=combat1a]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=195 at=120,650 lv=52,50,55,54,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=25 at=122,651 lv=10,20,5,5,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-accuracy@npc 0 4
+rng melee-damage 501 2
+rng melee-damage@npc 0 2
+> stopfight n0
+> stopfight n1
+> tick 6 0
+tick 5
+vacuum n0
+vacuum n1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=195 at=120,650 lv=52,50,55,54,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=25 at=122,651 lv=10,20,5,5,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+tick 7
+tick 8
+tick 9
+tick 10
+> ground
+> events
+events
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 271 120 651 1
+npc 0
+> npc 158 122 651 1
+npc 1
+> fight p0 n0
+fight ok
+> fight p1 n1
+fight ok
+> tick 1 1
+tick 0
+sent p0 PlaySound[name=combat1b]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=271 at=120,651 lv=26,29,27,18,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=158 at=122,651 lv=57,56,59,56,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+> nstat n0 3 0
+> stopfight n0
+> tick 6 1
+tick 1
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144015]
+sent p0 Fatigue[serverFatigue=75]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144015]
+sent p0 Fatigue[serverFatigue=150]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144015]
+sent p0 Fatigue[serverFatigue=225]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196015]
+sent p0 Fatigue[serverFatigue=300]
+sent p0 PlaySound[name=victory]
+sent p0 NpcKills[total=1, recentNpcId=271, recentKills=1]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144015,144015,144015,196015,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=300 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/271 pk=0 app=false range=1 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=271 at=120,651 lv=26,29,27,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+n1 id=158 at=122,651 lv=57,56,59,56,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+n0 id=271 at=120,651 lv=26,29,27,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+tick 3
+sent p1 PlaySound[name=combat1b]
+p1 at=122,651 lv=60,60,60,66,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=4 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=158 at=122,651 lv=57,56,59,56,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,66,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=158 at=122,651 lv=57,56,59,56,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=158 at=122,651 lv=57,56,59,56,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+> ground
+> events
+events CombatEvent:1 Respawn_NPC:95
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 60 120 651 1
+npc 0
+> npc 65 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 1 1
+tick 0
+sent p0 PlaySound[name=combat1a]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=60 at=120,650 lv=27,24,27,24,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=65 at=122,651 lv=31,30,31,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+> dmg n0 r 501 60
+> nstat n0 3 -4
+> stopfight n0
+> tick 6 0
+tick 1
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p1 ExperienceChange[skill=4, current=60, max=60, xp=144280]
+sent p1 Fatigue[serverFatigue=2240]
+sent p1 Stat[skill=4, current=60, max=60, xp=144280]
+sent p1 PlaySound[name=victory]
+sent p1 NpcKills[total=1, recentNpcId=-1, recentKills=0]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/60 pk=0 app=false range=1 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144280,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=2240 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n0 id=60 at=120,650 lv=27,24,27,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd= rd=501:60; md=
+n1 id=65 at=122,651 lv=31,30,31,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng npc-drop 0 1
+tick 2
+tick 3
+sent p1 PlaySound[name=combat1b]
+p1 at=122,651 lv=60,60,60,68,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144280,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=2240 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=2 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n1 id=65 at=122,651 lv=31,30,31,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,68,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144280,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=2240 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n1 id=65 at=122,651 lv=31,30,31,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=65 at=122,651 lv=31,30,31,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+> ground
+ground 120,650 20x1@501d 31x7@501d
+> events
+events CombatEvent:1 Register_Item:195 Register_Item:195 Respawn_NPC:110
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 57 120 651 1
+npc 0
+> npc 29 122 651 1
+npc 1
+> fight p0 n0
+fight ok
+> fight p1 n1
+fight ok
+> tick 1 1
+tick 0
+sent p0 PlaySound[name=combat1b]
+sent p1 PlaySound[name=combat1b]
+log KILL_NPC for p1 needs content
+sent p1 ExperienceChange[skill=0, current=60, max=60, xp=144024]
+sent p1 Fatigue[serverFatigue=120]
+sent p1 ExperienceChange[skill=1, current=60, max=60, xp=144024]
+sent p1 Fatigue[serverFatigue=240]
+sent p1 ExperienceChange[skill=2, current=60, max=60, xp=144024]
+sent p1 Fatigue[serverFatigue=360]
+sent p1 ExperienceChange[skill=3, current=70, max=70, xp=196024]
+sent p1 Fatigue[serverFatigue=480]
+sent p1 PlaySound[name=victory]
+sent p1 NpcKills[total=1, recentNpcId=29, recentKills=1]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144024,144024,144024,196024,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=480 cs=WON opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/29 pk=0 app=true range=0 cache= ev=
+n0 id=57 at=120,651 lv=15,15,12,7,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=29 at=122,651 lv=3,4,2,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=LOST opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=501:2; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+> stopfight n0
+> tick 6 1
+tick 1
+vacuum n0
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144024,144024,144024,196024,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=480 cs=WON opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000640 chat=- proj=- skull=false kills=1/29 pk=0 app=false range=0 cache= ev=
+n0 id=57 at=120,651 lv=15,15,12,7,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=29 at=122,651 lv=3,4,2,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=LOST opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000640 chat=- proj=- resp=true exec=false cd=501:2; rd= md=
+tick 2
+tick 3
+tick 4
+tick 5
+n0 id=57 at=120,651 lv=15,15,12,7,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+tick 6
+rng npc-roam-start 0 1
+> ground
+ground 122,651 20x1@501d
+> events
+events Register_Item:194 Respawn_NPC:110
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 53 120 651 1
+npc 0
+> npc 67 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 3 1
+tick 0
+sent p0 PlaySound[name=combat3a]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=53 at=120,650 lv=23,30,23,25,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=67 at=122,651 lv=32,34,34,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+tick 1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=67 at=122,651 lv=32,34,34,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+sent p0 PlaySound[name=combat3b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=53 at=120,650 lv=23,30,23,20,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+> nstat n0 3 0
+> stopfight n0
+> stopfight n1
+> tick 6 0
+tick 3
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=70]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=140]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=210]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196014]
+sent p0 Fatigue[serverFatigue=280]
+sent p0 PlaySound[name=victory]
+sent p0 NpcKills[total=1, recentNpcId=53, recentKills=1]
+vacuum n1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144014,144014,144014,196014,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=280 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/53 pk=0 app=false range=3 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=53 at=120,650 lv=23,30,23,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+n1 id=67 at=122,651 lv=32,34,34,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 4
+tick 5
+tick 6
+tick 7
+tick 8
+> ground
+> events
+events Respawn_NPC:155
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 86 120 651 1
+npc 0
+> npc 67 122 651 1
+npc 1
+> fight p0 n0
+fight ok
+> fight p1 n1
+fight ok
+> tick 2 1
+tick 0
+sent p0 PlaySound[name=combat1b]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=86 at=120,651 lv=20,17,18,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=67 at=122,651 lv=32,34,34,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+tick 1
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=86 at=120,651 lv=20,17,18,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=67 at=122,651 lv=32,34,34,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+> dmg n0 r 501 60
+> nstat n0 3 -4
+> stopfight n0
+> tick 6 1
+tick 2
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=70]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=140]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=210]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196014]
+sent p0 Fatigue[serverFatigue=280]
+sent p1 ExperienceChange[skill=4, current=60, max=60, xp=144224]
+sent p1 Fatigue[serverFatigue=1792]
+sent p1 Stat[skill=4, current=60, max=60, xp=144224]
+sent p1 PlaySound[name=victory]
+sent p1 NpcKills[total=1, recentNpcId=-1, recentKills=0]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144014,144014,144014,196014,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=280 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/86 pk=0 app=false range=2 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144224,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=1792 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n0 id=86 at=120,651 lv=20,17,18,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd=501:60; md=
+rng npc-drop 0 1
+tick 3
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144224,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=1792 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n0 id=86 at=120,651 lv=20,17,18,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd=501:60; md=
+n1 id=67 at=122,651 lv=32,34,34,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144224,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=1792 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n1 id=67 at=122,651 lv=32,34,34,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=67 at=122,651 lv=32,34,34,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+tick 7
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144224,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=1792 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n1 id=67 at=122,651 lv=32,34,34,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 4
+rng melee-damage@npc 1 2
+> ground
+ground 120,651 20x1@501d 380x1@501d
+> events
+events CombatEvent:1 Register_Item:195 Register_Item:195 Respawn_NPC:95
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 567 120 651 1
+npc 0
+> npc 37 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=0, message=You suddenly feel much weaker]
+sent p0 Stat[skill=0, current=20, max=60, xp=144000]
+sent p0 Stat[skill=2, current=20, max=60, xp=144000]
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 1 1
+tick 0
+sent p0 PlaySound[name=combat1a]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,650 lv=20,60,20,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=567 at=120,650 lv=68,72,68,70,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=Amshalaraz Nithcosh dimarilo/p0 proj=- resp=false exec=false cd= rd= md=
+n1 id=37 at=122,651 lv=35,20,28,17,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+> stopfight n0
+> tick 6 0
+tick 1
+vacuum n0
+p0 at=120,650 lv=20,60,20,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=567 at=120,650 lv=68,72,68,70,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=37 at=122,651 lv=35,20,28,17,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+tick 3
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=37 at=122,651 lv=35,20,28,17,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=37 at=122,651 lv=35,20,28,17,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=37 at=122,651 lv=35,20,28,17,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+> ground
+> events
+events CombatEvent:1
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 70 120 651 1
+npc 0
+> npc 63 122 651 1
+npc 1
+> fight p0 n0
+fight ok
+> fight p1 n1
+fight ok
+> tick 2 1
+tick 0
+sent p0 PlaySound[name=combat1b]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=70 at=120,651 lv=21,24,22,12,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=63 at=122,651 lv=15,16,18,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+tick 1
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=70 at=120,651 lv=21,24,22,12,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=63 at=122,651 lv=15,16,18,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+> nstat n0 3 0
+> stopfight n0
+> tick 6 1
+tick 2
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144018]
+sent p0 Fatigue[serverFatigue=90]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144018]
+sent p0 Fatigue[serverFatigue=180]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144018]
+sent p0 Fatigue[serverFatigue=270]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196018]
+sent p0 Fatigue[serverFatigue=360]
+sent p0 PlaySound[name=victory]
+sent p0 NpcKills[total=1, recentNpcId=70, recentKills=1]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144018,144018,144018,196018,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=360 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/70 pk=0 app=false range=2 cache= ev=
+n0 id=70 at=120,651 lv=21,24,22,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+tick 3
+sent p1 PlaySound[name=combat1b]
+p1 at=122,651 lv=60,60,60,68,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=2 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=70 at=120,651 lv=21,24,22,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+n1 id=63 at=122,651 lv=15,16,18,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,68,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=63 at=122,651 lv=15,16,18,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=63 at=122,651 lv=15,16,18,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+tick 7
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,68,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=63 at=122,651 lv=15,16,18,9,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 4
+rng melee-damage@npc 1 2
+> ground
+> events
+events CombatEvent:1 Respawn_NPC:95
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 232 120 651 1
+npc 0
+> npc 64 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 1 1
+tick 0
+sent p0 PlaySound[name=combat1a]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=232 at=120,650 lv=32,33,26,27,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=You shall not pass/p0 proj=- resp=false exec=false cd= rd= md=
+n1 id=64 at=122,651 lv=24,22,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+> dmg n0 r 501 60
+> nstat n0 3 -4
+> stopfight n0
+> stopfight n1
+> tick 6 0
+tick 1
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p1 ExperienceChange[skill=4, current=60, max=60, xp=144312]
+sent p1 Fatigue[serverFatigue=2496]
+sent p1 Stat[skill=4, current=60, max=60, xp=144312]
+sent p1 PlaySound[name=victory]
+sent p1 NpcKills[total=1, recentNpcId=-1, recentKills=0]
+vacuum n1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/232 pk=0 app=false range=1 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144312,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=2496 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n0 id=232 at=120,650 lv=32,33,26,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd= rd=501:60; md=
+n1 id=64 at=122,651 lv=24,22,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng npc-drop 0 1
+tick 2
+tick 3
+tick 4
+tick 5
+tick 6
+> ground
+ground 120,650 20x1@501d 10x12@501d
+> events
+events Register_Item:195 Register_Item:195 Respawn_NPC:391
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 3 120 651 1
+npc 0
+> npc 80 122 651 1
+npc 1
+> fight p0 n0
+fight ok
+> fight p1 n1
+fight ok
+> tick 3 1
+tick 0
+sent p0 PlaySound[name=combat1b]
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144026]
+sent p0 Fatigue[serverFatigue=130]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144026]
+sent p0 Fatigue[serverFatigue=260]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144026]
+sent p0 Fatigue[serverFatigue=390]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196026]
+sent p0 Fatigue[serverFatigue=520]
+sent p0 PlaySound[name=victory]
+sent p0 NpcKills[total=1, recentNpcId=3, recentKills=1]
+sent p1 PlaySound[name=combat3b]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144026,144026,144026,196026,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=520 cs=WON opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/3 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=3 at=120,651 lv=3,4,4,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=LOST opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:3; rd= md=
+n1 id=80 at=122,651 lv=23,30,23,22,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+rng npc-drop 0 1
+tick 1
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144026,144026,144026,196026,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=520 cs=WON opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000640 chat=- proj=- skull=false kills=1/3 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=3 at=120,651 lv=3,4,4,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=LOST opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000640 chat=- proj=- resp=true exec=false cd=500:3; rd= md=
+n1 id=80 at=122,651 lv=23,30,23,22,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+> stopfight n0
+> tick 6 1
+tick 3
+sent p1 PlaySound[name=combat3b]
+p1 at=122,651 lv=60,60,60,69,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=1 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=80 at=122,651 lv=23,30,23,22,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat3a]
+p1 at=122,651 lv=60,60,60,69,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=80 at=122,651 lv=23,30,23,22,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=80 at=122,651 lv=23,30,23,22,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+tick 7
+sent p1 PlaySound[name=combat3a]
+p1 at=122,651 lv=60,60,60,69,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=80 at=122,651 lv=23,30,23,22,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 4
+rng melee-damage@npc 1 2
+tick 8
+sent p1 PlaySound[name=combat3b]
+p1 at=122,651 lv=60,60,60,69,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=3 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=80 at=122,651 lv=23,30,23,16,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=6 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:9; rd= md=
+rng melee-accuracy 501 6
+rng melee-damage 501 3
+> ground
+ground 120,651 20x1@500d 133x1@500d 381x3@500d
+> events
+events CombatEvent:3 Register_Item:192 Register_Item:192 Register_Item:192 Respawn_NPC:92
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 41 120 651 1
+npc 0
+> npc 94 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 5 1
+tick 0
+sent p0 PlaySound[name=combat3a]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=41 at=120,650 lv=23,28,23,24,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+tick 1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+sent p0 PlaySound[name=combat3b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=41 at=120,650 lv=23,28,23,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+tick 3
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=41 at=120,650 lv=23,28,23,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p0 PlaySound[name=combat3a]
+sent p1 PlaySound[name=combat1a]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=41 at=120,650 lv=23,28,23,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-accuracy@npc 0 4
+rng melee-damage 501 2
+rng melee-damage@npc 0 2
+> nstat n0 3 0
+> stopfight n0
+> tick 6 0
+tick 5
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=70]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=140]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144014]
+sent p0 Fatigue[serverFatigue=210]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196014]
+sent p0 Fatigue[serverFatigue=280]
+sent p0 PlaySound[name=victory]
+sent p0 NpcKills[total=1, recentNpcId=41, recentKills=1]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144014,144014,144014,196014,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=280 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/41 pk=0 app=false range=5 cache= ev=
+n0 id=41 at=120,650 lv=23,28,23,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng npc-drop 0 1
+tick 6
+tick 7
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=94 at=122,651 lv=20,17,20,13,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 4
+rng melee-damage@npc 1 2
+tick 8
+sent p1 PlaySound[name=combat1b]
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=3 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=94 at=122,651 lv=20,17,20,7,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=6 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:9; rd= md=
+rng melee-accuracy 501 6
+rng melee-damage 501 3
+tick 9
+n1 id=94 at=122,651 lv=20,17,20,7,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:9; rd= md=
+tick 10
+> ground
+ground 120,650 20x1@500d
+> events
+events CombatEvent:1 Register_Item:195 Respawn_NPC:135
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 204 120 651 1
+npc 0
+> npc 45 122 651 1
+npc 1
+> fight p0 n0
+fight ok
+> fight p1 n1
+fight ok
+> tick 3 1
+tick 0
+sent p0 PlaySound[name=combat1b]
+sent p1 PlaySound[name=combat3b]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=204 at=120,651 lv=28,32,28,25,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=45 at=122,651 lv=32,30,35,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+tick 1
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=204 at=120,651 lv=28,32,28,25,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=45 at=122,651 lv=32,30,35,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+> dmg n0 r 501 60
+> nstat n0 3 -4
+> stopfight n0
+> tick 6 1
+tick 3
+sent p1 PlaySound[name=combat3b]
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144013]
+sent p0 Fatigue[serverFatigue=65]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144013]
+sent p0 Fatigue[serverFatigue=130]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144013]
+sent p0 Fatigue[serverFatigue=195]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196013]
+sent p0 Fatigue[serverFatigue=260]
+sent p1 ExperienceChange[skill=4, current=60, max=60, xp=144312]
+sent p1 Fatigue[serverFatigue=2496]
+sent p1 Stat[skill=4, current=60, max=60, xp=144312]
+sent p1 PlaySound[name=victory]
+sent p1 NpcKills[total=1, recentNpcId=-1, recentKills=0]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144013,144013,144013,196013,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=260 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/204 pk=0 app=false range=3 cache= ev=
+p1 at=122,651 lv=60,60,60,67,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144312,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=2496 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n0 id=204 at=120,651 lv=28,32,28,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd=501:60; md=
+n1 id=45 at=122,651 lv=32,30,35,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat3a]
+p1 at=122,651 lv=60,60,60,67,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144312,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=2496 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n0 id=204 at=120,651 lv=28,32,28,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd=501:60; md=
+n1 id=45 at=122,651 lv=32,30,35,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=45 at=122,651 lv=32,30,35,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+tick 7
+sent p1 PlaySound[name=combat3a]
+p1 at=122,651 lv=60,60,60,67,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144312,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=2496 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n1 id=45 at=122,651 lv=32,30,35,26,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 4
+rng melee-damage@npc 1 2
+tick 8
+sent p1 PlaySound[name=combat3b]
+p1 at=122,651 lv=60,60,60,67,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144312,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=2496 cs=WAITING opp=n1 last=- ce=run hm=3 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n1 id=45 at=122,651 lv=32,30,35,20,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=6 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:9; rd= md=
+rng melee-accuracy 501 6
+rng melee-damage 501 3
+> ground
+ground 120,651 20x1@501d
+> events
+events CombatEvent:3 Register_Item:195 Respawn_NPC:42
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 555 120 651 1
+npc 0
+> npc 199 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 2 1
+tick 0
+sent p0 PlaySound[name=combat1a]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=555 at=120,650 lv=48,42,48,40,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=199 at=122,651 lv=20,25,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+tick 1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=199 at=122,651 lv=20,25,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+> stopfight n0
+> stopfight n1
+> tick 6 0
+tick 2
+vacuum n0
+vacuum n1
+p0 at=120,650 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=555 at=120,650 lv=48,42,48,40,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=199 at=122,651 lv=20,25,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 3
+tick 4
+tick 5
+tick 6
+tick 7
+> ground
+> events
+events
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 47 120 651 1
+npc 0
+> npc 158 122 651 1
+npc 1
+> fight p0 n0
+fight ok
+> fight p1 n1
+fight ok
+> tick 1 1
+tick 0
+sent p0 PlaySound[name=combat1b]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=47 at=120,651 lv=16,12,15,5,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=158 at=122,651 lv=57,56,59,56,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+> nstat n0 3 0
+> stopfight n0
+> tick 6 1
+tick 1
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144023]
+sent p0 Fatigue[serverFatigue=115]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144023]
+sent p0 Fatigue[serverFatigue=230]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144023]
+sent p0 Fatigue[serverFatigue=345]
+sent p0 ExperienceChange[skill=3, current=70, max=70, xp=196023]
+sent p0 Fatigue[serverFatigue=460]
+sent p0 PlaySound[name=victory]
+sent p0 NpcKills[total=1, recentNpcId=47, recentKills=1]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144023,144023,144023,196023,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=460 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/47 pk=0 app=false range=1 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=47 at=120,651 lv=16,12,15,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+n1 id=158 at=122,651 lv=57,56,59,56,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+n0 id=47 at=120,651 lv=16,12,15,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd= md=
+tick 3
+sent p1 PlaySound[name=combat1b]
+p1 at=122,651 lv=60,60,60,66,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=4 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=158 at=122,651 lv=57,56,59,56,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,66,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=158 at=122,651 lv=57,56,59,56,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n1 id=158 at=122,651 lv=57,56,59,56,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+> ground
+ground 120,651 20x1@500d 503x1@500d
+> events
+events CombatEvent:1 Register_Item:195 Register_Item:195 Respawn_NPC:111
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 201 120 651 1
+npc 0
+> npc 40 122 651 1
+npc 1
+> fight n0 p0
+sent p0 ServerMessage[icon=0, type=3, message=The dragon breathes fire at you]
+sent p0 Stat[skill=3, current=65, max=70, xp=196000]
+sent p0 Stat[skill=3, current=65, max=70, xp=196000]
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+fight ok
+> fight p1 n1
+fight ok
+> tick 5 1
+tick 0
+sent p0 PlaySound[name=combat1a]
+sent p1 PlaySound[name=combat3b]
+p0 at=120,650 lv=60,60,60,65,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=201 at=120,650 lv=140,140,140,140,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd= rd= md=
+n1 id=40 at=122,651 lv=24,20,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng combat-script:DragonFireBreath@npc 0 1
+rng melee-accuracy 501 2
+rng melee-accuracy@npc 0 2
+rng melee-damage 501 1
+rng melee-damage@npc 0 1
+tick 1
+p0 at=120,650 lv=60,60,60,65,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=40 at=122,651 lv=24,20,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 2
+sent p0 PlaySound[name=combat1b]
+p0 at=120,650 lv=60,60,60,65,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=201 at=120,650 lv=140,140,140,135,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+tick 3
+sent p1 PlaySound[name=combat3b]
+p1 at=122,651 lv=60,60,60,69,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=1 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=201 at=120,650 lv=140,140,140,135,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=40 at=122,651 lv=24,20,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p0 PlaySound[name=combat1b]
+sent p1 PlaySound[name=combat3a]
+p0 at=120,650 lv=60,60,60,61,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=4 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,69,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=201 at=120,650 lv=140,140,140,135,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=p0 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=40 at=122,651 lv=24,20,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-accuracy@npc 0 4
+rng melee-damage 501 2
+rng melee-damage@npc 0 2
+> dmg n0 r 501 60
+> nstat n0 3 -4
+> stopfight n0
+> tick 6 0
+tick 5
+vacuum n0
+log KILL_NPC for p0 needs content
+sent p0 ExperienceChange[skill=0, current=60, max=60, xp=144010]
+sent p0 Fatigue[serverFatigue=50]
+sent p0 ExperienceChange[skill=1, current=60, max=60, xp=144010]
+sent p0 Fatigue[serverFatigue=100]
+sent p0 ExperienceChange[skill=2, current=60, max=60, xp=144010]
+sent p0 Fatigue[serverFatigue=150]
+sent p0 ExperienceChange[skill=3, current=61, max=70, xp=196010]
+sent p0 Fatigue[serverFatigue=200]
+sent p1 ExperienceChange[skill=4, current=60, max=60, xp=144514]
+sent p1 Fatigue[serverFatigue=4112]
+sent p1 Stat[skill=4, current=60, max=60, xp=144514]
+sent p1 PlaySound[name=victory]
+sent p1 NpcKills[total=1, recentNpcId=-1, recentKills=0]
+p0 at=120,650 lv=60,60,60,61,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144010,144010,144010,196010,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=200 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/201 pk=0 app=false range=5 cache= ev=
+p1 at=122,651 lv=60,60,60,69,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144514,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=4112 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n0 id=201 at=120,650 lv=140,140,140,-4,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=true killed=true timer=1000000000000000 chat=- proj=- resp=true exec=false cd=500:5; rd=501:60; md=
+n1 id=40 at=122,651 lv=24,20,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng npc-drop 0 1
+tick 6
+tick 7
+sent p1 PlaySound[name=combat3a]
+p1 at=122,651 lv=60,60,60,69,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144514,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=4112 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n1 id=40 at=122,651 lv=24,20,23,14,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 4
+rng melee-damage@npc 1 2
+tick 8
+sent p1 PlaySound[name=combat3b]
+p1 at=122,651 lv=60,60,60,69,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144514,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=4112 cs=WAITING opp=n1 last=- ce=run hm=3 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=1/-1 pk=0 app=false range=0 cache= ev=
+n1 id=40 at=122,651 lv=24,20,23,8,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=6 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:9; rd= md=
+rng melee-accuracy 501 6
+rng melee-damage 501 3
+tick 9
+n1 id=40 at=122,651 lv=24,20,23,8,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:9; rd= md=
+tick 10
+> ground
+ground 120,650 814x1@501d 10x66@501d
+> events
+events CombatEvent:1 Register_Item:195 Register_Item:195 Respawn_NPC:110
+> world uranium.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 60 60 144000
+> stat p0 2 60 60 144000
+> stat p0 3 70 70 196000
+> stat p0 4 60 60 144000
+> stat p0 5 60 60 144000
+> stat p0 6 60 60 144000
+> player 1 121 651
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 60 60 144000
+> stat p1 2 60 60 144000
+> stat p1 3 70 70 196000
+> stat p1 4 60 60 144000
+> stat p1 5 60 60 144000
+> stat p1 6 60 60 144000
+> npc 195 120 651 1
+npc 0
+> npc 100 122 651 1
+npc 1
+> fight p0 n0
+fight ok
+> fight p1 n1
+fight ok
+> tick 2 1
+tick 0
+sent p0 PlaySound[name=combat3b]
+sent p1 PlaySound[name=combat1b]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+n0 id=195 at=120,651 lv=52,50,55,54,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=5 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=100 at=122,651 lv=31,30,31,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=3 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 500 2
+rng melee-accuracy 501 2
+rng melee-damage 500 1
+rng melee-damage 501 1
+tick 1
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=195 at=120,651 lv=52,50,55,54,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=100 at=122,651 lv=31,30,31,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+> stopfight n0
+> tick 6 1
+tick 2
+vacuum n0
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=195 at=120,651 lv=52,50,55,54,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+tick 3
+sent p1 PlaySound[name=combat1b]
+p1 at=122,651 lv=60,60,60,68,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=1 kt=0 dmg=2 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=100 at=122,651 lv=31,30,31,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 2
+rng melee-damage@npc 1 1
+tick 4
+sent p1 PlaySound[name=combat1a]
+p1 at=122,651 lv=60,60,60,68,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=100 at=122,651 lv=31,30,31,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+tick 5
+n0 id=195 at=120,651 lv=52,50,55,54,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=ROAM target=- cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=500:5; rd= md=
+n1 id=100 at=122,651 lv=31,30,31,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+tick 6
+sent p0 ServerMessage[icon=0, type=0, message=You are under attack!]
+sent p0 PlaySound[name=underattack]
+sent p0 PlaySound[name=combat3a]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000003840 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n0 id=195 at=120,651 lv=52,50,55,54,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p0 cs=WAITING opp=p0 last=- ce=run hm=1 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000003840 chat=- proj=- resp=false exec=true cd=500:5; rd= md=
+rng melee-accuracy@npc 0 2
+rng melee-damage@npc 0 1
+tick 7
+sent p1 PlaySound[name=combat1a]
+p0 at=120,651 lv=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n0 last=- ce=run hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000003840 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+p1 at=122,651 lv=60,60,60,68,60,60,60,1,1,1,1,1,1,1,1,1,1,1 max=60,60,60,70,60,60,60,1,1,1,1,1,1,1,1,1,1,1 xp=144000,144000,144000,196000,144000,144000,144000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=n1 last=- ce=run hm=2 kt=0 dmg=0 pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- skull=false kills=0/-1 pk=0 app=false range=0 cache= ev=
+n1 id=100 at=122,651 lv=31,30,31,19,0,1,1,1,1,1,1,1,1,1,1,1,1,1 state=COMBAT target=p1 cs=WAITING opp=p1 last=- ce=run hm=2 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=1000000000000000 chat=- proj=- resp=false exec=false cd=501:3; rd= md=
+rng melee-accuracy@npc 1 4
+rng melee-damage@npc 1 2
+> ground
+> events
+events CombatEvent:1 CombatEvent:1

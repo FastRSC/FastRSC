@@ -1,0 +1,78 @@
+# facade-model-seams: the player's lifecycle, its morphs and the NPCs' combat event, UUID, retreat and walk home, on rsccabbage.conf
+world rsccabbage.conf 0
+player 0 122 650 10009
+player 1 123 652 40
+player 2 220 740 10009
+player 3 125 653 10009
+stat 3 1 1 1 0
+stat 3 2 1 1 0
+eq 3 0 112 1
+eq 3 1 401 1
+eq 3 4 1263 1
+npc 11 126 651 3
+npc 19 124 653 3
+npc 3 121 648 3
+scenery 1 128 658 0 0
+watch 122 650
+watch 128 658
+c Seams.setClientVersion p1 39
+c Seams.setClientVersion p1 50
+c Seams.setClientVersion p1 69
+c Seams.setClientVersion p0 39
+c Seams.getMenuHandler p0
+c Seams.skipTutorial p0
+c Seams.skipTutorial p2
+c Seams.skipTutorial p2
+c Seams.setSuspiciousPlayer p0 t s74657374
+c Seams.setSuspiciousPlayer p0 f s
+c Seams.exitMorph p0
+c Seams.setSceneryMorph p0 8
+c Seams.resetSceneryMorph p0
+c Seams.resetSceneryMorph p0
+c Seams.resetScenery p0 128,658
+c Seams.resetScenery p0 122,650
+c Seams.checkEquipment p3
+c Seams.checkEquipment p0
+c Seams.combatEvent n0
+c Npc.startCombat n0 p0
+c Seams.combatEvent n0
+c Seams.combatEvent p0
+c Seams.resetCombat p0
+c Seams.combatEvent n0
+c Seams.resetCombat n1
+c Seams.uuid n0
+c Seams.uuid n1
+c Seams.uuid n0
+c Seams.uuidSame n0 n0
+c Seams.uuidSame n0 n1
+c Seams.retreat n1
+c Npc.teleport n2 130 655
+c Seams.walkToRespawn n2
+c Npc.teleport n2 121 670
+c Seams.walkToRespawn n2
+c Npc.teleport n2 150 700
+c Seams.walkToRespawn n2
+c Seams.walkToRespawn n1
+c Npc.teleport n2 110 640
+c Seams.walkToRespawn n2
+c Npc.teleport n2 135 640
+c Seams.walkToRespawn n2
+c Npc.teleport n2 126 665
+c Seams.walkToRespawn n2
+c Npc.teleport n2 118 655
+c Seams.walkToRespawn n2
+c Npc.teleport n2 131 636
+c Seams.walkToRespawn n2
+c Npc.teleport n2 140 648
+c Seams.walkToRespawn n2
+c Npc.teleport n2 300 300
+c Seams.walkToRespawn n2
+saves
+c Seams.save p0 f f
+c Seams.save p0 f f
+c Seams.save p0 f t
+c Seams.save p1 t f
+c Seams.unregister p1 FORCED s596f752068617665206265656e206b69636b6564206279207030
+c Seams.unregister p1 FAIL_IN_COMBAT s78
+c Seams.unregister p3 WAIT_UNTIL_COMBAT_ENDS s596f752068617665206265656e2062616e6e6564
+c Seams.unregister p2 FAIL_IN_COMBAT s

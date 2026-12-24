@@ -1,0 +1,148 @@
+> world rsccabbage.conf 0
+> content
+> player 0 122 650 10009
+> player 1 124 652 10009
+> player 2 123 655 235
+> player 3 220 740 10009
+> npc 0 11 126 651
+npc 0
+> watch 122 650
+> watch 123 651
+> watch 124 650
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p0 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+p1 at=124,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p1 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+p2 at=123,655 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p2 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+p3 at=220,740 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p3 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+ground 122,650 
+ground 123,651 
+ground 124,650 
+rng plugin-order 0 453
+> in 0 Command COMMAND 632068656c6c6f
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=RegularPlayer.onCommand;
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 003a83000000000000406772654053797374656d206d6573736167653a407768694020596f7520617265206e6f7420696e206120636c616e2e0a
+> in 0 Command COMMAND 636c616e616363657074
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=RegularPlayer.onCommand;
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 004883000000000000406772654053797374656d206d6573736167653a407768694020596f752068617665206e6f74206265656e20696e766974656420746f206120636c616e2e0a
+> in 0 Command COMMAND 6a6f696e636c616e20536f6d655f636c616e
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=RegularPlayer.onCommand;
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Command COMMAND 73686172656c6f6f74
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=RegularPlayer.onCommand;
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Command COMMAND 7368617265657870
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=RegularPlayer.onCommand;
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Command COMMAND 7061727479616363657074
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=RegularPlayer.onCommand;
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Command COMMAND 6c656176657061727479
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=RegularPlayer.onCommand;
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Command COMMAND 70206869
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=RegularPlayer.onCommand;
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 3 Command COMMAND 736b69707475746f7269616c
+in ok
+p3 at=220,740 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=RegularPlayer.onCommand;
+> tick 2
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p3 000d190003090006f0000003b0003083000000000000536b6970706564207475746f7269616c2c2077656c636f6d6520746f204c756d6272696467650a00046f00
+> in 1 Command COMMAND 736b69707475746f7269616c
+in ok
+p1 at=124,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=RegularPlayer.onCommand;
+> tick 2
+p1 at=124,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> set 0 group 0
+> in 0 Command COMMAND 706e70632030
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=SuperModerator.onCommand;Event.onCommand;PlayerModerator.onCommand;RegularPlayer.onCommand;Admins.onCommand;Moderator.onCommand;Development.onCommand;
+> tick 4
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$1;
+out p0 004883000000000000406772654053797374656d206d6573736167653a407768694020596f7572207370697269742068617320656e746572656420406d616740556e69636f726e0a
+p0 at=11,126 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$1;
+out p0 000d190000090006f0000003b0
+> in 0 Command COMMAND 7072
+in ok
+p0 at=11,126 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$1;SuperModerator.onCommand;Event.onCommand;PlayerModerator.onCommand;RegularPlayer.onCommand;Admins.onCommand;Moderator.onCommand;Development.onCommand;
+> tick 4
+p0 at=11,126 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$1;fastrsc.content.api.model.entity.Mob$1;
+out p0 004383000000000000406772654053797374656d206d6573736167653a407768694020596f7572207370697269742068617320656e746572656420406d61674070330a
+rng random-player 0 2
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$1;
+out p0 000d190000090006f0000003b0
+> in 0 Command COMMAND 6c61696e2032
+in ok
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$1;SuperModerator.onCommand;Event.onCommand;PlayerModerator.onCommand;RegularPlayer.onCommand;Admins.onCommand;Moderator.onCommand;Development.onCommand;
+> tick 7
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$1;fastrsc.content.api.model.entity.Mob$2;
+out p0 0021830000000000004079656c404c61696e3a2048656c6c6f2c204e6176692e0a00218300000000000040776869404e6176693a2048656c6c6f2c204c61696e2e0a
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$1;fastrsc.content.api.model.entity.Mob$2;fastrsc.content.api.model.entity.Mob$1;
+p0 at=124,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$2;fastrsc.content.api.model.entity.Mob$1;
+p0 at=123,655 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$2;fastrsc.content.api.model.entity.Mob$1;fastrsc.content.api.model.entity.Mob$1;
+p0 at=123,655 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$2;fastrsc.content.api.model.entity.Mob$1;
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$2;fastrsc.content.api.model.entity.Mob$1;fastrsc.content.api.model.entity.Mob$1;
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$2;fastrsc.content.api.model.entity.Mob$1;
+> in 0 Command COMMAND 6c61696e20322066616c7365
+in ok
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$2;fastrsc.content.api.model.entity.Mob$1;SuperModerator.onCommand;Event.onCommand;PlayerModerator.onCommand;RegularPlayer.onCommand;Admins.onCommand;Moderator.onCommand;Development.onCommand;
+> tick 7
+p0 at=124,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$1;fastrsc.content.api.model.entity.Mob$1;fastrsc.content.api.model.entity.Mob$3;
+out p0 0021830000000000004079656c404c61696e3a2048656c6c6f2c204e6176692e0a00218300000000000040776869404e6176693a2048656c6c6f2c204c61696e2e0a
+p0 at=124,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$1;fastrsc.content.api.model.entity.Mob$3;fastrsc.content.api.model.entity.Mob$1;
+rng random-player 0 6
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$3;fastrsc.content.api.model.entity.Mob$1;
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$3;fastrsc.content.api.model.entity.Mob$1;fastrsc.content.api.model.entity.Mob$1;
+rng random-player 0 8
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$3;fastrsc.content.api.model.entity.Mob$1;
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$3;fastrsc.content.api.model.entity.Mob$1;fastrsc.content.api.model.entity.Mob$1;
+rng random-player 0 12
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$3;fastrsc.content.api.model.entity.Mob$1;
+> in 0 Command COMMAND 7265736574
+in ok
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$3;fastrsc.content.api.model.entity.Mob$1;SuperModerator.onCommand;Event.onCommand;PlayerModerator.onCommand;RegularPlayer.onCommand;Admins.onCommand;Moderator.onCommand;Development.onCommand;
+> tick 30
+p0 at=124,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=fastrsc.content.api.model.entity.Mob$1;
+out p0 004683000000000000596f75722073706972697420686173206c65667420406d6167407031407768694020616e642072657475726e656420746f20796f757220626f64792e0a001c83000000000000596f752061726520666f72676f7474656e2e0a
+rng random-player 0 14
+p0 at=124,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=setting_block_global_friend=false; ev=
+out p3 004d830000000003004067726540596f7520617265206e6f772061626c6520746f20736565202620706172746963697061746520696e20476c6f62616c2063686174206665617475726573210a0052830000000003004077686940547970652040677265403a3a676c6f62616c636861744077686940206f722040677265403a3a6763407768694020666f72206d6f726520696e666f726d6174696f6e2e0a001995476c6f62616c240a0a0652534320436162626167650a
+> in 0 Command COMMAND 6265636f6d65206c6f6767
+in ok
+p0 at=124,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=SuperModerator.onCommand;Event.onCommand;PlayerModerator.onCommand;RegularPlayer.onCommand;Admins.onCommand;Moderator.onCommand;Development.onCommand;
+> tick 1
+p0 at=124,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=
+> in 0 Walk WALK_TO_POINT 124 650
+in ok
+p0 at=124,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=2 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=
+> tick 3
+p0 at=124,651 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=1 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=
+p0 at=124,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=
+> in 0 Command COMMAND 6265636f6d65207265736574
+in ok
+p0 at=124,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=SuperModerator.onCommand;Event.onCommand;PlayerModerator.onCommand;RegularPlayer.onCommand;Admins.onCommand;Moderator.onCommand;Development.onCommand;
+> tick 2
+p0 at=124,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=1,2,3,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=invisible=true; ev=

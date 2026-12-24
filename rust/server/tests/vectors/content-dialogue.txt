@@ -1,0 +1,89 @@
+> world rsccabbage.conf 0
+> content
+> player 0 220 446 10009
+> player 1 220 456 235
+> player 2 220 466 203
+> npc 95 221 446 0
+npc 0
+> npc 95 221 456 0
+npc 1
+> npc 95 221 466 0
+npc 2
+> watch 220 446
+> watch 220 456
+> watch 220 466
+> tick 1
+p0 at=220,446 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p0 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+p1 at=220,456 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p1 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+p2 at=220,466 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p2 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+ground 220,446 
+ground 220,456 
+ground 220,466 
+script n0 id=95 at=221,446 busy=false with=- wants=false menu=-1 said=-
+script n1 id=95 at=221,456 busy=false with=- wants=false menu=-1 said=-
+script n2 id=95 at=221,466 busy=false with=- wants=false menu=-1 said=-
+rng plugin-order 0 453
+> in 0 TargetMob NPC_TALK_TO 0
+in ok
+p0 at=220,446 sprite=0 busy=false wta=true follow=n0/1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Mob$FollowEvent;
+> in 1 TargetMob NPC_TALK_TO 1
+in ok
+p1 at=220,456 sprite=0 busy=false wta=true follow=n1/1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Mob$FollowEvent;
+> in 2 TargetMob NPC_TALK_TO 2
+in ok
+p2 at=220,466 sprite=0 busy=false wta=true follow=n2/1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Mob$FollowEvent;
+> tick 6
+p0 at=221,446 sprite=2 busy=true wta=false follow=-/-1 inter=n0/NPC_TALK_TO click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Bankers.onTalkNpc;
+p1 at=221,456 sprite=2 busy=true wta=false follow=-/-1 inter=n1/NPC_TALK_TO click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Bankers.onTalkNpc;
+p2 at=221,466 sprite=2 busy=true wta=false follow=-/-1 inter=n2/NPC_TALK_TO click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Bankers.onTalkNpc;
+script n0 id=95 at=221,446 busy=true with=p0 wants=false menu=-1 said=476f6f64206461792c20686f77206d617920492068656c7020796f753f>p0
+script n1 id=95 at=221,456 busy=true with=p1 wants=false menu=-1 said=476f6f64206461792c20686f77206d617920492068656c7020796f753f>p1
+script n2 id=95 at=221,466 busy=true with=p2 wants=false menu=-1 said=476f6f64206461792c20686f77206d617920492068656c7020796f753f>p2
+script n0 id=95 at=221,446 busy=true with=p0 wants=false menu=-1 said=-
+script n1 id=95 at=221,456 busy=true with=p1 wants=false menu=-1 said=-
+script n2 id=95 at=221,466 busy=true with=p2 wants=false menu=-1 said=-
+script p0 menu=true opt=-1 cancel=false early=false shop=- batch=false said=-
+out p0 0003fc0090f504492764206c696b6520746f20616363657373206d792062616e6b206163636f756e7420706c656173650a57686174206973207468697320706c6163653f0a492764206c696b6520746f20696e71756972652061626f75742062616e6b2070696e730a492764206c696b6520746f20636f6c6c656374206d79206974656d732066726f6d2061756374696f6e0a
+script p1 menu=true opt=-1 cancel=false early=false shop=- batch=false said=-
+out p1 018f9200700400492764206c696b6520746f20616363657373206d792062616e6b206163636f756e7420706c65617365000057686174206973207468697320706c6163653f0000492764206c696b6520746f20696e71756972652061626f75742062616e6b2070696e730000492764206c696b6520746f20636f6c6c656374206d79206974656d732066726f6d2061756374696f6e
+script p2 menu=true opt=-1 cancel=false early=false shop=- batch=false said=-
+out p2 01ff8e6ece0429492764206c696b6520746f20616363657373206d792062616e6b206163636f756e7420706c656173651357686174206973207468697320706c6163653f23492764206c696b6520746f20696e71756972652061626f75742062616e6b2070696e7329492764206c696b6520746f20636f6c6c656374206d79206974656d732066726f6d2061756374696f
+script n0 id=95 at=221,446 busy=true with=p0 wants=false menu=1000000000002580 said=-
+script n1 id=95 at=221,456 busy=true with=p1 wants=false menu=1000000000002580 said=-
+script n2 id=95 at=221,466 busy=true with=p2 wants=false menu=1000000000002580 said=-
+> in 0 MenuOption QUESTION_DIALOG_ANSWER 0
+in ok
+script p0 menu=false opt=0 cancel=false early=false shop=- batch=false said=-
+out p0 0003fc
+> in 1 MenuOption QUESTION_DIALOG_ANSWER 1
+in ok
+script p1 menu=false opt=1 cancel=false early=false shop=- batch=false said=-
+out p1 01a9
+> tick 12
+script p0 menu=false opt=0 cancel=false early=false shop=- batch=false said=492764206c696b6520746f20616363657373206d792062616e6b206163636f756e7420706c65617365>n0
+script p1 menu=false opt=1 cancel=false early=false shop=- batch=false said=57686174206973207468697320706c6163653f>n1
+script p0 menu=false opt=0 cancel=false early=false shop=- batch=false said=-
+script p1 menu=false opt=1 cancel=false early=false shop=- batch=false said=-
+p0 at=221,446 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script n0 id=95 at=221,446 busy=false with=- wants=false menu=1000000000002580 said=-
+script n1 id=95 at=221,456 busy=true with=p1 wants=false menu=1000000000002580 said=54686973206973207468652062616e6b206f6620566172726f636b>p1
+script n1 id=95 at=221,456 busy=true with=p1 wants=false menu=1000000000002580 said=-
+script p1 menu=true opt=-1 cancel=false early=false shop=- batch=false said=-
+out p1 014b1700740100416e64207768617420646f20796f7520646f3f
+script n1 id=95 at=221,456 busy=true with=p1 wants=false menu=1000000000007310 said=-
+> in 1 MenuOption QUESTION_DIALOG_ANSWER 0
+in ok
+script p1 menu=false opt=0 cancel=false early=false shop=- batch=false said=-
+out p1 014b
+> tick 40
+script p1 menu=false opt=0 cancel=false early=false shop=- batch=false said=416e64207768617420646f20796f7520646f3f>n1
+script p1 menu=false opt=0 cancel=false early=false shop=- batch=false said=-
+script n1 id=95 at=221,456 busy=true with=p1 wants=false menu=1000000000007310 said=57652077696c6c206c6f6f6b20616674657220796f7572206974656d7320616e64206d6f6e657920666f7220796f75>p1
+script n1 id=95 at=221,456 busy=true with=p1 wants=false menu=1000000000007310 said=-
+script n1 id=95 at=221,456 busy=true with=p1 wants=false menu=1000000000007310 said=536f206c6561766520796f75722076616c7561626c6573207769746820757320696620796f752077616e7420746f206b656570207468656d2073616665>p1
+script n1 id=95 at=221,456 busy=true with=p1 wants=false menu=1000000000007310 said=-
+p1 at=221,456 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script n1 id=95 at=221,456 busy=false with=- wants=false menu=1000000000007310 said=-

@@ -1,13 +1,7 @@
 // Buys bronze axes at Obli's until it owns three, the bank's counted, after
 // ShopV2's buy order.
 
-import {
-    bankWithdraw,
-    haveCoins,
-    openBank,
-    shopBuy,
-    walkNear,
-} from "@fastrsc/library";
+import {Bank, shopBuy, walkNear} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -65,21 +59,22 @@ function filled(): Action {
 /** Opens the bank once, to see what it holds. */
 function countBank(): Action {
     if (bot.banked(item) >= 0) return done();
-    return (
-        walkNear(NpcId.JUNGLE_BANKER, 401, 851) ??
-        openBank()
-    );
+    return bot.openBank(Bank.SHILO_VILLAGE);
 }
 
-/** Coins for the next one: the bank's, else from goblins. */
+/** Coins for the next one: the bank's. */
 function coins(): Action {
     if (bot.count(ItemId.COINS) >= price) return done();
     if (bot.banked(ItemId.COINS) > 0)
-        return (
-            walkNear(NpcId.JUNGLE_BANKER, 401, 851) ??
-            bankWithdraw(price, ItemId.COINS)
-        );
-    return haveCoins(price);
+        return bot.ensureLoadout({
+            items: [
+                {item: ItemId.COINS, min: price, target: price},
+                {item, min: 0},
+            ],
+            bank: Bank.SHILO_VILLAGE,
+            bankWhenFull: false,
+        });
+    return done(WARNING, "Too few coins");
 }
 
 /** Buys the rest at Obli's, waiting while he has none. */

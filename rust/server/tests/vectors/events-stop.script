@@ -1,0 +1,64 @@
+# A stop override runs inside the call: an event that stops itself mid-run hears of it before its run goes on.
+new
+evs a - A ALLOW_MULTIPLE 0 stop:a,add:b|nop nop
+ev b - B ALLOW_MULTIPLE 0 nop
+add a
+pass
+state
+cleanup
+state
+# The override's own operations run inside the stop: another event taken out, itself running again.
+new
+evs a - A ALLOW_MULTIPLE 1 stop:c,stop:a,add:d restart:a,rm:c
+evs c - C ALLOW_MULTIPLE 0 nop add:d
+ev d - D ALLOW_MULTIPLE 0 stop:a
+add a
+add c
+pass
+state
+pass
+state
+pass
+state
+cleanup
+state
+# A throw stops the event through its override; a logout's stop of a player's events; a second stop tells again.
+new
+admit 0
+evs p p0 P ONE_PER_MOB 0 throw:rt nop
+evs q p0 Q ONE_PER_MOB 0 nop stop:r
+evs r p0 R ONE_PER_MOB 0 stop:r,stop:q nop
+add p
+add q
+add r
+player 0
+state
+stopplayer 0
+state
+cleanup
+state
+mode contain
+evs u - U ALLOW_MULTIPLE 0 throw:ub rm:u
+add u
+pass
+state
+evs v n0 V ONE_PER_MOB 2 nop nop
+add v
+stop v
+stop v
+state
+pass
+cleanup
+state
+# An override that changes its own countdown and puts itself back.
+new
+evs w - W ALLOW_MULTIPLE 3 stop:w delay:w:1,restart:w
+add w
+pass
+pass
+pass
+state
+pass
+state
+pass
+state

@@ -134,7 +134,7 @@ void test("what one takes the other does: TypeScript, and the compiler where its
                 BASE,
             ),
         ],
-        ["the library", program(`import {walkTo} from "@fastrsc/library";\n${ON_TICK}`)],
+        ["the library", program(`import {walkNear} from "@fastrsc/library";\n${ON_TICK}`)],
     ];
     for (const [name, files] of both) {
         assert.deepEqual(typeErrors(files), [], `${name}: TypeScript takes it`);

@@ -34,6 +34,10 @@ impl Host for World {
         "slot"
     }
 
+    fn thing_kind(&self, _: u8) -> Option<u16> {
+        None
+    }
+
     fn bot(&mut self, cx: &mut Cx<u32>, _: Name, _: Option<&[Value<u32>]>) -> Value<u32> {
         self.read.push((0, self.versions[0]));
         let start = cx.list_start();

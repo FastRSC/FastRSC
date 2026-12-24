@@ -1,0 +1,39 @@
+[package]
+name = "fastrsc-server"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "fastrsc_server"
+path = "src/lib.rs"
+
+[features]
+default = ["host"]
+# The host's side: the boot from a data root on disk and the world's thread, for the daemon (../daemon). The engine
+# without it reads no file and no clock, and builds for a target that has neither.
+host = ["dep:fastrsc-net", "dep:fastrsc-bot-transport", "dep:fastrsc-map", "dep:rustix", "dep:rustls", "dep:rustls-native-certs", "dep:serde_json", "dep:tokio", "dep:zstd"]
+
+[dependencies]
+fastrsc-java = { path = "../java" }
+fastrsc-world = { path = "../world" }
+fastrsc-prelogin = { path = "../prelogin" }
+num-bigint = "0.4"
+fastrsc-addresses = { path = "../addresses" }
+fastrsc-net = { path = "../net", optional = true }
+fastrsc-bot-transport = { path = "../bot-transport", optional = true }
+fastrsc-map = { path = "../map", optional = true }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+rustix = { version = "1", optional = true, features = ["net", "param", "process"] }
+# The Discord webhooks' POST over HTTPS (host::discord_webhooks).
+rustls = { version = "0.23", optional = true, default-features = false, features = ["ring", "std", "tls12"] }
+rustls-native-certs = { version = "0.8", optional = true }
+serde_json = { version = "1", optional = true, default-features = false, features = ["std"] }
+zstd = { version = "0.13", optional = true, default-features = false }
+# The carrier watch's loopback read on the network's shards (host::carrier_watch).
+tokio = { version = "1", optional = true, default-features = false, features = ["net"] }
+
+# The bot transport's hooks name its TLS configuration: a test's hooks name none.
+[dev-dependencies]
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

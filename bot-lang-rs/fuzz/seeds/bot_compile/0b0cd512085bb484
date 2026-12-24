@@ -1,0 +1,8 @@
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+let n = 1;
+const a: Items = ['Coins'];
+function g(): Action { return a.at(0) == 'Coins' ? done() : idle(); }
+export function onTick(): Action {
+let n = 1;
+return g(1) ?? done();
+}

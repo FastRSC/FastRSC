@@ -110,6 +110,8 @@ public final class OwnTaps implements AutoCloseable {
     /** A character tapped, and who views it. Game thread, but {@link #sent}, which its outbox calls on the game thread too. */
     private static final class Tap implements Outbox.Tap {
         final Player player;
+        /** The outbox its stream is of ({@link #source}); null while a seat is the first session. */
+        Outbox out;
         Member[] members = NONE;
         final List<Member> seeding = new ArrayList<>();
         /** The tick's bytes so far, its first {@link #pendingLength}: the first flush's copy itself, grown by any after. */
@@ -120,6 +122,20 @@ public final class OwnTaps implements AutoCloseable {
 
         Tap(Player player) {
             this.player = player;
+            this.out = source(player);
+            if (out != null) {
+                out.tap = this;
+            }
+        }
+
+        /** Off every outbox. */
+        void untap() {
+            if (out != null && out.tap == this) {
+                out.tap = null;
+            }
+            if (player.out.tap == this) {
+                player.out.tap = null;
+            }
         }
 
         @Override
@@ -237,11 +253,15 @@ public final class OwnTaps implements AutoCloseable {
         }
         carried = new ArrayList<>();
         for (Tap t : taps.values()) {
+            Outbox from = source(t.player);
+            if (from != t.out) {
+                handedOver(t, from, batch);
+            }
             if (t.overflow) {
                 t.overflow = false;
                 t.reseedAll = true;
             }
-            if (t.pendingLength > 0 && !t.reseedAll) {
+            if (t.pendingLength > 0 && !t.reseedAll && t.out != null) {
                 byte[] b = t.pendingLength == t.pending.length ? t.pending : Arrays.copyOf(t.pending, t.pendingLength);
                 batch.add(new Op(t.members, BYTES, b, t));
             }
@@ -265,9 +285,7 @@ public final class OwnTaps implements AutoCloseable {
                 continue;
             }
             it.remove();
-            if (t.player.out.tap == t) {
-                t.player.out.tap = null;
-            }
+            t.untap();
             String name = ChatLine.name(t.player.username);
             for (Member m : t.members) {
                 batch.add(new Op(new Member[] {m}, ENDED, new byte[0], null));
@@ -279,6 +297,11 @@ public final class OwnTaps implements AutoCloseable {
             }
         }
         for (Tap t : taps.values()) {
+            if (t.out == null) {
+                t.reseedAll = false;
+                t.seeding.clear();
+                continue;
+            }
             if (t.reseedAll) {
                 t.reseedAll = false;
                 t.seeding.clear();
@@ -384,9 +407,34 @@ public final class OwnTaps implements AutoCloseable {
         return p != null && p.loggedIn && !p.logoutQueued && p.index >= 0;
     }
 
+    /**
+     * What {@code p}'s stream is of: its first session's outbox (D-attach); null where that is a seat's, which is sent no
+     * client's bytes and keeps no client's view.
+     */
+    private static Outbox source(Player p) {
+        return p.hosted ? null : p.out;
+    }
+
+    /**
+     * {@code t}'s character's first session is another now: its stream taken up from {@code from}, whose view its viewers
+     * hold none of, so seeded afresh at this cleanup, the tick's bytes dropped; or, for a seat's ({@code from} null), its
+     * stream ended until a client's session is first again, then seeded.
+     */
+    private static void handedOver(Tap t, Outbox from, Batch batch) {
+        t.untap();
+        if (from != null) {
+            from.tap = t;
+            t.reseedAll = true;
+        } else if (t.out != null) {
+            for (Member m : t.members) {
+                batch.add(new Op(new Member[] {m}, ENDED, new byte[0], null));
+            }
+        }
+        t.out = from;
+    }
+
     private Tap start(Player p, Member m) {
         Tap t = taps.computeIfAbsent(p, Tap::new);
-        p.out.tap = t;
         t.add(m);
         t.seeding.add(m);
         return t;
@@ -398,9 +446,7 @@ public final class OwnTaps implements AutoCloseable {
         batch.add(new Op(new Member[] {m}, ENDED, new byte[0], null));
         if (t.members.length == 0) {
             taps.remove(t.player);
-            if (t.player.out.tap == t) {
-                t.player.out.tap = null;
-            }
+            t.untap();
         }
     }
 

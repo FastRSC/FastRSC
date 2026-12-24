@@ -1,0 +1,5 @@
+# Members of the plugins written by hand, where a translator rule is not worth writing: RustPort reads this.
+# Java member (class#method), tab, forward (the translated signature calls the hand-written function of that name
+# in the module of the same path under hand/) or omit (nothing is written for it), tab, the reason.
+fastrsc.content.plugins.authentic.commands.RegularPlayer#uniqueIps	omit	the one generic method of the plugins, over an Iterable and two functional interfaces, called once with method references: its caller is written by hand with it
+fastrsc.content.plugins.authentic.commands.RegularPlayer#queryUniqueOnlinePlayerCount	forward	the one caller of uniqueIps, and the only method references in the plugins

@@ -124,6 +124,11 @@ export function beside(uses: readonly TickUse[], tick: number, by: number): numb
     return i < 0 || j < 0 || j >= uses.length ? null : uses[j].tick;
 }
 
+/** The ticks a step from `tick` goes to, back and on, as the tick profile's buttons and the arrows step. */
+export function steps(uses: readonly TickUse[], tick: number): {back: number | null; on: number | null} {
+    return {back: beside(uses, tick, -1), on: beside(uses, tick, 1)};
+}
+
 /**
  * The run the code is marked with: the record's while a tick is looked at, else the latest's (`live`), each only while
  * the entry's text, `entry`, is the one it ran.

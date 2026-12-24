@@ -1,0 +1,675 @@
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 10 99
+player 1 123 652 10009
+stat 1 3 10 99
+player 2 125 653 235
+stat 2 3 10 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+batch 0 new
+batch 1 new
+batch 2 new
+batch 0 update
+tick 2
+batch 2 stop
+tick
+batch 0 update
+tick
+batch 0 update
+tick 2
+batch 1 update
+tick
+batch 2 update
+tick 2
+batch 0 new
+batch 0 init 1
+batch 0 start
+tick 2
+batch 0 update
+tick 2
+batch 0 update
+tick
+batch 0 update
+tick 2
+batch 0 update
+tick
+batch 1 op 0
+tick
+batch 0 update
+tick 2
+batch 1 update
+tick
+batch 2 update
+tick 2
+batch 2 loc 124 655
+tick 2
+place 1 122 651
+tick 2
+batch 2 update
+tick
+batch 2 new
+batch 2 init 2
+batch 2 start
+tick
+batch 1 update
+tick 2
+batch 2 update
+tick
+batch 1 update
+tick
+batch 1 new
+batch 1 init 1
+batch 1 start
+tick
+batch 2 update
+tick
+batch 0 update
+tick 2
+batch 0 update
+tick 2
+batch 0 op 1
+tick
+batch 2 new
+batch 2 init 0
+batch 2 start
+tick 2
+batch 1 stop
+tick 2
+batch 0 op 1
+tick
+batch 1 update
+tick 2
+batch 0 update
+tick 2
+batch 1 stop
+tick 2
+batch 1 stop
+tick 2
+batch 2 update
+tick 2
+batch 0 op 0
+tick 2
+batch 0 update
+tick
+batch 0 loc 124 655
+tick 2
+batch 1 stop
+tick 2
+batch 0 op 1
+tick
+tick 5
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC OP_INV SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 99 99
+player 1 123 652 10009
+stat 1 3 30 99
+player 2 125 653 235
+stat 2 3 30 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+batch 0 new
+batch 1 new
+batch 2 new
+batch 0 update
+tick 2
+batch 1 update
+tick 2
+batch 2 op 1
+tick 2
+batch 2 update
+tick
+batch 1 update
+tick 2
+batch 0 update
+tick 2
+batch 1 update
+tick
+batch 1 op 0
+tick 2
+batch 2 update
+tick 2
+batch 2 update
+tick
+batch 2 loc 122 648
+tick
+batch 0 update
+tick
+batch 0 update
+tick
+batch 1 new
+batch 1 init 28
+tick
+batch 0 update
+tick
+batch 1 update
+tick
+batch 0 stop
+tick
+batch 1 update
+tick 2
+batch 2 stop
+tick
+batch 2 new
+batch 2 init 5
+batch 2 start
+tick
+batch 0 update
+tick
+place 1 123 652
+tick 2
+batch 2 update
+tick 2
+batch 0 update
+tick 2
+batch 1 stop
+tick
+batch 2 stop
+tick
+batch 0 new
+batch 0 init 5
+batch 0 start
+tick
+batch 1 op 1
+tick 2
+place 0 122 650
+tick 2
+batch 1 stop
+tick 2
+batch 1 update
+tick 2
+batch 1 update
+tick
+batch 2 update
+tick
+batch 1 stop
+tick 2
+batch 1 op 1
+tick
+batch 2 stop
+tick
+batch 0 new
+batch 0 init 28
+batch 0 start
+tick
+batch 0 update
+tick
+batch 1 stop
+tick
+batch 2 update
+tick 2
+tick 5
+world rsccabbage.conf 0 member_world=false
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 30 99
+player 1 123 652 10009
+stat 1 3 30 99
+player 2 125 653 235
+stat 2 3 99 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+batch 0 new
+batch 1 new
+batch 2 new
+batch 0 update
+tick
+batch 0 op 1
+tick
+batch 2 update
+tick 2
+batch 2 update
+tick
+batch 1 op 0
+tick
+batch 1 new
+batch 1 init 2
+batch 1 start
+tick 2
+batch 0 loc 122 650
+tick
+batch 1 loc 124 655
+tick 2
+batch 1 loc 127 656
+tick
+batch 1 loc 124 655
+tick
+batch 0 new
+batch 0 init 5
+batch 0 start
+tick 2
+batch 2 update
+tick
+batch 2 op 1
+tick 2
+batch 1 op 1
+tick
+batch 1 new
+batch 1 init 3
+tick 2
+batch 2 update
+tick
+batch 1 update
+tick
+batch 2 op 1
+tick
+batch 2 update
+tick 2
+batch 2 stop
+tick
+batch 0 update
+tick
+batch 0 update
+tick 2
+batch 1 update
+tick 2
+batch 1 update
+tick
+batch 1 stop
+tick
+batch 1 update
+tick 2
+batch 0 update
+tick 2
+batch 1 update
+tick 2
+batch 0 loc 124 655
+tick
+batch 1 new
+batch 1 init 0
+tick
+batch 1 loc 125 653
+tick 2
+batch 1 update
+tick 2
+batch 2 update
+tick
+batch 0 update
+tick 2
+batch 0 op 0
+tick 2
+batch 0 update
+tick 2
+batch 1 loc 125 653
+tick 2
+batch 0 update
+tick 2
+batch 1 new
+batch 1 init 2
+batch 1 start
+tick
+batch 0 update
+tick 2
+tick 5
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 30 99
+player 1 123 652 10009
+stat 1 3 30 99
+player 2 125 653 235
+stat 2 3 30 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+batch 0 new
+batch 1 new
+batch 2 new
+batch 0 update
+tick
+batch 2 new
+batch 2 init 5
+tick 2
+batch 0 loc 121 654
+tick
+batch 1 update
+tick 2
+batch 0 update
+tick 2
+batch 1 new
+batch 1 init 0
+batch 1 start
+tick 2
+batch 0 update
+tick 2
+batch 2 new
+batch 2 init 1
+batch 2 start
+tick 2
+batch 1 update
+tick
+batch 0 update
+tick 2
+batch 1 stop
+tick
+batch 2 update
+tick 2
+batch 1 update
+tick 2
+batch 2 update
+tick
+batch 1 new
+batch 1 init 1
+batch 1 start
+tick 2
+batch 1 op 0
+tick
+batch 2 new
+batch 2 init 2
+batch 2 start
+tick
+batch 1 op 0
+tick 2
+batch 0 loc 125 653
+tick 2
+batch 0 update
+tick 2
+batch 1 update
+tick 2
+place 0 121 650
+tick
+batch 1 update
+tick 2
+batch 0 update
+tick 2
+batch 0 update
+tick 2
+batch 2 update
+tick 2
+batch 2 update
+tick
+batch 1 new
+batch 1 init 3
+batch 1 start
+tick
+batch 1 update
+tick 2
+batch 1 new
+batch 1 init 1
+batch 1 start
+tick 2
+batch 1 new
+batch 1 init 0
+batch 1 start
+tick
+batch 0 update
+tick
+batch 1 stop
+tick
+batch 1 update
+tick
+batch 0 update
+tick
+batch 2 op 0
+tick
+batch 2 stop
+tick
+batch 1 loc 122 650
+tick
+batch 1 update
+tick
+batch 2 new
+batch 2 init 2
+batch 2 start
+tick 2
+tick 5
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 30 99
+player 1 123 652 10009
+stat 1 3 10 99
+player 2 125 653 235
+stat 2 3 10 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+batch 0 new
+batch 1 new
+batch 2 new
+batch 2 loc 121 654
+tick 2
+batch 2 update
+tick
+batch 2 update
+tick
+batch 2 loc 127 656
+tick 2
+batch 2 update
+tick
+batch 1 update
+tick
+batch 2 update
+tick 2
+batch 2 update
+tick 2
+batch 0 update
+tick
+batch 1 update
+tick
+batch 0 update
+tick 2
+place 2 124 654
+tick
+batch 1 op 1
+tick 2
+batch 2 op 0
+tick 2
+batch 1 op 1
+tick
+batch 1 update
+tick 2
+batch 1 update
+tick 2
+batch 1 update
+tick 2
+batch 2 update
+tick 2
+batch 1 update
+tick 2
+batch 2 update
+tick
+batch 1 update
+tick
+batch 2 stop
+tick
+batch 0 update
+tick 2
+batch 0 update
+tick
+batch 2 update
+tick 2
+batch 2 update
+tick 2
+batch 1 update
+tick 2
+batch 2 update
+tick 2
+batch 1 update
+tick
+batch 2 update
+tick
+batch 2 op 1
+tick
+batch 2 update
+tick 2
+batch 1 stop
+tick
+batch 1 update
+tick 2
+batch 2 new
+batch 2 init 3
+batch 2 start
+tick
+batch 0 new
+batch 0 init 0
+batch 0 start
+tick 2
+batch 2 stop
+tick
+place 2 125 654
+tick 2
+batch 0 stop
+tick 2
+tick 5
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT SPELL_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 10 99
+player 1 123 652 10009
+stat 1 3 10 99
+player 2 125 653 235
+stat 2 3 10 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+batch 0 new
+batch 1 new
+batch 2 new
+batch 2 new
+batch 2 init 5
+batch 2 start
+tick
+batch 0 new
+batch 0 init 28
+batch 0 start
+tick 2
+batch 1 update
+tick 2
+batch 0 update
+tick 2
+batch 2 new
+batch 2 init 1
+batch 2 start
+tick
+batch 2 update
+tick 2
+batch 2 update
+tick
+batch 2 update
+tick 2
+batch 2 update
+tick 2
+batch 2 update
+tick 2
+batch 1 op 0
+tick
+place 1 125 653
+tick
+batch 2 update
+tick 2
+batch 1 op 1
+tick 2
+batch 2 update
+tick 2
+batch 2 new
+batch 2 init 2
+tick
+batch 1 update
+tick 2
+batch 0 new
+batch 0 init 1
+batch 0 start
+tick 2
+batch 2 op 1
+tick
+batch 0 update
+tick
+batch 2 update
+tick 2
+batch 0 op 0
+tick 2
+batch 0 op 1
+tick
+batch 2 new
+batch 2 init 28
+batch 2 start
+tick
+batch 2 new
+batch 2 init 28
+batch 2 start
+tick
+batch 0 loc 122 650
+tick 2
+batch 0 new
+batch 0 init 5
+batch 0 start
+tick
+batch 2 op 0
+tick 2
+batch 1 update
+tick 2
+batch 0 update
+tick
+place 1 123 651
+tick 2
+batch 0 update
+tick 2
+batch 0 update
+tick 2
+batch 1 op 0
+tick 2
+batch 0 new
+batch 0 init 5
+batch 0 start
+tick 2
+batch 0 update
+tick 2
+batch 1 new
+batch 1 init 2
+batch 1 start
+tick
+batch 1 update
+tick
+batch 1 op 1
+tick 2
+batch 2 update
+tick 2
+tick 5

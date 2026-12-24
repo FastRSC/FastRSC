@@ -273,12 +273,24 @@ type Kind = keyof typeof kinds | "prayer" | "spell";
 type Realm = "radium" | "kimchi";
 /** The fields a kind's def declares (scripts/bot.d.ts), in its order; defTypes.test.ts checks them against it. */
 const FIELDS: Record<Kind, readonly string[]> = {
-    item: ["id", "name", "commands", "stackable", "members", "value", "heals", "wearable", "wieldLevel", "wieldSkill"],
-    npc: ["id", "name", "commands", "combatLevel", "maxHit", "attack", "strength", "defense", "hits"],
-    scenery: ["id", "name", "commands", "width", "height", "level", "gives", "level2", "gives2"],
-    wall: ["id", "name", "commands"],
-    prayer: ["id", "name", "level"],
-    spell: ["id", "name", "level"],
+    item: [
+        "id",
+        "name",
+        "commands",
+        "stackable",
+        "members",
+        "value",
+        "heals",
+        "wearable",
+        "wieldLevel",
+        "wieldSkill",
+        "kind",
+    ],
+    npc: ["id", "name", "commands", "combatLevel", "maxHit", "attack", "strength", "defense", "hits", "kind"],
+    scenery: ["id", "name", "commands", "width", "height", "level", "gives", "level2", "gives2", "kind"],
+    wall: ["id", "name", "commands", "kind"],
+    prayer: ["id", "name", "level", "kind"],
+    spell: ["id", "name", "level", "kind"],
 };
 const CONSTS = {
     item: "ItemId",

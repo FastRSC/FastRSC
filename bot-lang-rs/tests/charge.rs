@@ -25,6 +25,10 @@ impl Host for Test {
         "thing"
     }
 
+    fn thing_kind(&self, _: u8) -> Option<u16> {
+        None
+    }
+
     fn bot(&mut self, cx: &mut Cx<u32>, name: Name, _: Option<&[Value<u32>]>) -> Value<u32> {
         match name {
             Name::Inventory => {
@@ -207,7 +211,7 @@ fn a_hosts_fault_stops_the_script_at_its_answer_before_what_it_charged() {
     let mut host = Test { charge: BUDGET, fault: Some("A rule of the host's."), ..Test::default() };
     let (work, fault) = tick(&mut host, "", "let y = bot.y;\n    while (true) {}");
     assert_eq!(fault.as_deref(), Some("A rule of the host's."), "the first fault, not the budget's");
-    assert!(work < 10 * STEP, "its charge not counted: {work}");
+    assert!(work < 14 * STEP, "its charge not counted: {work}");
     let mut host = Test { charge: 7, ..Test::default() };
     assert_eq!(tick(&mut host, "", "let y = bot.y;").1, None, "no fault given");
 }
@@ -240,7 +244,7 @@ fn the_host_charges_its_own_work() {
     assert_eq!(fault.as_deref(), Some(over));
     assert!(work > BUDGET);
     // It is told what the tick has left, less what came before.
-    assert!(host.left.iter().all(|&l| l < BUDGET && l > BUDGET - 10 * STEP), "{:?}", host.left);
+    assert!(host.left.iter().all(|&l| l < BUDGET && l > BUDGET - 14 * STEP), "{:?}", host.left);
     let mut host = Test { charge: 100, ..Test::default() };
     let (with, fault) = tick(&mut host, "", "let x = bot.x;");
     assert_eq!(fault, None);
@@ -256,4 +260,17 @@ fn an_answered_list_costs_its_items() {
     let (a, _) = tick(&mut few, "", "let n = bot.inventory.length;");
     let (b, _) = tick(&mut many, "", "let n = bot.inventory.length;");
     assert_eq!(b - a, ANSWER_ITEM * 1000);
+}
+
+#[test]
+fn a_tick_sends_at_most_max_commands() {
+    let walks = |n: usize| {
+        format!(
+            "const a: Action[] = [];\n    let i = 0;\n    while (i < {n}) {{ a.push(bot.walk(i, i)); i += 1; }}\n    return a;"
+        )
+    };
+    let (_, fault) = tick(&mut Test::default(), "", &walks(bot_lang::api::MAX_COMMANDS));
+    assert_eq!(fault, None);
+    let (_, fault) = tick(&mut Test::default(), "", &walks(bot_lang::api::MAX_COMMANDS + 1));
+    assert_eq!(fault.as_deref(), Some("More than 64 commands in one tick."));
 }

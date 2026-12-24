@@ -16,6 +16,11 @@ The launcher's jar packs FlatLaf (https://www.formdev.com/flatlaf/, Apache-2.0),
 META-INF/LICENSE-flatlaf, and Noto Sans (https://github.com/notofonts/latin-greek-cyrillic, SIL OFL 1.1), cut to Latin,
 its licence beside it as fastrsc/launcher/fonts/OFL.txt.
 
+rust/java/src/zip.rs translates zlib's deflate (https://zlib.net, the zlib licence, its notice kept in the file).
+rust/server/src/player/sleep_painter/glyphs.txt holds the RuneScape UF font's glyphs as the JDK draws them: the font is
+nayfan's (http://fontstruct.fontshop.com/fontstructions/show/292878), under Creative Commons Attribution-NoDerivs 3.0
+(http://creativecommons.org/licenses/by-nd/3.0/), as OpenRSC ships it.
+
 sandbox/ compiles the game world to WebAssembly with TeaVM (https://teavm.org, Apache-2.0). sandbox/classlib holds
 TeaVM class library files, changed, each keeping its header, and classes of its own. The module packs TeaVM's class
 library and runtime script (sandbox/classlib/LICENSE-teavm), and through them JZlib (BSD-3-Clause,

@@ -31,3 +31,14 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.test {
     useJUnitPlatform()
 }
+
+// For a test that is no JVM and starts its own server (rust's): the programs unpacked on this machine, their directory
+// written to build/postgres-bin.txt.
+tasks.register<JavaExec>("binaries") {
+    description = "the embedded Postgres's programs unpacked on this machine, their directory in build/postgres-bin.txt"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "fastrsc.embeddedpg.Binaries"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    args(layout.buildDirectory.file("postgres-bin.txt").get().asFile.absolutePath)
+    outputs.upToDateWhen { false }
+}

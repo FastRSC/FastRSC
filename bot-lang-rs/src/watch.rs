@@ -422,6 +422,10 @@ impl<H: Host + Inputs> Host for Watched<'_, H> {
         self.host.kind_name(kind)
     }
 
+    fn thing_kind(&self, kind: u8) -> Option<u16> {
+        self.host.thing_kind(kind)
+    }
+
     fn aside(&mut self) -> u32 {
         self.host.aside()
     }
@@ -724,6 +728,10 @@ impl<H: Host + Inputs> Host for Recorded<'_, '_, H> {
         self.watched.kind_name(kind)
     }
 
+    fn thing_kind(&self, kind: u8) -> Option<u16> {
+        self.watched.thing_kind(kind)
+    }
+
     fn aside(&mut self) -> u32 {
         self.watched.aside()
     }
@@ -796,6 +804,11 @@ impl<H: Host + Inputs> Host for Recorded<'_, '_, H> {
             Made::Packet { why: v, .. } | Made::Warn(v) | Made::Fault(v) => {
                 (literal_cut(cx.prog, cx.heap, r, v, NOTE_MOST), None, None)
             }
+            Made::Packets(ps) => match ps.first() {
+                Some((_, v)) => (literal_cut(cx.prog, cx.heap, r, v, NOTE_MOST), None, None),
+                None => ("[]".to_owned(), None, None),
+            },
+            Made::Done => ("done".to_owned(), None, None),
         });
         made
     }

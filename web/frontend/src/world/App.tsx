@@ -200,6 +200,8 @@ interface ViewOptions {
     roofs: boolean;
     tags: boolean;
     below: boolean;
+    /** The followed player's name tag in the site's accent, always shown. */
+    mark: boolean;
 }
 
 const DEFAULT_LAYERS: Layers = {
@@ -225,6 +227,7 @@ const VIEW_ROWS: SwitchRow<keyof ViewOptions>[] = [
     {key: "roofs", label: "Roofs"},
     {key: "tags", label: "Name tags"},
     {key: "below", label: "Floors below"},
+    {key: "mark", label: "Mark followed"},
 ];
 const MAP_ROWS: SwitchRow<keyof Layers>[] = [
     {key: "players", label: "Players"},
@@ -238,6 +241,9 @@ const TERRAIN_ROWS: SwitchRow<keyof Layers>[] = [
     {key: "blocked", label: "Blocked tiles"},
     {key: "doors", label: "Doors"},
 ];
+
+/** A marked player's tag: the site's accent behind it, bold, shown at any distance. */
+const MARKED = {tagColor: 0xe9b949, tagAlways: true, tagStrong: true} as const;
 
 /** The 2D map's camera for the minimap: north up. */
 const NORTH_UP = {current: null};
@@ -326,7 +332,12 @@ function initialWorld(q: URLSearchParams): number | null {
 }
 
 function initialViewOptions(q: URLSearchParams): ViewOptions {
-    return {roofs: q.get("roofs") === "1", tags: q.get("tags") !== "0", below: q.get("below") === "1"};
+    return {
+        roofs: q.get("roofs") === "1",
+        tags: q.get("tags") !== "0",
+        below: q.get("below") === "1",
+        mark: q.get("mark") === "1",
+    };
 }
 
 const typing = (e: KeyboardEvent) => {
@@ -990,6 +1001,8 @@ export default function App({
             p.set("tags", viewOptions.tags ? "1" : "0");
             if (viewOptions.below) p.set("below", "1");
             else p.delete("below");
+            if (viewOptions.mark) p.set("mark", "1");
+            else p.delete("mark");
             writeFocus(p, selectedNpc);
             if (selectedPlayer != null) p.set(PLAYER_PARAM, String(selectedPlayer));
             else p.delete(PLAYER_PARAM);
@@ -1390,8 +1403,11 @@ export default function App({
     // A player the address names, picked (and followed where it says) once its world shows it; staff alone see names.
     const [named] = useState(() => namedPlayer(address));
     const namedLive = useMemo(
-        () => (named && isStaff ? (liveWorld.players.find((e) => e.name?.toLowerCase() === named.name) ?? null) : null),
-        [named, isStaff, liveWorld.players],
+        () =>
+            named && (isStaff || ownNames.has(named.name))
+                ? (liveWorld.players.find((e) => e.name?.toLowerCase() === named.name) ?? null)
+                : null,
+        [named, isStaff, ownNames, liveWorld.players],
     );
     // Where the named player was last seen, or saved as the address says while it is offline: the embedded map draws
     // its ghost there while its world does not show it.
@@ -1455,6 +1471,16 @@ export default function App({
               })
         : null;
     const followKey = followed?.key ?? null;
+    // The followed player, its tag marked while the view options say so.
+    const markIndex =
+        viewOptions.mark && following && picked?.kind === "player" && pickedLive ? pickedLive.serverIndex : null;
+    const markedWorld = useMemo(
+        () =>
+            markIndex == null
+                ? world
+                : {...world, players: world.players.map((p) => (p.serverIndex === markIndex ? {...p, ...MARKED} : p))},
+        [world, markIndex],
+    );
     const followHeld = followed?.held ?? null;
     // The views take up a new follow once the frame after it began is painted: the card the click opened shows first,
     // and the camera's move costs a frame of its own. A follow ending reaches them at once.
@@ -2140,7 +2166,7 @@ export default function App({
                         layers={shownLayers}
                         viewOptions={viewOptions}
                         onViewOptions={setViewOptions}
-                        world={world}
+                        world={markedWorld}
                         seeded={seeded}
                         epoch={epoch}
                         glide={glide}
@@ -2770,7 +2796,9 @@ function RealmViews({
                             floorIndex={floor}
                             onFloorIndexChange={floorCtl.setterFor("world")}
                             toggles={w3dToggles}
-                            onTogglesChange={({roofs, tags, below}) => onViewOptions({roofs, tags, below})}
+                            onTogglesChange={({roofs, tags, below}) =>
+                                onViewOptions({...viewOptions, roofs, tags, below})
+                            }
                             follow={follow}
                             followTile={followAt}
                             onFollowBreak={onFollowBreak}

@@ -298,6 +298,9 @@ val engineConformanceTest = tasks.register<Test>("engineConformanceTest") {
         includeTags("engine-conformance")
     }
     maxHeapSize = "1g"
+    // The most its processes hold at once (tools/checks/shard.gradle's slots): its JVM, the lab's side on Node, and the
+    // hosted engine's, 2.1 GB while it bakes Radium's table planner's files (its first run of these walker files).
+    extensions.extraProperties["checks.memory"] = 4608L
     systemProperty("user.timezone", "UTC")
     jvmArgs(worldJvm)
     fastrsc.gradle.TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
@@ -324,8 +327,12 @@ val engineConformanceTest = tasks.register<Test>("engineConformanceTest") {
     systemProperty("sandbox.labScripts", lab.resolve("scripts").path)
     systemProperty("sandbox.labNav", target.resolve("lab-nav").path)
     systemProperty("sandbox.labPlace", target.resolve("lab-place").path)
+    // The engine's table planner's files (fastrsc-hosted --tables), baked there by its first run of these walker files
+    // and kept for the next.
+    val tables = layout.buildDirectory.dir("hosted-tables")
     jvmArgumentProviders.add(CommandLineArgumentProvider {
-        listOf("-Dsandbox.hostedEngine=" + engine.singleFile.resolve("fastrsc-hosted").path)
+        listOf("-Dsandbox.hostedEngine=" + engine.singleFile.resolve("fastrsc-hosted").path,
+            "-Dsandbox.hostedTables=" + tables.get().asFile.path)
     })
 }
 if (rootDir.resolve("bot-lang-rs/engine/lab/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(project)) {

@@ -24,6 +24,10 @@ impl Host for Lab {
         "npc"
     }
 
+    fn thing_kind(&self, _: u8) -> Option<u16> {
+        None
+    }
+
     fn bot(&mut self, cx: &mut Cx<u32>, name: Name, _: Option<&[Value<u32>]>) -> Value<u32> {
         if name != Name::Y {
             return Value::Num(self.spin);
@@ -179,7 +183,7 @@ fn a_routes_price_counts_against_the_limit_with_the_work_and_one_it_does_not_cov
         assert!(o.work < work, "the tick is charged its work alone: {}", o.work);
         // Work before the route leaves less for it.
         host.spin = 1000.0;
-        let o = m.tick_within(&p, &mut bot, &mut host, trace, PRICE + 6000 * STEP);
+        let o = m.tick_within(&p, &mut bot, &mut host, trace, PRICE + 10000 * STEP);
         assert!(!o.over && o.aside() == 0);
         assert_eq!(host.refused, 2);
         assert!(*host.left.last().expect("asked") < PRICE);

@@ -73,7 +73,7 @@ class LabEditorBrowserTest {
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
         browser.viewport(1920, 1080, false);
         browser.navigate("http://127.0.0.1:" + Objects.requireNonNull(f.web).port() + "/lab/bots");
-        await("document.querySelector('select[aria-label=Realm]')?.value === 'radium'"
+        await("document.querySelector('[aria-label=Realm] [aria-checked=true]')?.getAttribute('href') === '?realm=radium'"
                 + " && (" + AXE + ").split(' ')[1] !== '0' && " + PANEL + " === '" + RADIUM + "'", LOAD_MS);
         browser.screenshot(SHOTS.resolve("editor-radium.png"));
         List<String> failures = new ArrayList<>();
@@ -217,9 +217,7 @@ class LabEditorBrowserTest {
         browser.eval("(() => { window.panelSeen = new Set(); const seen = () => window.panelSeen.add(" + PANEL + ");"
                 + " new MutationObserver(seen).observe(document.querySelector('.bl-char'),"
                 + " {subtree: true, childList: true, characterData: true});"
-                + " const s = document.querySelector('select[aria-label=Realm]');"
-                + " Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '" + realm + "');"
-                + " s.dispatchEvent(new Event('change', {bubbles: true}));"
+                + " document.querySelector('[aria-label=Realm] a[href=\"?realm=" + realm + "\"]').click();"
                 + " requestAnimationFrame(() => { seen(); requestAnimationFrame(seen); }); })()");
         await(PANEL + " === '" + layout + "'", LOAD_MS);
         for (JsonNode seen : browser.eval("[...window.panelSeen]")) {

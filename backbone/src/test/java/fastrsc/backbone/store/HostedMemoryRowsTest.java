@@ -2,6 +2,8 @@ package fastrsc.backbone.store;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.backbone.Deployment;
 import fastrsc.backbone.Fixtures;
@@ -65,6 +67,53 @@ class HostedMemoryRowsTest {
                 Pg.exec(url, "DELETE FROM accounts WHERE user_id = " + user + "; DELETE FROM users WHERE id = " + user);
                 assertEquals(0L, Pg.one(url, "SELECT (SELECT count(*) FROM hosted_world_memory) + (SELECT count(*) FROM hosted_user_memory)"),
                         "the user's memories go with it");
+            } finally {
+                store.close();
+                three.close();
+            }
+        }
+    }
+
+    @Test
+    void an_edit_reads_the_users_rows_and_writes_one_only_where_it_holds_what_was_read() {
+        String url = Pg.fresh();
+        try (Deployment deployment = Fixtures.pg(url, "hosted memory edit rows test", Endpoint.Mode.STEPPED)) {
+            WorldNode three = deployment.register(3, "Three", Fixtures.RADIUM, false);
+            PgCharacterStore store = new PgCharacterStore(three, Fixtures.defaults(), 2);
+            try {
+                CharacterRow alice = store.claim(store.create(Fixtures.registration("Alice", "pw")).join()).join().orElseThrow();
+                long user = store.hostedMemory(alice.id(), 3).join().userId();
+                HostedMemory.Loaded none = store.hostedMemoryRows(user, alice.id(), "Alice", 3).join();
+                assertEquals(HostedMemory.Kept.EMPTY, none.bot());
+                assertEquals(HostedMemory.User.NONE, none.user());
+
+                assertTrue(store.hostedMemoryReplace(user, alice.id(), "Alice", 0, none, kept("edited", ""), HostedMemory.User.NONE).join(),
+                        "a row none had is inserted");
+                assertFalse(store.hostedMemoryReplace(user, alice.id(), "Alice", 0, none, kept("again", ""), HostedMemory.User.NONE).join(),
+                        "one that came since is not written over");
+                HostedMemory.Loaded read = store.hostedMemoryRows(user, alice.id(), "Alice", 3).join();
+                assertEquals("edited|", text(read.bot()));
+
+                save(store, alice, new HostedMemory.Saved(user, 3, kept("bot", "+1"), kept("world", "+w"), null));
+                assertFalse(store.hostedMemoryReplace(user, alice.id(), "Alice", 0, read, kept("late", ""), HostedMemory.User.NONE).join(),
+                        "a save between the read and the write wins");
+                read = store.hostedMemoryRows(user, 0, "", 3).join();
+                assertEquals(HostedMemory.Kept.EMPTY, read.bot(), "no character asked for");
+                assertEquals("world|+w", text(read.world()));
+                assertTrue(store.hostedMemoryReplace(user, 0, "", 3, read, kept("world2", ""), HostedMemory.User.NONE).join());
+                assertEquals("world2|", text(store.hostedMemory(alice.id(), 3).join().world()));
+                assertEquals("bot|+1", text(store.hostedMemory(alice.id(), 3).join().bot()), "the one row alone");
+
+                assertTrue(store.hostedMemoryReplace(user, 0, "", 0, read, HostedMemory.Kept.EMPTY, new HostedMemory.User(1, new byte[] {4}))
+                        .join());
+                HostedMemory.Loaded v1 = store.hostedMemoryRows(user, 0, "", 0).join();
+                assertEquals(1, v1.user().version());
+                save(store, Fixtures.played(alice, 2), new HostedMemory.Saved(user, 3, null, null, new HostedMemory.User(2, new byte[] {5})));
+                assertFalse(store.hostedMemoryReplace(user, 0, "", 0, v1, HostedMemory.Kept.EMPTY, new HostedMemory.User(2, new byte[] {6}))
+                        .join(), "the user's memory over the version read alone");
+                assertArrayEquals(new byte[] {5}, store.hostedMemoryRows(user, 0, "", 0).join().user().bytes());
+                assertEquals(HostedMemory.Kept.EMPTY, store.hostedMemoryRows(user + 1, alice.id(), "Alice", 0).join().bot(),
+                        "another user's character has none of theirs");
             } finally {
                 store.close();
                 three.close();

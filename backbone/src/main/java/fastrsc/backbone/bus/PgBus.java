@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongSupplier;
 import org.postgresql.PGConnection;
 
 /**
@@ -26,7 +27,8 @@ import org.postgresql.PGConnection;
  *   <li>A reader keeps its position in memory. A lost listener connection loses only doorbells: it reconnects and reads
  *       on from its position. Messages pruned while it was away make it start over from a snapshot.
  *   <li>The world applies what arrived at its tick boundaries only, so a live reader reads once a tick, shortly before
- *       the boundary it expects, and only when a doorbell rang or its poll ran out since its last read.
+ *       the boundary it expects, and only when a doorbell rang or its poll ran out since its last read. One that slept
+ *       through that window reads at once after the boundary, for the next.
  *   <li>Each write checks the sender's world instance is still up, under the same row lock the reaper takes, so a
  *       world declared down can never write again.
  * </ul>
@@ -49,14 +51,22 @@ public final class PgBus implements Endpoint.Bus {
     private final Database db;
     private final Endpoint.Mode mode;
     private final Duration poll;
+    /** The clock a live reader paces its reads on and a boundary is timed by: {@link System#nanoTime}'s but in a test. */
+    private final LongSupplier nanos;
 
     /**
      * @param poll how long a live reader waits for a doorbell before it reads anyway
      */
     public PgBus(Database db, Endpoint.Mode mode, Duration poll) {
+        this(db, mode, poll, System::nanoTime);
+    }
+
+    /** A bus whose live readers pace their reads on {@code nanos}, a test's clock. */
+    PgBus(Database db, Endpoint.Mode mode, Duration poll, LongSupplier nanos) {
         this.db = db;
         this.mode = mode;
         this.poll = poll;
+        this.nanos = nanos;
     }
 
     @Override
@@ -229,6 +239,11 @@ public final class PgBus implements Endpoint.Bus {
         return e instanceof PgEndpoint p ? p.readCount.get() : -1;
     }
 
+    /** When a live reader's last read ended, on the bus's clock; 0 before its first. */
+    static long lastRead(Endpoint e) {
+        return e instanceof PgEndpoint p ? p.lastRead : -1;
+    }
+
     private final class PgEndpoint implements Endpoint {
         private final int world;
         private final long instance;
@@ -253,9 +268,13 @@ public final class PgBus implements Endpoint.Bus {
         private volatile boolean fenced;
         private volatile boolean closed;
         private volatile Connection listener;
-        /** When the game thread last took what arrived (System.nanoTime), 0 before it first did, and the interval between. */
+        /** When the game thread last took what arrived (on the bus's clock), 0 before it first did, and the interval between. */
         private volatile long lastBoundary;
         private volatile long boundaryInterval;
+        /** When the live reader's last read ended, on the bus's clock. */
+        private volatile long lastRead;
+        /** When the window before {@code lastBoundary} opened, as the two boundaries before it foretold; 0 if they could not. */
+        private volatile long window;
         /** How many reads of the bus this endpoint has made. */
         private final java.util.concurrent.atomic.AtomicLong readCount = new java.util.concurrent.atomic.AtomicLong();
         private final fastrsc.backbone.Outage writes;
@@ -522,12 +541,13 @@ public final class PgBus implements Endpoint.Bus {
                         while (!closed) {
                             fetch(read);
                             reads.reached();
-                            long lastRead = System.nanoTime();
+                            long readAt = nanos.getAsLong();
+                            lastRead = readAt;
                             boolean rang = false;
                             while (!closed) {
-                                long now = System.nanoTime();
-                                long due = nextRead(lastRead);
-                                long polled = lastRead + pollNanos;
+                                long now = nanos.getAsLong();
+                                long due = nextRead(readAt);
+                                long polled = readAt + pollNanos;
                                 if (now >= due && (rang || now >= polled)) {
                                     break;
                                 }
@@ -558,17 +578,24 @@ public final class PgBus implements Endpoint.Bus {
         }
 
         /**
-         * The soonest to read again after a read at {@code lastRead}: shortly before the first boundary expected after it;
-         * at once while the boundaries are not yet known.
+         * The soonest to read again after a read at {@code readAt}: shortly before the first boundary expected after it; at
+         * once while the boundaries are not yet known, or when the reader slept through the window before the last
+         * boundary, for the next one.
          */
-        private long nextRead(long lastRead) {
+        private long nextRead(long readAt) {
             long at = lastBoundary;
             long interval = boundaryInterval;
             if (at == 0 || interval == 0) {
-                return lastRead;
+                return readAt;
+            }
+            // Each boundary moves the boundary expected next, so a reader woken after one would otherwise aim at the next
+            // window, and the next, and never read.
+            long opened = window;
+            if (opened != 0 && opened <= at && readAt < opened) {
+                return opened;
             }
             long boundary = at + interval;
-            while (boundary - LEAD_NANOS <= lastRead) {
+            while (boundary - LEAD_NANOS <= readAt) {
                 boundary += interval;
             }
             return boundary - LEAD_NANOS;
@@ -576,8 +603,11 @@ public final class PgBus implements Endpoint.Bus {
 
         @Override
         public List<Delivery> arrived() {
-            long now = System.nanoTime();
+            long now = nanos.getAsLong();
             long last = lastBoundary;
+            long interval = boundaryInterval;
+            // Written before the boundary: a reader that sees the boundary sees its window.
+            window = last != 0 && interval != 0 ? last + interval - LEAD_NANOS : 0;
             if (last != 0) {
                 // A tick's length, kept within bounds against a stall or boundaries run back to back.
                 boundaryInterval = Math.clamp(now - last, 50_000_000L, 2_000_000_000L);

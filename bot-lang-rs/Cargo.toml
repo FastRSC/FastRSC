@@ -17,6 +17,8 @@ measure = []
 measure-nodes = ["measure"]
 
 [dependencies]
+# A kept memory's content version (memtree.rs): the first bytes of its SHA-256.
+sha2 = { version = "0.10", default-features = false }
 # Shared memory's keys (mem.rs `Kv`): found by a hash taken once, kept with each.
 hashbrown = { version = "0.17", default-features = false }
 # The compiler's IR arrives as JSON (lang/export.ts).

@@ -1,0 +1,1134 @@
+world uranium.conf 0
+player 0 120 300
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 301
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 15
+npc 5 120 301 1
+npc 204 122 300 1
+attack p0 n0
+attack p1 n0
+attack p0 n1
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 593
+npc 63 120 651 1
+npc 70 122 650 1
+attack p0 n0
+tick 20 1
+attack p1 n1
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 402
+npc 776 120 651 1
+npc 199 122 650 1
+attack p0 n0
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 300
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 301
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 112
+wear p0 401
+npc 53 120 301 1
+npc 52 122 300 1
+attack p0 n0
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 0
+wear p0 402
+wear p0 112
+npc 68 120 651 1
+npc 52 122 650 1
+attack p0 p2
+attack p1 n0
+tick 20 1
+attack p1 n1
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 112
+npc 70 120 651 1
+npc 52 122 650 1
+attack p0 p2
+attack p0 n1
+tick 20 1
+attack p1 n0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 300
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 301
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 0
+wear p0 112
+wear p0 402
+wear p0 420
+npc 299 120 301 1
+npc 184 122 300 1
+attack p0 p2
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 112
+npc 584 120 651 1
+npc 114 122 650 1
+attack p0 p2
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 594
+wear p0 4
+wear p0 420
+wear p0 401
+npc 102 120 651 1
+npc 29 122 650 1
+attack p0 p2
+attack p1 n0
+tick 20 1
+attack p1 n1
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 300
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 301
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 93
+wear p0 401
+npc 0 120 301 1
+npc 29 122 300 1
+attack p0 p2
+tick 20 1
+attack p1 n0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 594
+wear p0 15
+wear p0 112
+npc 102 120 651 1
+npc 53 122 650 1
+attack p0 p2
+attack p0 n1
+tick 20 1
+attack p1 n0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 75
+wear p0 404
+npc 201 120 651 1
+npc 29 122 650 1
+attack p0 n0
+tick 20 1
+attack p1 n0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 300
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 301
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 75
+wear p0 4
+wear p0 420
+wear p0 401
+npc 203 120 301 1
+npc 312 122 300 1
+attack p0 n0
+attack p1 n0
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 52
+wear p0 404
+wear p0 4
+wear p0 112
+npc 35 120 651 1
+npc 68 122 650 1
+attack p0 n0
+tick 20 1
+attack p1 n0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 593
+npc 99 120 651 1
+npc 29 122 650 1
+attack p0 n0
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 300
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 301
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 594
+wear p0 15
+wear p0 4
+npc 22 120 301 1
+npc 53 122 300 1
+attack p0 p1
+attack p0 n1
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 93
+wear p0 401
+wear p0 4
+npc 52 120 651 1
+npc 4 122 650 1
+attack p0 p1
+attack p1 n0
+tick 20 1
+attack p1 n0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 93
+wear p0 112
+wear p0 4
+wear p0 402
+npc 52 120 651 1
+npc 6 122 650 1
+attack p0 n0
+tick 20 1
+attack p1 n1
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 300
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 301
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 60 120 301 1
+npc 60 122 300 1
+attack p0 p2
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 594
+wear p0 112
+wear p0 15
+wear p0 404
+npc 35 120 651 1
+npc 70 122 650 1
+attack p0 n0
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 75
+wear p0 4
+wear p0 420
+npc 290 120 651 1
+npc 46 122 650 1
+attack p0 p1
+attack p1 n0
+attack p0 n1
+tick 20 1
+attack p1 n0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 300
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 301
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 74 120 301 1
+npc 0 122 300 1
+attack p0 n0
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 420
+wear p0 404
+wear p0 15
+npc 200 120 651 1
+npc 344 122 650 1
+attack p0 p2
+tick 20 1
+attack p1 n0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 423
+npc 202 120 651 1
+npc 127 122 650 1
+attack p0 n0
+tick 20 1
+attack p1 n0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 300
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 301
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 112
+wear p0 402
+npc 68 120 301 1
+npc 53 122 300 1
+attack p0 p1
+attack p1 n0
+tick 20 1
+attack p1 n1
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 593
+wear p0 404
+wear p0 401
+wear p0 15
+npc 344 120 651 1
+npc 53 122 650 1
+attack p0 p2
+attack p0 n1
+tick 20 1
+attack p1 n1
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 66
+wear p0 404
+wear p0 420
+wear p0 402
+npc 53 120 651 1
+npc 46 122 650 1
+attack p0 n0
+tick 20 1
+attack p1 n0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 300
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 301
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 15
+wear p0 4
+npc 299 120 301 1
+npc 312 122 300 1
+attack p0 n0
+tick 20 1
+attack p1 n0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+wear p0 0
+wear p0 420
+wear p0 4
+npc 35 120 651 1
+npc 294 122 650 1
+attack p0 n0
+attack p1 n0
+tick 20 1
+attack p1 p0
+tick 10 1
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 222 109
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 70 70 196000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 232 120 651 1
+npc 21 122 650 1
+attack p0 n0
+tick 20 1
+attack p1 n1
+tick 10 1
+events

@@ -1,0 +1,8 @@
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+function f(n: number): Action {
+if (bot.now.isAfter(1)) n = 1;
+}
+
+export function onTick(): Action {
+return done();
+}

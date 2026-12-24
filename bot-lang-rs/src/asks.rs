@@ -3,12 +3,14 @@
 //! answer was read from, so that the skip gate can ask again those whose inputs changed (`Machine::recheck`).
 //!
 //! A question is its call (a fact of `bot`, of a handle, or one compared with a number), its name and its arguments,
-//! written as words: numbers by their bits, texts by their bytes, handles by their kind and id, lists item by item. An
-//! answer is written the same way. Arguments or answers of another kind (a Set, a Map, an object, a command) are kept
-//! by none: such a question is asked of the host each time, and the gate cannot ask it again.
+//! written as words: numbers by their bits, a fixed set's names (sets.rs) by their set and id, other texts by their
+//! bytes, handles by their kind and id, lists item by item. An answer is written the same way. Arguments or answers of
+//! another kind (a Set, a Map, an object, a command) are kept by none: such a question is asked of the host each time,
+//! and the gate cannot ask it again.
 
-use crate::api::{CompareOp, Name};
+use crate::api::{AGAIN_ARG, AGAIN_TEXT, CompareOp, Name};
 use crate::program::Program;
+use crate::sets::Set;
 use crate::value::{Cx, Heap, Value, list_item, list_len, str_of};
 
 /// The questions a run keeps at most: past them, each is asked of the host as if new, and the gate does not skip on
@@ -132,6 +134,7 @@ const DEF: u64 = 5;
 const HANDLE: u64 = 6;
 const TEXT: u64 = 7;
 const LIST: u64 = 8;
+const SYM: u64 = 9;
 
 /// `v` written onto `out`; false for a value no words write, `out` then as it was.
 fn put<P: Clone>(p: &Program, heap: &Heap<P>, v: &Value<P>, out: &mut Vec<u64>) -> bool {
@@ -146,6 +149,10 @@ fn put<P: Clone>(p: &Program, heap: &Heap<P>, v: &Value<P>, out: &mut Vec<u64>) 
 fn put_in<P: Clone>(p: &Program, heap: &Heap<P>, v: &Value<P>, out: &mut Vec<u64>) -> bool {
     if out.len() > MAX_ASK_WORDS {
         return false;
+    }
+    if let Value::Sym { set, id } = *v {
+        out.push(SYM | (set as u64) << 8 | (id as u64) << 16);
+        return true;
     }
     if let Some(s) = str_of(p, heap, v) {
         let b = s.as_bytes();
@@ -198,6 +205,7 @@ fn get<P: Clone>(cx: &mut Cx<P>, words: &[u64], at: &mut usize) -> Value<P> {
             Value::tick(f64::from_bits(words[*at - 1]))
         }
         DEF => Value::Def { kind: (w >> 8) as u8, id: (w >> 32) as u32 as i32 },
+        SYM => Value::Sym { set: Set::from_u8((w >> 8) as u8).expect("a set"), id: (w >> 16) as u16 },
         HANDLE => {
             *at += 1;
             cx.handle((w >> 8) as u8, words[*at - 1])
@@ -223,6 +231,23 @@ fn get<P: Clone>(cx: &mut Cx<P>, words: &[u64], at: &mut usize) -> Value<P> {
             cx.list_from(start)
         }
         t => unreachable!("a value's tag {t}"),
+    }
+}
+
+/// The words the value written first in `words` takes, its list's items too.
+fn width(words: &[u64]) -> usize {
+    let w = words[0];
+    match w & 0xff {
+        NUM | TICK | HANDLE => 2,
+        TEXT => 1 + ((w >> 8) as usize).div_ceil(8),
+        LIST => {
+            let mut at = 1;
+            for _ in 0..(w >> 8) {
+                at += width(&words[at..]);
+            }
+            at
+        }
+        _ => 1,
     }
 }
 
@@ -439,6 +464,27 @@ impl Asks {
         e.has
     }
 
+    /// What entry `i`'s arguments and answer add to its price asked again (api.rs `again_cost`): `AGAIN_TEXT` a text
+    /// of them, `AGAIN_ARG` another argument.
+    pub fn again_extra(&self, i: usize) -> u32 {
+        let e = &self.entries[i];
+        let q = &self.words[e.q.0 as usize..e.q.1 as usize];
+        let mut at = 1 + match e.call {
+            Call::Bot => 0,
+            Call::Member { .. } => 1,
+            Call::Compare { on, .. } => 1 + on.is_some() as usize,
+        };
+        let text = |w: u64| if w & 0xff == TEXT { AGAIN_TEXT } else { AGAIN_ARG };
+        let mut extra = 0;
+        if e.has {
+            for _ in 0..(q[0] >> 48) {
+                extra += text(q[at]);
+                at += width(&q[at..]);
+            }
+        }
+        if self.words[e.a.0 as usize] & 0xff == TEXT { extra + AGAIN_TEXT } else { extra }
+    }
+
     /// The list items, nested ones too, of entry `i`'s arguments: what handing them to the host charges.
     pub fn arg_items(&self, i: usize) -> u32 {
         let e = &self.entries[i];
@@ -482,6 +528,112 @@ mod tests {
         let mut cx = Cx::new(&mut heap, &p, 0);
         assert!(matches!(asks.answer(0, &mut cx), Value::Num(n) if n == 7.0));
         assert_eq!(asks.inputs(0), &[(1, 2)]);
+    }
+
+    /// Asked again, each argument adds to the price, a text more, and a text answer too.
+    #[test]
+    fn a_question_asked_again_adds_its_arguments_and_text_answer() {
+        let p = Program::default();
+        let mut heap: Heap<u32> = Heap::default();
+        let mut asks = Asks::default();
+        let args = [Value::Num(3.0), Value::Bool(true)];
+        let Found::New(a) = asks.find(&p, &heap, Call::Bot, Name::Level, true, &args) else { panic!("new") };
+        assert!(asks.keep(&p, &heap, a, Ok(&Value::Num(7.0)), &[]));
+        assert_eq!(asks.again_extra(0), 2 * AGAIN_ARG);
+        let text = Cx::new(&mut heap, &p, u32::MAX).text("kimchi");
+        let Found::New(a) = asks.find(&p, &heap, Call::Bot, Name::Realm, false, &[]) else { panic!("new") };
+        assert!(asks.keep(&p, &heap, a, Ok(&text), &[]));
+        assert_eq!(asks.again_extra(1), AGAIN_TEXT);
+        let list = [text.clone(), Value::Num(1.0)];
+        let mut cx = Cx::new(&mut heap, &p, u32::MAX);
+        let start = cx.list_start();
+        for v in list {
+            cx.push_item(v);
+        }
+        let args = [cx.list_from(start), text];
+        let Found::New(a) = asks.find(&p, &heap, Call::Bot, Name::Count, true, &args) else { panic!("new") };
+        assert!(asks.keep(&p, &heap, a, Ok(&Value::Num(0.0)), &[]));
+        assert_eq!(asks.again_extra(2), AGAIN_ARG + AGAIN_TEXT);
+    }
+
+    /// A fixed set's name is asked and answered as its id, priced as a number, and made again as itself.
+    #[test]
+    fn a_name_of_a_fixed_set_is_asked_and_answered_as_its_id() {
+        let p = Program::default();
+        let mut heap: Heap<u32> = Heap::default();
+        let mut asks = Asks::default();
+        let hits = Value::Sym { set: Set::Skill, id: 3 };
+        let Found::New(a) = asks.find(&p, &heap, Call::Bot, Name::Level, true, std::slice::from_ref(&hits)) else {
+            panic!("new")
+        };
+        assert!(asks.keep(&p, &heap, a, Ok(&Value::Num(10.0)), &[]));
+        let kimchi = Value::Sym { set: Set::Realm, id: 1 };
+        let Found::New(b) = asks.find(&p, &heap, Call::Bot, Name::Realm, false, &[]) else { panic!("new") };
+        assert!(asks.keep(&p, &heap, b, Ok(&kimchi), &[]));
+        assert_eq!(asks.again_extra(0), AGAIN_ARG);
+        assert_eq!(asks.again_extra(1), 0);
+        let text = Cx::new(&mut heap, &p, u32::MAX).text("Hits");
+        assert!(matches!(asks.find(&p, &heap, Call::Bot, Name::Level, true, &[text]), Found::New(_)));
+        let mut cx = Cx::new(&mut heap, &p, 0);
+        assert!(matches!(asks.answer(1, &mut cx), Value::Sym { set: Set::Realm, id: 1 }));
+    }
+
+    /// A fact asked again costs no more than asked of the host, whatever its arguments and answer add.
+    #[test]
+    fn a_fact_asked_again_costs_no_more_than_asked_of_the_host() {
+        use crate::api::{again_cost, ask_cost, asked_again};
+        for &name in Name::ALL.iter().filter(|&&n| asked_again(n)) {
+            for member in [false, true] {
+                for extra in [0, AGAIN_ARG, AGAIN_TEXT, 2 * AGAIN_ARG, 3 * AGAIN_ARG + AGAIN_TEXT, 16 * AGAIN_TEXT] {
+                    assert!(again_cost(name, extra, member) <= ask_cost(name, member), "{name:?} {member} {extra}");
+                }
+            }
+        }
+    }
+
+    /// p-sees-own's questions: `npc.sees(x, y)` of 18 NPCs and the 9 tiles round each. A question is found again only
+    /// as the same NPC's of the same tile, answered its own answer; past `MAX_ASKS` none is found. Asked in the probe's
+    /// order (`k = i % 18` and the tile of `i % 9`) they are 18 questions, not 162: 18 is a multiple of 9.
+    #[test]
+    fn a_things_question_is_found_again_only_as_the_same_things_of_the_same_tile() {
+        let p = Program::default();
+        let mut heap: Heap<u32> = Heap::default();
+        let mut asks = Asks::default();
+        let sees = |k: u64| Call::Member { kind: 1, id: 100 + k };
+        let tile = |k: u64, t: u64| [Value::Num((600 + k * 3 + t % 3) as f64), Value::Num((700 + t / 3) as f64)];
+        let answer = |k: u64, t: u64| (k * 9 + t) as f64;
+        let mut kept = Vec::new();
+        for k in 0..18 {
+            for t in 0..9 {
+                match asks.find(&p, &heap, sees(k), Name::Sees, true, &tile(k, t)) {
+                    Found::New(a) => {
+                        if asks.keep(&p, &heap, a, Ok(&Value::Num(answer(k, t))), &[]) {
+                            kept.push((k, t));
+                        }
+                    }
+                    Found::Again(i) => panic!("({k}, {t}) found as entry {i}, never asked"),
+                    Found::Unkept => assert!(asks.len() >= MAX_ASKS || asks.missed, "({k}, {t}) unkept with room"),
+                }
+            }
+        }
+        assert!(kept.len() <= MAX_ASKS && kept.len() > MAX_ASKS / 2, "{} kept", kept.len());
+        for k in 0..18 {
+            for t in 0..9 {
+                let found = asks.find(&p, &heap, sees(k), Name::Sees, true, &tile(k, t));
+                match (kept.iter().position(|&q| q == (k, t)), found) {
+                    (Some(e), Found::Again(i)) => {
+                        assert_eq!(i, e, "({k}, {t})");
+                        let mut cx = Cx::new(&mut heap, &p, u32::MAX);
+                        assert!(matches!(asks.answer(i, &mut cx), Value::Num(n) if n == answer(k, t)));
+                    }
+                    (None, Found::Unkept) => {}
+                    (e, _) => panic!("({k}, {t}) kept as {e:?}, found otherwise"),
+                }
+            }
+        }
+        let asked: std::collections::HashSet<(u64, u64)> =
+            (1..10_000u64).map(|i| (i % 18, (i % 3) + 3 * ((i / 3) % 3))).collect();
+        assert_eq!(asked.len(), 18);
     }
 
     /// Of many questions, each kept is found again as itself, and none past `MAX_ASKS`; one not kept is not found.

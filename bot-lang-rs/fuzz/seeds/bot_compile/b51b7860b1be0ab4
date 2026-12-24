@@ -1,7 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-let n = 1;
-function g(a: Items): Action { for (const x of a) n += 1; return done(); }
-export function onTick(): Action {
-let n = 1;
-return g(1) ?? done();
-}

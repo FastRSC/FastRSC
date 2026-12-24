@@ -1,0 +1,56 @@
+world default.conf
+player 0 alice
+player 1 bob
+player 2 carol
+player 3 dave
+save 0
+fail 0 refused
+run
+run
+ticks 20
+run
+run
+pass 0 1 10 5
+link 0 1
+fail 1 refused
+run
+run
+ticks 20
+run
+run
+pass 0 1 10 5
+link 0 1
+fail 0 refused
+run
+run
+pass 0 1 11 1
+link 0 1
+ticks 20
+run
+run
+run
+together 2 3
+save 2
+save 3
+hand 2 3 12 4
+fail 2 refused
+fail 3 refused
+run
+ticks 20
+fail 3 refused
+run
+run
+ticks 20
+run
+run
+save 0
+fail 0 refused
+run
+save 0
+pass 0 1 10 1
+link 0 1
+run
+ticks 20
+run
+run
+run

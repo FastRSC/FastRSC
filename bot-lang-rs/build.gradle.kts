@@ -24,7 +24,7 @@ fun botLangTest(name: String, what: String, vararg args: String) = tasks.registe
         fileTree("src"), fileTree("tests"), fileTree("benches"), fileTree("compile/src"), fileTree("compile/tests"),
         fileTree("compile/examples"),
         fileTree("fuzz/src"), fileTree("fuzz/seeds"), fileTree("harness/scripts"),
-        "compile/build.rs", "compile/Cargo.toml", "Cargo.toml",
+        "compile/build.rs", "compile/Cargo.toml", "build.rs", "Cargo.toml",
         "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
         "../web/frontend/src/lab/bots/scripts",
     )
@@ -74,7 +74,7 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
         workingDir = file("engine")
         commandLine("cargo", "test", "--locked", "-p", "fastrsc-bot-engine", "--features", "socket")
         inputs.files(
-            fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "Cargo.toml",
+            fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "build.rs", "Cargo.toml",
             // fastrsc-hosted compiles its script (the socket feature).
             fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
             "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/scripts",
@@ -118,10 +118,11 @@ val compilerWasm = tasks.register<Exec>("compilerWasm") {
         "-p", "fastrsc-bot-lang-compile",
     )
     inputs.files(
-        fileTree("src"), fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml", "Cargo.toml",
+        fileTree("src"), fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml", "build.rs", "Cargo.toml",
         "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
         "../web/frontend/src/lab/bots/scripts/library.ts", "../web/frontend/src/lab/bots/scripts/bot.d.ts",
         "../web/frontend/src/lab/bots/scripts/language.d.ts", "../web/frontend/src/lab/bots/scripts/kimchi.d.ts",
+        "../web/frontend/src/lab/bots/scripts/config.d.ts", "../web/frontend/src/lab/bots/scripts/defs",
     )
         .withPathSensitivity(PathSensitivity.RELATIVE)
     fastrsc.gradle.Cargo.workspace(this)
@@ -201,13 +202,15 @@ val engineWasm = if (hasEngine) {
             "-p", "fastrsc-bot-lab",
         )
         inputs.files(
-            fileTree("src"), "Cargo.toml", fileTree("engine/src"), "engine/Cargo.toml", fileTree("engine/lab/src"),
-            "engine/lab/Cargo.toml", fileTree("walk/src"), "walk/Cargo.toml",
-            "../web/frontend/src/lab/bots/gamedata/defs.ts",
+            fileTree("src"), "build.rs", "Cargo.toml", fileTree("engine/src"), "engine/Cargo.toml",
+            fileTree("engine/lab/src"), "engine/lab/Cargo.toml", fileTree("walk/src"), "walk/Cargo.toml",
+            "../web/frontend/src/lab/bots/gamedata/defs.ts", "../web/frontend/src/lab/bots/scripts/bot.d.ts",
+            "../web/frontend/src/lab/bots/scripts/kimchi.d.ts", "../web/frontend/src/lab/bots/scripts/defs",
         ).withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
         outputs.file(engineWasmFile)
-        // Its inputs are the crates' sources, the lock file, the toolchain's pin, and the lab's defs, which it embeds.
+        // Its inputs are the crates' sources, the lock file, the toolchain's pin, and the lab's defs, which it embeds,
+        // and the declarations the runtime's build.rs reads its sets of names from.
         outputs.cacheIf { true }
         val lab = file("engine/lab/Cargo.toml")
         doFirst {
@@ -286,6 +289,9 @@ artifacts {
 
 // The hosted engine's process, fastrsc-hosted (engine/src/bin), built for this machine into build/hosted-engine: what
 // the harness's hostedFleetTest runs on a deployment's world. A snapshot has no walk/: there the folder is empty.
+// -Pfastrsc.hostedEngine.cpu=<cpu> builds it for that x86-64 CPU (rustc's target-cpu, e.g. x86-64-v3) in place of the
+// baseline: a deployment's build, for the oldest CPU its hosts have. Cargo joins the flag to .cargo/config.toml's.
+val hostedEngineCpu = providers.gradleProperty("fastrsc.hostedEngine.cpu").getOrElse("")
 val hostedEngineDir = layout.buildDirectory.dir("hosted-engine")
 val hostedEngine = if (hasWalker) {
     tasks.register<Exec>("hostedEngine") {
@@ -293,14 +299,18 @@ val hostedEngine = if (hasWalker) {
         group = "build"
         dependsOn(rustToolchain)
         workingDir = projectDir
-        commandLine("cargo", "build", "--locked", "--release", "-p", "fastrsc-bot-engine", "--features", "socket",
-            "--bin", "fastrsc-hosted")
+        commandLine(listOf("cargo", "build", "--locked", "--release", "-p", "fastrsc-bot-engine", "--features", "socket",
+            "--bin", "fastrsc-hosted") +
+            (if (hostedEngineCpu.isEmpty()) listOf()
+            else listOf("--config", "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$hostedEngineCpu\"]")))
+        inputs.property("cpu", hostedEngineCpu)
         inputs.files(
-            fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "Cargo.toml",
+            fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "build.rs", "Cargo.toml",
             fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
             "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
             "../web/frontend/src/lab/bots/scripts/library.ts", "../web/frontend/src/lab/bots/scripts/bot.d.ts",
             "../web/frontend/src/lab/bots/scripts/language.d.ts", "../web/frontend/src/lab/bots/scripts/kimchi.d.ts",
+            "../web/frontend/src/lab/bots/scripts/config.d.ts", "../web/frontend/src/lab/bots/scripts/defs",
             fileTree("walk") { exclude("target/**") },
         ).withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
@@ -347,10 +357,11 @@ val botCompiler = tasks.register<Exec>("botCompiler") {
     commandLine("cargo", "build", "--locked", "--release", "-p", "fastrsc-bot-lang-compile", "--features", "cli",
         "--bin", "bot-lang-compile")
     inputs.files(
-        fileTree("src"), "Cargo.toml", fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
+        fileTree("src"), "build.rs", "Cargo.toml", fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
         "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
         "../web/frontend/src/lab/bots/scripts/library.ts", "../web/frontend/src/lab/bots/scripts/bot.d.ts",
         "../web/frontend/src/lab/bots/scripts/language.d.ts", "../web/frontend/src/lab/bots/scripts/kimchi.d.ts",
+        "../web/frontend/src/lab/bots/scripts/config.d.ts", "../web/frontend/src/lab/bots/scripts/defs",
     ).withPropertyName("compiler").withPathSensitivity(PathSensitivity.RELATIVE)
     fastrsc.gradle.Cargo.workspace(this)
     outputs.dir(botCompilerDir)
@@ -497,11 +508,13 @@ if (hasWalker) {
 
 // The worst case of each query kind a host asks the walker (walk/tests/worst.rs), on each realm's walker file from the
 // bake (fleetNav): the sweep of walk/examples/worst.rs natively, then its queries again under WebAssembly in the pages'
-// Node.js (:web:frontend's), each kind's slowest under a limit about twice today's. Part of check, not in the public
-// mode, which has no data root to bake from; failing without walk/ as walkTest does.
+// Node.js (:web:frontend's). walkWorst, part of check, holds each kind's most work under a limit about twice today's: the
+// walker's own count, the same on a busy runner as on a quiet one. walkWorstTimes, asked for and never part of check,
+// holds each kind's slowest time to its limit too, which only a runner doing nothing else measures:
+//   tools/checks/gh-check full :bot-lang-rs:walkWorstTimes
+// Not in the public mode, which has no data root to bake from; failing without walk/ as walkTest does.
 if (hasWalker && !fastrsc.gradle.TestInputs.publicMode(project)) {
-    val walkWorst = tasks.register<Exec>("walkWorst") {
-        description = "the worst case of each walker query kind on both realms' maps, natively and under WebAssembly"
+    fun Exec.worstSweep(times: Boolean) {
         group = "verification"
         dependsOn(wasmTarget, fleetNav, ":web:frontend:nodeSetup")
         val walk = file("walk")
@@ -509,10 +522,11 @@ if (hasWalker && !fastrsc.gradle.TestInputs.publicMode(project)) {
         commandLine("cargo", "test", "--locked", "--release", "--features", "ffi", "--test", "worst", "--",
             "--ignored", "--nocapture")
         environment("WALK_LAB_NAV", layout.buildDirectory.dir("lab-nav").get().asFile.path)
+        environment("WALK_WORST_TIMES", if (times) "1" else "0")
         val nodes = rootDir.resolve("web/frontend/target/nodejs")
         outputs.upToDateWhen { false }
-        // A timing: after the bake's build asked with it, not beside it. Not after this project's own build, which
-        // runs it through check.
+        // After the bake's build asked with it, not beside it. Not after this project's own build, which runs it
+        // through check.
         mustRunAfter(":realm-bake:build")
         doFirst {
             if (!walk.resolve("Cargo.toml").isFile) {
@@ -522,6 +536,14 @@ if (hasWalker && !fastrsc.gradle.TestInputs.publicMode(project)) {
                 ?: throw GradleException("no Node.js under $nodes")
             environment("NODE", node.path)
         }
+    }
+    val walkWorst = tasks.register<Exec>("walkWorst") {
+        description = "the most work of each walker query kind on both realms' maps, natively and under WebAssembly"
+        worstSweep(times = false)
+    }
+    tasks.register<Exec>("walkWorstTimes") {
+        description = "the worst time of each walker query kind on both realms' maps, natively and under WebAssembly"
+        worstSweep(times = true)
     }
     tasks.check {
         dependsOn(walkWorst)

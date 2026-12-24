@@ -2,7 +2,7 @@
 // A value Kimchi's conf changes is either realm's.
 // Kimchi's own are in @fastrsc/kimchi's defs/items.d.ts.
 // @cost 42 CPU to name a def or read one of its fields; a list field
-// (`commands`) +84 CPU per item.
+// (`commands`) +126 CPU per item.
 
 /** An item, as the game names it. */
 type ItemName = keyof ItemNames & string;
@@ -1110,6 +1110,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_SHORT_SWORD: {
@@ -1123,6 +1124,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_KITE_SHIELD: {
@@ -1136,6 +1138,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_SQUARE_SHIELD: {
@@ -1149,6 +1152,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WOODEN_SHIELD: {
@@ -1162,6 +1166,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MEDIUM_IRON_HELMET: {
@@ -1175,6 +1180,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_IRON_HELMET: {
@@ -1188,6 +1194,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_CHAIN_MAIL_BODY: {
@@ -1201,6 +1208,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_PLATE_MAIL_BODY: {
@@ -1214,6 +1222,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_PLATE_MAIL_LEGS: {
@@ -1227,6 +1236,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COINS: {
@@ -1240,6 +1250,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_ARROWS: {
@@ -1253,6 +1264,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_AXE: {
@@ -1266,6 +1278,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KNIFE: {
@@ -1279,6 +1292,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LOGS: {
@@ -1292,6 +1306,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LEATHER_ARMOUR: {
@@ -1305,6 +1320,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LEATHER_GLOVES: {
@@ -1318,6 +1334,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOOTS: {
@@ -1331,6 +1348,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CABBAGE: {
@@ -1344,6 +1362,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EGG: {
@@ -1357,6 +1376,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BONES: {
@@ -1370,6 +1390,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BUCKET: {
@@ -1383,6 +1404,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MILK: {
@@ -1396,6 +1418,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FLOUR: {
@@ -1409,6 +1432,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly AMULET_OF_GHOSTSPEAK: {
@@ -1422,6 +1446,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SILVERLIGHT_KEY_1: {
@@ -1435,6 +1460,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SILVERLIGHT_KEY_2: {
@@ -1448,6 +1474,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly QUEST_SKULL: {
@@ -1461,6 +1488,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_DAGGER: {
@@ -1474,6 +1502,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GRAIN: {
@@ -1487,6 +1516,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOOK: {
@@ -1500,6 +1530,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FIRE_RUNE: {
@@ -1513,6 +1544,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WATER_RUNE: {
@@ -1526,6 +1558,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly AIR_RUNE: {
@@ -1539,6 +1572,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EARTH_RUNE: {
@@ -1552,6 +1586,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MIND_RUNE: {
@@ -1565,6 +1600,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BODY_RUNE: {
@@ -1578,6 +1614,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LIFE_RUNE: {
@@ -1591,6 +1628,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DEATH_RUNE: {
@@ -1604,6 +1642,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly NEEDLE: {
@@ -1617,6 +1656,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly NATURE_RUNE: {
@@ -1630,6 +1670,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHAOS_RUNE: {
@@ -1643,6 +1684,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LAW_RUNE: {
@@ -1656,6 +1698,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly THREAD: {
@@ -1669,6 +1712,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_HOLY_SYMBOL_OF_SARADOMIN: {
@@ -1682,6 +1726,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNBLESSED_HOLY_SYMBOL: {
@@ -1695,6 +1740,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COSMIC_RUNE: {
@@ -1708,6 +1754,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PHOENIX_GANG_KEY: {
@@ -1721,6 +1768,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PHOENIX_GANG_WEAPON_KEY: {
@@ -1734,6 +1782,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCROLL: {
@@ -1747,6 +1796,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BUCKET_OF_WATER: {
@@ -1760,6 +1810,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SILVERLIGHT_KEY_3: {
@@ -1773,6 +1824,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SILVERLIGHT: {
@@ -1786,6 +1838,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BROKEN_SHIELD_ARRAV_1: {
@@ -1799,6 +1852,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BROKEN_SHIELD_ARRAV_2: {
@@ -1812,6 +1866,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CADAVABERRIES: {
@@ -1825,6 +1880,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MESSAGE: {
@@ -1838,6 +1894,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CADAVA: {
@@ -1851,6 +1908,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POTION: {
@@ -1864,6 +1922,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PHOENIX_CROSSBOW: {
@@ -1877,6 +1936,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CROSSBOW: {
@@ -1890,6 +1950,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CERTIFICATE: {
@@ -1903,6 +1964,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_DAGGER: {
@@ -1916,6 +1978,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_DAGGER: {
@@ -1929,6 +1992,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_DAGGER: {
@@ -1942,6 +2006,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_DAGGER: {
@@ -1955,6 +2020,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_SHORT_SWORD: {
@@ -1968,6 +2034,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_SHORT_SWORD: {
@@ -1981,6 +2048,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_SHORT_SWORD: {
@@ -1994,6 +2062,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_SHORT_SWORD: {
@@ -2007,6 +2076,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_LONG_SWORD: {
@@ -2020,6 +2090,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_LONG_SWORD: {
@@ -2033,6 +2104,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_LONG_SWORD: {
@@ -2046,6 +2118,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_LONG_SWORD: {
@@ -2059,6 +2132,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_LONG_SWORD: {
@@ -2072,6 +2146,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_LONG_SWORD: {
@@ -2085,6 +2160,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_2_HANDED_SWORD: {
@@ -2098,6 +2174,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_2_HANDED_SWORD: {
@@ -2111,6 +2188,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_2_HANDED_SWORD: {
@@ -2124,6 +2202,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_2_HANDED_SWORD: {
@@ -2137,6 +2216,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_2_HANDED_SWORD: {
@@ -2150,6 +2230,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_2_HANDED_SWORD: {
@@ -2163,6 +2244,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_SCIMITAR: {
@@ -2176,6 +2258,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_SCIMITAR: {
@@ -2189,6 +2272,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_SCIMITAR: {
@@ -2202,6 +2286,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_SCIMITAR: {
@@ -2215,6 +2300,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_SCIMITAR: {
@@ -2228,6 +2314,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_AXE: {
@@ -2241,6 +2328,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_AXE: {
@@ -2254,6 +2342,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_BATTLE_AXE: {
@@ -2267,6 +2356,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_BATTLE_AXE: {
@@ -2280,6 +2370,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_BATTLE_AXE: {
@@ -2293,6 +2384,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_BATTLE_AXE: {
@@ -2306,6 +2398,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_BATTLE_AXE: {
@@ -2319,6 +2412,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_MACE: {
@@ -2332,6 +2426,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_MACE: {
@@ -2345,6 +2440,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_MACE: {
@@ -2358,6 +2454,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_MACE: {
@@ -2371,6 +2468,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_MACE: {
@@ -2384,6 +2482,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRASS_KEY: {
@@ -2397,6 +2496,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAFF: {
@@ -2410,6 +2510,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAFF_OF_AIR: {
@@ -2423,6 +2524,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAFF_OF_WATER: {
@@ -2436,6 +2538,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAFF_OF_EARTH: {
@@ -2449,6 +2552,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MEDIUM_BRONZE_HELMET: {
@@ -2462,6 +2566,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MEDIUM_STEEL_HELMET: {
@@ -2475,6 +2580,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MEDIUM_MITHRIL_HELMET: {
@@ -2488,6 +2594,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MEDIUM_ADAMANTITE_HELMET: {
@@ -2501,6 +2608,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_BRONZE_HELMET: {
@@ -2514,6 +2622,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_STEEL_HELMET: {
@@ -2527,6 +2636,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_MITHRIL_HELMET: {
@@ -2540,6 +2650,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_ADAMANTITE_HELMET: {
@@ -2553,6 +2664,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_RUNE_HELMET: {
@@ -2566,6 +2678,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_CHAIN_MAIL_BODY: {
@@ -2579,6 +2692,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_CHAIN_MAIL_BODY: {
@@ -2592,6 +2706,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_CHAIN_MAIL_BODY: {
@@ -2605,6 +2720,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_CHAIN_MAIL_BODY: {
@@ -2618,6 +2734,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_PLATE_MAIL_BODY: {
@@ -2631,6 +2748,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_PLATE_MAIL_BODY: {
@@ -2644,6 +2762,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_PLATE_MAIL_BODY: {
@@ -2657,6 +2776,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_PLATE_MAIL_BODY: {
@@ -2670,6 +2790,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_PLATE_MAIL_LEGS: {
@@ -2683,6 +2804,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_PLATE_MAIL_LEGS: {
@@ -2696,6 +2818,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_PLATE_MAIL_LEGS: {
@@ -2709,6 +2832,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_SQUARE_SHIELD: {
@@ -2722,6 +2846,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_SQUARE_SHIELD: {
@@ -2735,6 +2860,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_SQUARE_SHIELD: {
@@ -2748,6 +2874,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_SQUARE_SHIELD: {
@@ -2761,6 +2888,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_KITE_SHIELD: {
@@ -2774,6 +2902,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_KITE_SHIELD: {
@@ -2787,6 +2916,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_KITE_SHIELD: {
@@ -2800,6 +2930,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_KITE_SHIELD: {
@@ -2813,6 +2944,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COOKEDMEAT: {
@@ -2826,6 +2958,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_CHICKEN: {
@@ -2839,6 +2972,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNTMEAT: {
@@ -2852,6 +2986,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POT: {
@@ -2865,6 +3000,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POT_OF_FLOUR: {
@@ -2878,6 +3014,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BREAD_DOUGH: {
@@ -2891,6 +3028,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BREAD: {
@@ -2904,6 +3042,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNTBREAD: {
@@ -2917,6 +3056,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly JUG: {
@@ -2930,6 +3070,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly JUG_OF_WATER: {
@@ -2943,6 +3084,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WINE: {
@@ -2956,6 +3098,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GRAPES: {
@@ -2969,6 +3112,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SHEARS: {
@@ -2982,6 +3126,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WOOL: {
@@ -2995,6 +3140,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FUR: {
@@ -3008,6 +3154,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COW_HIDE: {
@@ -3021,6 +3168,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LEATHER: {
@@ -3034,6 +3182,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CLAY: {
@@ -3047,6 +3196,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COPPER_ORE: {
@@ -3060,6 +3210,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_ORE: {
@@ -3073,6 +3224,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLD: {
@@ -3086,6 +3238,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_ORE: {
@@ -3099,6 +3252,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_ORE: {
@@ -3112,6 +3266,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COAL: {
@@ -3125,6 +3280,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_PICKAXE: {
@@ -3138,6 +3294,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCUT_DIAMOND: {
@@ -3151,6 +3308,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCUT_RUBY: {
@@ -3164,6 +3322,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCUT_EMERALD: {
@@ -3177,6 +3336,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCUT_SAPPHIRE: {
@@ -3190,6 +3350,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DIAMOND: {
@@ -3203,6 +3364,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUBY: {
@@ -3216,6 +3378,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EMERALD: {
@@ -3229,6 +3392,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SAPPHIRE: {
@@ -3242,6 +3406,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_GUAM_LEAF: {
@@ -3255,6 +3420,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TINDERBOX: {
@@ -3268,6 +3434,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHISEL: {
@@ -3281,6 +3448,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HAMMER: {
@@ -3294,6 +3462,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_BAR: {
@@ -3307,6 +3476,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_BAR: {
@@ -3320,6 +3490,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_BAR: {
@@ -3333,6 +3504,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLD_BAR: {
@@ -3346,6 +3518,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_BAR: {
@@ -3359,6 +3532,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_BAR: {
@@ -3372,6 +3546,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PRESSURE_GAUGE: {
@@ -3385,6 +3560,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FISH_FOOD: {
@@ -3398,6 +3574,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISON: {
@@ -3411,6 +3588,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_FISH_FOOD: {
@@ -3424,6 +3602,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SPINACH_ROLL: {
@@ -3437,6 +3616,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BAD_OR_UNFERMENTED_WINE: {
@@ -3450,6 +3630,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ASHES: {
@@ -3463,6 +3644,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WHITE_APRON: {
@@ -3476,6 +3658,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RED_CAPE: {
@@ -3489,6 +3672,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WIZARDS_ROBE: {
@@ -3502,6 +3686,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLUE_WIZARDSHAT: {
@@ -3515,6 +3700,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRASS_NECKLACE: {
@@ -3528,6 +3714,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLUE_SKIRT: {
@@ -3541,6 +3728,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LONGBOW: {
@@ -3554,6 +3742,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SHORTBOW: {
@@ -3567,6 +3756,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CROSSBOW_BOLTS: {
@@ -3580,6 +3770,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BROWN_APRON: {
@@ -3593,6 +3784,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHEFS_HAT: {
@@ -3606,6 +3798,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BEER: {
@@ -3619,6 +3812,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PINK_SKIRT: {
@@ -3632,6 +3826,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_SKIRT: {
@@ -3645,6 +3840,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_PLATE_MAIL_BODY: {
@@ -3658,6 +3854,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAFF_OF_FIRE: {
@@ -3671,6 +3868,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAGIC_STAFF: {
@@ -3684,6 +3882,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_WIZARDSHAT: {
@@ -3697,6 +3896,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SILK: {
@@ -3710,6 +3910,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FLIER: {
@@ -3723,6 +3924,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TIN_ORE: {
@@ -3736,6 +3938,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_AXE: {
@@ -3749,6 +3952,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_AXE: {
@@ -3762,6 +3966,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_BATTLE_AXE: {
@@ -3775,6 +3980,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_PLATE_MAIL_LEGS: {
@@ -3788,6 +3994,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BALL_OF_WOOL: {
@@ -3801,6 +4008,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OIL_CAN: {
@@ -3814,6 +4022,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_CAPE: {
@@ -3827,6 +4036,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KEBAB: {
@@ -3840,6 +4050,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SPADE: {
@@ -3853,6 +4064,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CLOSET_KEY: {
@@ -3866,6 +4078,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUBBER_TUBE: {
@@ -3879,6 +4092,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_PLATED_SKIRT: {
@@ -3892,6 +4106,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_PLATED_SKIRT: {
@@ -3905,6 +4120,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_ROBE: {
@@ -3918,6 +4134,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAKE: {
@@ -3931,6 +4148,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GARLIC: {
@@ -3944,6 +4162,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RED_SPIDERS_EGGS: {
@@ -3957,6 +4176,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LIMPWURT_ROOT: {
@@ -3970,6 +4190,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_STRENGTH_POTION: {
@@ -3983,6 +4204,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly THREE_STRENGTH_POTION: {
@@ -3996,6 +4218,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_STRENGTH_POTION: {
@@ -4009,6 +4232,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_STRENGTH_POTION: {
@@ -4022,6 +4246,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_PLATED_SKIRT: {
@@ -4035,6 +4260,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_PLATED_SKIRT: {
@@ -4048,6 +4274,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_PLATED_SKIRT: {
@@ -4061,6 +4288,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SPECIAL_DEFENSE_CABBAGE: {
@@ -4074,6 +4302,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLUE_CAPE: {
@@ -4087,6 +4316,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_BLACK_HELMET: {
@@ -4100,6 +4330,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RED_BEAD: {
@@ -4113,6 +4344,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly YELLOW_BEAD: {
@@ -4126,6 +4358,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_BEAD: {
@@ -4139,6 +4372,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WHITE_BEAD: {
@@ -4152,6 +4386,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly AMULET_OF_ACCURACY: {
@@ -4165,6 +4400,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly REDBERRIES: {
@@ -4178,6 +4414,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROPE: {
@@ -4191,6 +4428,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly REDDYE: {
@@ -4204,6 +4442,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly YELLOWDYE: {
@@ -4217,6 +4456,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PASTE: {
@@ -4230,6 +4470,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONION: {
@@ -4243,6 +4484,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_KEY: {
@@ -4256,6 +4498,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SOFT_CLAY: {
@@ -4269,6 +4512,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLONDE_WIG: {
@@ -4282,6 +4526,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WOOL_WIG: {
@@ -4295,6 +4540,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HALF_FULL_WINE_JUG: {
@@ -4308,6 +4554,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KEYPRINT: {
@@ -4321,6 +4568,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_PLATE_MAIL_LEGS: {
@@ -4334,6 +4582,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BANANA: {
@@ -4347,6 +4596,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PASTRY_DOUGH: {
@@ -4360,6 +4610,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PIE_DISH: {
@@ -4373,6 +4624,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COOKING_APPLE: {
@@ -4386,6 +4638,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PIE_SHELL: {
@@ -4399,6 +4652,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCOOKED_APPLE_PIE: {
@@ -4412,6 +4666,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCOOKED_MEAT_PIE: {
@@ -4425,6 +4680,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCOOKED_REDBERRY_PIE: {
@@ -4438,6 +4694,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly APPLE_PIE: {
@@ -4451,6 +4708,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly REDBERRY_PIE: {
@@ -4464,6 +4722,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MEAT_PIE: {
@@ -4477,6 +4736,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNTPIE: {
@@ -4490,6 +4750,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HALF_A_MEAT_PIE: {
@@ -4503,6 +4764,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HALF_A_REDBERRY_PIE: {
@@ -4516,6 +4778,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HALF_AN_APPLE_PIE: {
@@ -4529,6 +4792,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PORTRAIT: {
@@ -4542,6 +4806,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FALADIAN_KNIGHTS_SWORD: {
@@ -4555,6 +4820,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLURITE_ORE: {
@@ -4568,6 +4834,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ASGARNIAN_ALE: {
@@ -4581,6 +4848,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WIZARDS_MIND_BOMB: {
@@ -4594,6 +4862,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARVEN_STOUT: {
@@ -4607,6 +4876,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EYE_OF_NEWT: {
@@ -4620,6 +4890,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RATS_TAIL: {
@@ -4633,6 +4904,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLUEDYE: {
@@ -4646,6 +4918,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOBLIN_ARMOUR: {
@@ -4659,6 +4932,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORANGE_GOBLIN_ARMOUR: {
@@ -4672,6 +4946,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLUE_GOBLIN_ARMOUR: {
@@ -4685,6 +4960,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_LONGBOW: {
@@ -4698,6 +4974,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_SHORTBOW: {
@@ -4711,6 +4988,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFIRED_PIE_DISH: {
@@ -4724,6 +5002,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFIRED_POT: {
@@ -4737,6 +5016,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ARROW_SHAFTS: {
@@ -4750,6 +5030,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WOAD_LEAF: {
@@ -4763,6 +5044,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORANGEDYE: {
@@ -4776,6 +5058,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLD_RING: {
@@ -4789,6 +5072,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 0;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SAPPHIRE_RING: {
@@ -4802,6 +5086,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 0;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EMERALD_RING: {
@@ -4815,6 +5100,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 0;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUBY_RING: {
@@ -4828,6 +5114,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 0;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DIAMOND_RING: {
@@ -4841,6 +5128,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 0;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLD_NECKLACE: {
@@ -4854,6 +5142,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SAPPHIRE_NECKLACE: {
@@ -4867,6 +5156,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EMERALD_NECKLACE: {
@@ -4880,6 +5170,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUBY_NECKLACE: {
@@ -4893,6 +5184,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DIAMOND_NECKLACE: {
@@ -4906,6 +5198,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RING_MOULD: {
@@ -4919,6 +5212,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly AMULET_MOULD: {
@@ -4932,6 +5226,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly NECKLACE_MOULD: {
@@ -4945,6 +5240,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_GOLD_AMULET: {
@@ -4958,6 +5254,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_SAPPHIRE_AMULET: {
@@ -4971,6 +5268,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_EMERALD_AMULET: {
@@ -4984,6 +5282,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_RUBY_AMULET: {
@@ -4997,6 +5296,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_DIAMOND_AMULET: {
@@ -5010,6 +5310,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLD_AMULET: {
@@ -5023,6 +5324,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SAPPHIRE_AMULET: {
@@ -5036,6 +5338,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EMERALD_AMULET: {
@@ -5049,6 +5352,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUBY_AMULET: {
@@ -5062,6 +5366,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DIAMOND_AMULET: {
@@ -5075,6 +5380,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SUPERCHISEL: {
@@ -5088,6 +5394,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MACE_OF_ZAMORAK: {
@@ -5101,6 +5408,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_PLATE_MAIL_TOP: {
@@ -5114,6 +5422,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_PLATE_MAIL_TOP: {
@@ -5127,6 +5436,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_PLATE_MAIL_TOP: {
@@ -5140,6 +5450,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_PLATE_MAIL_TOP: {
@@ -5153,6 +5464,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_PLATE_MAIL_TOP: {
@@ -5166,6 +5478,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_PLATE_MAIL_TOP: {
@@ -5179,6 +5492,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SAPPHIRE_AMULET_OF_MAGIC: {
@@ -5192,6 +5506,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EMERALD_AMULET_OF_PROTECTION: {
@@ -5205,6 +5520,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUBY_AMULET_OF_STRENGTH: {
@@ -5218,6 +5534,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DIAMOND_AMULET_OF_POWER: {
@@ -5231,6 +5548,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KARAMJA_RUM: {
@@ -5244,6 +5562,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHEESE: {
@@ -5257,6 +5576,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TOMATO: {
@@ -5270,6 +5590,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PIZZA_BASE: {
@@ -5283,6 +5604,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_PIZZA: {
@@ -5296,6 +5618,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly INCOMPLETE_PIZZA: {
@@ -5309,6 +5632,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCOOKED_PIZZA: {
@@ -5322,6 +5646,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PLAIN_PIZZA: {
@@ -5335,6 +5660,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MEAT_PIZZA: {
@@ -5348,6 +5674,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ANCHOVIE_PIZZA: {
@@ -5361,6 +5688,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HALF_MEAT_PIZZA: {
@@ -5374,6 +5702,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HALF_ANCHOVIE_PIZZA: {
@@ -5387,6 +5716,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CAKE: {
@@ -5400,6 +5730,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_CAKE: {
@@ -5413,6 +5744,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHOCOLATE_CAKE: {
@@ -5426,6 +5758,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PARTIAL_CAKE: {
@@ -5439,6 +5772,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PARTIAL_CHOCOLATE_CAKE: {
@@ -5452,6 +5786,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SLICE_OF_CAKE: {
@@ -5465,6 +5800,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHOCOLATE_SLICE: {
@@ -5478,6 +5814,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHOCOLATE_BAR: {
@@ -5491,6 +5828,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CAKE_TIN: {
@@ -5504,6 +5842,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCOOKED_CAKE: {
@@ -5517,6 +5856,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFIRED_BOWL: {
@@ -5530,6 +5870,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOWL: {
@@ -5543,6 +5884,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOWL_OF_WATER: {
@@ -5556,6 +5898,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly INCOMPLETE_STEW_POTATO: {
@@ -5569,6 +5912,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly INCOMPLETE_STEW_MEAT: {
@@ -5582,6 +5926,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCOOKED_STEW: {
@@ -5595,6 +5940,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEW: {
@@ -5608,6 +5954,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_STEW: {
@@ -5621,6 +5968,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POTATO: {
@@ -5634,6 +5982,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_SHRIMP: {
@@ -5647,6 +5996,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SHRIMP: {
@@ -5660,6 +6010,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_ANCHOVIES: {
@@ -5673,6 +6024,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ANCHOVIES: {
@@ -5686,6 +6038,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_FISH: {
@@ -5699,6 +6052,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_SARDINE: {
@@ -5712,6 +6066,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SARDINE: {
@@ -5725,6 +6080,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_SALMON: {
@@ -5738,6 +6094,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SALMON: {
@@ -5751,6 +6108,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_TROUT: {
@@ -5764,6 +6122,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TROUT: {
@@ -5777,6 +6136,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_TROUT: {
@@ -5790,6 +6150,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_HERRING: {
@@ -5803,6 +6164,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HERRING: {
@@ -5816,6 +6178,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_PIKE: {
@@ -5829,6 +6192,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PIKE: {
@@ -5842,6 +6206,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_PIKE: {
@@ -5855,6 +6220,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_TUNA: {
@@ -5868,6 +6234,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TUNA: {
@@ -5881,6 +6248,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_TUNA: {
@@ -5894,6 +6262,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_SWORDFISH: {
@@ -5907,6 +6276,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SWORDFISH: {
@@ -5920,6 +6290,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_SWORDFISH: {
@@ -5933,6 +6304,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_LOBSTER: {
@@ -5946,6 +6318,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LOBSTER: {
@@ -5959,6 +6332,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_LOBSTER: {
@@ -5972,6 +6346,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LOBSTER_POT: {
@@ -5985,6 +6360,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly NET: {
@@ -5998,6 +6374,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FISHING_ROD: {
@@ -6011,6 +6388,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FLY_FISHING_ROD: {
@@ -6024,6 +6402,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HARPOON: {
@@ -6037,6 +6416,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FISHING_BAIT: {
@@ -6050,6 +6430,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FEATHER: {
@@ -6063,6 +6444,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHEST_KEY: {
@@ -6076,6 +6458,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SILVER: {
@@ -6089,6 +6472,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SILVER_BAR: {
@@ -6102,6 +6486,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HOLY_SYMBOL_OF_SARADOMIN: {
@@ -6115,6 +6500,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HOLY_SYMBOL_MOULD: {
@@ -6128,6 +6514,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DISK_OF_RETURNING: {
@@ -6141,6 +6528,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MONKS_ROBE_TOP: {
@@ -6154,6 +6542,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MONKS_ROBE_BOTTOM: {
@@ -6167,6 +6556,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RED_KEY: {
@@ -6180,6 +6570,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORANGE_KEY: {
@@ -6193,6 +6584,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly YELLOW_KEY: {
@@ -6206,6 +6598,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLUE_KEY: {
@@ -6219,6 +6612,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAGENTA_KEY: {
@@ -6232,6 +6626,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_KEY: {
@@ -6245,6 +6640,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_DAGGER: {
@@ -6258,6 +6654,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_SHORT_SWORD: {
@@ -6271,6 +6668,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_SCIMITAR: {
@@ -6284,6 +6682,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MEDIUM_RUNE_HELMET: {
@@ -6297,6 +6696,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_CHAIN_MAIL_BODY: {
@@ -6310,6 +6710,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_PLATE_MAIL_BODY: {
@@ -6323,6 +6724,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_PLATE_MAIL_LEGS: {
@@ -6336,6 +6738,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_SQUARE_SHIELD: {
@@ -6349,6 +6752,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_KITE_SHIELD: {
@@ -6362,6 +6766,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_AXE: {
@@ -6375,6 +6780,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_SKIRT: {
@@ -6388,6 +6794,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_PLATE_MAIL_TOP: {
@@ -6401,6 +6808,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNITE_BAR: {
@@ -6414,6 +6822,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNITE_ORE: {
@@ -6427,6 +6836,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PLANK: {
@@ -6440,6 +6850,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TILE: {
@@ -6453,6 +6864,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SKULL: {
@@ -6466,6 +6878,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BIG_BONES: {
@@ -6479,6 +6892,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MUDDY_KEY: {
@@ -6492,6 +6906,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAP: {
@@ -6505,6 +6920,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAP_PIECE_1: {
@@ -6518,6 +6934,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAP_PIECE_2: {
@@ -6531,6 +6948,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAP_PIECE_3: {
@@ -6544,6 +6962,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly NAILS: {
@@ -6557,6 +6976,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ANTI_DRAGON_BREATH_SHIELD: {
@@ -6570,6 +6990,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAZE_KEY: {
@@ -6583,6 +7004,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PUMPKIN: {
@@ -6596,6 +7018,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_DAGGER: {
@@ -6609,6 +7032,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_SHORT_SWORD: {
@@ -6622,6 +7046,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_LONG_SWORD: {
@@ -6635,6 +7060,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_2_HANDED_SWORD: {
@@ -6648,6 +7074,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_SCIMITAR: {
@@ -6661,6 +7088,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_AXE: {
@@ -6674,6 +7102,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_BATTLE_AXE: {
@@ -6687,6 +7116,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_MACE: {
@@ -6700,6 +7130,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_CHAIN_MAIL_BODY: {
@@ -6713,6 +7144,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_SQUARE_SHIELD: {
@@ -6726,6 +7158,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_KITE_SHIELD: {
@@ -6739,6 +7172,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_PLATED_SKIRT: {
@@ -6752,6 +7186,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_MARRENTILL: {
@@ -6765,6 +7200,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_TARROMIN: {
@@ -6778,6 +7214,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_HARRALANDER: {
@@ -6791,6 +7228,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_RANARR_WEED: {
@@ -6804,6 +7242,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_IRIT_LEAF: {
@@ -6817,6 +7256,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_AVANTOE: {
@@ -6830,6 +7270,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_KWUARM: {
@@ -6843,6 +7284,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_CADANTINE: {
@@ -6856,6 +7298,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_DWARF_WEED: {
@@ -6869,6 +7312,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GUAM_LEAF: {
@@ -6882,6 +7326,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MARRENTILL: {
@@ -6895,6 +7340,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TARROMIN: {
@@ -6908,6 +7354,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HARRALANDER: {
@@ -6921,6 +7368,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RANARR_WEED: {
@@ -6934,6 +7382,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRIT_LEAF: {
@@ -6947,6 +7396,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly AVANTOE: {
@@ -6960,6 +7410,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KWUARM: {
@@ -6973,6 +7424,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CADANTINE: {
@@ -6986,6 +7438,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARF_WEED: {
@@ -6999,6 +7452,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_GUAM_POTION: {
@@ -7012,6 +7466,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_MARRENTILL_POTION: {
@@ -7025,6 +7480,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_TARROMIN_POTION: {
@@ -7038,6 +7494,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_HARRALANDER_POTION: {
@@ -7051,6 +7508,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_RANARR_POTION: {
@@ -7064,6 +7522,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_IRIT_POTION: {
@@ -7077,6 +7536,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_AVANTOE_POTION: {
@@ -7090,6 +7550,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_KWUARM_POTION: {
@@ -7103,6 +7564,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_CADANTINE_POTION: {
@@ -7116,6 +7578,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_DWARFWEED_POTION: {
@@ -7129,6 +7592,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly VIAL: {
@@ -7142,6 +7606,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EMPTY_VIAL: {
@@ -7155,6 +7620,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNICORN_HORN: {
@@ -7168,6 +7634,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLUE_DRAGON_SCALE: {
@@ -7181,6 +7648,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PESTLE_AND_MORTAR: {
@@ -7194,6 +7662,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SNAPE_GRASS: {
@@ -7207,6 +7676,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MEDIUM_BLACK_HELMET: {
@@ -7220,6 +7690,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WHITE_BERRIES: {
@@ -7233,6 +7704,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GROUND_BLUE_DRAGON_SCALE: {
@@ -7246,6 +7718,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GROUND_UNICORN_HORN: {
@@ -7259,6 +7732,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_ATTACK_POTION: {
@@ -7272,6 +7746,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_ATTACK_POTION: {
@@ -7285,6 +7760,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_ATTACK_POTION: {
@@ -7298,6 +7774,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_STAT_RESTORATION_POTION: {
@@ -7311,6 +7788,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_STAT_RESTORATION_POTION: {
@@ -7324,6 +7802,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_STAT_RESTORATION_POTION: {
@@ -7337,6 +7816,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_DEFENSE_POTION: {
@@ -7350,6 +7830,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_DEFENSE_POTION: {
@@ -7363,6 +7844,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_DEFENSE_POTION: {
@@ -7376,6 +7858,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_RESTORE_PRAYER_POTION: {
@@ -7389,6 +7872,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_RESTORE_PRAYER_POTION: {
@@ -7402,6 +7886,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_RESTORE_PRAYER_POTION: {
@@ -7415,6 +7900,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_SUPER_ATTACK_POTION: {
@@ -7428,6 +7914,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_SUPER_ATTACK_POTION: {
@@ -7441,6 +7928,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_SUPER_ATTACK_POTION: {
@@ -7454,6 +7942,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_FISHING_POTION: {
@@ -7467,6 +7956,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_FISHING_POTION: {
@@ -7480,6 +7970,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_FISHING_POTION: {
@@ -7493,6 +7984,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_SUPER_STRENGTH_POTION: {
@@ -7506,6 +7998,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_SUPER_STRENGTH_POTION: {
@@ -7519,6 +8012,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_SUPER_STRENGTH_POTION: {
@@ -7532,6 +8026,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_SUPER_DEFENSE_POTION: {
@@ -7545,6 +8040,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_SUPER_DEFENSE_POTION: {
@@ -7558,6 +8054,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_SUPER_DEFENSE_POTION: {
@@ -7571,6 +8068,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_RANGING_POTION: {
@@ -7584,6 +8082,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_RANGING_POTION: {
@@ -7597,6 +8096,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_RANGING_POTION: {
@@ -7610,6 +8110,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WINE_OF_ZAMORAK: {
@@ -7623,6 +8124,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_BEAR_MEAT: {
@@ -7636,6 +8138,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_RAT_MEAT: {
@@ -7649,6 +8152,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_BEEF: {
@@ -7662,6 +8166,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ENCHANTED_BEAR_MEAT: {
@@ -7675,6 +8180,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ENCHANTED_RAT_MEAT: {
@@ -7688,6 +8194,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ENCHANTED_BEEF: {
@@ -7701,6 +8208,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ENCHANTED_CHICKEN_MEAT: {
@@ -7714,6 +8222,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAMEN_STAFF: {
@@ -7727,6 +8236,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAMEN_BRANCH: {
@@ -7740,6 +8250,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GREEN_CAPE: {
@@ -7753,6 +8264,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly YELLOW_CAPE: {
@@ -7766,6 +8278,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORANGE_CAPE: {
@@ -7779,6 +8292,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PURPLE_CAPE: {
@@ -7792,6 +8306,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GREENDYE: {
@@ -7805,6 +8320,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PURPLEDYE: {
@@ -7818,6 +8334,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_ORE_CERTIFICATE: {
@@ -7831,6 +8348,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COAL_CERTIFICATE: {
@@ -7844,6 +8362,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_ORE_CERTIFICATE: {
@@ -7857,6 +8376,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SILVER_CERTIFICATE: {
@@ -7870,6 +8390,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLD_CERTIFICATE: {
@@ -7883,6 +8404,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAGONSTONE_AMULET: {
@@ -7896,6 +8418,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAGONSTONE: {
@@ -7909,6 +8432,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_DRAGONSTONE_AMULET: {
@@ -7922,6 +8446,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CRYSTAL_KEY: {
@@ -7935,6 +8460,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TOOTH_KEY_HALF: {
@@ -7948,6 +8474,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LOOP_KEY_HALF: {
@@ -7961,6 +8488,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_BAR_CERTIFICATE: {
@@ -7974,6 +8502,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_BAR_CERTIFICATE: {
@@ -7987,6 +8516,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_BAR_CERTIFICATE: {
@@ -8000,6 +8530,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SILVER_BAR_CERTIFICATE: {
@@ -8013,6 +8544,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLD_BAR_CERTIFICATE: {
@@ -8026,6 +8558,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LOBSTER_CERTIFICATE: {
@@ -8039,6 +8572,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_LOBSTER_CERTIFICATE: {
@@ -8052,6 +8586,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SWORDFISH_CERTIFICATE: {
@@ -8065,6 +8600,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_SWORDFISH_CERTIFICATE: {
@@ -8078,6 +8614,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DIARY: {
@@ -8091,6 +8628,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FRONT_DOOR_KEY: {
@@ -8104,6 +8642,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BALL: {
@@ -8117,6 +8656,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAGNET: {
@@ -8130,6 +8670,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GREY_WOLF_FUR: {
@@ -8143,6 +8684,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCUT_DRAGONSTONE: {
@@ -8156,6 +8698,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAGONSTONE_RING: {
@@ -8169,6 +8712,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 0;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAGONSTONE_NECKLACE: {
@@ -8182,6 +8726,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_SHARK: {
@@ -8195,6 +8740,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SHARK: {
@@ -8208,6 +8754,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_SHARK: {
@@ -8221,6 +8768,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BIG_NET: {
@@ -8234,6 +8782,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CASKET: {
@@ -8247,6 +8796,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_COD: {
@@ -8260,6 +8810,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COD: {
@@ -8273,6 +8824,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_MACKEREL: {
@@ -8286,6 +8838,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MACKEREL: {
@@ -8299,6 +8852,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_BASS: {
@@ -8312,6 +8866,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BASS: {
@@ -8325,6 +8880,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ICE_GLOVES: {
@@ -8338,6 +8894,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RED_FIREBIRD_FEATHER: {
@@ -8351,6 +8908,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly YELLOW_FIREBIRD_FEATHER: {
@@ -8364,6 +8922,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_IRON_DAGGER: {
@@ -8377,6 +8936,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_BRONZE_DAGGER: {
@@ -8390,6 +8950,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_STEEL_DAGGER: {
@@ -8403,6 +8964,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_MITHRIL_DAGGER: {
@@ -8416,6 +8978,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_RUNE_DAGGER: {
@@ -8429,6 +8992,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_ADAMANTITE_DAGGER: {
@@ -8442,6 +9006,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_BLACK_DAGGER: {
@@ -8455,6 +9020,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_CURE_POISON_POTION: {
@@ -8468,6 +9034,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_CURE_POISON_POTION: {
@@ -8481,6 +9048,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_CURE_POISON_POTION: {
@@ -8494,6 +9062,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_POISON_ANTIDOTE: {
@@ -8507,6 +9076,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_POISON_ANTIDOTE: {
@@ -8520,6 +9090,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_POISON_ANTIDOTE: {
@@ -8533,6 +9104,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WEAPON_POISON: {
@@ -8546,6 +9118,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ID_PAPER: {
@@ -8559,6 +9132,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISON_BRONZE_ARROWS: {
@@ -8572,6 +9146,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHRISTMAS_CRACKER: {
@@ -8585,6 +9160,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RED_PARTY_HAT: {
@@ -8598,6 +9174,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly YELLOW_PARTY_HAT: {
@@ -8611,6 +9188,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLUE_PARTY_HAT: {
@@ -8624,6 +9202,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GREEN_PARTY_HAT: {
@@ -8637,6 +9216,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PINK_PARTY_HAT: {
@@ -8650,6 +9230,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WHITE_PARTY_HAT: {
@@ -8663,6 +9244,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MISCELLANEOUS_KEY: {
@@ -8676,6 +9258,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BUNCH_OF_KEYS: {
@@ -8689,6 +9272,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAYNOR_WHISKY: {
@@ -8702,6 +9286,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CANDLESTICK: {
@@ -8715,6 +9300,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MASTER_THIEF_ARMBAND: {
@@ -8728,6 +9314,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLAMISH_SNAIL_SLIME: {
@@ -8741,6 +9328,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLAMISH_OIL: {
@@ -8754,6 +9342,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OILY_FISHING_ROD: {
@@ -8767,6 +9356,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LAVA_EEL: {
@@ -8780,6 +9370,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_LAVA_EEL: {
@@ -8793,6 +9384,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISON_CROSSBOW_BOLTS: {
@@ -8806,6 +9398,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAGON_SWORD: {
@@ -8819,6 +9412,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 60;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAGON_AXE: {
@@ -8832,6 +9426,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 60;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly JAIL_KEYS: {
@@ -8845,6 +9440,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DUSTY_KEY: {
@@ -8858,6 +9454,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHARGED_DRAGONSTONE_AMULET: {
@@ -8871,6 +9468,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GROG: {
@@ -8884,6 +9482,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNLIT_CANDLE: {
@@ -8897,6 +9496,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNLIT_BLACK_CANDLE: {
@@ -8910,6 +9510,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LIT_CANDLE: {
@@ -8923,6 +9524,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LIT_BLACK_CANDLE: {
@@ -8936,6 +9538,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly INSECT_REPELLANT: {
@@ -8949,6 +9552,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BAT_BONES: {
@@ -8962,6 +9566,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WAX_BUCKET: {
@@ -8975,6 +9580,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EXCALIBUR: {
@@ -8988,6 +9594,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRUIDS_ROBE_TOP: {
@@ -9001,6 +9608,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRUIDS_ROBE_BOTTOM: {
@@ -9014,6 +9622,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EYE_PATCH: {
@@ -9027,6 +9636,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNENCHANTED_DRAGONSTONE_AMULET: {
@@ -9040,6 +9650,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNPOWERED_ORB: {
@@ -9053,6 +9664,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FIRE_ORB: {
@@ -9066,6 +9678,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WATER_ORB: {
@@ -9079,6 +9692,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BATTLESTAFF: {
@@ -9092,6 +9706,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BATTLESTAFF_OF_FIRE: {
@@ -9105,6 +9720,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BATTLESTAFF_OF_WATER: {
@@ -9118,6 +9734,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BATTLESTAFF_OF_AIR: {
@@ -9131,6 +9748,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BATTLESTAFF_OF_EARTH: {
@@ -9144,6 +9762,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLOOD_RUNE: {
@@ -9157,6 +9776,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BEER_GLASS: {
@@ -9170,6 +9790,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GLASSBLOWING_PIPE: {
@@ -9183,6 +9804,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SEAWEED: {
@@ -9196,6 +9818,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MOLTEN_GLASS: {
@@ -9209,6 +9832,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SODA_ASH: {
@@ -9222,6 +9846,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SAND: {
@@ -9235,6 +9860,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly AIR_ORB: {
@@ -9248,6 +9874,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EARTH_ORB: {
@@ -9261,6 +9888,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BASS_CERTIFICATE: {
@@ -9274,6 +9902,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_BASS_CERTIFICATE: {
@@ -9287,6 +9916,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SHARK_CERTIFICATE: {
@@ -9300,6 +9930,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_SHARK_CERTIFICATE: {
@@ -9313,6 +9944,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OAK_LOGS: {
@@ -9326,6 +9958,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WILLOW_LOGS: {
@@ -9339,6 +9972,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAPLE_LOGS: {
@@ -9352,6 +9986,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly YEW_LOGS: {
@@ -9365,6 +10000,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAGIC_LOGS: {
@@ -9378,6 +10014,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HEADLESS_ARROWS: {
@@ -9391,6 +10028,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_ARROWS: {
@@ -9404,6 +10042,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISON_IRON_ARROWS: {
@@ -9417,6 +10056,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_ARROWS: {
@@ -9430,6 +10070,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISON_STEEL_ARROWS: {
@@ -9443,6 +10084,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_ARROWS: {
@@ -9456,6 +10098,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISON_MITHRIL_ARROWS: {
@@ -9469,6 +10112,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_ARROWS: {
@@ -9482,6 +10126,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISON_ADAMANTITE_ARROWS: {
@@ -9495,6 +10140,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_ARROWS: {
@@ -9508,6 +10154,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISON_RUNE_ARROWS: {
@@ -9521,6 +10168,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OAK_LONGBOW: {
@@ -9534,6 +10182,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OAK_SHORTBOW: {
@@ -9547,6 +10196,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WILLOW_LONGBOW: {
@@ -9560,6 +10210,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 20;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WILLOW_SHORTBOW: {
@@ -9573,6 +10224,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 15;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAPLE_LONGBOW: {
@@ -9586,6 +10238,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 30;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAPLE_SHORTBOW: {
@@ -9599,6 +10252,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 25;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly YEW_LONGBOW: {
@@ -9612,6 +10266,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly YEW_SHORTBOW: {
@@ -9625,6 +10280,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 35;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAGIC_LONGBOW: {
@@ -9638,6 +10294,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 50;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAGIC_SHORTBOW: {
@@ -9651,6 +10308,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 45;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_OAK_LONGBOW: {
@@ -9664,6 +10322,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_OAK_SHORTBOW: {
@@ -9677,6 +10336,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_WILLOW_LONGBOW: {
@@ -9690,6 +10350,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_WILLOW_SHORTBOW: {
@@ -9703,6 +10364,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_MAPLE_LONGBOW: {
@@ -9716,6 +10378,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_MAPLE_SHORTBOW: {
@@ -9729,6 +10392,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_YEW_LONGBOW: {
@@ -9742,6 +10406,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_YEW_SHORTBOW: {
@@ -9755,6 +10420,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_MAGIC_LONGBOW: {
@@ -9768,6 +10434,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_MAGIC_SHORTBOW: {
@@ -9781,6 +10448,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BARCRAWL_CARD: {
@@ -9794,6 +10462,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_ARROW_HEADS: {
@@ -9807,6 +10476,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_ARROW_HEADS: {
@@ -9820,6 +10490,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_ARROW_HEADS: {
@@ -9833,6 +10504,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_ARROW_HEADS: {
@@ -9846,6 +10518,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_ARROW_HEADS: {
@@ -9859,6 +10532,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_ARROW_HEADS: {
@@ -9872,6 +10546,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FLAX: {
@@ -9885,6 +10560,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOW_STRING: {
@@ -9898,6 +10574,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EASTER_EGG: {
@@ -9911,6 +10588,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCORPION_CAGE_NONE: {
@@ -9924,6 +10602,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCORPION_CAGE_ONE: {
@@ -9937,6 +10616,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCORPION_CAGE_ONE_TWO: {
@@ -9950,6 +10630,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCORPION_CAGE_ONE_TWO_THREE: {
@@ -9963,6 +10644,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ENCHANTED_BATTLESTAFF_OF_FIRE: {
@@ -9976,6 +10658,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ENCHANTED_BATTLESTAFF_OF_WATER: {
@@ -9989,6 +10672,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ENCHANTED_BATTLESTAFF_OF_AIR: {
@@ -10002,6 +10686,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ENCHANTED_BATTLESTAFF_OF_EARTH: {
@@ -10015,6 +10700,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 40;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCORPION_CAGE_TWO: {
@@ -10028,6 +10714,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCORPION_CAGE_THREE: {
@@ -10041,6 +10728,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCORPION_CAGE_ONE_THREE: {
@@ -10054,6 +10742,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCORPION_CAGE_TWO_THREE: {
@@ -10067,6 +10756,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLD_FAMILYCREST: {
@@ -10080,6 +10770,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLD_BAR_FAMILYCREST: {
@@ -10093,6 +10784,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUBY_RING_FAMILYCREST: {
@@ -10106,6 +10798,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUBY_NECKLACE_FAMILYCREST: {
@@ -10119,6 +10812,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FAMILY_CREST: {
@@ -10132,6 +10826,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CREST_FRAGMENT_ONE: {
@@ -10145,6 +10840,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CREST_FRAGMENT_TWO: {
@@ -10158,6 +10854,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CREST_FRAGMENT_THREE: {
@@ -10171,6 +10868,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_GAUNTLETS: {
@@ -10184,6 +10882,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GAUNTLETS_OF_GOLDSMITHING: {
@@ -10197,6 +10896,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GAUNTLETS_OF_COOKING: {
@@ -10210,6 +10910,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GAUNTLETS_OF_CHAOS: {
@@ -10223,6 +10924,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROBE_OF_ZAMORAK_TOP: {
@@ -10236,6 +10938,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROBE_OF_ZAMORAK_BOTTOM: {
@@ -10249,6 +10952,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADDRESS_LABEL: {
@@ -10262,6 +10966,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TRIBAL_TOTEM: {
@@ -10275,6 +10980,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TOURIST_GUIDE: {
@@ -10288,6 +10994,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SPICE: {
@@ -10301,6 +11008,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCOOKED_CURRY: {
@@ -10314,6 +11022,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CURRY: {
@@ -10327,6 +11036,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_CURRY: {
@@ -10340,6 +11050,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly YEW_LOGS_CERTIFICATE: {
@@ -10353,6 +11064,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAPLE_LOGS_CERTIFICATE: {
@@ -10366,6 +11078,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WILLOW_LOGS_CERTIFICATE: {
@@ -10379,6 +11092,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LOCKPICK: {
@@ -10392,6 +11106,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RED_VINE_WORMS: {
@@ -10405,6 +11120,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLANKET: {
@@ -10418,6 +11134,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_GIANT_CARP: {
@@ -10431,6 +11148,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GIANT_CARP: {
@@ -10444,6 +11162,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FISHING_COMPETITION_PASS: {
@@ -10457,6 +11176,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HEMENSTER_FISHING_TROPHY: {
@@ -10470,6 +11190,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PENDANT_OF_LUCIEN: {
@@ -10483,6 +11204,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOOTS_OF_LIGHTFOOTEDNESS: {
@@ -10496,6 +11218,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ICE_ARROWS: {
@@ -10509,6 +11232,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LEVER: {
@@ -10522,6 +11246,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAFF_OF_ARMADYL: {
@@ -10535,6 +11260,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PENDANT_OF_ARMADYL: {
@@ -10548,6 +11274,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_COG_BLUE: {
@@ -10561,6 +11288,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_COG_BLACK: {
@@ -10574,6 +11302,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_COG_RED: {
@@ -10587,6 +11316,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_COG_PURPLE: {
@@ -10600,6 +11330,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAT_POISON: {
@@ -10613,6 +11344,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SHINY_KEY: {
@@ -10626,6 +11358,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KHAZARD_HELMET: {
@@ -10639,6 +11372,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KHAZARD_CHAINMAIL: {
@@ -10652,6 +11386,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KHALI_BREW: {
@@ -10665,6 +11400,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KHAZARD_CELL_KEYS: {
@@ -10678,6 +11414,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISON_CHALICE: {
@@ -10691,6 +11428,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAGIC_WHISTLE: {
@@ -10704,6 +11442,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CUP_OF_TEA: {
@@ -10717,6 +11456,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORB_OF_PROTECTION: {
@@ -10730,6 +11470,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORBS_OF_PROTECTION: {
@@ -10743,6 +11484,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HOLY_TABLE_NAPKIN: {
@@ -10756,6 +11498,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BELL: {
@@ -10769,6 +11512,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_EMERALD_AMULET_OF_PROTECTION: {
@@ -10782,6 +11526,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAGIC_GOLDEN_FEATHER: {
@@ -10795,6 +11540,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HOLY_GRAIL: {
@@ -10808,6 +11554,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCRIPT_OF_HAZEEL: {
@@ -10821,6 +11568,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PINEAPPLE: {
@@ -10834,6 +11582,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PINEAPPLE_RING: {
@@ -10847,6 +11596,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PINEAPPLE_PIZZA: {
@@ -10860,6 +11610,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HALF_PINEAPPLE_PIZZA: {
@@ -10873,6 +11624,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAGIC_SCROLL: {
@@ -10886,6 +11638,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MARK_OF_HAZEEL: {
@@ -10899,6 +11652,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLOODY_AXE_OF_ZAMORAK: {
@@ -10912,6 +11666,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CARNILLEAN_ARMOUR: {
@@ -10925,6 +11680,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CARNILLEAN_KEY: {
@@ -10938,6 +11694,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CATTLE_PROD: {
@@ -10951,6 +11708,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PLAGUED_SHEEP_REMAINS_1: {
@@ -10964,6 +11722,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_ANIMAL_FEED: {
@@ -10977,6 +11736,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PROTECTIVE_JACKET: {
@@ -10990,6 +11750,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PROTECTIVE_TROUSERS: {
@@ -11003,6 +11764,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PLAGUED_SHEEP_REMAINS_2: {
@@ -11016,6 +11778,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PLAGUED_SHEEP_REMAINS_3: {
@@ -11029,6 +11792,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PLAGUED_SHEEP_REMAINS_4: {
@@ -11042,6 +11806,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWELLBERRIES: {
@@ -11055,6 +11820,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GASMASK: {
@@ -11068,6 +11834,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PICTURE: {
@@ -11081,6 +11848,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PLAGUE_CITY_BOOK: {
@@ -11094,6 +11862,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SEASLUG: {
@@ -11107,6 +11876,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHOCOLATY_MILK: {
@@ -11120,6 +11890,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HANGOVER_CURE: {
@@ -11133,6 +11904,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHOCOLATE_DUST: {
@@ -11146,6 +11918,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNLIT_TORCH: {
@@ -11159,6 +11932,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LIT_TORCH: {
@@ -11172,6 +11946,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WARRANT: {
@@ -11185,6 +11960,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DAMP_STICKS: {
@@ -11198,6 +11974,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRY_STICKS: {
@@ -11211,6 +11988,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BROKEN_GLASS: {
@@ -11224,6 +12002,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly QUEST_OYSTER_PEARLS: {
@@ -11237,6 +12016,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LITTLE_KEY: {
@@ -11250,6 +12030,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCRUFFY_NOTE: {
@@ -11263,6 +12044,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GLARIALS_AMULET: {
@@ -11276,6 +12058,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SWAMP_TAR: {
@@ -11289,6 +12072,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCOOKED_SWAMP_PASTE: {
@@ -11302,6 +12086,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SWAMP_PASTE: {
@@ -11315,6 +12100,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OYSTER_PEARL_BOLTS: {
@@ -11328,6 +12114,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GLARIALS_PEBBLE: {
@@ -11341,6 +12128,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOOK_ON_BAXTORIAN: {
@@ -11354,6 +12142,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LARGE_KEY: {
@@ -11367,6 +12156,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OYSTER_PEARL_BOLT_TIPS: {
@@ -11380,6 +12170,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EMPTY_OYSTER: {
@@ -11393,6 +12184,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OYSTER_PEARLS: {
@@ -11406,6 +12198,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OYSTER: {
@@ -11419,6 +12212,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SOIL: {
@@ -11432,6 +12226,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAGON_MEDIUM_HELMET: {
@@ -11445,6 +12240,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 60;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_SEED: {
@@ -11458,6 +12254,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly AN_OLD_KEY: {
@@ -11471,6 +12268,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PIGEON_CAGE: {
@@ -11484,6 +12282,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MESSENGER_PIGEONS: {
@@ -11497,6 +12296,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BIRD_FEED: {
@@ -11510,6 +12310,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROTTEN_APPLES: {
@@ -11523,6 +12324,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DOCTORS_GOWN: {
@@ -11536,6 +12338,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BIOHAZARD_BRONZE_KEY: {
@@ -11549,6 +12352,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DISTILLATOR: {
@@ -11562,6 +12366,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GLARIALS_URN: {
@@ -11575,6 +12380,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GLARIALS_URN_EMPTY: {
@@ -11588,6 +12394,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PRIEST_ROBE: {
@@ -11601,6 +12408,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PRIEST_GOWN: {
@@ -11614,6 +12422,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LIQUID_HONEY: {
@@ -11627,6 +12436,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ETHENEA: {
@@ -11640,6 +12450,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SULPHURIC_BROLINE: {
@@ -11653,6 +12464,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PLAGUE_SAMPLE: {
@@ -11666,6 +12478,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TOUCH_PAPER: {
@@ -11679,6 +12492,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAGON_BONES: {
@@ -11692,6 +12506,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_SNAKE_WEED: {
@@ -11705,6 +12520,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SNAKE_WEED: {
@@ -11718,6 +12534,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_ARDRIGAL: {
@@ -11731,6 +12548,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ARDRIGAL: {
@@ -11744,6 +12562,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_SITO_FOIL: {
@@ -11757,6 +12576,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SITO_FOIL: {
@@ -11770,6 +12590,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_VOLENCIA_MOSS: {
@@ -11783,6 +12604,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly VOLENCIA_MOSS: {
@@ -11796,6 +12618,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_ROGUES_PURSE: {
@@ -11809,6 +12632,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROGUES_PURSE: {
@@ -11822,6 +12646,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SOUL_RUNE: {
@@ -11835,6 +12660,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KING_LATHAS_AMULET: {
@@ -11848,6 +12674,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_SPEAR: {
@@ -11861,6 +12688,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GREEN_HALLOWEEN_MASK: {
@@ -11874,6 +12702,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAGON_BITTER: {
@@ -11887,6 +12716,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GREENMANS_ALE: {
@@ -11900,6 +12730,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RED_HALLOWEEN_MASK: {
@@ -11913,6 +12744,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLUE_HALLOWEEN_MASK: {
@@ -11926,6 +12758,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COCKTAIL_GLASS: {
@@ -11939,6 +12772,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COCKTAIL_SHAKER: {
@@ -11952,6 +12786,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BONE_KEY: {
@@ -11965,6 +12800,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_ROBE_PINK: {
@@ -11978,6 +12814,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_ROBE_GREEN: {
@@ -11991,6 +12828,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_ROBE_PURPLE: {
@@ -12004,6 +12842,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_ROBE_CREAM: {
@@ -12017,6 +12856,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_ROBE_BLUE: {
@@ -12030,6 +12870,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOMESHAT_PINK: {
@@ -12043,6 +12884,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOMESHAT_GREEN: {
@@ -12056,6 +12898,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOMESHAT_PURPLE: {
@@ -12069,6 +12912,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOMESHAT_CREAM: {
@@ -12082,6 +12926,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOMESHAT_BLUE: {
@@ -12095,6 +12940,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_TOP_PINK: {
@@ -12108,6 +12954,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_TOP_GREEN: {
@@ -12121,6 +12968,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_TOP_PURPLE: {
@@ -12134,6 +12982,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_TOP_CREAM: {
@@ -12147,6 +12996,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_TOP_BLUE: {
@@ -12160,6 +13010,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_COCKTAIL_GUIDE: {
@@ -12173,6 +13024,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BEADS_OF_THE_DEAD: {
@@ -12186,6 +13038,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HALF_COCKTAIL_GLASS: {
@@ -12199,6 +13052,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_COCKTAIL_GLASS: {
@@ -12212,6 +13066,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LEMON: {
@@ -12225,6 +13080,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LEMON_SLICES: {
@@ -12238,6 +13094,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORANGE: {
@@ -12251,6 +13108,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORANGE_SLICES: {
@@ -12264,6 +13122,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DICED_ORANGE: {
@@ -12277,6 +13136,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DICED_LEMON: {
@@ -12290,6 +13150,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FRESH_PINEAPPLE: {
@@ -12303,6 +13164,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PINEAPPLE_CHUNKS: {
@@ -12316,6 +13178,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LIME: {
@@ -12329,6 +13192,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LIME_CHUNKS: {
@@ -12342,6 +13206,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LIME_SLICES: {
@@ -12355,6 +13220,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FRUIT_BLAST: {
@@ -12368,6 +13234,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ODD_LOOKING_COCKTAIL: {
@@ -12381,6 +13248,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WHISKY: {
@@ -12394,6 +13262,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly VODKA: {
@@ -12407,6 +13276,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GIN: {
@@ -12420,6 +13290,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CREAM: {
@@ -12433,6 +13304,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRUNK_DRAGON: {
@@ -12446,6 +13318,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EQUA_LEAVES: {
@@ -12459,6 +13332,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SGG: {
@@ -12472,6 +13346,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHOCOLATE_SATURDAY: {
@@ -12485,6 +13360,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRANDY: {
@@ -12498,6 +13374,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLURBERRY_SPECIAL: {
@@ -12511,6 +13388,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WIZARD_BLIZZARD: {
@@ -12524,6 +13402,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PINEAPPLE_PUNCH: {
@@ -12537,6 +13416,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOMEBATTA_DOUGH: {
@@ -12550,6 +13430,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GIANNE_DOUGH: {
@@ -12563,6 +13444,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOMEBOWL_DOUGH: {
@@ -12576,6 +13458,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOMECRUNCHIE_DOUGH: {
@@ -12589,6 +13472,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOMEBATTA: {
@@ -12602,6 +13486,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOMEBOWL: {
@@ -12615,6 +13500,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_GNOMEBATTA: {
@@ -12628,6 +13514,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_GNOMECRUNCHIE: {
@@ -12641,6 +13528,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_GNOMEBOWL: {
@@ -12654,6 +13542,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCUT_RED_TOPAZ: {
@@ -12667,6 +13556,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCUT_JADE: {
@@ -12680,6 +13570,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCUT_OPAL: {
@@ -12693,6 +13584,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RED_TOPAZ: {
@@ -12706,6 +13598,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly JADE: {
@@ -12719,6 +13612,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OPAL: {
@@ -12732,6 +13626,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SWAMP_TOAD: {
@@ -12745,6 +13640,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TOAD_LEGS: {
@@ -12758,6 +13654,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KING_WORM: {
@@ -12771,6 +13668,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_SPICE: {
@@ -12784,6 +13682,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GIANNE_COOK_BOOK: {
@@ -12797,6 +13696,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOMECRUNCHIE: {
@@ -12810,6 +13710,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHEESE_AND_TOMATO_BATTA: {
@@ -12823,6 +13724,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TOAD_BATTA: {
@@ -12836,6 +13738,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_BATTA_UNUSED: {
@@ -12849,6 +13752,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WORM_BATTA: {
@@ -12862,6 +13766,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FRUIT_BATTA: {
@@ -12875,6 +13780,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly VEG_BATTA: {
@@ -12888,6 +13794,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHOCOLATE_BOMB: {
@@ -12901,6 +13808,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly VEGBALL: {
@@ -12914,6 +13822,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WORM_HOLE: {
@@ -12927,6 +13836,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TANGLED_TOADS_LEGS: {
@@ -12940,6 +13850,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CHOC_CRUNCHIES: {
@@ -12953,6 +13864,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WORM_CRUNCHIES: {
@@ -12966,6 +13878,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TOAD_CRUNCHIES: {
@@ -12979,6 +13892,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SPICE_CRUNCHIES: {
@@ -12992,6 +13906,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CRUSHED_GEMSTONE: {
@@ -13005,6 +13920,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLURBERRY_BADGE: {
@@ -13018,6 +13934,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GIANNE_BADGE: {
@@ -13031,6 +13948,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TREE_GNOME_TRANSLATION: {
@@ -13044,6 +13962,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BARK_SAMPLE: {
@@ -13057,6 +13976,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WAR_SHIP: {
@@ -13070,6 +13990,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GLOUGHS_JOURNAL: {
@@ -13083,6 +14004,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly INVOICE: {
@@ -13096,6 +14018,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UGTHANKI_KEBAB: {
@@ -13109,6 +14032,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SPECIAL_CURRY_UNUSED: {
@@ -13122,6 +14046,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GLOUGHS_KEY: {
@@ -13135,6 +14060,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GLOUGHS_NOTES: {
@@ -13148,6 +14074,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PEBBLE_1: {
@@ -13161,6 +14088,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PEBBLE_2: {
@@ -13174,6 +14102,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PEBBLE_3: {
@@ -13187,6 +14116,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PEBBLE_4: {
@@ -13200,6 +14130,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DACONIA_ROCK: {
@@ -13213,6 +14144,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SINISTER_KEY: {
@@ -13226,6 +14158,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_TORSTOL: {
@@ -13239,6 +14172,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TORSTOL: {
@@ -13252,6 +14186,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_TORSTOL_POTION: {
@@ -13265,6 +14200,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly JANGERBERRIES: {
@@ -13278,6 +14214,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLURBERRY_BARMAN_FRUIT_BLAST: {
@@ -13291,6 +14228,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLURBERRY_BARMAN_BLURBERRY_SPECIAL: {
@@ -13304,6 +14242,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLURBERRY_BARMAN_WIZARD_BLIZZARD: {
@@ -13317,6 +14256,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLURBERRY_BARMAN_PINEAPPLE_PUNCH: {
@@ -13330,6 +14270,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLURBERRY_BARMAN_SGG: {
@@ -13343,6 +14284,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLURBERRY_BARMAN_CHOCOLATE_SATURDAY: {
@@ -13356,6 +14298,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLURBERRY_BARMAN_DRUNK_DRAGON: {
@@ -13369,6 +14312,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_CHEESE_AND_TOMATO_BATTA: {
@@ -13382,6 +14326,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_TOAD_BATTA: {
@@ -13395,6 +14340,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_BATTA_PREMADE_UNUSED: {
@@ -13408,6 +14354,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_WORM_BATTA: {
@@ -13421,6 +14368,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_FRUIT_BATTA: {
@@ -13434,6 +14382,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_VEG_BATTA: {
@@ -13447,6 +14396,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_CHOCOLATE_BOMB: {
@@ -13460,6 +14410,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_VEGBALL: {
@@ -13473,6 +14424,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_WORM_HOLE: {
@@ -13486,6 +14438,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_TANGLED_TOADS_LEGS: {
@@ -13499,6 +14452,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_CHOC_CRUNCHIES: {
@@ -13512,6 +14466,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_WORM_CRUNCHIES: {
@@ -13525,6 +14480,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_TOAD_CRUNCHIES: {
@@ -13538,6 +14494,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_WAITER_SPICE_CRUNCHIES: {
@@ -13551,6 +14508,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STONE_PLAQUE: {
@@ -13564,6 +14522,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TATTERED_SCROLL: {
@@ -13577,6 +14536,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CRUMPLED_SCROLL: {
@@ -13590,6 +14550,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BERVIRIUS_TOMB_NOTES: {
@@ -13603,6 +14564,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ZADIMUS_CORPSE: {
@@ -13616,6 +14578,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_POTION_OF_ZAMORAK: {
@@ -13629,6 +14592,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TWO_POTION_OF_ZAMORAK: {
@@ -13642,6 +14606,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONE_POTION_OF_ZAMORAK: {
@@ -13655,6 +14620,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOOTS_PINK: {
@@ -13668,6 +14634,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOOTS_GREEN: {
@@ -13681,6 +14648,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOOTS_PURPLE: {
@@ -13694,6 +14662,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOOTS_CREAM: {
@@ -13707,6 +14676,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOOTS_BLUE: {
@@ -13720,6 +14690,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SANTAS_HAT: {
@@ -13733,6 +14704,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LOCATING_CRYSTAL: {
@@ -13746,6 +14718,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SWORD_POMMEL: {
@@ -13759,6 +14732,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BONE_SHARD: {
@@ -13772,6 +14746,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_WIRE: {
@@ -13785,6 +14760,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BONE_BEADS: {
@@ -13798,6 +14774,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RASHILIYA_CORPSE: {
@@ -13811,6 +14788,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RESETCRYSTAL: {
@@ -13824,6 +14802,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_WIRE: {
@@ -13837,6 +14816,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PRESENT: {
@@ -13850,6 +14830,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GNOME_BALL: {
@@ -13863,6 +14844,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PAPYRUS: {
@@ -13876,6 +14858,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly A_LUMP_OF_CHARCOAL: {
@@ -13889,6 +14872,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ARROW: {
@@ -13902,6 +14886,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LIT_ARROW: {
@@ -13915,6 +14900,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROCKS: {
@@ -13928,6 +14914,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PARAMAYA_REST_TICKET: {
@@ -13941,6 +14928,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SHIP_TICKET: {
@@ -13954,6 +14942,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DAMP_CLOTH: {
@@ -13967,6 +14956,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DESERT_BOOTS: {
@@ -13980,6 +14970,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORB_OF_LIGHT_WHITE: {
@@ -13993,6 +14984,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORB_OF_LIGHT_BLUE: {
@@ -14006,6 +14998,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORB_OF_LIGHT_PINK: {
@@ -14019,6 +15012,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ORB_OF_LIGHT_YELLOW: {
@@ -14032,6 +15026,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAILING: {
@@ -14045,6 +15040,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RANDASS_JOURNAL: {
@@ -14058,6 +15054,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNDERGROUND_PASS_UNICORN_HORN: {
@@ -14071,6 +15068,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COAT_OF_ARMS_RED: {
@@ -14084,6 +15082,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COAT_OF_ARMS_BLUE: {
@@ -14097,6 +15096,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAFF_OF_IBAN: {
@@ -14110,6 +15110,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 50;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARF_BREW: {
@@ -14123,6 +15124,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IBANS_ASHES: {
@@ -14136,6 +15138,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KARDIA_CAT: {
@@ -14149,6 +15152,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly A_DOLL_OF_IBAN: {
@@ -14162,6 +15166,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OLD_JOURNAL: {
@@ -14175,6 +15180,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KLANKS_GAUNTLETS: {
@@ -14188,6 +15194,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IBANS_SHADOW: {
@@ -14201,6 +15208,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IBANS_CONSCIENCE: {
@@ -14214,6 +15222,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly AMULET_OF_OTHAINIAN: {
@@ -14227,6 +15236,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly AMULET_OF_DOOMION: {
@@ -14240,6 +15250,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly AMULET_OF_HOLTHION: {
@@ -14253,6 +15264,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KEEP_KEY: {
@@ -14266,6 +15278,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_THROWING_DART: {
@@ -14279,6 +15292,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PROTOTYPE_THROWING_DART: {
@@ -14292,6 +15306,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_THROWING_DART: {
@@ -14305,6 +15320,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FULL_WATER_SKIN: {
@@ -14318,6 +15334,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LENS_MOULD: {
@@ -14331,6 +15348,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LENS: {
@@ -14344,6 +15362,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DESERT_ROBE: {
@@ -14357,6 +15376,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DESERT_SHIRT: {
@@ -14370,6 +15390,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly METAL_KEY: {
@@ -14383,6 +15404,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SLAVES_ROBE_BOTTOM: {
@@ -14396,6 +15418,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SLAVES_ROBE_TOP: {
@@ -14409,6 +15432,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_THROWING_DART: {
@@ -14422,6 +15446,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ASTROLOGY_BOOK: {
@@ -14435,6 +15460,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNHOLY_SYMBOL_MOULD: {
@@ -14448,6 +15474,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTRUNG_UNHOLY_SYMBOL_OF_ZAMORAK: {
@@ -14461,6 +15488,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNBLESSED_UNHOLY_SYMBOL_OF_ZAMORAK: {
@@ -14474,6 +15502,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNHOLY_SYMBOL_OF_ZAMORAK: {
@@ -14487,6 +15516,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SHANTAY_DESERT_PASS: {
@@ -14500,6 +15530,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAFF_OF_IBAN_BROKEN: {
@@ -14513,6 +15544,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARF_CANNON_BASE: {
@@ -14526,6 +15558,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARF_CANNON_STAND: {
@@ -14539,6 +15572,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARF_CANNON_BARRELS: {
@@ -14552,6 +15586,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARF_CANNON_FURNACE: {
@@ -14565,6 +15600,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FINGERNAILS: {
@@ -14578,6 +15614,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POWERING_CRYSTAL1: {
@@ -14591,6 +15628,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MINING_BARREL: {
@@ -14604,6 +15642,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ANA_IN_A_BARREL: {
@@ -14617,6 +15656,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STOLEN_GOLD: {
@@ -14630,6 +15670,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MULTI_CANNON_BALL: {
@@ -14643,6 +15684,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAILING_DWARF_CANNON: {
@@ -14656,6 +15698,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OGRE_TOOTH: {
@@ -14669,6 +15712,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OGRE_RELIC: {
@@ -14682,6 +15726,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SKAVID_MAP: {
@@ -14695,6 +15740,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARF_REMAINS: {
@@ -14708,6 +15754,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KEY: {
@@ -14721,6 +15768,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OGRE_RELIC_PART_HEAD: {
@@ -14734,6 +15782,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OGRE_RELIC_PART_BASE: {
@@ -14747,6 +15796,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OGRE_RELIC_PART_BODY: {
@@ -14760,6 +15810,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GROUND_BAT_BONES: {
@@ -14773,6 +15824,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_OGRE_POTION: {
@@ -14786,6 +15838,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OGRE_POTION: {
@@ -14799,6 +15852,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAGIC_OGRE_POTION: {
@@ -14812,6 +15866,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TOOL_KIT: {
@@ -14825,6 +15880,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly NULODIONS_NOTES: {
@@ -14838,6 +15894,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CANNON_AMMO_MOULD: {
@@ -14851,6 +15908,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TENTI_PINEAPPLE: {
@@ -14864,6 +15922,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BEDOBIN_COPY_KEY: {
@@ -14877,6 +15936,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TECHNICAL_PLANS: {
@@ -14890,6 +15950,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROCK_CAKE: {
@@ -14903,6 +15964,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_DART_TIPS: {
@@ -14916,6 +15978,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_DART_TIPS: {
@@ -14929,6 +15992,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_DART_TIPS: {
@@ -14942,6 +16006,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_DART_TIPS: {
@@ -14955,6 +16020,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_DART_TIPS: {
@@ -14968,6 +16034,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_DART_TIPS: {
@@ -14981,6 +16048,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_THROWING_DART: {
@@ -14994,6 +16062,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 15;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_THROWING_DART: {
@@ -15007,6 +16076,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 25;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_THROWING_DART: {
@@ -15020,6 +16090,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 35;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PROTOTYPE_DART_TIP: {
@@ -15033,6 +16104,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly INFO_DOCUMENT: {
@@ -15046,6 +16118,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly INSTRUCTION_MANUAL: {
@@ -15059,6 +16132,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNFINISHED_POTION: {
@@ -15072,6 +16146,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_THROWING_KNIFE: {
@@ -15085,6 +16160,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BRONZE_THROWING_KNIFE: {
@@ -15098,6 +16174,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_THROWING_KNIFE: {
@@ -15111,6 +16188,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_THROWING_KNIFE: {
@@ -15124,6 +16202,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 15;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_THROWING_KNIFE: {
@@ -15137,6 +16216,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 25;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_THROWING_KNIFE: {
@@ -15150,6 +16230,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 35;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLACK_THROWING_KNIFE: {
@@ -15163,6 +16244,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WATER_SKIN_MOSTLY_FULL: {
@@ -15176,6 +16258,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WATER_SKIN_MOSTLY_EMPTY: {
@@ -15189,6 +16272,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WATER_SKIN_MOUTHFUL_LEFT: {
@@ -15202,6 +16286,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EMPTY_WATER_SKIN: {
@@ -15215,6 +16300,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly NIGHTSHADE: {
@@ -15228,6 +16314,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SHAMAN_ROBE: {
@@ -15241,6 +16328,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_SPEAR: {
@@ -15254,6 +16342,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_SPEAR: {
@@ -15267,6 +16356,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_SPEAR: {
@@ -15280,6 +16370,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 15;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_SPEAR: {
@@ -15293,6 +16384,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 25;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_SPEAR: {
@@ -15306,6 +16398,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 35;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GERTRUDES_CAT: {
@@ -15319,6 +16412,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SEASONED_SARDINE: {
@@ -15332,6 +16426,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KITTENS: {
@@ -15345,6 +16440,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly KITTEN: {
@@ -15358,6 +16454,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WROUGHT_IRON_KEY: {
@@ -15371,6 +16468,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CELL_DOOR_KEY: {
@@ -15384,6 +16482,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly A_FREE_SHANTAY_DISCLAIMER: {
@@ -15397,6 +16496,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DOOGLE_LEAVES: {
@@ -15410,6 +16510,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_UGTHANKI_MEAT: {
@@ -15423,6 +16524,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TASTY_UGTHANKI_KEBAB: {
@@ -15436,6 +16538,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COOKED_UGTHANKI_MEAT: {
@@ -15449,6 +16552,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNCOOKED_PITTA_BREAD: {
@@ -15462,6 +16566,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PITTA_BREAD: {
@@ -15475,6 +16580,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TOMATO_MIXTURE: {
@@ -15488,6 +16594,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONION_MIXTURE: {
@@ -15501,6 +16608,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONION_AND_TOMATO_MIXTURE: {
@@ -15514,6 +16622,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ONION_AND_TOMATO_AND_UGTHANKI_MIX: {
@@ -15527,6 +16636,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_PITTA_BREAD: {
@@ -15540,6 +16650,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PANNING_TRAY: {
@@ -15553,6 +16664,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PANNING_TRAY_GOLD_NUGGET: {
@@ -15566,6 +16678,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PANNING_TRAY_FULL: {
@@ -15579,6 +16692,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROCK_PICK: {
@@ -15592,6 +16706,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SPECIMEN_BRUSH: {
@@ -15605,6 +16720,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SPECIMEN_JAR: {
@@ -15618,6 +16734,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROCK_SAMPLE_GREEN: {
@@ -15631,6 +16748,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLD_NUGGETS: {
@@ -15644,6 +16762,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CAT: {
@@ -15657,6 +16776,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCRUMPLED_PIECE_OF_PAPER: {
@@ -15670,6 +16790,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DIGSITE_INFO: {
@@ -15683,6 +16804,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_BRONZE_THROWING_DART: {
@@ -15696,6 +16818,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_IRON_THROWING_DART: {
@@ -15709,6 +16832,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_STEEL_THROWING_DART: {
@@ -15722,6 +16846,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_MITHRIL_THROWING_DART: {
@@ -15735,6 +16860,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 15;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_ADAMANTITE_THROWING_DART: {
@@ -15748,6 +16874,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 25;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_RUNE_THROWING_DART: {
@@ -15761,6 +16888,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 35;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_BRONZE_THROWING_KNIFE: {
@@ -15774,6 +16902,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_IRON_THROWING_KNIFE: {
@@ -15787,6 +16916,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_STEEL_THROWING_KNIFE: {
@@ -15800,6 +16930,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_MITHRIL_THROWING_KNIFE: {
@@ -15813,6 +16944,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 15;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_BLACK_THROWING_KNIFE: {
@@ -15826,6 +16958,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 10;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_ADAMANTITE_THROWING_KNIFE: {
@@ -15839,6 +16972,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 25;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_RUNE_THROWING_KNIFE: {
@@ -15852,6 +16986,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 35;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_BRONZE_SPEAR: {
@@ -15865,6 +17000,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_IRON_SPEAR: {
@@ -15878,6 +17014,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_STEEL_SPEAR: {
@@ -15891,6 +17028,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 5;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_MITHRIL_SPEAR: {
@@ -15904,6 +17042,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 15;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_ADAMANTITE_SPEAR: {
@@ -15917,6 +17056,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 25;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POISONED_RUNE_SPEAR: {
@@ -15930,6 +17070,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 35;
         wieldSkill: "Ranged";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOOK_OF_EXPERIMENTAL_CHEMISTRY: {
@@ -15943,6 +17084,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LEVEL_1_CERTIFICATE: {
@@ -15956,6 +17098,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LEVEL_2_CERTIFICATE: {
@@ -15969,6 +17112,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LEVEL_3_CERTIFICATE: {
@@ -15982,6 +17126,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TROWEL: {
@@ -15995,6 +17140,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAMPED_LETTER_OF_RECOMMENDATION: {
@@ -16008,6 +17154,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNSTAMPED_LETTER_OF_RECOMMENDATION: {
@@ -16021,6 +17168,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROCK_SAMPLE_ORANGE: {
@@ -16034,6 +17182,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROCK_SAMPLE_PURPLE: {
@@ -16047,6 +17196,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CRACKED_ROCK_SAMPLE: {
@@ -16060,6 +17210,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BELT_BUCKLE: {
@@ -16073,6 +17224,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POWERING_CRYSTAL2: {
@@ -16086,6 +17238,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POWERING_CRYSTAL3: {
@@ -16099,6 +17252,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly POWERING_CRYSTAL4: {
@@ -16112,6 +17266,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OLD_BOOT: {
@@ -16125,6 +17280,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BUNNY_EARS: {
@@ -16138,6 +17294,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DAMAGED_ARMOUR_1: {
@@ -16151,6 +17308,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DAMAGED_ARMOUR_2: {
@@ -16164,6 +17322,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUSTY_SWORD: {
@@ -16177,6 +17336,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly AMMONIUM_NITRATE: {
@@ -16190,6 +17350,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly NITROGLYCERIN: {
@@ -16203,6 +17364,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly OLD_TOOTH: {
@@ -16216,6 +17378,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RADIMUS_SCROLLS: {
@@ -16229,6 +17392,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DIGSITE_CHEST_KEY: {
@@ -16242,6 +17406,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BROKEN_ARROW: {
@@ -16255,6 +17420,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BUTTONS: {
@@ -16268,6 +17434,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BROKEN_STAFF: {
@@ -16281,6 +17448,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly VASE: {
@@ -16294,6 +17462,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CERAMIC_REMAINS: {
@@ -16307,6 +17476,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BROKEN_GLASS_DIGSITE_LVL_2: {
@@ -16320,6 +17490,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_POWDER: {
@@ -16333,6 +17504,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MACHETTE: {
@@ -16346,6 +17518,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DIGSITE_SCROLL: {
@@ -16359,6 +17532,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STONE_TABLET: {
@@ -16372,6 +17546,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TALISMAN_OF_ZAROS: {
@@ -16385,6 +17560,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EXPLOSIVE_COMPOUND: {
@@ -16398,6 +17574,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BULL_ROARER: {
@@ -16411,6 +17588,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MIXED_CHEMICALS_1: {
@@ -16424,6 +17602,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GROUND_CHARCOAL: {
@@ -16437,6 +17616,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MIXED_CHEMICALS_2: {
@@ -16450,6 +17630,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SPELL_SCROLL: {
@@ -16463,6 +17644,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly YOMMI_TREE_SEED: {
@@ -16476,6 +17658,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly TOTEM_POLE: {
@@ -16489,6 +17672,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARF_CANNON_BASE_UNUSED: {
@@ -16502,6 +17686,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARF_CANNON_STAND_UNUSED: {
@@ -16515,6 +17700,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARF_CANNON_BARRELS_UNUSED: {
@@ -16528,6 +17714,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DWARF_CANNON_FURNACE_UNUSED: {
@@ -16541,6 +17728,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLDEN_BOWL: {
@@ -16554,6 +17742,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLDEN_BOWL_WITH_PURE_WATER: {
@@ -16567,6 +17756,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_MANTA_RAY: {
@@ -16580,6 +17770,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MANTA_RAY: {
@@ -16593,6 +17784,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_SEA_TURTLE: {
@@ -16606,6 +17798,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SEA_TURTLE: {
@@ -16619,6 +17812,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ANNAS_SILVER_NECKLACE: {
@@ -16632,6 +17826,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOBS_SILVER_TEACUP: {
@@ -16645,6 +17840,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CAROLS_SILVER_BOTTLE: {
@@ -16658,6 +17854,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DAVIDS_SILVER_BOOK: {
@@ -16671,6 +17868,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ELIZABETHS_SILVER_NEEDLE: {
@@ -16684,6 +17882,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FRANKS_SILVER_POT: {
@@ -16697,6 +17896,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly THREAD_RED: {
@@ -16710,6 +17910,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly THREAD_GREEN: {
@@ -16723,6 +17924,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly THREAD_BLUE: {
@@ -16736,6 +17938,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FLYPAPER: {
@@ -16749,6 +17952,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MURDER_SCENE_POT: {
@@ -16762,6 +17966,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly A_SILVER_DAGGER: {
@@ -16775,6 +17980,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MURDERERS_FINGERPRINT: {
@@ -16788,6 +17994,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ANNAS_FINGERPRINT: {
@@ -16801,6 +18008,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOBS_FINGERPRINT: {
@@ -16814,6 +18022,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CAROLS_FINGERPRINT: {
@@ -16827,6 +18036,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DAVIDS_FINGERPRINT: {
@@ -16840,6 +18050,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ELIZABETHS_FINGERPRINT: {
@@ -16853,6 +18064,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FRANKS_FINGERPRINT: {
@@ -16866,6 +18078,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ZAMORAK_CAPE: {
@@ -16879,6 +18092,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SARADOMIN_CAPE: {
@@ -16892,6 +18106,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GUTHIX_CAPE: {
@@ -16905,6 +18120,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAFF_OF_ZAMORAK: {
@@ -16918,6 +18134,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 60;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAFF_OF_GUTHIX: {
@@ -16931,6 +18148,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 60;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STAFF_OF_SARADOMIN: {
@@ -16944,6 +18162,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 60;
         wieldSkill: "Magic";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly A_CHUNK_OF_CRYSTAL: {
@@ -16957,6 +18176,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly A_LUMP_OF_CRYSTAL: {
@@ -16970,6 +18190,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly A_HUNK_OF_CRYSTAL: {
@@ -16983,6 +18204,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly A_RED_CRYSTAL: {
@@ -16996,6 +18218,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_FINGERPRINT: {
@@ -17009,6 +18232,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ANNAS_SILVER_NECKLACE_FLOUR: {
@@ -17022,6 +18246,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOBS_SILVER_TEACUP_FLOUR: {
@@ -17035,6 +18260,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CAROLS_SILVER_BOTTLE_FLOUR: {
@@ -17048,6 +18274,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DAVIDS_SILVER_BOOK_FLOUR: {
@@ -17061,6 +18288,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ELIZABETHS_SILVER_NEEDLE_FLOUR: {
@@ -17074,6 +18302,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly FRANKS_SILVER_POT_FLOUR: {
@@ -17087,6 +18316,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly A_SILVER_DAGGER_FLOUR: {
@@ -17100,6 +18330,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly A_GLOWING_RED_CRYSTAL: {
@@ -17113,6 +18344,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly UNIDENTIFIED_LIQUID: {
@@ -17126,6 +18358,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RADIMUS_SCROLLS_COMPLETE: {
@@ -17139,6 +18372,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROBE: {
@@ -17152,6 +18386,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ARMOUR: {
@@ -17165,6 +18400,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DAGGER: {
@@ -17178,6 +18414,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly WATCH_TOWER_EYE_PATCH: {
@@ -17191,6 +18428,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BOOKING_OF_BINDING: {
@@ -17204,6 +18442,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HOLY_WATER_VIAL: {
@@ -17217,6 +18456,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ENCHANTED_VIAL: {
@@ -17230,6 +18470,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCRIBBLED_NOTES: {
@@ -17243,6 +18484,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCRAWLED_NOTES: {
@@ -17256,6 +18498,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCATCHED_NOTES: {
@@ -17269,6 +18512,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SHAMANS_TOME: {
@@ -17282,6 +18526,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly EDIBLE_SEAWEED: {
@@ -17295,6 +18540,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ROUGH_SKETCH_OF_A_BOWL: {
@@ -17308,6 +18554,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_MANTA_RAY: {
@@ -17321,6 +18568,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_SEA_TURTLE: {
@@ -17334,6 +18582,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CUT_REED_PLANT: {
@@ -17347,6 +18596,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MAGICAL_FIRE_PASS: {
@@ -17360,6 +18610,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SNAKES_WEED_SOLUTION: {
@@ -17373,6 +18624,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ARDRIGAL_SOLUTION: {
@@ -17386,6 +18638,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GUJUO_POTION: {
@@ -17399,6 +18652,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GERMINATED_YOMMI_TREE_SEED: {
@@ -17412,6 +18666,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DARK_DAGGER: {
@@ -17425,6 +18680,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GLOWING_DARK_DAGGER: {
@@ -17438,6 +18694,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly HOLY_FORCE_SPELL: {
@@ -17451,6 +18708,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly IRON_PICKAXE: {
@@ -17464,6 +18722,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 1;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly STEEL_PICKAXE: {
@@ -17477,6 +18736,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 5;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly MITHRIL_PICKAXE: {
@@ -17490,6 +18750,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 20;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ADAMANTITE_PICKAXE: {
@@ -17503,6 +18764,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 30;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RUNE_PICKAXE: {
@@ -17516,6 +18778,7 @@ interface ItemIds {
         wearable: false | true;
         wieldLevel: number | 40;
         wieldSkill: "" | "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SLEEPING_BAG: {
@@ -17529,6 +18792,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly A_BLUE_WIZARDS_HAT: {
@@ -17542,6 +18806,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GILDED_TOTEM_POLE: {
@@ -17555,6 +18820,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLESSED_GOLDEN_BOWL: {
@@ -17568,6 +18834,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLESSED_GOLDEN_BOWL_WITH_PURE_WATER: {
@@ -17581,6 +18848,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_OOMLIE_MEAT: {
@@ -17594,6 +18862,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly COOKED_OOMLIE_MEAT_PARCEL: {
@@ -17607,6 +18876,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAGON_BONE_CERTIFICATE: {
@@ -17620,6 +18890,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LIMPWURT_ROOT_CERTIFICATE: {
@@ -17633,6 +18904,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PRAYER_POTION_CERTIFICATE: {
@@ -17646,6 +18918,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SUPER_ATTACK_POTION_CERTIFICATE: {
@@ -17659,6 +18932,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SUPER_DEFENSE_POTION_CERTIFICATE: {
@@ -17672,6 +18946,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SUPER_STRENGTH_POTION_CERTIFICATE: {
@@ -17685,6 +18960,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RIGHT_HALF_DRAGON_SQUARE_SHIELD: {
@@ -17698,6 +18974,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly LEFT_HALF_DRAGON_SQUARE_SHIELD: {
@@ -17711,6 +18988,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DRAGON_SQUARE_SHIELD: {
@@ -17724,6 +19002,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 60;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PALM_TREE_LEAF: {
@@ -17737,6 +19016,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly RAW_OOMLIE_MEAT_PARCEL: {
@@ -17750,6 +19030,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BURNT_OOMLIE_MEAT_PARCEL: {
@@ -17763,6 +19044,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BAILING_BUCKET: {
@@ -17776,6 +19058,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly PLANK_SCENERY_TRAWLER: {
@@ -17789,6 +19072,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly ARCENIA_ROOT: {
@@ -17802,6 +19086,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly DISPLAY_TEA: {
@@ -17815,6 +19100,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly BLESSED_GOLDEN_BOWL_WITH_PLAIN_WATER: {
@@ -17828,6 +19114,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly GOLDEN_BOWL_WITH_PLAIN_WATER: {
@@ -17841,6 +19128,7 @@ interface ItemIds {
         wearable: false;
         wieldLevel: number;
         wieldSkill: "";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly CAPE_OF_LEGENDS: {
@@ -17854,6 +19142,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Defense";
+        kind: "itemDef";
         [defKind]: "item";
     };
     readonly SCYTHE: {
@@ -17867,6 +19156,7 @@ interface ItemIds {
         wearable: true;
         wieldLevel: 1;
         wieldSkill: "Attack";
+        kind: "itemDef";
         [defKind]: "item";
     };
 }

@@ -18,7 +18,9 @@ import java.util.regex.Pattern;
  * it was made on ({@code base}, 0 for a file new to the user): one made on another is refused as {@link
  * HostedRefused#STALE} with the version the file has, and the page merges and tries again. Writes take the user's row
  * first, so two of the user's at once go one after the other, and the caps hold across them: {@link #FILE_MOST} bytes a
- * file, {@link #USER_MOST} and {@link #USER_FILES} the user's files together.
+ * file, {@link #USER_MOST} and {@link #USER_FILES} the user's files together. Each file is of the bot API version it
+ * was written for ({@code api}), and is migrated to the current one ({@link HostedBots#API}) as a deploy brings it
+ * (docs/hosted-engine.md §12.4): its text before its last migration kept, and why one left it as it was.
  * A deliberate deviation (design §2, D-hosted-engine).
  */
 public final class ScriptFiles {
@@ -36,11 +38,28 @@ public final class ScriptFiles {
 
     private static final Pattern SEGMENT = Pattern.compile("[A-Za-z0-9_][A-Za-z0-9_. ()-]{0,63}");
 
-    /** A file as a listing has it: its path, version, size in bytes and when it last changed (epoch ms). */
-    public record File(String path, long version, int bytes, long updatedMs) {}
+    /**
+     * A file as a listing has it: its path, version, size in bytes, when it last changed (epoch ms), the bot API version
+     * it is written for, and why the last migration left it at that one ("" for none).
+     */
+    public record File(String path, long version, int bytes, long updatedMs, int api, String stuck) {}
 
-    /** A file whole. */
-    public record Text(String path, long version, String text) {}
+    /** A file whole, with the text and the version it had before its last migration, if one changed it. */
+    public record Text(String path, long version, String text, int api, String stuck, String original,
+            Integer originalApi) {}
+
+    private static final String TEXT = "path, version, text, api, stuck, original, original_api";
+    private static final String FILE = "version, bytes, (extract(epoch FROM updated_at) * 1000)::bigint, api, stuck";
+
+    private static Text text(ResultSet r) throws SQLException {
+        int originalApi = r.getInt(7);
+        return new Text(r.getString(1), r.getLong(2), r.getString(3), r.getInt(4), r.getString(5), r.getString(6),
+                r.wasNull() ? null : originalApi);
+    }
+
+    private static File file(String path, ResultSet r) throws SQLException {
+        return new File(path, r.getLong(1), r.getInt(2), r.getLong(3), r.getInt(4), r.getString(5));
+    }
 
     private final Database db;
 
@@ -77,12 +96,13 @@ public final class ScriptFiles {
     public List<File> list(long user) {
         return db.idempotent(c -> {
             List<File> out = new ArrayList<>();
-            try (PreparedStatement p = c.prepareStatement("SELECT path, version, bytes, (extract(epoch FROM updated_at) * 1000)::bigint "
-                    + "FROM script_files WHERE user_id = ? ORDER BY path COLLATE \"C\"")) {
+            try (PreparedStatement p = c.prepareStatement("SELECT path, " + FILE + " FROM script_files WHERE user_id = ?"
+                    + " ORDER BY path COLLATE \"C\"")) {
                 p.setLong(1, user);
                 try (ResultSet r = p.executeQuery()) {
                     while (r.next()) {
-                        out.add(new File(r.getString(1), r.getLong(2), r.getInt(3), r.getLong(4)));
+                        String path = r.getString(1);
+                        out.add(new File(path, r.getLong(2), r.getInt(3), r.getLong(4), r.getInt(5), r.getString(6)));
                     }
                 }
             }
@@ -94,11 +114,11 @@ public final class ScriptFiles {
     public Text read(long user, String path) {
         String at = path(path);
         Text t = db.idempotent(c -> {
-            try (PreparedStatement p = c.prepareStatement("SELECT version, text FROM script_files WHERE user_id = ? AND path = ?")) {
+            try (PreparedStatement p = c.prepareStatement("SELECT " + TEXT + " FROM script_files WHERE user_id = ? AND path = ?")) {
                 p.setLong(1, user);
                 p.setString(2, at);
                 try (ResultSet r = p.executeQuery()) {
-                    return r.next() ? new Text(at, r.getLong(1), r.getString(2)) : null;
+                    return r.next() ? text(r) : null;
                 }
             }
         });
@@ -115,25 +135,85 @@ public final class ScriptFiles {
 
     static Map<String, Text> all(Connection c, long user) throws SQLException {
         Map<String, Text> out = new LinkedHashMap<>();
-        try (PreparedStatement p = c.prepareStatement("SELECT path, version, text FROM script_files WHERE user_id = ? ORDER BY path COLLATE \"C\"")) {
+        try (PreparedStatement p = c.prepareStatement("SELECT " + TEXT + " FROM script_files WHERE user_id = ? ORDER BY path COLLATE \"C\"")) {
             p.setLong(1, user);
             try (ResultSet r = p.executeQuery()) {
                 while (r.next()) {
-                    out.put(r.getString(1), new Text(r.getString(1), r.getLong(2), r.getString(3)));
+                    out.put(r.getString(1), text(r));
                 }
             }
         }
         return out;
     }
 
+    /** The users with a file of an earlier bot API than {@link HostedBots#API}, stuck or not. */
+    public List<Long> behind() {
+        return db.snapshot(c -> {
+            List<Long> out = new ArrayList<>();
+            try (PreparedStatement p = c.prepareStatement("SELECT DISTINCT user_id FROM script_files WHERE api < ? ORDER BY user_id")) {
+                p.setInt(1, HostedBots.API);
+                try (ResultSet r = p.executeQuery()) {
+                    while (r.next()) {
+                        out.add(r.getLong(1));
+                    }
+                }
+            }
+            return out;
+        });
+    }
+
     /**
-     * Writes {@code text} to the user's file at {@code path}, made on version {@code base} (0 for a file the user has
-     * not): its new version, the file as a listing has it.
+     * The user's file {@code was} migrated to {@link HostedBots#API}: {@code text} its text now, null where the
+     * migrations changed nothing, when it keeps its version; its text before this migration kept. Nothing where the
+     * file changed since {@code was} was read: what changed it migrates it again, at the next deploy.
      */
-    public File write(long user, String path, String text, long base) {
+    public void migrated(long user, Text was, String text) {
+        db.tx(c -> {
+            try (PreparedStatement p = c.prepareStatement(text == null
+                    ? "UPDATE script_files SET api = ?, stuck = '' WHERE user_id = ? AND path = ? AND version = ?"
+                    : "UPDATE script_files SET api = ?, stuck = '', original = text, original_api = api, text = ?,"
+                            + " version = nextval('script_file_versions'),"
+                            + " updated_at = now() WHERE user_id = ? AND path = ? AND version = ?")) {
+                int i = 1;
+                p.setInt(i++, HostedBots.API);
+                if (text != null) {
+                    p.setString(i++, text);
+                }
+                p.setLong(i++, user);
+                p.setString(i++, was.path());
+                p.setLong(i, was.version());
+                p.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    /** The user's file {@code was} left at its version by a migration that cannot rewrite it, for {@code why}. */
+    public void stuck(long user, Text was, String why) {
+        db.tx(c -> {
+            try (PreparedStatement p = c.prepareStatement("UPDATE script_files SET stuck = ? WHERE user_id = ? AND path = ?"
+                    + " AND version = ?")) {
+                p.setString(1, why);
+                p.setLong(2, user);
+                p.setString(3, was.path());
+                p.setLong(4, was.version());
+                p.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    /**
+     * Writes {@code text}, of bot API version {@code api}, to the user's file at {@code path}, made on version {@code
+     * base} (0 for a file the user has not): its new version, the file as a listing has it.
+     */
+    public File write(long user, String path, String text, long base, int api) {
         String at = path(path);
         if (text == null || text.indexOf('\0') >= 0) {
             throw HostedRefused.rules("a file's text is text, with no NUL");
+        }
+        if (api < 0 || api > HostedBots.API) {
+            throw HostedRefused.rules("api is a bot API version, 0 to " + HostedBots.API);
         }
         int bytes = text.getBytes(StandardCharsets.UTF_8).length;
         if (bytes > FILE_MOST) {
@@ -144,16 +224,17 @@ public final class ScriptFiles {
             long now = version(c, user, at);
             stale(at, now, base);
             caps(c, user, at, bytes, now == 0);
-            try (PreparedStatement p = c.prepareStatement("INSERT INTO script_files (user_id, path, text, version) "
-                    + "VALUES (?, ?, ?, nextval('script_file_versions')) ON CONFLICT (user_id, path) DO UPDATE "
-                    + "SET text = excluded.text, version = excluded.version, updated_at = now() "
-                    + "RETURNING version, bytes, (extract(epoch FROM updated_at) * 1000)::bigint")) {
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO script_files (user_id, path, text, version, api) "
+                    + "VALUES (?, ?, ?, nextval('script_file_versions'), ?) ON CONFLICT (user_id, path) DO UPDATE "
+                    + "SET text = excluded.text, version = excluded.version, api = excluded.api, stuck = '', updated_at = now()"
+                    + " RETURNING " + FILE)) {
                 p.setLong(1, user);
                 p.setString(2, at);
                 p.setString(3, text);
+                p.setInt(4, api);
                 try (ResultSet r = p.executeQuery()) {
                     r.next();
-                    return new File(at, r.getLong(1), r.getInt(2), r.getLong(3));
+                    return file(at, r);
                 }
             }
         });
@@ -174,13 +255,13 @@ public final class ScriptFiles {
                 throw new HostedRefused(409, HostedRefused.STALE, "a file of yours is at " + b, Map.of("path", b, "version", there));
             }
             try (PreparedStatement p = c.prepareStatement("UPDATE script_files SET path = ?, version = nextval('script_file_versions'), "
-                    + "updated_at = now() WHERE user_id = ? AND path = ? RETURNING version, bytes, (extract(epoch FROM updated_at) * 1000)::bigint")) {
+                    + "updated_at = now() WHERE user_id = ? AND path = ? RETURNING " + FILE)) {
                 p.setString(1, b);
                 p.setLong(2, user);
                 p.setString(3, a);
                 try (ResultSet r = p.executeQuery()) {
                     r.next();
-                    return new File(b, r.getLong(1), r.getInt(2), r.getLong(3));
+                    return file(b, r);
                 }
             }
         });

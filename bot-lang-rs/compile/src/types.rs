@@ -12,6 +12,7 @@ use std::sync::OnceLock;
 
 use crate::CompileError;
 use crate::ir::{Expr, Fn, Global, Lit, Node, Prop, Stmt, Target};
+use crate::shapes::{self, Shape};
 
 /// A declared type: none where nothing is declared, so it is inferred; else the type, where it is one of these.
 pub type Declared = Option<Option<Ty>>;
@@ -57,7 +58,11 @@ impl Ty {
 }
 
 pub(crate) const API: &str = include_str!("../../../web/frontend/src/lab/bots/scripts/bot.d.ts");
-const LANGUAGE: &str = include_str!("../../../web/frontend/src/lab/bots/scripts/language.d.ts");
+pub(crate) const LANGUAGE: &str = include_str!("../../../web/frontend/src/lab/bots/scripts/language.d.ts");
+
+/// The interfaces of options only ever written in place, in the call (compiler.rs's `OPTIONS`): no value of one is
+/// read, so their members leave the members' types alone.
+const WRITTEN_IN_PLACE: &[&str] = &["PlayerFilters"];
 
 /// The members the declarations give one of these types wherever they declare them, by name: a member declared with
 /// another type anywhere is not here, as whose member a value reads is not known.
@@ -65,7 +70,16 @@ fn members() -> &'static HashMap<&'static str, Ty> {
     static MEMBERS: OnceLock<HashMap<&'static str, Ty>> = OnceLock::new();
     MEMBERS.get_or_init(|| {
         let mut seen: HashMap<&str, Option<Ty>> = HashMap::new();
+        let mut in_place = false;
         for line in API.lines().chain(LANGUAGE.lines()) {
+            if let Some(name) = line.strip_prefix("interface ") {
+                in_place = WRITTEN_IN_PLACE.contains(&name.trim_end_matches(" {"));
+            } else if line == "}" {
+                in_place = false;
+            }
+            if in_place {
+                continue;
+            }
             let Some(member) = line.strip_prefix("    ") else { continue };
             if member.starts_with(' ') || member.starts_with('*') || member.starts_with('/') {
                 continue;
@@ -111,60 +125,69 @@ fn bot_params() -> &'static HashMap<&'static str, Vec<Vec<Option<Ty>>>> {
     })
 }
 
-/// The bot API's methods' parameters' types as declared, by name, an overload each; "" for an optional one's.
+/// The bot API's methods' parameters' types as declared, by name, an overload each; "" for an optional one's. A
+/// `bot.packet` call's (`interface BotPacket`) by its command's name, `packet.bankDeposit`.
 pub(crate) fn bot_param_types() -> &'static HashMap<&'static str, Vec<Vec<&'static str>>> {
     static PARAMS: OnceLock<HashMap<&'static str, Vec<Vec<&'static str>>>> = OnceLock::new();
     PARAMS.get_or_init(|| {
         let mut out = HashMap::new();
-        let body = API.split_once("\ninterface Bot {\n").map_or("", |(_, b)| b);
-        for line in body.lines().take_while(|l| *l != "}") {
-            let Some(m) = line.strip_prefix("    ") else { continue };
-            let end = m.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(0);
-            if end == 0 || !m.ends_with(';') {
-                continue;
-            }
-            let (name, rest) = m.split_at(end);
-            // The parameters: from the `(` after the type parameters to its `)`.
-            let mut depth = 0;
-            let mut open = None;
-            let mut params = Vec::new();
-            let mut from = 0;
-            for (i, c) in rest.char_indices() {
-                match c {
-                    '<' | '{' | '[' => depth += 1,
-                    '>' | '}' | ']' => depth -= 1,
-                    '(' if depth == 0 && open.is_none() => {
-                        open = Some(i);
-                        from = i + 1;
-                    }
-                    '(' => depth += 1,
-                    ')' if depth == 0 => {
-                        params.push(&rest[from..i]);
-                        break;
-                    }
-                    ')' => depth -= 1,
-                    ',' if depth == 0 && open.is_some() => {
-                        params.push(&rest[from..i]);
-                        from = i + 1;
-                    }
-                    _ => {}
-                }
-            }
-            if open.is_none() {
-                continue;
-            }
-            let tys = params
-                .iter()
-                .filter(|p| !p.trim().is_empty())
-                .map(|p| match p.trim().split_once(": ") {
-                    Some((n, t)) if !n.ends_with('?') => t,
-                    _ => "",
-                })
-                .collect::<Vec<_>>();
-            out.entry(name).or_insert_with(Vec::new).push(tys);
+        for (head, prefix) in [("\ninterface Bot {\n", ""), ("\ninterface BotPacket {\n", "packet.")] {
+            params_of(API.split_once(head).map_or("", |(_, b)| b), prefix, &mut out);
         }
         out
     })
+}
+
+/// The parameters' types of the one-line methods of an interface's `body`, each named `prefix` and its name.
+fn params_of(body: &'static str, prefix: &str, out: &mut HashMap<&'static str, Vec<Vec<&'static str>>>) {
+    for line in body.lines().take_while(|l| *l != "}") {
+        let Some(m) = line.strip_prefix("    ") else { continue };
+        let end = m.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(0);
+        if end == 0 || !m.ends_with(';') {
+            continue;
+        }
+        let (name, rest) = m.split_at(end);
+        // The parameters: from the `(` after the type parameters to its `)`.
+        let mut depth = 0;
+        let mut open = None;
+        let mut params = Vec::new();
+        let mut from = 0;
+        for (i, c) in rest.char_indices() {
+            match c {
+                '<' | '{' | '[' => depth += 1,
+                '>' | '}' | ']' => depth -= 1,
+                '(' if depth == 0 && open.is_none() => {
+                    open = Some(i);
+                    from = i + 1;
+                }
+                '(' => depth += 1,
+                ')' if depth == 0 => {
+                    params.push(&rest[from..i]);
+                    break;
+                }
+                ')' => depth -= 1,
+                ',' if depth == 0 && open.is_some() => {
+                    params.push(&rest[from..i]);
+                    from = i + 1;
+                }
+                _ => {}
+            }
+        }
+        if open.is_none() {
+            continue;
+        }
+        let tys = params
+            .iter()
+            .filter(|p| !p.trim().is_empty())
+            .map(|p| match p.trim().split_once(": ") {
+                Some((n, t)) if !n.ends_with('?') => t,
+                _ => "",
+            })
+            .collect::<Vec<_>>();
+        let name: &'static str =
+            if prefix.is_empty() { name } else { Box::leak(format!("{prefix}{name}").into_boxed_str()) };
+        out.entry(name).or_default().push(tys);
+    }
 }
 
 /// A string's members (language.d.ts's `interface String`); a number and a boolean have none.
@@ -189,6 +212,7 @@ struct Types<'p> {
     returns: Option<Option<Ty>>,
     errors: Option<Vec<CompileError>>,
     file: u32,
+    budget: shapes::Budget,
 }
 
 /// The uses TypeScript refuses in the program, each at its code.
@@ -204,6 +228,7 @@ pub fn check(fns: &[Fn], globals: &[Global], paths: &[String]) -> Vec<CompileErr
         returns: None,
         errors: None,
         file: 0,
+        budget: shapes::Budget::new(),
     };
     // A variable's and a function's types as TypeScript infers them, from the others' as far as they are known: a pass
     // more for each a type was learnt in.
@@ -219,12 +244,15 @@ pub fn check(fns: &[Fn], globals: &[Global], paths: &[String]) -> Vec<CompileErr
     t.errors.unwrap_or_default()
 }
 
-impl Types<'_> {
+impl<'p> Types<'p> {
     fn pass(&mut self) {
         for (g, global) in self.globals.iter().enumerate() {
             self.within = None;
             self.file = global.file;
             let ty = self.expr(&global.init);
+            if let Some(shape) = &global.shape {
+                self.literals(shape, &global.init);
+            }
             if let Some(declared) = global.ty {
                 self.assignable(declared, ty, &global.init, &global.name);
             } else if self.errors.is_none() {
@@ -270,6 +298,9 @@ impl Types<'_> {
         match &s.k {
             Stmt::Let { slot, init } => {
                 let ty = self.expr(init);
+                if let Some(shape) = self.slot_shape(*slot) {
+                    self.literals(shape, init);
+                }
                 match self.fns[self.within.unwrap_or(0)].slot_tys.get(*slot as usize).copied().flatten() {
                     Some(declared) => self.assignable(declared, ty, init, "this variable"),
                     None => self.slots[*slot as usize] = ty,
@@ -293,6 +324,16 @@ impl Types<'_> {
                     }
                 };
                 let ty = self.expr(e);
+                let shape = match target {
+                    Target::Local { slot, .. } => self.slot_shape(*slot),
+                    Target::Global { g, .. } => self.globals[*g as usize].shape.as_ref(),
+                    _ => None,
+                };
+                if *op == "="
+                    && let Some(shape) = shape
+                {
+                    self.literals(shape, e);
+                }
                 match *op {
                     "=" => self.assignable(to, ty, e, name),
                     "+=" => match (to, ty) {
@@ -331,6 +372,7 @@ impl Types<'_> {
                 }
                 for (test, body) in cases {
                     if let Some(test) = test {
+                        self.compared(e, test);
                         let ty = self.expr(test);
                         if let (Some(a), Some(b)) = (on, ty)
                             && a != b
@@ -346,6 +388,9 @@ impl Types<'_> {
                 let ty = self.expr(e);
                 let Some(i) = self.within else { return };
                 let f = &self.fns[i];
+                if let Some(shape) = &f.ret_shape {
+                    self.literals(shape, e);
+                }
                 if let (Some(declared), Some(ty)) = (f.ret.flatten(), ty)
                     && declared != ty
                 {
@@ -380,6 +425,99 @@ impl Types<'_> {
         self.error(n, message);
     }
 
+    /// The declared type of the function's local, where it may refuse a string literal.
+    fn slot_shape(&self, slot: u32) -> Option<&'p Shape> {
+        let fns: &'p [Fn] = self.fns;
+        fns.get(self.within?)?.slot_shapes.get(slot as usize)?.as_ref()
+    }
+
+    /// The string literals of `e` where `shape` is declared, as TypeScript takes them: in the objects and lists it
+    /// is made of, either way of a condition, and after `??` and `||`.
+    fn literals(&mut self, shape: &Shape, e: &Node<Expr>) {
+        if self.errors.is_none() || self.budget.spent() {
+            return;
+        }
+        match &e.k {
+            Expr::Lit(Lit::Str(units, set)) => {
+                let s = String::from_utf16_lossy(units);
+                if let Some(message) = shape.refuses(&s, &self.budget) {
+                    self.error(e, message);
+                } else if set.get().is_none() {
+                    set.set(shape.set_of(&s, &self.budget));
+                }
+            }
+            Expr::Obj(props) => {
+                for p in props {
+                    if let Prop::Named(key, v) = p {
+                        let key = String::from_utf16_lossy(key);
+                        // The key has no span of its own: its value's is the nearest.
+                        if let Some(message) = shape.refuses_key(&key, &self.budget) {
+                            self.error(v, message);
+                        }
+                        let member = shape.member_of(&key, &self.budget);
+                        self.literals(&member, v);
+                    }
+                }
+            }
+            Expr::List(items) => {
+                let item = shape.item_of(&self.budget);
+                for x in items {
+                    self.literals(&item, x);
+                }
+            }
+            Expr::Cond { t, f, .. } => {
+                self.literals(shape, t);
+                self.literals(shape, f);
+            }
+            Expr::Bin { op: "??" | "||", r, .. } => self.literals(shape, r),
+            _ => {}
+        }
+    }
+
+    /// A string literal compared with a fact of `bot` (`bot.realm == "kimchi"`) or a variable of a declared type,
+    /// against that type: one it never equals TypeScript refuses. Compared with a member the host answers with a fixed
+    /// set's name (`step.kind`), whatever it is a member of, it is marked as of that set where it is one of its names.
+    fn compared(&mut self, a: &Node<Expr>, b: &Node<Expr>) {
+        if self.errors.is_none() {
+            return;
+        }
+        for (other, lit) in [(a, b), (b, a)] {
+            let Expr::Lit(Lit::Str(units, set)) = &lit.k else { continue };
+            let other = if let Expr::Chain(e) = &other.k { e } else { other };
+            match &other.k {
+                Expr::Bot { name, args: None } => {
+                    let shape = Shape::of_bot(name, &self.budget);
+                    self.literals(&shape, lit);
+                }
+                Expr::Local { slot, .. } => {
+                    if let Some(shape) = self.slot_shape(*slot) {
+                        self.literals(shape, lit);
+                    }
+                }
+                Expr::Global { g, .. } => {
+                    let globals: &'p [Global] = self.globals;
+                    if let Some(shape) = &globals[*g as usize].shape {
+                        self.literals(shape, lit);
+                    }
+                }
+                Expr::Member { name, args: None, .. } | Expr::Known { name, .. } if set.get().is_none() => {
+                    let of = shapes::member_set(name);
+                    set.set(of.filter(|s| s.id(&String::from_utf16_lossy(units)).is_some()));
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// The arguments of one of the bot API's methods (`bot`) or of a declared function, against their declared
+    /// types' string literals.
+    fn api_literals(&mut self, bot: bool, name: &str, args: &[Node<Expr>]) {
+        for (i, a) in args.iter().enumerate() {
+            let param = shapes::param(bot, name, args.len(), i, &self.budget);
+            self.literals(&param, a);
+        }
+    }
+
     /// The arguments of one of the bot API's methods, against its parameters' types: those of its overload of as many
     /// parameters, where it has one alone.
     fn api_args(&mut self, name: &str, args: &[Node<Expr>]) {
@@ -407,14 +545,14 @@ impl Types<'_> {
     fn expr(&mut self, n: &Node<Expr>) -> Option<Ty> {
         match &n.k {
             Expr::Lit(Lit::Num(_)) => Some(Ty::Num),
-            Expr::Lit(Lit::Str(_)) => Some(Ty::Str),
+            Expr::Lit(Lit::Str(..)) => Some(Ty::Str),
             Expr::Lit(Lit::Bool(_)) => Some(Ty::Bool),
             Expr::Undef => None,
             Expr::List(items) => {
                 self.exprs(items);
                 None
             }
-            Expr::Spread(e) | Expr::Chain(e) => {
+            Expr::Spread(e) | Expr::Chain(e) | Expr::Hole(e) => {
                 self.expr(e);
                 None
             }
@@ -430,6 +568,7 @@ impl Types<'_> {
                 let ty = self.expr(e);
                 match *op {
                     "!" | "delete" => Some(Ty::Bool),
+                    "typeof" => Some(Ty::Str),
                     "-" => {
                         self.arithmetic(n, "-", ty, None, false);
                         Some(Ty::Num)
@@ -474,6 +613,7 @@ impl Types<'_> {
                     }
                     "in" => Some(Ty::Bool),
                     "==" | "!=" => {
+                        self.compared(l, r);
                         if a == Some(Ty::Tick) && b == Some(Ty::Tick) {
                             self.error(n, format!("`{op}` on two Ticks is refused: write `a.is(b)`."));
                         } else if let (Some(x), Some(y)) = (a, b)
@@ -499,9 +639,15 @@ impl Types<'_> {
             }
             Expr::Call { f, fun, args } => {
                 let tys: Vec<Option<Ty>> = args.iter().map(|a| self.expr(a)).collect();
-                let callee = &self.fns[*f as usize];
+                let fns: &'p [Fn] = self.fns;
+                let callee = &fns[*f as usize];
                 // A `this` parameter takes no argument.
                 let skip = usize::from(callee.params.first().is_some_and(|p| p == "this"));
+                for (i, a) in args.iter().enumerate() {
+                    if let Some(Some(shape)) = callee.slot_shapes.get(i + skip) {
+                        self.literals(shape, a);
+                    }
+                }
                 for (i, (a, ty)) in args.iter().zip(tys).enumerate() {
                     let declared = callee.slot_tys.get(i + skip).copied().flatten().flatten();
                     if let (Some(d), Some(ty)) = (declared, ty)
@@ -515,6 +661,7 @@ impl Types<'_> {
             }
             Expr::Cmd { fun, args } => {
                 self.api_args(fun, args);
+                self.api_literals(crate::compiler::bot_command(fun), fun, args);
                 None
             }
             // `list(defs)`, `new Set(items)` and `new Map(pairs)`, the language's own functions, are calls of this form
@@ -524,6 +671,10 @@ impl Types<'_> {
             {
                 self.exprs(args);
                 None
+            }
+            Expr::Math { name, args } if name == "Array.isArray" => {
+                self.exprs(args);
+                Some(Ty::Bool)
             }
             Expr::Math { name, args } => {
                 for a in args {
@@ -541,6 +692,7 @@ impl Types<'_> {
             Expr::Bot { name, args } => {
                 if let Some(args) = args {
                     self.api_args(name, args);
+                    self.api_literals(true, name, args);
                 }
                 members().get(name.as_str()).copied()
             }
@@ -578,6 +730,10 @@ impl Types<'_> {
                 None
             }
             Expr::Def { .. } => None,
+            Expr::Known { e, v, .. } => {
+                self.expr(e);
+                self.expr(v)
+            }
             Expr::DefOf { e, .. } => {
                 self.expr(e);
                 None

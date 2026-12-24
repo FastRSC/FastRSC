@@ -1,0 +1,1602 @@
+tick 0
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p3 121,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p4 120,650_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p5 121,650_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+events
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p3 121,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p4 120,650_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p5 121,650_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 4 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+p4 120,650_busy=true_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 4 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 4 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+tick 1
+events
+tick 2
+events
+tick 3
+events
+tick 4
+events
+tick 5
+events
+tick 6
+events
+tick 7
+events
+tick 8
+events
+tick 9
+events
+tick 10
+events
+tick 11
+events
+tick 12
+events
+tick 13
+events
+tick 14
+events
+tick 15
+events
+tick 16
+events
+tick 17
+events
+tick 18
+events
+tick 19
+events
+tick 20
+events
+tick 21
+events
+tick 22
+events
+tick 23
+events
+tick 24
+events
+tick 25
+events
+tick 26
+events
+tick 27
+events
+tick 28
+events
+tick 29
+events
+tick 30
+events
+tick 31
+events
+tick 32
+events
+tick 33
+events
+tick 34
+events
+tick 35
+events
+tick 36
+events
+tick 37
+events
+tick 38
+events
+tick 39
+events
+tick 40
+events
+tick 41
+events
+tick 42
+events
+tick 43
+events
+tick 44
+events
+tick 45
+events
+tick 46
+events
+tick 47
+events
+tick 48
+events
+tick 49
+events
+tick 50
+events
+tick 51
+events
+tick 52
+events
+tick 53
+events
+tick 54
+events
+tick 55
+events
+tick 56
+events
+tick 57
+events
+tick 58
+events
+tick 59
+events
+tick 60
+events
+tick 61
+events
+tick 62
+events
+tick 63
+events
+tick 64
+events
+tick 65
+events
+tick 66
+events
+tick 67
+events
+tick 68
+events
+tick 69
+events
+tick 70
+events
+tick 71
+events
+tick 72
+events
+tick 73
+events
+tick 74
+events
+tick 75
+events
+tick 76
+events
+tick 77
+events
+tick 78
+events
+tick 79
+events
+tick 80
+events
+tick 81
+events
+tick 82
+events
+tick 83
+events
+tick 84
+events
+tick 85
+events
+tick 86
+events
+tick 87
+events
+tick 88
+events
+tick 89
+events
+tick 90
+events
+tick 91
+events
+tick 92
+events
+tick 93
+events
+tick 94
+events
+tick 95
+events
+tick 96
+events
+tick 97
+events
+tick 98
+events
+tick 99
+events
+tick 100
+events
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ eve ok
+events
+opt 0 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 5 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 6 0 0 the+few RD ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 5 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+left true
+unregister 2 ok
+out 2 000304
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=true/false_cache=gnomeball_goals:0;gnomeball_npc:0;kitten_events:0;kitten_hunger:0;kitten_loneliness:0;
+events
+tick 101
+events
+opt 5 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice ok
+events
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 Reds ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ eve ok
+events
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~ ok
+events
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave ok
+events
+opt 0 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 4 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob ok
+events
+tick 102
+events
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 ~ RD ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ nobody ok
+events
+tick 103
+events
+opt 4 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~ ok
+events
+tick 104
+events
+tick 0
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~ ok
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody ok
+events
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 7 3 1 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+tick 1
+events
+tick 2
+events
+tick 3
+events
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice ok
+events
+tick 4
+events
+tick 5
+events
+tick 6
+events
+opt 1 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ alice ok
+events
+tick 7
+events
+tick 8
+events
+tick 9
+events
+tick 10
+events
+tick 11
+events
+tick 12
+events
+tick 13
+events
+tick 14
+events
+tick 15
+events
+tick 16
+events
+tick 17
+events
+tick 18
+events
+tick 19
+events
+tick 20
+events
+tick 21
+events
+tick 22
+events
+tick 23
+events
+tick 24
+events
+tick 25
+events
+tick 26
+events
+tick 27
+events
+tick 28
+events
+tick 29
+events
+tick 30
+events
+tick 31
+events
+tick 32
+events
+tick 33
+events
+tick 34
+events
+tick 35
+events
+tick 36
+events
+tick 37
+events
+tick 38
+events
+tick 39
+events
+tick 40
+events
+tick 41
+events
+tick 42
+events
+tick 43
+events
+tick 44
+events
+tick 45
+events
+tick 46
+events
+tick 47
+events
+tick 48
+events
+tick 49
+events
+tick 50
+events
+tick 51
+events
+tick 52
+events
+tick 53
+events
+tick 54
+events
+tick 55
+events
+tick 56
+events
+tick 57
+events
+tick 58
+events
+tick 59
+events
+tick 60
+events
+tick 61
+events
+tick 62
+events
+tick 63
+events
+tick 64
+events
+tick 65
+events
+tick 66
+events
+tick 67
+events
+tick 68
+events
+tick 69
+events
+tick 70
+events
+tick 71
+events
+tick 72
+events
+tick 73
+events
+tick 74
+events
+tick 75
+events
+tick 76
+events
+tick 77
+events
+tick 78
+events
+tick 79
+events
+tick 80
+events
+tick 81
+events
+tick 82
+events
+tick 83
+events
+tick 84
+events
+tick 85
+events
+tick 86
+events
+tick 87
+events
+tick 88
+events
+tick 89
+events
+tick 90
+events
+tick 91
+events
+tick 92
+events
+tick 93
+events
+tick 94
+events
+tick 95
+events
+tick 96
+events
+tick 97
+events
+tick 98
+events
+tick 99
+events
+tick 100
+events
+tick 101
+events
+tick 102
+events
+tick 103
+events
+tick 104
+events
+tick 105
+events
+tick 106
+events
+tick 107
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob ok
+events
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~ ok
+events
+tick 108
+events
+opt 2 INTERFACE_OPTIONS 12 7 3 1 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob ok
+events
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=true_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 7 4 2 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol ok
+events
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+tick 109
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=true_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+tick 0
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p3 121,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+events
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p3 121,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 3 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few RD ~ ok
+events
+left true
+unregister 2 ok
+out 2 01b5
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=true/false_cache=gnomeball_goals:0;gnomeball_npc:0;kitten_events:0;kitten_hunger:0;kitten_loneliness:0;
+events
+tick 1
+events
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol ok
+events
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob ok
+events
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+left true
+unregister 0 ok
+out 0 0142
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=true/false_cache=gnomeball_goals:0;gnomeball_npc:0;kitten_events:0;kitten_hunger:0;kitten_loneliness:0;
+events
+tick 2
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x ok
+events
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+tick 3
+events
+tick 4
+events
+tick 5
+events
+opt 3 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 7 2 2 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody ok
+events
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x ok
+events
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice ok
+events
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave ok
+events
+tick 6
+events
+tick 0
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p3 121,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+events
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice ok
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p3 121,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 3 INTERFACE_OPTIONS 12 7 3 1 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody ok
+events
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ ~ ~ ok
+events
+tick 1
+events
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+tick 2
+events
+tick 3
+events
+tick 4
+events
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+p1 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+p0 125,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice ok
+events
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice ok
+events
+tick 5
+events
+tick 6
+events
+tick 7
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+tick 8
+events
+tick 9
+events
+tick 10
+events
+tick 11
+events
+tick 12
+events
+tick 13
+events
+tick 14
+events
+tick 15
+events
+tick 16
+events
+tick 17
+events
+tick 18
+events
+tick 19
+events
+tick 20
+events
+tick 21
+events
+tick 22
+events
+tick 23
+events
+tick 24
+events
+tick 25
+events
+tick 26
+events
+tick 27
+events
+tick 28
+events
+tick 29
+events
+tick 30
+events
+tick 31
+events
+tick 32
+events
+tick 33
+events
+tick 34
+events
+tick 35
+events
+tick 36
+events
+tick 37
+events
+tick 38
+events
+tick 39
+events
+tick 40
+events
+tick 41
+events
+tick 42
+events
+tick 43
+events
+tick 44
+events
+tick 45
+events
+tick 46
+events
+tick 47
+events
+tick 48
+events
+tick 49
+events
+tick 50
+events
+tick 51
+events
+tick 52
+events
+tick 53
+events
+tick 54
+events
+tick 55
+events
+tick 56
+events
+tick 57
+events
+tick 58
+events
+tick 59
+events
+tick 60
+events
+tick 61
+events
+tick 62
+events
+tick 63
+events
+tick 64
+events
+tick 65
+events
+tick 66
+events
+tick 67
+events
+tick 68
+events
+tick 69
+events
+tick 70
+events
+tick 71
+events
+tick 72
+events
+tick 73
+events
+tick 74
+events
+tick 75
+events
+tick 76
+events
+tick 77
+events
+tick 78
+events
+tick 79
+events
+tick 80
+events
+tick 81
+events
+tick 82
+events
+tick 83
+events
+tick 84
+events
+tick 85
+events
+tick 86
+events
+tick 87
+events
+tick 88
+events
+tick 89
+events
+tick 90
+events
+tick 91
+events
+tick 92
+events
+tick 93
+events
+tick 94
+events
+tick 95
+events
+tick 96
+events
+tick 97
+events
+tick 98
+events
+tick 99
+events
+tick 100
+events
+tick 101
+events
+tick 102
+events
+tick 103
+events
+tick 104
+events
+tick 105
+events
+tick 106
+events
+tick 107
+events
+opt 2 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ alice ok
+events
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+tick 108
+events
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+p2 120,649_busy=false_inv=638*5000._bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 3 INTERFACE_OPTIONS 12 7 1 1 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few RD ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody ok
+events
+tick 109
+events
+tick 0
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p3 121,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+events
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few ~ ~ ok
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p3 121,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+tick 1
+events
+tick 2
+events
+tick 3
+events
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob ok
+events
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 7 2 3 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+left true
+unregister 2 ok
+out 2 0107
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=true/false_cache=gnomeball_goals:0;gnomeball_npc:0;kitten_events:0;kitten_hunger:0;kitten_loneliness:0;
+events
+tick 4
+events
+left true
+unregister 0 ok
+out 0 00070840737973406b
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=true/false_cache=gnomeball_goals:0;gnomeball_npc:0;kitten_events:0;kitten_hunger:0;kitten_loneliness:0;
+events
+tick 5
+events
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 the+few ~ ~ ok
+events
+tick 6
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave ok
+events
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few RD ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ RD ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ nobody ok
+events
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave ok
+events
+opt 3 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol ok
+events
+opt 1 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~ ok
+p1 121,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody ok
+events
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+tick 7
+events
+tick 8
+events
+tick 9
+events
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~ ok
+events
+tick 10
+events
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+tick 11
+events
+tick 0
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+events
+opt 2 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+p0 120,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p2 120,649_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+tick 1
+events
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob ok
+events
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x ok
+events
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice ok
+events
+opt 0 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob ok
+events
+tick 2
+events
+tick 3
+events
+tick 4
+events
+tick 5
+events
+tick 6
+events
+tick 7
+events
+tick 8
+events
+tick 9
+events
+tick 10
+events
+tick 11
+events
+tick 12
+events
+tick 13
+events
+tick 14
+events
+tick 15
+events
+tick 16
+events
+tick 17
+events
+tick 18
+events
+tick 19
+events
+tick 20
+events
+tick 21
+events
+tick 22
+events
+tick 23
+events
+tick 24
+events
+tick 25
+events
+tick 26
+events
+tick 27
+events
+tick 28
+events
+tick 29
+events
+tick 30
+events
+tick 31
+events
+tick 32
+events
+tick 33
+events
+tick 34
+events
+tick 35
+events
+tick 36
+events
+tick 37
+events
+tick 38
+events
+tick 39
+events
+tick 40
+events
+tick 41
+events
+tick 42
+events
+tick 43
+events
+tick 44
+events
+tick 45
+events
+tick 46
+events
+tick 47
+events
+tick 48
+events
+tick 49
+events
+tick 50
+events
+tick 51
+events
+tick 52
+events
+tick 53
+events
+tick 54
+events
+tick 55
+events
+tick 56
+events
+tick 57
+events
+tick 58
+events
+tick 59
+events
+tick 60
+events
+tick 61
+events
+tick 62
+events
+tick 63
+events
+tick 64
+events
+tick 65
+events
+tick 66
+events
+tick 67
+events
+tick 68
+events
+tick 69
+events
+tick 70
+events
+tick 71
+events
+tick 72
+events
+tick 73
+events
+tick 74
+events
+tick 75
+events
+tick 76
+events
+tick 77
+events
+tick 78
+events
+tick 79
+events
+tick 80
+events
+tick 81
+events
+tick 82
+events
+tick 83
+events
+tick 84
+events
+tick 85
+events
+tick 86
+events
+tick 87
+events
+tick 88
+events
+tick 89
+events
+tick 90
+events
+tick 91
+events
+tick 92
+events
+tick 93
+events
+tick 94
+events
+tick 95
+events
+tick 96
+events
+tick 97
+events
+tick 98
+events
+tick 99
+events
+tick 100
+events
+tick 101
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol ok
+events
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~ ok
+p2 120,649_busy=true_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+opt 1 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x ok
+events
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice ok
+events
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+p2 120,648_busy=true_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob ok
+events
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol ok
+events
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ alice ok
+events
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ Alice ok
+events
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody ok
+events
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~ ok
+events
+opt 2 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~ ok
+events
+tick 102
+events

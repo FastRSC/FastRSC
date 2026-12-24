@@ -7,7 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import fastrsc.server.model.player.Player;
+import fastrsc.server.protocol.Codecs;
+import fastrsc.server.protocol.HostedGenerator;
 import fastrsc.server.protocol.Outbound;
+import fastrsc.server.protocol.Outbox;
+import fastrsc.server.view.PlayerView;
 import fastrsc.server.view.ViewSeed;
 import java.io.IOException;
 import org.junit.jupiter.api.AfterEach;
@@ -215,6 +219,123 @@ class OwnTapsTest {
         TapWorld.Own f = page.next();
         assertEquals(OwnTaps.SEED, f.kind(), "the overflowed tick's bytes are dropped");
         assertNull(page.poll(100));
+    }
+
+    /**
+     * A session attached beside the first leaves the stream as it is; where the first goes and the attached one is first,
+     * as {@code GameServer.detached} hands it over, the stream is that session's, seeded afresh from its view at the
+     * cleanup, the tick's bytes dropped, then its bytes.
+     */
+    @Test
+    void a_promoted_session_is_seeded_afresh() throws Exception {
+        TapWorld w = world();
+        Player p = w.join("Alpha", 1, 120, 648, CUSTOM);
+        w.join("Bravo", 2, 121, 649, CUSTOM);
+        TapWorld.Page page = watch(w, 1, "Alpha");
+        w.tick();
+        assertEquals(OwnTaps.SEED, page.next().kind());
+        Outbox first = p.out;
+        Player.Attached beside = new Player.Attached(null, new Outbox(), new PlayerView());
+        beside.view.reset();
+        p.attached.add(beside);
+        w.step(p, 121, 648, 2);
+        w.update();
+        beside.out.take();
+        w.cleanup();
+        TapWorld.Own bytes = page.next();
+        assertEquals(OwnTaps.BYTES, bytes.kind());
+        assertArrayEquals(w.sent.get(p), bytes.payload(), "the first session's bytes");
+        assertNull(beside.out.tap);
+
+        p.attached.remove(0);
+        p.out = beside.out;
+        p.view = beside.view;
+        w.step(p, 122, 648, 2);
+        w.tick();
+        TapWorld.Own seed = page.next();
+        assertEquals(OwnTaps.SEED, seed.kind(), "the promoted session's view is seeded, its tick's bytes dropped");
+        assertArrayEquals(ViewSeed.of(w.world, p, w.state.apply(p)), seed.payload());
+        assertNull(first.tap);
+        assertNotNull(p.out.tap);
+        w.step(p, 123, 648, 2);
+        w.tick();
+        bytes = page.next();
+        assertEquals(OwnTaps.BYTES, bytes.kind());
+        assertArrayEquals(w.sent.get(p), bytes.payload(), "the promoted session's bytes");
+        assertNull(page.poll(100));
+    }
+
+    /**
+     * A seat first, which is sent no client's bytes, ends the stream and is never seeded, a reseed asked or not; a
+     * client's session first again is seeded and streamed.
+     */
+    @Test
+    void a_seat_as_first_session_ends_the_stream_until_a_client_is_first() throws Exception {
+        TapWorld w = world();
+        Player p = w.join("Alpha", 1, 120, 648, CUSTOM);
+        TapWorld.Page page = watch(w, 1, "Alpha");
+        w.tick();
+        assertEquals(OwnTaps.SEED, page.next().kind());
+
+        Outbox seat = new Outbox();
+        seat.plain(Codecs.Framing.CUSTOM, HostedGenerator.INSTANCE);
+        p.out = seat;
+        p.view.keepNpcsOnly();
+        p.hosted = true;
+        p.viewNpcsOnly = true;
+        w.step(p, 121, 648, 2);
+        w.tick();
+        TapWorld.Own end = page.next();
+        assertEquals(OwnTaps.ENDED, end.kind());
+        assertEquals(0, end.slot());
+        assertNull(seat.tap, "a seat's outbox is not tapped");
+        page.viewer.reseed();
+        w.taps.due(page.viewer);
+        w.step(p, 122, 648, 2);
+        w.tick();
+        assertNull(page.poll(100), "nothing while a seat is first");
+
+        Outbox client = new Outbox();
+        PlayerView view = new PlayerView();
+        view.reset();
+        p.out = client;
+        p.view = view;
+        p.hosted = false;
+        p.viewNpcsOnly = false;
+        w.tick();
+        TapWorld.Own seed = page.next();
+        assertEquals(OwnTaps.SEED, seed.kind());
+        assertArrayEquals(ViewSeed.of(w.world, p, w.state.apply(p)), seed.payload());
+        w.step(p, 123, 648, 2);
+        w.tick();
+        TapWorld.Own bytes = page.next();
+        assertEquals(OwnTaps.BYTES, bytes.kind());
+        assertArrayEquals(w.sent.get(p), bytes.payload());
+    }
+
+    /** A character asked for while a seat is its first session is seeded once a client's is. */
+    @Test
+    void a_seat_only_character_is_seeded_once_a_client_is_first() throws Exception {
+        TapWorld w = world();
+        Player p = w.join("Alpha", 1, 120, 648, CUSTOM);
+        p.out.plain(Codecs.Framing.CUSTOM, HostedGenerator.INSTANCE);
+        p.hosted = true;
+        p.viewNpcsOnly = true;
+        TapWorld.Page page = watch(w, 1, "Alpha");
+        w.tick();
+        w.tick();
+        assertNull(page.poll(100));
+        assertNull(p.out.tap);
+
+        p.out = new Outbox();
+        p.view = new PlayerView();
+        p.view.reset();
+        p.hosted = false;
+        p.viewNpcsOnly = false;
+        w.tick();
+        TapWorld.Own seed = page.next();
+        assertEquals(OwnTaps.SEED, seed.kind());
+        assertArrayEquals(ViewSeed.of(w.world, p, w.state.apply(p)), seed.payload());
     }
 
     private static TapWorld.Own next(TapWorld.Page page, int kind) throws InterruptedException {

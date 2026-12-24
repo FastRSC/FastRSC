@@ -1,0 +1,4541 @@
+new
+admit 0
+mode contain
+ev e0 n1 A ONE_PER_SERVER 4 nop|upd:e2|nop
+evs e1 n1 C ONE_PER_MOB 0 add:e8|nop upd:e8,reset:e6
+evs e2 p0 B ONE_PER_MOB 3 nop|add:e7,throw:err|nop delay:e6:2
+ev e3 - A ONE_PER_MOB 0 reset:e3,nop|throw:err
+ev e4 p1 B ONE_PER_MOB 3 nop|reset:e3,add:e7
+evs e5 n1 A ALLOW_MULTIPLE 4 nop|nop add:e6,restart:e2
+ev e6 n1 A ONE_PER_MOB 4 rm:e3|nop|upd:e0,delay:e2:3
+evs e7 - C ONE_PER_MOB 0 throw:rt|nop nop
+ev e8 - C ALLOW_MULTIPLE 1 nop|nop,delay:e2:0|nop
+ev e9 p1 A ONE_PER_SERVER 0 nop|nop,nop
+cleanup
+pass
+pass
+rm e6
+rm e8
+state
+pass
+ev e3 p1 A ONE_PER_MOB 2 nop
+mode contain
+add e0
+reset e3
+stop e5
+pass
+state
+state
+add e5
+cleanup
+add e5
+add e2
+pass
+rm e3
+stop e6
+state
+pass
+pass
+pass
+pass
+pass
+cleanup
+evs e1 n1 B ALLOW_MULTIPLE 2 add:e8,upd:e7 add:e6,add:e1
+reset e1
+state
+player 1
+rm e3
+evs e2 n1 A ONE_PER_MOB 2 nop add:e5
+pass
+delay e6 2
+rm e1
+cleanup
+pass
+state
+state
+player 0
+pass
+pass
+cleanup
+player 1
+pass
+cleanup
+state
+pass
+pass
+cleanup
+pass
+pass
+pass
+player 0
+rm e1
+state
+pass
+pass
+delay e1 0
+upd e5
+upd e9
+restart e2
+add e9
+upd e0
+state
+cleanup
+pass
+pass
+state
+stop e1
+add e8
+restart e9
+add e7
+pass
+add e2
+add e9
+state
+pass
+pass
+player 1
+player 1
+cleanup
+add e7
+pass
+cleanup
+state
+pass
+mode stop
+delay e1 0
+add e8
+stop e0
+state
+pass
+cleanup
+pass
+player 0
+pass
+player 0
+player 1
+state
+add e1
+ev e0 p1 C ALLOW_MULTIPLE 2 nop|nop,nop
+pass
+pass
+pass
+add e7
+player 1
+player 0
+state
+delay e3 4
+cleanup
+player 1
+add e6
+add e6
+pass
+stop e6
+cleanup
+state
+pass
+ev e4 n1 C ALLOW_MULTIPLE 1 throw:ub|nop
+player 0
+player 0
+player 1
+state
+ev e3 p0 A ONE_PER_MOB 3 rm:e4,upd:e3
+pass
+rm e6
+rm e5
+pass
+restart e1
+pass
+state
+add e8
+player 0
+pass
+pass
+cleanup
+state
+rm e6
+rm e0
+evs e5 p1 C ONE_PER_SERVER 0 nop|add:e6,throw:rt nop
+pass
+pass
+player 1
+pass
+state
+pass
+pass
+pass
+pass
+player 0
+state
+cleanup
+stop e2
+add e4
+cleanup
+add e5
+pass
+pass
+state
+pass
+delay e5 3
+pass
+pass
+stop e1
+pass
+restart e0
+delay e2 3
+state
+pass
+pass
+rm e0
+cleanup
+cleanup
+delay e8 1
+ev e6 n1 A ALLOW_MULTIPLE 0 upd:e2|nop
+evs e3 - C ONE_PER_MOB 4 upd:e5|nop|add:e9 rm:e2,add:e6
+state
+add e4
+player 0
+state
+restart e4
+pass
+restart e9
+pass
+state
+pass
+player 1
+delay e8 2
+evs e1 n1 A ONE_PER_MOB 4 add:e2|nop|add:e5 upd:e2
+pass
+player 0
+reset e8
+state
+upd e3
+cleanup
+add e0
+pass
+cleanup
+add e9
+state
+player 1
+pass
+evs e9 - B ALLOW_MULTIPLE 4 upd:e1,rm:e8|rm:e3,nop|nop,reset:e9 delay:e8:3
+pass
+pass
+mode stop
+cleanup
+state
+add e4
+pass
+pass
+pass
+add e3
+pass
+pass
+add e7
+state
+pass
+reset e7
+rm e1
+add e9
+pass
+pass
+cleanup
+pass
+state
+evs e9 n1 C ONE_PER_MOB 0 nop|nop|throw:err,restart:e6 nop
+pass
+add e0
+cleanup
+pass
+stop e6
+cleanup
+upd e3
+state
+rm e7
+evs e8 p1 A ALLOW_MULTIPLE 2 nop|nop|nop rm:e1,add:e1
+cleanup
+stop e0
+pass
+mode contain
+pass
+evs e2 p1 B ONE_PER_MOB 2 rm:e8|nop|delay:e6:4,throw:err nop
+state
+player 0
+cleanup
+player 1
+pass
+pass
+player 1
+pass
+pass
+state
+player 0
+player 0
+cleanup
+pass
+stop e0
+upd e3
+stop e0
+player 1
+state
+player 0
+pass
+evs e8 - A ONE_PER_SERVER 0 stop:e6|stop:e1 add:e6
+rm e3
+add e3
+pass
+rm e2
+pass
+state
+pass
+cleanup
+state
+state
+reset e0
+ev e1 - A ONE_PER_SERVER 4 nop|restart:e8,nop
+add e3
+stop e8
+player 1
+add e7
+pass
+state
+reset e4
+player 1
+pass
+add e2
+delay e7 4
+add e7
+pass
+pass
+state
+cleanup
+player 0
+player 1
+cleanup
+cleanup
+add e8
+cleanup
+pass
+state
+cleanup
+cleanup
+add e6
+pass
+player 1
+mode stop
+add e5
+pass
+state
+pass
+state
+player 1
+player 1
+player 0
+upd e5
+pass
+player 0
+pass
+state
+pass
+add e6
+cleanup
+pass
+pass
+pass
+delay e2 1
+player 1
+state
+restart e3
+cleanup
+pass
+rm e6
+pass
+rm e8
+cleanup
+pass
+state
+ev e9 p0 C ONE_PER_MOB 3 reset:e5,rm:e9|nop
+player 0
+pass
+stop e9
+cleanup
+rm e7
+rm e1
+cleanup
+state
+pass
+pass
+player 1
+state
+add e2
+add e5
+player 0
+upd e5
+pass
+pass
+state
+pass
+pass
+player 1
+pass
+pass
+add e8
+add e9
+state
+ev e6 p1 C ALLOW_MULTIPLE 3 nop
+pass
+player 0
+delay e4 4
+pass
+cleanup
+state
+add e7
+pass
+pass
+pass
+stop e8
+rm e4
+pass
+state
+stop e9
+cleanup
+cleanup
+mode stop
+rm e0
+pass
+pass
+add e9
+state
+pass
+reset e4
+add e2
+player 1
+rm e5
+state
+add e2
+pass
+delay e0 4
+cleanup
+reset e3
+player 1
+pass
+state
+cleanup
+state
+pass
+player 0
+evs e9 - B ALLOW_MULTIPLE 4 nop nop
+pass
+mode contain
+rm e4
+ev e1 n1 B ALLOW_MULTIPLE 0 nop|nop
+state
+delay e7 0
+pass
+cleanup
+reset e0
+cleanup
+cleanup
+cleanup
+player 0
+state
+add e6
+ev e1 n1 C ONE_PER_MOB 0 nop
+player 1
+add e7
+stop e2
+rm e4
+rm e8
+cleanup
+state
+add e3
+pass
+pass
+pass
+mode stop
+new
+admit 0
+mode stop
+ev e0 - C ONE_PER_SERVER 4 nop|nop
+ev e1 - A ALLOW_MULTIPLE 0 nop,reset:e8|nop,delay:e7:2
+ev e2 p1 A ALLOW_MULTIPLE 1 nop|nop,reset:e6
+ev e3 p1 C ALLOW_MULTIPLE 2 nop,throw:rt|nop
+evs e4 - A ONE_PER_SERVER 0 stop:e8 reset:e4
+ev e5 n1 A ONE_PER_SERVER 1 throw:err|throw:ub|nop
+evs e6 - B ALLOW_MULTIPLE 1 throw:err|nop|nop,nop add:e5,reset:e6
+evs e7 - A ONE_PER_SERVER 0 upd:e8|nop,add:e5|add:e2,restart:e8 rm:e5
+evs e8 n1 C ONE_PER_MOB 2 reset:e2|nop|nop nop
+evs e9 n0 A ONE_PER_MOB 3 throw:err,stop:e7|add:e5|throw:ub rm:e1
+evs e1 p1 C ONE_PER_SERVER 2 nop restart:e1,upd:e8
+pass
+cleanup
+state
+player 1
+delay e1 1
+player 0
+pass
+add e1
+stop e2
+delay e0 1
+stop e2
+state
+pass
+cleanup
+player 1
+cleanup
+pass
+state
+stop e5
+cleanup
+stop e1
+player 1
+pass
+delay e5 4
+player 0
+state
+pass
+pass
+pass
+pass
+pass
+rm e0
+add e2
+state
+ev e5 p1 A ALLOW_MULTIPLE 1 nop,nop|upd:e8|add:e8
+pass
+cleanup
+add e9
+state
+rm e5
+add e6
+rm e8
+add e8
+stop e6
+add e1
+upd e8
+state
+pass
+evs e2 - A ONE_PER_SERVER 2 nop delay:e6:4,reset:e3
+rm e5
+pass
+delay e0 1
+pass
+pass
+pass
+state
+cleanup
+pass
+add e0
+evs e7 - B ONE_PER_SERVER 1 upd:e5|stop:e6 nop
+upd e9
+pass
+state
+stop e5
+stop e6
+reset e8
+evs e8 p1 A ONE_PER_SERVER 1 add:e7,upd:e9|nop nop
+rm e4
+add e4
+upd e1
+state
+add e6
+evs e0 n0 A ONE_PER_MOB 0 nop,nop|throw:err nop
+pass
+add e7
+pass
+add e8
+reset e2
+pass
+state
+stop e7
+cleanup
+pass
+state
+pass
+pass
+player 1
+add e9
+add e6
+pass
+cleanup
+state
+pass
+player 0
+pass
+upd e8
+delay e5 2
+stop e7
+evs e5 p0 C ONE_PER_MOB 2 nop restart:e4
+cleanup
+state
+cleanup
+add e7
+cleanup
+cleanup
+add e2
+pass
+stop e5
+player 1
+state
+player 0
+evs e7 p0 C ONE_PER_MOB 4 upd:e7,add:e2|nop nop
+cleanup
+pass
+player 0
+pass
+player 1
+pass
+state
+player 0
+player 1
+stop e9
+stop e6
+cleanup
+evs e4 - C ALLOW_MULTIPLE 2 stop:e5 reset:e9
+add e4
+add e1
+state
+pass
+stop e1
+evs e8 n1 A ALLOW_MULTIPLE 3 nop nop
+player 1
+player 1
+add e7
+pass
+cleanup
+state
+add e6
+stop e2
+pass
+add e7
+rm e9
+rm e5
+pass
+evs e7 - A ONE_PER_MOB 0 add:e0,rm:e3|add:e5,nop delay:e8:2,rm:e7
+state
+restart e5
+player 1
+player 1
+add e4
+upd e6
+player 0
+state
+state
+add e5
+reset e3
+player 1
+evs e5 p1 C ALLOW_MULTIPLE 0 delay:e5:1|throw:rt,nop|nop add:e3
+rm e1
+pass
+player 1
+state
+cleanup
+state
+pass
+pass
+add e0
+pass
+pass
+pass
+pass
+state
+pass
+cleanup
+upd e5
+pass
+pass
+pass
+upd e3
+pass
+state
+pass
+state
+mode contain
+pass
+ev e7 p1 B ONE_PER_MOB 4 nop|nop
+player 1
+pass
+pass
+cleanup
+state
+delay e4 4
+stop e8
+player 1
+stop e5
+pass
+pass
+stop e7
+state
+add e8
+pass
+cleanup
+state
+stop e3
+pass
+add e7
+add e0
+reset e6
+player 0
+rm e7
+state
+pass
+player 0
+restart e7
+upd e8
+pass
+pass
+pass
+pass
+state
+pass
+player 1
+player 0
+pass
+pass
+delay e0 4
+pass
+player 1
+state
+cleanup
+stop e3
+pass
+pass
+state
+pass
+pass
+pass
+pass
+pass
+pass
+add e4
+state
+state
+pass
+player 0
+rm e1
+pass
+player 1
+evs e4 p0 C ONE_PER_MOB 4 upd:e8 add:e5,delay:e4:3
+pass
+state
+player 0
+player 1
+delay e7 1
+stop e3
+upd e7
+rm e0
+cleanup
+add e3
+state
+cleanup
+pass
+player 0
+cleanup
+cleanup
+restart e9
+add e6
+pass
+state
+pass
+mode stop
+pass
+rm e4
+player 0
+evs e1 - A ONE_PER_MOB 1 stop:e2,nop|delay:e1:0|add:e7,restart:e2 restart:e9,rm:e7
+add e6
+cleanup
+state
+pass
+pass
+player 0
+pass
+player 1
+add e3
+pass
+mode contain
+state
+pass
+player 1
+player 0
+pass
+pass
+cleanup
+cleanup
+upd e9
+state
+add e1
+pass
+rm e0
+pass
+pass
+state
+evs e8 p1 A ONE_PER_MOB 0 nop,restart:e4|add:e8,delay:e5:0 upd:e9,add:e8
+upd e8
+player 1
+pass
+add e9
+restart e8
+pass
+state
+stop e0
+rm e8
+cleanup
+ev e3 - A ALLOW_MULTIPLE 1 delay:e9:1|rm:e2,throw:err
+player 0
+cleanup
+pass
+pass
+state
+pass
+reset e4
+add e9
+player 1
+pass
+cleanup
+state
+cleanup
+player 0
+cleanup
+restart e7
+stop e9
+upd e0
+pass
+state
+reset e8
+add e0
+state
+cleanup
+player 0
+mode contain
+add e5
+cleanup
+pass
+delay e6 3
+state
+pass
+pass
+stop e4
+pass
+pass
+add e5
+player 0
+ev e7 - C ONE_PER_MOB 2 nop
+state
+cleanup
+rm e5
+player 0
+add e0
+cleanup
+cleanup
+pass
+add e5
+state
+cleanup
+rm e4
+upd e6
+player 1
+restart e2
+rm e2
+player 0
+upd e3
+state
+state
+pass
+evs e3 - A ONE_PER_MOB 2 nop|nop|nop nop
+evs e4 - C ONE_PER_MOB 3 reset:e7,restart:e7|nop upd:e7,add:e5
+rm e6
+pass
+ev e0 n1 B ONE_PER_SERVER 2 throw:rt,throw:err|nop
+pass
+state
+cleanup
+player 1
+pass
+reset e8
+pass
+pass
+pass
+player 1
+state
+cleanup
+reset e2
+reset e2
+pass
+pass
+pass
+cleanup
+player 1
+state
+player 0
+player 1
+upd e1
+delay e5 1
+player 1
+reset e2
+stop e1
+state
+pass
+upd e7
+state
+rm e5
+cleanup
+cleanup
+stop e2
+cleanup
+add e7
+cleanup
+state
+state
+rm e8
+add e3
+state
+state
+cleanup
+cleanup
+pass
+player 0
+reset e9
+pass
+mode stop
+state
+add e6
+cleanup
+add e6
+pass
+cleanup
+pass
+pass
+evs e1 p1 B ONE_PER_SERVER 3 nop rm:e0,rm:e9
+state
+new
+admit 0
+mode stop
+ev e0 - A ALLOW_MULTIPLE 1 nop|nop|nop
+evs e1 n0 B ONE_PER_SERVER 4 add:e7 add:e5,add:e5
+evs e2 - C ONE_PER_SERVER 1 add:e7 upd:e2
+evs e3 - B ONE_PER_MOB 4 add:e6,reset:e5|nop nop
+evs e4 - C ALLOW_MULTIPLE 3 upd:e1,nop|rm:e1|nop nop
+evs e5 n1 A ONE_PER_MOB 0 nop reset:e2,rm:e7
+evs e6 p1 B ONE_PER_SERVER 3 restart:e7,rm:e0|rm:e4|nop nop
+evs e7 - C ONE_PER_MOB 0 add:e8|throw:err|stop:e0,add:e4 nop
+evs e8 p1 C ONE_PER_SERVER 1 nop,stop:e3|nop rm:e7
+evs e9 p0 C ALLOW_MULTIPLE 3 nop|rm:e0 upd:e6,add:e5
+pass
+pass
+pass
+pass
+pass
+pass
+stop e3
+restart e0
+state
+rm e7
+stop e4
+stop e2
+delay e8 2
+state
+cleanup
+rm e9
+add e6
+player 1
+pass
+cleanup
+cleanup
+state
+ev e2 n0 A ONE_PER_MOB 1 add:e7|nop
+add e8
+rm e3
+restart e1
+player 0
+mode contain
+delay e3 0
+add e3
+state
+pass
+cleanup
+evs e5 - B ONE_PER_SERVER 0 reset:e3,throw:err nop
+pass
+add e0
+pass
+pass
+player 0
+state
+pass
+cleanup
+pass
+upd e4
+add e3
+state
+cleanup
+cleanup
+pass
+add e4
+evs e4 - A ONE_PER_MOB 0 nop reset:e0
+evs e4 - C ALLOW_MULTIPLE 0 nop|nop|nop nop
+evs e7 - A ONE_PER_SERVER 4 throw:err,nop nop
+state
+pass
+pass
+player 1
+state
+add e9
+player 0
+delay e4 2
+delay e0 2
+delay e8 0
+player 0
+upd e8
+state
+player 0
+pass
+add e9
+add e7
+pass
+player 1
+pass
+rm e9
+state
+pass
+player 1
+pass
+player 1
+stop e6
+upd e0
+add e9
+mode stop
+state
+pass
+pass
+cleanup
+pass
+restart e7
+player 1
+state
+pass
+pass
+cleanup
+player 1
+add e6
+player 0
+pass
+state
+pass
+upd e7
+pass
+player 1
+rm e6
+pass
+pass
+add e0
+state
+add e2
+restart e1
+add e0
+pass
+reset e9
+player 1
+cleanup
+pass
+state
+cleanup
+upd e5
+pass
+player 0
+cleanup
+state
+add e5
+rm e2
+player 1
+pass
+cleanup
+player 1
+player 1
+state
+add e5
+upd e2
+pass
+cleanup
+pass
+pass
+reset e5
+player 1
+state
+upd e8
+pass
+stop e0
+ev e4 p1 C ALLOW_MULTIPLE 1 reset:e8,nop|nop|nop
+restart e0
+pass
+stop e6
+player 1
+state
+stop e5
+rm e2
+add e5
+player 1
+player 0
+delay e1 3
+pass
+pass
+state
+player 0
+evs e4 - B ONE_PER_SERVER 2 add:e8|reset:e3,delay:e2:3 rm:e3,upd:e1
+pass
+pass
+cleanup
+pass
+reset e7
+state
+player 0
+pass
+cleanup
+add e2
+pass
+reset e0
+delay e0 2
+state
+player 1
+pass
+pass
+pass
+pass
+add e9
+cleanup
+player 0
+state
+pass
+pass
+pass
+player 1
+reset e9
+pass
+pass
+cleanup
+state
+mode contain
+cleanup
+add e2
+pass
+ev e6 - A ONE_PER_MOB 1 nop
+pass
+stop e9
+cleanup
+state
+pass
+pass
+player 0
+delay e9 2
+pass
+pass
+pass
+reset e8
+state
+pass
+pass
+cleanup
+player 1
+cleanup
+state
+rm e1
+rm e8
+player 0
+cleanup
+add e0
+restart e1
+pass
+state
+pass
+pass
+pass
+pass
+upd e3
+add e2
+add e1
+reset e4
+state
+pass
+player 0
+state
+stop e0
+stop e6
+mode stop
+add e0
+delay e2 3
+reset e1
+upd e4
+state
+delay e8 2
+pass
+delay e1 0
+evs e3 n0 B ALLOW_MULTIPLE 4 restart:e0,nop rm:e2
+add e9
+pass
+pass
+cleanup
+state
+delay e5 3
+evs e2 p1 A ONE_PER_MOB 3 throw:ub,reset:e3|nop|rm:e0,throw:ub add:e8,add:e5
+rm e7
+pass
+pass
+pass
+state
+cleanup
+evs e5 p1 A ONE_PER_SERVER 1 delay:e0:1,nop|nop reset:e4
+pass
+rm e9
+state
+stop e8
+evs e9 n1 C ALLOW_MULTIPLE 3 add:e0,nop nop
+mode contain
+add e5
+stop e6
+stop e1
+reset e7
+state
+player 0
+player 1
+cleanup
+stop e9
+pass
+rm e0
+state
+pass
+pass
+evs e9 n0 B ONE_PER_MOB 1 nop reset:e6,add:e2
+reset e6
+cleanup
+player 1
+pass
+state
+pass
+add e3
+add e4
+player 1
+pass
+reset e2
+restart e4
+player 0
+state
+player 0
+pass
+restart e2
+stop e7
+reset e9
+add e0
+pass
+rm e5
+state
+pass
+state
+pass
+pass
+upd e9
+pass
+reset e0
+restart e3
+evs e2 - A ALLOW_MULTIPLE 3 throw:err,add:e1|nop nop
+state
+pass
+pass
+pass
+player 0
+state
+rm e6
+state
+stop e7
+rm e7
+evs e7 - A ONE_PER_SERVER 4 nop|rm:e5 nop
+stop e3
+rm e3
+pass
+cleanup
+state
+pass
+state
+player 0
+delay e9 3
+cleanup
+pass
+pass
+pass
+pass
+state
+pass
+rm e2
+evs e6 - B ONE_PER_SERVER 1 throw:rt,nop|stop:e6,add:e7|rm:e5,throw:err add:e5
+pass
+pass
+cleanup
+player 1
+pass
+state
+state
+state
+add e1
+player 0
+reset e0
+pass
+pass
+reset e3
+ev e5 - A ALLOW_MULTIPLE 2 delay:e8:3|throw:rt,add:e6
+state
+player 0
+pass
+add e5
+evs e8 - B ALLOW_MULTIPLE 1 delay:e5:2,add:e7 add:e7
+rm e8
+add e0
+upd e5
+player 0
+state
+cleanup
+delay e5 1
+cleanup
+cleanup
+pass
+reset e2
+pass
+player 0
+state
+player 0
+pass
+evs e2 - C ONE_PER_MOB 2 nop rm:e3,add:e5
+cleanup
+upd e6
+evs e7 n1 A ONE_PER_SERVER 0 nop,nop|add:e2,restart:e6 restart:e7
+cleanup
+pass
+state
+add e3
+delay e0 4
+cleanup
+stop e6
+evs e0 n1 A ONE_PER_SERVER 3 restart:e4|nop|throw:err,nop add:e1
+pass
+state
+ev e5 - B ALLOW_MULTIPLE 1 restart:e6,throw:err
+delay e9 1
+cleanup
+cleanup
+pass
+rm e5
+player 1
+state
+pass
+pass
+pass
+cleanup
+upd e1
+pass
+cleanup
+rm e6
+state
+evs e1 n1 B ONE_PER_MOB 1 nop|nop|nop nop
+pass
+pass
+reset e5
+cleanup
+delay e2 1
+player 1
+add e3
+state
+cleanup
+player 1
+stop e6
+evs e8 p0 C ONE_PER_MOB 2 nop|stop:e4 reset:e9,add:e9
+stop e6
+pass
+rm e3
+rm e3
+state
+rm e1
+delay e8 1
+rm e5
+rm e8
+rm e1
+pass
+cleanup
+cleanup
+state
+cleanup
+cleanup
+cleanup
+new
+admit 0
+mode contain
+evs e0 - C ONE_PER_MOB 1 nop add:e7,restart:e9
+evs e1 n1 C ALLOW_MULTIPLE 2 stop:e5,stop:e6|upd:e7|nop,throw:ub upd:e6,restart:e2
+ev e2 p1 B ALLOW_MULTIPLE 4 upd:e1|nop,add:e4|nop
+ev e3 p1 B ONE_PER_MOB 1 nop|nop|nop
+evs e4 n0 C ALLOW_MULTIPLE 4 add:e3,add:e4|nop add:e7
+ev e5 - C ONE_PER_MOB 4 nop|delay:e1:0|nop
+evs e6 - A ALLOW_MULTIPLE 3 nop rm:e7,add:e7
+evs e7 - A ALLOW_MULTIPLE 3 upd:e2|stop:e9,nop add:e9
+evs e8 p1 C ONE_PER_MOB 3 throw:err|nop|nop nop
+ev e9 p0 A ALLOW_MULTIPLE 1 throw:err|nop|reset:e5,add:e9
+delay e1 2
+pass
+cleanup
+stop e0
+pass
+state
+pass
+pass
+evs e0 p1 A ALLOW_MULTIPLE 3 add:e9|rm:e3 rm:e8,delay:e7:0
+pass
+player 1
+cleanup
+cleanup
+pass
+state
+pass
+cleanup
+pass
+add e0
+stop e4
+add e1
+add e6
+pass
+state
+player 0
+rm e7
+pass
+add e1
+add e0
+state
+player 0
+rm e5
+upd e2
+pass
+player 1
+pass
+pass
+state
+cleanup
+pass
+stop e8
+stop e9
+player 0
+reset e1
+player 0
+pass
+state
+restart e5
+pass
+stop e6
+state
+add e9
+add e8
+pass
+cleanup
+evs e7 - B ALLOW_MULTIPLE 3 delay:e2:3,throw:rt delay:e0:4,rm:e9
+rm e6
+ev e4 - A ONE_PER_MOB 1 stop:e6,stop:e7
+state
+evs e9 n1 C ONE_PER_MOB 1 stop:e3,reset:e1|rm:e9|nop reset:e7,restart:e6
+stop e2
+player 0
+player 0
+pass
+player 0
+rm e7
+evs e6 - C ONE_PER_MOB 2 add:e9 nop
+state
+cleanup
+pass
+pass
+reset e1
+rm e5
+player 0
+pass
+pass
+state
+cleanup
+cleanup
+player 0
+stop e3
+cleanup
+pass
+state
+cleanup
+cleanup
+evs e0 - A ONE_PER_SERVER 0 nop|restart:e1,throw:rt|add:e7 add:e9
+pass
+stop e4
+cleanup
+player 1
+state
+add e5
+upd e3
+add e7
+add e0
+pass
+pass
+cleanup
+add e5
+state
+cleanup
+rm e1
+state
+state
+player 1
+player 1
+cleanup
+evs e7 n1 C ONE_PER_SERVER 1 add:e8,nop|reset:e0,nop delay:e1:3,rm:e1
+evs e3 - C ONE_PER_MOB 1 throw:ub,nop|nop add:e3
+cleanup
+cleanup
+state
+add e2
+evs e8 p1 B ONE_PER_MOB 0 restart:e4|rm:e5,restart:e8 rm:e6
+upd e7
+cleanup
+restart e9
+pass
+pass
+pass
+state
+cleanup
+pass
+pass
+player 0
+pass
+state
+reset e0
+pass
+pass
+player 1
+stop e5
+cleanup
+pass
+state
+evs e2 - B ONE_PER_SERVER 2 nop,stop:e7 upd:e1
+pass
+pass
+pass
+stop e6
+pass
+pass
+pass
+state
+state
+pass
+player 1
+pass
+player 0
+cleanup
+player 1
+pass
+state
+player 0
+pass
+add e6
+pass
+pass
+pass
+pass
+evs e4 n1 C ONE_PER_MOB 3 add:e7,stop:e3|nop nop
+state
+pass
+player 1
+pass
+evs e6 - C ONE_PER_MOB 0 reset:e1|add:e1 reset:e6,upd:e1
+pass
+pass
+add e4
+add e3
+state
+cleanup
+add e0
+pass
+rm e2
+stop e9
+cleanup
+cleanup
+pass
+state
+rm e9
+rm e4
+pass
+stop e1
+upd e7
+cleanup
+pass
+cleanup
+state
+pass
+pass
+state
+player 1
+player 1
+add e7
+cleanup
+player 0
+rm e7
+pass
+state
+player 1
+add e9
+evs e5 p1 C ONE_PER_SERVER 2 nop|nop|add:e5 add:e5,delay:e0:2
+state
+stop e4
+pass
+upd e7
+player 1
+cleanup
+player 0
+cleanup
+state
+reset e7
+pass
+state
+delay e7 1
+cleanup
+pass
+state
+player 0
+evs e7 - B ONE_PER_MOB 0 throw:err,stop:e7|nop delay:e9:2
+add e2
+cleanup
+evs e2 n1 A ALLOW_MULTIPLE 0 rm:e2|reset:e7,throw:err|delay:e1:0,throw:rt nop
+add e2
+evs e8 - C ALLOW_MULTIPLE 2 nop|restart:e5,nop add:e6,delay:e2:4
+state
+rm e7
+player 0
+player 1
+pass
+player 0
+player 1
+cleanup
+rm e3
+state
+player 0
+pass
+pass
+pass
+pass
+cleanup
+delay e2 1
+stop e4
+state
+pass
+add e7
+player 0
+cleanup
+cleanup
+evs e3 p1 C ONE_PER_SERVER 3 nop|nop nop
+add e4
+pass
+state
+player 1
+restart e3
+pass
+pass
+delay e3 3
+cleanup
+upd e5
+pass
+state
+player 1
+pass
+cleanup
+delay e3 0
+pass
+stop e8
+cleanup
+cleanup
+state
+pass
+pass
+pass
+cleanup
+player 0
+rm e1
+add e6
+pass
+state
+cleanup
+ev e8 - A ONE_PER_SERVER 0 restart:e1,add:e7|nop
+player 0
+pass
+pass
+pass
+player 0
+pass
+state
+rm e9
+evs e9 - B ONE_PER_MOB 1 stop:e1 delay:e2:1
+pass
+cleanup
+reset e5
+add e1
+player 1
+pass
+state
+reset e6
+player 0
+add e1
+add e5
+pass
+pass
+state
+upd e0
+mode contain
+reset e1
+cleanup
+pass
+add e4
+add e9
+state
+player 1
+add e7
+pass
+pass
+pass
+player 0
+restart e7
+pass
+state
+rm e0
+evs e1 - C ALLOW_MULTIPLE 0 stop:e8 nop
+player 1
+player 1
+add e3
+pass
+pass
+restart e0
+state
+mode contain
+pass
+player 0
+rm e2
+evs e5 p1 C ALLOW_MULTIPLE 1 stop:e7,add:e8 add:e5
+cleanup
+player 1
+stop e7
+state
+cleanup
+pass
+pass
+ev e5 - B ALLOW_MULTIPLE 1 add:e4|nop
+state
+state
+player 0
+cleanup
+rm e0
+cleanup
+state
+restart e6
+add e0
+add e3
+pass
+pass
+upd e6
+delay e0 1
+state
+player 0
+player 0
+pass
+ev e6 - A ALLOW_MULTIPLE 2 nop,restart:e8|stop:e7,add:e6|nop
+player 0
+cleanup
+stop e2
+pass
+state
+add e3
+pass
+restart e9
+upd e5
+pass
+cleanup
+pass
+player 1
+state
+pass
+pass
+restart e0
+pass
+delay e5 1
+cleanup
+stop e4
+add e4
+state
+delay e4 0
+pass
+reset e5
+cleanup
+cleanup
+pass
+delay e8 1
+upd e9
+state
+pass
+pass
+cleanup
+reset e5
+pass
+add e0
+upd e3
+player 1
+state
+player 1
+pass
+reset e7
+player 0
+player 0
+player 1
+state
+player 1
+rm e4
+add e6
+pass
+pass
+state
+restart e3
+stop e6
+add e3
+pass
+ev e8 p1 A ALLOW_MULTIPLE 3 nop|nop|add:e0,throw:ub
+player 1
+pass
+state
+restart e5
+cleanup
+upd e8
+pass
+add e8
+player 0
+player 1
+cleanup
+state
+player 1
+pass
+pass
+rm e0
+cleanup
+pass
+new
+admit 0
+mode contain
+evs e0 - A ONE_PER_SERVER 3 delay:e7:0,add:e5|add:e8|add:e7 upd:e1,upd:e4
+ev e1 p0 C ONE_PER_MOB 2 delay:e9:4|add:e9
+evs e2 n0 A ONE_PER_MOB 0 nop|nop,upd:e4|nop reset:e1,upd:e8
+ev e3 n0 A ONE_PER_SERVER 0 nop|restart:e1
+ev e4 - A ONE_PER_MOB 0 rm:e7|nop|nop,delay:e9:2
+evs e5 - C ONE_PER_MOB 3 stop:e7,upd:e2|nop,nop|reset:e5 add:e3
+evs e6 n1 B ALLOW_MULTIPLE 3 add:e2,throw:rt add:e1
+evs e7 - A ONE_PER_MOB 4 nop nop
+evs e8 - A ALLOW_MULTIPLE 4 nop|nop upd:e6,add:e4
+evs e9 - A ALLOW_MULTIPLE 2 nop|nop|delay:e1:0,throw:rt nop
+mode contain
+upd e1
+state
+pass
+evs e0 - A ONE_PER_SERVER 2 nop|delay:e9:1|nop delay:e6:4,restart:e0
+pass
+rm e5
+player 0
+upd e9
+state
+rm e2
+cleanup
+add e1
+player 0
+add e8
+pass
+player 0
+state
+pass
+ev e5 - A ALLOW_MULTIPLE 4 nop,nop|rm:e8,restart:e7
+rm e7
+state
+rm e8
+add e2
+evs e5 - C ONE_PER_MOB 1 nop|add:e7|delay:e2:0 nop
+rm e1
+player 1
+evs e8 p1 C ONE_PER_MOB 1 restart:e9|nop|restart:e9,add:e2 add:e2,add:e1
+restart e3
+state
+evs e6 p1 A ONE_PER_MOB 0 add:e1,add:e0 delay:e9:2
+pass
+pass
+cleanup
+cleanup
+cleanup
+pass
+player 1
+state
+cleanup
+cleanup
+ev e5 n1 A ONE_PER_MOB 0 throw:err
+cleanup
+pass
+ev e7 p1 A ONE_PER_MOB 2 add:e9|reset:e7
+ev e2 - A ONE_PER_SERVER 1 add:e7,restart:e4
+add e0
+state
+cleanup
+player 0
+cleanup
+add e6
+cleanup
+player 0
+pass
+stop e8
+state
+cleanup
+upd e0
+delay e6 4
+pass
+player 0
+rm e2
+pass
+player 0
+state
+add e7
+pass
+ev e0 - B ONE_PER_SERVER 2 nop|nop
+upd e1
+upd e6
+pass
+add e0
+mode stop
+state
+stop e4
+player 1
+restart e2
+pass
+pass
+pass
+pass
+pass
+state
+player 0
+rm e5
+pass
+rm e6
+player 1
+stop e5
+cleanup
+delay e1 1
+state
+cleanup
+rm e2
+add e3
+add e1
+reset e0
+pass
+rm e5
+cleanup
+state
+pass
+cleanup
+state
+add e2
+cleanup
+rm e4
+player 0
+player 0
+rm e7
+add e0
+state
+pass
+cleanup
+mode contain
+player 1
+cleanup
+player 1
+pass
+player 1
+state
+rm e4
+pass
+mode contain
+player 1
+rm e5
+reset e1
+pass
+cleanup
+state
+cleanup
+cleanup
+player 1
+cleanup
+player 1
+pass
+player 1
+cleanup
+state
+player 1
+pass
+pass
+player 0
+player 1
+player 0
+pass
+rm e4
+state
+pass
+state
+cleanup
+cleanup
+pass
+ev e2 - B ALLOW_MULTIPLE 1 nop|throw:err|reset:e2
+pass
+rm e7
+cleanup
+state
+rm e9
+add e0
+pass
+pass
+restart e5
+evs e0 - A ALLOW_MULTIPLE 3 nop|stop:e6 add:e5,add:e6
+upd e2
+cleanup
+state
+rm e4
+upd e6
+cleanup
+ev e6 - B ONE_PER_SERVER 2 nop|nop,throw:err|nop
+stop e8
+pass
+player 1
+add e4
+state
+player 0
+cleanup
+evs e8 n1 A ONE_PER_SERVER 4 throw:rt delay:e8:0
+state
+player 1
+upd e7
+pass
+pass
+cleanup
+player 0
+cleanup
+state
+add e8
+state
+pass
+rm e8
+cleanup
+pass
+cleanup
+player 0
+reset e2
+state
+pass
+pass
+state
+rm e6
+evs e9 n1 B ONE_PER_MOB 3 throw:ub,add:e1|nop|nop nop
+rm e1
+restart e5
+pass
+player 1
+cleanup
+state
+pass
+pass
+stop e2
+player 1
+cleanup
+pass
+player 0
+pass
+state
+add e1
+cleanup
+add e6
+evs e4 - C ALLOW_MULTIPLE 0 nop add:e6,delay:e4:4
+stop e8
+cleanup
+state
+pass
+upd e1
+cleanup
+cleanup
+stop e5
+pass
+cleanup
+state
+evs e0 - C ONE_PER_MOB 4 restart:e8,nop|stop:e2,restart:e4 delay:e1:4
+stop e5
+state
+cleanup
+cleanup
+ev e7 p0 B ONE_PER_MOB 3 add:e9|nop|rm:e7,reset:e8
+pass
+pass
+rm e6
+upd e2
+state
+state
+ev e4 p1 B ONE_PER_MOB 0 nop|throw:err|nop,upd:e1
+restart e8
+cleanup
+pass
+add e6
+evs e3 - C ALLOW_MULTIPLE 3 nop,nop|stop:e3,stop:e7|nop rm:e6,upd:e6
+pass
+state
+player 1
+stop e2
+add e0
+upd e1
+state
+rm e4
+evs e2 - A ALLOW_MULTIPLE 3 nop|nop add:e4
+delay e7 2
+stop e1
+stop e1
+add e5
+add e7
+state
+player 1
+cleanup
+pass
+restart e4
+player 1
+pass
+rm e0
+cleanup
+state
+pass
+pass
+pass
+ev e5 p0 A ALLOW_MULTIPLE 4 stop:e6
+add e1
+cleanup
+cleanup
+pass
+state
+add e8
+delay e7 0
+pass
+reset e8
+add e5
+delay e5 4
+upd e3
+restart e1
+state
+cleanup
+pass
+add e3
+player 0
+cleanup
+stop e8
+add e4
+player 0
+state
+add e7
+player 0
+add e3
+cleanup
+player 1
+add e7
+pass
+pass
+state
+add e1
+add e7
+add e4
+stop e8
+player 1
+cleanup
+rm e1
+player 1
+state
+add e1
+state
+state
+pass
+pass
+cleanup
+pass
+pass
+upd e8
+pass
+state
+ev e0 p1 B ALLOW_MULTIPLE 2 nop,nop|add:e2,reset:e2|stop:e8,rm:e2
+cleanup
+player 1
+restart e1
+pass
+pass
+restart e6
+cleanup
+state
+state
+restart e7
+pass
+pass
+player 1
+player 1
+add e3
+evs e2 p0 C ONE_PER_SERVER 4 delay:e8:4,add:e2|nop|upd:e5,nop restart:e8,rm:e9
+state
+pass
+pass
+rm e0
+stop e0
+pass
+player 1
+restart e8
+reset e5
+state
+pass
+stop e1
+player 1
+pass
+evs e6 - A ONE_PER_MOB 2 rm:e8|delay:e3:4 delay:e0:4
+stop e5
+pass
+pass
+state
+delay e1 1
+player 0
+add e8
+state
+pass
+pass
+pass
+rm e7
+cleanup
+pass
+stop e3
+state
+pass
+cleanup
+cleanup
+cleanup
+player 1
+state
+pass
+player 0
+stop e3
+player 0
+player 0
+player 1
+cleanup
+state
+delay e7 1
+player 1
+rm e2
+rm e6
+add e7
+cleanup
+player 0
+add e0
+state
+stop e4
+player 0
+pass
+state
+cleanup
+upd e9
+player 1
+pass
+pass
+cleanup
+cleanup
+state
+state
+ev e9 n1 A ONE_PER_MOB 0 nop|delay:e0:0|nop
+stop e2
+player 0
+cleanup
+restart e0
+player 0
+add e4
+state
+pass
+state
+state
+pass
+pass
+pass
+player 0
+pass
+reset e6
+add e6
+state
+player 1
+pass
+pass
+pass
+pass
+restart e8
+stop e4
+delay e3 1
+state
+player 0
+new
+admit 0
+mode contain
+evs e0 - A ONE_PER_SERVER 1 stop:e5,rm:e4|add:e4 delay:e8:3,rm:e9
+evs e1 p0 C ONE_PER_MOB 3 rm:e3,nop|add:e5,throw:rt nop
+evs e2 p1 A ONE_PER_SERVER 4 nop,stop:e8 upd:e2
+ev e3 - C ALLOW_MULTIPLE 4 restart:e4
+evs e4 n1 B ALLOW_MULTIPLE 2 nop nop
+evs e5 p0 C ONE_PER_MOB 3 nop|nop,stop:e4 rm:e7,upd:e2
+evs e6 n1 B ONE_PER_MOB 2 nop|throw:rt,throw:err nop
+evs e7 p1 B ONE_PER_MOB 2 nop restart:e5
+evs e8 n0 A ALLOW_MULTIPLE 0 rm:e7|throw:ub,nop|rm:e5,nop reset:e5,delay:e9:3
+ev e9 - B ONE_PER_SERVER 0 throw:err,add:e9|nop,nop
+pass
+stop e2
+add e8
+player 1
+state
+pass
+player 0
+cleanup
+mode contain
+cleanup
+mode contain
+stop e3
+state
+player 1
+state
+pass
+cleanup
+state
+cleanup
+player 0
+ev e8 - B ONE_PER_MOB 2 nop|add:e3
+cleanup
+player 0
+add e1
+stop e1
+state
+add e6
+cleanup
+pass
+cleanup
+player 1
+delay e8 1
+player 0
+player 1
+state
+player 1
+evs e2 p1 B ONE_PER_SERVER 0 nop upd:e5
+player 0
+stop e7
+cleanup
+stop e2
+add e8
+player 1
+state
+pass
+delay e3 2
+player 0
+mode stop
+cleanup
+player 1
+pass
+pass
+state
+cleanup
+add e9
+pass
+pass
+pass
+add e9
+player 1
+state
+state
+add e6
+pass
+player 1
+state
+pass
+stop e2
+pass
+pass
+pass
+pass
+pass
+state
+reset e5
+rm e1
+add e5
+stop e3
+cleanup
+pass
+cleanup
+cleanup
+state
+stop e9
+cleanup
+player 1
+cleanup
+add e5
+cleanup
+upd e8
+player 1
+state
+add e2
+rm e3
+add e6
+cleanup
+evs e2 n1 C ALLOW_MULTIPLE 0 add:e8,stop:e6|nop|throw:err delay:e6:2,add:e7
+add e1
+add e0
+mode stop
+state
+pass
+state
+ev e3 - A ONE_PER_MOB 0 reset:e2|nop
+pass
+ev e3 n1 A ONE_PER_SERVER 0 nop
+upd e9
+pass
+upd e9
+state
+cleanup
+pass
+ev e6 p0 A ONE_PER_MOB 0 stop:e1|nop,stop:e8
+stop e2
+cleanup
+rm e7
+pass
+state
+ev e1 p1 A ONE_PER_SERVER 0 reset:e0
+add e8
+pass
+upd e7
+pass
+pass
+pass
+pass
+state
+pass
+stop e7
+pass
+state
+add e7
+pass
+player 1
+player 0
+player 1
+pass
+pass
+state
+pass
+player 0
+player 1
+pass
+add e8
+pass
+restart e6
+pass
+state
+rm e1
+stop e3
+player 1
+cleanup
+cleanup
+evs e9 - B ONE_PER_MOB 1 nop,nop|nop nop
+player 0
+add e2
+state
+pass
+stop e2
+player 0
+pass
+pass
+pass
+pass
+player 1
+state
+player 0
+state
+pass
+cleanup
+add e9
+player 1
+cleanup
+pass
+player 1
+state
+reset e2
+player 0
+player 1
+reset e0
+upd e9
+pass
+pass
+pass
+state
+pass
+player 0
+cleanup
+player 0
+player 1
+cleanup
+delay e1 1
+pass
+state
+pass
+rm e9
+player 1
+rm e5
+pass
+reset e8
+pass
+pass
+state
+pass
+upd e5
+stop e9
+state
+reset e1
+pass
+upd e2
+player 0
+player 1
+player 1
+delay e0 1
+state
+pass
+upd e1
+player 0
+pass
+pass
+player 0
+pass
+stop e8
+state
+state
+stop e9
+upd e0
+pass
+delay e9 1
+state
+add e6
+delay e1 1
+add e4
+add e1
+rm e6
+cleanup
+state
+upd e4
+state
+cleanup
+pass
+player 0
+reset e8
+stop e1
+state
+state
+stop e1
+stop e1
+add e4
+pass
+add e2
+cleanup
+restart e3
+state
+pass
+rm e9
+cleanup
+player 0
+cleanup
+pass
+evs e2 - A ONE_PER_SERVER 3 add:e6|stop:e2 restart:e4,add:e3
+state
+pass
+cleanup
+state
+restart e5
+rm e8
+reset e5
+pass
+player 0
+pass
+add e9
+state
+player 0
+add e5
+player 1
+evs e8 p1 C ONE_PER_SERVER 4 nop|nop|nop nop
+pass
+upd e4
+pass
+mode contain
+state
+add e9
+pass
+rm e6
+pass
+upd e4
+evs e6 n1 C ONE_PER_SERVER 1 nop|nop,add:e6 nop
+pass
+pass
+state
+pass
+pass
+pass
+stop e0
+add e7
+add e9
+pass
+player 1
+state
+ev e5 p0 C ONE_PER_MOB 2 nop,add:e7|throw:ub,upd:e5
+pass
+evs e7 - A ONE_PER_SERVER 3 delay:e4:0|add:e8|delay:e8:0 nop
+add e9
+player 0
+delay e1 0
+player 0
+pass
+state
+rm e9
+state
+evs e7 n1 B ONE_PER_MOB 0 delay:e2:3,nop restart:e3
+stop e6
+pass
+player 1
+pass
+pass
+add e6
+state
+cleanup
+state
+evs e8 - B ALLOW_MULTIPLE 2 throw:rt|nop reset:e5,rm:e0
+pass
+pass
+rm e8
+pass
+player 0
+pass
+state
+add e0
+pass
+pass
+player 1
+restart e4
+cleanup
+cleanup
+mode stop
+state
+cleanup
+state
+cleanup
+cleanup
+state
+pass
+reset e8
+state
+upd e0
+pass
+player 0
+cleanup
+pass
+pass
+player 0
+state
+pass
+evs e3 - A ONE_PER_SERVER 2 nop,reset:e2|nop|nop rm:e2,delay:e8:1
+state
+cleanup
+pass
+add e5
+rm e1
+pass
+pass
+player 1
+state
+cleanup
+cleanup
+evs e1 p0 A ONE_PER_SERVER 2 add:e9 add:e1,rm:e7
+player 1
+player 0
+pass
+delay e1 2
+state
+pass
+rm e2
+player 0
+pass
+evs e9 - A ONE_PER_MOB 4 nop,nop|throw:ub,nop add:e2,add:e9
+pass
+cleanup
+state
+state
+add e8
+pass
+upd e8
+pass
+cleanup
+pass
+pass
+state
+delay e4 2
+delay e8 0
+cleanup
+player 1
+player 1
+pass
+upd e0
+cleanup
+state
+reset e2
+pass
+pass
+add e3
+add e1
+player 1
+pass
+state
+cleanup
+pass
+pass
+add e4
+player 0
+player 0
+reset e9
+state
+state
+pass
+cleanup
+add e2
+ev e5 - C ALLOW_MULTIPLE 4 stop:e3,nop
+cleanup
+rm e9
+cleanup
+state
+add e7
+rm e3
+pass
+player 1
+stop e0
+restart e1
+pass
+pass
+state
+pass
+player 0
+player 1
+player 0
+mode contain
+new
+admit 0
+mode contain
+evs e0 n0 B ALLOW_MULTIPLE 2 nop restart:e8,delay:e2:3
+evs e1 n1 B ONE_PER_MOB 0 nop|nop|nop rm:e5
+evs e2 - A ALLOW_MULTIPLE 4 delay:e0:1|nop,throw:rt nop
+evs e3 p1 C ONE_PER_SERVER 1 delay:e0:4 add:e6,restart:e4
+ev e4 - C ONE_PER_SERVER 1 stop:e6
+evs e5 - B ONE_PER_MOB 2 nop|add:e3 add:e8
+evs e6 - B ONE_PER_MOB 1 add:e9 add:e4
+evs e7 n1 C ONE_PER_MOB 4 nop|restart:e7 nop
+ev e8 n1 C ONE_PER_MOB 3 nop,upd:e0|add:e2,nop
+evs e9 n1 B ONE_PER_MOB 3 nop|nop|nop,throw:err rm:e1,add:e8
+stop e4
+pass
+player 1
+state
+cleanup
+pass
+pass
+cleanup
+mode stop
+delay e2 3
+restart e3
+reset e2
+state
+cleanup
+delay e9 2
+pass
+state
+cleanup
+player 1
+player 1
+rm e4
+evs e5 - A ONE_PER_MOB 4 nop reset:e4
+state
+rm e7
+cleanup
+delay e2 3
+player 1
+pass
+cleanup
+pass
+state
+pass
+rm e3
+pass
+cleanup
+delay e8 3
+evs e0 n1 C ONE_PER_MOB 0 add:e7|stop:e4,delay:e5:4|delay:e6:4 add:e1,upd:e4
+cleanup
+add e5
+state
+cleanup
+pass
+player 0
+pass
+cleanup
+stop e2
+cleanup
+player 0
+state
+pass
+state
+reset e8
+delay e6 0
+pass
+reset e2
+add e0
+ev e7 p0 B ONE_PER_MOB 0 nop,nop
+pass
+state
+pass
+pass
+add e2
+pass
+pass
+evs e1 p1 A ONE_PER_SERVER 2 add:e9,add:e9|nop|nop nop
+cleanup
+state
+pass
+state
+pass
+state
+cleanup
+player 1
+state
+delay e6 3
+rm e2
+pass
+pass
+pass
+upd e2
+pass
+state
+cleanup
+state
+add e5
+upd e3
+pass
+cleanup
+restart e7
+cleanup
+add e0
+state
+cleanup
+stop e8
+player 0
+cleanup
+state
+stop e1
+reset e6
+player 1
+pass
+pass
+cleanup
+add e3
+state
+pass
+delay e3 3
+pass
+pass
+pass
+pass
+state
+cleanup
+pass
+add e5
+pass
+pass
+pass
+cleanup
+state
+pass
+pass
+reset e9
+pass
+cleanup
+player 0
+pass
+pass
+state
+cleanup
+player 0
+player 1
+evs e7 n0 B ONE_PER_MOB 4 nop|reset:e7,stop:e0|nop nop
+pass
+stop e2
+pass
+player 1
+state
+rm e1
+add e7
+pass
+mode contain
+state
+pass
+player 0
+pass
+player 0
+stop e4
+player 0
+pass
+state
+delay e4 0
+player 1
+player 1
+rm e0
+pass
+pass
+player 1
+add e0
+state
+pass
+player 0
+rm e3
+rm e9
+upd e1
+player 0
+player 0
+upd e2
+state
+state
+add e4
+cleanup
+player 1
+add e9
+delay e5 4
+evs e4 n1 A ALLOW_MULTIPLE 0 nop|nop,add:e0|rm:e3 nop
+pass
+state
+player 1
+cleanup
+pass
+player 1
+upd e4
+pass
+reset e1
+ev e2 n1 C ONE_PER_SERVER 1 nop
+state
+add e7
+add e7
+pass
+state
+pass
+state
+cleanup
+state
+state
+pass
+pass
+cleanup
+cleanup
+player 1
+cleanup
+delay e4 3
+state
+pass
+pass
+pass
+state
+pass
+cleanup
+rm e6
+evs e3 - A ONE_PER_MOB 3 nop|stop:e9|throw:err restart:e6,delay:e0:2
+add e6
+pass
+pass
+state
+pass
+pass
+pass
+pass
+pass
+player 0
+reset e2
+pass
+state
+pass
+cleanup
+reset e7
+cleanup
+rm e1
+delay e3 2
+pass
+add e8
+state
+player 0
+cleanup
+rm e2
+rm e5
+player 0
+restart e0
+state
+state
+reset e6
+player 1
+evs e4 p1 A ONE_PER_SERVER 4 nop|stop:e3 nop
+delay e0 0
+state
+cleanup
+pass
+state
+cleanup
+add e9
+pass
+mode contain
+state
+cleanup
+pass
+mode contain
+pass
+stop e7
+cleanup
+pass
+state
+pass
+ev e4 p1 B ONE_PER_MOB 4 nop
+player 1
+state
+pass
+upd e9
+reset e8
+cleanup
+state
+pass
+pass
+pass
+stop e1
+reset e2
+restart e6
+pass
+state
+pass
+pass
+restart e0
+cleanup
+player 0
+ev e3 - B ONE_PER_SERVER 1 reset:e1|nop|add:e7
+add e0
+cleanup
+state
+delay e7 4
+evs e8 - C ONE_PER_MOB 4 add:e8,rm:e2|nop add:e5
+evs e6 n1 A ONE_PER_MOB 4 add:e8,rm:e8|rm:e1 add:e4
+pass
+cleanup
+upd e2
+player 1
+pass
+state
+add e5
+player 0
+player 1
+cleanup
+rm e6
+pass
+stop e1
+rm e2
+state
+cleanup
+player 0
+player 1
+add e3
+player 0
+pass
+rm e1
+pass
+state
+player 0
+cleanup
+pass
+player 1
+stop e8
+stop e5
+cleanup
+state
+reset e9
+evs e0 - A ONE_PER_MOB 3 nop,add:e5|throw:ub,restart:e2 add:e1,rm:e0
+pass
+player 0
+upd e6
+pass
+player 0
+state
+pass
+rm e4
+player 0
+pass
+cleanup
+pass
+restart e8
+stop e7
+state
+player 1
+add e7
+state
+pass
+pass
+player 0
+add e9
+pass
+stop e5
+pass
+state
+rm e4
+mode contain
+reset e5
+pass
+stop e7
+evs e8 p0 C ALLOW_MULTIPLE 1 stop:e1|nop|nop nop
+pass
+cleanup
+state
+pass
+pass
+pass
+stop e2
+player 0
+evs e7 - A ONE_PER_SERVER 3 nop nop
+rm e0
+cleanup
+state
+pass
+evs e3 n1 A ONE_PER_MOB 2 delay:e8:2,throw:err|rm:e0|nop nop
+player 1
+cleanup
+upd e8
+player 0
+add e6
+player 0
+state
+player 1
+pass
+player 0
+reset e2
+ev e8 p0 A ONE_PER_MOB 2 rm:e6|nop
+player 0
+player 1
+player 0
+state
+cleanup
+player 0
+pass
+cleanup
+player 1
+delay e4 2
+add e8
+evs e8 - C ONE_PER_MOB 4 nop|nop add:e9
+state
+player 1
+mode stop
+add e4
+cleanup
+cleanup
+rm e2
+add e9
+pass
+state
+cleanup
+delay e4 3
+pass
+pass
+pass
+cleanup
+state
+add e4
+pass
+stop e7
+pass
+pass
+pass
+add e9
+state
+player 1
+restart e0
+cleanup
+delay e5 1
+player 1
+evs e5 p0 B ONE_PER_SERVER 3 nop reset:e1
+player 1
+cleanup
+state
+add e4
+rm e5
+evs e2 - A ONE_PER_MOB 1 nop|nop,throw:err|nop,nop add:e0
+evs e5 - A ALLOW_MULTIPLE 0 delay:e7:1|add:e2,throw:ub rm:e2
+pass
+player 1
+evs e7 - C ONE_PER_MOB 0 nop|add:e6,nop|throw:err,add:e3 rm:e4
+player 1
+state
+new
+admit 0
+mode stop
+evs e0 p1 A ONE_PER_SERVER 0 stop:e0|throw:err|nop reset:e2,add:e5
+evs e1 n0 C ALLOW_MULTIPLE 4 nop|nop nop
+ev e2 - C ALLOW_MULTIPLE 0 add:e1
+evs e3 - A ALLOW_MULTIPLE 1 add:e7,throw:ub add:e3
+ev e4 - C ALLOW_MULTIPLE 4 add:e9,rm:e6|nop,add:e2|nop
+evs e5 n1 C ONE_PER_MOB 4 add:e3|nop reset:e1
+evs e6 n0 B ONE_PER_SERVER 4 nop|nop|throw:err,delay:e6:1 rm:e9
+evs e7 p0 A ONE_PER_MOB 4 nop|nop add:e8
+ev e8 - A ONE_PER_SERVER 3 nop
+ev e9 n1 B ONE_PER_MOB 2 stop:e7|nop
+pass
+state
+player 1
+player 1
+restart e0
+evs e3 - C ONE_PER_SERVER 2 rm:e3,nop|nop|add:e9 nop
+evs e7 - A ALLOW_MULTIPLE 3 upd:e5,stop:e0 nop
+pass
+player 0
+state
+player 0
+add e8
+state
+cleanup
+player 1
+rm e5
+player 0
+state
+reset e2
+player 1
+pass
+add e5
+cleanup
+add e6
+rm e0
+state
+cleanup
+delay e8 2
+pass
+add e6
+state
+restart e3
+reset e1
+pass
+pass
+add e2
+stop e3
+pass
+state
+cleanup
+state
+stop e1
+rm e4
+state
+cleanup
+pass
+stop e2
+player 1
+rm e9
+pass
+cleanup
+state
+add e9
+player 1
+pass
+state
+rm e9
+stop e8
+cleanup
+player 1
+pass
+pass
+pass
+state
+add e6
+evs e1 n1 C ONE_PER_MOB 2 nop,nop|nop,add:e9 nop
+reset e0
+pass
+state
+state
+pass
+player 0
+player 1
+player 1
+pass
+add e8
+mode contain
+state
+mode contain
+cleanup
+state
+pass
+cleanup
+cleanup
+pass
+pass
+ev e9 p1 A ONE_PER_MOB 0 upd:e9,throw:err|restart:e5,nop|add:e3,rm:e4
+rm e8
+state
+player 1
+cleanup
+stop e1
+add e8
+pass
+add e0
+add e9
+cleanup
+state
+mode stop
+ev e7 - A ONE_PER_MOB 4 nop|stop:e3
+restart e0
+pass
+pass
+add e0
+pass
+pass
+state
+pass
+ev e8 p1 A ONE_PER_MOB 2 add:e7,rm:e0|nop|upd:e9,rm:e7
+add e1
+evs e6 p1 B ONE_PER_MOB 3 rm:e3,nop|nop delay:e0:3
+stop e7
+pass
+player 0
+upd e8
+state
+pass
+pass
+add e5
+player 1
+reset e4
+cleanup
+pass
+cleanup
+state
+add e0
+restart e9
+pass
+evs e0 n1 C ONE_PER_MOB 3 add:e6,add:e1 add:e4
+add e8
+pass
+pass
+pass
+state
+pass
+cleanup
+state
+restart e1
+state
+evs e5 p1 A ONE_PER_MOB 0 add:e6,throw:err rm:e2
+player 0
+pass
+pass
+add e3
+cleanup
+pass
+state
+delay e8 3
+pass
+pass
+stop e2
+pass
+restart e5
+player 1
+upd e0
+state
+restart e5
+cleanup
+reset e8
+restart e4
+state
+cleanup
+stop e4
+upd e3
+pass
+pass
+player 0
+player 1
+state
+rm e9
+pass
+delay e7 3
+stop e5
+state
+add e5
+rm e4
+cleanup
+cleanup
+add e3
+restart e7
+player 0
+state
+rm e4
+add e1
+pass
+evs e1 n0 A ONE_PER_MOB 3 nop|nop restart:e1,upd:e7
+state
+cleanup
+cleanup
+rm e9
+player 1
+pass
+add e4
+reset e7
+state
+pass
+pass
+mode stop
+player 1
+state
+pass
+pass
+cleanup
+cleanup
+rm e2
+pass
+pass
+state
+restart e1
+state
+reset e4
+pass
+pass
+player 1
+pass
+mode contain
+pass
+state
+pass
+pass
+cleanup
+pass
+state
+pass
+pass
+stop e3
+evs e6 n1 A ALLOW_MULTIPLE 3 nop restart:e8,upd:e4
+add e5
+cleanup
+evs e8 n0 B ONE_PER_SERVER 0 stop:e5,restart:e2|restart:e6,add:e2|nop rm:e9,upd:e8
+state
+pass
+pass
+cleanup
+pass
+restart e4
+pass
+delay e7 3
+pass
+state
+stop e8
+reset e3
+pass
+cleanup
+add e3
+player 0
+add e5
+cleanup
+state
+pass
+player 1
+upd e5
+cleanup
+delay e7 2
+player 0
+add e8
+pass
+state
+pass
+state
+pass
+cleanup
+cleanup
+pass
+player 0
+upd e0
+player 1
+state
+delay e7 2
+pass
+reset e6
+stop e0
+pass
+cleanup
+add e2
+player 0
+state
+pass
+pass
+delay e2 0
+pass
+pass
+cleanup
+stop e5
+pass
+state
+pass
+stop e7
+upd e3
+cleanup
+pass
+pass
+pass
+mode contain
+state
+player 1
+pass
+player 1
+cleanup
+rm e7
+state
+player 0
+upd e4
+pass
+player 1
+pass
+add e7
+evs e2 p1 A ONE_PER_MOB 4 throw:err,nop add:e2
+state
+player 1
+pass
+pass
+reset e5
+stop e5
+add e4
+stop e4
+stop e7
+state
+pass
+evs e8 - A ONE_PER_SERVER 2 nop,stop:e6|nop|add:e5,add:e4 nop
+add e5
+mode contain
+rm e0
+stop e6
+pass
+cleanup
+state
+stop e3
+pass
+pass
+evs e4 p0 A ALLOW_MULTIPLE 1 nop,rm:e3|nop|nop nop
+add e0
+pass
+cleanup
+rm e1
+state
+add e9
+pass
+cleanup
+player 1
+pass
+cleanup
+rm e1
+evs e6 n1 A ONE_PER_MOB 2 nop|nop nop
+state
+pass
+evs e7 - A ONE_PER_SERVER 1 add:e1|nop|reset:e3,add:e6 add:e8,reset:e5
+rm e1
+player 0
+pass
+stop e9
+add e0
+restart e2
+state
+cleanup
+stop e6
+pass
+upd e5
+pass
+player 0
+state
+pass
+restart e2
+reset e2
+rm e2
+upd e5
+evs e4 - A ONE_PER_SERVER 4 nop rm:e2
+pass
+state
+upd e2
+add e5
+state
+pass
+stop e4
+pass
+cleanup
+player 1
+state
+rm e6
+state
+pass
+player 0
+stop e5
+pass
+reset e5
+rm e4
+restart e4
+state
+player 0
+player 0
+add e7
+pass
+cleanup
+stop e4
+player 0
+pass
+state
+pass
+player 0
+pass
+state
+cleanup
+rm e8
+rm e3
+add e4
+player 0
+player 0
+pass
+state
+player 0
+restart e2
+pass
+state
+cleanup
+pass
+player 1
+pass
+pass
+rm e2
+pass
+state
+pass
+cleanup
+upd e8
+cleanup
+ev e5 - B ONE_PER_MOB 1 add:e4,nop|nop
+player 1
+cleanup
+rm e2
+state
+pass
+add e4
+add e6
+rm e1
+pass
+rm e8
+stop e3
+cleanup
+state
+ev e8 n1 A ALLOW_MULTIPLE 4 nop,rm:e6|stop:e0,add:e5
+new
+admit 0
+mode stop
+evs e0 n0 A ONE_PER_MOB 3 add:e3,upd:e5|nop add:e8
+ev e1 p1 C ONE_PER_SERVER 1 nop|reset:e8
+ev e2 p1 A ONE_PER_MOB 1 add:e5|rm:e1,nop
+evs e3 n1 C ONE_PER_MOB 0 reset:e2|nop|nop nop
+ev e4 n0 A ONE_PER_MOB 1 nop|nop
+ev e5 - B ONE_PER_MOB 4 stop:e6,throw:rt|stop:e9,nop|nop,upd:e4
+ev e6 - B ONE_PER_MOB 4 nop,add:e8|nop
+evs e7 n1 B ONE_PER_MOB 2 rm:e7|nop|nop,delay:e1:4 nop
+ev e8 p1 C ONE_PER_MOB 0 nop|delay:e0:4
+evs e9 n1 A ONE_PER_SERVER 0 nop|add:e3,stop:e9|rm:e0 add:e6
+reset e6
+rm e2
+pass
+add e2
+stop e5
+player 1
+cleanup
+state
+pass
+add e6
+pass
+cleanup
+evs e4 - A ONE_PER_MOB 1 nop|nop,rm:e4|nop upd:e9
+pass
+pass
+cleanup
+state
+state
+pass
+player 1
+pass
+stop e3
+state
+pass
+pass
+pass
+state
+player 1
+player 0
+cleanup
+state
+reset e9
+add e2
+state
+cleanup
+pass
+pass
+pass
+add e9
+pass
+pass
+state
+rm e1
+reset e1
+pass
+cleanup
+player 1
+cleanup
+player 1
+player 1
+state
+pass
+cleanup
+cleanup
+pass
+reset e2
+cleanup
+stop e7
+state
+evs e7 p1 A ALLOW_MULTIPLE 1 nop reset:e5,rm:e8
+pass
+pass
+stop e5
+add e0
+pass
+rm e0
+state
+pass
+player 0
+cleanup
+add e1
+player 0
+pass
+pass
+state
+add e8
+cleanup
+reset e4
+add e7
+add e2
+upd e0
+pass
+state
+rm e5
+state
+pass
+cleanup
+stop e8
+add e8
+cleanup
+pass
+pass
+state
+stop e7
+stop e2
+add e0
+pass
+reset e2
+rm e4
+pass
+pass
+state
+rm e0
+pass
+pass
+stop e2
+pass
+pass
+rm e4
+restart e6
+state
+rm e3
+add e4
+rm e9
+player 1
+restart e1
+player 1
+add e4
+cleanup
+state
+player 0
+add e0
+add e4
+pass
+reset e3
+add e5
+upd e9
+add e5
+state
+rm e2
+player 0
+cleanup
+player 0
+pass
+cleanup
+ev e0 - A ALLOW_MULTIPLE 2 nop|stop:e1,add:e3|nop,add:e5
+player 0
+state
+player 0
+evs e1 - C ONE_PER_MOB 0 nop|nop nop
+pass
+mode stop
+cleanup
+upd e1
+upd e7
+delay e5 4
+state
+cleanup
+evs e7 - A ONE_PER_MOB 2 add:e5,delay:e8:3 nop
+state
+rm e5
+stop e1
+add e3
+pass
+pass
+rm e5
+cleanup
+state
+cleanup
+player 1
+pass
+mode stop
+rm e0
+add e3
+player 0
+pass
+state
+cleanup
+mode stop
+evs e1 - B ALLOW_MULTIPLE 0 nop,throw:rt add:e5,add:e8
+pass
+pass
+add e3
+reset e6
+pass
+state
+add e8
+pass
+add e2
+player 1
+stop e1
+pass
+mode stop
+player 0
+state
+player 1
+cleanup
+mode contain
+pass
+pass
+player 1
+pass
+cleanup
+state
+pass
+restart e1
+pass
+stop e2
+cleanup
+state
+player 0
+cleanup
+cleanup
+cleanup
+evs e7 p1 A ALLOW_MULTIPLE 4 throw:rt|stop:e2|nop,nop upd:e6
+rm e3
+rm e1
+state
+pass
+pass
+player 0
+rm e5
+pass
+player 1
+pass
+player 1
+state
+upd e4
+add e7
+player 1
+add e3
+upd e1
+player 0
+player 1
+mode stop
+state
+pass
+add e9
+delay e0 1
+rm e4
+pass
+pass
+reset e7
+pass
+state
+rm e3
+cleanup
+rm e8
+pass
+pass
+restart e3
+player 1
+player 1
+state
+cleanup
+cleanup
+player 1
+player 1
+pass
+rm e2
+player 0
+cleanup
+state
+rm e7
+add e8
+pass
+player 1
+cleanup
+pass
+restart e5
+player 1
+state
+pass
+state
+pass
+rm e3
+state
+player 0
+pass
+evs e5 n0 C ALLOW_MULTIPLE 4 rm:e6,nop|nop rm:e1,add:e5
+pass
+state
+cleanup
+player 1
+player 0
+pass
+cleanup
+player 1
+pass
+state
+player 1
+rm e9
+cleanup
+player 1
+delay e6 1
+rm e7
+pass
+cleanup
+state
+mode stop
+pass
+pass
+state
+player 1
+restart e7
+pass
+player 0
+evs e7 p0 C ONE_PER_MOB 1 nop|reset:e2,stop:e5 reset:e3
+delay e9 2
+cleanup
+state
+add e3
+pass
+cleanup
+pass
+reset e3
+cleanup
+add e5
+state
+pass
+pass
+stop e2
+reset e3
+pass
+state
+mode stop
+player 1
+pass
+evs e0 n0 B ALLOW_MULTIPLE 0 nop|nop,add:e3 upd:e6,reset:e8
+player 0
+stop e9
+pass
+state
+pass
+pass
+rm e0
+cleanup
+cleanup
+evs e3 - C ONE_PER_SERVER 0 nop|nop|nop restart:e8,upd:e6
+delay e6 3
+pass
+state
+cleanup
+add e9
+player 1
+add e3
+player 1
+stop e3
+add e0
+stop e9
+state
+cleanup
+player 1
+add e9
+cleanup
+cleanup
+pass
+delay e4 4
+restart e6
+state
+cleanup
+player 0
+cleanup
+stop e9
+state
+pass
+stop e4
+restart e7
+cleanup
+delay e1 1
+cleanup
+pass
+state
+stop e0
+pass
+pass
+cleanup
+player 0
+state
+rm e1
+cleanup
+add e4
+player 1
+add e8
+player 1
+player 1
+state
+player 1
+ev e4 - B ONE_PER_SERVER 1 add:e5
+player 1
+player 1
+cleanup
+stop e5
+player 0
+pass
+state
+stop e3
+stop e7
+pass
+player 0
+restart e0
+pass
+rm e5
+pass
+state
+evs e1 - A ALLOW_MULTIPLE 2 rm:e9|nop nop
+add e1
+evs e1 - A ALLOW_MULTIPLE 1 restart:e4|reset:e6,upd:e6|nop nop
+pass
+restart e1
+ev e2 - A ALLOW_MULTIPLE 4 nop
+pass
+pass
+state
+delay e5 2
+pass
+delay e2 1
+cleanup
+ev e6 - B ALLOW_MULTIPLE 2 nop,nop|nop,add:e2
+delay e7 1
+cleanup
+pass
+state
+state
+stop e7
+cleanup
+pass
+player 1
+player 1
+cleanup
+state
+pass
+add e7
+pass
+cleanup
+cleanup
+pass
+player 1
+state
+pass
+pass
+pass
+pass
+add e1
+pass
+player 0
+cleanup
+state
+pass
+rm e3
+new
+admit 0
+mode stop
+ev e0 p0 A ONE_PER_MOB 1 nop
+evs e1 p1 C ALLOW_MULTIPLE 0 nop|throw:rt,nop|nop rm:e1,rm:e5
+evs e2 - B ONE_PER_SERVER 0 add:e0,stop:e2 rm:e4
+evs e3 n0 A ONE_PER_MOB 0 add:e8|rm:e3|throw:err delay:e6:0,delay:e9:3
+evs e4 p1 B ONE_PER_MOB 3 delay:e6:0,reset:e1|add:e5,reset:e9|throw:ub,stop:e3 nop
+evs e5 - A ONE_PER_SERVER 2 nop|nop|nop nop
+ev e6 - C ONE_PER_MOB 1 nop
+evs e7 - A ONE_PER_SERVER 2 nop|nop|stop:e5,nop add:e3
+evs e8 - A ONE_PER_MOB 0 add:e7,upd:e5 nop
+evs e9 p1 B ALLOW_MULTIPLE 2 throw:err nop
+stop e8
+rm e9
+add e5
+pass
+pass
+cleanup
+state
+pass
+player 0
+reset e0
+delay e0 3
+pass
+pass
+state
+cleanup
+pass
+stop e5
+player 1
+pass
+cleanup
+add e1
+state
+add e2
+pass
+pass
+player 1
+pass
+add e7
+pass
+pass
+state
+evs e5 - A ONE_PER_MOB 0 add:e3 delay:e6:1,add:e6
+reset e1
+cleanup
+restart e6
+stop e9
+pass
+pass
+cleanup
+state
+player 0
+player 0
+pass
+add e3
+pass
+pass
+player 0
+cleanup
+state
+pass
+stop e3
+pass
+cleanup
+cleanup
+pass
+rm e5
+pass
+state
+pass
+pass
+cleanup
+delay e7 2
+pass
+player 1
+player 1
+cleanup
+state
+add e0
+pass
+player 0
+rm e6
+player 1
+upd e7
+pass
+pass
+state
+state
+player 0
+cleanup
+player 0
+cleanup
+pass
+add e4
+player 1
+state
+cleanup
+pass
+cleanup
+state
+player 0
+pass
+cleanup
+pass
+pass
+player 1
+pass
+state
+pass
+pass
+cleanup
+ev e2 p1 C ONE_PER_MOB 4 nop
+state
+player 0
+add e3
+pass
+cleanup
+player 0
+cleanup
+pass
+state
+pass
+player 1
+pass
+pass
+state
+pass
+stop e5
+cleanup
+player 1
+pass
+cleanup
+pass
+state
+pass
+add e1
+player 0
+player 0
+pass
+upd e6
+pass
+pass
+state
+state
+pass
+pass
+add e0
+player 0
+ev e6 - C ONE_PER_SERVER 1 nop|nop
+pass
+evs e5 - B ONE_PER_MOB 4 add:e4 add:e5
+state
+add e1
+pass
+rm e8
+state
+player 0
+pass
+ev e0 n1 A ONE_PER_MOB 2 restart:e3|nop
+cleanup
+mode stop
+pass
+pass
+state
+rm e0
+cleanup
+cleanup
+pass
+cleanup
+pass
+rm e8
+cleanup
+state
+add e9
+pass
+player 0
+player 0
+player 0
+ev e0 n1 A ONE_PER_MOB 2 throw:rt|nop
+pass
+cleanup
+state
+state
+cleanup
+player 0
+cleanup
+reset e7
+stop e7
+pass
+pass
+state
+cleanup
+pass
+cleanup
+add e7
+add e3
+ev e0 n1 A ONE_PER_SERVER 0 nop
+delay e8 2
+restart e8
+state
+pass
+pass
+cleanup
+pass
+pass
+state
+cleanup
+rm e7
+stop e4
+upd e0
+pass
+add e8
+pass
+state
+pass
+delay e8 1
+pass
+player 0
+pass
+rm e0
+pass
+pass
+state
+pass
+cleanup
+pass
+rm e7
+pass
+ev e1 - A ONE_PER_MOB 3 add:e1,nop
+add e6
+stop e2
+state
+pass
+restart e3
+pass
+player 1
+rm e5
+cleanup
+player 0
+add e0
+state
+rm e2
+stop e6
+state
+pass
+pass
+ev e4 p1 A ONE_PER_MOB 4 reset:e4|stop:e5
+pass
+pass
+rm e8
+pass
+state
+pass
+cleanup
+cleanup
+stop e4
+cleanup
+player 0
+add e9
+cleanup
+state
+reset e2
+state
+rm e3
+pass
+rm e5
+pass
+pass
+pass
+stop e1
+state
+cleanup
+pass
+delay e2 2
+add e6
+pass
+delay e0 3
+pass
+upd e3
+state
+state
+upd e0
+evs e7 - B ONE_PER_SERVER 2 nop,nop upd:e8,rm:e4
+add e4
+upd e0
+stop e3
+pass
+reset e7
+state
+pass
+restart e2
+stop e9
+upd e5
+rm e8
+rm e8
+state
+cleanup
+add e1
+player 1
+stop e6
+player 1
+evs e9 n1 A ONE_PER_MOB 2 rm:e9,add:e7|add:e5,nop|rm:e2 add:e6,rm:e5
+cleanup
+state
+restart e9
+cleanup
+player 0
+restart e5
+state
+stop e4
+restart e4
+rm e4
+restart e8
+stop e2
+cleanup
+cleanup
+state
+pass
+cleanup
+player 0
+cleanup
+add e6
+add e8
+rm e4
+cleanup
+state
+cleanup
+rm e4
+rm e2
+player 0
+stop e9
+add e8
+upd e6
+pass
+state
+evs e1 - A ONE_PER_SERVER 3 nop|throw:rt|nop,nop delay:e7:3
+pass
+rm e1
+delay e9 1
+pass
+pass
+player 0
+pass
+state
+pass
+delay e3 2
+pass
+delay e1 3
+state
+evs e3 n1 B ONE_PER_MOB 3 nop reset:e4
+delay e3 4
+evs e1 - A ONE_PER_SERVER 2 delay:e0:0,add:e2 nop
+pass
+state
+pass
+player 1
+ev e3 n1 A ONE_PER_SERVER 2 nop
+pass
+rm e0
+pass
+pass
+state
+cleanup
+rm e4
+pass
+pass
+pass
+delay e8 3
+add e1
+player 0
+state
+player 1
+rm e0
+player 0
+pass
+rm e3
+rm e3
+cleanup
+pass
+state
+pass
+rm e9
+pass
+ev e0 - A ONE_PER_SERVER 3 stop:e2,nop|stop:e8,throw:rt
+rm e5
+pass
+cleanup
+add e8
+state
+pass
+upd e8
+add e8
+state
+add e6
+pass
+pass
+add e6
+stop e8
+pass
+pass
+state
+pass
+pass
+cleanup
+rm e9
+evs e9 p1 B ONE_PER_MOB 1 nop,throw:rt reset:e8,upd:e3
+add e5
+pass
+restart e4
+state
+player 0
+pass
+player 0
+add e6
+add e2
+delay e5 4
+add e1
+upd e6
+state
+pass
+add e3
+player 0
+pass
+pass
+restart e1
+player 0
+pass
+state
+player 1
+pass
+pass
+ev e1 n1 B ALLOW_MULTIPLE 3 nop
+pass
+cleanup
+cleanup
+pass
+state
+state
+player 1
+stop e4
+pass
+player 0
+pass
+player 1
+add e8
+state
+player 1
+pass
+pass
+player 0
+state
+pass
+pass
+ev e6 - B ONE_PER_SERVER 3 nop|nop,nop|throw:rt
+state

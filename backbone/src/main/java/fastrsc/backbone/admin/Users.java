@@ -1420,15 +1420,25 @@ public final class Users {
 
     /** A user with no login and no account, labelled {@code label}: the operator's, before its provider login is linked. */
     public long create(String label) {
+        return create(label, false);
+    }
+
+    /**
+     * A user with no login and no account, labelled {@code label}, made by the operator: with {@code test}, a test login
+     * as {@link #createTest} makes one (the admin API's {@code POST /v1/users}), whose ways in are View as and operator
+     * sessions ({@link Accounts#operatorSession}).
+     */
+    public long create(String label, boolean test) {
         long now = clock.getAsLong();
         return db.tx(c -> {
-            try (PreparedStatement p = c.prepareStatement("INSERT INTO users (label, created_ms) VALUES (?, ?) RETURNING id")) {
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO users (label, created_ms, test) VALUES (?, ?, ?) RETURNING id")) {
                 p.setString(1, label(field("label", label, MAX_LABEL)));
                 p.setLong(2, now);
+                p.setBoolean(3, test);
                 try (ResultSet rs = p.executeQuery()) {
                     rs.next();
                     long id = rs.getLong(1);
-                    audit(c, null, id, "user_made", Map.of("label", label));
+                    audit(c, null, id, "user_made", test ? Map.of("label", label, "test", "true") : Map.of("label", label));
                     return id;
                 }
             }

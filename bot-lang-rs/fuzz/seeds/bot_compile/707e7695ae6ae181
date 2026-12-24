@@ -1,0 +1,4 @@
+import {walkNear} from "@fastrsc/library";
+export function onTick(): Action {
+    return idle();
+}

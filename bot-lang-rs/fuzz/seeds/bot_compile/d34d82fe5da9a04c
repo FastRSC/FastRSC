@@ -1,0 +1,2 @@
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+import {walkNear} from "@fastrsc/kimchi";

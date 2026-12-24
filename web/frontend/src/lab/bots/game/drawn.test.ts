@@ -37,6 +37,7 @@ const report = (over: Partial<Report> = {}): Report => ({
     taken: 0,
     over: false,
     view: null,
+    hints: [],
     ...over,
 });
 

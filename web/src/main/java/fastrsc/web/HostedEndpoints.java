@@ -42,22 +42,32 @@ class HostedEndpoints {
     private final Backend backend;
     private final StaffAuth auth;
     private final Accounts.MapPolicy policy;
+    private final fastrsc.web.map.MapSettings map;
     private final BotCompiler compiler;
+    private final HostedMigrations migrations;
     private final PerUser writes = new PerUser(FILE_WRITES);
     private final PerUser compiles = new PerUser(COMPILES);
 
-    HostedEndpoints(SiteSettings site, Backend backend, StaffAuth auth, Accounts.MapPolicy policy) {
+    HostedEndpoints(SiteSettings site, Backend backend, StaffAuth auth, Accounts.MapPolicy policy, fastrsc.web.map.MapSettings map) {
         this.backend = backend;
         this.auth = auth;
         this.policy = policy;
+        this.map = map;
         this.compiler = new BotCompiler(site.hosted());
+        this.migrations = new HostedMigrations(backend, compiler);
+        migrations.start(site.hosted().compiler() != null);
+    }
+
+    HostedMigrations migrations() {
+        return migrations;
     }
 
     // ---- script files ----
 
     /**
-     * The user's files: {@code {"files": [{"path", "version", "bytes", "updatedMs"}], "bytes", "fileMost", "userMost",
-     * "userFiles"}}, the bytes theirs together and the caps.
+     * The user's files: {@code {"files": [{"path", "version", "bytes", "updatedMs", "api", "stuck"}], "bytes",
+     * "fileMost", "userMost", "userFiles"}}, the bytes theirs together and the caps; each file's bot API version, and
+     * why the last migration left it there.
      */
     @GetMapping("/api/me/scripts")
     ResponseEntity<Map<String, Object>> files(HttpServletRequest request) {
@@ -72,7 +82,10 @@ class HostedEndpoints {
         return ok(o);
     }
 
-    /** One of the user's files whole: {@code {"path", "version", "text"}}, its version its ETag too; 404 for none. */
+    /**
+     * One of the user's files whole: {@code {"path", "version", "text", "api", "stuck", "original", "originalApi"}}, its
+     * version its ETag too, and its text before its last migration, if one changed it; 404 for none.
+     */
     @GetMapping("/api/me/scripts/file")
     ResponseEntity<ScriptFiles.Text> file(@RequestParam String path, HttpServletRequest request) {
         Accounts.MapSession s = session(request);
@@ -80,18 +93,20 @@ class HostedEndpoints {
         return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").eTag("\"" + t.version() + "\"").body(t);
     }
 
-    public record Write(@Nullable String path, @Nullable String text, @Nullable Long base) {}
+    public record Write(@Nullable String path, @Nullable String text, @Nullable Long base, @Nullable Integer api) {}
 
     /**
-     * A file written: {@code {"path", "text", "base"}}, {@code base} the version it was made on, 0 for a new file;
-     * answers the file as {@code /api/me/scripts} lists it, its new version. 409 {@code stale} with the {@code version}
-     * it has for a base it no longer has; 413 {@code too_big} past a cap.
+     * A file written: {@code {"path", "text", "base", "api"}}, {@code base} the version it was made on, 0 for a new
+     * file, and {@code api} the bot API version it is written for, the current one unless given; answers the file as
+     * {@code /api/me/scripts} lists it, its new version. 409 {@code stale} with the {@code version} it has for a base it
+     * no longer has; 413 {@code too_big} past a cap.
      */
     @PutMapping("/api/me/scripts/file")
     ResponseEntity<ScriptFiles.File> write(@RequestBody Write body, HttpServletRequest request) {
         Accounts.MapSession s = writer(request);
         writes.take(s.userId());
-        return ok(backend.call(op -> op.accounts().scripts().write(s.userId(), body.path(), body.text(), base(body.base()))));
+        int api = body.api() == null ? HostedBots.API : body.api();
+        return ok(backend.call(op -> op.accounts().scripts().write(s.userId(), body.path(), body.text(), base(body.base()), api)));
     }
 
     public record Rename(@Nullable String from, @Nullable String to, @Nullable Long base) {}
@@ -141,7 +156,7 @@ class HostedEndpoints {
 
     /**
      * One of the user's bots: {@code {"realm", "character", "world", "entry", "files": {path: version}, "program",
-     * "running", "generation", "state", "reason", "stateMs"}}; 404 for none.
+     * "running", "generation", "state", "reason", "stateMs", "api", "behind"}}; 404 for none.
      */
     @GetMapping("/api/me/hosted/{realm}/{name}")
     ResponseEntity<HostedBots.Bot> bot(@PathVariable String realm, @PathVariable String name, HttpServletRequest request) {
@@ -149,13 +164,18 @@ class HostedEndpoints {
         return ok(backend.call(op -> op.accounts().hosted().get(s.userId(), realm, name)));
     }
 
-    public record Assign(@Nullable String entry, @Nullable Integer world) {}
+    public record Assign(@Nullable String entry, @Nullable Integer world, @Nullable String text) {}
+
+    /** The lab's examples' folder: a script there is a shipped one, which the user's files never hold. */
+    static final String EXAMPLES = "examples/";
 
     /**
      * The user's character {@code name} of {@code realm} assigned the script of their file {@code entry}, compiled from
-     * their files as they stand, to run on world {@code world}: {@code {"entry", "world"}}; answers the bot. 422 {@code
-     * compile} with its {@code errors}, each {@code {"file", "at", "end", "message"}}, for a script that does not
-     * compile; 503 {@code compiler_unavailable} while none can be run.
+     * their files as they stand, each of an earlier bot API migrated first, to run on world {@code world}: {@code
+     * {"entry", "world"}}; answers the bot. An entry in the lab's examples' folder ({@link #EXAMPLES}) is a shipped
+     * script, whose {@code text} the request carries as the lab shows it, compiled beside the user's files. 422 {@code compile} with its {@code errors}, each {@code {"file", "at",
+     * "end", "message"}}, for a script that does not compile or a file a migration cannot rewrite; 503 {@code
+     * compiler_unavailable} while none can be run.
      */
     @PutMapping("/api/me/hosted/{realm}/{name}")
     ResponseEntity<HostedBots.Bot> assign(@PathVariable String realm, @PathVariable String name, @RequestBody Assign body,
@@ -167,27 +187,47 @@ class HostedEndpoints {
         if (!ScriptFiles.valid(body.entry())) {
             throw new HostedRefused(400, HostedRefused.RULES, "not a file's path: " + body.entry());
         }
+        boolean example = body.entry().startsWith(EXAMPLES);
+        if (example != (body.text() != null)) {
+            throw new HostedRefused(400, HostedRefused.RULES, example ? "an example's assign carries its text"
+                    : "only an example's assign carries its text");
+        }
+        if (example && body.text().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > ScriptFiles.FILE_MOST) {
+            throw new HostedRefused(413, HostedRefused.TOO_BIG, "a file is at most " + ScriptFiles.FILE_MOST + " bytes");
+        }
         backend.call(op -> {
             op.accounts().hosted().check(s.userId(), realm, name, body.world());
             return null;
         });
         compiles.take(s.userId());
-        Map<String, ScriptFiles.Text> all = backend.call(op -> op.accounts().scripts().all(s.userId()));
+        Map<String, ScriptFiles.Text> all = new LinkedHashMap<>(backend.call(op -> op.accounts().scripts().all(s.userId())));
+        all.keySet().removeIf(p -> p.startsWith(EXAMPLES));
+        if (example) {
+            all.put(body.entry(), new ScriptFiles.Text(body.entry(), 0, body.text(), HostedBots.API, "", null, null));
+        }
         if (!all.containsKey(body.entry())) {
             throw new HostedRefused(404, HostedRefused.NOT_FOUND, "no file " + body.entry() + " of yours");
         }
         Map<String, String> texts = new LinkedHashMap<>();
-        all.forEach((p, t) -> texts.put(p, t.text()));
-        BotCompiler.Compiled c = compiler.compile(s.userId(), texts, body.entry());
+        Map<String, Integer> api = new LinkedHashMap<>();
+        all.forEach((p, t) -> {
+            texts.put(p, t.text());
+            api.put(p, t.api());
+        });
+        BotCompiler.Compiled c = compiler.compile(s.userId(), texts, api, body.entry());
         Map<String, Long> versions = new LinkedHashMap<>();
+        Map<String, String> sources = new LinkedHashMap<>();
         for (String f : c.files()) {
             ScriptFiles.Text t = all.get(f);
             if (t != null) {
                 versions.put(f, t.version());
+                sources.put(f, c.migrated().getOrDefault(f, t.text()));
             }
         }
-        HostedBots.Compiled compiled = new HostedBots.Compiled(c.ir(), sha256(c.ir()), c.interests(), versions);
-        return ok(backend.call(op -> op.accounts().hosted().assign(s.userId(), realm, name, body.world(), body.entry(), compiled)));
+        HostedBots.Compiled compiled = new HostedBots.Compiled(c.ir(), sha256(c.ir()), c.interests(), versions, sources);
+        String address = map.clientAddress().recorded(request);
+        return ok(backend.call(op -> op.accounts().hosted().assign(s.userId(), realm, name, body.world(), body.entry(), compiled,
+                address)));
     }
 
     /**
@@ -197,7 +237,8 @@ class HostedEndpoints {
     @PostMapping("/api/me/hosted/{realm}/{name}/start")
     ResponseEntity<HostedBots.Bot> start(@PathVariable String realm, @PathVariable String name, HttpServletRequest request) {
         Accounts.MapSession s = writer(request);
-        return ok(backend.call(op -> op.accounts().hosted().start(s.userId(), realm, name)));
+        String address = map.clientAddress().recorded(request);
+        return ok(backend.call(op -> op.accounts().hosted().start(s.userId(), realm, name, address)));
     }
 
     /** The bot stopped: it logs out by the normal rules. Answers the bot. */

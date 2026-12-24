@@ -31,84 +31,98 @@ interface PrayerIds {
         id: 0;
         name: "Thick skin";
         level: 1;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly BURST_OF_STRENGTH: {
         id: 1;
         name: "Burst of strength";
         level: 4;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly CLARITY_OF_THOUGHT: {
         id: 2;
         name: "Clarity of thought";
         level: 7;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly ROCK_SKIN: {
         id: 3;
         name: "Rock skin";
         level: 10;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly SUPERHUMAN_STRENGTH: {
         id: 4;
         name: "Superhuman strength";
         level: 13;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly IMPROVED_REFLEXES: {
         id: 5;
         name: "Improved reflexes";
         level: 16;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly RAPID_RESTORE: {
         id: 6;
         name: "Rapid restore";
         level: 19;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly RAPID_HEAL: {
         id: 7;
         name: "Rapid heal";
         level: 22;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly PROTECT_ITEMS: {
         id: 8;
         name: "Protect items";
         level: 25;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly STEEL_SKIN: {
         id: 9;
         name: "Steel skin";
         level: 28;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly ULTIMATE_STRENGTH: {
         id: 10;
         name: "Ultimate strength";
         level: 31;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly INCREDIBLE_REFLEXES: {
         id: 11;
         name: "Incredible reflexes";
         level: 34;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly PARALYZE_MONSTER: {
         id: 12;
         name: "Paralyze monster";
         level: 37;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
     readonly PROTECT_FROM_MISSILES: {
         id: 13;
         name: "Protect from missiles";
         level: 40;
+        kind: "prayerDef";
         [defKind]: "prayer";
     };
 }

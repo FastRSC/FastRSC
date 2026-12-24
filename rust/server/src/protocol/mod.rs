@@ -1,0 +1,51 @@
+//! The protocol layer: a client's packets into the engine's inbound records and the engine's outbound records into
+//! each family's bytes (docs/protocol-layer.md), for upstream's 13 parser and generator families.
+
+pub mod chat_cipher;
+pub mod chat_compression;
+pub mod client_flags;
+pub mod client_profile;
+pub mod codecs;
+pub mod custom;
+pub mod decoder;
+pub mod encoded;
+pub mod generator;
+pub mod hosted_decoder;
+pub mod hosted_encoder;
+pub mod hosted_facts;
+pub mod hosted_generator;
+pub mod inbound;
+pub mod jag_words;
+pub mod malformed_packet;
+pub mod names;
+pub mod out;
+pub mod outbound;
+pub mod outbox;
+pub mod packet_reader;
+pub mod parse_context;
+pub mod player_update_frame;
+pub mod rev177;
+pub mod rev203;
+pub mod rev235;
+pub mod rev38;
+pub mod rev69;
+pub mod server_configs;
+pub mod text;
+pub mod view_generator;
+pub mod view_generators;
+
+pub use client_profile::{ClientProfile, Family};
+pub use decoder::Decoder;
+pub use encoded::Encoded;
+pub use generator::Generator;
+pub use inbound::Inbound;
+pub use jag_words::JagWords;
+pub use malformed_packet::malformed;
+pub use out::Out;
+pub use outbound::Outbound;
+pub use outbox::Outbox;
+pub use packet_reader::PacketReader;
+pub use parse_context::ParseContext;
+pub use player_update_frame::PlayerUpdateFrame;
+pub use view_generator::{PlayerUpdates, ViewGenerator, ViewNpc, ViewPlayer};
+pub use view_generators::ViewGenerators;

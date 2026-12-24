@@ -1,0 +1,1751 @@
+> world uranium.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 0 7 40
+> stat 0 1 42 60
+> stat 0 3 4 5
+> inv 0 308 1 0 0
+> inv 0 75 1 0 0
+> inv 0 10 5 0 0
+> inv 0 13 1 0 0
+> inv 0 8 1 0 0
+> inv 0 28 1 0 0
+> inv 0 7 1 1 0
+> inv 0 1 1 0 0
+> inv 0 16 1 0 0
+> inv 0 6 1 0 0
+> inv 0 11 1000 0 0
+> player 1 123 652 235
+> stat 1 2 12 20
+> stat 1 4 10 40
+> stat 1 5 1 1
+> stat 1 6 6 60
+> inv 1 10 1 0 0
+> inv 1 13 1 0 0
+> player 2 125 653 10009
+> stat 2 1 1 1
+> stat 2 2 14 20
+> stat 2 3 1 1
+> stat 2 4 1 1
+> stat 2 5 4 20
+> inv 2 166 1 0 0
+> inv 2 45 1 0 0
+> inv 2 77 1 0 0
+> inv 2 7 1 0 0
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000000000000 lv=7/40.42/60.1/1.4/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00000000000000 lv=1/1.1/1.12/20.1/1.10/40.1/1.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=166*1.45*1.77*1.7*1. eq= bank= pray=00000000000000 lv=1/1.1/1.14/20.1/1.1/1.4/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 
+ground 123,652 
+ground 125,653 
+> in 1 Prayer PRAYER_ACTIVATED 12
+in ok
+out p1 3e0016000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 1 Prayer PRAYER_ACTIVATED 8
+in ok
+out p1 3e00fe000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> stat 0 5 2 10
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000000000000 lv=7/40.42/60.1/1.4/5.1/1.2/10.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Prayer PRAYER_DEACTIVATED 7
+in ok
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 0
+in ok
+> set 1 busy 1
+> set 0 iron 0
+> tick 2
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00000000000000 lv=1/1.1/1.12/20.1/1.10/40.1/1.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> set 0 busy 1
+> in 1 Prayer PRAYER_ACTIVATED 10
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000000000000 lv=7/40.42/60.1/1.4/5.1/1.2/10.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 3e0030000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 0 Prayer PRAYER_ACTIVATED 11
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> set 2 busy 0
+> in 2 Prayer PRAYER_ACTIVATED 11
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 2 Prayer PRAYER_ACTIVATED 0
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=166*1.45*1.77*1.7*1. eq= bank= pray=10000000000000 lv=1/1.1/1.14/20.1/1.1/1.4/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 0011ce0100000000000000000000000000
+> in 2 Prayer PRAYER_ACTIVATED 12
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 9
+in ok
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 1
+in ok
+out p1 3e00d2000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> stat 1 5 13 45
+> tick 2
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00000000000000 lv=1/1.1/1.12/20.1/1.10/40.13/45.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 CombatStyle COMBAT_STYLE_CHANGED 4
+in ok
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 3
+in ok
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 4
+in ok
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 12
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00000000000010 lv=1/1.1/1.12/20.1/1.10/40.13/45.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f004d00000000000000000000000001
+> in 1 Prayer PRAYER_DEACTIVATED 2
+in ok
+> tick 1
+> in 2 Prayer PRAYER_DEACTIVATED 3
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 0
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=10000000000000 lv=7/40.42/60.1/1.4/5.1/1.2/10.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0100000000000000000000000000
+> in 2 Prayer PRAYER_DEACTIVATED 1
+in ok
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED -1
+in ok
+> in 2 Prayer PRAYER_DEACTIVATED 13
+in ok
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 8
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 9
+in ok
+> tick 2
+> stat 1 5 30 70
+> tick 2
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00000000000010 lv=1/1.1/1.12/20.1/1.10/40.30/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 CombatStyle COMBAT_STYLE_CHANGED 1
+in ok
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 2
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00100000000010 lv=1/1.1/1.12/20.1/1.10/40.30/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f001d00000100000000000000000001
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 10
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 0 Prayer PRAYER_ACTIVATED 2
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=10100000000000 lv=7/40.42/60.1/1.4/5.1/1.2/10.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0100010000000000000000000000
+> stat 2 5 1 1
+> in 2 Prayer PRAYER_ACTIVATED 6
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=166*1.45*1.77*1.7*1. eq= bank= pray=10000000000000 lv=1/1.1/1.14/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> stat 1 5 51 70
+> tick 1
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00100000000010 lv=1/1.1/1.12/20.1/1.10/40.51/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 1 Prayer PRAYER_ACTIVATED 10
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00100000001010 lv=1/1.1/1.12/20.1/1.10/40.51/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f002900000100000000000000010001
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 11
+in ok
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 4
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00101000000010 lv=1/1.1/1.12/20.1/1.10/40.51/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f007500000100010000000000000001
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 8
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 2 Prayer PRAYER_ACTIVATED 0
+in ok
+> tick 1
+> in 1 Prayer PRAYER_DEACTIVATED 0
+in ok
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 3
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 2 Prayer PRAYER_ACTIVATED 0
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 7
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 1 Prayer PRAYER_ACTIVATED 10
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00100000001010 lv=1/1.1/1.12/20.1/1.10/40.51/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f006700000100000000000000010001
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 12
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 4
+in ok
+> in 1 Prayer PRAYER_ACTIVATED 1
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=01100000000010 lv=1/1.1/1.12/20.1/1.10/40.51/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f003500010100000000000000000001
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 6
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=01100010000010 lv=1/1.1/1.12/20.1/1.10/40.51/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f008100010100000001000000000001
+> in 0 Prayer PRAYER_DEACTIVATED 6
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 8
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 2 Prayer PRAYER_ACTIVATED 3
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 11
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=01000010000110 lv=1/1.1/1.12/20.1/1.10/40.51/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f000100010000000001000000000101
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 0
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=11000010000110 lv=1/1.1/1.12/20.1/1.10/40.51/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f007701010000000001000000000101
+> in 2 Prayer PRAYER_ACTIVATED 6
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 2
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=11100010000010 lv=1/1.1/1.12/20.1/1.10/40.51/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f004201010100000001000000000001
+> in 1 Prayer PRAYER_ACTIVATED 8
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=11100010100010 lv=1/1.1/1.12/20.1/1.10/40.51/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f007401010100000001000100000001
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 9
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> set 2 iron 2
+> tick 2
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=166*1.45*1.77*1.7*1. eq= bank= pray=10000000000000 lv=1/1.1/1.14/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_ACTIVATED 9
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=01100010110010 lv=1/1.1/1.12/20.1/1.10/40.51/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f006500010100000001000101000001
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 2
+in ok
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 13
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 Prayer PRAYER_DEACTIVATED 7
+in ok
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 11
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 0 Prayer PRAYER_DEACTIVATED 3
+in ok
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 2
+in ok
+> in 2 CombatStyle COMBAT_STYLE_CHANGED 2
+in ok
+out p2 00048102
+> tick 1
+> in 0 CombatStyle COMBAT_STYLE_CHANGED 2
+in ok
+out p0 00048102
+> tick 2
+> stat 0 5 10 31
+> tick 1
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=10100000000000 lv=7/40.42/60.1/1.4/5.1/1.10/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> set 2 busy 1
+> in 2 Prayer PRAYER_DEACTIVATED 4
+in ok
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=166*1.45*1.77*1.7*1. eq= bank= pray=10000000000000 lv=1/1.1/1.14/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 2
+> stat 1 5 26 70
+> in 2 Prayer PRAYER_ACTIVATED 200
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=01100010110010 lv=1/1.1/1.12/20.1/1.10/40.26/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> stat 1 5 7 31
+> in 2 Prayer PRAYER_ACTIVATED 8
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=01100010110010 lv=1/1.1/1.12/20.1/1.10/40.7/31.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 003083000000000000556c74696d6174652049726f6e6d656e2063616e6e6f742070726f74656374206974656d732e0a
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 7
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=10100001000000 lv=7/40.42/60.1/1.4/5.1/1.10/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0100010000000001000000000000
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 9
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 7
+in ok
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 2
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> stat 1 5 0 1
+> in 0 Prayer PRAYER_ACTIVATED 12
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=01100010110010 lv=1/1.1/1.12/20.1/1.10/40.0/1.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 12
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 6
+in ok
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 10
+in ok
+out p1 3e00e0000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 8
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 13
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> stat 0 5 47 70
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> set 1 busy 1
+> in 0 Prayer PRAYER_ACTIVATED 8
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=10100001100000 lv=7/40.42/60.1/1.4/5.1/1.47/70.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0100010000000001010000000000
+> in 2 Prayer PRAYER_ACTIVATED 2
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 8
+in ok
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 0 Prayer PRAYER_ACTIVATED 11
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=10000001100100 lv=7/40.42/60.1/1.4/5.1/1.47/70.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0100000000000001010000010000
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 2
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 0 Prayer PRAYER_DEACTIVATED 2
+in ok
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> set 2 iron 1
+> in 2 Prayer PRAYER_ACTIVATED 13
+in ok
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=166*1.45*1.77*1.7*1. eq= bank= pray=10000000000000 lv=1/1.1/1.14/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 1 Prayer PRAYER_DEACTIVATED 11
+in ok
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 4
+in ok
+> tick 1
+> stat 1 5 47 70
+> in 0 Prayer PRAYER_ACTIVATED 3
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00010001100100 lv=7/40.42/60.1/1.4/5.1/1.47/70.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000100000001010000010000
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=01100010110010 lv=1/1.1/1.12/20.1/1.10/40.47/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 Prayer PRAYER_ACTIVATED 7
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 1 Prayer PRAYER_ACTIVATED 10
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00100010111010 lv=1/1.1/1.12/20.1/1.10/40.47/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f006f00000100000001000101010001
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 1
+in ok
+> in 1 Prayer PRAYER_ACTIVATED 2
+in ok
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 10
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 13
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 0
+in ok
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 11
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00000010111110 lv=1/1.1/1.12/20.1/1.10/40.47/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f00f300000000000001000101010101
+> in 0 Prayer PRAYER_DEACTIVATED 3
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000001100100 lv=7/40.42/60.1/1.4/5.1/1.47/70.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000001010000010000
+> tick 1
+> stat 0 5 30 45
+> tick 2
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000001100100 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 Prayer PRAYER_DEACTIVATED 12
+in ok
+> in 2 Prayer PRAYER_ACTIVATED 12
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> set 0 iron 0
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 6
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000011100100 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000101010000010000
+> tick 1
+> in 1 Prayer PRAYER_DEACTIVATED 12
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00000010111100 lv=1/1.1/1.12/20.1/1.10/40.47/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f006f00000000000001000101010100
+> tick 2
+> set 2 busy 0
+> in 0 Prayer PRAYER_DEACTIVATED 7
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000010100100 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000100010000010000
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=166*1.45*1.77*1.7*1. eq= bank= pray=10000000000000 lv=1/1.1/1.14/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_ACTIVATED -1
+in ok
+> in 0 Prayer PRAYER_ACTIVATED 7
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000011100100 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000101010000010000
+> in 2 Prayer PRAYER_DEACTIVATED 3
+in ok
+> tick 2
+> set 0 iron 2
+> tick 2
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000011100100 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_ACTIVATED 200
+in ok
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 7
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000010100100 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000100010000010000
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 3
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00010010101100 lv=1/1.1/1.12/20.1/1.10/40.47/70.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f00f400000001000001000100010100
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 11
+in ok
+> tick 1
+> stat 1 5 29 45
+> tick 1
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00010010101100 lv=1/1.1/1.12/20.1/1.10/40.29/45.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_ACTIVATED 7
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00010011101100 lv=1/1.1/1.12/20.1/1.10/40.29/45.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f000800000001000001010100010100
+> in 0 Prayer PRAYER_DEACTIVATED 11
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000010100000 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000100010000000000
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 3
+in ok
+> tick 1
+> in 1 CombatStyle COMBAT_STYLE_CHANGED 1
+in ok
+> tick 2
+> in 2 CombatStyle COMBAT_STYLE_CHANGED 0
+in ok
+out p2 00048100
+> in 0 Prayer PRAYER_ACTIVATED 10
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000010101000 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000100010001000000
+> tick 2
+> in 0 CombatStyle COMBAT_STYLE_CHANGED 4
+in ok
+> in 1 CombatStyle COMBAT_STYLE_CHANGED -1
+in ok
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 6
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000000101000 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000000010001000000
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 9
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 13
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000000101001 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000000010001000001
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 2
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00110011101000 lv=1/1.1/1.12/20.1/1.10/40.29/45.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f00f700000101000001010100010000
+> tick 1
+> set 2 iron 0
+> in 2 Prayer PRAYER_DEACTIVATED 5
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=166*1.45*1.77*1.7*1. eq= bank= pray=10000000000000 lv=1/1.1/1.14/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 Prayer PRAYER_ACTIVATED 9
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> set 1 busy 0
+> in 2 Prayer PRAYER_DEACTIVATED 13
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00110011101000 lv=1/1.1/1.12/20.1/1.10/40.29/45.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 2
+> set 0 busy 0
+> in 1 Prayer PRAYER_ACTIVATED 5
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000000101001 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00010111101000 lv=1/1.1/1.12/20.1/1.10/40.29/45.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f00ea00000001000101010100010000
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 3
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00000111101000 lv=1/1.1/1.12/20.1/1.10/40.29/45.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f008700000000000101010100010000
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 8
+in ok
+out p0 003083000000000000556c74696d6174652049726f6e6d656e2063616e6e6f742070726f74656374206974656d732e0a
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 9
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=308*1.75*1.10*5.13*1.8*1.28*1.7*1n.1*1.16*1.6*1.11*1000. eq= bank= pray=00000000111001 lv=7/40.42/60.1/1.4/5.1/1.30/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000000010101000001
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 6
+in ok
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 7
+in ok
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 8
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 1 Prayer PRAYER_DEACTIVATED 14
+in ok
+> tick 1
+> in 2 CombatStyle COMBAT_STYLE_CHANGED 3
+in ok
+out p2 00048103
+> in 1 Prayer PRAYER_ACTIVATED 4
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.13*1. eq= bank= pray=00001111100000 lv=1/1.1/1.12/20.1/1.10/40.29/45.6/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f00ad00000000010101010100000000
+> tick 1
+> in 2 Prayer PRAYER_DEACTIVATED 5
+in ok
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 6
+in ok
+> tick 1
+> tick 4
+> world uranium.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 0 11 40
+> stat 0 1 1 5
+> stat 0 2 1 5
+> stat 0 3 5 20
+> stat 0 4 1 1
+> stat 0 5 0 1
+> stat 0 6 2 5
+> inv 0 2 1 0 0
+> inv 0 312 1 1 0
+> inv 0 7 1 0 0
+> inv 0 6 1 0 0
+> inv 0 24 1 0 0
+> inv 0 2 1 1 0
+> inv 0 0 1 0 0
+> inv 0 75 1 1 0
+> inv 0 11 1 1 0
+> inv 0 10 1 0 0
+> inv 0 166 1 0 0
+> player 1 123 652 235
+> stat 1 0 1 1
+> stat 1 1 18 40
+> stat 1 3 1 1
+> stat 1 4 17 20
+> stat 1 6 27 60
+> inv 1 17 1 0 0
+> inv 1 75 1 0 0
+> player 2 125 653 10009
+> stat 2 0 1 1
+> stat 2 1 5 5
+> stat 2 2 4 20
+> stat 2 3 4 5
+> stat 2 4 30 60
+> stat 2 5 5 5
+> stat 2 6 9 20
+> inv 2 20 1 0 0
+> inv 2 6 1 0 0
+> inv 2 13 1 1 0
+> inv 2 17 1 0 0
+> inv 2 6 1 0 0
+> inv 2 9 1 0 0
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=00000000000000 lv=11/40.1/5.1/5.5/20.1/1.0/1.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.75*1. eq= bank= pray=00000000000000 lv=1/1.18/40.1/1.1/1.17/20.1/1.27/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.6*1.13*1n.17*1.6*1.9*1. eq= bank= pray=00000000000000 lv=1/1.5/5.4/20.4/5.30/60.5/5.9/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 
+ground 123,652 
+ground 125,653 
+> in 1 Prayer PRAYER_ACTIVATED 11
+in ok
+out p1 3e0016000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 2 Prayer PRAYER_DEACTIVATED 2
+in ok
+> in 0 Prayer PRAYER_ACTIVATED 9
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 4
+in ok
+out p1 3e00fe000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 1 Prayer PRAYER_ACTIVATED 1
+in ok
+out p1 3e0030000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 5
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 7
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 2 Prayer PRAYER_ACTIVATED 0
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.6*1.13*1n.17*1.6*1.9*1. eq= bank= pray=10000000000000 lv=1/1.5/5.4/20.4/5.30/60.5/5.9/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 0011ce0100000000000000000000000000
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 7
+in ok
+out p1 3e00d2000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 10
+in ok
+> in 1 Prayer PRAYER_DEACTIVATED 11
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 8
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 12
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 3
+in ok
+> in 1 Prayer PRAYER_DEACTIVATED 0
+in ok
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 8
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 8
+in ok
+out p1 3e0002000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 7
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 0 Prayer PRAYER_ACTIVATED 2
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> set 1 busy 1
+> in 2 Prayer PRAYER_ACTIVATED 12
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.75*1. eq= bank= pray=00000000000000 lv=1/1.18/40.1/1.1/1.17/20.1/1.27/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 2 CombatStyle COMBAT_STYLE_CHANGED 1
+in ok
+out p2 00048101
+> tick 1
+> stat 0 5 31 31
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=00000000000000 lv=11/40.1/5.1/5.5/20.1/1.31/31.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Prayer PRAYER_DEACTIVATED 200
+in ok
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 4
+in ok
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 0
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.75*1. eq= bank= pray=10000000000000 lv=1/1.18/40.1/1.1/1.17/20.1/1.27/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f001d01000000000000000000000000
+> tick 1
+> in 2 Prayer PRAYER_DEACTIVATED 5
+in ok
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED -1
+in ok
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 11
+in ok
+> set 2 busy 1
+> in 1 Prayer PRAYER_ACTIVATED 5
+in ok
+out p1 3e00de000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.6*1.13*1n.17*1.6*1.9*1. eq= bank= pray=10000000000000 lv=1/1.5/5.4/20.4/5.30/60.5/5.9/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 1
+> in 2 Prayer PRAYER_DEACTIVATED 3
+in ok
+> in 0 Prayer PRAYER_ACTIVATED 11
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> set 0 iron 2
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=00000000000000 lv=11/40.1/5.1/5.5/20.1/1.31/31.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 Prayer PRAYER_ACTIVATED 0
+in ok
+> in 2 Prayer PRAYER_ACTIVATED 2
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 4
+in ok
+out p1 3e002a000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 2
+in ok
+out p1 3e001c000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 2 Prayer PRAYER_ACTIVATED 200
+in ok
+> tick 1
+> in 1 Prayer PRAYER_DEACTIVATED 200
+in ok
+> tick 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> stat 1 5 2 45
+> stat 1 5 1 1
+> in 1 Prayer PRAYER_ACTIVATED 200
+in ok
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 14
+in ok
+> in 1 Prayer PRAYER_ACTIVATED 6
+in ok
+out p1 3e00ea000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 2 Prayer PRAYER_ACTIVATED 10
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 2 Prayer PRAYER_DEACTIVATED 13
+in ok
+> in 1 Prayer PRAYER_ACTIVATED 11
+in ok
+out p1 3e0036000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 6
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 4
+in ok
+out p1 3e00b6000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 1 Prayer PRAYER_ACTIVATED 11
+in ok
+out p1 3e002c000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 4
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 6
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=00000010000000 lv=11/40.1/5.1/5.5/20.1/1.31/31.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000100000000000000
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED -1
+in ok
+> tick 1
+> in 1 CombatStyle COMBAT_STYLE_CHANGED 2
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 4
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=00001010000000 lv=11/40.1/5.1/5.5/20.1/1.31/31.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000001000100000000000000
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 12
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 1 Prayer PRAYER_ACTIVATED 8
+in ok
+out p1 3e00f7000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> stat 1 5 0 1
+> tick 2
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.75*1. eq= bank= pray=10000000000000 lv=1/1.18/40.1/1.1/1.17/20.0/1.27/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_ACTIVATED 11
+in ok
+out p1 3e0029000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 4
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 0
+in ok
+out p1 46001a000000596f7520686176652072756e206f7574206f662070726179657220706f696e74732e2052657475726e20746f20612063687572636820746f207265636861726765
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 5
+in ok
+out p1 3e00e0000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 5
+in ok
+> in 0 Prayer PRAYER_ACTIVATED 11
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 0 Prayer PRAYER_DEACTIVATED 12
+in ok
+> in 1 Prayer PRAYER_ACTIVATED 200
+in ok
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 1
+in ok
+out p1 3e0024000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> set 1 busy 1
+> stat 0 5 5 31
+> tick 2
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=00001010000000 lv=11/40.1/5.1/5.5/20.1/1.5/31.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_ACTIVATED 0
+in ok
+out p1 4600a8000000596f7520686176652072756e206f7574206f662070726179657220706f696e74732e2052657475726e20746f20612063687572636820746f207265636861726765
+> tick 2
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 0 Prayer PRAYER_DEACTIVATED 12
+in ok
+> tick 1
+> in 2 Prayer PRAYER_DEACTIVATED 1
+in ok
+> tick 1
+> stat 2 5 28 70
+> tick 2
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.6*1.13*1n.17*1.6*1.9*1. eq= bank= pray=10000000000000 lv=1/1.5/5.4/20.4/5.30/60.28/70.9/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_DEACTIVATED 10
+in ok
+> stat 0 5 7 10
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=00001010000000 lv=11/40.1/5.1/5.5/20.1/1.7/10.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> stat 2 5 1 10
+> tick 1
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.6*1.13*1n.17*1.6*1.9*1. eq= bank= pray=10000000000000 lv=1/1.5/5.4/20.4/5.30/60.1/10.9/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_DEACTIVATED 4
+in ok
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 12
+in ok
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 13
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 6
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> stat 0 5 7 10
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 1
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=01000010000000 lv=11/40.1/5.1/5.5/20.1/1.7/10.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0001000000000100000000000000
+> in 1 Prayer PRAYER_ACTIVATED 8
+in ok
+out p1 3e0024000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 1
+in ok
+out p1 3e00a9000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 1 Prayer PRAYER_ACTIVATED 11
+in ok
+out p1 3e00bd000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 10
+in ok
+out p1 3e00ac000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> stat 2 5 29 45
+> stat 2 5 10 10
+> tick 1
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.6*1.13*1n.17*1.6*1.9*1. eq= bank= pray=10000000000000 lv=1/1.5/5.4/20.4/5.30/60.10/10.9/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 Prayer PRAYER_ACTIVATED 5
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 4
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 1
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=00000010000000 lv=11/40.1/5.1/5.5/20.1/1.7/10.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000100000000000000
+> in 1 Prayer PRAYER_ACTIVATED 11
+in ok
+out p1 3e009f000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 13
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> set 1 busy 0
+> in 2 Prayer PRAYER_ACTIVATED 10
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.75*1. eq= bank= pray=10000000000000 lv=1/1.18/40.1/1.1/1.17/20.0/1.27/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 Prayer PRAYER_ACTIVATED 11
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 0 Prayer PRAYER_ACTIVATED 4
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 Prayer PRAYER_DEACTIVATED 12
+in ok
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 3
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 4
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 0 CombatStyle COMBAT_STYLE_CHANGED 2
+in ok
+out p0 00048102
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 7
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 4
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 9
+in ok
+out p1 3e003c000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> set 0 busy 1
+> in 1 Prayer PRAYER_ACTIVATED 6
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=00000010000000 lv=11/40.1/5.1/5.5/20.1/1.7/10.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 3e0062000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 10
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 0
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=10000010000000 lv=11/40.1/5.1/5.5/20.1/1.7/10.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0100000000000100000000000000
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 0
+in ok
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 5
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> set 1 iron 1
+> tick 2
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.75*1. eq= bank= pray=10000000000000 lv=1/1.18/40.1/1.1/1.17/20.0/1.27/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> set 0 iron 2
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 0
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.75*1. eq= bank= pray=00000000000000 lv=1/1.18/40.1/1.1/1.17/20.0/1.27/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f001800000000000000000000000000
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 9
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 7
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 CombatStyle COMBAT_STYLE_CHANGED -1
+in ok
+> tick 2
+> set 0 iron 1
+> tick 2
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=10000010000000 lv=11/40.1/5.1/5.5/20.1/1.7/10.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Prayer PRAYER_ACTIVATED 1
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=11000010000000 lv=11/40.1/5.1/5.5/20.1/1.7/10.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0101000000000100000000000000
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 11
+in ok
+out p1 3e0087000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 6
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 1 Prayer PRAYER_DEACTIVATED 9
+in ok
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 0
+in ok
+> set 1 busy 1
+> in 1 Prayer PRAYER_ACTIVATED 0
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.75*1. eq= bank= pray=00000000000000 lv=1/1.18/40.1/1.1/1.17/20.0/1.27/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 4600cc000000596f7520686176652072756e206f7574206f662070726179657220706f696e74732e2052657475726e20746f20612063687572636820746f207265636861726765
+> tick 2
+> in 0 CombatStyle COMBAT_STYLE_CHANGED 3
+in ok
+out p0 00048103
+> in 0 Prayer PRAYER_ACTIVATED 10
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> set 2 busy 1
+> in 2 Prayer PRAYER_ACTIVATED 10
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 10
+in ok
+> in 0 Prayer PRAYER_ACTIVATED 12
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 CombatStyle COMBAT_STYLE_CHANGED 2
+in ok
+out p2 00048102
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED -1
+in ok
+> tick 1
+> stat 1 5 8 10
+> tick 1
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.75*1. eq= bank= pray=00000000000000 lv=1/1.18/40.1/1.1/1.17/20.8/10.27/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_DEACTIVATED 14
+in ok
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 1 Prayer PRAYER_ACTIVATED 11
+in ok
+out p1 3e000e000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> stat 0 5 3 70
+> tick 1
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=11000010000000 lv=11/40.1/5.1/5.5/20.1/1.3/70.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_ACTIVATED 9
+in ok
+out p1 3e00d4000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 4
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=10001010000000 lv=11/40.1/5.1/5.5/20.1/1.3/70.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0100000001000100000000000000
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 9
+in ok
+> in 2 Prayer PRAYER_DEACTIVATED 9
+in ok
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 3
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 13
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=10001010000001 lv=11/40.1/5.1/5.5/20.1/1.3/70.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0100000001000100000000000001
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 Prayer PRAYER_ACTIVATED 8
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 12
+in ok
+out p1 3e00ce000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 9
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=00001010010001 lv=11/40.1/5.1/5.5/20.1/1.3/70.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000001000100000100000001
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 2
+in ok
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.6*1.13*1n.17*1.6*1.9*1. eq= bank= pray=10100000000000 lv=1/1.5/5.4/20.4/5.30/60.10/10.9/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 0011ce0100010000000000000000000000
+> tick 1
+> stat 0 5 6 10
+> set 1 iron 0
+> tick 1
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=2*1.312*1n.7*1.6*1.24*1.2*1n.0*1.75*1n.11*1n.10*1.166*1. eq= bank= pray=00001010010001 lv=11/40.1/5.1/5.5/20.1/1.6/10.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.75*1. eq= bank= pray=00000000000000 lv=1/1.18/40.1/1.1/1.17/20.8/10.27/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 Prayer PRAYER_DEACTIVATED 7
+in ok
+> in 2 Prayer PRAYER_ACTIVATED 6
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 3
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.75*1. eq= bank= pray=00010000000000 lv=1/1.18/40.1/1.1/1.17/20.8/10.27/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f007000000001000000000000000000
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 3
+in ok
+> in 1 Prayer PRAYER_DEACTIVATED -1
+in ok
+> tick 1
+> stat 2 5 14 45
+> tick 2
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.6*1.13*1n.17*1.6*1.9*1. eq= bank= pray=10100000000000 lv=1/1.5/5.4/20.4/5.30/60.14/45.9/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_DEACTIVATED 6
+in ok
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 8
+in ok
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.6*1.13*1n.17*1.6*1.9*1. eq= bank= pray=10100000100000 lv=1/1.5/5.4/20.4/5.30/60.14/45.9/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 0011ce0100010000000000010000000000
+> tick 4
+> world uranium.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 1 12 60
+> stat 0 2 34 40
+> stat 0 5 59 60
+> inv 0 17 1 0 0
+> inv 0 308 1 0 0
+> inv 0 312 1 0 0
+> inv 0 16 1 0 0
+> inv 0 17 1 0 0
+> inv 0 166 1 0 0
+> player 1 123 652 235
+> stat 1 0 41 60
+> stat 1 1 0 1
+> stat 1 2 0 1
+> stat 1 3 6 40
+> stat 1 4 7 40
+> stat 1 6 15 40
+> inv 1 16 1 0 0
+> inv 1 6 1 1 0
+> inv 1 11 2 0 0
+> player 2 125 653 10009
+> stat 2 1 20 20
+> stat 2 2 9 20
+> stat 2 4 15 20
+> stat 2 5 3 5
+> stat 2 6 13 60
+> inv 2 8 1 1 0
+> inv 2 11 5 0 0
+> inv 2 18 1 0 0
+> inv 2 31 1 0 0
+> inv 2 1 1 0 0
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00000000000000 lv=1/1.12/60.34/40.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=00000000000000 lv=41/60.0/1.0/1.6/40.7/40.1/1.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=8*1n.11*5.18*1.31*1.1*1. eq= bank= pray=00000000000000 lv=1/1.20/20.9/20.1/1.15/20.3/5.13/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 
+ground 123,652 
+ground 125,653 
+> in 0 Prayer PRAYER_DEACTIVATED 4
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 3
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00010000000000 lv=1/1.12/60.34/40.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000100000000000000000000
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 4
+in ok
+out p1 3e0016000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> set 1 busy 1
+> in 2 Prayer PRAYER_ACTIVATED 4
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=00000000000000 lv=41/60.0/1.0/1.6/40.7/40.1/1.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 4
+in ok
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 12
+in ok
+out p1 3e00fe000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 11
+in ok
+> tick 1
+> set 2 busy 0
+> in 0 Prayer PRAYER_ACTIVATED 9
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00000000010000 lv=1/1.12/60.34/40.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000000000000000100000000
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 4
+in ok
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 4
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 3
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 6
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 3
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00010000000000 lv=1/1.12/60.34/40.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000100000000000000000000
+> tick 2
+> set 1 iron 0
+> in 2 Prayer PRAYER_ACTIVATED 7
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 1 Prayer PRAYER_ACTIVATED 13
+in ok
+out p1 3e0030000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 10
+in ok
+out p1 3e00d2000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 0 Prayer PRAYER_DEACTIVATED 200
+in ok
+> tick 2
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 1 Prayer PRAYER_DEACTIVATED 10
+in ok
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 8
+in ok
+out p1 3e0002000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 1
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=01010000000000 lv=1/1.12/60.34/40.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0001000100000000000000000000
+> tick 2
+> stat 0 5 20 31
+> tick 2
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=01010000000000 lv=1/1.12/60.34/40.1/1.1/1.20/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 Prayer PRAYER_DEACTIVATED 11
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 13
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 Prayer PRAYER_DEACTIVATED 1
+in ok
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 4
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00011000000000 lv=1/1.12/60.34/40.1/1.1/1.20/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000101000000000000000000
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 4
+in ok
+out p1 3e00d2000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 0 Prayer PRAYER_ACTIVATED 14
+in ok
+> set 2 busy 1
+> in 1 Prayer PRAYER_DEACTIVATED 7
+in ok
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=8*1n.11*5.18*1.31*1.1*1. eq= bank= pray=00000000000000 lv=1/1.20/20.9/20.1/1.15/20.3/5.13/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Prayer PRAYER_ACTIVATED 0
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=10001000000000 lv=1/1.12/60.34/40.1/1.1/1.20/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0100000001000000000000000000
+> tick 1
+> in 0 CombatStyle COMBAT_STYLE_CHANGED 0
+in ok
+out p0 00048100
+> tick 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 1 Prayer PRAYER_ACTIVATED 9
+in ok
+out p1 3e00de000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> set 2 busy 1
+> in 1 Prayer PRAYER_ACTIVATED 0
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=10000000000000 lv=41/60.0/1.0/1.6/40.7/40.1/1.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f007501000000000000000000000000
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 2
+in ok
+> tick 2
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 1 Prayer PRAYER_DEACTIVATED 10
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 4
+in ok
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 9
+in ok
+out p1 3e001c000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> set 0 busy 1
+> set 0 iron 0
+> tick 1
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=10001000000000 lv=1/1.12/60.34/40.1/1.1/1.20/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> set 0 busy 0
+> in 2 Prayer PRAYER_ACTIVATED 8
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=10001000000000 lv=1/1.12/60.34/40.1/1.1/1.20/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 Prayer PRAYER_DEACTIVATED 7
+in ok
+> in 1 Prayer PRAYER_ACTIVATED 10
+in ok
+out p1 3e00ea000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 13
+in ok
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 8
+in ok
+out p1 3e0036000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> in 2 Prayer PRAYER_DEACTIVATED 14
+in ok
+> tick 1
+> set 2 busy 0
+> in 2 Prayer PRAYER_DEACTIVATED 200
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=8*1n.11*5.18*1.31*1.1*1. eq= bank= pray=00000000000000 lv=1/1.20/20.9/20.1/1.15/20.3/5.13/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 7
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 1 Prayer PRAYER_ACTIVATED 8
+in ok
+out p1 3e00b6000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 0 CombatStyle COMBAT_STYLE_CHANGED -1
+in ok
+> tick 2
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 CombatStyle COMBAT_STYLE_CHANGED -1
+in ok
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 4
+in ok
+out p1 3e002c000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 2 Prayer PRAYER_ACTIVATED 6
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED -1
+in ok
+> in 2 Prayer PRAYER_ACTIVATED 7
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 1 Prayer PRAYER_DEACTIVATED 4
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 12
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 CombatStyle COMBAT_STYLE_CHANGED 4
+in ok
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 9
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00001000010000 lv=1/1.12/60.34/40.1/1.1/1.20/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000001000000000100000000
+> tick 1
+> set 2 busy 1
+> in 1 Prayer PRAYER_ACTIVATED 5
+in ok
+out p1 3e00f7000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=8*1n.11*5.18*1.31*1.1*1. eq= bank= pray=00000000000000 lv=1/1.20/20.9/20.1/1.15/20.3/5.13/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 7
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> stat 0 5 11 31
+> tick 2
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00001000010000 lv=1/1.12/60.34/40.1/1.1/1.11/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Prayer PRAYER_ACTIVATED 4
+in ok
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 14
+in ok
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 4
+in ok
+out p1 3e0029000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 0 Prayer PRAYER_ACTIVATED 6
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00001010010000 lv=1/1.12/60.34/40.1/1.1/1.11/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000001000100000100000000
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 3
+in ok
+> tick 2
+> in 0 CombatStyle COMBAT_STYLE_CHANGED -1
+in ok
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 200
+in ok
+> in 1 Prayer PRAYER_ACTIVATED 8
+in ok
+out p1 3e001a000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 2
+in ok
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 Prayer PRAYER_DEACTIVATED -1
+in ok
+> tick 2
+> in 1 CombatStyle COMBAT_STYLE_CHANGED 3
+in ok
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 9
+in ok
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 5
+in ok
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 10
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 Prayer PRAYER_ACTIVATED 7
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 6
+in ok
+> tick 2
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 1 Prayer PRAYER_DEACTIVATED 0
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=00000000000000 lv=41/60.0/1.0/1.6/40.7/40.1/1.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f002b00000000000000000000000000
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 13
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 0 Prayer PRAYER_DEACTIVATED 6
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00001000010000 lv=1/1.12/60.34/40.1/1.1/1.11/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000001000000000100000000
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 3
+in ok
+> tick 1
+> stat 1 5 13 45
+> tick 2
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=00000000000000 lv=41/60.0/1.0/1.6/40.7/40.13/45.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 Prayer PRAYER_ACTIVATED 11
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 9
+in ok
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 5
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 13
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 1 Prayer PRAYER_DEACTIVATED 14
+in ok
+> in 1 Prayer PRAYER_ACTIVATED 1
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=01000000000000 lv=41/60.0/1.0/1.6/40.7/40.13/45.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f006f00010000000000000000000000
+> tick 2
+> in 0 Prayer PRAYER_DEACTIVATED 5
+in ok
+> in 0 Prayer PRAYER_ACTIVATED 4
+in ok
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 6
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00001010010000 lv=1/1.12/60.34/40.1/1.1/1.11/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000001000100000100000000
+> in 1 Prayer PRAYER_ACTIVATED 1
+in ok
+> tick 2
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> set 1 busy 0
+> set 2 iron 0
+> tick 2
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=01000000000000 lv=41/60.0/1.0/1.6/40.7/40.13/45.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Prayer PRAYER_DEACTIVATED 10
+in ok
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 5
+in ok
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 5
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=01000100000000 lv=41/60.0/1.0/1.6/40.7/40.13/45.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f00f300010000000100000000000000
+> in 1 Prayer PRAYER_ACTIVATED 2
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=01100000000000 lv=41/60.0/1.0/1.6/40.7/40.13/45.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f006f00010100000000000000000000
+> tick 2
+> stat 1 5 22 45
+> tick 1
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=01100000000000 lv=41/60.0/1.0/1.6/40.7/40.22/45.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Prayer PRAYER_ACTIVATED 7
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00001011010000 lv=1/1.12/60.34/40.1/1.1/1.11/31.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000001000101000100000000
+> tick 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 Prayer PRAYER_ACTIVATED 1
+in ok
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=8*1n.11*5.18*1.31*1.1*1. eq= bank= pray=01000000000000 lv=1/1.20/20.9/20.1/1.15/20.3/5.13/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 0011ce0001000000000000000000000000
+> tick 1
+> set 1 busy 0
+> in 0 Prayer PRAYER_ACTIVATED 14
+in ok
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 12
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 Prayer PRAYER_DEACTIVATED 2
+in ok
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 1
+in ok
+> tick 2
+> stat 1 5 1 1
+> tick 2
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=01100000000000 lv=41/60.0/1.0/1.6/40.7/40.1/1.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Prayer PRAYER_ACTIVATED -1
+in ok
+> in 1 Prayer PRAYER_ACTIVATED 11
+in ok
+out p1 3e00a9000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 5
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 2
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=01000000000000 lv=41/60.0/1.0/1.6/40.7/40.1/1.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f000800010000000000000000000000
+> tick 2
+> set 2 iron 0
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 11
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 0
+in ok
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=8*1n.11*5.18*1.31*1.1*1. eq= bank= pray=11000000000000 lv=1/1.20/20.9/20.1/1.15/20.3/5.13/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 0011ce0101000000000000000000000000
+> tick 1
+> stat 2 5 1 10
+> tick 2
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=8*1n.11*5.18*1.31*1.1*1. eq= bank= pray=11000000000000 lv=1/1.20/20.9/20.1/1.15/20.1/10.13/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> stat 0 5 4 45
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00001011010000 lv=1/1.12/60.34/40.1/1.1/1.4/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Prayer PRAYER_ACTIVATED 13
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00001011010001 lv=1/1.12/60.34/40.1/1.1/1.4/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000000001000101000100000001
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 11
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 1 Prayer PRAYER_ACTIVATED 10
+in ok
+out p1 3e00ac000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 0 Prayer PRAYER_ACTIVATED 1
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=01000011010001 lv=1/1.12/60.34/40.1/1.1/1.4/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0001000000000101000100000001
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 2
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=01100011010001 lv=1/1.12/60.34/40.1/1.1/1.4/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0001010000000101000100000001
+> in 0 Prayer PRAYER_ACTIVATED 4
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00101011010001 lv=1/1.12/60.34/40.1/1.1/1.4/45.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0000010001000101000100000001
+> in 1 Prayer PRAYER_ACTIVATED 0
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.6*1n.11*2. eq= bank= pray=11000000000000 lv=41/60.0/1.0/1.6/40.7/40.1/1.15/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0f00ea01010000000000000000000000
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 12
+in ok
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 1
+in ok
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 2
+in ok
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=8*1n.11*5.18*1.31*1.1*1. eq= bank= pray=11100000000000 lv=1/1.20/20.9/20.1/1.15/20.1/10.13/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 0011ce0101010000000000000000000000
+> tick 1
+> stat 0 5 5 10
+> tick 2
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=00101011010001 lv=1/1.12/60.34/40.1/1.1/1.5/10.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 Prayer PRAYER_ACTIVATED 1
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.308*1.312*1.16*1.17*1.166*1. eq= bank= pray=01100011010001 lv=1/1.12/60.34/40.1/1.1/1.5/10.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0011ce0001010000000101000100000001
+> tick 1
+> in 2 CombatStyle COMBAT_STYLE_CHANGED 4
+in ok
+> tick 2
+> in 2 Prayer PRAYER_ACTIVATED 10
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 2 CombatStyle COMBAT_STYLE_CHANGED 4
+in ok
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 2
+in ok
+> in 1 Prayer PRAYER_DEACTIVATED 11
+in ok
+> tick 1
+> in 2 Prayer PRAYER_DEACTIVATED 10
+in ok
+> tick 2
+> in 1 Prayer PRAYER_DEACTIVATED 4
+in ok
+> in 1 Prayer PRAYER_ACTIVATED 1
+in ok
+out p1 3e003c000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 0 Prayer PRAYER_ACTIVATED 7
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 10
+in ok
+out p1 3e0062000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> in 0 CombatStyle COMBAT_STYLE_CHANGED 2
+in ok
+out p0 00048102
+> in 2 Prayer PRAYER_ACTIVATED 9
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 1 Prayer PRAYER_ACTIVATED 8
+in ok
+out p1 3e00cd000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 2
+> set 1 busy 0
+> in 2 Prayer PRAYER_ACTIVATED 4
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 6
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 0 Prayer PRAYER_ACTIVATED 7
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 2
+> in 1 Prayer PRAYER_ACTIVATED 4
+in ok
+out p1 3e0087000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 5
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> in 1 Prayer PRAYER_ACTIVATED 13
+in ok
+out p1 3e00cc000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> in 1 Prayer PRAYER_ACTIVATED 10
+in ok
+out p1 3e000e000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f20757365207468697320707261796572
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 2
+in ok
+> in 0 CombatStyle COMBAT_STYLE_CHANGED -1
+in ok
+> tick 2
+> in 2 Prayer PRAYER_DEACTIVATED 10
+in ok
+> tick 1
+> in 2 Prayer PRAYER_ACTIVATED 5
+in ok
+out p2 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> in 0 Prayer PRAYER_ACTIVATED 12
+in ok
+out p0 004383000000000000596f757220707261796572206162696c697479206973206e6f74206869676820656e6f75676820746f207573652074686973207072617965720a
+> tick 1
+> tick 4

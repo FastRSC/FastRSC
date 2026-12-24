@@ -1,0 +1,6373 @@
+world uranium.conf 0
+player 0 120 648
+player 1 121 648
+player 2 122 648
+player 3 123 648
+player 4 124 648
+player 5 222 109
+player 6 60 3620
+player 7 127 648
+npc 1 100 600 2
+npc 2 101 600 2
+npc 35 102 600 2
+npc 37 103 600 2
+npc 96 104 600 2
+npc 139 105 600 2
+npc 259 106 600 2
+npc 358 107 600 2
+npc 361 108 600 2
+npc 364 109 600 2
+npc 473 110 600 2
+npc 595 111 600 2
+npc 613 112 600 2
+npc 663 113 600 2
+npc 716 114 600 2
+npc 761 115 600 2
+npc 816 116 600 2
+npc 25 117 600 2
+npc 29 118 600 2
+npc 196 119 600 2
+npc 822 120 600 2
+drop 23 351 491
+drop 539 351 491
+drop 10 352 491
+drop 1264 426 3708
+reg 1165 300 600 0 0
+reg 1 302 600 0 0
+inv 1 1096 0
+inv 2 180 0
+cache 3 tutorial 1
+cacheint 4 combat_odyssey 1
+quest 7 43 -1
+none 4 PLAYER_RANGE_NPC n2
+trigger 4 PLAYER_RANGE_NPC n2
+stop 4
+trigger 6 USE_INV #8 i135 i27
+stop 6
+trigger 6 CAT_GROWTH
+stop 6
+trigger 5 SPELL_INV #26 #22 sLOW_LEVEL_ALCHEMY
+stop 5
+trigger 5 TAKE_OBJ g352,491
+stop 5
+trigger 2 USE_INV #7 i50 i1022
+stop 2
+trigger 2 ESCAPE_NPC n1
+stop 2
+trigger 2 DROP_OBJ #8 i4 t
+stop 2
+native TAKE_OBJ PLAYER_RANGE_PLAYER
+trigger 4 SPELL_LOC o302,600 #3
+stop 4
+trigger 6 SPELL_NPC n16
+run 6
+stop 6
+native TIMED_EVENT TALK_NPC USE_LOC
+trigger 1 OP_INV #9 i53 ssleep
+stop 1
+trigger 5 USE_PLAYER p6 i1094
+run 5
+stop 5
+trigger 3 REMOVE_OBJ #17 #5 i48 SINVENTORY
+stop 3
+trigger 5 SPELL_LOC o302,600 #3
+stop 5
+none 6 USE_BOUND o302,600 i1023
+trigger 6 USE_BOUND o302,600 i1023
+stop 6
+trigger 3 KILL_NPC n16
+run 3
+stop 3
+trigger 6 TALK_NPC n15
+stop 6
+trigger 1 TIMED_EVENT
+stop 1
+trigger 5 KILL_NPC n16
+stop 5
+trigger 5 CAT_GROWTH
+run 5
+stop 5
+trigger 1 PLAYER_RANGE_PLAYER p2
+stop 1
+trigger 3 USE_INV #6 i23 i1023
+stop 3
+trigger 4 USE_LOC o300,600 i48
+stop 4
+trigger 6 USE_NPC n14 i1553
+stop 6
+native
+trigger 3 ESCAPE_NPC n7
+run 3
+stop 3
+trigger 3 OP_LOC o300,600 sopen
+stop 3
+trigger 1 ATTACK_PLAYER p2
+stop 1
+trigger 0 PLAYER_RANGE_PLAYER p1
+stop 0
+native USE_INV
+trigger 4 USE_OBJ g352,491 i1096
+stop 4
+native USE_OBJ
+trigger 2 WINE_FERMENT
+stop 2
+trigger 5 COMMAND shelp a
+stop 5
+trigger 6 USE_INV #3 i10 i1553
+stop 6
+trigger 3 CAT_GROWTH
+stop 3
+trigger 4 PLAYER_RANGE_PLAYER p5
+run 4
+stop 4
+trigger 7 TALK_NPC n18
+stop 7
+trigger 1 DROP_OBJ #8 i180 f
+stop 1
+trigger 3 USE_NPC n13 i10
+stop 3
+none 6 ATTACK_NPC n12
+trigger 6 ATTACK_NPC n12
+stop 6
+trigger 2 COMMAND shelp aone,two
+stop 2
+trigger 5 USE_OBJ g351,491 i1
+stop 5
+trigger 4 USE_OBJ g426,3708 i543
+run 4
+stop 4
+none 1 WINE_FERMENT
+trigger 1 WINE_FERMENT
+run 1
+stop 1
+none 7 SPELL_PLAYER p0 sFIRE_BLAST
+trigger 7 SPELL_PLAYER p0 sFIRE_BLAST
+stop 7
+trigger 3 ATTACK_NPC n17
+stop 3
+trigger 4 OP_INV #23 i180 ssleep
+stop 4
+trigger 2 TALK_NPC n15
+stop 2
+trigger 7 USE_PLAYER p5 i1264
+stop 7
+trigger 5 SPELL_PLAYER p6 sFIRE_BLAST
+stop 5
+trigger 3 TIMED_EVENT
+run 3
+stop 3
+trigger 1 WEAR_OBJ #23 #-1 i50 SINVENTORY
+stop 1
+trigger 6 PLAYER_RANGE_PLAYER p7
+run 6
+stop 6
+trigger 0 TIMED_EVENT
+stop 0
+trigger 7 WINE_FERMENT
+run 7
+stop 7
+native TAKE_OBJ
+trigger 5 USE_OBJ g352,491 i23
+stop 5
+trigger 7 SPELL_LOC o300,600 #3
+stop 7
+trigger 3 SPELL_PLAYER p4 sFIRE_BLAST
+stop 3
+trigger 7 USE_PLAYER p5 i180
+run 7
+stop 7
+trigger 6 USE_LOC o302,600 i48
+stop 6
+trigger 1 DROP_OBJ #9 i23 t
+stop 1
+trigger 6 OP_LOC o300,600 sopen
+stop 6
+trigger 6 SPELL_PLAYER p5 sFIRE_BLAST
+stop 6
+none 2 OP_LOC o302,600 sopen
+trigger 2 OP_LOC o302,600 sopen
+stop 2
+trigger 0 USE_OBJ g352,491 i135
+run 0
+stop 0
+trigger 7 OP_BOUND o302,600 #1
+stop 7
+trigger 5 PLAYER_RANGE_PLAYER p6
+stop 5
+trigger 3 OP_INV #0 i539 ssleep
+stop 3
+trigger 5 TIMED_EVENT
+run 5
+stop 5
+native OP_NPC ATTACK_NPC
+trigger 6 PLAYER_RANGE_PLAYER p5
+run 6
+stop 6
+native WINE_FERMENT SPELL_PLAYER
+trigger 4 SPELL_INV #14 #1553 sENCHANT_LVL5_AMULET
+stop 4
+trigger 6 OP_LOC o300,600 sopen
+stop 6
+none 5 USE_LOC o300,600 i48
+trigger 5 USE_LOC o300,600 i48
+stop 5
+trigger 7 USE_PLAYER p5 i23
+stop 7
+trigger 0 COMMAND shelp a
+stop 0
+trigger 7 OP_INV #11 i1023 ssleep
+stop 7
+trigger 1 USE_LOC o302,600 i981
+stop 1
+trigger 6 SPELL_NPC n19
+stop 6
+trigger 1 KILL_NPC n1
+run 1
+stop 1
+none 2 SPELL_LOC o300,600 #3
+trigger 2 SPELL_LOC o300,600 #3
+stop 2
+native USE_BOUND
+trigger 6 TAKE_OBJ g426,3708
+stop 6
+native WINE_FERMENT ATTACK_PLAYER DROP_OBJ
+trigger 3 TALK_NPC n17
+stop 3
+trigger 3 USE_PLAYER p4 i1096
+run 3
+stop 3
+trigger 1 SPELL_INV #25 #27 sLOW_LEVEL_ALCHEMY
+stop 1
+trigger 7 KILL_NPC n0
+stop 7
+trigger 5 ATTACK_PLAYER p5
+stop 5
+trigger 0 USE_OBJ g352,491 i166
+stop 0
+trigger 4 SPELL_LOC o300,600 #3
+stop 4
+native
+trigger 1 SPELL_INV #22 #1553 sENCHANT_LVL5_AMULET
+run 1
+stop 1
+trigger 1 REMOVE_OBJ #9 #7 i23 SBANK
+stop 1
+native ATTACK_PLAYER TAKE_OBJ TALK_NPC
+trigger 6 PLAYER_RANGE_PLAYER p7
+run 6
+stop 6
+trigger 1 OP_INV #0 i1 ssleep
+stop 1
+trigger 1 ATTACK_NPC n2
+stop 1
+trigger 3 ATTACK_PLAYER p4
+stop 3
+native OP_INV USE_OBJ
+trigger 3 ATTACK_NPC n6
+stop 3
+trigger 0 USE_BOUND o300,600 i319
+stop 0
+native USE_OBJ DROP_OBJ USE_BOUND
+trigger 7 OP_BOUND o302,600 #1
+stop 7
+none 3 ESCAPE_NPC n20
+trigger 3 ESCAPE_NPC n20
+stop 3
+trigger 1 PLAYER_RANGE_PLAYER p5
+run 1
+stop 1
+trigger 2 ATTACK_PLAYER p3
+stop 2
+native USE_PLAYER
+none 0 TIMED_EVENT
+trigger 0 TIMED_EVENT
+stop 0
+none 7 WEAR_OBJ #14 #-1 i1022 SINVENTORY
+trigger 7 WEAR_OBJ #14 #-1 i1022 SINVENTORY
+stop 7
+trigger 2 REMOVE_OBJ #29 #10 i23 SINVENTORY
+stop 2
+trigger 2 ESCAPE_NPC n18
+run 2
+stop 2
+none 7 USE_INV #24 i4 i1022
+trigger 7 USE_INV #24 i4 i1022
+stop 7
+trigger 6 SPELL_NPC n15
+stop 6
+none 2 TAKE_OBJ g426,3708
+trigger 2 TAKE_OBJ g426,3708
+stop 2
+trigger 0 ESCAPE_NPC n9
+run 0
+stop 0
+native KILL_NPC
+trigger 6 OP_NPC n18 spickpocket
+stop 6
+trigger 5 TAKE_OBJ g351,491
+stop 5
+trigger 1 USE_LOC o300,600 i319
+stop 1
+trigger 5 OP_NPC n7 spickpocket
+stop 5
+trigger 5 DROP_OBJ #21 i543 f
+stop 5
+trigger 3 ESCAPE_NPC n3
+run 3
+stop 3
+trigger 4 COMMAND shelp aone,two
+stop 4
+trigger 4 OP_INV #15 i4 ssleep
+stop 4
+trigger 5 USE_NPC n0 i48
+stop 5
+trigger 7 ESCAPE_NPC n18
+stop 7
+trigger 5 COMMAND shelp aone,two
+stop 5
+trigger 2 USE_BOUND o302,600 i180
+stop 2
+trigger 6 SPELL_INV #23 #1553 sENCHANT_LVL5_AMULET
+run 6
+stop 6
+trigger 7 DROP_OBJ #26 i1263 f
+stop 7
+trigger 2 USE_PLAYER p3 i48
+stop 2
+trigger 1 ATTACK_NPC n2
+stop 1
+native CAT_GROWTH
+trigger 3 USE_NPC n7 i1553
+stop 3
+native
+trigger 0 REMOVE_OBJ #8 #8 i319 SINVENTORY
+stop 0
+trigger 4 SPELL_NPC n15
+run 4
+stop 4
+native USE_BOUND
+trigger 3 REMOVE_OBJ #29 #5 i10 SBANK
+stop 3
+trigger 5 OP_BOUND o300,600 #1
+stop 5
+native
+trigger 2 PLAYER_RANGE_PLAYER p5
+stop 2
+trigger 6 WINE_FERMENT
+stop 6
+trigger 1 ESCAPE_NPC n9
+stop 1
+trigger 5 SPELL_NPC n3
+run 5
+stop 5
+none 5 USE_NPC n5 i1
+trigger 5 USE_NPC n5 i1
+stop 5
+trigger 2 ATTACK_NPC n16
+stop 2
+trigger 4 OP_LOC o300,600 sopen
+stop 4
+trigger 1 USE_PLAYER p2 i1094
+stop 1
+trigger 2 OP_BOUND o300,600 #1
+stop 2
+native
+trigger 1 PLAYER_RANGE_NPC n14
+run 1
+stop 1
+trigger 4 WEAR_OBJ #22 #-1 i48 SINVENTORY
+stop 4
+native USE_BOUND REMOVE_OBJ WEAR_OBJ
+trigger 6 OP_INV #10 i604 ssleep
+stop 6
+native DROP_OBJ ESCAPE_NPC OP_INV
+trigger 0 ESCAPE_NPC n17
+stop 0
+trigger 3 TAKE_OBJ g352,491
+stop 3
+trigger 7 USE_NPC n6 i53
+stop 7
+trigger 3 SPELL_INV #21 #23 sLOW_LEVEL_ALCHEMY
+stop 3
+trigger 0 SPELL_LOC o302,600 #3
+run 0
+stop 0
+trigger 4 OP_NPC n9 spickpocket
+stop 4
+none 3 USE_BOUND o302,600 i1096
+trigger 3 USE_BOUND o302,600 i1096
+stop 3
+native OP_NPC WEAR_OBJ CAT_GROWTH
+trigger 7 WEAR_OBJ #22 #-1 i50 SINVENTORY
+stop 7
+trigger 4 ATTACK_PLAYER p5
+stop 4
+trigger 0 COMMAND shelp a
+stop 0
+native
+trigger 2 USE_BOUND o302,600 i27
+stop 2
+trigger 3 USE_OBJ g352,491 i1263
+stop 3
+trigger 7 DROP_OBJ #20 i50 t
+stop 7
+trigger 3 DROP_OBJ #6 i1 t
+stop 3
+trigger 3 SPELL_NPC n6
+run 3
+stop 3
+trigger 6 WEAR_OBJ #25 #-1 i48 SINVENTORY
+stop 6
+trigger 3 USE_BOUND o302,600 i135
+stop 3
+trigger 0 COMMAND shelp a
+stop 0
+trigger 7 ATTACK_NPC n11
+stop 7
+trigger 7 OP_INV #1 i1263 ssleep
+stop 7
+none 2 USE_BOUND o302,600 i53
+trigger 2 USE_BOUND o302,600 i53
+stop 2
+trigger 5 USE_NPC n14 i22
+stop 5
+native USE_BOUND WINE_FERMENT CAT_GROWTH
+trigger 7 TAKE_OBJ g426,3708
+stop 7
+trigger 6 PLAYER_RANGE_NPC n19
+stop 6
+none 6 USE_INV #3 i48 i27
+trigger 6 USE_INV #3 i48 i27
+stop 6
+trigger 7 USE_INV #27 i319 i166
+stop 7
+trigger 5 OP_BOUND o300,600 #1
+stop 5
+native OP_BOUND KILL_NPC SPELL_LOC
+trigger 2 USE_INV #14 i319 i1023
+stop 2
+trigger 5 ESCAPE_NPC n8
+run 5
+stop 5
+trigger 5 USE_BOUND o302,600 i135
+stop 5
+trigger 7 SPELL_NPC n9
+run 7
+stop 7
+trigger 5 COMMAND shelp a
+stop 5
+trigger 6 OP_LOC o302,600 sopen
+stop 6
+trigger 6 PLAYER_RANGE_PLAYER p7
+run 6
+stop 6
+trigger 6 COMMAND shelp aone,two
+stop 6
+trigger 1 REMOVE_OBJ #4 #6 i180 SINVENTORY
+stop 1
+native PLAYER_RANGE_NPC ESCAPE_NPC
+trigger 7 ATTACK_NPC n15
+stop 7
+trigger 5 OP_NPC n8 spickpocket
+stop 5
+none 0 SPELL_INV #21 #1263 sENCHANT_LVL5_AMULET
+trigger 0 SPELL_INV #21 #1263 sENCHANT_LVL5_AMULET
+stop 0
+trigger 1 OP_NPC n1 spickpocket
+stop 1
+none 5 TAKE_OBJ g351,491
+trigger 5 TAKE_OBJ g351,491
+stop 5
+trigger 1 TAKE_OBJ g352,491
+stop 1
+trigger 6 SPELL_PLAYER p7 sFIRE_BLAST
+run 6
+stop 6
+trigger 2 SPELL_PLAYER p3 sFIRE_BLAST
+run 2
+stop 2
+trigger 3 SPELL_LOC o300,600 #3
+stop 3
+trigger 5 TIMED_EVENT
+run 5
+stop 5
+native ATTACK_PLAYER
+none 3 SPELL_NPC n10
+trigger 3 SPELL_NPC n10
+stop 3
+trigger 2 OP_LOC o300,600 sopen
+stop 2
+trigger 1 SPELL_INV #7 #10 sLOW_LEVEL_ALCHEMY
+stop 1
+native
+trigger 3 WEAR_OBJ #10 #-1 i27 SINVENTORY
+stop 3
+trigger 2 PLAYER_RANGE_PLAYER p3
+run 2
+stop 2
+trigger 3 SPELL_PLAYER p4 sFIRE_BLAST
+run 3
+stop 3
+trigger 4 WINE_FERMENT
+run 4
+stop 4
+none 1 COMMAND shelp a
+trigger 1 COMMAND shelp a
+stop 1
+trigger 2 DROP_OBJ #3 i22 f
+stop 2
+trigger 3 USE_PLAYER p4 i1553
+run 3
+stop 3
+none 3 REMOVE_OBJ #13 #9 i48 SINVENTORY
+trigger 3 REMOVE_OBJ #13 #9 i48 SINVENTORY
+stop 3
+trigger 0 USE_LOC o300,600 i1553
+stop 0
+native DROP_OBJ CAT_GROWTH
+trigger 1 ATTACK_NPC n8
+stop 1
+trigger 2 SPELL_PLAYER p5 sFIRE_BLAST
+run 2
+stop 2
+trigger 0 OP_LOC o300,600 sopen
+stop 0
+trigger 2 ATTACK_NPC n4
+stop 2
+trigger 6 KILL_NPC n17
+run 6
+stop 6
+trigger 6 USE_NPC n12 i1096
+stop 6
+trigger 2 SPELL_NPC n11
+stop 2
+native DROP_OBJ WEAR_OBJ
+trigger 1 SPELL_INV #18 #1023 sLOW_LEVEL_ALCHEMY
+run 1
+stop 1
+trigger 3 SPELL_INV #9 #1264 sENCHANT_LVL5_AMULET
+stop 3
+trigger 3 SPELL_INV #13 #166 sLOW_LEVEL_ALCHEMY
+stop 3
+none 0 USE_NPC n9 i1508
+trigger 0 USE_NPC n9 i1508
+stop 0
+trigger 7 PLAYER_RANGE_NPC n20
+run 7
+stop 7
+native
+trigger 2 OP_LOC o300,600 sopen
+stop 2
+trigger 3 OP_NPC n1 spickpocket
+stop 3
+trigger 1 USE_BOUND o302,600 i23
+stop 1
+trigger 1 USE_INV #10 i1508 i319
+stop 1
+trigger 0 SPELL_PLAYER p1 sFIRE_BLAST
+run 0
+stop 0
+trigger 3 PLAYER_RANGE_NPC n9
+stop 3
+trigger 2 REMOVE_OBJ #6 #0 i1 SINVENTORY
+stop 2
+trigger 3 REMOVE_OBJ #27 #8 i10 SINVENTORY
+stop 3
+trigger 3 SPELL_PLAYER p4 sFIRE_BLAST
+run 3
+stop 3
+trigger 3 USE_PLAYER p4 i319
+stop 3
+native PLAYER_RANGE_NPC SPELL_LOC PLAYER_RANGE_NPC
+trigger 5 USE_INV #18 i1023 i1094
+stop 5
+trigger 5 OP_BOUND o300,600 #1
+stop 5
+trigger 7 TIMED_EVENT
+stop 7
+trigger 6 OP_BOUND o300,600 #1
+stop 6
+native WINE_FERMENT
+trigger 0 REMOVE_OBJ #9 #11 i4 SINVENTORY
+stop 0
+native USE_LOC SPELL_NPC
+trigger 2 TIMED_EVENT
+stop 2
+native
+trigger 3 USE_INV #7 i22 i1263
+stop 3
+trigger 2 PLAYER_RANGE_NPC n1
+run 2
+stop 2
+trigger 2 SPELL_LOC o302,600 #3
+stop 2
+none 1 PLAYER_RANGE_PLAYER p2
+trigger 1 PLAYER_RANGE_PLAYER p2
+stop 1
+trigger 3 OP_BOUND o302,600 #1
+stop 3
+native
+trigger 2 TAKE_OBJ g351,491
+stop 2
+trigger 4 USE_LOC o302,600 i1094
+stop 4
+native PLAYER_RANGE_NPC
+trigger 2 OP_INV #19 i319 ssleep
+stop 2
+trigger 3 PLAYER_RANGE_PLAYER p4
+stop 3
+trigger 5 ATTACK_PLAYER p5
+stop 5
+trigger 1 USE_INV #26 i166 i166
+stop 1
+trigger 3 KILL_NPC n17
+stop 3
+trigger 3 OP_LOC o300,600 sopen
+stop 3
+trigger 1 SPELL_INV #21 #180 sLOW_LEVEL_ALCHEMY
+stop 1
+trigger 2 USE_NPC n12 i1023
+stop 2
+trigger 4 ATTACK_NPC n12
+stop 4
+none 6 PLAYER_RANGE_NPC n3
+trigger 6 PLAYER_RANGE_NPC n3
+stop 6
+trigger 1 PLAYER_RANGE_NPC n16
+run 1
+stop 1
+trigger 0 USE_NPC n19 i22
+stop 0
+none 1 USE_NPC n11 i50
+trigger 1 USE_NPC n11 i50
+stop 1
+trigger 7 OP_INV #29 i1508 ssleep
+stop 7
+trigger 7 CAT_GROWTH
+stop 7
+trigger 7 REMOVE_OBJ #12 #9 i1264 SINVENTORY
+stop 7
+trigger 3 OP_NPC n0 spickpocket
+stop 3
+trigger 2 USE_LOC o302,600 i1022
+stop 2
+native
+trigger 1 PLAYER_RANGE_NPC n4
+run 1
+stop 1
+trigger 5 WEAR_OBJ #22 #-1 i319 SINVENTORY
+stop 5
+trigger 0 PLAYER_RANGE_NPC n3
+run 0
+stop 0
+trigger 5 SPELL_NPC n11
+run 5
+stop 5
+native USE_NPC OP_BOUND
+trigger 2 TIMED_EVENT
+run 2
+stop 2
+native USE_LOC CAT_GROWTH USE_OBJ
+trigger 1 SPELL_LOC o300,600 #3
+stop 1
+trigger 6 ESCAPE_NPC n8
+stop 6
+trigger 5 USE_NPC n19 i135
+stop 5
+native TAKE_OBJ
+trigger 5 SPELL_INV #29 #604 sENCHANT_LVL5_AMULET
+stop 5
+trigger 6 OP_NPC n1 spickpocket
+stop 6
+trigger 6 CAT_GROWTH
+stop 6
+none 1 TAKE_OBJ g352,491
+trigger 1 TAKE_OBJ g352,491
+stop 1
+trigger 6 SPELL_NPC n13
+run 6
+stop 6
+trigger 6 OP_INV #18 i1264 ssleep
+stop 6
+trigger 7 OP_NPC n7 spickpocket
+stop 7
+native SPELL_INV WEAR_OBJ SPELL_INV
+trigger 3 PLAYER_RANGE_NPC n11
+run 3
+stop 3
+trigger 5 ATTACK_PLAYER p6
+stop 5
+none 4 SPELL_LOC o302,600 #3
+trigger 4 SPELL_LOC o302,600 #3
+stop 4
+trigger 7 USE_BOUND o300,600 i23
+stop 7
+none 7 COMMAND shelp aone,two
+trigger 7 COMMAND shelp aone,two
+stop 7
+trigger 5 ATTACK_NPC n0
+stop 5
+native TALK_NPC ESCAPE_NPC SPELL_LOC
+trigger 5 WINE_FERMENT
+stop 5
+trigger 4 OP_BOUND o302,600 #1
+stop 4
+trigger 0 USE_OBJ g426,3708 i1553
+stop 0
+trigger 5 USE_OBJ g351,491 i1264
+stop 5
+trigger 6 OP_NPC n15 spickpocket
+stop 6
+trigger 4 OP_BOUND o302,600 #1
+stop 4
+trigger 7 ATTACK_NPC n13
+stop 7
+native
+none 4 ESCAPE_NPC n11
+trigger 4 ESCAPE_NPC n11
+run 4
+stop 4
+trigger 3 TIMED_EVENT
+stop 3
+trigger 2 TAKE_OBJ g351,491
+stop 2
+trigger 7 USE_LOC o300,600 i1264
+stop 7
+trigger 1 USE_BOUND o300,600 i1508
+stop 1
+native WINE_FERMENT
+none 3 WINE_FERMENT
+trigger 3 WINE_FERMENT
+stop 3
+native
+none 5 OP_NPC n15 spickpocket
+trigger 5 OP_NPC n15 spickpocket
+stop 5
+trigger 0 PLAYER_RANGE_NPC n2
+run 0
+stop 0
+trigger 4 OP_INV #25 i319 ssleep
+stop 4
+trigger 4 USE_NPC n5 i22
+stop 4
+trigger 4 ESCAPE_NPC n1
+stop 4
+trigger 0 USE_INV #17 i1023 i543
+stop 0
+trigger 6 REMOVE_OBJ #4 #11 i1 SINVENTORY
+stop 6
+trigger 7 COMMAND shelp a
+stop 7
+trigger 7 USE_LOC o302,600 i22
+stop 7
+trigger 1 USE_BOUND o302,600 i1023
+stop 1
+trigger 7 USE_OBJ g426,3708 i319
+run 7
+stop 7
+trigger 3 DROP_OBJ #13 i1094 t
+stop 3
+trigger 1 USE_PLAYER p5 i27
+stop 1
+native
+trigger 3 ATTACK_PLAYER p4
+stop 3
+trigger 5 USE_PLAYER p6 i1553
+run 5
+stop 5
+native ATTACK_PLAYER CAT_GROWTH
+trigger 6 COMMAND shelp a
+stop 6
+trigger 5 OP_NPC n12 spickpocket
+stop 5
+trigger 3 USE_LOC o302,600 i604
+stop 3
+trigger 6 TAKE_OBJ g352,491
+stop 6
+trigger 7 OP_LOC o302,600 sopen
+stop 7
+none 5 USE_OBJ g426,3708 i539
+trigger 5 USE_OBJ g426,3708 i539
+stop 5
+trigger 6 OP_BOUND o300,600 #1
+stop 6
+trigger 2 USE_INV #9 i604 i1
+stop 2
+native USE_LOC WEAR_OBJ SPELL_PLAYER
+trigger 4 REMOVE_OBJ #15 #4 i1553 SINVENTORY
+stop 4
+native ATTACK_NPC USE_PLAYER
+trigger 0 SPELL_INV #28 #166 sENCHANT_LVL5_AMULET
+stop 0
+trigger 4 USE_INV #25 i981 i1023
+stop 4
+trigger 5 TAKE_OBJ g426,3708
+stop 5
+trigger 7 KILL_NPC n8
+run 7
+stop 7
+trigger 0 ATTACK_PLAYER p5
+stop 0
+native SPELL_NPC
+trigger 3 REMOVE_OBJ #4 #9 i1263 SINVENTORY
+stop 3
+native
+trigger 5 OP_NPC n11 spickpocket
+stop 5
+none 7 ESCAPE_NPC n16
+trigger 7 ESCAPE_NPC n16
+stop 7
+trigger 3 WEAR_OBJ #15 #-1 i22 SINVENTORY
+stop 3
+native ESCAPE_NPC
+trigger 7 ESCAPE_NPC n4
+run 7
+stop 7
+native ATTACK_PLAYER PLAYER_RANGE_PLAYER KILL_NPC
+trigger 4 USE_INV #5 i53 i22
+stop 4
+trigger 4 ATTACK_NPC n4
+stop 4
+trigger 1 USE_BOUND o302,600 i48
+stop 1
+trigger 5 PLAYER_RANGE_NPC n17
+run 5
+stop 5
+trigger 2 DROP_OBJ #5 i319 f
+stop 2
+trigger 2 WEAR_OBJ #6 #-1 i1508 SINVENTORY
+stop 2
+none 1 REMOVE_OBJ #24 #6 i1094 SINVENTORY
+trigger 1 REMOVE_OBJ #24 #6 i1094 SINVENTORY
+stop 1
+trigger 4 PLAYER_RANGE_NPC n13
+stop 4
+trigger 4 USE_LOC o302,600 i1022
+stop 4
+trigger 6 USE_PLAYER p7 i1022
+stop 6
+trigger 6 ESCAPE_NPC n3
+run 6
+stop 6
+trigger 4 OP_BOUND o300,600 #1
+stop 4
+native PLAYER_RANGE_NPC
+trigger 4 OP_NPC n8 spickpocket
+stop 4
+trigger 3 TAKE_OBJ g352,491
+stop 3
+trigger 6 REMOVE_OBJ #22 #7 i1 SINVENTORY
+stop 6
+trigger 7 REMOVE_OBJ #14 #9 i23 SINVENTORY
+stop 7
+trigger 4 USE_INV #22 i135 i1022
+stop 4
+trigger 1 KILL_NPC n20
+stop 1
+trigger 4 ATTACK_PLAYER p5
+stop 4
+trigger 5 WINE_FERMENT
+run 5
+stop 5
+trigger 7 TIMED_EVENT
+stop 7
+trigger 3 WINE_FERMENT
+run 3
+stop 3
+trigger 5 USE_LOC o302,600 i166
+stop 5
+trigger 7 SPELL_LOC o302,600 #3
+stop 7
+trigger 2 KILL_NPC n2
+run 2
+stop 2
+trigger 5 OP_NPC n13 spickpocket
+stop 5
+trigger 3 USE_BOUND o302,600 i1096
+stop 3
+trigger 2 USE_OBJ g351,491 i1096
+stop 2
+trigger 2 USE_NPC n19 i135
+stop 2
+native REMOVE_OBJ CAT_GROWTH SPELL_NPC
+none 6 USE_BOUND o300,600 i1264
+trigger 6 USE_BOUND o300,600 i1264
+stop 6
+trigger 3 USE_OBJ g426,3708 i22
+run 3
+stop 3
+trigger 4 COMMAND shelp a
+stop 4
+native
+trigger 3 USE_LOC o300,600 i319
+stop 3
+trigger 5 SPELL_NPC n9
+run 5
+stop 5
+trigger 2 SPELL_LOC o302,600 #3
+stop 2
+none 2 REMOVE_OBJ #8 #4 i319 SINVENTORY
+trigger 2 REMOVE_OBJ #8 #4 i319 SINVENTORY
+stop 2
+trigger 3 SPELL_LOC o302,600 #3
+stop 3
+trigger 2 TIMED_EVENT
+stop 2
+trigger 5 TIMED_EVENT
+run 5
+stop 5
+trigger 5 SPELL_LOC o300,600 #3
+stop 5
+trigger 6 WEAR_OBJ #12 #-1 i1022 SINVENTORY
+stop 6
+trigger 2 USE_OBJ g426,3708 i10
+run 2
+stop 2
+trigger 6 CAT_GROWTH
+stop 6
+trigger 7 SPELL_INV #10 #135 sLOW_LEVEL_ALCHEMY
+run 7
+stop 7
+trigger 2 OP_INV #3 i1263 ssleep
+stop 2
+native
+trigger 7 USE_PLAYER p0 i1264
+run 7
+stop 7
+trigger 2 OP_NPC n13 spickpocket
+stop 2
+native CAT_GROWTH USE_NPC USE_LOC
+trigger 1 USE_INV #6 i166 i22
+stop 1
+trigger 0 SPELL_PLAYER p1 sFIRE_BLAST
+run 0
+stop 0
+trigger 3 SPELL_LOC o300,600 #3
+stop 3
+native DROP_OBJ ATTACK_PLAYER
+trigger 1 ATTACK_PLAYER p5
+stop 1
+trigger 3 SPELL_INV #24 #10 sLOW_LEVEL_ALCHEMY
+run 3
+stop 3
+trigger 2 SPELL_LOC o302,600 #3
+run 2
+stop 2
+trigger 7 USE_NPC n2 i604
+stop 7
+trigger 2 WINE_FERMENT
+stop 2
+trigger 5 TAKE_OBJ g351,491
+stop 5
+native
+trigger 0 OP_INV #5 i1264 ssleep
+stop 0
+trigger 7 USE_BOUND o300,600 i543
+stop 7
+trigger 7 DROP_OBJ #6 i1508 f
+stop 7
+trigger 0 TAKE_OBJ g351,491
+stop 0
+trigger 5 OP_LOC o300,600 sopen
+stop 5
+trigger 2 PLAYER_RANGE_PLAYER p5
+stop 2
+none 5 TALK_NPC n16
+trigger 5 TALK_NPC n16
+stop 5
+native
+trigger 5 SPELL_PLAYER p6 sFIRE_BLAST
+stop 5
+trigger 5 USE_NPC n7 i1263
+stop 5
+trigger 6 TAKE_OBJ g351,491
+stop 6
+trigger 2 CAT_GROWTH
+run 2
+stop 2
+trigger 7 SPELL_PLAYER p0 sFIRE_BLAST
+stop 7
+trigger 2 OP_INV #1 i23 ssleep
+stop 2
+trigger 1 OP_INV #20 i50 ssleep
+stop 1
+trigger 5 USE_LOC o302,600 i166
+stop 5
+native USE_OBJ
+none 6 DROP_OBJ #2 i543 t
+trigger 6 DROP_OBJ #2 i543 t
+stop 6
+trigger 4 CAT_GROWTH
+run 4
+stop 4
+trigger 7 TAKE_OBJ g352,491
+stop 7
+trigger 4 SPELL_LOC o302,600 #3
+run 4
+stop 4
+native USE_BOUND CAT_GROWTH OP_BOUND
+trigger 1 DROP_OBJ #13 i180 t
+stop 1
+trigger 1 USE_BOUND o302,600 i180
+stop 1
+trigger 5 OP_BOUND o300,600 #1
+stop 5
+native USE_INV
+none 3 OP_LOC o302,600 sopen
+trigger 3 OP_LOC o302,600 sopen
+stop 3
+trigger 0 ATTACK_PLAYER p5
+stop 0
+trigger 7 USE_PLAYER p0 i1023
+run 7
+stop 7
+trigger 1 WINE_FERMENT
+stop 1
+trigger 0 ATTACK_PLAYER p1
+stop 0
+trigger 7 SPELL_NPC n4
+stop 7
+trigger 1 DROP_OBJ #11 i135 t
+stop 1
+trigger 4 OP_NPC n12 spickpocket
+stop 4
+native TALK_NPC KILL_NPC
+trigger 5 ESCAPE_NPC n11
+stop 5
+native OP_BOUND
+trigger 6 PLAYER_RANGE_NPC n1
+stop 6
+none 2 ATTACK_PLAYER p3
+trigger 2 ATTACK_PLAYER p3
+stop 2
+trigger 2 SPELL_LOC o300,600 #3
+run 2
+stop 2
+trigger 2 REMOVE_OBJ #17 #11 i981 SBANK
+stop 2
+native USE_INV ATTACK_NPC
+trigger 1 TALK_NPC n19
+stop 1
+trigger 1 SPELL_NPC n17
+stop 1
+trigger 1 ATTACK_PLAYER p2
+stop 1
+native
+none 5 PLAYER_RANGE_NPC n11
+trigger 5 PLAYER_RANGE_NPC n11
+stop 5
+trigger 4 USE_INV #9 i48 i1023
+stop 4
+trigger 4 OP_BOUND o300,600 #1
+stop 4
+trigger 6 OP_BOUND o300,600 #1
+stop 6
+trigger 6 WINE_FERMENT
+stop 6
+trigger 6 SPELL_LOC o302,600 #3
+stop 6
+none 3 SPELL_LOC o300,600 #3
+trigger 3 SPELL_LOC o300,600 #3
+stop 3
+native
+trigger 3 SPELL_PLAYER p4 sFIRE_BLAST
+stop 3
+trigger 7 TIMED_EVENT
+run 7
+stop 7
+trigger 2 PLAYER_RANGE_PLAYER p3
+run 2
+stop 2
+trigger 6 USE_LOC o300,600 i604
+stop 6
+trigger 5 DROP_OBJ #26 i539 t
+stop 5
+trigger 0 USE_PLAYER p1 i1
+stop 0
+trigger 2 DROP_OBJ #22 i1508 t
+stop 2
+none 6 OP_BOUND o302,600 #1
+trigger 6 OP_BOUND o302,600 #1
+stop 6
+trigger 0 TALK_NPC n7
+stop 0
+trigger 5 PLAYER_RANGE_PLAYER p6
+stop 5
+trigger 0 USE_NPC n8 i50
+stop 0
+trigger 4 USE_BOUND o300,600 i1094
+stop 4
+native SPELL_NPC
+trigger 6 ESCAPE_NPC n19
+stop 6
+trigger 3 COMMAND shelp a
+stop 3
+trigger 0 PLAYER_RANGE_NPC n6
+stop 0
+trigger 3 OP_LOC o302,600 sopen
+stop 3
+trigger 5 OP_LOC o302,600 sopen
+stop 5
+trigger 0 USE_OBJ g426,3708 i180
+run 0
+stop 0
+trigger 5 REMOVE_OBJ #24 #10 i1264 SINVENTORY
+stop 5
+trigger 2 SPELL_INV #12 #10 sENCHANT_LVL5_AMULET
+run 2
+stop 2
+native ATTACK_PLAYER
+trigger 5 OP_BOUND o300,600 #1
+stop 5
+trigger 0 USE_BOUND o302,600 i539
+stop 0
+trigger 3 SPELL_NPC n7
+stop 3
+trigger 7 TAKE_OBJ g351,491
+stop 7
+trigger 5 ESCAPE_NPC n19
+stop 5
+native
+trigger 0 KILL_NPC n9
+run 0
+stop 0
+trigger 1 OP_NPC n6 spickpocket
+stop 1
+trigger 1 TAKE_OBJ g351,491
+stop 1
+trigger 2 SPELL_LOC o302,600 #3
+run 2
+stop 2
+none 0 PLAYER_RANGE_NPC n18
+trigger 0 PLAYER_RANGE_NPC n18
+stop 0
+trigger 7 ATTACK_PLAYER p0
+stop 7
+trigger 5 USE_PLAYER p6 i1553
+run 5
+stop 5
+trigger 2 ATTACK_NPC n0
+stop 2
+trigger 5 USE_PLAYER p6 i1508
+run 5
+stop 5
+trigger 6 OP_BOUND o300,600 #1
+stop 6
+trigger 5 OP_BOUND o300,600 #1
+stop 5
+trigger 5 COMMAND shelp a
+stop 5
+trigger 3 SPELL_LOC o302,600 #3
+run 3
+stop 3
+trigger 2 SPELL_NPC n19
+run 2
+stop 2
+trigger 2 SPELL_PLAYER p3 sFIRE_BLAST
+stop 2
+trigger 7 SPELL_NPC n19
+stop 7
+trigger 7 OP_LOC o300,600 sopen
+stop 7
+trigger 2 ATTACK_NPC n13
+stop 2
+trigger 2 TAKE_OBJ g352,491
+stop 2
+trigger 1 ESCAPE_NPC n7
+run 1
+stop 1
+trigger 3 TIMED_EVENT
+run 3
+stop 3
+trigger 4 OP_NPC n8 spickpocket
+stop 4
+trigger 3 TALK_NPC n20
+stop 3
+trigger 4 OP_LOC o302,600 sopen
+stop 4
+native TIMED_EVENT ESCAPE_NPC SPELL_NPC
+trigger 0 OP_NPC n2 spickpocket
+stop 0
+trigger 2 CAT_GROWTH
+stop 2
+trigger 7 SPELL_INV #25 #53 sLOW_LEVEL_ALCHEMY
+stop 7
+none 6 TAKE_OBJ g426,3708
+trigger 6 TAKE_OBJ g426,3708
+stop 6
+none 6 WEAR_OBJ #1 #-1 i4 SINVENTORY
+trigger 6 WEAR_OBJ #1 #-1 i4 SINVENTORY
+stop 6
+trigger 1 USE_OBJ g426,3708 i23
+stop 1
+none 3 PLAYER_RANGE_NPC n13
+trigger 3 PLAYER_RANGE_NPC n13
+run 3
+stop 3
+native REMOVE_OBJ SPELL_INV
+trigger 7 WEAR_OBJ #2 #-1 i604 SINVENTORY
+stop 7
+trigger 0 ESCAPE_NPC n6
+stop 0
+trigger 3 SPELL_PLAYER p5 sFIRE_BLAST
+stop 3
+trigger 6 USE_PLAYER p7 i1094
+run 6
+stop 6
+native
+trigger 1 COMMAND shelp aone,two
+stop 1
+trigger 0 USE_LOC o302,600 i1263
+stop 0
+trigger 4 PLAYER_RANGE_PLAYER p5
+run 4
+stop 4
+trigger 5 WEAR_OBJ #10 #-1 i135 SINVENTORY
+stop 5
+none 2 ATTACK_PLAYER p5
+trigger 2 ATTACK_PLAYER p5
+stop 2
+trigger 4 TAKE_OBJ g352,491
+stop 4
+trigger 1 TAKE_OBJ g352,491
+stop 1
+trigger 0 USE_NPC n18 i1508
+stop 0
+trigger 6 USE_BOUND o302,600 i1096
+stop 6
+native USE_BOUND ATTACK_NPC
+trigger 7 TALK_NPC n5
+stop 7
+trigger 7 OP_NPC n18 spickpocket
+stop 7
+trigger 1 SPELL_PLAYER p2 sFIRE_BLAST
+run 1
+stop 1
+trigger 4 USE_LOC o300,600 i539
+stop 4
+none 5 ATTACK_NPC n0
+trigger 5 ATTACK_NPC n0
+stop 5
+trigger 7 USE_BOUND o302,600 i180
+stop 7
+trigger 7 SPELL_INV #4 #135 sENCHANT_LVL5_AMULET
+stop 7
+trigger 7 USE_INV #18 i135 i1022
+stop 7
+trigger 0 COMMAND shelp aone,two
+stop 0
+trigger 3 CAT_GROWTH
+run 3
+stop 3
+native
+trigger 7 WINE_FERMENT
+run 7
+stop 7
+trigger 6 OP_LOC o302,600 sopen
+stop 6
+world uranium.conf 0 uses_pk_mode=true
+player 0 120 648
+player 1 121 648
+player 2 122 648
+player 3 123 648
+player 4 124 648
+player 5 222 109
+player 6 60 3620
+player 7 127 648
+npc 1 100 600 2
+npc 2 101 600 2
+npc 35 102 600 2
+npc 37 103 600 2
+npc 96 104 600 2
+npc 139 105 600 2
+npc 259 106 600 2
+npc 358 107 600 2
+npc 361 108 600 2
+npc 364 109 600 2
+npc 473 110 600 2
+npc 595 111 600 2
+npc 613 112 600 2
+npc 663 113 600 2
+npc 716 114 600 2
+npc 761 115 600 2
+npc 816 116 600 2
+npc 25 117 600 2
+npc 29 118 600 2
+npc 196 119 600 2
+npc 822 120 600 2
+drop 23 351 491
+drop 539 351 491
+drop 10 352 491
+drop 1264 426 3708
+reg 1165 300 600 0 0
+reg 1 302 600 0 0
+inv 1 1096 0
+inv 2 180 0
+cache 3 tutorial 1
+cacheint 4 combat_odyssey 1
+quest 7 43 -1
+trigger 6 SPELL_NPC n2
+stop 6
+native COMMAND KILL_NPC USE_LOC
+trigger 2 ESCAPE_NPC n12
+stop 2
+trigger 6 USE_LOC o300,600 i1263
+stop 6
+native
+trigger 1 TALK_NPC n1
+stop 1
+trigger 2 ATTACK_PLAYER p3
+stop 2
+trigger 3 OP_BOUND o300,600 #1
+stop 3
+trigger 3 ESCAPE_NPC n3
+stop 3
+trigger 6 OP_NPC n12 spickpocket
+stop 6
+trigger 6 ATTACK_NPC n3
+stop 6
+trigger 1 OP_LOC o302,600 sopen
+stop 1
+trigger 3 PLAYER_RANGE_NPC n7
+run 3
+stop 3
+trigger 3 OP_NPC n1 spickpocket
+stop 3
+trigger 4 USE_BOUND o302,600 i1263
+stop 4
+trigger 3 SPELL_PLAYER p4 sFIRE_BLAST
+stop 3
+trigger 6 USE_BOUND o300,600 i27
+stop 6
+trigger 0 DROP_OBJ #20 i4 f
+stop 0
+trigger 2 WEAR_OBJ #6 #-1 i180 SINVENTORY
+stop 2
+trigger 7 OP_NPC n0 spickpocket
+stop 7
+trigger 0 USE_BOUND o302,600 i1023
+stop 0
+trigger 0 ATTACK_NPC n17
+stop 0
+trigger 1 TIMED_EVENT
+run 1
+stop 1
+trigger 2 OP_BOUND o302,600 #1
+stop 2
+native COMMAND
+trigger 1 SPELL_LOC o300,600 #3
+run 1
+stop 1
+trigger 0 OP_BOUND o302,600 #1
+stop 0
+trigger 0 PLAYER_RANGE_PLAYER p1
+stop 0
+trigger 1 OP_INV #9 i23 ssleep
+stop 1
+trigger 5 OP_BOUND o300,600 #1
+stop 5
+trigger 7 ATTACK_NPC n11
+stop 7
+trigger 7 ESCAPE_NPC n20
+stop 7
+trigger 4 TALK_NPC n15
+stop 4
+trigger 3 SPELL_LOC o300,600 #3
+run 3
+stop 3
+none 0 WINE_FERMENT
+trigger 0 WINE_FERMENT
+run 0
+stop 0
+trigger 1 SPELL_LOC o300,600 #3
+stop 1
+trigger 7 REMOVE_OBJ #6 #10 i1094 SBANK
+stop 7
+none 0 USE_PLAYER p1 i166
+trigger 0 USE_PLAYER p1 i166
+run 0
+stop 0
+native REMOVE_OBJ OP_NPC TALK_NPC
+trigger 3 USE_BOUND o302,600 i50
+stop 3
+trigger 0 USE_BOUND o300,600 i27
+stop 0
+trigger 4 DROP_OBJ #7 i1263 t
+stop 4
+trigger 1 ATTACK_NPC n0
+stop 1
+trigger 7 USE_NPC n3 i23
+stop 7
+trigger 0 OP_NPC n15 spickpocket
+stop 0
+trigger 0 COMMAND shelp a
+stop 0
+none 1 REMOVE_OBJ #17 #10 i1022 SBANK
+trigger 1 REMOVE_OBJ #17 #10 i1022 SBANK
+stop 1
+native TALK_NPC
+trigger 3 PLAYER_RANGE_NPC n3
+stop 3
+native
+trigger 1 TALK_NPC n16
+stop 1
+none 2 ESCAPE_NPC n10
+trigger 2 ESCAPE_NPC n10
+stop 2
+native DROP_OBJ SPELL_PLAYER
+none 1 DROP_OBJ #2 i1096 t
+trigger 1 DROP_OBJ #2 i1096 t
+stop 1
+native
+trigger 5 PLAYER_RANGE_PLAYER p6
+stop 5
+trigger 5 TIMED_EVENT
+run 5
+stop 5
+native SPELL_PLAYER USE_OBJ
+trigger 2 SPELL_INV #9 #135 sLOW_LEVEL_ALCHEMY
+run 2
+stop 2
+trigger 5 USE_BOUND o302,600 i1263
+stop 5
+trigger 6 ATTACK_PLAYER p5
+stop 6
+trigger 5 PLAYER_RANGE_NPC n11
+run 5
+stop 5
+trigger 6 OP_LOC o300,600 sopen
+stop 6
+trigger 4 SPELL_NPC n7
+run 4
+stop 4
+trigger 6 REMOVE_OBJ #23 #1 i53 SBANK
+stop 6
+trigger 6 USE_PLAYER p5 i1263
+run 6
+stop 6
+trigger 1 USE_OBJ g352,491 i1264
+run 1
+stop 1
+trigger 0 USE_INV #0 i1263 i543
+stop 0
+native ESCAPE_NPC DROP_OBJ CAT_GROWTH
+trigger 1 ESCAPE_NPC n0
+stop 1
+trigger 6 USE_INV #1 i604 i1094
+stop 6
+trigger 2 PLAYER_RANGE_PLAYER p3
+run 2
+stop 2
+trigger 6 KILL_NPC n12
+run 6
+stop 6
+native TIMED_EVENT WEAR_OBJ SPELL_PLAYER
+trigger 5 OP_NPC n8 spickpocket
+stop 5
+trigger 4 USE_LOC o302,600 i1263
+stop 4
+native ATTACK_PLAYER
+trigger 2 OP_LOC o300,600 sopen
+stop 2
+trigger 6 TIMED_EVENT
+run 6
+stop 6
+trigger 3 DROP_OBJ #19 i981 t
+stop 3
+none 4 PLAYER_RANGE_NPC n7
+trigger 4 PLAYER_RANGE_NPC n7
+stop 4
+trigger 7 USE_PLAYER p5 i319
+run 7
+stop 7
+trigger 1 USE_BOUND o302,600 i1096
+stop 1
+none 6 USE_NPC n5 i53
+trigger 6 USE_NPC n5 i53
+stop 6
+trigger 3 DROP_OBJ #25 i53 f
+stop 3
+trigger 6 USE_NPC n6 i27
+stop 6
+trigger 6 USE_OBJ g352,491 i1
+stop 6
+trigger 3 DROP_OBJ #2 i604 t
+stop 3
+trigger 4 USE_OBJ g352,491 i50
+stop 4
+trigger 5 ATTACK_NPC n8
+stop 5
+trigger 0 PLAYER_RANGE_NPC n13
+stop 0
+trigger 7 TALK_NPC n19
+stop 7
+trigger 0 WEAR_OBJ #14 #-1 i27 SINVENTORY
+stop 0
+trigger 3 TALK_NPC n18
+stop 3
+native USE_NPC
+trigger 3 REMOVE_OBJ #12 #9 i1096 SBANK
+stop 3
+trigger 2 PLAYER_RANGE_NPC n13
+run 2
+stop 2
+trigger 4 ATTACK_NPC n12
+stop 4
+trigger 6 SPELL_PLAYER p5 sFIRE_BLAST
+stop 6
+trigger 0 USE_PLAYER p1 i27
+stop 0
+native USE_INV
+trigger 2 OP_INV #11 i1096 ssleep
+stop 2
+trigger 5 USE_NPC n12 i543
+stop 5
+trigger 7 TALK_NPC n3
+stop 7
+trigger 6 TIMED_EVENT
+run 6
+stop 6
+trigger 7 KILL_NPC n3
+run 7
+stop 7
+trigger 0 OP_NPC n13 spickpocket
+stop 0
+trigger 7 SPELL_PLAYER p0 sFIRE_BLAST
+run 7
+stop 7
+none 4 OP_INV #28 i1023 ssleep
+trigger 4 OP_INV #28 i1023 ssleep
+stop 4
+trigger 5 ESCAPE_NPC n1
+stop 5
+trigger 1 USE_PLAYER p2 i1022
+run 1
+stop 1
+trigger 1 SPELL_INV #1 #53 sLOW_LEVEL_ALCHEMY
+stop 1
+trigger 4 SPELL_NPC n11
+run 4
+stop 4
+native
+trigger 2 ATTACK_PLAYER p3
+stop 2
+trigger 1 DROP_OBJ #23 i10 t
+stop 1
+trigger 1 ATTACK_PLAYER p2
+stop 1
+trigger 2 DROP_OBJ #29 i180 f
+stop 2
+trigger 2 KILL_NPC n14
+stop 2
+trigger 2 SPELL_LOC o302,600 #3
+stop 2
+trigger 5 USE_OBJ g352,491 i543
+run 5
+stop 5
+trigger 0 OP_BOUND o302,600 #1
+stop 0
+trigger 5 KILL_NPC n1
+stop 5
+native WINE_FERMENT PLAYER_RANGE_PLAYER SPELL_NPC
+trigger 1 ESCAPE_NPC n15
+run 1
+stop 1
+trigger 7 WINE_FERMENT
+run 7
+stop 7
+trigger 4 SPELL_INV #25 #180 sENCHANT_LVL5_AMULET
+run 4
+stop 4
+trigger 4 USE_LOC o302,600 i539
+stop 4
+trigger 1 OP_INV #26 i1022 ssleep
+stop 1
+trigger 0 TAKE_OBJ g352,491
+stop 0
+trigger 2 CAT_GROWTH
+stop 2
+trigger 1 SPELL_LOC o300,600 #3
+run 1
+stop 1
+trigger 1 OP_LOC o300,600 sopen
+stop 1
+trigger 2 TAKE_OBJ g351,491
+stop 2
+trigger 2 KILL_NPC n7
+stop 2
+trigger 4 USE_INV #22 i180 i604
+stop 4
+trigger 2 USE_LOC o300,600 i1553
+stop 2
+trigger 4 WINE_FERMENT
+stop 4
+trigger 5 SPELL_PLAYER p5 sFIRE_BLAST
+stop 5
+trigger 2 SPELL_LOC o302,600 #3
+stop 2
+native OP_LOC OP_NPC SPELL_NPC
+trigger 7 WINE_FERMENT
+run 7
+stop 7
+native PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER USE_NPC
+trigger 6 USE_INV #28 i1022 i4
+stop 6
+native
+trigger 1 CAT_GROWTH
+run 1
+stop 1
+trigger 3 OP_INV #8 i135 ssleep
+stop 3
+trigger 2 SPELL_INV #29 #1508 sLOW_LEVEL_ALCHEMY
+stop 2
+native
+trigger 4 USE_PLAYER p5 i1022
+run 4
+stop 4
+trigger 1 OP_LOC o300,600 sopen
+stop 1
+none 5 ATTACK_NPC n13
+trigger 5 ATTACK_NPC n13
+stop 5
+trigger 0 PLAYER_RANGE_NPC n5
+stop 0
+trigger 4 PLAYER_RANGE_PLAYER p5
+stop 4
+trigger 5 USE_OBJ g426,3708 i319
+stop 5
+native USE_INV USE_INV PLAYER_RANGE_PLAYER
+trigger 7 CAT_GROWTH
+stop 7
+none 7 USE_OBJ g426,3708 i135
+trigger 7 USE_OBJ g426,3708 i135
+run 7
+stop 7
+trigger 6 WINE_FERMENT
+stop 6
+trigger 0 OP_INV #11 i1023 ssleep
+stop 0
+trigger 6 OP_LOC o302,600 sopen
+stop 6
+trigger 6 SPELL_PLAYER p7 sFIRE_BLAST
+stop 6
+native KILL_NPC OP_INV
+trigger 6 USE_INV #24 i53 i1023
+stop 6
+none 6 OP_NPC n9 spickpocket
+trigger 6 OP_NPC n9 spickpocket
+stop 6
+trigger 4 SPELL_NPC n6
+run 4
+stop 4
+trigger 5 WINE_FERMENT
+stop 5
+trigger 0 USE_PLAYER p5 i135
+run 0
+stop 0
+trigger 4 DROP_OBJ #13 i4 f
+stop 4
+trigger 3 USE_PLAYER p4 i50
+stop 3
+trigger 2 WINE_FERMENT
+run 2
+stop 2
+trigger 3 OP_LOC o300,600 sopen
+stop 3
+native
+trigger 0 OP_BOUND o300,600 #1
+stop 0
+trigger 0 USE_PLAYER p5 i981
+run 0
+stop 0
+trigger 5 USE_NPC n12 i10
+stop 5
+trigger 5 SPELL_PLAYER p6 sFIRE_BLAST
+stop 5
+trigger 2 SPELL_INV #3 #23 sLOW_LEVEL_ALCHEMY
+run 2
+stop 2
+trigger 4 SPELL_LOC o300,600 #3
+stop 4
+trigger 5 USE_BOUND o300,600 i1
+stop 5
+trigger 4 USE_LOC o300,600 i1263
+stop 4
+trigger 7 OP_BOUND o300,600 #1
+stop 7
+trigger 4 USE_INV #0 i1022 i539
+stop 4
+trigger 1 USE_INV #12 i1094 i1022
+stop 1
+trigger 5 TALK_NPC n1
+stop 5
+trigger 7 SPELL_NPC n11
+run 7
+stop 7
+native OP_NPC USE_OBJ
+none 4 USE_BOUND o300,600 i22
+trigger 4 USE_BOUND o300,600 i22
+stop 4
+none 5 TALK_NPC n3
+trigger 5 TALK_NPC n3
+stop 5
+trigger 3 WEAR_OBJ #21 #-1 i1022 SINVENTORY
+stop 3
+none 4 TIMED_EVENT
+trigger 4 TIMED_EVENT
+run 4
+stop 4
+trigger 3 SPELL_NPC n20
+run 3
+stop 3
+none 5 USE_PLAYER p6 i1023
+trigger 5 USE_PLAYER p6 i1023
+stop 5
+native
+trigger 2 USE_NPC n19 i180
+stop 2
+trigger 7 USE_INV #6 i10 i23
+stop 7
+trigger 4 USE_NPC n5 i135
+stop 4
+trigger 6 OP_NPC n12 spickpocket
+stop 6
+trigger 1 SPELL_PLAYER p2 sFIRE_BLAST
+run 1
+stop 1
+trigger 6 SPELL_NPC n13
+stop 6
+trigger 3 OP_NPC n8 spickpocket
+stop 3
+trigger 7 SPELL_PLAYER p0 sFIRE_BLAST
+stop 7
+trigger 2 KILL_NPC n11
+stop 2
+trigger 0 COMMAND shelp aone,two
+stop 0
+trigger 3 ATTACK_NPC n12
+stop 3
+trigger 4 OP_LOC o302,600 sopen
+stop 4
+trigger 6 OP_INV #25 i539 ssleep
+stop 6
+native OP_LOC REMOVE_OBJ SPELL_INV
+trigger 2 USE_LOC o300,600 i604
+stop 2
+native
+trigger 1 SPELL_PLAYER p5 sFIRE_BLAST
+stop 1
+trigger 5 USE_OBJ g352,491 i4
+run 5
+stop 5
+trigger 1 USE_INV #9 i50 i166
+stop 1
+trigger 5 PLAYER_RANGE_PLAYER p6
+run 5
+stop 5
+trigger 4 USE_PLAYER p5 i543
+run 4
+stop 4
+none 4 SPELL_INV #13 #166 sENCHANT_LVL5_AMULET
+trigger 4 SPELL_INV #13 #166 sENCHANT_LVL5_AMULET
+stop 4
+trigger 7 USE_PLAYER p0 i1096
+stop 7
+trigger 1 OP_NPC n9 spickpocket
+stop 1
+trigger 3 TIMED_EVENT
+stop 3
+none 6 ATTACK_NPC n14
+trigger 6 ATTACK_NPC n14
+stop 6
+trigger 2 KILL_NPC n14
+stop 2
+none 6 ATTACK_PLAYER p7
+trigger 6 ATTACK_PLAYER p7
+stop 6
+native DROP_OBJ OP_INV
+trigger 4 OP_INV #5 i166 ssleep
+stop 4
+native
+trigger 6 USE_LOC o302,600 i1
+stop 6
+trigger 7 OP_INV #8 i1023 ssleep
+stop 7
+trigger 5 CAT_GROWTH
+run 5
+stop 5
+trigger 0 USE_INV #14 i1553 i543
+stop 0
+trigger 1 TIMED_EVENT
+stop 1
+trigger 4 OP_LOC o300,600 sopen
+stop 4
+trigger 0 PLAYER_RANGE_PLAYER p5
+stop 0
+trigger 6 CAT_GROWTH
+run 6
+stop 6
+trigger 6 USE_PLAYER p5 i10
+stop 6
+none 7 PLAYER_RANGE_NPC n0
+trigger 7 PLAYER_RANGE_NPC n0
+run 7
+stop 7
+trigger 5 CAT_GROWTH
+run 5
+stop 5
+native SPELL_INV COMMAND
+trigger 4 KILL_NPC n11
+run 4
+stop 4
+none 5 SPELL_NPC n1
+trigger 5 SPELL_NPC n1
+run 5
+stop 5
+trigger 7 ESCAPE_NPC n4
+stop 7
+native DROP_OBJ
+trigger 3 USE_OBJ g351,491 i1094
+run 3
+stop 3
+trigger 3 USE_NPC n15 i1
+stop 3
+trigger 4 TIMED_EVENT
+stop 4
+trigger 2 OP_INV #15 i1553 ssleep
+stop 2
+trigger 4 COMMAND shelp aone,two
+stop 4
+native
+trigger 3 SPELL_NPC n19
+run 3
+stop 3
+trigger 5 SPELL_PLAYER p6 sFIRE_BLAST
+stop 5
+trigger 1 USE_LOC o302,600 i27
+stop 1
+trigger 1 REMOVE_OBJ #17 #5 i23 SINVENTORY
+stop 1
+trigger 3 SPELL_PLAYER p5 sFIRE_BLAST
+stop 3
+trigger 0 TIMED_EVENT
+run 0
+stop 0
+trigger 3 WEAR_OBJ #15 #-1 i23 SINVENTORY
+stop 3
+trigger 7 OP_BOUND o302,600 #1
+stop 7
+native CAT_GROWTH
+trigger 3 SPELL_PLAYER p5 sFIRE_BLAST
+run 3
+stop 3
+trigger 6 OP_INV #10 i135 ssleep
+stop 6
+trigger 2 USE_PLAYER p3 i22
+run 2
+stop 2
+trigger 3 SPELL_LOC o302,600 #3
+stop 3
+trigger 7 SPELL_INV #5 #1094 sENCHANT_LVL5_AMULET
+run 7
+stop 7
+trigger 6 USE_PLAYER p7 i539
+run 6
+stop 6
+trigger 6 USE_BOUND o300,600 i981
+stop 6
+trigger 7 USE_INV #0 i53 i1022
+stop 7
+trigger 6 OP_BOUND o302,600 #1
+stop 6
+native OP_INV WEAR_OBJ
+trigger 7 WINE_FERMENT
+stop 7
+trigger 6 ATTACK_NPC n8
+stop 6
+native USE_BOUND WINE_FERMENT USE_INV
+trigger 6 SPELL_PLAYER p7 sFIRE_BLAST
+stop 6
+trigger 4 TAKE_OBJ g351,491
+stop 4
+trigger 4 REMOVE_OBJ #1 #0 i4 SBANK
+stop 4
+trigger 4 OP_LOC o302,600 sopen
+stop 4
+none 2 ESCAPE_NPC n7
+trigger 2 ESCAPE_NPC n7
+stop 2
+trigger 2 USE_OBJ g351,491 i1022
+stop 2
+trigger 6 PLAYER_RANGE_NPC n18
+run 6
+stop 6
+native
+trigger 0 ATTACK_NPC n9
+stop 0
+trigger 0 TIMED_EVENT
+run 0
+stop 0
+trigger 6 WINE_FERMENT
+stop 6
+trigger 5 ATTACK_NPC n19
+stop 5
+none 1 SPELL_NPC n6
+trigger 1 SPELL_NPC n6
+run 1
+stop 1
+trigger 6 TALK_NPC n19
+stop 6
+trigger 6 OP_INV #18 i4 ssleep
+stop 6
+native KILL_NPC PLAYER_RANGE_NPC CAT_GROWTH
+trigger 4 DROP_OBJ #19 i50 t
+stop 4
+native TIMED_EVENT
+trigger 3 PLAYER_RANGE_NPC n2
+run 3
+stop 3
+trigger 6 OP_INV #0 i1263 ssleep
+stop 6
+none 1 TAKE_OBJ g351,491
+trigger 1 TAKE_OBJ g351,491
+stop 1
+trigger 2 PLAYER_RANGE_NPC n1
+stop 2
+none 7 ATTACK_PLAYER p0
+trigger 7 ATTACK_PLAYER p0
+stop 7
+trigger 3 SPELL_LOC o300,600 #3
+stop 3
+trigger 2 OP_BOUND o300,600 #1
+stop 2
+trigger 6 USE_INV #16 i53 i1263
+stop 6
+trigger 2 PLAYER_RANGE_PLAYER p3
+run 2
+stop 2
+native
+trigger 0 CAT_GROWTH
+run 0
+stop 0
+trigger 0 TALK_NPC n17
+stop 0
+none 6 OP_LOC o300,600 sopen
+trigger 6 OP_LOC o300,600 sopen
+stop 6
+trigger 2 TALK_NPC n10
+stop 2
+none 0 PLAYER_RANGE_PLAYER p5
+trigger 0 PLAYER_RANGE_PLAYER p5
+run 0
+stop 0
+trigger 0 COMMAND shelp aone,two
+stop 0
+none 2 DROP_OBJ #10 i1263 t
+trigger 2 DROP_OBJ #10 i1263 t
+stop 2
+trigger 6 OP_INV #4 i539 ssleep
+stop 6
+trigger 4 USE_OBJ g352,491 i319
+run 4
+stop 4
+trigger 7 ESCAPE_NPC n18
+run 7
+stop 7
+trigger 3 TAKE_OBJ g351,491
+stop 3
+trigger 5 SPELL_PLAYER p6 sFIRE_BLAST
+stop 5
+trigger 6 REMOVE_OBJ #20 #3 i53 SBANK
+stop 6
+none 5 ESCAPE_NPC n4
+trigger 5 ESCAPE_NPC n4
+stop 5
+trigger 4 USE_PLAYER p5 i23
+stop 4
+native
+none 5 KILL_NPC n18
+trigger 5 KILL_NPC n18
+run 5
+stop 5
+trigger 5 WEAR_OBJ #26 #-1 i1 SINVENTORY
+stop 5
+trigger 1 COMMAND shelp a
+stop 1
+trigger 0 OP_INV #15 i1096 ssleep
+stop 0
+trigger 0 TALK_NPC n3
+stop 0
+trigger 2 COMMAND shelp a
+stop 2
+native OP_LOC TAKE_OBJ SPELL_LOC
+trigger 7 SPELL_INV #14 #1094 sLOW_LEVEL_ALCHEMY
+run 7
+stop 7
+trigger 6 ATTACK_NPC n20
+stop 6
+trigger 4 OP_NPC n5 spickpocket
+stop 4
+trigger 6 TIMED_EVENT
+stop 6
+trigger 1 KILL_NPC n10
+stop 1
+trigger 4 USE_NPC n19 i1553
+stop 4
+native WINE_FERMENT
+trigger 0 TIMED_EVENT
+stop 0
+trigger 6 TALK_NPC n8
+stop 6
+trigger 4 REMOVE_OBJ #29 #4 i539 SBANK
+stop 4
+native WINE_FERMENT WEAR_OBJ PLAYER_RANGE_PLAYER
+trigger 3 TALK_NPC n13
+stop 3
+trigger 7 SPELL_INV #24 #135 sENCHANT_LVL5_AMULET
+stop 7
+trigger 1 WINE_FERMENT
+stop 1
+trigger 6 OP_NPC n16 spickpocket
+stop 6
+trigger 2 DROP_OBJ #7 i1508 f
+stop 2
+trigger 2 COMMAND shelp aone,two
+stop 2
+trigger 5 USE_INV #0 i135 i135
+stop 5
+trigger 5 SPELL_INV #0 #10 sENCHANT_LVL5_AMULET
+run 5
+stop 5
+trigger 5 USE_INV #16 i10 i1508
+stop 5
+trigger 3 DROP_OBJ #11 i22 t
+stop 3
+native
+trigger 5 KILL_NPC n14
+stop 5
+trigger 6 TALK_NPC n17
+stop 6
+trigger 7 USE_NPC n11 i53
+stop 7
+trigger 5 OP_BOUND o302,600 #1
+stop 5
+trigger 1 COMMAND shelp a
+stop 1
+trigger 0 SPELL_NPC n5
+stop 0
+trigger 6 PLAYER_RANGE_PLAYER p7
+run 6
+stop 6
+trigger 5 OP_INV #10 i543 ssleep
+stop 5
+trigger 7 ESCAPE_NPC n2
+run 7
+stop 7
+trigger 6 SPELL_NPC n9
+run 6
+stop 6
+trigger 7 OP_NPC n20 spickpocket
+stop 7
+trigger 0 OP_LOC o302,600 sopen
+stop 0
+none 4 COMMAND shelp a
+trigger 4 COMMAND shelp a
+stop 4
+trigger 6 PLAYER_RANGE_PLAYER p5
+stop 6
+trigger 2 OP_NPC n9 spickpocket
+stop 2
+trigger 6 ESCAPE_NPC n5
+stop 6
+trigger 0 REMOVE_OBJ #6 #10 i48 SBANK
+stop 0
+native
+trigger 4 ATTACK_PLAYER p5
+stop 4
+trigger 1 SPELL_NPC n5
+run 1
+stop 1
+none 3 WEAR_OBJ #0 #-1 i1096 SINVENTORY
+trigger 3 WEAR_OBJ #0 #-1 i1096 SINVENTORY
+stop 3
+trigger 1 DROP_OBJ #7 i180 t
+stop 1
+none 0 OP_BOUND o300,600 #1
+trigger 0 OP_BOUND o300,600 #1
+stop 0
+none 0 OP_LOC o300,600 sopen
+trigger 0 OP_LOC o300,600 sopen
+stop 0
+trigger 6 USE_OBJ g426,3708 i319
+run 6
+stop 6
+none 0 TALK_NPC n13
+trigger 0 TALK_NPC n13
+stop 0
+trigger 3 WINE_FERMENT
+stop 3
+trigger 3 USE_OBJ g426,3708 i1094
+stop 3
+native OP_INV TIMED_EVENT KILL_NPC
+trigger 1 WINE_FERMENT
+stop 1
+native CAT_GROWTH TAKE_OBJ
+trigger 3 ATTACK_PLAYER p4
+stop 3
+trigger 1 OP_LOC o302,600 sopen
+stop 1
+trigger 0 PLAYER_RANGE_NPC n12
+stop 0
+trigger 2 KILL_NPC n12
+stop 2
+native SPELL_LOC
+trigger 7 ATTACK_NPC n0
+stop 7
+native WEAR_OBJ KILL_NPC COMMAND
+trigger 3 PLAYER_RANGE_PLAYER p4
+run 3
+stop 3
+trigger 0 COMMAND shelp aone,two
+stop 0
+trigger 6 SPELL_INV #10 #319 sENCHANT_LVL5_AMULET
+stop 6
+trigger 1 USE_LOC o302,600 i1553
+stop 1
+none 1 OP_INV #17 i50 ssleep
+trigger 1 OP_INV #17 i50 ssleep
+stop 1
+trigger 5 OP_BOUND o302,600 #1
+stop 5
+trigger 7 ATTACK_NPC n1
+stop 7
+trigger 2 TIMED_EVENT
+stop 2
+none 1 OP_BOUND o300,600 #1
+trigger 1 OP_BOUND o300,600 #1
+stop 1
+trigger 0 WINE_FERMENT
+run 0
+stop 0
+native OP_LOC
+trigger 1 USE_NPC n3 i166
+stop 1
+trigger 6 OP_LOC o302,600 sopen
+stop 6
+trigger 1 OP_INV #20 i604 ssleep
+stop 1
+trigger 2 SPELL_INV #11 #1094 sENCHANT_LVL5_AMULET
+run 2
+stop 2
+trigger 5 COMMAND shelp a
+stop 5
+trigger 3 OP_INV #2 i1 ssleep
+stop 3
+native
+trigger 0 OP_BOUND o302,600 #1
+stop 0
+trigger 7 OP_NPC n20 spickpocket
+stop 7
+trigger 1 USE_OBJ g426,3708 i23
+run 1
+stop 1
+none 6 TAKE_OBJ g352,491
+trigger 6 TAKE_OBJ g352,491
+stop 6
+trigger 1 ATTACK_PLAYER p2
+stop 1
+trigger 0 OP_LOC o302,600 sopen
+stop 0
+trigger 5 SPELL_LOC o300,600 #3
+stop 5
+trigger 1 WEAR_OBJ #22 #-1 i319 SINVENTORY
+stop 1
+trigger 0 TIMED_EVENT
+stop 0
+trigger 6 USE_BOUND o302,600 i50
+stop 6
+trigger 4 ATTACK_PLAYER p5
+stop 4
+trigger 6 TAKE_OBJ g352,491
+stop 6
+trigger 4 USE_BOUND o302,600 i1
+stop 4
+trigger 4 REMOVE_OBJ #29 #6 i1022 SINVENTORY
+stop 4
+trigger 6 WEAR_OBJ #23 #-1 i27 SINVENTORY
+stop 6
+trigger 6 PLAYER_RANGE_PLAYER p5
+run 6
+stop 6
+trigger 5 WINE_FERMENT
+run 5
+stop 5
+trigger 0 COMMAND shelp aone,two
+stop 0
+native CAT_GROWTH SPELL_NPC TIMED_EVENT
+trigger 7 WINE_FERMENT
+stop 7
+native
+trigger 5 USE_BOUND o300,600 i23
+stop 5
+trigger 0 TIMED_EVENT
+stop 0
+trigger 0 USE_LOC o300,600 i1096
+stop 0
+trigger 3 ATTACK_NPC n11
+stop 3
+trigger 0 TALK_NPC n18
+stop 0
+trigger 4 TAKE_OBJ g426,3708
+stop 4
+trigger 5 USE_OBJ g351,491 i166
+run 5
+stop 5
+none 4 PLAYER_RANGE_PLAYER p5
+trigger 4 PLAYER_RANGE_PLAYER p5
+stop 4
+trigger 4 OP_LOC o300,600 sopen
+stop 4
+trigger 4 SPELL_LOC o300,600 #3
+stop 4
+trigger 4 DROP_OBJ #13 i981 f
+stop 4
+trigger 3 USE_LOC o300,600 i543
+stop 3
+trigger 3 WINE_FERMENT
+run 3
+stop 3
+trigger 3 WEAR_OBJ #20 #-1 i22 SINVENTORY
+stop 3
+trigger 6 ESCAPE_NPC n14
+stop 6
+none 1 SPELL_INV #24 #1096 sENCHANT_LVL5_AMULET
+trigger 1 SPELL_INV #24 #1096 sENCHANT_LVL5_AMULET
+run 1
+stop 1
+trigger 5 OP_BOUND o302,600 #1
+stop 5
+trigger 6 USE_OBJ g426,3708 i4
+stop 6
+trigger 3 ATTACK_NPC n19
+stop 3
+native USE_BOUND DROP_OBJ
+trigger 3 REMOVE_OBJ #11 #7 i1023 SINVENTORY
+stop 3
+trigger 3 REMOVE_OBJ #11 #1 i135 SINVENTORY
+stop 3
+trigger 2 OP_INV #26 i48 ssleep
+stop 2
+native DROP_OBJ OP_NPC PLAYER_RANGE_NPC
+trigger 0 SPELL_LOC o300,600 #3
+stop 0
+trigger 0 ATTACK_NPC n18
+stop 0
+native
+none 6 ESCAPE_NPC n2
+trigger 6 ESCAPE_NPC n2
+run 6
+stop 6
+trigger 0 OP_NPC n13 spickpocket
+stop 0
+trigger 7 CAT_GROWTH
+run 7
+stop 7
+native SPELL_NPC ATTACK_PLAYER
+none 2 USE_BOUND o302,600 i180
+trigger 2 USE_BOUND o302,600 i180
+stop 2
+trigger 1 PLAYER_RANGE_PLAYER p5
+stop 1
+trigger 0 TALK_NPC n19
+stop 0
+none 4 REMOVE_OBJ #13 #9 i180 SINVENTORY
+trigger 4 REMOVE_OBJ #13 #9 i180 SINVENTORY
+stop 4
+trigger 3 USE_LOC o300,600 i319
+stop 3
+trigger 3 OP_BOUND o300,600 #1
+stop 3
+trigger 5 OP_NPC n18 spickpocket
+stop 5
+native CAT_GROWTH TIMED_EVENT
+trigger 5 USE_OBJ g351,491 i1022
+run 5
+stop 5
+trigger 3 ESCAPE_NPC n16
+stop 3
+trigger 0 COMMAND shelp a
+stop 0
+none 7 OP_LOC o300,600 sopen
+trigger 7 OP_LOC o300,600 sopen
+stop 7
+trigger 3 DROP_OBJ #10 i543 f
+stop 3
+trigger 4 WINE_FERMENT
+stop 4
+none 6 USE_LOC o302,600 i1264
+trigger 6 USE_LOC o302,600 i1264
+stop 6
+trigger 6 TAKE_OBJ g352,491
+stop 6
+trigger 4 USE_BOUND o300,600 i1094
+stop 4
+native CAT_GROWTH
+none 7 SPELL_LOC o302,600 #3
+trigger 7 SPELL_LOC o302,600 #3
+run 7
+stop 7
+trigger 5 OP_BOUND o302,600 #1
+stop 5
+trigger 3 USE_PLAYER p5 i1263
+stop 3
+trigger 0 USE_BOUND o300,600 i22
+stop 0
+trigger 3 USE_BOUND o300,600 i53
+stop 3
+trigger 7 OP_LOC o302,600 sopen
+stop 7
+none 2 ESCAPE_NPC n2
+trigger 2 ESCAPE_NPC n2
+stop 2
+none 4 USE_PLAYER p5 i50
+trigger 4 USE_PLAYER p5 i50
+stop 4
+native
+trigger 2 SPELL_LOC o302,600 #3
+run 2
+stop 2
+trigger 1 SPELL_PLAYER p2 sFIRE_BLAST
+stop 1
+trigger 5 USE_NPC n8 i1023
+stop 5
+trigger 4 WEAR_OBJ #13 #-1 i981 SINVENTORY
+stop 4
+trigger 5 COMMAND shelp a
+stop 5
+native ATTACK_NPC
+none 4 USE_PLAYER p5 i319
+trigger 4 USE_PLAYER p5 i319
+stop 4
+native
+trigger 5 DROP_OBJ #20 i22 t
+stop 5
+trigger 2 ATTACK_PLAYER p3
+stop 2
+none 4 TAKE_OBJ g426,3708
+trigger 4 TAKE_OBJ g426,3708
+stop 4
+trigger 2 SPELL_INV #18 #1023 sENCHANT_LVL5_AMULET
+stop 2
+trigger 5 SPELL_INV #7 #4 sLOW_LEVEL_ALCHEMY
+run 5
+stop 5
+trigger 1 PLAYER_RANGE_NPC n13
+run 1
+stop 1
+trigger 4 USE_OBJ g352,491 i604
+stop 4
+none 4 OP_INV #2 i1508 ssleep
+trigger 4 OP_INV #2 i1508 ssleep
+stop 4
+trigger 2 SPELL_INV #4 #1096 sENCHANT_LVL5_AMULET
+run 2
+stop 2
+trigger 4 ATTACK_NPC n13
+stop 4
+trigger 7 ATTACK_PLAYER p0
+stop 7
+trigger 2 SPELL_INV #24 #10 sENCHANT_LVL5_AMULET
+run 2
+stop 2
+trigger 3 OP_BOUND o300,600 #1
+stop 3
+trigger 6 PLAYER_RANGE_PLAYER p7
+run 6
+stop 6
+trigger 1 ATTACK_PLAYER p2
+stop 1
+trigger 5 ATTACK_NPC n11
+stop 5
+native CAT_GROWTH ATTACK_PLAYER CAT_GROWTH
+trigger 6 TAKE_OBJ g352,491
+stop 6
+trigger 7 USE_PLAYER p0 i539
+stop 7
+trigger 0 PLAYER_RANGE_NPC n8
+stop 0
+trigger 2 PLAYER_RANGE_NPC n2
+stop 2
+trigger 7 ESCAPE_NPC n18
+run 7
+stop 7
+trigger 5 USE_OBJ g352,491 i23
+stop 5
+trigger 7 ATTACK_NPC n13
+stop 7
+none 2 TALK_NPC n9
+trigger 2 TALK_NPC n9
+stop 2
+trigger 5 TAKE_OBJ g352,491
+stop 5
+native ATTACK_NPC OP_LOC USE_NPC
+trigger 6 DROP_OBJ #4 i180 t
+stop 6
+trigger 1 USE_PLAYER p2 i1264
+stop 1
+trigger 0 TAKE_OBJ g426,3708
+stop 0
+trigger 1 KILL_NPC n8
+stop 1
+trigger 6 WINE_FERMENT
+run 6
+stop 6
+trigger 2 ATTACK_PLAYER p3
+stop 2
+trigger 1 WINE_FERMENT
+run 1
+stop 1
+trigger 1 SPELL_NPC n20
+run 1
+stop 1
+trigger 4 SPELL_NPC n14
+run 4
+stop 4
+trigger 2 SPELL_INV #2 #53 sENCHANT_LVL5_AMULET
+stop 2
+trigger 6 USE_NPC n3 i1096
+stop 6
+trigger 5 WEAR_OBJ #2 #-1 i135 SINVENTORY
+stop 5
+trigger 3 USE_BOUND o302,600 i1094
+stop 3
+trigger 4 WEAR_OBJ #5 #-1 i166 SINVENTORY
+stop 4
+trigger 0 USE_INV #19 i180 i53
+stop 0
+native WEAR_OBJ ATTACK_NPC
+none 1 DROP_OBJ #8 i1094 f
+trigger 1 DROP_OBJ #8 i1094 f
+stop 1
+trigger 4 ESCAPE_NPC n6
+stop 4
+trigger 7 USE_INV #25 i1022 i1
+stop 7
+trigger 1 ATTACK_NPC n10
+stop 1
+native
+trigger 0 OP_BOUND o302,600 #1
+stop 0
+trigger 2 SPELL_LOC o302,600 #3
+stop 2
+trigger 1 ATTACK_PLAYER p5
+stop 1
+none 5 USE_PLAYER p6 i23
+trigger 5 USE_PLAYER p6 i23
+stop 5
+trigger 6 COMMAND shelp a
+stop 6
+trigger 3 TIMED_EVENT
+stop 3
+trigger 4 ATTACK_NPC n20
+stop 4
+trigger 2 TALK_NPC n6
+stop 2
+none 7 OP_LOC o300,600 sopen
+trigger 7 OP_LOC o300,600 sopen
+stop 7
+trigger 1 USE_LOC o302,600 i23
+stop 1
+trigger 3 OP_LOC o300,600 sopen
+stop 3
+trigger 5 CAT_GROWTH
+run 5
+stop 5
+trigger 3 USE_PLAYER p4 i180
+stop 3
+native PLAYER_RANGE_PLAYER ESCAPE_NPC
+trigger 7 REMOVE_OBJ #7 #2 i4 SINVENTORY
+stop 7
+trigger 5 SPELL_INV #4 #1094 sLOW_LEVEL_ALCHEMY
+run 5
+stop 5
+trigger 3 ESCAPE_NPC n16
+stop 3
+trigger 0 PLAYER_RANGE_PLAYER p1
+run 0
+stop 0
+trigger 5 USE_NPC n15 i1096
+stop 5
+trigger 3 CAT_GROWTH
+stop 3
+trigger 0 DROP_OBJ #0 i10 t
+stop 0
+none 1 WINE_FERMENT
+trigger 1 WINE_FERMENT
+run 1
+stop 1
+trigger 0 SPELL_NPC n9
+run 0
+stop 0
+trigger 0 USE_NPC n16 i1264
+stop 0
+none 5 USE_BOUND o302,600 i1264
+trigger 5 USE_BOUND o302,600 i1264
+stop 5
+trigger 1 SPELL_NPC n18
+stop 1
+native OP_BOUND PLAYER_RANGE_PLAYER USE_LOC
+trigger 3 CAT_GROWTH
+run 3
+stop 3
+native
+trigger 0 USE_OBJ g426,3708 i53
+stop 0
+trigger 2 USE_PLAYER p3 i543
+stop 2
+trigger 6 CAT_GROWTH
+run 6
+stop 6
+trigger 2 OP_BOUND o300,600 #1
+stop 2
+trigger 1 USE_OBJ g351,491 i1023
+stop 1
+trigger 2 TIMED_EVENT
+stop 2
+trigger 5 COMMAND shelp aone,two
+stop 5
+world uranium.conf 0 want_equipment_tab=true
+player 0 120 648
+player 1 121 648
+player 2 122 648
+player 3 123 648
+player 4 124 648
+player 5 222 109
+player 6 60 3620
+player 7 127 648
+npc 1 100 600 2
+npc 2 101 600 2
+npc 35 102 600 2
+npc 37 103 600 2
+npc 96 104 600 2
+npc 139 105 600 2
+npc 259 106 600 2
+npc 358 107 600 2
+npc 361 108 600 2
+npc 364 109 600 2
+npc 473 110 600 2
+npc 595 111 600 2
+npc 613 112 600 2
+npc 663 113 600 2
+npc 716 114 600 2
+npc 761 115 600 2
+npc 816 116 600 2
+npc 25 117 600 2
+npc 29 118 600 2
+npc 196 119 600 2
+npc 822 120 600 2
+drop 23 351 491
+drop 539 351 491
+drop 10 352 491
+drop 1264 426 3708
+reg 1165 300 600 0 0
+reg 1 302 600 0 0
+inv 1 1096 0
+inv 2 180 0
+cache 3 tutorial 1
+cacheint 4 combat_odyssey 1
+quest 7 43 -1
+trigger 1 ATTACK_PLAYER p2
+stop 1
+native PLAYER_RANGE_PLAYER
+trigger 0 COMMAND shelp aone,two
+stop 0
+trigger 4 SPELL_PLAYER p5 sFIRE_BLAST
+run 4
+stop 4
+trigger 5 USE_INV #14 i981 i1508
+stop 5
+trigger 3 TAKE_OBJ g351,491
+stop 3
+trigger 3 DROP_OBJ #9 i1094 f
+stop 3
+trigger 1 SPELL_NPC n6
+run 1
+stop 1
+trigger 6 REMOVE_OBJ #7 #3 i180 SINVENTORY
+stop 6
+trigger 4 KILL_NPC n3
+stop 4
+native TALK_NPC ATTACK_PLAYER
+trigger 2 OP_BOUND o302,600 #1
+stop 2
+trigger 1 TALK_NPC n20
+stop 1
+native
+trigger 5 SPELL_LOC o300,600 #3
+stop 5
+trigger 1 REMOVE_OBJ #5 #11 i166 SINVENTORY
+stop 1
+native
+trigger 6 USE_INV #4 i1022 i1022
+stop 6
+trigger 2 USE_OBJ g426,3708 i1553
+run 2
+stop 2
+native
+trigger 7 WEAR_OBJ #13 #-1 i1 SINVENTORY
+stop 7
+trigger 4 USE_NPC n1 i1508
+stop 4
+trigger 6 OP_BOUND o300,600 #1
+stop 6
+trigger 1 USE_NPC n17 i27
+stop 1
+trigger 5 OP_NPC n6 spickpocket
+stop 5
+trigger 2 USE_LOC o300,600 i53
+stop 2
+trigger 6 USE_BOUND o302,600 i27
+stop 6
+native OP_LOC
+trigger 1 ATTACK_NPC n19
+stop 1
+trigger 1 OP_INV #13 i53 ssleep
+stop 1
+none 4 PLAYER_RANGE_NPC n20
+trigger 4 PLAYER_RANGE_NPC n20
+run 4
+stop 4
+native COMMAND
+trigger 3 ATTACK_NPC n19
+stop 3
+trigger 1 USE_BOUND o302,600 i604
+stop 1
+trigger 3 PLAYER_RANGE_PLAYER p4
+run 3
+stop 3
+trigger 4 ATTACK_NPC n10
+stop 4
+trigger 3 USE_NPC n0 i1263
+stop 3
+trigger 5 SPELL_NPC n13
+stop 5
+trigger 0 OP_LOC o302,600 sopen
+stop 0
+native SPELL_NPC WINE_FERMENT PLAYER_RANGE_PLAYER
+trigger 3 DROP_OBJ #23 i1023 t
+stop 3
+trigger 1 USE_NPC n17 i23
+stop 1
+trigger 0 ATTACK_NPC n11
+stop 0
+native DROP_OBJ USE_NPC WEAR_OBJ
+trigger 2 ATTACK_NPC n0
+stop 2
+none 7 OP_NPC n12 spickpocket
+trigger 7 OP_NPC n12 spickpocket
+stop 7
+trigger 1 USE_NPC n9 i22
+stop 1
+native REMOVE_OBJ USE_LOC
+trigger 2 ESCAPE_NPC n4
+run 2
+stop 2
+trigger 3 COMMAND shelp a
+stop 3
+native
+trigger 0 COMMAND shelp a
+stop 0
+trigger 5 CAT_GROWTH
+run 5
+stop 5
+trigger 0 DROP_OBJ #12 i135 f
+stop 0
+trigger 7 CAT_GROWTH
+stop 7
+trigger 7 TIMED_EVENT
+stop 7
+none 6 OP_BOUND o300,600 #1
+trigger 6 OP_BOUND o300,600 #1
+stop 6
+trigger 3 OP_LOC o300,600 sopen
+stop 3
+trigger 1 SPELL_PLAYER p5 sFIRE_BLAST
+run 1
+stop 1
+native SPELL_PLAYER WINE_FERMENT ESCAPE_NPC
+trigger 3 WINE_FERMENT
+stop 3
+trigger 6 USE_PLAYER p7 i604
+stop 6
+native TAKE_OBJ TALK_NPC OP_LOC
+trigger 4 USE_LOC o300,600 i1022
+stop 4
+trigger 4 OP_INV #9 i1 ssleep
+stop 4
+native DROP_OBJ
+trigger 6 TALK_NPC n2
+stop 6
+trigger 7 REMOVE_OBJ #8 #5 i1094 SINVENTORY
+stop 7
+native OP_BOUND USE_INV TAKE_OBJ
+trigger 3 PLAYER_RANGE_NPC n4
+run 3
+stop 3
+none 5 TALK_NPC n2
+trigger 5 TALK_NPC n2
+stop 5
+trigger 2 COMMAND shelp a
+stop 2
+none 5 USE_INV #0 i22 i53
+trigger 5 USE_INV #0 i22 i53
+stop 5
+trigger 5 OP_INV #25 i981 ssleep
+stop 5
+trigger 0 COMMAND shelp aone,two
+stop 0
+trigger 3 REMOVE_OBJ #0 #8 i604 SINVENTORY
+stop 3
+trigger 3 ESCAPE_NPC n4
+stop 3
+trigger 1 OP_LOC o302,600 sopen
+stop 1
+trigger 7 PLAYER_RANGE_PLAYER p5
+stop 7
+trigger 0 USE_NPC n14 i981
+stop 0
+trigger 1 OP_BOUND o300,600 #1
+stop 1
+trigger 6 USE_OBJ g351,491 i1094
+stop 6
+trigger 1 SPELL_LOC o302,600 #3
+stop 1
+trigger 7 USE_LOC o300,600 i539
+stop 7
+trigger 5 OP_BOUND o300,600 #1
+stop 5
+trigger 0 WEAR_OBJ #3 #-1 i1 SINVENTORY
+stop 0
+none 2 USE_PLAYER p5 i1553
+trigger 2 USE_PLAYER p5 i1553
+stop 2
+trigger 2 TAKE_OBJ g352,491
+stop 2
+trigger 7 SPELL_PLAYER p5 sFIRE_BLAST
+stop 7
+native WINE_FERMENT SPELL_LOC SPELL_LOC
+none 0 USE_PLAYER p5 i23
+trigger 0 USE_PLAYER p5 i23
+stop 0
+none 5 DROP_OBJ #23 i50 f
+trigger 5 DROP_OBJ #23 i50 f
+stop 5
+trigger 1 SPELL_NPC n9
+stop 1
+trigger 6 OP_BOUND o302,600 #1
+stop 6
+trigger 0 OP_LOC o302,600 sopen
+stop 0
+trigger 7 USE_INV #22 i1 i1263
+stop 7
+trigger 4 WINE_FERMENT
+stop 4
+trigger 5 USE_LOC o300,600 i1
+stop 5
+trigger 4 USE_NPC n19 i53
+stop 4
+native SPELL_PLAYER USE_OBJ
+none 6 PLAYER_RANGE_PLAYER p7
+trigger 6 PLAYER_RANGE_PLAYER p7
+stop 6
+trigger 6 USE_PLAYER p5 i4
+stop 6
+trigger 5 OP_NPC n12 spickpocket
+stop 5
+native OP_INV SPELL_INV SPELL_LOC
+trigger 2 SPELL_INV #10 #27 sENCHANT_LVL5_AMULET
+stop 2
+trigger 5 OP_LOC o302,600 sopen
+stop 5
+native TAKE_OBJ TALK_NPC SPELL_PLAYER
+trigger 3 WINE_FERMENT
+stop 3
+native
+none 7 ESCAPE_NPC n20
+trigger 7 ESCAPE_NPC n20
+stop 7
+trigger 0 OP_NPC n17 spickpocket
+stop 0
+trigger 0 DROP_OBJ #1 i1263 f
+stop 0
+trigger 7 USE_OBJ g426,3708 i1508
+run 7
+stop 7
+trigger 5 TALK_NPC n18
+stop 5
+trigger 0 OP_INV #8 i1263 ssleep
+stop 0
+trigger 6 CAT_GROWTH
+stop 6
+trigger 4 OP_NPC n1 spickpocket
+stop 4
+trigger 3 SPELL_INV #4 #50 sLOW_LEVEL_ALCHEMY
+stop 3
+trigger 1 WINE_FERMENT
+run 1
+stop 1
+native
+trigger 2 PLAYER_RANGE_PLAYER p3
+stop 2
+trigger 1 CAT_GROWTH
+run 1
+stop 1
+trigger 7 OP_NPC n15 spickpocket
+stop 7
+trigger 2 USE_PLAYER p5 i1022
+stop 2
+trigger 4 OP_NPC n0 spickpocket
+stop 4
+trigger 7 USE_BOUND o300,600 i1263
+stop 7
+trigger 3 ESCAPE_NPC n20
+stop 3
+trigger 6 USE_BOUND o302,600 i1023
+stop 6
+trigger 5 ESCAPE_NPC n3
+stop 5
+trigger 7 SPELL_NPC n4
+stop 7
+trigger 6 ATTACK_PLAYER p7
+stop 6
+native
+trigger 7 SPELL_INV #7 #27 sLOW_LEVEL_ALCHEMY
+stop 7
+native SPELL_PLAYER TIMED_EVENT ATTACK_PLAYER
+trigger 7 USE_PLAYER p5 i53
+stop 7
+trigger 4 OP_INV #19 i981 ssleep
+stop 4
+trigger 1 KILL_NPC n9
+run 1
+stop 1
+native ATTACK_PLAYER USE_INV
+trigger 5 WINE_FERMENT
+stop 5
+native OP_NPC PLAYER_RANGE_PLAYER
+trigger 7 DROP_OBJ #12 i180 f
+stop 7
+trigger 3 USE_NPC n1 i604
+stop 3
+native WINE_FERMENT USE_INV TIMED_EVENT
+trigger 3 USE_PLAYER p4 i1508
+stop 3
+trigger 0 USE_LOC o302,600 i539
+stop 0
+trigger 0 SPELL_LOC o300,600 #3
+stop 0
+trigger 4 OP_INV #24 i48 ssleep
+stop 4
+native USE_BOUND WINE_FERMENT KILL_NPC
+trigger 1 OP_BOUND o302,600 #1
+stop 1
+trigger 1 ATTACK_NPC n5
+stop 1
+trigger 1 USE_OBJ g351,491 i50
+run 1
+stop 1
+native
+trigger 5 COMMAND shelp aone,two
+stop 5
+trigger 3 TIMED_EVENT
+run 3
+stop 3
+trigger 5 PLAYER_RANGE_PLAYER p5
+run 5
+stop 5
+native
+trigger 5 USE_BOUND o302,600 i1
+stop 5
+trigger 4 SPELL_LOC o300,600 #3
+stop 4
+trigger 0 USE_LOC o302,600 i22
+stop 0
+trigger 1 CAT_GROWTH
+run 1
+stop 1
+trigger 3 USE_LOC o302,600 i1263
+stop 3
+trigger 2 PLAYER_RANGE_NPC n6
+run 2
+stop 2
+native KILL_NPC ATTACK_PLAYER DROP_OBJ
+trigger 4 SPELL_PLAYER p5 sFIRE_BLAST
+run 4
+stop 4
+trigger 0 USE_NPC n2 i539
+stop 0
+trigger 7 USE_PLAYER p0 i166
+run 7
+stop 7
+trigger 5 USE_INV #27 i1022 i1
+stop 5
+trigger 0 WINE_FERMENT
+stop 0
+native SPELL_LOC
+trigger 1 USE_NPC n5 i543
+stop 1
+trigger 5 OP_BOUND o300,600 #1
+stop 5
+native PLAYER_RANGE_PLAYER PLAYER_RANGE_PLAYER
+trigger 2 TAKE_OBJ g351,491
+stop 2
+trigger 0 REMOVE_OBJ #14 #2 i1553 SBANK
+stop 0
+none 4 KILL_NPC n14
+trigger 4 KILL_NPC n14
+run 4
+stop 4
+trigger 6 OP_NPC n14 spickpocket
+stop 6
+trigger 1 SPELL_INV #5 #1094 sENCHANT_LVL5_AMULET
+run 1
+stop 1
+trigger 3 COMMAND shelp a
+stop 3
+trigger 2 TAKE_OBJ g351,491
+stop 2
+trigger 6 OP_INV #23 i1508 ssleep
+stop 6
+trigger 5 COMMAND shelp aone,two
+stop 5
+trigger 1 REMOVE_OBJ #25 #0 i539 SBANK
+stop 1
+trigger 2 PLAYER_RANGE_NPC n9
+run 2
+stop 2
+trigger 1 KILL_NPC n13
+stop 1
+trigger 6 USE_BOUND o300,600 i10
+stop 6
+trigger 5 KILL_NPC n17
+stop 5
+trigger 5 SPELL_NPC n8
+run 5
+stop 5
+trigger 1 OP_BOUND o302,600 #1
+stop 1
+native USE_LOC ESCAPE_NPC SPELL_NPC
+trigger 6 WINE_FERMENT
+run 6
+stop 6
+trigger 2 USE_BOUND o302,600 i1
+stop 2
+trigger 3 REMOVE_OBJ #19 #5 i1096 SBANK
+stop 3
+trigger 4 DROP_OBJ #0 i166 f
+stop 4
+trigger 4 TAKE_OBJ g351,491
+stop 4
+trigger 7 PLAYER_RANGE_NPC n1
+stop 7
+trigger 7 ESCAPE_NPC n12
+stop 7
+trigger 7 DROP_OBJ #2 i543 t
+stop 7
+trigger 5 ESCAPE_NPC n1
+run 5
+stop 5
+trigger 0 DROP_OBJ #9 i1096 f
+stop 0
+trigger 7 COMMAND shelp aone,two
+stop 7
+trigger 4 USE_OBJ g426,3708 i53
+stop 4
+none 3 REMOVE_OBJ #10 #7 i1263 SINVENTORY
+trigger 3 REMOVE_OBJ #10 #7 i1263 SINVENTORY
+stop 3
+trigger 7 USE_INV #23 i604 i4
+stop 7
+trigger 1 USE_NPC n7 i1
+stop 1
+trigger 2 OP_BOUND o302,600 #1
+stop 2
+trigger 1 DROP_OBJ #15 i22 t
+stop 1
+native SPELL_INV PLAYER_RANGE_PLAYER
+trigger 1 USE_BOUND o302,600 i1553
+stop 1
+trigger 5 ESCAPE_NPC n17
+run 5
+stop 5
+trigger 0 USE_INV #20 i135 i135
+stop 0
+native
+trigger 1 DROP_OBJ #5 i1023 f
+stop 1
+trigger 3 CAT_GROWTH
+stop 3
+native ATTACK_PLAYER PLAYER_RANGE_NPC USE_PLAYER
+trigger 3 SPELL_PLAYER p5 sFIRE_BLAST
+run 3
+stop 3
+none 3 USE_BOUND o302,600 i543
+trigger 3 USE_BOUND o302,600 i543
+stop 3
+trigger 2 SPELL_NPC n11
+stop 2
+trigger 6 USE_BOUND o300,600 i135
+stop 6
+native SPELL_PLAYER USE_NPC
+trigger 3 ATTACK_PLAYER p4
+stop 3
+trigger 2 USE_BOUND o300,600 i1094
+stop 2
+none 7 USE_PLAYER p5 i981
+trigger 7 USE_PLAYER p5 i981
+stop 7
+none 4 SPELL_LOC o302,600 #3
+trigger 4 SPELL_LOC o302,600 #3
+run 4
+stop 4
+trigger 2 ATTACK_NPC n2
+stop 2
+trigger 3 USE_BOUND o300,600 i1263
+stop 3
+none 7 TALK_NPC n16
+trigger 7 TALK_NPC n16
+stop 7
+none 7 WEAR_OBJ #1 #-1 i1022 SINVENTORY
+trigger 7 WEAR_OBJ #1 #-1 i1022 SINVENTORY
+stop 7
+trigger 2 KILL_NPC n7
+run 2
+stop 2
+trigger 3 ATTACK_NPC n19
+stop 3
+trigger 6 COMMAND shelp a
+stop 6
+trigger 0 USE_PLAYER p5 i1264
+run 0
+stop 0
+trigger 3 SPELL_PLAYER p4 sFIRE_BLAST
+run 3
+stop 3
+native ATTACK_PLAYER
+trigger 2 TALK_NPC n20
+stop 2
+trigger 3 PLAYER_RANGE_NPC n14
+stop 3
+trigger 1 OP_INV #12 i23 ssleep
+stop 1
+native
+trigger 1 SPELL_LOC o300,600 #3
+stop 1
+none 7 REMOVE_OBJ #6 #6 i1 SINVENTORY
+trigger 7 REMOVE_OBJ #6 #6 i1 SINVENTORY
+stop 7
+trigger 7 SPELL_NPC n2
+stop 7
+trigger 2 SPELL_INV #21 #539 sENCHANT_LVL5_AMULET
+stop 2
+trigger 0 WEAR_OBJ #25 #-1 i1553 SINVENTORY
+stop 0
+trigger 5 OP_LOC o300,600 sopen
+stop 5
+trigger 7 COMMAND shelp a
+stop 7
+trigger 2 PLAYER_RANGE_PLAYER p5
+run 2
+stop 2
+trigger 6 USE_PLAYER p7 i981
+stop 6
+trigger 1 WEAR_OBJ #20 #-1 i48 SINVENTORY
+stop 1
+trigger 4 OP_LOC o302,600 sopen
+stop 4
+trigger 7 OP_INV #29 i543 ssleep
+stop 7
+native
+trigger 7 OP_INV #20 i166 ssleep
+stop 7
+native
+trigger 4 USE_PLAYER p5 i981
+stop 4
+trigger 6 TIMED_EVENT
+stop 6
+trigger 6 PLAYER_RANGE_NPC n10
+stop 6
+trigger 5 WEAR_OBJ #24 #-1 i135 SINVENTORY
+stop 5
+trigger 5 OP_LOC o302,600 sopen
+stop 5
+none 7 ATTACK_PLAYER p0
+trigger 7 ATTACK_PLAYER p0
+stop 7
+trigger 5 OP_INV #21 i23 ssleep
+stop 5
+trigger 6 DROP_OBJ #26 i1 f
+stop 6
+none 3 USE_PLAYER p4 i539
+trigger 3 USE_PLAYER p4 i539
+stop 3
+trigger 1 SPELL_NPC n18
+run 1
+stop 1
+trigger 7 KILL_NPC n12
+stop 7
+trigger 3 OP_BOUND o300,600 #1
+stop 3
+trigger 2 OP_BOUND o302,600 #1
+stop 2
+none 4 OP_NPC n4 spickpocket
+trigger 4 OP_NPC n4 spickpocket
+stop 4
+trigger 3 KILL_NPC n9
+run 3
+stop 3
+trigger 0 USE_OBJ g426,3708 i23
+run 0
+stop 0
+trigger 0 TALK_NPC n18
+stop 0
+trigger 2 KILL_NPC n0
+run 2
+stop 2
+trigger 7 WINE_FERMENT
+stop 7
+none 7 SPELL_INV #21 #1094 sLOW_LEVEL_ALCHEMY
+trigger 7 SPELL_INV #21 #1094 sLOW_LEVEL_ALCHEMY
+run 7
+stop 7
+trigger 6 TALK_NPC n8
+stop 6
+native USE_INV
+trigger 2 USE_OBJ g352,491 i1096
+stop 2
+trigger 5 OP_LOC o300,600 sopen
+stop 5
+trigger 0 OP_LOC o302,600 sopen
+stop 0
+trigger 0 USE_OBJ g351,491 i1096
+stop 0
+trigger 6 REMOVE_OBJ #11 #7 i4 SINVENTORY
+stop 6
+trigger 3 PLAYER_RANGE_PLAYER p5
+stop 3
+trigger 6 USE_INV #22 i604 i1553
+stop 6
+trigger 1 CAT_GROWTH
+stop 1
+trigger 2 TALK_NPC n15
+stop 2
+trigger 5 ATTACK_NPC n8
+stop 5
+native OP_BOUND PLAYER_RANGE_NPC
+trigger 4 SPELL_PLAYER p5 sFIRE_BLAST
+stop 4
+native REMOVE_OBJ OP_BOUND
+trigger 1 USE_BOUND o300,600 i1023
+stop 1
+trigger 7 USE_BOUND o302,600 i22
+stop 7
+trigger 4 USE_BOUND o302,600 i50
+stop 4
+trigger 2 DROP_OBJ #9 i1263 t
+stop 2
+trigger 0 REMOVE_OBJ #19 #6 i4 SINVENTORY
+stop 0
+trigger 2 SPELL_LOC o300,600 #3
+run 2
+stop 2
+native ESCAPE_NPC WEAR_OBJ USE_NPC
+trigger 5 USE_BOUND o302,600 i1022
+stop 5
+trigger 1 OP_LOC o300,600 sopen
+stop 1
+none 5 OP_NPC n3 spickpocket
+trigger 5 OP_NPC n3 spickpocket
+stop 5
+native
+trigger 5 SPELL_PLAYER p6 sFIRE_BLAST
+run 5
+stop 5
+trigger 5 OP_NPC n14 spickpocket
+stop 5
+none 5 SPELL_INV #15 #48 sLOW_LEVEL_ALCHEMY
+trigger 5 SPELL_INV #15 #48 sLOW_LEVEL_ALCHEMY
+stop 5
+trigger 2 SPELL_PLAYER p3 sFIRE_BLAST
+run 2
+stop 2
+trigger 1 SPELL_INV #17 #48 sLOW_LEVEL_ALCHEMY
+run 1
+stop 1
+trigger 2 OP_INV #1 i10 ssleep
+stop 2
+trigger 6 TALK_NPC n11
+stop 6
+native COMMAND
+trigger 7 PLAYER_RANGE_PLAYER p5
+run 7
+stop 7
+trigger 5 USE_NPC n9 i23
+stop 5
+trigger 2 PLAYER_RANGE_PLAYER p3
+run 2
+stop 2
+trigger 6 USE_OBJ g351,491 i180
+stop 6
+trigger 7 ESCAPE_NPC n18
+stop 7
+native ESCAPE_NPC ATTACK_PLAYER
+trigger 6 DROP_OBJ #18 i135 f
+stop 6
+trigger 1 ATTACK_NPC n8
+stop 1
+native ATTACK_PLAYER SPELL_INV
+none 7 SPELL_NPC n18
+trigger 7 SPELL_NPC n18
+run 7
+stop 7
+trigger 3 SPELL_INV #2 #166 sENCHANT_LVL5_AMULET
+stop 3
+native KILL_NPC WINE_FERMENT
+trigger 2 OP_BOUND o300,600 #1
+stop 2
+none 7 SPELL_INV #2 #543 sENCHANT_LVL5_AMULET
+trigger 7 SPELL_INV #2 #543 sENCHANT_LVL5_AMULET
+run 7
+stop 7
+trigger 0 OP_INV #4 i180 ssleep
+stop 0
+trigger 0 SPELL_NPC n10
+run 0
+stop 0
+native SPELL_PLAYER SPELL_LOC
+trigger 7 OP_BOUND o300,600 #1
+stop 7
+trigger 3 ATTACK_NPC n14
+stop 3
+trigger 1 SPELL_LOC o300,600 #3
+stop 1
+trigger 3 REMOVE_OBJ #13 #3 i1023 SBANK
+stop 3
+trigger 7 SPELL_PLAYER p0 sFIRE_BLAST
+stop 7
+native USE_LOC ESCAPE_NPC
+trigger 6 WINE_FERMENT
+stop 6
+trigger 3 TALK_NPC n8
+stop 3
+trigger 3 OP_LOC o300,600 sopen
+stop 3
+trigger 4 PLAYER_RANGE_NPC n5
+run 4
+stop 4
+trigger 3 PLAYER_RANGE_NPC n6
+run 3
+stop 3
+trigger 2 PLAYER_RANGE_NPC n16
+run 2
+stop 2
+none 1 SPELL_INV #8 #1 sENCHANT_LVL5_AMULET
+trigger 1 SPELL_INV #8 #1 sENCHANT_LVL5_AMULET
+run 1
+stop 1
+none 5 WEAR_OBJ #15 #-1 i166 SINVENTORY
+trigger 5 WEAR_OBJ #15 #-1 i166 SINVENTORY
+stop 5
+trigger 1 USE_INV #27 i1553 i180
+stop 1
+trigger 1 TIMED_EVENT
+run 1
+stop 1
+trigger 4 TALK_NPC n8
+stop 4
+trigger 1 OP_INV #11 i48 ssleep
+stop 1
+trigger 2 USE_BOUND o302,600 i53
+stop 2
+trigger 2 OP_NPC n3 spickpocket
+stop 2
+trigger 5 ATTACK_PLAYER p6
+stop 5
+trigger 0 SPELL_LOC o300,600 #3
+run 0
+stop 0
+none 2 SPELL_LOC o302,600 #3
+trigger 2 SPELL_LOC o302,600 #3
+run 2
+stop 2
+trigger 3 SPELL_PLAYER p4 sFIRE_BLAST
+stop 3
+none 1 OP_LOC o302,600 sopen
+trigger 1 OP_LOC o302,600 sopen
+stop 1
+trigger 5 USE_PLAYER p6 i604
+run 5
+stop 5
+native
+trigger 2 USE_LOC o300,600 i1264
+stop 2
+trigger 6 SPELL_PLAYER p7 sFIRE_BLAST
+stop 6
+none 6 USE_NPC n6 i1096
+trigger 6 USE_NPC n6 i1096
+stop 6
+trigger 5 USE_INV #2 i1094 i1264
+stop 5
+trigger 6 TAKE_OBJ g351,491
+stop 6
+native
+trigger 3 USE_INV #29 i10 i539
+stop 3
+trigger 1 KILL_NPC n11
+run 1
+stop 1
+trigger 2 WEAR_OBJ #1 #-1 i1094 SINVENTORY
+stop 2
+trigger 7 SPELL_PLAYER p5 sFIRE_BLAST
+run 7
+stop 7
+trigger 0 SPELL_PLAYER p5 sFIRE_BLAST
+run 0
+stop 0
+native
+trigger 0 USE_PLAYER p1 i48
+run 0
+stop 0
+native
+trigger 6 DROP_OBJ #0 i23 t
+stop 6
+trigger 0 SPELL_INV #9 #23 sLOW_LEVEL_ALCHEMY
+run 0
+stop 0
+trigger 1 USE_PLAYER p5 i23
+stop 1
+native
+trigger 7 ESCAPE_NPC n9
+stop 7
+trigger 3 USE_PLAYER p4 i135
+run 3
+stop 3
+trigger 1 USE_NPC n3 i180
+stop 1
+trigger 5 USE_PLAYER p5 i166
+stop 5
+trigger 0 TIMED_EVENT
+stop 0
+trigger 5 USE_BOUND o300,600 i1508
+stop 5
+trigger 1 USE_NPC n0 i1553
+stop 1
+trigger 0 ESCAPE_NPC n14
+run 0
+stop 0
+trigger 4 ATTACK_PLAYER p5
+stop 4
+trigger 7 KILL_NPC n6
+run 7
+stop 7
+trigger 6 TALK_NPC n17
+stop 6
+trigger 1 USE_PLAYER p2 i1022
+stop 1
+none 2 OP_INV #16 i22 ssleep
+trigger 2 OP_INV #16 i22 ssleep
+stop 2
+native USE_PLAYER
+none 5 TALK_NPC n10
+trigger 5 TALK_NPC n10
+stop 5
+trigger 0 USE_PLAYER p5 i981
+run 0
+stop 0
+trigger 6 COMMAND shelp a
+stop 6
+trigger 0 TALK_NPC n20
+stop 0
+none 2 SPELL_INV #18 #604 sENCHANT_LVL5_AMULET
+trigger 2 SPELL_INV #18 #604 sENCHANT_LVL5_AMULET
+run 2
+stop 2
+native
+trigger 4 PLAYER_RANGE_NPC n6
+stop 4
+trigger 0 PLAYER_RANGE_NPC n14
+run 0
+stop 0
+trigger 5 USE_OBJ g352,491 i1508
+run 5
+stop 5
+trigger 3 OP_BOUND o300,600 #1
+stop 3
+trigger 3 SPELL_NPC n5
+run 3
+stop 3
+trigger 5 TALK_NPC n18
+stop 5
+trigger 3 PLAYER_RANGE_PLAYER p4
+stop 3
+trigger 1 PLAYER_RANGE_PLAYER p2
+stop 1
+trigger 5 ESCAPE_NPC n13
+stop 5
+trigger 4 USE_PLAYER p5 i53
+run 4
+stop 4
+trigger 6 OP_LOC o302,600 sopen
+stop 6
+trigger 1 DROP_OBJ #21 i23 t
+stop 1
+trigger 3 USE_PLAYER p5 i53
+run 3
+stop 3
+native ATTACK_PLAYER
+trigger 2 OP_INV #27 i166 ssleep
+stop 2
+trigger 3 TAKE_OBJ g351,491
+stop 3
+trigger 2 USE_PLAYER p3 i1022
+run 2
+stop 2
+native PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER
+trigger 4 SPELL_NPC n13
+run 4
+stop 4
+native KILL_NPC SPELL_LOC ESCAPE_NPC
+trigger 4 CAT_GROWTH
+stop 4
+trigger 4 PLAYER_RANGE_NPC n16
+stop 4
+trigger 7 USE_BOUND o302,600 i1094
+stop 7
+native USE_LOC PLAYER_RANGE_PLAYER OP_NPC
+trigger 2 USE_OBJ g351,491 i166
+stop 2
+none 2 OP_INV #23 i604 ssleep
+trigger 2 OP_INV #23 i604 ssleep
+stop 2
+native KILL_NPC USE_NPC OP_BOUND
+trigger 1 SPELL_NPC n14
+stop 1
+native OP_LOC
+trigger 7 PLAYER_RANGE_PLAYER p0
+stop 7
+trigger 0 USE_LOC o300,600 i27
+stop 0
+trigger 7 ATTACK_NPC n20
+stop 7
+trigger 2 SPELL_NPC n0
+stop 2
+trigger 0 CAT_GROWTH
+stop 0
+trigger 5 OP_LOC o300,600 sopen
+stop 5
+trigger 4 SPELL_INV #12 #1263 sLOW_LEVEL_ALCHEMY
+stop 4
+native WEAR_OBJ OP_LOC
+trigger 1 OP_INV #13 i10 ssleep
+stop 1
+trigger 2 WINE_FERMENT
+run 2
+stop 2
+trigger 7 DROP_OBJ #14 i27 t
+stop 7
+trigger 7 OP_INV #28 i180 ssleep
+stop 7
+trigger 2 USE_PLAYER p3 i1
+stop 2
+trigger 7 REMOVE_OBJ #15 #0 i1 SINVENTORY
+stop 7
+trigger 0 OP_BOUND o302,600 #1
+stop 0
+none 5 REMOVE_OBJ #25 #9 i1553 SINVENTORY
+trigger 5 REMOVE_OBJ #25 #9 i1553 SINVENTORY
+stop 5
+trigger 1 ATTACK_NPC n14
+stop 1
+trigger 6 ESCAPE_NPC n20
+run 6
+stop 6
+trigger 5 OP_LOC o300,600 sopen
+stop 5
+trigger 3 ESCAPE_NPC n3
+run 3
+stop 3
+trigger 3 ESCAPE_NPC n17
+stop 3
+none 4 COMMAND shelp a
+trigger 4 COMMAND shelp a
+stop 4
+trigger 7 COMMAND shelp aone,two
+stop 7
+trigger 4 SPELL_NPC n16
+stop 4
+trigger 7 USE_INV #2 i27 i1094
+stop 7
+trigger 3 USE_INV #15 i1022 i1022
+stop 3
+trigger 1 OP_BOUND o302,600 #1
+stop 1
+trigger 7 SPELL_NPC n2
+run 7
+stop 7
+trigger 5 WEAR_OBJ #14 #-1 i1094 SINVENTORY
+stop 5
+trigger 7 SPELL_NPC n13
+run 7
+stop 7
+trigger 5 USE_PLAYER p6 i166
+stop 5
+trigger 0 SPELL_INV #15 #1023 sENCHANT_LVL5_AMULET
+stop 0
+trigger 1 USE_OBJ g352,491 i22
+stop 1
+trigger 5 SPELL_LOC o300,600 #3
+stop 5
+trigger 2 OP_LOC o302,600 sopen
+stop 2
+trigger 3 TIMED_EVENT
+run 3
+stop 3
+trigger 0 USE_PLAYER p1 i27
+run 0
+stop 0
+trigger 7 TIMED_EVENT
+stop 7
+trigger 5 SPELL_PLAYER p5 sFIRE_BLAST
+stop 5
+trigger 1 SPELL_PLAYER p5 sFIRE_BLAST
+stop 1
+trigger 7 REMOVE_OBJ #14 #1 i539 SBANK
+stop 7
+trigger 5 ATTACK_PLAYER p5
+stop 5
+trigger 0 SPELL_NPC n13
+stop 0
+trigger 6 USE_LOC o302,600 i10
+stop 6
+trigger 1 CAT_GROWTH
+stop 1
+none 6 TIMED_EVENT
+trigger 6 TIMED_EVENT
+run 6
+stop 6
+native ATTACK_PLAYER ESCAPE_NPC OP_NPC
+none 4 USE_NPC n13 i22
+trigger 4 USE_NPC n13 i22
+stop 4
+trigger 3 USE_LOC o302,600 i1096
+stop 3
+native
+trigger 4 ATTACK_PLAYER p5
+stop 4
+trigger 1 SPELL_LOC o300,600 #3
+stop 1
+trigger 1 USE_BOUND o300,600 i539
+stop 1
+trigger 6 WEAR_OBJ #19 #-1 i1263 SINVENTORY
+stop 6
+native
+none 3 ATTACK_NPC n15
+trigger 3 ATTACK_NPC n15
+stop 3
+trigger 1 ATTACK_NPC n5
+stop 1
+trigger 1 PLAYER_RANGE_PLAYER p2
+run 1
+stop 1
+trigger 6 OP_LOC o302,600 sopen
+stop 6
+trigger 1 ESCAPE_NPC n11
+run 1
+stop 1
+trigger 5 USE_BOUND o300,600 i1094
+stop 5
+native USE_BOUND OP_LOC
+trigger 6 USE_OBJ g352,491 i1096
+run 6
+stop 6
+trigger 3 WEAR_OBJ #3 #-1 i1553 SINVENTORY
+stop 3
+trigger 6 SPELL_NPC n14
+run 6
+stop 6
+native OP_INV
+trigger 7 USE_BOUND o300,600 i50
+stop 7
+trigger 6 OP_LOC o300,600 sopen
+stop 6
+trigger 7 USE_BOUND o302,600 i543
+stop 7
+trigger 1 COMMAND shelp aone,two
+stop 1
+trigger 7 OP_INV #10 i1508 ssleep
+stop 7
+native USE_LOC SPELL_INV
+trigger 4 OP_LOC o302,600 sopen
+stop 4
+trigger 7 DROP_OBJ #22 i1508 t
+stop 7
+trigger 7 PLAYER_RANGE_PLAYER p0
+stop 7
+native REMOVE_OBJ
+trigger 3 OP_LOC o302,600 sopen
+stop 3
+trigger 0 USE_INV #14 i539 i27
+stop 0
+none 1 SPELL_LOC o300,600 #3
+trigger 1 SPELL_LOC o300,600 #3
+run 1
+stop 1
+trigger 4 TAKE_OBJ g426,3708
+stop 4
+trigger 5 ESCAPE_NPC n9
+run 5
+stop 5
+trigger 2 SPELL_PLAYER p5 sFIRE_BLAST
+run 2
+stop 2
+trigger 4 ATTACK_PLAYER p5
+stop 4
+native WINE_FERMENT TALK_NPC TIMED_EVENT
+trigger 1 OP_LOC o302,600 sopen
+stop 1
+trigger 3 OP_BOUND o302,600 #1
+stop 3
+native SPELL_LOC USE_INV KILL_NPC
+trigger 6 CAT_GROWTH
+stop 6
+trigger 4 OP_INV #1 i1508 ssleep
+stop 4
+trigger 2 TIMED_EVENT
+run 2
+stop 2
+trigger 7 SPELL_LOC o300,600 #3
+run 7
+stop 7
+trigger 7 OP_INV #1 i10 ssleep
+stop 7
+native
+trigger 1 USE_LOC o302,600 i1508
+stop 1
+trigger 1 TAKE_OBJ g351,491
+stop 1
+trigger 7 COMMAND shelp aone,two
+stop 7
+trigger 2 DROP_OBJ #15 i1508 t
+stop 2
+trigger 5 KILL_NPC n14
+run 5
+stop 5
+trigger 0 USE_OBJ g426,3708 i27
+stop 0
+trigger 1 ATTACK_PLAYER p5
+stop 1
+trigger 0 TALK_NPC n10
+stop 0
+none 7 CAT_GROWTH
+trigger 7 CAT_GROWTH
+run 7
+stop 7
+trigger 6 CAT_GROWTH
+stop 6
+trigger 6 TALK_NPC n0
+stop 6
+trigger 2 USE_PLAYER p3 i4
+run 2
+stop 2
+trigger 5 TIMED_EVENT
+run 5
+stop 5
+trigger 5 USE_OBJ g352,491 i539
+run 5
+stop 5
+trigger 3 PLAYER_RANGE_PLAYER p4
+stop 3
+native USE_PLAYER USE_INV
+trigger 5 PLAYER_RANGE_PLAYER p5
+stop 5
+trigger 7 OP_LOC o302,600 sopen
+stop 7
+trigger 2 COMMAND shelp aone,two
+stop 2
+trigger 4 PLAYER_RANGE_NPC n20
+run 4
+stop 4
+native TIMED_EVENT
+trigger 5 TALK_NPC n4
+stop 5
+trigger 4 TIMED_EVENT
+run 4
+stop 4
+trigger 2 TIMED_EVENT
+run 2
+stop 2
+native SPELL_INV OP_NPC SPELL_LOC
+trigger 0 OP_NPC n13 spickpocket
+stop 0
+native COMMAND USE_NPC COMMAND
+trigger 1 USE_BOUND o300,600 i22
+stop 1
+trigger 0 TAKE_OBJ g351,491
+stop 0
+native SPELL_PLAYER SPELL_PLAYER
+trigger 6 SPELL_PLAYER p7 sFIRE_BLAST
+run 6
+stop 6
+trigger 1 OP_BOUND o300,600 #1
+stop 1
+trigger 6 OP_BOUND o302,600 #1
+stop 6
+none 2 WINE_FERMENT
+trigger 2 WINE_FERMENT
+stop 2
+native OP_NPC KILL_NPC
+trigger 1 USE_BOUND o302,600 i27
+stop 1
+trigger 5 PLAYER_RANGE_NPC n5
+stop 5
+trigger 5 SPELL_INV #20 #1023 sENCHANT_LVL5_AMULET
+stop 5
+trigger 4 OP_LOC o302,600 sopen
+stop 4
+trigger 6 TALK_NPC n18
+stop 6
+trigger 1 TIMED_EVENT
+stop 1
+trigger 6 SPELL_PLAYER p7 sFIRE_BLAST
+stop 6
+trigger 7 SPELL_LOC o302,600 #3
+run 7
+stop 7
+trigger 7 WINE_FERMENT
+run 7
+stop 7
+none 3 OP_NPC n6 spickpocket
+trigger 3 OP_NPC n6 spickpocket
+stop 3
+trigger 5 PLAYER_RANGE_PLAYER p6
+stop 5
+trigger 5 ESCAPE_NPC n0
+run 5
+stop 5
+none 4 TAKE_OBJ g352,491
+trigger 4 TAKE_OBJ g352,491
+stop 4
+trigger 5 TALK_NPC n15
+stop 5
+trigger 5 PLAYER_RANGE_NPC n5
+run 5
+stop 5
+trigger 7 USE_INV #20 i27 i22
+stop 7
+trigger 3 OP_NPC n0 spickpocket
+stop 3
+trigger 7 OP_INV #9 i48 ssleep
+stop 7
+trigger 6 USE_BOUND o302,600 i23
+stop 6
+native
+trigger 4 TAKE_OBJ g351,491
+stop 4
+trigger 2 USE_INV #12 i10 i4
+stop 2
+trigger 0 USE_NPC n1 i1
+stop 0
+trigger 7 OP_LOC o300,600 sopen
+stop 7
+trigger 6 OP_INV #2 i1553 ssleep
+stop 6
+none 6 USE_PLAYER p5 i1553
+trigger 6 USE_PLAYER p5 i1553
+run 6
+stop 6
+trigger 4 SPELL_LOC o300,600 #3
+run 4
+stop 4
+trigger 7 DROP_OBJ #10 i1508 f
+stop 7
+trigger 0 COMMAND shelp a
+stop 0
+native
+trigger 7 OP_NPC n16 spickpocket
+stop 7
+trigger 2 PLAYER_RANGE_PLAYER p5
+run 2
+stop 2
+trigger 4 WINE_FERMENT
+run 4
+stop 4
+trigger 3 USE_NPC n18 i1023
+stop 3
+trigger 7 ESCAPE_NPC n2
+run 7
+stop 7
+trigger 5 OP_INV #14 i1094 ssleep
+stop 5
+trigger 2 OP_NPC n8 spickpocket
+stop 2
+trigger 3 TAKE_OBJ g351,491
+stop 3
+trigger 7 USE_OBJ g426,3708 i23
+run 7
+stop 7
+world uranium.conf 0 want_combat_odyssey=true
+player 0 120 648
+player 1 121 648
+player 2 122 648
+player 3 123 648
+player 4 124 648
+player 5 222 109
+player 6 60 3620
+player 7 127 648
+npc 1 100 600 2
+npc 2 101 600 2
+npc 35 102 600 2
+npc 37 103 600 2
+npc 96 104 600 2
+npc 139 105 600 2
+npc 259 106 600 2
+npc 358 107 600 2
+npc 361 108 600 2
+npc 364 109 600 2
+npc 473 110 600 2
+npc 595 111 600 2
+npc 613 112 600 2
+npc 663 113 600 2
+npc 716 114 600 2
+npc 761 115 600 2
+npc 816 116 600 2
+npc 25 117 600 2
+npc 29 118 600 2
+npc 196 119 600 2
+npc 822 120 600 2
+drop 23 351 491
+drop 539 351 491
+drop 10 352 491
+drop 1264 426 3708
+reg 1165 300 600 0 0
+reg 1 302 600 0 0
+inv 1 1096 0
+inv 2 180 0
+cache 3 tutorial 1
+cacheint 4 combat_odyssey 1
+quest 7 43 -1
+native CAT_GROWTH SPELL_LOC SPELL_LOC
+trigger 2 DROP_OBJ #0 i166 f
+stop 2
+native
+trigger 3 OP_BOUND o302,600 #1
+stop 3
+trigger 2 USE_PLAYER p5 i1022
+run 2
+stop 2
+trigger 3 TALK_NPC n14
+stop 3
+trigger 3 SPELL_NPC n19
+run 3
+stop 3
+trigger 0 WINE_FERMENT
+run 0
+stop 0
+trigger 1 WEAR_OBJ #4 #-1 i543 SINVENTORY
+stop 1
+trigger 5 PLAYER_RANGE_NPC n7
+run 5
+stop 5
+trigger 2 SPELL_INV #10 #1263 sENCHANT_LVL5_AMULET
+run 2
+stop 2
+none 2 OP_LOC o300,600 sopen
+trigger 2 OP_LOC o300,600 sopen
+stop 2
+trigger 3 USE_INV #9 i1094 i50
+stop 3
+trigger 4 USE_OBJ g352,491 i53
+stop 4
+trigger 4 WINE_FERMENT
+stop 4
+trigger 6 USE_LOC o302,600 i319
+stop 6
+trigger 4 CAT_GROWTH
+run 4
+stop 4
+trigger 3 SPELL_NPC n19
+stop 3
+trigger 1 OP_INV #18 i1 ssleep
+stop 1
+native REMOVE_OBJ OP_INV
+trigger 5 OP_BOUND o300,600 #1
+stop 5
+trigger 5 USE_PLAYER p5 i981
+stop 5
+native USE_BOUND TAKE_OBJ WEAR_OBJ
+trigger 4 USE_BOUND o300,600 i50
+stop 4
+trigger 5 ESCAPE_NPC n14
+run 5
+stop 5
+trigger 4 SPELL_PLAYER p5 sFIRE_BLAST
+run 4
+stop 4
+trigger 6 TIMED_EVENT
+run 6
+stop 6
+native
+trigger 5 USE_NPC n11 i53
+stop 5
+trigger 3 USE_PLAYER p5 i1096
+run 3
+stop 3
+trigger 7 REMOVE_OBJ #5 #2 i48 SBANK
+stop 7
+native USE_BOUND
+trigger 1 ATTACK_NPC n16
+stop 1
+trigger 5 PLAYER_RANGE_PLAYER p6
+run 5
+stop 5
+trigger 5 USE_OBJ g426,3708 i1508
+stop 5
+trigger 1 CAT_GROWTH
+stop 1
+native OP_BOUND TALK_NPC ATTACK_NPC
+trigger 3 PLAYER_RANGE_NPC n2
+run 3
+stop 3
+trigger 5 WEAR_OBJ #4 #-1 i1022 SINVENTORY
+stop 5
+trigger 5 DROP_OBJ #27 i1094 f
+stop 5
+trigger 6 OP_INV #7 i22 ssleep
+stop 6
+trigger 0 ESCAPE_NPC n10
+run 0
+stop 0
+trigger 2 WEAR_OBJ #15 #-1 i1 SINVENTORY
+stop 2
+trigger 5 SPELL_INV #26 #1 sENCHANT_LVL5_AMULET
+run 5
+stop 5
+trigger 2 USE_LOC o300,600 i1023
+stop 2
+native OP_INV ATTACK_NPC OP_INV
+trigger 6 REMOVE_OBJ #24 #3 i604 SINVENTORY
+stop 6
+native WEAR_OBJ OP_NPC
+none 6 ESCAPE_NPC n7
+trigger 6 ESCAPE_NPC n7
+run 6
+stop 6
+trigger 7 WEAR_OBJ #7 #-1 i1264 SINVENTORY
+stop 7
+trigger 7 USE_INV #11 i1553 i22
+stop 7
+trigger 7 TALK_NPC n7
+stop 7
+trigger 4 SPELL_LOC o300,600 #3
+run 4
+stop 4
+trigger 7 KILL_NPC n5
+run 7
+stop 7
+trigger 5 TAKE_OBJ g352,491
+stop 5
+trigger 4 KILL_NPC n6
+stop 4
+trigger 7 USE_NPC n13 i135
+stop 7
+none 1 USE_PLAYER p2 i1023
+trigger 1 USE_PLAYER p2 i1023
+run 1
+stop 1
+trigger 4 SPELL_PLAYER p5 sFIRE_BLAST
+run 4
+stop 4
+none 5 SPELL_INV #0 #1094 sENCHANT_LVL5_AMULET
+trigger 5 SPELL_INV #0 #1094 sENCHANT_LVL5_AMULET
+run 5
+stop 5
+none 0 REMOVE_OBJ #15 #11 i48 SBANK
+trigger 0 REMOVE_OBJ #15 #11 i48 SBANK
+stop 0
+trigger 6 OP_LOC o300,600 sopen
+stop 6
+trigger 3 ATTACK_NPC n3
+stop 3
+trigger 7 TALK_NPC n6
+stop 7
+trigger 6 USE_LOC o300,600 i10
+stop 6
+trigger 1 TAKE_OBJ g351,491
+stop 1
+trigger 2 USE_NPC n6 i23
+stop 2
+trigger 5 ATTACK_PLAYER p6
+stop 5
+native REMOVE_OBJ REMOVE_OBJ USE_INV
+none 2 USE_INV #6 i1094 i981
+trigger 2 USE_INV #6 i1094 i981
+stop 2
+trigger 5 WEAR_OBJ #13 #-1 i543 SINVENTORY
+stop 5
+none 4 COMMAND shelp a
+trigger 4 COMMAND shelp a
+stop 4
+none 1 PLAYER_RANGE_NPC n1
+trigger 1 PLAYER_RANGE_NPC n1
+stop 1
+trigger 7 TALK_NPC n13
+stop 7
+none 7 TAKE_OBJ g351,491
+trigger 7 TAKE_OBJ g351,491
+stop 7
+trigger 7 COMMAND shelp a
+stop 7
+trigger 6 COMMAND shelp aone,two
+stop 6
+trigger 7 DROP_OBJ #23 i22 t
+stop 7
+trigger 3 ESCAPE_NPC n11
+stop 3
+native
+trigger 7 SPELL_INV #1 #539 sENCHANT_LVL5_AMULET
+stop 7
+trigger 2 DROP_OBJ #25 i604 f
+stop 2
+trigger 7 ESCAPE_NPC n10
+stop 7
+none 0 ATTACK_PLAYER p1
+trigger 0 ATTACK_PLAYER p1
+stop 0
+trigger 4 DROP_OBJ #18 i1264 t
+stop 4
+trigger 5 CAT_GROWTH
+run 5
+stop 5
+native SPELL_LOC
+trigger 4 OP_LOC o302,600 sopen
+stop 4
+trigger 7 SPELL_NPC n15
+stop 7
+trigger 2 WEAR_OBJ #28 #-1 i4 SINVENTORY
+stop 2
+trigger 6 SPELL_PLAYER p7 sFIRE_BLAST
+stop 6
+trigger 2 PLAYER_RANGE_NPC n8
+stop 2
+trigger 6 ATTACK_PLAYER p7
+stop 6
+trigger 0 TAKE_OBJ g352,491
+stop 0
+trigger 1 TALK_NPC n14
+stop 1
+native KILL_NPC
+none 7 SPELL_INV #7 #1023 sENCHANT_LVL5_AMULET
+trigger 7 SPELL_INV #7 #1023 sENCHANT_LVL5_AMULET
+run 7
+stop 7
+trigger 5 OP_LOC o302,600 sopen
+stop 5
+none 4 REMOVE_OBJ #10 #9 i135 SBANK
+trigger 4 REMOVE_OBJ #10 #9 i135 SBANK
+stop 4
+trigger 3 REMOVE_OBJ #19 #2 i23 SINVENTORY
+stop 3
+trigger 2 TIMED_EVENT
+run 2
+stop 2
+trigger 6 USE_BOUND o300,600 i604
+stop 6
+trigger 4 ATTACK_NPC n13
+stop 4
+trigger 3 OP_NPC n3 spickpocket
+stop 3
+native DROP_OBJ
+none 6 PLAYER_RANGE_NPC n1
+trigger 6 PLAYER_RANGE_NPC n1
+run 6
+stop 6
+trigger 5 USE_OBJ g352,491 i135
+run 5
+stop 5
+trigger 3 USE_BOUND o300,600 i1096
+stop 3
+trigger 7 DROP_OBJ #7 i604 t
+stop 7
+none 3 SPELL_LOC o302,600 #3
+trigger 3 SPELL_LOC o302,600 #3
+stop 3
+trigger 7 USE_PLAYER p5 i1264
+run 7
+stop 7
+trigger 3 TAKE_OBJ g351,491
+stop 3
+trigger 4 TIMED_EVENT
+run 4
+stop 4
+none 5 OP_INV #9 i23 ssleep
+trigger 5 OP_INV #9 i23 ssleep
+stop 5
+trigger 7 USE_NPC n19 i1263
+stop 7
+trigger 0 USE_BOUND o302,600 i1094
+stop 0
+trigger 1 USE_PLAYER p5 i604
+run 1
+stop 1
+trigger 6 SPELL_LOC o300,600 #3
+stop 6
+trigger 3 ESCAPE_NPC n17
+run 3
+stop 3
+trigger 2 WEAR_OBJ #25 #-1 i53 SINVENTORY
+stop 2
+trigger 2 KILL_NPC n1
+stop 2
+trigger 7 OP_LOC o302,600 sopen
+stop 7
+none 4 SPELL_LOC o300,600 #3
+trigger 4 SPELL_LOC o300,600 #3
+run 4
+stop 4
+trigger 3 REMOVE_OBJ #27 #7 i543 SBANK
+stop 3
+native TIMED_EVENT OP_NPC
+trigger 1 SPELL_PLAYER p2 sFIRE_BLAST
+run 1
+stop 1
+native TIMED_EVENT
+trigger 7 COMMAND shelp aone,two
+stop 7
+trigger 5 SPELL_LOC o302,600 #3
+run 5
+stop 5
+trigger 6 WINE_FERMENT
+stop 6
+trigger 2 USE_INV #28 i27 i1
+stop 2
+native WEAR_OBJ ESCAPE_NPC
+trigger 3 WEAR_OBJ #13 #-1 i22 SINVENTORY
+stop 3
+trigger 6 WINE_FERMENT
+stop 6
+trigger 5 TAKE_OBJ g426,3708
+stop 5
+trigger 4 USE_LOC o300,600 i1553
+stop 4
+native COMMAND OP_NPC
+trigger 0 CAT_GROWTH
+stop 0
+trigger 0 SPELL_INV #26 #135 sLOW_LEVEL_ALCHEMY
+stop 0
+trigger 7 DROP_OBJ #15 i319 t
+stop 7
+native
+trigger 3 PLAYER_RANGE_NPC n4
+stop 3
+none 2 USE_BOUND o302,600 i4
+trigger 2 USE_BOUND o302,600 i4
+stop 2
+trigger 5 USE_BOUND o302,600 i10
+stop 5
+trigger 3 OP_INV #24 i1508 ssleep
+stop 3
+trigger 1 USE_OBJ g352,491 i48
+run 1
+stop 1
+trigger 7 USE_INV #25 i53 i1023
+stop 7
+trigger 0 DROP_OBJ #13 i1022 f
+stop 0
+native USE_INV ATTACK_PLAYER COMMAND
+trigger 7 USE_INV #23 i1263 i22
+stop 7
+trigger 5 WEAR_OBJ #8 #-1 i1022 SINVENTORY
+stop 5
+trigger 4 USE_OBJ g352,491 i1508
+run 4
+stop 4
+trigger 0 SPELL_NPC n12
+stop 0
+trigger 0 WEAR_OBJ #12 #-1 i319 SINVENTORY
+stop 0
+trigger 2 OP_LOC o300,600 sopen
+stop 2
+trigger 3 ATTACK_NPC n17
+stop 3
+trigger 0 ESCAPE_NPC n12
+stop 0
+native WINE_FERMENT
+trigger 1 DROP_OBJ #6 i53 t
+stop 1
+trigger 6 TIMED_EVENT
+stop 6
+trigger 5 DROP_OBJ #11 i1263 f
+stop 5
+none 6 TAKE_OBJ g351,491
+trigger 6 TAKE_OBJ g351,491
+stop 6
+trigger 2 KILL_NPC n15
+stop 2
+trigger 3 ATTACK_NPC n2
+stop 3
+trigger 7 PLAYER_RANGE_PLAYER p5
+stop 7
+trigger 4 OP_BOUND o300,600 #1
+stop 4
+trigger 2 OP_NPC n20 spickpocket
+stop 2
+trigger 1 WEAR_OBJ #25 #-1 i22 SINVENTORY
+stop 1
+native TAKE_OBJ TALK_NPC
+trigger 3 OP_INV #0 i604 ssleep
+stop 3
+native USE_INV PLAYER_RANGE_PLAYER
+trigger 0 TAKE_OBJ g426,3708
+stop 0
+trigger 4 USE_PLAYER p5 i1094
+run 4
+stop 4
+trigger 6 KILL_NPC n8
+stop 6
+trigger 2 USE_BOUND o302,600 i4
+stop 2
+native SPELL_NPC SPELL_LOC TALK_NPC
+trigger 2 WINE_FERMENT
+run 2
+stop 2
+trigger 2 USE_INV #4 i135 i180
+stop 2
+trigger 7 PLAYER_RANGE_NPC n14
+stop 7
+trigger 2 ATTACK_PLAYER p5
+stop 2
+trigger 6 ATTACK_PLAYER p5
+stop 6
+native
+trigger 1 TIMED_EVENT
+stop 1
+native TAKE_OBJ OP_LOC OP_NPC
+trigger 2 TALK_NPC n17
+stop 2
+native USE_NPC
+trigger 7 USE_LOC o300,600 i604
+stop 7
+trigger 6 KILL_NPC n18
+stop 6
+trigger 4 USE_LOC o302,600 i23
+stop 4
+trigger 6 WINE_FERMENT
+stop 6
+native USE_LOC
+trigger 5 SPELL_NPC n6
+stop 5
+trigger 3 OP_INV #7 i604 ssleep
+stop 3
+trigger 6 WEAR_OBJ #17 #-1 i539 SINVENTORY
+stop 6
+trigger 5 ATTACK_PLAYER p5
+stop 5
+native
+trigger 4 CAT_GROWTH
+run 4
+stop 4
+trigger 6 ATTACK_PLAYER p5
+stop 6
+trigger 4 USE_OBJ g352,491 i27
+stop 4
+native COMMAND WEAR_OBJ
+trigger 7 TALK_NPC n12
+stop 7
+trigger 4 OP_INV #0 i135 ssleep
+stop 4
+trigger 3 TIMED_EVENT
+stop 3
+trigger 7 KILL_NPC n12
+stop 7
+trigger 7 PLAYER_RANGE_PLAYER p0
+stop 7
+trigger 7 ATTACK_PLAYER p5
+stop 7
+none 5 USE_BOUND o302,600 i180
+trigger 5 USE_BOUND o302,600 i180
+stop 5
+trigger 6 OP_INV #15 i50 ssleep
+stop 6
+native
+trigger 1 DROP_OBJ #13 i23 t
+stop 1
+trigger 4 TALK_NPC n6
+stop 4
+trigger 4 ATTACK_NPC n13
+stop 4
+trigger 4 PLAYER_RANGE_PLAYER p5
+stop 4
+trigger 7 USE_NPC n7 i981
+stop 7
+trigger 5 OP_NPC n18 spickpocket
+stop 5
+none 0 WINE_FERMENT
+trigger 0 WINE_FERMENT
+stop 0
+trigger 0 TAKE_OBJ g351,491
+stop 0
+trigger 7 TIMED_EVENT
+run 7
+stop 7
+trigger 0 SPELL_INV #6 #180 sLOW_LEVEL_ALCHEMY
+run 0
+stop 0
+trigger 4 DROP_OBJ #15 i1264 t
+stop 4
+trigger 2 ATTACK_PLAYER p5
+stop 2
+trigger 4 KILL_NPC n18
+run 4
+stop 4
+trigger 4 CAT_GROWTH
+run 4
+stop 4
+trigger 2 TALK_NPC n9
+stop 2
+trigger 7 USE_INV #5 i10 i27
+stop 7
+trigger 5 ATTACK_NPC n15
+stop 5
+trigger 4 TAKE_OBJ g426,3708
+stop 4
+trigger 1 USE_BOUND o300,600 i4
+stop 1
+native
+trigger 3 SPELL_NPC n2
+run 3
+stop 3
+trigger 7 ATTACK_NPC n15
+stop 7
+trigger 2 OP_BOUND o302,600 #1
+stop 2
+trigger 3 OP_INV #24 i27 ssleep
+stop 3
+trigger 6 OP_NPC n20 spickpocket
+stop 6
+trigger 3 SPELL_PLAYER p4 sFIRE_BLAST
+run 3
+stop 3
+trigger 4 ATTACK_PLAYER p5
+stop 4
+trigger 3 SPELL_NPC n19
+run 3
+stop 3
+trigger 2 SPELL_PLAYER p3 sFIRE_BLAST
+run 2
+stop 2
+trigger 5 REMOVE_OBJ #27 #1 i1022 SINVENTORY
+stop 5
+native WEAR_OBJ CAT_GROWTH PLAYER_RANGE_PLAYER
+trigger 5 OP_NPC n1 spickpocket
+stop 5
+trigger 5 KILL_NPC n17
+stop 5
+native PLAYER_RANGE_NPC USE_BOUND
+trigger 1 USE_NPC n6 i981
+stop 1
+trigger 1 SPELL_PLAYER p2 sFIRE_BLAST
+run 1
+stop 1
+trigger 1 TAKE_OBJ g351,491
+stop 1
+trigger 4 USE_LOC o302,600 i27
+stop 4
+trigger 2 OP_INV #26 i1264 ssleep
+stop 2
+none 2 SPELL_PLAYER p5 sFIRE_BLAST
+trigger 2 SPELL_PLAYER p5 sFIRE_BLAST
+run 2
+stop 2
+none 7 OP_BOUND o300,600 #1
+trigger 7 OP_BOUND o300,600 #1
+stop 7
+trigger 5 USE_NPC n14 i1096
+stop 5
+trigger 6 PLAYER_RANGE_PLAYER p7
+run 6
+stop 6
+native
+trigger 5 OP_BOUND o302,600 #1
+stop 5
+trigger 2 ATTACK_PLAYER p3
+stop 2
+trigger 6 WINE_FERMENT
+run 6
+stop 6
+trigger 0 TIMED_EVENT
+run 0
+stop 0
+trigger 5 ATTACK_NPC n18
+stop 5
+trigger 2 TIMED_EVENT
+run 2
+stop 2
+trigger 0 PLAYER_RANGE_NPC n10
+run 0
+stop 0
+native
+trigger 3 OP_INV #4 i1553 ssleep
+stop 3
+trigger 6 ATTACK_NPC n3
+stop 6
+trigger 5 PLAYER_RANGE_PLAYER p6
+stop 5
+native
+trigger 1 ATTACK_NPC n13
+stop 1
+trigger 2 SPELL_LOC o300,600 #3
+run 2
+stop 2
+trigger 4 OP_INV #8 i1553 ssleep
+stop 4
+trigger 7 REMOVE_OBJ #2 #10 i1094 SBANK
+stop 7
+trigger 0 OP_NPC n5 spickpocket
+stop 0
+trigger 4 USE_OBJ g352,491 i1553
+stop 4
+trigger 3 TIMED_EVENT
+stop 3
+trigger 2 COMMAND shelp a
+stop 2
+native OP_NPC ATTACK_PLAYER CAT_GROWTH
+trigger 4 DROP_OBJ #19 i4 t
+stop 4
+trigger 2 USE_OBJ g352,491 i1264
+stop 2
+trigger 3 USE_NPC n6 i604
+stop 3
+trigger 2 TAKE_OBJ g351,491
+stop 2
+native USE_OBJ REMOVE_OBJ
+trigger 0 TALK_NPC n12
+stop 0
+trigger 1 DROP_OBJ #4 i543 t
+stop 1
+trigger 0 TALK_NPC n14
+stop 0
+trigger 3 OP_NPC n19 spickpocket
+stop 3
+trigger 7 ESCAPE_NPC n15
+run 7
+stop 7
+trigger 1 TAKE_OBJ g352,491
+stop 1
+trigger 7 USE_BOUND o302,600 i1023
+stop 7
+native SPELL_INV USE_OBJ
+none 7 KILL_NPC n14
+trigger 7 KILL_NPC n14
+run 7
+stop 7
+trigger 5 WEAR_OBJ #26 #-1 i10 SINVENTORY
+stop 5
+trigger 6 OP_INV #26 i53 ssleep
+stop 6
+trigger 5 USE_NPC n9 i1094
+stop 5
+none 4 COMMAND shelp aone,two
+trigger 4 COMMAND shelp aone,two
+stop 4
+trigger 4 USE_BOUND o302,600 i543
+stop 4
+trigger 1 SPELL_PLAYER p2 sFIRE_BLAST
+run 1
+stop 1
+native COMMAND SPELL_NPC
+trigger 7 USE_PLAYER p5 i22
+run 7
+stop 7
+native
+trigger 1 TAKE_OBJ g352,491
+stop 1
+trigger 6 TIMED_EVENT
+run 6
+stop 6
+trigger 0 WEAR_OBJ #18 #-1 i981 SINVENTORY
+stop 0
+native TAKE_OBJ ESCAPE_NPC TAKE_OBJ
+trigger 5 PLAYER_RANGE_NPC n5
+run 5
+stop 5
+trigger 4 SPELL_PLAYER p5 sFIRE_BLAST
+stop 4
+native
+trigger 0 USE_OBJ g352,491 i1264
+stop 0
+native USE_LOC CAT_GROWTH
+none 0 KILL_NPC n8
+trigger 0 KILL_NPC n8
+run 0
+stop 0
+trigger 1 DROP_OBJ #11 i4 f
+stop 1
+native OP_NPC
+trigger 3 SPELL_NPC n9
+run 3
+stop 3
+native USE_INV SPELL_PLAYER
+trigger 5 PLAYER_RANGE_PLAYER p6
+run 5
+stop 5
+trigger 7 TALK_NPC n4
+stop 7
+trigger 2 ESCAPE_NPC n10
+stop 2
+trigger 3 TAKE_OBJ g351,491
+stop 3
+trigger 0 SPELL_NPC n6
+stop 0
+none 6 KILL_NPC n7
+trigger 6 KILL_NPC n7
+stop 6
+trigger 5 USE_PLAYER p5 i1096
+run 5
+stop 5
+trigger 4 USE_OBJ g351,491 i539
+run 4
+stop 4
+native OP_NPC SPELL_PLAYER USE_LOC
+trigger 2 USE_INV #7 i1023 i1023
+stop 2
+trigger 1 KILL_NPC n14
+run 1
+stop 1
+trigger 5 ATTACK_NPC n5
+stop 5
+none 3 SPELL_INV #11 #166 sENCHANT_LVL5_AMULET
+trigger 3 SPELL_INV #11 #166 sENCHANT_LVL5_AMULET
+stop 3
+trigger 4 WINE_FERMENT
+run 4
+stop 4
+native OP_INV
+trigger 3 KILL_NPC n16
+run 3
+stop 3
+trigger 4 USE_PLAYER p5 i4
+run 4
+stop 4
+trigger 5 WINE_FERMENT
+stop 5
+trigger 1 TIMED_EVENT
+stop 1
+trigger 6 TALK_NPC n13
+stop 6
+native WEAR_OBJ KILL_NPC
+trigger 7 TIMED_EVENT
+stop 7
+trigger 6 USE_NPC n8 i4
+stop 6
+trigger 7 USE_OBJ g351,491 i1094
+run 7
+stop 7
+trigger 6 SPELL_PLAYER p7 sFIRE_BLAST
+stop 6
+trigger 4 OP_INV #1 i543 ssleep
+stop 4
+trigger 4 DROP_OBJ #7 i22 t
+stop 4
+trigger 3 USE_OBJ g352,491 i543
+stop 3
+native USE_PLAYER WINE_FERMENT
+trigger 5 SPELL_LOC o302,600 #3
+stop 5
+trigger 1 OP_NPC n8 spickpocket
+stop 1
+trigger 0 USE_INV #3 i539 i50
+stop 0
+trigger 3 OP_LOC o302,600 sopen
+stop 3
+trigger 7 DROP_OBJ #3 i1023 t
+stop 7
+trigger 3 SPELL_PLAYER p4 sFIRE_BLAST
+run 3
+stop 3
+native OP_LOC SPELL_NPC PLAYER_RANGE_NPC
+trigger 3 OP_BOUND o302,600 #1
+stop 3
+trigger 1 USE_PLAYER p5 i1022
+stop 1
+native REMOVE_OBJ USE_LOC
+trigger 2 CAT_GROWTH
+run 2
+stop 2
+trigger 0 REMOVE_OBJ #26 #0 i50 SBANK
+stop 0
+trigger 7 PLAYER_RANGE_PLAYER p0
+stop 7
+native TALK_NPC WEAR_OBJ
+trigger 4 PLAYER_RANGE_PLAYER p5
+run 4
+stop 4
+trigger 3 USE_BOUND o300,600 i1553
+stop 3
+native
+trigger 7 WEAR_OBJ #23 #-1 i1553 SINVENTORY
+stop 7
+native TALK_NPC USE_INV OP_LOC
+trigger 3 PLAYER_RANGE_NPC n10
+stop 3
+trigger 3 ESCAPE_NPC n3
+run 3
+stop 3
+native USE_BOUND ESCAPE_NPC USE_LOC
+trigger 4 ATTACK_PLAYER p5
+stop 4
+trigger 6 USE_INV #23 i4 i50
+stop 6
+trigger 1 TAKE_OBJ g352,491
+stop 1
+trigger 5 USE_BOUND o302,600 i1096
+stop 5
+trigger 6 USE_BOUND o300,600 i539
+stop 6
+trigger 1 PLAYER_RANGE_PLAYER p5
+stop 1
+trigger 4 USE_LOC o302,600 i10
+stop 4
+trigger 0 USE_PLAYER p1 i4
+stop 0
+trigger 2 USE_BOUND o302,600 i1508
+stop 2
+trigger 1 ATTACK_NPC n13
+stop 1
+native SPELL_PLAYER USE_BOUND
+trigger 7 CAT_GROWTH
+run 7
+stop 7
+trigger 3 PLAYER_RANGE_NPC n1
+stop 3
+trigger 0 OP_INV #26 i1023 ssleep
+stop 0
+trigger 7 USE_INV #0 i22 i1
+stop 7
+trigger 7 TIMED_EVENT
+stop 7
+trigger 0 OP_INV #28 i543 ssleep
+stop 0
+trigger 4 ESCAPE_NPC n18
+stop 4
+trigger 6 OP_NPC n16 spickpocket
+stop 6
+none 7 KILL_NPC n0
+trigger 7 KILL_NPC n0
+stop 7
+native OP_LOC
+trigger 7 ATTACK_NPC n9
+stop 7
+trigger 1 TAKE_OBJ g426,3708
+stop 1
+trigger 2 USE_BOUND o300,600 i135
+stop 2
+native REMOVE_OBJ SPELL_LOC USE_PLAYER
+trigger 4 KILL_NPC n2
+run 4
+stop 4
+trigger 0 WINE_FERMENT
+stop 0
+trigger 7 USE_OBJ g426,3708 i4
+run 7
+stop 7
+trigger 3 DROP_OBJ #5 i1023 t
+stop 3
+trigger 4 USE_BOUND o300,600 i135
+stop 4
+trigger 2 OP_INV #18 i1094 ssleep
+stop 2
+trigger 2 COMMAND shelp a
+stop 2
+trigger 5 TAKE_OBJ g351,491
+stop 5
+trigger 4 KILL_NPC n13
+stop 4
+trigger 0 ATTACK_PLAYER p1
+stop 0
+trigger 1 ATTACK_NPC n1
+stop 1
+native CAT_GROWTH OP_LOC ATTACK_NPC
+trigger 4 TIMED_EVENT
+stop 4
+trigger 4 ATTACK_PLAYER p5
+stop 4
+trigger 3 TALK_NPC n3
+stop 3
+trigger 0 PLAYER_RANGE_NPC n20
+run 0
+stop 0
+trigger 3 PLAYER_RANGE_PLAYER p4
+run 3
+stop 3
+trigger 1 KILL_NPC n10
+run 1
+stop 1
+trigger 2 CAT_GROWTH
+stop 2
+trigger 0 OP_LOC o302,600 sopen
+stop 0
+trigger 6 USE_INV #20 i1096 i981
+stop 6
+trigger 3 OP_LOC o302,600 sopen
+stop 3
+trigger 4 USE_OBJ g426,3708 i1263
+stop 4
+trigger 6 TAKE_OBJ g351,491
+stop 6
+native ESCAPE_NPC
+trigger 3 CAT_GROWTH
+run 3
+stop 3
+trigger 5 USE_PLAYER p6 i135
+run 5
+stop 5
+native
+trigger 2 USE_OBJ g352,491 i1508
+stop 2
+native DROP_OBJ TIMED_EVENT OP_LOC
+trigger 4 DROP_OBJ #2 i1508 t
+stop 4
+trigger 1 USE_LOC o302,600 i981
+stop 1
+native
+trigger 6 SPELL_NPC n8
+stop 6
+trigger 5 OP_LOC o302,600 sopen
+stop 5
+native
+trigger 3 ATTACK_PLAYER p5
+stop 3
+trigger 1 KILL_NPC n8
+stop 1
+trigger 1 PLAYER_RANGE_PLAYER p2
+run 1
+stop 1
+trigger 1 TAKE_OBJ g352,491
+stop 1
+trigger 5 SPELL_INV #11 #1264 sENCHANT_LVL5_AMULET
+run 5
+stop 5
+trigger 0 OP_NPC n9 spickpocket
+stop 0
+trigger 1 ATTACK_PLAYER p2
+stop 1
+trigger 2 SPELL_PLAYER p5 sFIRE_BLAST
+stop 2
+trigger 5 TAKE_OBJ g426,3708
+stop 5
+trigger 6 COMMAND shelp aone,two
+stop 6
+none 1 ATTACK_PLAYER p2
+trigger 1 ATTACK_PLAYER p2
+stop 1
+trigger 0 PLAYER_RANGE_PLAYER p1
+stop 0
+trigger 3 USE_BOUND o302,600 i50
+stop 3
+trigger 5 OP_BOUND o302,600 #1
+stop 5
+trigger 3 OP_BOUND o302,600 #1
+stop 3
+trigger 1 USE_PLAYER p5 i1264
+stop 1
+trigger 0 WEAR_OBJ #3 #-1 i53 SINVENTORY
+stop 0
+trigger 7 USE_OBJ g352,491 i1022
+run 7
+stop 7
+trigger 0 OP_NPC n20 spickpocket
+stop 0
+trigger 7 OP_BOUND o302,600 #1
+stop 7
+trigger 1 ATTACK_NPC n11
+stop 1
+trigger 0 OP_INV #13 i319 ssleep
+stop 0
+trigger 2 SPELL_NPC n5
+stop 2
+trigger 0 ATTACK_PLAYER p1
+stop 0
+native
+trigger 7 PLAYER_RANGE_NPC n9
+stop 7
+trigger 7 REMOVE_OBJ #28 #0 i604 SBANK
+stop 7
+trigger 7 USE_BOUND o300,600 i319
+stop 7
+native SPELL_INV COMMAND USE_BOUND
+trigger 2 ATTACK_NPC n8
+stop 2
+trigger 0 TALK_NPC n17
+stop 0
+trigger 0 WINE_FERMENT
+run 0
+stop 0
+trigger 4 TIMED_EVENT
+run 4
+stop 4
+trigger 2 ATTACK_PLAYER p5
+stop 2
+trigger 3 SPELL_PLAYER p5 sFIRE_BLAST
+stop 3
+native KILL_NPC
+trigger 6 OP_BOUND o302,600 #1
+stop 6
+none 5 REMOVE_OBJ #3 #4 i543 SINVENTORY
+trigger 5 REMOVE_OBJ #3 #4 i543 SINVENTORY
+stop 5
+trigger 0 OP_BOUND o300,600 #1
+stop 0
+trigger 5 SPELL_PLAYER p6 sFIRE_BLAST
+stop 5
+trigger 3 USE_LOC o302,600 i166
+stop 3
+trigger 4 PLAYER_RANGE_NPC n6
+run 4
+stop 4
+native SPELL_INV USE_LOC
+trigger 3 SPELL_PLAYER p5 sFIRE_BLAST
+stop 3
+trigger 4 TAKE_OBJ g351,491
+stop 4
+trigger 1 OP_NPC n6 spickpocket
+stop 1
+trigger 5 OP_NPC n11 spickpocket
+stop 5
+native USE_INV USE_PLAYER CAT_GROWTH
+trigger 6 REMOVE_OBJ #27 #2 i180 SINVENTORY
+stop 6
+trigger 0 OP_NPC n6 spickpocket
+stop 0
+trigger 3 USE_BOUND o302,600 i1
+stop 3
+trigger 7 USE_PLAYER p0 i27
+stop 7
+trigger 3 USE_NPC n6 i166
+stop 3
+trigger 6 SPELL_LOC o302,600 #3
+stop 6
+trigger 5 ATTACK_PLAYER p6
+stop 5
+trigger 4 SPELL_NPC n10
+stop 4
+native
+trigger 7 TAKE_OBJ g352,491
+stop 7
+trigger 7 OP_LOC o300,600 sopen
+stop 7
+trigger 4 USE_BOUND o300,600 i1264
+stop 4
+native DROP_OBJ
+trigger 5 ESCAPE_NPC n16
+run 5
+stop 5
+trigger 2 SPELL_NPC n20
+stop 2
+trigger 6 SPELL_LOC o300,600 #3
+stop 6
+trigger 1 SPELL_PLAYER p2 sFIRE_BLAST
+run 1
+stop 1
+trigger 3 SPELL_PLAYER p4 sFIRE_BLAST
+stop 3
+trigger 4 TIMED_EVENT
+run 4
+stop 4
+trigger 4 USE_LOC o300,600 i1263
+stop 4
+trigger 5 TAKE_OBJ g426,3708
+stop 5
+trigger 7 COMMAND shelp a
+stop 7
+trigger 2 CAT_GROWTH
+stop 2
+native PLAYER_RANGE_PLAYER
+trigger 2 SPELL_PLAYER p5 sFIRE_BLAST
+stop 2
+native OP_BOUND OP_BOUND CAT_GROWTH
+trigger 5 SPELL_NPC n18
+stop 5
+trigger 5 USE_BOUND o302,600 i981
+stop 5
+trigger 3 OP_LOC o300,600 sopen
+stop 3
+trigger 4 SPELL_INV #22 #166 sLOW_LEVEL_ALCHEMY
+run 4
+stop 4
+native SPELL_PLAYER USE_BOUND
+trigger 1 SPELL_INV #15 #981 sENCHANT_LVL5_AMULET
+stop 1
+native TAKE_OBJ USE_OBJ SPELL_INV
+trigger 2 SPELL_LOC o300,600 #3
+run 2
+stop 2
+native ATTACK_NPC USE_LOC
+trigger 7 PLAYER_RANGE_PLAYER p0
+stop 7
+trigger 5 PLAYER_RANGE_NPC n2
+run 5
+stop 5
+none 3 OP_LOC o300,600 sopen
+trigger 3 OP_LOC o300,600 sopen
+stop 3
+trigger 6 SPELL_PLAYER p7 sFIRE_BLAST
+run 6
+stop 6
+trigger 5 ATTACK_PLAYER p6
+stop 5
+trigger 5 TIMED_EVENT
+stop 5
+trigger 6 TALK_NPC n13
+stop 6
+trigger 7 USE_LOC o302,600 i1023
+stop 7
+trigger 3 USE_INV #27 i1264 i1508
+stop 3
+native COMMAND OP_LOC
+trigger 1 OP_NPC n2 spickpocket
+stop 1
+trigger 3 COMMAND shelp aone,two
+stop 3
+trigger 5 USE_INV #26 i23 i1508
+stop 5
+none 7 ESCAPE_NPC n10
+trigger 7 ESCAPE_NPC n10
+stop 7
+trigger 4 OP_LOC o302,600 sopen
+stop 4
+trigger 7 WINE_FERMENT
+stop 7
+trigger 4 USE_NPC n7 i604
+stop 4
+trigger 4 TAKE_OBJ g352,491
+stop 4
+trigger 5 SPELL_NPC n19
+run 5
+stop 5
+trigger 6 ESCAPE_NPC n16
+stop 6
+trigger 6 USE_LOC o300,600 i981
+stop 6
+trigger 1 OP_INV #25 i166 ssleep
+stop 1
+trigger 1 REMOVE_OBJ #4 #2 i1263 SBANK
+stop 1
+trigger 7 SPELL_NPC n9
+stop 7
+trigger 1 DROP_OBJ #17 i4 f
+stop 1
+trigger 2 SPELL_INV #29 #1 sLOW_LEVEL_ALCHEMY
+stop 2
+none 1 WINE_FERMENT
+trigger 1 WINE_FERMENT
+stop 1
+trigger 6 USE_LOC o300,600 i1
+stop 6
+trigger 7 USE_INV #10 i27 i1263
+stop 7
+trigger 3 USE_LOC o300,600 i604
+stop 3
+none 1 USE_INV #9 i1 i23
+trigger 1 USE_INV #9 i1 i23
+stop 1
+trigger 2 TAKE_OBJ g351,491
+stop 2
+trigger 7 USE_NPC n8 i135
+stop 7
+trigger 0 TIMED_EVENT
+stop 0
+trigger 5 SPELL_LOC o300,600 #3
+run 5
+stop 5
+native USE_BOUND USE_LOC
+trigger 5 SPELL_PLAYER p6 sFIRE_BLAST
+run 5
+stop 5
+trigger 5 OP_NPC n5 spickpocket
+stop 5
+trigger 7 OP_LOC o302,600 sopen
+stop 7
+trigger 0 COMMAND shelp aone,two
+stop 0
+trigger 1 WINE_FERMENT
+stop 1
+trigger 0 USE_NPC n10 i4
+stop 0
+native OP_NPC KILL_NPC WINE_FERMENT
+trigger 6 SPELL_INV #4 #48 sENCHANT_LVL5_AMULET
+run 6
+stop 6
+native PLAYER_RANGE_PLAYER
+trigger 0 USE_NPC n8 i1094
+stop 0
+trigger 0 USE_PLAYER p5 i1022
+run 0
+stop 0
+none 3 ESCAPE_NPC n9
+trigger 3 ESCAPE_NPC n9
+stop 3
+trigger 3 USE_PLAYER p5 i1
+stop 3
+none 3 OP_INV #13 i604 ssleep
+trigger 3 OP_INV #13 i604 ssleep
+stop 3
+trigger 1 KILL_NPC n6
+stop 1
+trigger 5 USE_NPC n20 i1263
+stop 5
+none 0 CAT_GROWTH
+trigger 0 CAT_GROWTH
+run 0
+stop 0
+native WEAR_OBJ SPELL_LOC USE_BOUND
+trigger 4 DROP_OBJ #13 i1508 f
+stop 4
+native SPELL_LOC ESCAPE_NPC COMMAND
+trigger 7 WINE_FERMENT
+run 7
+stop 7
+trigger 1 PLAYER_RANGE_NPC n5
+stop 1
+none 5 COMMAND shelp a
+trigger 5 COMMAND shelp a
+stop 5
+trigger 7 DROP_OBJ #0 i53 t
+stop 7
+trigger 7 KILL_NPC n15
+stop 7
+trigger 5 USE_BOUND o302,600 i1264
+stop 5
+trigger 6 OP_BOUND o302,600 #1
+stop 6
+trigger 2 OP_NPC n7 spickpocket
+stop 2
+trigger 2 ATTACK_PLAYER p5
+stop 2
+trigger 6 CAT_GROWTH
+stop 6
+native OP_NPC
+trigger 1 PLAYER_RANGE_PLAYER p2
+stop 1
+trigger 6 REMOVE_OBJ #17 #5 i319 SINVENTORY
+stop 6
+trigger 2 PLAYER_RANGE_NPC n10
+stop 2
+trigger 1 USE_LOC o300,600 i135
+stop 1
+trigger 6 OP_INV #17 i10 ssleep
+stop 6
+trigger 5 SPELL_INV #22 #135 sENCHANT_LVL5_AMULET
+stop 5
+none 3 USE_PLAYER p4 i50
+trigger 3 USE_PLAYER p4 i50
+run 3
+stop 3
+trigger 5 KILL_NPC n5
+stop 5
+trigger 1 USE_LOC o302,600 i1022
+stop 1
+trigger 4 SPELL_INV #26 #1264 sENCHANT_LVL5_AMULET
+stop 4
+trigger 2 COMMAND shelp aone,two
+stop 2
+trigger 6 CAT_GROWTH
+stop 6
+world uranium.conf 0 a_bone_to_pick=true
+player 0 120 648
+player 1 121 648
+player 2 122 648
+player 3 123 648
+player 4 124 648
+player 5 222 109
+player 6 60 3620
+player 7 127 648
+npc 1 100 600 2
+npc 2 101 600 2
+npc 35 102 600 2
+npc 37 103 600 2
+npc 96 104 600 2
+npc 139 105 600 2
+npc 259 106 600 2
+npc 358 107 600 2
+npc 361 108 600 2
+npc 364 109 600 2
+npc 473 110 600 2
+npc 595 111 600 2
+npc 613 112 600 2
+npc 663 113 600 2
+npc 716 114 600 2
+npc 761 115 600 2
+npc 816 116 600 2
+npc 25 117 600 2
+npc 29 118 600 2
+npc 196 119 600 2
+npc 822 120 600 2
+drop 23 351 491
+drop 539 351 491
+drop 10 352 491
+drop 1264 426 3708
+reg 1165 300 600 0 0
+reg 1 302 600 0 0
+inv 1 1096 0
+inv 2 180 0
+cache 3 tutorial 1
+cacheint 4 combat_odyssey 1
+quest 7 43 -1
+trigger 4 PLAYER_RANGE_PLAYER p5
+stop 4
+trigger 4 USE_OBJ g352,491 i1023
+run 4
+stop 4
+trigger 3 PLAYER_RANGE_NPC n17
+run 3
+stop 3
+native ATTACK_NPC KILL_NPC
+trigger 6 ESCAPE_NPC n8
+run 6
+stop 6
+trigger 6 OP_BOUND o302,600 #1
+stop 6
+trigger 7 OP_BOUND o300,600 #1
+stop 7
+native DROP_OBJ WEAR_OBJ ATTACK_PLAYER
+trigger 1 USE_LOC o302,600 i27
+stop 1
+trigger 4 USE_BOUND o302,600 i981
+stop 4
+trigger 6 USE_LOC o302,600 i180
+stop 6
+trigger 6 ATTACK_NPC n11
+stop 6
+trigger 3 ESCAPE_NPC n3
+run 3
+stop 3
+trigger 5 CAT_GROWTH
+stop 5
+trigger 4 USE_INV #2 i319 i53
+stop 4
+trigger 7 REMOVE_OBJ #14 #5 i1094 SBANK
+stop 7
+none 5 USE_INV #5 i1263 i1094
+trigger 5 USE_INV #5 i1263 i1094
+stop 5
+trigger 4 WINE_FERMENT
+run 4
+stop 4
+trigger 4 USE_INV #23 i180 i1508
+stop 4
+trigger 6 USE_OBJ g351,491 i981
+stop 6
+native
+trigger 4 TAKE_OBJ g351,491
+stop 4
+trigger 4 OP_BOUND o302,600 #1
+stop 4
+native SPELL_NPC
+trigger 5 OP_LOC o302,600 sopen
+stop 5
+trigger 2 SPELL_INV #18 #10 sENCHANT_LVL5_AMULET
+stop 2
+trigger 2 OP_BOUND o302,600 #1
+stop 2
+native REMOVE_OBJ USE_BOUND
+trigger 5 TIMED_EVENT
+run 5
+stop 5
+trigger 5 USE_BOUND o300,600 i981
+stop 5
+trigger 3 SPELL_INV #22 #1264 sENCHANT_LVL5_AMULET
+stop 3
+trigger 3 USE_PLAYER p5 i604
+run 3
+stop 3
+trigger 2 KILL_NPC n10
+run 2
+stop 2
+native
+none 0 USE_LOC o300,600 i4
+trigger 0 USE_LOC o300,600 i4
+stop 0
+trigger 0 USE_INV #11 i543 i1096
+stop 0
+native TALK_NPC
+trigger 0 TALK_NPC n6
+stop 0
+trigger 0 OP_LOC o300,600 sopen
+stop 0
+trigger 1 COMMAND shelp a
+stop 1
+trigger 4 SPELL_LOC o302,600 #3
+run 4
+stop 4
+trigger 0 DROP_OBJ #5 i50 f
+stop 0
+native WINE_FERMENT TALK_NPC
+none 6 ATTACK_PLAYER p5
+trigger 6 ATTACK_PLAYER p5
+stop 6
+native PLAYER_RANGE_PLAYER USE_NPC
+trigger 2 COMMAND shelp aone,two
+stop 2
+trigger 5 SPELL_INV #27 #1263 sLOW_LEVEL_ALCHEMY
+stop 5
+native PLAYER_RANGE_NPC SPELL_INV
+none 1 OP_LOC o300,600 sopen
+trigger 1 OP_LOC o300,600 sopen
+stop 1
+none 0 REMOVE_OBJ #17 #7 i22 SINVENTORY
+trigger 0 REMOVE_OBJ #17 #7 i22 SINVENTORY
+stop 0
+trigger 4 PLAYER_RANGE_PLAYER p5
+run 4
+stop 4
+native COMMAND DROP_OBJ
+trigger 5 OP_LOC o302,600 sopen
+stop 5
+trigger 0 SPELL_NPC n1
+run 0
+stop 0
+native TIMED_EVENT
+trigger 5 OP_LOC o302,600 sopen
+stop 5
+trigger 1 ATTACK_PLAYER p2
+stop 1
+none 0 DROP_OBJ #17 i166 f
+trigger 0 DROP_OBJ #17 i166 f
+stop 0
+trigger 3 SPELL_PLAYER p4 sFIRE_BLAST
+stop 3
+trigger 2 SPELL_NPC n14
+stop 2
+none 0 OP_NPC n12 spickpocket
+trigger 0 OP_NPC n12 spickpocket
+stop 0
+trigger 7 ATTACK_NPC n15
+stop 7
+trigger 1 USE_PLAYER p2 i22
+stop 1
+native WINE_FERMENT
+trigger 2 USE_PLAYER p5 i1094
+run 2
+stop 2
+native USE_BOUND USE_INV
+trigger 6 SPELL_PLAYER p5 sFIRE_BLAST
+stop 6
+trigger 1 COMMAND shelp aone,two
+stop 1
+trigger 1 USE_BOUND o302,600 i10
+stop 1
+none 1 OP_INV #13 i53 ssleep
+trigger 1 OP_INV #13 i53 ssleep
+stop 1
+trigger 3 KILL_NPC n13
+run 3
+stop 3
+native REMOVE_OBJ PLAYER_RANGE_PLAYER KILL_NPC
+trigger 7 USE_LOC o302,600 i53
+stop 7
+native OP_NPC
+trigger 4 WEAR_OBJ #27 #-1 i50 SINVENTORY
+stop 4
+none 5 OP_INV #6 i1094 ssleep
+trigger 5 OP_INV #6 i1094 ssleep
+stop 5
+none 4 ESCAPE_NPC n3
+trigger 4 ESCAPE_NPC n3
+stop 4
+none 2 OP_BOUND o300,600 #1
+trigger 2 OP_BOUND o300,600 #1
+stop 2
+native SPELL_NPC
+trigger 5 USE_PLAYER p6 i1264
+run 5
+stop 5
+trigger 2 TAKE_OBJ g351,491
+stop 2
+trigger 2 PLAYER_RANGE_PLAYER p3
+stop 2
+trigger 0 ATTACK_NPC n15
+stop 0
+trigger 4 OP_INV #26 i543 ssleep
+stop 4
+trigger 7 COMMAND shelp a
+stop 7
+native SPELL_PLAYER ATTACK_NPC SPELL_LOC
+trigger 4 WEAR_OBJ #20 #-1 i604 SINVENTORY
+stop 4
+trigger 1 ATTACK_PLAYER p2
+stop 1
+none 7 CAT_GROWTH
+trigger 7 CAT_GROWTH
+stop 7
+trigger 1 TALK_NPC n17
+stop 1
+trigger 4 OP_NPC n4 spickpocket
+stop 4
+trigger 4 OP_LOC o300,600 sopen
+stop 4
+none 3 PLAYER_RANGE_PLAYER p4
+trigger 3 PLAYER_RANGE_PLAYER p4
+run 3
+stop 3
+trigger 6 TAKE_OBJ g426,3708
+stop 6
+none 6 USE_LOC o300,600 i543
+trigger 6 USE_LOC o300,600 i543
+stop 6
+trigger 2 USE_OBJ g351,491 i27
+stop 2
+trigger 4 REMOVE_OBJ #8 #11 i1263 SBANK
+stop 4
+trigger 0 PLAYER_RANGE_NPC n17
+stop 0
+none 0 USE_OBJ g352,491 i10
+trigger 0 USE_OBJ g352,491 i10
+stop 0
+trigger 2 DROP_OBJ #9 i180 t
+stop 2
+trigger 4 USE_BOUND o300,600 i53
+stop 4
+native USE_OBJ ATTACK_PLAYER OP_BOUND
+none 1 USE_BOUND o302,600 i1022
+trigger 1 USE_BOUND o302,600 i1022
+stop 1
+trigger 5 ESCAPE_NPC n12
+stop 5
+native USE_PLAYER CAT_GROWTH
+trigger 3 USE_LOC o302,600 i1096
+stop 3
+trigger 0 TAKE_OBJ g426,3708
+stop 0
+trigger 6 USE_INV #16 i1553 i1263
+stop 6
+trigger 2 USE_BOUND o300,600 i981
+stop 2
+trigger 1 TALK_NPC n16
+stop 1
+trigger 2 SPELL_NPC n7
+stop 2
+trigger 4 OP_LOC o300,600 sopen
+stop 4
+native SPELL_INV OP_LOC
+none 2 OP_INV #26 i10 ssleep
+trigger 2 OP_INV #26 i10 ssleep
+stop 2
+none 5 SPELL_NPC n18
+trigger 5 SPELL_NPC n18
+run 5
+stop 5
+trigger 0 CAT_GROWTH
+run 0
+stop 0
+trigger 1 DROP_OBJ #14 i604 f
+stop 1
+none 6 ATTACK_NPC n15
+trigger 6 ATTACK_NPC n15
+stop 6
+trigger 2 USE_OBJ g352,491 i543
+run 2
+stop 2
+trigger 4 OP_INV #3 i539 ssleep
+stop 4
+trigger 2 USE_BOUND o300,600 i22
+stop 2
+trigger 0 OP_INV #3 i319 ssleep
+stop 0
+native SPELL_PLAYER CAT_GROWTH OP_BOUND
+trigger 3 WINE_FERMENT
+stop 3
+trigger 0 ESCAPE_NPC n3
+stop 0
+native PLAYER_RANGE_NPC TIMED_EVENT TIMED_EVENT
+trigger 7 USE_INV #28 i981 i1264
+stop 7
+none 6 ATTACK_PLAYER p7
+trigger 6 ATTACK_PLAYER p7
+stop 6
+native CAT_GROWTH USE_NPC PLAYER_RANGE_NPC
+trigger 0 OP_LOC o302,600 sopen
+stop 0
+native SPELL_INV PLAYER_RANGE_PLAYER SPELL_INV
+trigger 5 COMMAND shelp a
+stop 5
+trigger 6 SPELL_PLAYER p5 sFIRE_BLAST
+stop 6
+trigger 1 SPELL_LOC o302,600 #3
+run 1
+stop 1
+trigger 2 ATTACK_PLAYER p5
+stop 2
+none 0 USE_NPC n10 i22
+trigger 0 USE_NPC n10 i22
+stop 0
+trigger 0 CAT_GROWTH
+run 0
+stop 0
+trigger 2 ESCAPE_NPC n3
+stop 2
+native TALK_NPC OP_NPC ESCAPE_NPC
+trigger 4 COMMAND shelp aone,two
+stop 4
+trigger 1 ATTACK_PLAYER p5
+stop 1
+trigger 3 PLAYER_RANGE_PLAYER p5
+run 3
+stop 3
+trigger 1 SPELL_LOC o302,600 #3
+stop 1
+trigger 3 USE_INV #19 i543 i50
+stop 3
+trigger 6 OP_BOUND o300,600 #1
+stop 6
+trigger 6 OP_LOC o302,600 sopen
+stop 6
+trigger 7 OP_BOUND o302,600 #1
+stop 7
+trigger 0 ATTACK_PLAYER p1
+stop 0
+trigger 6 TAKE_OBJ g352,491
+stop 6
+native ATTACK_NPC REMOVE_OBJ
+trigger 6 PLAYER_RANGE_NPC n19
+stop 6
+trigger 6 USE_INV #25 i50 i135
+stop 6
+trigger 1 SPELL_INV #17 #1263 sLOW_LEVEL_ALCHEMY
+stop 1
+trigger 1 USE_LOC o300,600 i4
+stop 1
+native OP_INV
+trigger 1 SPELL_PLAYER p2 sFIRE_BLAST
+run 1
+stop 1
+trigger 6 OP_BOUND o300,600 #1
+stop 6
+trigger 0 TALK_NPC n5
+stop 0
+trigger 5 WINE_FERMENT
+run 5
+stop 5
+trigger 4 PLAYER_RANGE_PLAYER p5
+run 4
+stop 4
+trigger 2 TALK_NPC n13
+stop 2
+trigger 2 ESCAPE_NPC n12
+stop 2
+native USE_OBJ
+trigger 6 OP_INV #16 i539 ssleep
+stop 6
+none 5 WEAR_OBJ #14 #-1 i23 SINVENTORY
+trigger 5 WEAR_OBJ #14 #-1 i23 SINVENTORY
+stop 5
+native DROP_OBJ CAT_GROWTH ATTACK_PLAYER
+trigger 5 USE_BOUND o302,600 i1094
+stop 5
+trigger 7 USE_PLAYER p0 i1023
+run 7
+stop 7
+none 0 COMMAND shelp aone,two
+trigger 0 COMMAND shelp aone,two
+stop 0
+trigger 7 USE_LOC o302,600 i4
+stop 7
+trigger 4 TALK_NPC n1
+stop 4
+trigger 7 USE_INV #26 i539 i1263
+stop 7
+native TALK_NPC
+trigger 0 SPELL_LOC o300,600 #3
+run 0
+stop 0
+trigger 7 SPELL_NPC n17
+stop 7
+trigger 2 WINE_FERMENT
+run 2
+stop 2
+trigger 3 USE_NPC n0 i1094
+stop 3
+trigger 1 ATTACK_PLAYER p2
+stop 1
+trigger 1 USE_PLAYER p5 i135
+run 1
+stop 1
+trigger 0 SPELL_PLAYER p1 sFIRE_BLAST
+stop 0
+trigger 2 DROP_OBJ #22 i1264 t
+stop 2
+none 2 KILL_NPC n3
+trigger 2 KILL_NPC n3
+stop 2
+trigger 3 REMOVE_OBJ #3 #5 i4 SBANK
+stop 3
+trigger 7 OP_INV #20 i27 ssleep
+stop 7
+trigger 5 CAT_GROWTH
+stop 5
+trigger 0 OP_BOUND o302,600 #1
+stop 0
+trigger 7 OP_INV #2 i22 ssleep
+stop 7
+trigger 3 ESCAPE_NPC n18
+stop 3
+trigger 4 OP_BOUND o302,600 #1
+stop 4
+trigger 3 USE_BOUND o302,600 i166
+stop 3
+none 7 USE_BOUND o300,600 i604
+trigger 7 USE_BOUND o300,600 i604
+stop 7
+trigger 2 SPELL_LOC o302,600 #3
+stop 2
+native
+trigger 2 ATTACK_NPC n15
+stop 2
+trigger 4 PLAYER_RANGE_PLAYER p5
+stop 4
+trigger 5 USE_LOC o300,600 i180
+stop 5
+trigger 0 TALK_NPC n6
+stop 0
+trigger 1 USE_INV #1 i604 i319
+stop 1
+trigger 4 USE_NPC n20 i1094
+stop 4
+trigger 7 DROP_OBJ #5 i48 t
+stop 7
+trigger 5 OP_LOC o302,600 sopen
+stop 5
+native USE_LOC
+trigger 4 USE_OBJ g426,3708 i1553
+run 4
+stop 4
+trigger 0 DROP_OBJ #16 i1553 t
+stop 0
+trigger 6 USE_INV #25 i27 i604
+stop 6
+trigger 0 OP_NPC n8 spickpocket
+stop 0
+trigger 3 ATTACK_NPC n10
+stop 3
+trigger 7 TALK_NPC n17
+stop 7
+trigger 0 WEAR_OBJ #21 #-1 i48 SINVENTORY
+stop 0
+trigger 5 PLAYER_RANGE_PLAYER p5
+run 5
+stop 5
+trigger 1 PLAYER_RANGE_NPC n16
+run 1
+stop 1
+trigger 4 DROP_OBJ #25 i166 f
+stop 4
+trigger 2 WINE_FERMENT
+stop 2
+trigger 1 USE_OBJ g351,491 i53
+run 1
+stop 1
+trigger 7 WINE_FERMENT
+stop 7
+trigger 1 COMMAND shelp aone,two
+stop 1
+trigger 4 USE_LOC o300,600 i1022
+stop 4
+trigger 4 KILL_NPC n16
+stop 4
+native DROP_OBJ DROP_OBJ
+trigger 4 DROP_OBJ #25 i1094 f
+stop 4
+trigger 1 WEAR_OBJ #11 #-1 i1 SINVENTORY
+stop 1
+trigger 2 SPELL_NPC n9
+run 2
+stop 2
+trigger 5 WINE_FERMENT
+run 5
+stop 5
+native OP_NPC
+none 5 USE_LOC o302,600 i539
+trigger 5 USE_LOC o302,600 i539
+stop 5
+trigger 6 DROP_OBJ #27 i1023 f
+stop 6
+trigger 7 CAT_GROWTH
+run 7
+stop 7
+trigger 4 USE_INV #17 i319 i1
+stop 4
+trigger 7 USE_PLAYER p0 i166
+stop 7
+native SPELL_INV
+trigger 0 USE_LOC o300,600 i1508
+stop 0
+none 1 WEAR_OBJ #12 #-1 i4 SINVENTORY
+trigger 1 WEAR_OBJ #12 #-1 i4 SINVENTORY
+stop 1
+native PLAYER_RANGE_NPC OP_INV
+trigger 7 USE_PLAYER p0 i543
+run 7
+stop 7
+trigger 4 TIMED_EVENT
+stop 4
+trigger 2 SPELL_INV #24 #1263 sENCHANT_LVL5_AMULET
+stop 2
+trigger 7 ATTACK_NPC n14
+stop 7
+trigger 5 OP_INV #1 i1263 ssleep
+stop 5
+native DROP_OBJ PLAYER_RANGE_PLAYER WINE_FERMENT
+trigger 6 SPELL_PLAYER p7 sFIRE_BLAST
+stop 6
+trigger 1 CAT_GROWTH
+run 1
+stop 1
+trigger 1 WEAR_OBJ #21 #-1 i4 SINVENTORY
+stop 1
+trigger 6 USE_NPC n17 i50
+stop 6
+trigger 6 COMMAND shelp aone,two
+stop 6
+native SPELL_INV OP_LOC DROP_OBJ
+trigger 2 CAT_GROWTH
+run 2
+stop 2
+trigger 3 WEAR_OBJ #25 #-1 i135 SINVENTORY
+stop 3
+trigger 6 TAKE_OBJ g352,491
+stop 6
+trigger 1 PLAYER_RANGE_PLAYER p5
+run 1
+stop 1
+trigger 4 OP_NPC n5 spickpocket
+stop 4
+trigger 3 WINE_FERMENT
+run 3
+stop 3
+trigger 7 USE_NPC n5 i23
+stop 7
+none 5 USE_PLAYER p6 i1553
+trigger 5 USE_PLAYER p6 i1553
+run 5
+stop 5
+native ATTACK_PLAYER ATTACK_NPC
+trigger 2 ESCAPE_NPC n7
+run 2
+stop 2
+trigger 2 REMOVE_OBJ #28 #8 i1553 SBANK
+stop 2
+native USE_INV USE_PLAYER
+trigger 6 COMMAND shelp aone,two
+stop 6
+trigger 6 CAT_GROWTH
+run 6
+stop 6
+trigger 0 REMOVE_OBJ #4 #7 i604 SBANK
+stop 0
+trigger 2 USE_PLAYER p5 i539
+run 2
+stop 2
+trigger 1 PLAYER_RANGE_PLAYER p2
+stop 1
+native TAKE_OBJ SPELL_PLAYER SPELL_NPC
+trigger 1 WEAR_OBJ #17 #-1 i53 SINVENTORY
+stop 1
+trigger 0 PLAYER_RANGE_PLAYER p1
+run 0
+stop 0
+native WINE_FERMENT OP_NPC PLAYER_RANGE_NPC
+trigger 2 OP_BOUND o300,600 #1
+stop 2
+trigger 6 OP_NPC n18 spickpocket
+stop 6
+trigger 1 OP_BOUND o302,600 #1
+stop 1
+none 2 OP_NPC n5 spickpocket
+trigger 2 OP_NPC n5 spickpocket
+stop 2
+trigger 6 ATTACK_PLAYER p7
+stop 6
+trigger 1 SPELL_PLAYER p5 sFIRE_BLAST
+stop 1
+trigger 5 USE_PLAYER p5 i981
+stop 5
+trigger 6 SPELL_PLAYER p5 sFIRE_BLAST
+run 6
+stop 6
+trigger 0 WEAR_OBJ #2 #-1 i10 SINVENTORY
+stop 0
+trigger 7 USE_OBJ g352,491 i53
+stop 7
+native
+trigger 7 CAT_GROWTH
+run 7
+stop 7
+trigger 5 TIMED_EVENT
+stop 5
+trigger 6 CAT_GROWTH
+run 6
+stop 6
+trigger 7 USE_LOC o300,600 i1553
+stop 7
+trigger 4 KILL_NPC n0
+run 4
+stop 4
+trigger 1 PLAYER_RANGE_NPC n5
+stop 1
+trigger 3 SPELL_LOC o302,600 #3
+stop 3
+trigger 5 WINE_FERMENT
+run 5
+stop 5
+trigger 1 SPELL_PLAYER p2 sFIRE_BLAST
+stop 1
+trigger 7 TAKE_OBJ g426,3708
+stop 7
+trigger 4 USE_PLAYER p5 i539
+run 4
+stop 4
+trigger 0 TIMED_EVENT
+run 0
+stop 0
+trigger 2 WINE_FERMENT
+stop 2
+none 4 REMOVE_OBJ #7 #3 i180 SBANK
+trigger 4 REMOVE_OBJ #7 #3 i180 SBANK
+stop 4
+trigger 0 OP_BOUND o300,600 #1
+stop 0
+native
+none 4 USE_NPC n14 i1
+trigger 4 USE_NPC n14 i1
+stop 4
+trigger 1 USE_LOC o302,600 i1094
+stop 1
+trigger 1 DROP_OBJ #29 i22 f
+stop 1
+trigger 3 WINE_FERMENT
+stop 3
+trigger 7 PLAYER_RANGE_PLAYER p0
+run 7
+stop 7
+trigger 0 REMOVE_OBJ #22 #0 i48 SBANK
+stop 0
+native
+trigger 4 DROP_OBJ #13 i180 f
+stop 4
+trigger 4 COMMAND shelp a
+stop 4
+trigger 3 OP_LOC o302,600 sopen
+stop 3
+native SPELL_PLAYER
+none 4 OP_INV #28 i1094 ssleep
+trigger 4 OP_INV #28 i1094 ssleep
+stop 4
+native
+none 2 SPELL_LOC o300,600 #3
+trigger 2 SPELL_LOC o300,600 #3
+stop 2
+trigger 1 ATTACK_NPC n19
+stop 1
+trigger 0 SPELL_LOC o300,600 #3
+run 0
+stop 0
+trigger 7 OP_BOUND o302,600 #1
+stop 7
+trigger 6 TIMED_EVENT
+run 6
+stop 6
+trigger 5 PLAYER_RANGE_PLAYER p5
+run 5
+stop 5
+trigger 5 TALK_NPC n1
+stop 5
+native
+trigger 7 TAKE_OBJ g352,491
+stop 7
+native WEAR_OBJ USE_INV
+trigger 4 OP_LOC o300,600 sopen
+stop 4
+native USE_INV
+trigger 0 USE_BOUND o302,600 i1263
+stop 0
+trigger 3 TALK_NPC n10
+stop 3
+trigger 0 SPELL_LOC o300,600 #3
+run 0
+stop 0
+trigger 5 USE_OBJ g352,491 i1263
+stop 5
+trigger 1 COMMAND shelp a
+stop 1
+trigger 1 WINE_FERMENT
+run 1
+stop 1
+trigger 4 CAT_GROWTH
+stop 4
+native OP_LOC
+trigger 3 REMOVE_OBJ #27 #8 i180 SINVENTORY
+stop 3
+trigger 0 TAKE_OBJ g351,491
+stop 0
+trigger 1 ESCAPE_NPC n4
+run 1
+stop 1
+native
+trigger 5 SPELL_LOC o302,600 #3
+stop 5
+trigger 0 USE_PLAYER p5 i604
+run 0
+stop 0
+none 5 ATTACK_PLAYER p6
+trigger 5 ATTACK_PLAYER p6
+stop 5
+trigger 4 SPELL_NPC n1
+run 4
+stop 4
+trigger 7 CAT_GROWTH
+stop 7
+none 7 CAT_GROWTH
+trigger 7 CAT_GROWTH
+run 7
+stop 7
+trigger 2 ESCAPE_NPC n15
+stop 2
+native ATTACK_NPC
+trigger 1 ATTACK_PLAYER p5
+stop 1
+trigger 2 PLAYER_RANGE_PLAYER p5
+stop 2
+trigger 6 PLAYER_RANGE_PLAYER p5
+stop 6
+trigger 2 ATTACK_PLAYER p3
+stop 2
+trigger 6 SPELL_PLAYER p7 sFIRE_BLAST
+run 6
+stop 6
+trigger 4 TALK_NPC n0
+stop 4
+trigger 7 OP_INV #21 i1264 ssleep
+stop 7
+native
+none 4 SPELL_LOC o300,600 #3
+trigger 4 SPELL_LOC o300,600 #3
+stop 4
+trigger 2 TIMED_EVENT
+stop 2
+trigger 5 ESCAPE_NPC n7
+run 5
+stop 5
+trigger 2 SPELL_INV #0 #135 sLOW_LEVEL_ALCHEMY
+stop 2
+trigger 6 TIMED_EVENT
+stop 6
+trigger 2 REMOVE_OBJ #27 #8 i539 SBANK
+stop 2
+trigger 6 KILL_NPC n0
+run 6
+stop 6
+native
+trigger 6 ESCAPE_NPC n20
+stop 6
+none 3 PLAYER_RANGE_NPC n6
+trigger 3 PLAYER_RANGE_NPC n6
+run 3
+stop 3
+trigger 2 USE_OBJ g352,491 i166
+run 2
+stop 2
+trigger 7 WEAR_OBJ #9 #-1 i1094 SINVENTORY
+stop 7
+native KILL_NPC ATTACK_NPC
+none 2 ATTACK_NPC n18
+trigger 2 ATTACK_NPC n18
+stop 2
+none 7 OP_BOUND o302,600 #1
+trigger 7 OP_BOUND o302,600 #1
+stop 7
+trigger 3 USE_INV #7 i539 i543
+stop 3
+trigger 7 SPELL_INV #23 #10 sLOW_LEVEL_ALCHEMY
+run 7
+stop 7
+trigger 1 REMOVE_OBJ #11 #6 i1264 SBANK
+stop 1
+trigger 1 OP_LOC o300,600 sopen
+stop 1
+trigger 0 SPELL_INV #14 #22 sENCHANT_LVL5_AMULET
+stop 0
+none 5 SPELL_LOC o300,600 #3
+trigger 5 SPELL_LOC o300,600 #3
+run 5
+stop 5
+native
+trigger 4 WEAR_OBJ #21 #-1 i981 SINVENTORY
+stop 4
+trigger 6 KILL_NPC n0
+stop 6
+trigger 4 SPELL_NPC n0
+run 4
+stop 4
+native OP_LOC OP_NPC TAKE_OBJ
+trigger 6 SPELL_NPC n17
+run 6
+stop 6
+trigger 6 ATTACK_NPC n7
+stop 6
+native PLAYER_RANGE_PLAYER USE_BOUND
+trigger 6 ATTACK_NPC n12
+stop 6
+trigger 3 CAT_GROWTH
+stop 3
+trigger 4 USE_PLAYER p5 i1023
+stop 4
+none 0 SPELL_PLAYER p1 sFIRE_BLAST
+trigger 0 SPELL_PLAYER p1 sFIRE_BLAST
+stop 0
+trigger 1 WEAR_OBJ #7 #-1 i604 SINVENTORY
+stop 1
+trigger 6 REMOVE_OBJ #6 #0 i4 SINVENTORY
+stop 6
+trigger 2 OP_INV #21 i22 ssleep
+stop 2
+trigger 6 SPELL_INV #9 #1508 sLOW_LEVEL_ALCHEMY
+stop 6
+trigger 1 PLAYER_RANGE_NPC n17
+stop 1
+trigger 7 TIMED_EVENT
+stop 7
+trigger 3 SPELL_LOC o302,600 #3
+run 3
+stop 3
+trigger 0 REMOVE_OBJ #3 #8 i50 SINVENTORY
+stop 0
+trigger 0 USE_PLAYER p5 i1263
+stop 0
+trigger 3 OP_LOC o302,600 sopen
+stop 3
+trigger 0 USE_PLAYER p1 i4
+stop 0
+trigger 2 SPELL_INV #8 #22 sENCHANT_LVL5_AMULET
+run 2
+stop 2
+native CAT_GROWTH WEAR_OBJ
+trigger 3 TAKE_OBJ g426,3708
+stop 3
+trigger 7 USE_BOUND o302,600 i1
+stop 7
+none 7 PLAYER_RANGE_PLAYER p0
+trigger 7 PLAYER_RANGE_PLAYER p0
+run 7
+stop 7
+trigger 6 OP_INV #9 i319 ssleep
+stop 6
+trigger 5 OP_BOUND o300,600 #1
+stop 5
+trigger 2 OP_LOC o300,600 sopen
+stop 2
+none 2 KILL_NPC n0
+trigger 2 KILL_NPC n0
+run 2
+stop 2
+trigger 0 TIMED_EVENT
+stop 0
+trigger 2 USE_INV #5 i1094 i1508
+stop 2
+trigger 7 CAT_GROWTH
+run 7
+stop 7
+trigger 1 USE_NPC n15 i1263
+stop 1
+trigger 5 SPELL_LOC o302,600 #3
+run 5
+stop 5
+trigger 6 USE_INV #21 i180 i180
+stop 6
+trigger 0 PLAYER_RANGE_PLAYER p1
+stop 0
+trigger 3 USE_BOUND o300,600 i1094
+stop 3
+trigger 6 USE_LOC o302,600 i1
+stop 6
+trigger 0 OP_INV #19 i1 ssleep
+stop 0
+trigger 5 SPELL_NPC n17
+stop 5
+native OP_INV CAT_GROWTH USE_INV
+none 3 WINE_FERMENT
+trigger 3 WINE_FERMENT
+stop 3
+trigger 6 USE_NPC n14 i539
+stop 6
+native
+trigger 5 TALK_NPC n5
+stop 5
+trigger 0 WEAR_OBJ #24 #-1 i23 SINVENTORY
+stop 0
+trigger 2 ATTACK_PLAYER p3
+stop 2
+none 4 USE_NPC n10 i1094
+trigger 4 USE_NPC n10 i1094
+stop 4
+trigger 0 ATTACK_PLAYER p1
+stop 0
+none 7 REMOVE_OBJ #27 #1 i135 SINVENTORY
+trigger 7 REMOVE_OBJ #27 #1 i135 SINVENTORY
+stop 7
+none 1 WEAR_OBJ #26 #-1 i539 SINVENTORY
+trigger 1 WEAR_OBJ #26 #-1 i539 SINVENTORY
+stop 1
+none 4 TALK_NPC n15
+trigger 4 TALK_NPC n15
+stop 4
+trigger 5 ESCAPE_NPC n18
+run 5
+stop 5
+trigger 4 OP_LOC o302,600 sopen
+stop 4
+trigger 0 USE_BOUND o302,600 i1
+stop 0
+trigger 6 DROP_OBJ #17 i48 f
+stop 6
+trigger 1 TAKE_OBJ g352,491
+stop 1
+trigger 5 OP_LOC o302,600 sopen
+stop 5
+trigger 7 ATTACK_PLAYER p5
+stop 7
+trigger 2 USE_BOUND o300,600 i135
+stop 2
+trigger 7 SPELL_PLAYER p0 sFIRE_BLAST
+run 7
+stop 7
+none 5 OP_NPC n8 spickpocket
+trigger 5 OP_NPC n8 spickpocket
+stop 5
+trigger 0 OP_INV #1 i539 ssleep
+stop 0
+none 2 WEAR_OBJ #0 #-1 i27 SINVENTORY
+trigger 2 WEAR_OBJ #0 #-1 i27 SINVENTORY
+stop 2
+none 3 SPELL_PLAYER p5 sFIRE_BLAST
+trigger 3 SPELL_PLAYER p5 sFIRE_BLAST
+run 3
+stop 3
+trigger 4 COMMAND shelp a
+stop 4
+trigger 0 USE_OBJ g426,3708 i23
+stop 0
+none 4 USE_LOC o302,600 i180
+trigger 4 USE_LOC o302,600 i180
+stop 4
+trigger 1 OP_LOC o300,600 sopen
+stop 1
+trigger 2 TALK_NPC n17
+stop 2
+trigger 2 COMMAND shelp a
+stop 2
+trigger 7 OP_LOC o302,600 sopen
+stop 7
+trigger 6 COMMAND shelp aone,two
+stop 6
+trigger 6 USE_INV #17 i27 i48
+stop 6
+trigger 0 ATTACK_NPC n16
+stop 0
+trigger 4 USE_INV #15 i4 i1094
+stop 4
+trigger 6 USE_LOC o300,600 i53
+stop 6
+trigger 2 PLAYER_RANGE_PLAYER p3
+run 2
+stop 2
+trigger 3 SPELL_NPC n5
+run 3
+stop 3
+none 1 PLAYER_RANGE_NPC n20
+trigger 1 PLAYER_RANGE_NPC n20
+stop 1
+native OP_INV
+trigger 1 USE_BOUND o300,600 i543
+stop 1
+trigger 6 REMOVE_OBJ #26 #7 i50 SBANK
+stop 6
+trigger 2 USE_LOC o302,600 i135
+stop 2
+trigger 4 TIMED_EVENT
+run 4
+stop 4
+trigger 2 ATTACK_PLAYER p3
+stop 2
+trigger 0 REMOVE_OBJ #23 #1 i48 SBANK
+stop 0
+trigger 6 DROP_OBJ #6 i1508 t
+stop 6
+trigger 6 OP_INV #7 i539 ssleep
+stop 6
+trigger 0 WINE_FERMENT
+stop 0
+trigger 7 SPELL_INV #14 #543 sENCHANT_LVL5_AMULET
+run 7
+stop 7
+trigger 2 WEAR_OBJ #26 #-1 i543 SINVENTORY
+stop 2
+trigger 6 ATTACK_NPC n14
+stop 6
+trigger 5 USE_OBJ g426,3708 i23
+run 5
+stop 5
+trigger 3 OP_BOUND o302,600 #1
+stop 3
+trigger 1 REMOVE_OBJ #2 #7 i319 SBANK
+stop 1
+trigger 6 SPELL_LOC o300,600 #3
+stop 6
+trigger 6 PLAYER_RANGE_NPC n17
+run 6
+stop 6
+trigger 5 TAKE_OBJ g351,491
+stop 5
+trigger 7 TALK_NPC n20
+stop 7
+trigger 4 TIMED_EVENT
+run 4
+stop 4
+trigger 7 SPELL_INV #22 #1094 sENCHANT_LVL5_AMULET
+run 7
+stop 7
+trigger 7 USE_OBJ g352,491 i1263
+stop 7
+trigger 0 ESCAPE_NPC n10
+stop 0
+native
+trigger 0 USE_NPC n12 i1023
+stop 0
+trigger 0 REMOVE_OBJ #15 #9 i1096 SINVENTORY
+stop 0
+trigger 1 USE_BOUND o302,600 i543
+stop 1
+none 7 DROP_OBJ #7 i1 t
+trigger 7 DROP_OBJ #7 i1 t
+stop 7
+none 5 ATTACK_PLAYER p6
+trigger 5 ATTACK_PLAYER p6
+stop 5
+trigger 4 ATTACK_NPC n4
+stop 4
+native REMOVE_OBJ
+trigger 3 USE_LOC o302,600 i50
+stop 3
+trigger 2 OP_INV #7 i981 ssleep
+stop 2
+trigger 2 REMOVE_OBJ #2 #9 i4 SINVENTORY
+stop 2
+trigger 5 PLAYER_RANGE_NPC n1
+run 5
+stop 5
+trigger 6 USE_NPC n9 i50
+stop 6
+trigger 7 USE_LOC o300,600 i319
+stop 7
+native OP_NPC REMOVE_OBJ
+trigger 3 TAKE_OBJ g351,491
+stop 3
+none 7 TALK_NPC n20
+trigger 7 TALK_NPC n20
+stop 7
+native
+trigger 5 PLAYER_RANGE_PLAYER p6
+run 5
+stop 5
+none 3 ESCAPE_NPC n10
+trigger 3 ESCAPE_NPC n10
+stop 3
+trigger 7 ATTACK_PLAYER p0
+stop 7
+none 1 PLAYER_RANGE_NPC n16
+trigger 1 PLAYER_RANGE_NPC n16
+stop 1
+trigger 7 ATTACK_PLAYER p0
+stop 7
+trigger 3 SPELL_NPC n4
+run 3
+stop 3
+trigger 6 TIMED_EVENT
+stop 6
+trigger 4 TALK_NPC n11
+stop 4
+trigger 0 SPELL_PLAYER p1 sFIRE_BLAST
+run 0
+stop 0
+trigger 5 SPELL_INV #10 #53 sENCHANT_LVL5_AMULET
+run 5
+stop 5
+trigger 1 REMOVE_OBJ #6 #4 i53 SINVENTORY
+stop 1
+trigger 0 CAT_GROWTH
+stop 0
+trigger 6 KILL_NPC n4
+run 6
+stop 6
+native ESCAPE_NPC REMOVE_OBJ TAKE_OBJ
+trigger 4 SPELL_INV #28 #135 sENCHANT_LVL5_AMULET
+run 4
+stop 4
+trigger 0 OP_NPC n15 spickpocket
+stop 0
+trigger 0 TAKE_OBJ g426,3708
+stop 0
+native SPELL_PLAYER SPELL_INV
+trigger 2 USE_BOUND o300,600 i135
+stop 2
+trigger 3 OP_INV #1 i135 ssleep
+stop 3
+trigger 1 SPELL_PLAYER p2 sFIRE_BLAST
+stop 1
+trigger 5 ATTACK_NPC n2
+stop 5
+trigger 4 OP_BOUND o300,600 #1
+stop 4
+trigger 7 USE_LOC o302,600 i981
+stop 7
+native USE_NPC WEAR_OBJ TALK_NPC
+trigger 2 CAT_GROWTH
+stop 2
+trigger 7 TIMED_EVENT
+stop 7
+trigger 3 OP_LOC o300,600 sopen
+stop 3
+trigger 6 SPELL_NPC n7
+stop 6
+trigger 5 CAT_GROWTH
+stop 5
+native USE_INV USE_INV OP_LOC
+trigger 4 ESCAPE_NPC n18
+stop 4
+trigger 2 TAKE_OBJ g352,491
+stop 2
+trigger 4 TIMED_EVENT
+run 4
+stop 4
+trigger 7 SPELL_LOC o302,600 #3
+run 7
+stop 7
+trigger 7 SPELL_LOC o300,600 #3
+stop 7
+trigger 1 OP_BOUND o302,600 #1
+stop 1
+trigger 2 REMOVE_OBJ #4 #1 i1022 SINVENTORY
+stop 2
+trigger 4 OP_INV #22 i1094 ssleep
+stop 4
+trigger 4 WINE_FERMENT
+run 4
+stop 4
+trigger 5 TAKE_OBJ g351,491
+stop 5
+native CAT_GROWTH SPELL_PLAYER ESCAPE_NPC
+trigger 5 SPELL_INV #28 #27 sLOW_LEVEL_ALCHEMY
+stop 5
+trigger 3 PLAYER_RANGE_NPC n14
+stop 3
+trigger 4 WINE_FERMENT
+run 4
+stop 4
+native USE_BOUND PLAYER_RANGE_PLAYER
+trigger 7 PLAYER_RANGE_NPC n18
+stop 7
+native
+trigger 7 USE_BOUND o302,600 i981
+stop 7
+trigger 4 COMMAND shelp a
+stop 4
+trigger 3 USE_PLAYER p4 i180
+stop 3
+none 4 PLAYER_RANGE_NPC n16
+trigger 4 PLAYER_RANGE_NPC n16
+stop 4
+none 7 PLAYER_RANGE_NPC n9
+trigger 7 PLAYER_RANGE_NPC n9
+stop 7
+trigger 0 USE_LOC o300,600 i539
+stop 0
+trigger 0 WINE_FERMENT
+stop 0
+trigger 2 WEAR_OBJ #1 #-1 i23 SINVENTORY
+stop 2
+trigger 3 USE_LOC o302,600 i1508
+stop 3
+native
+trigger 5 SPELL_PLAYER p5 sFIRE_BLAST
+run 5
+stop 5
+trigger 5 REMOVE_OBJ #0 #6 i27 SBANK
+stop 5
+trigger 5 ATTACK_PLAYER p6
+stop 5
+trigger 1 REMOVE_OBJ #16 #3 i1023 SBANK
+stop 1
+native USE_LOC SPELL_LOC
+trigger 4 USE_LOC o300,600 i1022
+stop 4
+trigger 7 CAT_GROWTH
+stop 7
+native USE_PLAYER
+trigger 7 COMMAND shelp aone,two
+stop 7
+trigger 1 OP_NPC n20 spickpocket
+stop 1
+trigger 0 OP_NPC n7 spickpocket
+stop 0
+trigger 6 DROP_OBJ #6 i1264 f
+stop 6
+trigger 4 KILL_NPC n8
+stop 4
+none 1 USE_NPC n0 i1022
+trigger 1 USE_NPC n0 i1022
+stop 1
+trigger 6 SPELL_PLAYER p5 sFIRE_BLAST
+run 6
+stop 6
+trigger 3 WEAR_OBJ #20 #-1 i180 SINVENTORY
+stop 3
+trigger 1 COMMAND shelp a
+stop 1
+trigger 7 DROP_OBJ #7 i1023 t
+stop 7
+trigger 3 TAKE_OBJ g426,3708
+stop 3
+trigger 4 USE_OBJ g351,491 i1022
+run 4
+stop 4
+trigger 1 PLAYER_RANGE_PLAYER p5
+run 1
+stop 1
+native PLAYER_RANGE_PLAYER USE_PLAYER
+trigger 2 REMOVE_OBJ #12 #8 i1094 SINVENTORY
+stop 2
+native TALK_NPC SPELL_LOC
+none 7 USE_LOC o300,600 i1023
+trigger 7 USE_LOC o300,600 i1023
+stop 7
+native
+trigger 2 PLAYER_RANGE_NPC n18
+run 2
+stop 2
+trigger 4 PLAYER_RANGE_NPC n12
+run 4
+stop 4
+trigger 6 USE_OBJ g426,3708 i4
+stop 6
+trigger 1 USE_INV #14 i319 i1553
+stop 1
+trigger 4 SPELL_INV #9 #1553 sENCHANT_LVL5_AMULET
+run 4
+stop 4

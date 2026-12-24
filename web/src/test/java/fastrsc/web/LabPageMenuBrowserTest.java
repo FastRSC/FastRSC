@@ -27,7 +27,7 @@ class LabPageMenuBrowserTest extends LabPageBrowserTest {
         await(TABS + ".length > 0 && document.querySelector('.bl-map canvas') != null"
                 + " && document.querySelector('.bl-tree-row.running') != null");
         browser.eval("if (" + RUN + ".textContent === 'Pause') " + RUN + ".click()");
-        await(RUN + ".textContent === 'Run' && (window.__mapPresented ?? 0) > 0");
+        await(RUN + ".textContent !== 'Pause' && (window.__mapPresented ?? 0) > 0");
 
         // No buttons under the world view: the menu has what they did.
         assertEquals(true, browser.eval("document.querySelector('.bl-inject') == null && ![...document.querySelectorAll('button')]"
@@ -176,10 +176,10 @@ class LabPageMenuBrowserTest extends LabPageBrowserTest {
                 + " localStorage.setItem('fastrsc.lab.open', 'still.ts');");
         browser.navigate(page);
         await(TABS + ".length > 0 && document.querySelector('.bl-map canvas') != null && !" + RUN + ".disabled");
-        browser.eval("if (" + RUN + ".textContent === 'Run') " + RUN + ".click()");
+        browser.eval("if (" + RUN + ".textContent !== 'Pause') " + RUN + ".click()");
         await(row("still.ts") + "?.classList.contains('running') && " + RUN + ".textContent === 'Pause'");
         browser.click(RUN + ".click()");
-        await(RUN + ".textContent === 'Run' && (window.__mapPresented ?? 0) > 0");
+        await(RUN + ".textContent === 'Resume' && (window.__mapPresented ?? 0) > 0");
 
         // The bot's plate names it, an NPC's names it.
         await(plate("pl:0") + " !== ''");

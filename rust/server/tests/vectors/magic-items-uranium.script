@@ -1,0 +1,2579 @@
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 30 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 10 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+stat 0 13 99 99
+inv 0 1504 1 0 0
+inv 0 151 1 0 0
+inv 0 4 1 0 0
+inv 0 20 1 0 0
+inv 0 1311 1 0 0
+inv 0 318 1 0 0
+inv 0 77 1 0 0
+inv 0 285 1 0 0
+inv 0 10 5 1 0
+inv 0 20 1 0 0
+inv 0 1505 1 0 0
+inv 0 302 1 0 1
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+stat 1 13 20 99
+inv 1 169 1 0 0
+inv 1 20 1 0 0
+inv 1 153 1 0 0
+inv 1 11 1000 0 0
+inv 1 10 1000 0 0
+inv 1 286 1 0 0
+inv 1 1505 1 0 0
+inv 1 11 1 0 0
+inv 1 812 1 0 0
+inv 1 684 1 0 1
+inv 1 1383 1 0 1
+stat 2 6 1 1
+stat 2 13 1 99
+inv 2 77 1 1 0
+inv 2 20 1 0 0
+inv 2 318 1 1 0
+inv 2 4 1 0 0
+inv 2 1305 1 0 0
+inv 2 1382 1 0 1
+inv 2 1383 1 0 1
+dump
+set 0 lastcast -100000
+inv 0 34 9 0 0
+inv 0 32 2 0 0
+inv 0 36 4 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 9 17 - -
+tick
+set 1 lastcast -100000
+inv 1 40 4 0 0
+inv 1 31 3 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 10 10 - -
+tick
+set 2 lastcast -100000
+inv 2 34 10 0 0
+inv 2 46 2 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 30 17 - -
+tick
+set 0 lastcast -100000
+inv 0 10 5 0 0
+tick
+set 1 lastcast -100000
+inv 1 34 10 0 0
+inv 1 46 3 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 30 13 - -
+tick 2
+set 1 lastcast -100000
+duel 1 0 0 0000
+tick 2
+set 2 lastcast -100000
+inv 2 34 3 0 0
+inv 2 32 8 0 0
+inv 2 36 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 9 4 - -
+tick
+set 2 lastcast -100000
+inv 2 401 1 0 0
+inv 2 1300 1 0 0
+inv 2 812 1 0 0
+tick 2
+set 1 lastcast -100000
+inv 1 40 1 0 0
+inv 1 31 5 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 28 24 - -
+tick
+set 2 lastcast -100000
+inv 2 1321 1 0 0
+inv 2 77 1 0 0
+inv 2 153 1 0 0
+inv 2 305 1 0 0
+tick
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 40 1 0 0
+inv 0 31 8 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 14 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 45 0 0
+inv 1 32 45 0 0
+inv 1 46 4 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 42 5 - -
+tick 2
+set 0 lastcast -100000
+inv 0 46 4 0 0
+inv 0 31 10 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 24 11 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 30 0 0
+inv 2 46 3 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 30 18 - -
+tick
+set 1 lastcast -100000
+stat 1 13 20 99
+tick
+set 2 lastcast -100000
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 40 3 0 0
+inv 2 31 8 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 17 - -
+tick
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 9 10 - -
+tick
+set 2 lastcast -100000
+stat 2 13 50 99
+tick 2
+set 2 lastcast -100000
+stat 2 13 50 99
+tick
+set 0 lastcast -100000
+inv 0 32 4 0 0
+inv 0 46 1 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 3 22 - -
+tick
+set 2 lastcast -100000
+stat 2 13 20 99
+tick 2
+set 0 lastcast -100000
+inv 0 150 1 0 0
+inv 0 1311 1 0 0
+tick 2
+set 1 lastcast -100000
+inv 1 302 1 0 0
+inv 1 154 1 0 0
+tick 2
+set 2 lastcast -100000
+inv 2 34 24 0 0
+inv 2 32 16 0 0
+inv 2 825 2 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 44 13 - -
+tick
+set 2 lastcast -100000
+inv 2 40 3 0 0
+inv 2 31 12 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 10 21 - -
+tick
+set 1 lastcast -100000
+inv 1 400 1 0 0
+inv 1 1507 1 0 0
+inv 1 284 1 0 0
+inv 1 202 1 0 0
+tick
+set 1 lastcast -100000
+inv 1 46 3 0 0
+inv 1 31 10 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 24 17 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_INVENTORY_ITEM 3 14 - -
+tick
+set 0 lastcast -100000
+inv 0 33 6 0 0
+inv 0 46 4 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 13 18 - -
+tick
+set 0 lastcast -100000
+stat 0 13 50 99
+tick 2
+set 2 lastcast -100000
+inv 2 40 3 0 0
+inv 2 31 6 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 10 16 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_INVENTORY_ITEM 42 30 - -
+tick
+set 0 lastcast -100000
+inv 0 170 1 0 0
+inv 0 20 1 0 0
+inv 0 28 1 0 0
+inv 0 190 1000 0 0
+tick
+set 2 lastcast -100000
+inv 2 32 4 0 0
+inv 2 46 3 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 3 14 - -
+tick
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 10 99
+player 1 123 652 10009
+stat 1 3 10 99
+player 2 125 653 235
+stat 2 3 30 99
+player 3 121 654 10009
+stat 3 3 99 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+stat 0 13 50 99
+inv 0 409 1 0 0
+inv 0 1300 1 0 0
+inv 0 812 1 0 0
+inv 0 11 5 1 0
+inv 0 318 1 0 0
+inv 0 1524 1 0 1
+inv 0 1383 1 0 1
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+stat 1 13 1 99
+inv 1 318 1 0 0
+inv 1 152 1 1 0
+inv 1 812 1 0 0
+inv 1 10 30 0 0
+inv 1 610 1 0 0
+inv 1 166 1 0 0
+inv 1 701 1 0 1
+inv 1 1383 1 0 1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+stat 2 13 1 99
+inv 2 1311 1 0 0
+inv 2 1311 1 0 0
+inv 2 1301 1 0 0
+inv 2 77 1 0 0
+inv 2 190 1000 0 0
+inv 2 1383 1 0 1
+stat 3 6 60 60
+stat 3 13 99 99
+inv 3 170 1 0 0
+inv 3 400 1 0 0
+inv 3 303 1 1 0
+inv 3 318 1 1 0
+inv 3 1504 1 0 1
+dump
+stat 3 13 1 99
+tick
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 8 29 - -
+tick
+set 3 lastcast -100000
+inv 3 33 6 0 0
+inv 3 46 4 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 13 2 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 45 0 0
+inv 0 32 45 0 0
+inv 0 46 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 42 0 - -
+tick
+set 1 lastcast -100000
+inv 1 40 2 0 0
+inv 1 31 9 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 10 3 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 8 0 0
+inv 1 32 32 0 0
+inv 1 825 4 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 44 4 - -
+tick
+inv 2 40 4 0 0
+inv 2 31 20 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 28 10 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 2 0 0
+inv 2 36 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 9 5 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 9 0 0
+inv 0 32 8 0 0
+inv 0 36 2 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 9 29 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 16 0 0
+inv 2 32 24 0 0
+inv 2 825 2 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 44 14 - -
+tick
+set 1 lastcast -100000
+inv 1 40 3 0 0
+inv 1 31 12 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 21 20 - -
+tick
+set 1 lastcast -100000
+inv 1 610 1 0 0
+inv 1 155 1 0 0
+inv 1 166 1 0 0
+tick
+set 0 lastcast -100000
+inv 0 285 1 0 0
+tick 2
+set 3 lastcast -100000
+inv 3 32 2 0 0
+inv 3 46 4 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 3 3 - -
+tick 2
+inv 0 33 6 0 0
+inv 0 46 1 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 13 26 - -
+tick
+set 0 lastcast -100000
+inv 0 155 1 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 13 - -
+tick
+inv 1 34 15 0 0
+inv 1 32 15 0 0
+inv 1 46 3 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 42 28 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 13 16 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 15 0 0
+inv 1 32 45 0 0
+inv 1 46 3 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 42 16 - -
+tick 2
+set 2 lastcast -100000
+inv 2 28 1 0 0
+inv 2 1039 1 0 0
+inv 2 155 1 0 0
+tick
+set 1 lastcast -100000
+inv 1 32 3 0 0
+inv 1 46 3 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 3 5 - -
+tick 2
+set 3 lastcast -100000
+inv 3 40 2 0 0
+inv 3 31 20 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 28 0 - -
+tick 2
+set 3 lastcast -100000
+inv 3 151 1 0 0
+inv 3 1504 1 0 0
+tick
+set 0 lastcast -100000
+inv 0 40 2 0 0
+inv 0 31 8 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 21 - -
+tick
+inv 3 32 1 0 0
+inv 3 46 2 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 3 12 - -
+tick 2
+set 0 lastcast -100000
+inv 0 40 4 0 0
+inv 0 31 6 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 29 - -
+tick 2
+set 1 lastcast -100000
+inv 1 302 1 0 0
+inv 1 400 1 0 0
+tick
+set 0 lastcast -100000
+inv 0 34 3 0 0
+inv 0 32 2 0 0
+inv 0 36 2 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 9 14 - -
+tick
+set 1 lastcast -100000
+inv 1 34 20 0 0
+inv 1 46 3 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 30 28 - -
+tick 2
+set 3 lastcast -100000
+inv 3 34 15 0 0
+inv 3 32 45 0 0
+inv 3 46 4 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 42 -1 - -
+tick
+set 1 lastcast -100000
+inv 1 32 3 0 0
+inv 1 46 2 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 3 -1 - -
+tick
+set 0 lastcast -100000
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 40 3 0 0
+inv 0 31 12 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 13 - -
+tick 2
+set 3 lastcast -100000
+inv 3 155 1 0 0
+inv 3 40 1 0 0
+inv 3 31 16 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 21 11 - -
+tick 2
+set 0 lastcast -100000
+inv 0 40 3 0 0
+inv 0 31 12 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 24 - -
+tick 2
+set 3 lastcast -100000
+inv 3 34 15 0 0
+inv 3 32 45 0 0
+inv 3 46 3 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 42 13 - -
+tick 2
+inv 2 287 1 0 0
+inv 2 154 1 0 0
+inv 2 1301 1 0 0
+inv 2 28 1 0 0
+tick 2
+set 3 lastcast -100000
+inv 3 153 1 0 0
+inv 3 304 1 0 0
+tick 2
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 30 99
+player 1 123 652 10009
+stat 1 3 10 99
+player 2 125 653 235
+stat 2 3 30 99
+player 3 121 654 10009
+stat 3 3 99 99
+player 4 126 651 203
+stat 4 3 99 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+stat 0 13 99 99
+inv 0 11 5 0 0
+inv 0 409 1 0 0
+inv 0 1300 1 0 0
+inv 0 1505 1 0 0
+inv 0 153 1 0 0
+inv 0 305 1 0 0
+inv 0 286 1 0 0
+inv 0 683 1 0 1
+inv 0 303 1 0 1
+stat 1 6 30 30
+stat 1 13 99 99
+inv 1 318 1 0 0
+inv 1 20 1 0 0
+inv 1 1321 1 0 0
+inv 1 400 1 1 0
+inv 1 285 1 0 0
+inv 1 543 1 0 0
+inv 1 543 1 0 0
+inv 1 154 1 0 0
+inv 1 303 1 0 0
+inv 1 4 1 0 0
+inv 1 610 1 1 0
+inv 1 155 1 0 0
+inv 1 682 1 0 1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+stat 2 13 99 99
+inv 2 610 1 0 0
+inv 2 302 1 0 0
+inv 2 1301 1 0 0
+inv 2 1039 1 0 0
+inv 2 151 1 0 0
+inv 2 190 30 0 0
+inv 2 400 1 0 0
+inv 2 683 1 0 1
+inv 2 1383 1 0 1
+inv 2 302 1 0 1
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+stat 3 13 99 99
+inv 3 28 1 0 0
+inv 3 287 1 0 0
+inv 3 409 1 0 0
+inv 3 1301 1 0 0
+inv 3 812 1 0 0
+inv 3 170 1 0 0
+inv 3 701 1 0 1
+stat 4 6 99 99
+inv 4 31 1000 0 0
+inv 4 32 1000 0 0
+inv 4 33 1000 0 0
+inv 4 34 1000 0 0
+inv 4 35 1000 0 0
+inv 4 36 1000 0 0
+inv 4 38 1000 0 0
+inv 4 40 1000 0 0
+inv 4 41 1000 0 0
+inv 4 42 1000 0 0
+inv 4 46 1000 0 0
+inv 4 619 1000 0 0
+inv 4 825 1000 0 0
+stat 4 13 99 99
+inv 4 400 1 0 0
+inv 4 1504 1 0 0
+inv 4 1507 1 0 0
+inv 4 1039 1 0 0
+inv 4 10 5 0 0
+inv 4 151 1 0 0
+inv 4 318 1 0 0
+inv 4 154 1 0 0
+inv 4 155 1 0 0
+inv 4 155 1 0 0
+inv 4 1305 1 0 0
+inv 4 286 1 0 0
+dump
+set 0 lastcast -100000
+inv 0 34 7 0 0
+inv 0 32 7 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 44 30 - -
+tick
+set 1 lastcast -100000
+inv 1 34 30 0 0
+inv 1 32 15 0 0
+inv 1 46 3 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 42 5 - -
+tick 2
+set 4 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT SPELL_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+stat 0 13 50 99
+tick
+set 4 lastcast -100000
+inv 4 40 2 0 0
+inv 4 31 12 0 0
+in 4 Spell CAST_ON_INVENTORY_ITEM 10 15 - -
+tick
+set 2 lastcast -100000
+inv 2 34 30 0 0
+inv 2 32 60 0 0
+inv 2 46 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 42 13 - -
+tick
+inv 0 31 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 20 - -
+tick
+set 3 lastcast -100000
+inv 3 40 2 0 0
+inv 3 31 3 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 10 28 - -
+tick
+inv 4 170 1 0 0
+inv 4 303 1 0 0
+inv 4 1311 1 0 0
+tick 2
+inv 1 33 9 0 0
+inv 1 46 3 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 13 7 - -
+tick
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 21 21 - -
+tick 2
+set 4 lastcast -100000
+inv 4 40 2 0 0
+inv 4 31 5 0 0
+in 4 Spell CAST_ON_INVENTORY_ITEM 28 21 - -
+tick
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+set 0 lastcast -100000
+inv 0 40 3 0 0
+inv 0 31 6 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 9 - -
+tick
+inv 2 40 2 0 0
+inv 2 31 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 16 - -
+tick
+set 2 lastcast -100000
+inv 2 154 1 0 0
+inv 2 303 1 0 0
+inv 2 287 1 0 0
+inv 2 190 30 0 0
+tick
+set 1 lastcast -100000
+inv 1 40 4 0 0
+inv 1 31 12 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 10 28 - -
+tick
+set 0 lastcast -100000
+inv 0 33 9 0 0
+inv 0 46 2 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 13 15 - -
+tick 2
+set 0 lastcast -100000
+inv 0 33 6 0 0
+inv 0 46 4 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 13 19 - -
+tick
+set 0 lastcast -100000
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 40 4 0 0
+inv 0 31 16 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 13 - -
+tick 2
+set 3 lastcast -100000
+inv 3 34 10 0 0
+inv 3 46 4 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 30 14 - -
+tick 2
+set 1 lastcast -100000
+inv 1 46 3 0 0
+inv 1 31 20 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 24 22 - -
+tick
+set 4 lastcast -100000
+inv 4 155 1 0 0
+inv 4 1301 1 0 0
+inv 4 286 1 0 0
+tick
+set 0 lastcast -100000
+inv 0 1039 1 0 0
+inv 0 10 30 0 0
+inv 0 1305 1 0 0
+inv 0 1301 1 0 0
+tick
+set 1 lastcast -100000
+inv 1 40 4 0 0
+inv 1 31 9 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 10 14 - -
+tick
+set 2 lastcast -100000
+inv 2 32 1 0 0
+inv 2 46 2 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 3 13 - -
+tick 2
+set 2 lastcast -100000
+stat 2 13 50 99
+tick 2
+set 0 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_PLAYER ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_NPC OP_INV DROP_OBJ SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+set 1 lastcast -100000
+inv 1 34 45 0 0
+inv 1 32 30 0 0
+inv 1 46 4 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 42 5 - -
+tick 2
+duel 4 0 0 0000
+tick 2
+set 2 lastcast -100000
+inv 2 40 1 0 0
+inv 2 31 8 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 27 - -
+tick
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV DROP_OBJ USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 10 99
+player 1 123 652 10009
+stat 1 3 10 99
+player 2 125 653 235
+stat 2 3 99 99
+player 3 121 654 10009
+stat 3 3 30 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+stat 0 13 1 99
+inv 0 305 1 0 0
+inv 0 1305 1 0 0
+inv 0 151 1 0 0
+inv 0 10 5 0 0
+inv 0 812 1 0 0
+inv 0 1504 1 0 0
+inv 0 318 1 0 0
+inv 0 1305 1 0 0
+inv 0 682 1 0 1
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+stat 1 13 1 99
+inv 1 610 1 0 0
+inv 1 1507 1 1 0
+inv 1 4 1 0 0
+inv 1 1311 1 0 0
+inv 1 1 1 0 0
+inv 1 155 1 0 0
+inv 1 1214 1 0 1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+stat 2 13 99 99
+inv 2 400 1 0 0
+inv 2 1507 1 0 0
+inv 2 170 1 1 0
+inv 2 151 1 0 0
+inv 2 302 1 0 0
+inv 2 302 1 0 1
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+stat 3 13 99 99
+inv 3 1039 1 0 0
+inv 3 812 1 0 0
+inv 3 1504 1 1 0
+inv 3 286 1 0 0
+inv 3 302 1 0 0
+inv 3 812 1 0 0
+inv 3 318 1 0 0
+inv 3 1311 1 0 0
+inv 3 1321 1 0 0
+inv 3 155 1 0 0
+inv 3 4 1 0 0
+inv 3 303 1 0 1
+dump
+set 3 lastcast -100000
+stat 3 13 1 99
+tick
+inv 1 34 20 0 0
+inv 1 46 4 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 30 14 - -
+tick
+set 3 lastcast -100000
+inv 3 34 12 0 0
+inv 3 32 2 0 0
+inv 3 36 2 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 9 20 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 30 23 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_INVENTORY_ITEM 13 0 - -
+tick 2
+set 3 lastcast -100000
+inv 3 46 1 0 0
+inv 3 31 15 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 24 29 - -
+tick
+set 3 lastcast -100000
+in 3 Spell CAST_ON_INVENTORY_ITEM 24 12 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 12 0 0
+inv 1 32 6 0 0
+inv 1 36 1 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 9 15 - -
+tick
+set 0 lastcast -100000
+inv 0 34 10 0 0
+inv 0 46 4 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 30 3 - -
+tick
+set 2 lastcast -100000
+inv 2 32 1 0 0
+inv 2 46 3 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 3 18 - -
+tick
+set 0 lastcast -100000
+inv 0 154 1 0 0
+tick 2
+set 0 lastcast -100000
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 24 - -
+tick
+set 1 lastcast -100000
+inv 1 40 1 0 0
+inv 1 31 5 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 28 0 - -
+tick
+set 0 lastcast -100000
+inv 0 40 1 0 0
+inv 0 31 6 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 5 - -
+tick 2
+set 0 lastcast -100000
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 40 2 0 0
+inv 0 31 8 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 14 - -
+tick
+inv 1 34 45 0 0
+inv 1 32 30 0 0
+inv 1 46 4 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 42 12 - -
+tick
+set 3 lastcast -100000
+inv 3 32 1 0 0
+inv 3 46 2 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 3 15 - -
+tick
+set 2 lastcast -100000
+inv 2 40 3 0 0
+inv 2 31 9 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 10 31 - -
+tick
+inv 3 32 3 0 0
+inv 3 46 1 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 3 16 - -
+tick
+set 0 lastcast -100000
+inv 0 190 5 0 0
+inv 0 1 1 0 0
+tick
+set 2 lastcast -100000
+inv 2 34 40 0 0
+inv 2 46 3 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 30 14 - -
+tick
+set 1 lastcast -100000
+inv 1 33 6 0 0
+inv 1 46 4 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 13 24 - -
+tick
+set 0 lastcast -100000
+inv 0 284 1 0 0
+tick 2
+set 2 lastcast -100000
+inv 2 155 1 0 0
+inv 2 40 2 0 0
+inv 2 31 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 15 - -
+tick
+inv 3 46 2 0 0
+inv 3 31 5 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 24 15 - -
+tick
+set 2 lastcast -100000
+inv 2 34 16 0 0
+inv 2 32 8 0 0
+inv 2 825 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 44 9 - -
+tick
+set 0 lastcast -100000
+inv 0 40 1 0 0
+inv 0 31 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 24 - -
+tick
+set 0 lastcast -100000
+inv 0 34 6 0 0
+inv 0 32 8 0 0
+inv 0 36 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 9 18 - -
+tick 2
+set 2 lastcast -100000
+stat 2 13 1 99
+tick
+set 3 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_PLAYER OP_INV DROP_OBJ USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 2 lastcast -100000
+inv 2 32 1 0 0
+inv 2 46 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 3 7 - -
+tick
+set 1 lastcast -100000
+duel 1 2 0 0000
+tick 2
+set 0 lastcast -100000
+inv 0 34 16 0 0
+inv 0 32 8 0 0
+inv 0 825 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 44 13 - -
+tick
+set 3 lastcast -100000
+inv 3 32 4 0 0
+inv 3 46 3 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 3 27 - -
+tick
+set 0 lastcast -100000
+inv 0 11 2 0 0
+inv 0 1321 1 0 0
+tick
+set 3 lastcast -100000
+duel 3 2 1 0000
+tick 2
+set 3 lastcast -100000
+inv 3 33 12 0 0
+inv 3 46 1 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 13 20 - -
+tick
+set 0 lastcast -100000
+inv 0 40 2 0 0
+inv 0 31 8 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 21 - -
+tick
+set 3 lastcast -100000
+inv 3 40 4 0 0
+inv 3 31 5 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 28 9 - -
+tick
+set 0 lastcast -100000
+inv 0 155 1 0 0
+inv 0 409 1 0 0
+tick
+set 2 lastcast -100000
+inv 2 32 4 0 0
+inv 2 46 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 3 15 - -
+tick
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 30 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 30 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+stat 0 13 99 99
+inv 0 1 1 0 0
+inv 0 170 1 0 0
+inv 0 1300 1 0 0
+inv 0 155 1 0 0
+inv 0 401 1 0 0
+inv 0 1321 1 1 0
+inv 0 154 1 0 0
+inv 0 318 1 0 0
+inv 0 1216 1 0 1
+inv 0 1383 1 0 1
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+stat 1 13 99 99
+inv 1 1321 1 0 0
+inv 1 304 1 0 0
+inv 1 170 1 0 0
+inv 1 286 1 0 0
+inv 1 1214 1 0 1
+stat 2 6 99 99
+stat 2 13 20 99
+inv 2 304 1 0 0
+inv 2 155 1 0 0
+inv 2 285 1 0 0
+inv 2 1301 1 0 0
+inv 2 401 1 0 0
+inv 2 409 1 0 0
+inv 2 10 5 0 0
+inv 2 1 1 0 0
+inv 2 152 1 0 0
+inv 2 1213 1 0 1
+dump
+set 2 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC OP_INV DROP_OBJ SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 1 lastcast -100000
+inv 1 46 1 0 0
+inv 1 31 10 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 24 16 - -
+tick 2
+set 1 lastcast -100000
+inv 1 32 1 0 0
+inv 1 46 3 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 3 13 - -
+tick 2
+set 0 lastcast -100000
+inv 0 40 2 0 0
+inv 0 31 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 4 - -
+tick
+set 2 lastcast -100000
+in 2 Spell CAST_ON_INVENTORY_ITEM 9 3 - -
+tick
+set 0 lastcast -100000
+inv 0 40 2 0 0
+inv 0 31 4 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 19 - -
+tick
+set 0 lastcast -100000
+inv 0 32 1 0 0
+inv 0 46 2 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 3 18 - -
+tick 2
+set 1 lastcast -100000
+inv 1 46 4 0 0
+inv 1 31 20 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 24 13 - -
+tick 2
+set 0 lastcast -100000
+inv 0 33 4 0 0
+inv 0 41 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 8 8 - -
+tick
+inv 1 32 3 0 0
+inv 1 46 1 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 3 9 - -
+tick 2
+set 2 lastcast -100000
+inv 2 40 2 0 0
+inv 2 31 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 5 - -
+tick 2
+inv 1 40 4 0 0
+inv 1 31 12 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 10 17 - -
+tick 2
+set 0 lastcast -100000
+inv 0 28 1 0 0
+tick 2
+set 1 lastcast -100000
+inv 1 40 2 0 0
+inv 1 31 15 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 28 23 - -
+tick
+inv 2 77 1 0 0
+inv 2 155 1 0 0
+inv 2 318 1 0 0
+tick 2
+set 0 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_PLAYER OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 2 lastcast -100000
+stat 2 13 1 99
+tick
+set 2 lastcast -100000
+inv 2 40 2 0 0
+inv 2 31 5 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 28 5 - -
+tick 2
+set 0 lastcast -100000
+inv 0 40 1 0 0
+inv 0 31 9 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 6 - -
+tick 2
+set 0 lastcast -100000
+inv 0 40 3 0 0
+inv 0 31 8 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 3 - -
+tick 2
+set 1 lastcast -100000
+inv 1 40 3 0 0
+inv 1 31 6 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 10 3 - -
+tick
+set 0 lastcast -100000
+inv 0 34 24 0 0
+inv 0 32 8 0 0
+inv 0 825 2 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 44 31 - -
+tick
+inv 1 4 1 0 0
+inv 1 150 1 0 0
+tick 2
+set 2 lastcast -100000
+inv 2 34 60 0 0
+inv 2 32 60 0 0
+inv 2 46 2 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 42 23 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 32 0 0
+inv 1 32 24 0 0
+inv 1 825 4 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 44 8 - -
+tick
+set 2 lastcast -100000
+inv 2 46 1 0 0
+inv 2 31 20 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 24 0 - -
+tick
+set 0 lastcast -100000
+inv 0 34 24 0 0
+inv 0 32 24 0 0
+inv 0 825 1 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 44 15 - -
+tick 2
+stat 2 13 1 99
+tick 2
+set 2 lastcast -100000
+inv 2 40 2 0 0
+inv 2 31 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 5 - -
+tick 2
+set 2 lastcast -100000
+inv 2 4 1 0 0
+inv 2 304 1 0 0
+inv 2 11 1000 0 0
+tick 2
+set 1 lastcast -100000
+stat 1 13 50 99
+tick 2
+inv 0 28 1 0 0
+tick 2
+set 1 lastcast -100000
+inv 1 202 1 0 0
+inv 1 40 1 0 0
+inv 1 31 12 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 21 33 - -
+tick
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 30 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 10 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+stat 0 13 1 99
+inv 0 1311 1 0 0
+inv 0 169 1 0 0
+inv 0 302 1 0 0
+inv 0 409 1 1 0
+inv 0 610 1 0 0
+inv 0 284 1 0 0
+inv 0 401 1 0 0
+inv 0 155 1 0 0
+inv 0 409 1 0 0
+inv 0 1321 1 0 0
+inv 0 4 1 0 0
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+stat 1 13 50 99
+inv 1 149 1 1 0
+inv 1 169 1 0 0
+inv 1 400 1 0 0
+inv 1 1506 1 0 0
+inv 1 1039 1 1 0
+inv 1 1383 1 0 1
+stat 2 6 60 60
+stat 2 13 99 99
+inv 2 1305 1 0 0
+inv 2 1039 1 0 0
+inv 2 151 1 1 0
+inv 2 284 1 0 0
+inv 2 1300 1 0 0
+inv 2 1301 1 0 0
+inv 2 1319 1 0 1
+dump
+set 0 lastcast -100000
+inv 0 34 24 0 0
+inv 0 32 24 0 0
+inv 0 825 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 44 13 - -
+tick
+set 0 lastcast -100000
+inv 0 34 30 0 0
+inv 0 32 60 0 0
+inv 0 46 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 42 16 - -
+tick
+set 1 lastcast -100000
+stat 1 13 50 99
+tick
+set 2 lastcast -100000
+in 2 Spell CAST_ON_INVENTORY_ITEM 44 5 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 24 0 0
+inv 0 32 16 0 0
+inv 0 825 2 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 44 29 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_INVENTORY_ITEM 3 3 - -
+tick 2
+set 2 lastcast -100000
+inv 2 32 3 0 0
+inv 2 46 3 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 3 3 - -
+tick
+set 0 lastcast -100000
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 40 4 0 0
+inv 0 31 8 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 15 - -
+tick
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 3 -1 - -
+tick
+set 2 lastcast -100000
+inv 2 34 40 0 0
+inv 2 46 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 30 7 - -
+tick
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 6 0 0
+inv 2 36 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 9 4 - -
+tick
+set 0 lastcast -100000
+inv 0 304 1 0 0
+inv 0 151 1 0 0
+tick 2
+set 1 lastcast -100000
+stat 1 13 99 99
+tick
+set 0 lastcast -100000
+in 0 Spell CAST_ON_INVENTORY_ITEM 9 11 - -
+tick
+in 0 Spell CAST_ON_INVENTORY_ITEM 17 29 - -
+tick 2
+set 0 lastcast -100000
+stat 0 13 1 99
+tick 2
+set 2 lastcast -100000
+inv 2 1 1 0 0
+inv 2 1505 1 0 0
+tick
+set 1 lastcast -100000
+inv 1 34 15 0 0
+inv 1 32 45 0 0
+inv 1 46 2 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 42 19 - -
+tick
+set 2 lastcast -100000
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 40 1 0 0
+inv 2 31 16 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 2 - -
+tick 2
+set 0 lastcast -100000
+inv 0 46 1 0 0
+inv 0 31 20 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 24 39 - -
+tick
+set 2 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ESCAPE_NPC COMMAND TIMED_EVENT SPELL_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+set 2 lastcast -100000
+inv 2 40 2 0 0
+inv 2 31 5 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 28 3 - -
+tick
+set 0 lastcast -100000
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 5 - -
+tick 2
+set 1 lastcast -100000
+inv 1 46 2 0 0
+inv 1 31 20 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 24 16 - -
+tick
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 40 2 0 0
+inv 1 31 16 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 21 13 - -
+tick 2
+set 2 lastcast -100000
+inv 2 190 1 0 0
+tick
+set 1 lastcast -100000
+inv 1 33 9 0 0
+inv 1 46 1 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 13 19 - -
+tick
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 6 0 0
+inv 2 40 1 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 7 0 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 20 0 0
+inv 1 46 1 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 30 29 - -
+tick
+inv 2 33 9 0 0
+inv 2 46 1 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 13 0 - -
+tick
+inv 0 40 3 0 0
+inv 0 31 8 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 18 - -
+tick 2
+inv 1 409 1 0 0
+inv 1 169 1 0 0
+inv 1 154 1 0 0
+inv 1 28 1 0 0
+tick 2
+inv 2 75 1 0 0
+tick
+set 0 lastcast -100000
+inv 0 32 2 0 0
+inv 0 46 4 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 3 18 - -
+tick
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 30 99
+player 1 123 652 10009
+stat 1 3 10 99
+player 2 125 653 235
+stat 2 3 30 99
+player 3 121 654 10009
+stat 3 3 10 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+stat 0 13 1 99
+inv 0 20 1 0 0
+inv 0 75 1 0 0
+inv 0 305 1 0 0
+inv 0 1 1 1 0
+inv 0 150 1 0 0
+inv 0 1383 1 0 1
+stat 1 6 60 60
+stat 1 13 99 99
+inv 1 170 1 0 0
+inv 1 812 1 0 0
+inv 1 149 1 0 0
+inv 1 610 1 0 0
+inv 1 303 1 0 0
+inv 1 543 1 0 0
+inv 1 4 1 1 0
+inv 1 304 1 0 0
+inv 1 153 1 0 0
+inv 1 409 1 0 0
+inv 1 318 1 0 0
+inv 1 701 1 0 1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+stat 2 13 50 99
+inv 2 1301 1 0 0
+inv 2 169 1 1 0
+inv 2 170 1 0 0
+inv 2 1505 1 0 0
+inv 2 1311 1 0 0
+inv 2 1383 1 0 1
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+stat 3 13 99 99
+inv 3 303 1 0 0
+inv 3 1300 1 0 0
+inv 3 400 1 0 0
+inv 3 4 1 0 0
+inv 3 152 1 1 0
+inv 3 1505 1 0 0
+inv 3 11 2 0 0
+inv 3 11 2 0 0
+inv 3 1505 1 0 0
+inv 3 305 1 0 0
+inv 3 1383 1 0 1
+dump
+set 0 lastcast -100000
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 4 - -
+tick
+inv 3 46 1 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 3 23 - -
+tick 2
+in 1 Spell CAST_ON_INVENTORY_ITEM 13 19 - -
+tick 2
+set 3 lastcast -100000
+inv 3 34 8 0 0
+inv 3 32 24 0 0
+inv 3 825 3 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 44 200 - -
+tick
+set 2 lastcast -100000
+inv 2 40 4 0 0
+inv 2 31 12 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 10 8 - -
+tick 2
+set 0 lastcast -100000
+inv 0 153 1 0 0
+tick 2
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_PLAYER OP_INV SPELL_INV SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 3 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT OP_INV SPELL_INV SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 3 lastcast -100000
+inv 3 33 9 0 0
+inv 3 46 1 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 13 24 - -
+tick 2
+set 1 lastcast -100000
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 40 1 0 0
+inv 1 31 12 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 21 9 - -
+tick 2
+set 2 lastcast -100000
+inv 2 32 4 0 0
+inv 2 46 3 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 3 3 - -
+tick 2
+set 3 lastcast -100000
+inv 3 400 1 0 0
+inv 3 155 1 0 0
+inv 3 150 1 0 0
+inv 3 155 1 0 0
+tick
+inv 0 34 10 0 0
+inv 0 46 4 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 30 15 - -
+tick
+set 2 lastcast -100000
+inv 2 40 3 0 0
+inv 2 31 15 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 28 22 - -
+tick
+set 0 lastcast -100000
+inv 0 202 1 0 0
+inv 0 202 1 0 0
+inv 0 202 1 0 0
+inv 0 202 1 0 0
+inv 0 202 1 0 0
+inv 0 202 1 0 0
+inv 0 202 1 0 0
+inv 0 202 1 0 0
+inv 0 40 1 0 0
+inv 0 31 4 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 16 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 12 0 0
+inv 2 46 1 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 13 15 - -
+tick
+set 0 lastcast -100000
+inv 0 46 2 0 0
+inv 0 31 15 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 24 20 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_INVENTORY_ITEM 44 23 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 12 0 0
+inv 2 46 2 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 13 21 - -
+tick 2
+set 3 lastcast -100000
+in 3 Spell CAST_ON_INVENTORY_ITEM 30 22 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 13 4 - -
+tick 2
+set 2 lastcast -100000
+inv 2 40 2 0 0
+inv 2 31 9 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 10 17 - -
+tick
+stat 1 13 99 99
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_INVENTORY_ITEM 28 4 - -
+tick 2
+set 3 lastcast -100000
+inv 3 40 2 0 0
+inv 3 31 6 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 10 2 - -
+tick
+set 3 lastcast -100000
+inv 3 166 1 0 0
+inv 3 1504 1 0 0
+inv 3 1507 1 0 0
+tick 2
+set 1 lastcast -100000
+inv 1 46 3 0 0
+inv 1 31 15 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 24 7 - -
+tick 2
+set 1 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+set 2 lastcast -100000
+inv 2 34 32 0 0
+inv 2 32 8 0 0
+inv 2 825 1 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 44 12 - -
+tick
+set 0 lastcast -100000
+inv 0 150 1 0 0
+inv 0 150 1 0 0
+inv 0 150 1 0 0
+inv 0 150 1 0 0
+inv 0 150 1 0 0
+inv 0 150 1 0 0
+inv 0 150 1 0 0
+inv 0 150 1 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 27 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 3 0 0
+inv 2 46 2 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 13 29 - -
+tick
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 30 99
+player 1 121 420 10009
+stat 1 3 30 99
+player 2 120 419 235
+stat 2 3 30 99
+player 3 122 418 10009
+stat 3 3 10 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+stat 0 6 1 1
+stat 0 13 50 99
+inv 0 1321 1 0 0
+inv 0 302 1 1 0
+inv 0 11 1 0 0
+inv 0 28 1 0 0
+inv 0 610 1 0 0
+inv 0 1507 1 1 0
+inv 0 285 1 0 0
+inv 0 11 5 0 0
+inv 0 202 1 0 0
+inv 0 151 1 0 0
+inv 0 1383 1 0 1
+stat 1 6 99 99
+stat 1 13 99 99
+inv 1 286 1 0 0
+inv 1 302 1 0 0
+inv 1 287 1 0 0
+inv 1 1506 1 0 0
+inv 1 1383 1 0 1
+stat 2 6 99 99
+stat 2 13 99 99
+inv 2 151 1 0 0
+inv 2 1301 1 0 0
+inv 2 4 1 0 0
+inv 2 1 1 0 0
+inv 2 302 1 0 0
+inv 2 170 1 0 0
+inv 2 302 1 0 1
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+stat 3 13 1 99
+inv 3 284 1 0 0
+inv 3 302 1 0 0
+inv 3 169 1 0 0
+inv 3 1 1 0 0
+inv 3 166 1 0 0
+dump
+set 1 lastcast -100000
+inv 1 34 40 0 0
+inv 1 46 4 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 30 2 - -
+tick
+set 2 lastcast -100000
+inv 2 34 12 0 0
+inv 2 32 4 0 0
+inv 2 36 2 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 9 1 - -
+tick 2
+inv 0 34 2 0 0
+inv 0 32 2 0 0
+inv 0 40 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 7 10 - -
+tick
+set 3 lastcast -100000
+inv 3 46 2 0 0
+inv 3 31 20 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 24 15 - -
+tick
+inv 3 34 15 0 0
+inv 3 32 45 0 0
+inv 3 46 4 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 42 4 - -
+tick 2
+set 0 lastcast -100000
+duel 0 3 1 0000
+tick 2
+set 2 lastcast -100000
+inv 2 34 30 0 0
+inv 2 46 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 30 23 - -
+tick
+set 2 lastcast -100000
+inv 2 33 9 0 0
+inv 2 46 2 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 13 29 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 30 0 0
+inv 1 46 2 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 30 22 - -
+tick
+inv 2 32 2 0 0
+inv 2 46 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 3 5 - -
+tick
+set 1 lastcast -100000
+inv 1 32 2 0 0
+inv 1 46 4 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 3 1 - -
+tick
+set 3 lastcast -100000
+inv 3 46 2 0 0
+inv 3 31 15 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 24 6 - -
+tick
+set 3 lastcast -100000
+inv 3 40 3 0 0
+inv 3 31 8 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 21 3 - -
+tick
+set 3 lastcast -100000
+inv 3 32 4 0 0
+inv 3 46 3 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 3 14 - -
+tick 2
+set 2 lastcast -100000
+inv 2 32 4 0 0
+inv 2 46 3 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 3 3 - -
+tick
+set 3 lastcast -100000
+inv 3 40 2 0 0
+inv 3 31 3 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 10 26 - -
+tick 2
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 40 3 0 0
+inv 2 31 8 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 0 - -
+tick
+set 3 lastcast -100000
+inv 3 32 3 0 0
+inv 3 46 3 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 3 13 - -
+tick
+set 2 lastcast -100000
+inv 2 40 1 0 0
+inv 2 31 20 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 28 2 - -
+tick 2
+set 2 lastcast -100000
+inv 2 401 1 0 0
+inv 2 169 1 0 0
+inv 2 1506 1 0 0
+inv 2 1507 1 0 0
+tick
+inv 0 33 10 0 0
+inv 0 619 4 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 37 17 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 20 0 0
+inv 2 46 1 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 30 27 - -
+tick 2
+set 2 lastcast -100000
+inv 2 286 1 0 0
+inv 2 4 1 0 0
+inv 2 155 1 0 0
+inv 2 170 1 0 0
+tick 2
+set 3 lastcast -100000
+inv 3 40 4 0 0
+inv 3 31 10 0 0
+in 3 Spell CAST_ON_INVENTORY_ITEM 28 26 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 9 0 0
+inv 2 32 4 0 0
+inv 2 36 2 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 9 31 - -
+tick
+set 2 lastcast -100000
+inv 2 33 9 0 0
+inv 2 46 3 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 13 29 - -
+tick
+set 0 lastcast -100000
+inv 0 32 4 0 0
+inv 0 46 4 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 3 0 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 12 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 40 0 0
+inv 0 46 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 30 29 - -
+tick 2
+set 2 lastcast -100000
+inv 2 46 3 0 0
+inv 2 31 5 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 24 26 - -
+tick 2
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 99 99
+player 1 123 652 10009
+stat 1 3 10 99
+player 2 125 653 235
+stat 2 3 10 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+stat 0 13 1 99
+inv 0 153 1 0 0
+inv 0 1305 1 0 0
+inv 0 401 1 0 0
+inv 0 155 1 0 0
+inv 0 1383 1 0 1
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+stat 1 13 1 99
+inv 1 155 1 0 0
+inv 1 153 1 0 0
+inv 1 154 1 0 0
+inv 1 153 1 0 0
+inv 1 154 1 0 0
+inv 1 190 2 0 0
+inv 1 170 1 0 0
+inv 1 151 1 0 0
+inv 1 303 1 1 0
+inv 1 286 1 0 0
+inv 1 10 1 1 0
+inv 1 1383 1 0 1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+stat 2 13 1 99
+inv 2 409 1 0 0
+inv 2 1 1 0 0
+inv 2 4 1 0 0
+inv 2 4 1 0 0
+inv 2 10 1 0 0
+inv 2 1039 1 0 0
+inv 2 304 1 0 0
+inv 2 166 1 0 0
+inv 2 1505 1 0 0
+inv 2 1383 1 0 1
+dump
+set 0 lastcast -100000
+inv 0 46 2 0 0
+inv 0 31 15 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 24 15 - -
+tick 2
+set 2 lastcast -100000
+inv 2 46 4 0 0
+inv 2 31 15 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 24 19 - -
+tick 2
+inv 1 46 2 0 0
+inv 1 31 5 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 24 22 - -
+tick 2
+set 2 lastcast -100000
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 40 3 0 0
+inv 2 31 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 13 - -
+tick
+set 0 lastcast -100000
+stat 0 13 1 99
+tick
+set 2 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 40 3 0 0
+inv 1 31 12 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 21 16 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 24 0 0
+inv 0 32 24 0 0
+inv 0 825 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 44 14 - -
+tick
+set 1 lastcast -100000
+inv 1 34 30 0 0
+inv 1 32 45 0 0
+inv 1 46 2 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 42 31 - -
+tick 2
+set 0 lastcast -100000
+inv 0 155 1 0 0
+inv 0 155 1 0 0
+inv 0 40 3 0 0
+inv 0 31 16 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 13 - -
+tick
+set 1 lastcast -100000
+inv 1 34 30 0 0
+inv 1 32 30 0 0
+inv 1 46 2 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 42 29 - -
+tick
+set 0 lastcast -100000
+inv 0 75 1 0 0
+inv 0 401 1 0 0
+inv 0 812 1 0 0
+inv 0 304 1 0 0
+tick 2
+set 0 lastcast -100000
+inv 0 33 3 0 0
+inv 0 46 1 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 13 4 - -
+tick 2
+set 1 lastcast -100000
+inv 1 40 4 0 0
+inv 1 31 3 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 10 12 - -
+tick
+set 0 lastcast -100000
+inv 0 46 2 0 0
+inv 0 31 5 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 24 30 - -
+tick
+set 0 lastcast -100000
+inv 0 40 2 0 0
+inv 0 31 5 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 28 14 - -
+tick
+set 0 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT OP_INV SPELL_INV SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+inv 1 40 4 0 0
+inv 1 31 3 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 10 21 - -
+tick
+set 0 lastcast -100000
+inv 0 40 2 0 0
+inv 0 31 20 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 28 28 - -
+tick
+set 2 lastcast -100000
+inv 2 33 3 0 0
+inv 2 46 1 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 13 16 - -
+tick
+set 2 lastcast -100000
+in 2 Spell CAST_ON_INVENTORY_ITEM 13 19 - -
+tick
+set 0 lastcast -100000
+inv 0 40 2 0 0
+inv 0 31 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 25 - -
+tick
+set 1 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+set 2 lastcast -100000
+inv 2 153 1 0 0
+inv 2 543 1 0 0
+tick 2
+set 2 lastcast -100000
+inv 2 33 3 0 0
+inv 2 46 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 13 19 - -
+tick
+set 0 lastcast -100000
+inv 0 40 1 0 0
+inv 0 31 9 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 31 - -
+tick 2
+set 2 lastcast -100000
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 155 1 0 0
+inv 2 40 4 0 0
+inv 2 31 16 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 36 - -
+tick
+set 0 lastcast -100000
+inv 0 40 3 0 0
+inv 0 31 12 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 6 - -
+tick
+set 2 lastcast -100000
+in 2 Spell CAST_ON_INVENTORY_ITEM 42 36 - -
+tick 2
+set 1 lastcast -100000
+inv 1 46 1 0 0
+inv 1 31 20 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 24 26 - -
+tick
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 2 0 0
+inv 2 36 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 9 26 - -
+tick 2
+set 2 lastcast -100000
+inv 2 40 3 0 0
+inv 2 31 16 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 16 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_INVENTORY_ITEM 2 2 - -
+tick
+set 1 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT OP_INV SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 0 lastcast -100000
+inv 0 40 2 0 0
+inv 0 31 6 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 10 16 - -
+tick 2
+set 1 lastcast -100000
+inv 1 155 1 0 0
+inv 1 155 1 0 0
+inv 1 40 3 0 0
+inv 1 31 4 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 21 19 - -
+tick 2
+inv 0 40 4 0 0
+inv 0 31 20 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 28 39 - -
+tick 2
+set 1 lastcast -100000
+inv 1 155 1 0 0
+inv 1 1 1 0 0
+inv 1 302 1 0 0
+inv 1 812 1 0 0
+tick
+set 2 lastcast -100000
+stat 2 13 20 99
+tick 2
+inv 2 34 30 0 0
+inv 2 32 60 0 0
+inv 2 46 3 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 42 36 - -
+tick
+in 1 Spell CAST_ON_INVENTORY_ITEM 3 51 - -
+tick 2
+set 0 lastcast -100000
+inv 0 40 2 0 0
+inv 0 31 5 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 28 23 - -
+tick
+set 0 lastcast -100000
+inv 0 40 1 0 0
+inv 0 31 5 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 28 200 - -
+tick 2
+world uranium.conf 0 member_world=false
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 10 99
+player 1 121 420 10009
+stat 1 3 30 99
+player 2 120 419 235
+stat 2 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+stat 0 13 50 99
+inv 0 150 1 0 0
+inv 0 285 1 0 0
+inv 0 4 1 0 0
+inv 0 150 1 0 0
+inv 0 1507 1 0 0
+inv 0 1506 1 0 0
+inv 0 543 1 0 0
+inv 0 1382 1 0 1
+inv 0 284 1 0 1
+stat 1 6 60 60
+stat 1 13 20 99
+inv 1 11 30 0 0
+inv 1 318 1 0 0
+inv 1 543 1 0 0
+inv 1 286 1 0 0
+inv 1 1383 1 0 1
+inv 1 1383 1 0 1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+stat 2 13 50 99
+inv 2 285 1 0 0
+inv 2 1311 1 0 0
+inv 2 151 1 1 0
+inv 2 1 1 0 0
+inv 2 28 1 0 0
+inv 2 701 1 0 1
+inv 2 1300 1 0 1
+dump
+set 1 lastcast -100000
+inv 1 34 24 0 0
+inv 1 32 8 0 0
+inv 1 825 1 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 44 25 - -
+tick
+set 2 lastcast -100000
+inv 2 34 16 0 0
+inv 2 32 8 0 0
+inv 2 825 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 44 19 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 45 0 0
+inv 0 32 15 0 0
+inv 0 46 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 42 19 - -
+tick
+set 0 lastcast -100000
+inv 0 75 1 0 0
+tick
+set 1 lastcast -100000
+inv 1 34 60 0 0
+inv 1 32 30 0 0
+inv 1 46 1 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 42 2 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 24 2 - -
+tick 2
+set 1 lastcast -100000
+inv 1 46 3 0 0
+inv 1 31 5 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 24 2 - -
+tick
+set 1 lastcast -100000
+inv 1 34 16 0 0
+inv 1 32 24 0 0
+inv 1 825 4 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 44 19 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 4 0 0
+inv 2 36 2 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 9 16 - -
+tick 2
+inv 0 303 1 0 0
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_INVENTORY_ITEM 13 13 - -
+tick 2
+set 1 lastcast -100000
+inv 1 40 4 0 0
+inv 1 31 20 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 28 5 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 45 0 0
+inv 0 32 45 0 0
+inv 0 46 3 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 42 2 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_INVENTORY_ITEM 30 17 - -
+tick
+set 0 lastcast -100000
+in 0 Spell CAST_ON_INVENTORY_ITEM 42 -1 - -
+tick
+set 2 lastcast -100000
+stat 2 13 20 99
+tick
+set 1 lastcast -100000
+inv 1 40 4 0 0
+inv 1 31 9 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 10 12 - -
+tick
+set 2 lastcast -100000
+inv 2 46 3 0 0
+inv 2 31 5 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 24 15 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 12 0 0
+inv 1 32 6 0 0
+inv 1 36 1 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 9 21 - -
+tick
+set 2 lastcast -100000
+inv 2 40 1 0 0
+inv 2 31 4 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 21 15 - -
+tick 2
+inv 2 34 3 0 0
+inv 2 32 6 0 0
+inv 2 36 1 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 9 14 - -
+tick 2
+set 1 lastcast -100000
+inv 1 40 4 0 0
+inv 1 31 6 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 10 19 - -
+tick 2
+set 0 lastcast -100000
+inv 0 202 1 0 0
+inv 0 202 1 0 0
+inv 0 40 1 0 0
+inv 0 31 12 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 16 - -
+tick 2
+set 2 lastcast -100000
+inv 2 1505 1 0 0
+inv 2 4 1 0 0
+inv 2 166 1 0 0
+inv 2 75 1 0 0
+tick
+set 0 lastcast -100000
+inv 0 32 3 0 0
+inv 0 46 1 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 3 19 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 30 23 - -
+tick
+set 1 lastcast -100000
+inv 1 40 3 0 0
+inv 1 31 5 0 0
+in 1 Spell CAST_ON_INVENTORY_ITEM 28 14 - -
+tick 2
+set 2 lastcast -100000
+inv 2 28 1 0 0
+inv 2 304 1 0 0
+tick 2
+set 0 lastcast -100000
+inv 0 40 1 0 0
+inv 0 31 4 0 0
+in 0 Spell CAST_ON_INVENTORY_ITEM 21 3 - -
+tick
+set 1 lastcast -100000
+inv 1 152 1 0 0
+tick
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 3 15 - -
+tick 2
+set 0 lastcast -100000
+stat 0 13 20 99
+tick 2
+set 2 lastcast -100000
+inv 2 33 9 0 0
+inv 2 46 1 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 13 33 - -
+tick
+set 1 lastcast -100000
+inv 1 318 1 0 0
+inv 1 1305 1 0 0
+inv 1 286 1 0 0
+tick
+set 2 lastcast -100000
+inv 2 40 1 0 0
+inv 2 31 6 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 10 28 - -
+tick
+set 2 lastcast -100000
+inv 2 40 2 0 0
+inv 2 31 5 0 0
+in 2 Spell CAST_ON_INVENTORY_ITEM 28 39 - -
+tick

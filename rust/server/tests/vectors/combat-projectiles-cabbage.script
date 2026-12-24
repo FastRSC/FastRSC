@@ -1,0 +1,1254 @@
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 34 120 651 1
+npc 312 123 650 3
+fight p0 n0
+tick 2 1
+fire p2 p0 3 1 1
+tick 2 1
+tick 2 1
+nrange n1 p0
+pray p0 13 1
+pray p1 13 1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 68 120 651 1
+npc 62 123 650 3
+fire p2 p0 3 2 0
+tick 3 1
+fire n1 p0 1 1 0
+tick 1 1
+fire n1 p0 0 1 1
+tick 1 1
+nrange n1 p1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 158 120 651 1
+npc 200 123 650 3
+fire n1 n0 30 4 0
+tick 1 1
+nrange n1 p2
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 271 120 651 1
+npc 298 123 650 3
+fight p0 n0
+tick 2 1
+tick 3 1
+fire p1 p2 3 4 0
+tick 1 1
+nrange n1 p0
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 74 120 651 1
+npc 74 123 650 3
+fire p1 n1 300 5 0
+tick 3 1
+nrange n1 p2
+pray p0 13 1
+pray p1 13 1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 477 120 651 1
+npc 25 123 650 3
+fire p2 n1 30 5 1
+tick 2 1
+tick 2 1
+fire p2 n0 3 5 1
+tick 1 1
+tick 1 1
+nrange n1 p2
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 43 120 651 1
+npc 271 123 650 3
+fight p0 n0
+tick 2 1
+fire n1 p2 0 5 1
+tick 1 1
+fire p2 p0 8 4 1
+tick 2 1
+tick 1 1
+nrange n1 p2
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 555 120 651 1
+npc 263 123 650 3
+fire p1 p2 0 1 0
+tick 2 1
+fire p1 n0 30 4 1
+tick 2 1
+fire p1 n0 1 2 0
+tick 1 1
+nrange n1 p1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 294 120 651 1
+npc 68 123 650 3
+fire p1 n1 30 4 1
+tick 3 1
+fire p2 n0 30 2 0
+tick 2 1
+nrange n1 p1
+pray p0 13 1
+pray p1 13 1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 135 120 651 1
+npc 65 123 650 3
+fight p0 n0
+tick 2 1
+fire n1 p0 8 1 0
+tick 3 1
+tick 2 1
+fire p1 p0 0 2 0
+tick 1 1
+tick 1 1
+nrange n1 p1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 271 120 651 1
+npc 204 123 650 3
+fire n1 p2 0 1 1
+tick 3 1
+tick 2 1
+nrange n1 p0
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 200 120 651 1
+npc 62 123 650 3
+fire p1 n1 1 1 0
+tick 3 1
+nrange n1 p2
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 102 120 651 1
+npc 555 123 650 3
+fight p0 n0
+tick 2 1
+fire n1 p2 8 4 1
+tick 2 1
+nrange n1 p0
+pray p0 13 1
+pray p1 13 1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 104 120 651 1
+npc 19 123 650 3
+fire p1 p2 0 1 0
+tick 1 1
+nrange n1 p0
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 421 120 651 1
+npc 86 123 650 3
+fire p1 p2 30 2 0
+tick 2 1
+nrange n1 p1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 290 120 651 1
+npc 312 123 650 3
+fight p0 n0
+tick 2 1
+fire p2 n0 3 2 1
+tick 3 1
+nrange n1 p2
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 66 120 651 1
+npc 298 123 650 3
+tick 3 1
+nrange n1 p0
+pray p0 13 1
+pray p1 13 1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 102 120 651 1
+npc 35 123 650 3
+tick 2 1
+nrange n1 p1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 100 120 651 1
+npc 94 123 650 3
+fight p0 n0
+tick 2 1
+fire p2 n1 3 4 0
+tick 3 1
+nrange n1 p2
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 200 120 651 1
+npc 5 123 650 3
+fire p2 p0 30 5 1
+tick 2 1
+nrange n1 p2
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 190 120 651 1
+npc 57 123 650 3
+tick 1 1
+nrange n1 p1
+pray p0 13 1
+pray p1 13 1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 299 120 651 1
+npc 37 123 650 3
+fight p0 n0
+tick 2 1
+fire p1 n1 3 1 0
+tick 1 1
+fire p2 n0 0 2 1
+tick 2 1
+nrange n1 p1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 62 120 651 1
+npc 21 123 650 3
+tick 3 1
+nrange n1 p1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 237 120 651 1
+npc 57 123 650 3
+fire p1 p0 8 2 1
+tick 2 1
+fire p2 p0 0 2 1
+tick 1 1
+tick 2 1
+fire n1 n0 1 1 0
+tick 3 1
+nrange n1 p1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 271 120 651 1
+npc 104 123 650 3
+fight p0 n0
+tick 2 1
+fire p2 n1 1 1 0
+tick 3 1
+fire p1 n1 30 2 1
+tick 2 1
+fire n1 p2 30 4 0
+tick 2 1
+nrange n1 p0
+pray p0 13 1
+pray p1 13 1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 555 120 651 1
+npc 102 123 650 3
+fire n1 p2 0 1 0
+tick 2 1
+fire p2 n1 3 2 0
+tick 1 1
+tick 2 1
+nrange n1 p1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 293 120 651 1
+npc 200 123 650 3
+fire p2 n0 8 1 0
+tick 1 1
+nrange n1 p2
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 407 120 651 1
+npc 60 123 650 3
+fight p0 n0
+tick 2 1
+fire p1 n0 1 4 1
+tick 1 1
+fire p1 n0 30 2 0
+tick 1 1
+fire p1 p2 30 5 1
+tick 2 1
+fire n1 n0 300 4 0
+tick 3 1
+nrange n1 p1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 70 120 651 1
+npc 47 123 650 3
+fire p2 n0 300 4 0
+tick 3 1
+fire p2 p0 0 1 1
+tick 1 1
+fire p1 n0 3 2 1
+tick 2 1
+fire p1 n1 0 5 1
+tick 2 1
+nrange n1 p0
+pray p0 13 1
+pray p1 13 1
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 60 60 144000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+player 2 140 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 60 60 144000
+stat p2 2 60 60 144000
+stat p2 3 20 20 16000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 60 60 144000
+npc 555 120 651 1
+npc 199 123 650 3
+fire n1 p2 3 2 1
+tick 1 1
+fire p1 n0 3 2 0
+tick 1 1
+nrange n1 p0
+tick 16 1
+ndmg n0 3
+ndmg n0 9999
+tick 2
+ground
+events

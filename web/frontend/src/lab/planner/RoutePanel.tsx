@@ -13,7 +13,7 @@ export interface RouteShown {
     marks: RouteMark[];
 }
 
-/** The route hint whose state the panel plans for (its log line's `n`), and its tick as the log shows it. */
+/** The route hint whose state the panel plans for (its number, `LogLine.hint`), and its tick as the log shows it. */
 export interface HintShown {
     n: number;
     when: string;

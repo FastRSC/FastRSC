@@ -884,6 +884,15 @@ public class MutableGameState implements SentNotes {
 
     public static final int DEATH_DESPAWN_MAX_DIST_SQ = 212;
 
+    static final int UNSEEN_KILL_ENGAGE_TICKS = 16;
+
+    private final LinkedHashMap<Integer, Integer> despawnTickByIndex = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Entry<Integer, Integer> eldest) {
+            return size() > 64;
+        }
+    };
+
     public SessionKey sessionKey() {
         return sessionTick.session();
     }
@@ -1446,6 +1455,7 @@ public class MutableGameState implements SentNotes {
 
     public void despawnNpc(MutableNpc n) {
         int idx = n.serverIndex();
+        despawnTickByIndex.put(idx, serverTick);
         if (idx == rangeTargetIndex && rangeKillTick < rangeArmTick) {
             // A ranged attack stops once its target is down:
             // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/event/rsc/impl/projectile/RangeEvent.java#L77
@@ -1461,6 +1471,69 @@ public class MutableGameState implements SentNotes {
                 || serverData.world().rules().npcBlocking().mayBlock(n.def())) {
             world.addNpcGhost(n);
         }
+    }
+
+    /**
+     * Dates the death of an NPC this bot pre-armed on and never saw, at its spawn, in a tick that shows it alive and
+     * leaves it out of view: one that respawns and dies within one tick is never in an update. The bot's kill credit
+     * shows it, as does its breath on the bot.
+     *
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/model/entity/npc/Npc.java#L366">Npc.killedBy</a>
+     */
+    private void noteDeathsOutOfSight() {
+        List<NpcKillCredit> credits = tickEvents.openKillCredits();
+        List<String> reading = new ArrayList<>();
+        for (ServerMessage sm : messages.reading()) {
+            reading.add(sm.text());
+        }
+        boolean breathed = Messages.breathedOn(reading);
+        if (credits.isEmpty() && !breathed) {
+            return;
+        }
+        int idx = lastEngagedIndex();
+        if (idx < 0 || world.npcByServerIndex(idx) != null) {
+            return;
+        }
+        ServerData.NpcSpawn spawn = serverData.npcSpawnByServerIndex(idx);
+        if (spawn == null || tickEvents.npcDied(spawn.id()) || leftViewSince(idx, engagedTick())) {
+            return;
+        }
+        int dx = spawn.startX() - pos.x();
+        int dz = spawn.startZ() - pos.y();
+        if (dx * dx + dz * dz > DEATH_DESPAWN_MAX_DIST_SQ) {
+            return;
+        }
+        boolean credited = false;
+        for (NpcKillCredit credit : credits) {
+            credited |= credit.npcId() == spawn.id();
+        }
+        if (credited || breathed) {
+            tickEvents.npcDeath(new NpcDeath(idx, spawn.id(), spawn.startX(), spawn.startZ()));
+        }
+    }
+
+    private boolean leftViewSince(int idx, long tick) {
+        Integer left = despawnTickByIndex.get(idx);
+        return left != null && left >= tick;
+    }
+
+    /** The NPC this bot last attacked or cast at within {@link #UNSEEN_KILL_ENGAGE_TICKS}, or -1. */
+    private int lastEngagedIndex() {
+        long cast = sentThisSession(castSentTick);
+        long attack = sentThisSession(attackSentTick);
+        long at = engagedTick();
+        if (at == Long.MIN_VALUE || serverTick - at > UNSEEN_KILL_ENGAGE_TICKS) {
+            return -1;
+        }
+        return cast >= attack ? castTargetIndex : attackTargetIndex;
+    }
+
+    private long engagedTick() {
+        return Math.max(sentThisSession(castSentTick), sentThisSession(attackSentTick));
+    }
+
+    private long sentThisSession(@Nullable SessionTick sent) {
+        return sent != null && sent.session().equals(sessionTick.session()) ? sent.tick() : Long.MIN_VALUE;
     }
 
     public MutableNpc spawnNpc(int serverIndex, int id, int nx, int nz, int npcSprite) {
@@ -1676,6 +1749,7 @@ public class MutableGameState implements SentNotes {
 
     private void publishTickEvents() {
         tickEventsOpen = false;
+        noteDeathsOutOfSight();
         tickEvents.bundlePublished(idx -> {
             Player p = world.playerByServerIndex(idx);
             return p == null ? null : p.username();

@@ -1,0 +1,7 @@
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+let n = 1;
+function g(): Action { 'use strict'; return done(); }
+export function onTick(): Action {
+let n = 1;
+return g(1) ?? done();
+}

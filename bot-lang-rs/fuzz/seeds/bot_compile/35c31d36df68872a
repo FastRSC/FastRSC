@@ -1,8 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-function f(n: number): Action {
-return n === 1 && n !== 2 || n == 3 && n != 4;
-}
-
-export function onTick(): Action {
-return done();
-}

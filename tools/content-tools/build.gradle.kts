@@ -100,3 +100,36 @@ tasks.register<JavaExec>("slices") {
         )
     })
 }
+
+// The library jars the content sources compile against are content-api's compile classpath.
+// The Rust it writes is formatted afterwards: :rust:cargoFmt (cargo fmt over rust/'s packages). rust/'s cargo tasks run
+// after it, never while it writes.
+evaluationDependsOn(":content-api")
+evaluationDependsOn(":content")
+tasks.register<JavaExec>("rustPort") {
+    description = "Translates the content plugins to Rust: rust/content and its crates, and the facade's signatures in rust/content-api."
+    group = "content port"
+    mainClass = "fastrsc.tools.content.RustPort"
+    classpath = sourceSets.main.get().runtimeClasspath
+    maxHeapSize = "4g"
+    jvmArgs("-Xss64m")
+    outputs.upToDateWhen { false }
+    val checkout = rootProject.layout.projectDirectory.asFile.absolutePath
+    val report = layout.buildDirectory.file("rust-port-report.txt").get().asFile.absolutePath
+    val libs = project(":content-api").configurations.named("compileClasspath")
+    inputs.files(libs)
+    // The compiled content, which the anonymous classes' binary names are held to.
+    val compiled = files(
+        project(":content").extensions.getByType<SourceSetContainer>()["main"].output.classesDirs,
+        project(":content-api").extensions.getByType<SourceSetContainer>()["main"].output.classesDirs,
+    )
+    inputs.files(compiled)
+    argsAtRun {
+        listOf(
+            checkout,
+            libs.get().files.filter { it.name.endsWith(".jar") }.sorted().joinToString(","),
+            report,
+            compiled.files.filter { it.exists() }.sorted().joinToString(","),
+        )
+    }
+}

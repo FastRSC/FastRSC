@@ -1,0 +1,900 @@
+/* The bots pages: the list, a bot's page and the memory page, over the staff lists' table (`st-*`) and the home page's. */
+
+.bt-page {
+    gap: 14px;
+}
+.bt-head h1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ov .bt-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ov-accent-text);
+    font-weight: 600;
+}
+.ov .bt-link:hover {
+    text-decoration: underline;
+}
+
+/* A state: its dot and word. */
+.bt-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    font-weight: 600;
+    color: var(--ov-text-3);
+}
+.bt-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.bt-state.running {
+    color: var(--ov-live);
+}
+.bt-state.starting {
+    color: var(--ov-warn);
+}
+.bt-state.starting .bt-dot {
+    animation: bt-pulse 1s ease-in-out infinite alternate;
+}
+.bt-state.faulted {
+    color: var(--ov-danger);
+}
+.bt-state.stopped {
+    color: var(--ov-text-2);
+}
+.bt-state.none {
+    color: var(--ov-text-3);
+    font-weight: 400;
+}
+.bt-state.none .bt-dot {
+    background: none;
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+@keyframes bt-pulse {
+    to {
+        opacity: 0.3;
+    }
+}
+.ov .bt-tag {
+    flex: none;
+    padding: 0 6px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font-size: var(--ov-fs-label);
+    font-weight: 700;
+    line-height: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.ov .bt-tag.warn {
+    color: var(--ov-warn);
+}
+.bt-spin {
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+.bt-stop-i {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: currentColor;
+}
+
+/* The list. */
+.bt-find {
+    flex: 1 1 200px;
+    max-width: 360px;
+    background: var(--ov-surface-solid);
+}
+.ov .bt-filter {
+    flex: none;
+}
+.bt-list {
+    grid-template-columns: minmax(96px, 1fr) 56px minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.6fr) 148px;
+}
+.bt-status-cell {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.bt-rows {
+    max-height: calc(100dvh - 300px);
+    min-height: 200px;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+}
+.bt-card .st-thead {
+    scrollbar-gutter: stable;
+    overflow: hidden;
+}
+.bt-item.open {
+    background: color-mix(in srgb, var(--ov-accent) 5%, transparent);
+    box-shadow: inset 3px 0 0 var(--ov-accent);
+}
+.bt-item .st-row {
+    position: relative;
+}
+/* The row's cells but the actions are its link's: one grid, the link over the whole row under the buttons. */
+.bt-open {
+    display: contents;
+    color: inherit;
+}
+.bt-open::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+.bt-open:focus-visible::after {
+    outline: 2px solid var(--ov-accent);
+    outline-offset: -2px;
+}
+.bt-open > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.bt-name {
+    font-weight: 600;
+}
+.bt-list.none .bt-name {
+    color: var(--ov-text-2);
+    font-weight: 500;
+}
+.bt-entry-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.bt-path {
+    overflow: hidden;
+    font-family: var(--ov-mono);
+    font-size: var(--ov-fs-meta);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.bt-state-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.bt-reason {
+    overflow: hidden;
+    font-size: var(--ov-fs-meta);
+    text-overflow: ellipsis;
+}
+.bt-acts {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+}
+.bt-acts .btn.sm.icon,
+.bt-acts .btn.sm {
+    min-width: 28px;
+    justify-content: center;
+}
+.ov .btn.on,
+.ov .btn[data-popup-open] {
+    border-color: var(--ov-accent);
+}
+.bt-run {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.bt-refused {
+    display: inline-flex;
+    align-items: center;
+    max-width: 280px;
+    font-size: var(--ov-fs-meta);
+}
+/* An assign (Popdown.tsx's panel): the script and the world, then the compiler's errors. */
+.bt-assign {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.bt-assign-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.ov .bt-entry {
+    flex: 1 1 260px;
+    max-width: 480px;
+    background: var(--ov-surface-solid);
+}
+.bt-entry .bt-path {
+    flex: 1;
+    text-align: left;
+}
+.bt-entry > .ov-i {
+    color: var(--ov-text-3);
+}
+.bt-world {
+    flex: none;
+    background: var(--ov-surface-solid);
+}
+.bt-why {
+    margin: 0;
+    font-size: var(--ov-fs-meta);
+}
+.bt-errors {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 220px;
+    margin: 0;
+    padding: 8px 10px;
+    overflow: auto;
+    border: 1px solid color-mix(in srgb, var(--ov-danger) 35%, transparent);
+    border-radius: var(--ov-r-ctl);
+    background: color-mix(in srgb, var(--ov-danger) 7%, transparent);
+    list-style: none;
+    font-family: var(--ov-mono);
+    font-size: var(--ov-fs-meta);
+}
+.bt-errors li {
+    display: flex;
+    gap: 10px;
+}
+.ov .bt-err-at {
+    flex: none;
+    color: var(--ov-danger);
+    font-family: inherit;
+}
+.ov .bt-err-at:hover {
+    text-decoration: underline;
+}
+.pd-pop .bt-lab {
+    display: inline-flex;
+    align-self: flex-start;
+    margin-top: 10px;
+}
+
+/* A bot's page. */
+.bt-head {
+    flex-wrap: wrap;
+}
+.page-head .bt-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.bt-bot-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.bt-fault {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--ov-danger) 40%, transparent);
+    border-radius: var(--ov-r-panel);
+    background: color-mix(in srgb, var(--ov-danger) 9%, transparent);
+    color: var(--ov-text);
+    font-family: var(--ov-mono);
+    font-size: var(--ov-fs-meta);
+    white-space: pre-wrap;
+}
+.bt-fault > .ov-i {
+    flex: none;
+    margin-top: 1px;
+    color: var(--ov-danger);
+}
+.bt-fault.warn {
+    border-color: color-mix(in srgb, var(--ov-warn) 40%, transparent);
+    background: color-mix(in srgb, var(--ov-warn) 9%, transparent);
+    font-family: inherit;
+}
+.bt-fault.warn > .ov-i {
+    color: var(--ov-warn);
+}
+.bt-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 12px;
+    align-items: start;
+}
+.bt-main,
+.bt-side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+.ov .bt-map.cd-map {
+    height: min(560px, 62dvh);
+    min-height: 320px;
+    border-radius: var(--ov-r-sheet);
+}
+.bt-map > :not(.cd-open) {
+    position: absolute;
+    inset: 0;
+}
+/* The status: label over value, the numbers right on a shared baseline. */
+.bt-facts {
+    display: grid;
+    grid-template-columns: minmax(0, 2.4fr) repeat(7, minmax(0, 1fr));
+    margin: 0;
+}
+.bt-facts > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 10px 14px;
+    border-left: 1px solid var(--ov-line);
+}
+.bt-facts > div:first-child {
+    border-left: 0;
+}
+.bt-facts dt {
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.bt-facts dd {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.bt-facts dd.num {
+    justify-content: flex-end;
+}
+.bt-facts > div:not(:first-child) dt {
+    text-align: right;
+}
+.bt-turn.ran {
+    color: var(--ov-live);
+}
+.bt-turn.satOut {
+    color: var(--ov-warn);
+}
+.bt-turn.late {
+    color: var(--ov-danger);
+}
+.bt-turn {
+    justify-content: flex-end;
+}
+.bt-chat-card .card-title,
+.bt-note-card .card-title,
+.bt-log-card .card-title,
+.bt-vars .card-title {
+    min-height: 40px;
+    border-bottom: 1px solid var(--ov-line);
+    font-size: var(--ov-fs-body);
+}
+.bt-chat {
+    height: 220px;
+    padding: 6px 0;
+    overflow: auto;
+    scrollbar-width: thin;
+    font-size: var(--ov-fs-meta);
+}
+.bt-line {
+    display: flex;
+    gap: 6px;
+    padding: 1px 14px;
+    overflow-wrap: anywhere;
+}
+.bt-line b {
+    flex: none;
+    font-weight: 600;
+}
+.bt-line.game {
+    color: var(--ov-text-2);
+}
+.bt-line.public b {
+    color: #f6e05e;
+}
+.bt-line.pm,
+.bt-line.pmSent {
+    color: #6fd6ff;
+}
+.bt-line-tag {
+    flex: none;
+    color: var(--ov-text-3);
+}
+.bt-none {
+    padding: 10px 14px;
+}
+.bt-panels {
+    padding: 0 12px 12px;
+}
+.bt-panels .cd-tabs {
+    margin: 0 -12px 12px;
+}
+.bt-var-rows {
+    max-height: 360px;
+    overflow: auto;
+    scrollbar-width: thin;
+}
+.bt-var {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 10px;
+    padding: 4px 14px;
+    border-bottom: 1px solid var(--ov-line);
+    font-size: var(--ov-fs-meta);
+}
+.bt-var-name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.bt-var-name .muted {
+    font-weight: 400;
+}
+.bt-var-value {
+    overflow-wrap: anywhere;
+    font-family: var(--ov-mono);
+    text-align: right;
+}
+
+/* The memory page: the stores, then the one open as a tree. */
+.mm-split {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+}
+.ov .mm-stores {
+    position: sticky;
+    top: calc(var(--ov-top-h) + 12px);
+    max-height: calc(100dvh - var(--ov-top-h) - 40px);
+    padding: 6px;
+    overflow: auto;
+    scrollbar-width: thin;
+}
+.mm-stores > * {
+    flex: none;
+}
+.mm-sep {
+    margin: 10px 8px 4px;
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.mm-find {
+    margin: 0 2px 4px;
+    background: var(--ov-surface-solid);
+}
+.ov .mm-store {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: var(--ov-r-ctl);
+    color: var(--ov-text-2);
+}
+.ov .mm-store:hover {
+    background: var(--ov-hover);
+    color: var(--ov-text);
+}
+.ov .mm-store.on {
+    background: var(--ov-selected);
+    color: var(--ov-text);
+}
+.mm-store-name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mm-store-bytes {
+    font-size: var(--ov-fs-meta);
+    text-align: right;
+}
+.mm-store-bar {
+    position: absolute;
+    right: 10px;
+    bottom: 4px;
+    left: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--ov-line);
+    overflow: hidden;
+}
+.mm-store-bar i,
+.mm-bar i {
+    display: block;
+    height: 100%;
+    background: var(--ov-accent);
+}
+.mm-store-card {
+    min-height: 420px;
+}
+.mm-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px 10px 16px;
+    border-bottom: 1px solid var(--ov-line);
+}
+.mm-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+}
+.mm-title h2 {
+    margin: 0;
+    font-size: var(--ov-fs-title);
+}
+.mm-expr {
+    color: var(--ov-text-3);
+    font-family: var(--ov-mono);
+    font-size: var(--ov-fs-meta);
+}
+.mm-title .bt-state {
+    align-self: center;
+}
+.mm-fill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.mm-bar {
+    width: 96px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--ov-line);
+    overflow: hidden;
+}
+.mm-fill.high .mm-bar i {
+    background: var(--ov-danger);
+}
+.mm-bytes {
+    min-width: 128px;
+    font-size: var(--ov-fs-meta);
+    text-align: right;
+}
+.mm-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--ov-line);
+    font-size: var(--ov-fs-meta);
+}
+.mm-note.warn {
+    background: color-mix(in srgb, var(--ov-warn) 10%, transparent);
+}
+.mm-note.warn .ov-i {
+    color: var(--ov-warn);
+}
+.mm-note.bad {
+    background: color-mix(in srgb, var(--ov-danger) 9%, transparent);
+}
+.mm-note.bad .ov-i {
+    color: var(--ov-danger);
+}
+
+/* The tree. */
+.mt-tree {
+    padding: 4px 0 8px;
+    font-family: var(--ov-mono);
+    font-size: var(--ov-fs-meta);
+}
+.mt-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding-right: 10px;
+}
+.mt-row:hover:not(.mt-empty, .mt-foot) {
+    background: var(--ov-hover);
+}
+.mt-row.editing {
+    flex-wrap: wrap;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    background: color-mix(in srgb, var(--ov-accent) 6%, transparent);
+}
+.mt-chev {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ov-text-3);
+    cursor: pointer;
+}
+.mt-chev .ov-i {
+    transform: rotate(-90deg);
+    transition: transform 0.12s;
+}
+.mt-chev.on .ov-i {
+    transform: none;
+}
+.mt-key {
+    flex: none;
+    max-width: 40%;
+    overflow: hidden;
+    color: #9ecbff;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mt-key::after {
+    content: ":";
+    color: var(--ov-text-3);
+}
+.mt-key.muted::after {
+    content: "";
+}
+.mt-index {
+    color: var(--ov-text-3);
+}
+.mt-mapkey {
+    color: #d2a8ff;
+}
+.mt-value,
+.mt-summary {
+    min-width: 0;
+    overflow: hidden;
+    padding: 1px 4px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+button.mt-value {
+    cursor: text;
+}
+button.mt-value:hover:not(:disabled) {
+    border-color: var(--ov-line-strong);
+    background: var(--ov-surface-solid);
+}
+.mt-value.text {
+    color: #a5d6a7;
+}
+.mt-value.num {
+    color: #79c0ff;
+}
+.mt-value.bool,
+.mt-value.null,
+.mt-value.undefined {
+    color: #ffa657;
+}
+.mt-value.def {
+    color: #d2a8ff;
+}
+.mt-summary {
+    color: var(--ov-text-3);
+    cursor: pointer;
+}
+.mt-summary:hover {
+    color: var(--ov-text);
+}
+.mt-ref {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ov-text-3);
+}
+.mt-ref-tag {
+    padding: 0 4px;
+    border: 1px solid var(--ov-line-strong);
+    border-radius: 3px;
+    font-size: var(--ov-fs-label);
+}
+.mt-size {
+    flex: none;
+    min-width: 72px;
+    text-align: right;
+    font-family: var(--ov-font);
+}
+.mt-acts {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+    opacity: 0;
+}
+.mt-row:hover .mt-acts,
+.mt-row:focus-within .mt-acts {
+    opacity: 1;
+}
+.mt-acts .btn.sm.icon {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    justify-content: center;
+}
+.mt-empty {
+    font-style: italic;
+}
+.mt-foot {
+    padding: 4px 10px;
+    font-family: var(--ov-font);
+}
+.mt-editor {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-family: var(--ov-font);
+}
+.mt-editor .field {
+    height: 28px;
+    background: var(--ov-surface-solid);
+}
+.mt-text {
+    flex: 1 1 160px;
+    max-width: 420px;
+}
+.mt-text input {
+    font-family: var(--ov-mono);
+}
+.mt-keyin {
+    flex: 0 1 180px;
+}
+.mt-kind {
+    flex: none;
+}
+
+@media (pointer: coarse) {
+    .mt-acts {
+        opacity: 1;
+    }
+}
+
+@media (max-width: 1023px) {
+    .bt-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .bt-facts {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .bt-facts > div:first-child {
+        grid-column: 1 / -1;
+        border-bottom: 1px solid var(--ov-line);
+    }
+    .bt-facts > div:nth-child(2),
+    .bt-facts > div:nth-child(6) {
+        border-left: 0;
+    }
+    .bt-facts > div:nth-child(-n + 5):not(:first-child) {
+        border-bottom: 1px solid var(--ov-line);
+    }
+    .mm-split {
+        grid-template-columns: 200px minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 719px) {
+    .bt-page {
+        padding: 14px 12px 32px;
+    }
+    .bt-card .st-thead {
+        display: none;
+    }
+    .bt-card :where(.cf-sort) {
+        display: flex;
+    }
+    .bt-list {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "name state"
+            "meta acts"
+            "status status";
+        row-gap: 2px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+    .bt-rows {
+        max-height: none;
+    }
+    .bt-list .bt-name {
+        grid-area: name;
+    }
+    .bt-list .bt-state-cell {
+        grid-area: state;
+        justify-content: flex-end;
+    }
+    .bt-list .bt-reason {
+        display: none;
+    }
+    .bt-list .bt-acts {
+        grid-area: acts;
+    }
+    .bt-list > .bt-open > :nth-child(2) {
+        display: none;
+    }
+    .bt-list .bt-entry-cell {
+        grid-area: meta;
+    }
+    .bt-list .bt-status-cell {
+        grid-area: status;
+    }
+    .bt-list .bt-status-cell:has(> .muted) {
+        display: none;
+    }
+    .ov .st-tools > .bt-find {
+        max-width: none;
+        flex: 1 1 100%;
+    }
+    .ov .st-tools > .bt-filter {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    .bt-filter select {
+        width: 100%;
+    }
+    .ov .bt-map.cd-map {
+        height: 52dvh;
+        min-height: 280px;
+    }
+    .mm-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ov .mm-stores {
+        position: static;
+        max-height: 240px;
+    }
+    .mm-bytes {
+        min-width: 0;
+    }
+}
+
+/* The lab's Use on a bot (UseOnBot.tsx): the bot picked asked in place before its button, then its page's link. */
+.bl-use-at {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.bl-use-ask {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.ov .pk-row .meta.bt-path {
+    max-width: 40%;
+}

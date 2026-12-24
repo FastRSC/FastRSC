@@ -1,0 +1,32 @@
+world default.conf
+player 0 alice
+player 1 bob
+player 2 carol
+player 3 dave
+player 4 erin
+player 5 frank
+pass 0 1 10 5
+link 0 1
+logout 1
+run
+run
+pass 2 3 10 5
+link 2 3
+logout 2
+fail 2 refused
+run
+run
+ticks 20
+run
+run
+run
+logout 4
+fail 4 refused
+run
+together 4 5
+save 5
+run
+ticks 20
+run
+run
+run

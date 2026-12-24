@@ -9,6 +9,7 @@ import {
     type MapRoute,
     mapLinkTransport,
     TokenRefused,
+    watchHosted,
 } from "./mapLink.ts";
 import {
     commandFrame,
@@ -414,6 +415,51 @@ void test("a follow's link ended by ERROR 11 opens again with a fresh token", as
     s.last().receive(welcome([1]));
     assert.deepEqual(s.last().frames(), ["0 <11>fastrsc-map<2>f2<0>", '18 {"op":"follow","name":"Wren"}']);
     end();
+});
+
+void test("a watch of the login's hosted bots asks one JVM of the realm and hears each hosted and botStatus event, afresh after a drop", async () => {
+    const s = sockets();
+    const heard: unknown[] = [];
+    const end = watchHosted(
+        {
+            routes: () => Promise.resolve([ROUTES[1], ROUTES[3]]),
+            token: () => Promise.resolve({token: "h", expires: 0}),
+            open: s.open,
+        },
+        (d, e) => heard.push(e === "hosted" ? d : {[e]: d}),
+    );
+    await flush();
+    assert.deepEqual(
+        s.all.map((w) => w.url),
+        ["wss://m/ws/one"],
+        "one link: every JVM of the realm sends the same bots",
+    );
+    const one = s.last();
+    one.open();
+    one.receive(welcome([1, 2]));
+    assert.deepEqual(one.frames().slice(1), ['18 {"op":"hosted"}'], "no WATCH: the bots alone");
+    one.receive(mapEvent("hosted", {bots: [{character: "Wren", state: "starting"}], running: 1}));
+    one.receive(mapEvent("bot", {name: "wren"}));
+    one.receive(mapEvent("hosted", {bots: [{character: "Wren", state: "running"}], running: 1}));
+    one.receive(mapEvent("botStatus", {name: "wren", status: null}));
+    assert.deepEqual(heard, [
+        {bots: [{character: "Wren", state: "starting"}], running: 1},
+        {bots: [{character: "Wren", state: "running"}], running: 1},
+        {botStatus: {name: "wren", status: null}},
+    ]);
+    one.drop();
+    mock.timers.tick(5_000);
+    await flush();
+    assert.equal(s.all.length, 2, "opened again after the drop");
+    s.last().open();
+    s.last().receive(welcome([1, 2]));
+    assert.deepEqual(
+        s.last().frames().slice(1),
+        ['18 {"op":"hosted"}'],
+        "asked again: its first event is the bots whole",
+    );
+    end();
+    assert.ok(s.last().closed);
 });
 
 void test("a follow the website refuses ends with its status", async () => {

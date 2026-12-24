@@ -1,0 +1,19 @@
+[package]
+name = "fastrsc-prelogin"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "fastrsc_prelogin"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-java = { path = "../java" }
+num-bigint = "0.4"
+base64 = "0.22"
+
+[dev-dependencies]
+# The parity vectors' reader.
+serde_json = { version = "1", default-features = false, features = ["std"] }

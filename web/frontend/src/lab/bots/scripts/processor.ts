@@ -1,6 +1,6 @@
 // Cuts uncut sapphires with a chisel at the bank, after SimpleProcessorV2.
 
-import {bankDeposit, buyOne, have, walkNear} from "@fastrsc/library";
+import {buyOne} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -14,7 +14,13 @@ export const scriptConfig: ScriptConfig = {
 
 const input: Items = ItemId.UNCUT_SAPPHIRE;
 const tool: Items = ItemId.CHISEL;
-const output: Items = [ItemId.SAPPHIRE];
+// The tool, and the rest of the pack filled with input, once none is left:
+// the output banked.
+const loadout: Loadout = {
+    items: [{item: tool, min: 1, target: 1}],
+    fill: {item: ItemId.UNCUT_SAPPHIRE, min: 1},
+    bankWhenFull: false,
+};
 
 export function onTick(): Action {
     return (
@@ -24,18 +30,11 @@ export function onTick(): Action {
     );
 }
 
-/**
- * The tool: from the bank when it may have one, else bought at the general
- * store.
- */
+/** The tool: the bank's, else bought at the general store. */
 function getTool(): Action {
-    if (bot.count(tool) > 0) return done();
-    if (bot.banked(tool) != 0)
-        return (
-            walkNear(NpcId.BANKER, 332, 553) ??
-            have(1, tool, false)
-        );
-    return buyOne(tool, NpcId.SHOPKEEPER_FALADOR, 320, 535);
+    return bot.count(tool) == 0 && bot.banked(tool) == 0
+        ? buyOne(tool, NpcId.SHOPKEEPER_FALADOR, 320, 535)
+        : done();
 }
 
 /**
@@ -43,13 +42,9 @@ function getTool(): Action {
  * bank has none left.
  */
 function restock(): Action {
-    if (bot.count(input) > 0) return done();
-    if (bot.banked(input) == 0) return bot.stop("Nothing left to cut");
-    return (
-        walkNear(NpcId.BANKER, 332, 553) ??
-        bankDeposit(output) ??
-        have(bot.freeSlots, input, false)
-    );
+    if (bot.count(input) == 0 && bot.banked(input) == 0)
+        return bot.stop("Nothing left to cut");
+    return bot.ensureLoadout(loadout);
 }
 
 /** Uses the input on the tool: the game makes them one after another. */

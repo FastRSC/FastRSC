@@ -1,7 +1,7 @@
 // Walks to a spot, picks up what is worth taking around it, and stops, after
 // LootRunV2.
 
-import {inventoryFull, pickUp, walkTo} from "@fastrsc/library";
+import {inventoryFull, pickUp} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -41,5 +41,5 @@ export function onTick(): Action {
 /** Walks toward the spot until all of the pile around it is in sight. */
 function arrive(): Action {
     const away = Math.max(Math.abs(bot.x - spotX), Math.abs(bot.y - spotY));
-    return away + pile <= sight ? done() : walkTo(spotX, spotY);
+    return away + pile <= sight ? done() : bot.walkTo(spotX, spotY);
 }

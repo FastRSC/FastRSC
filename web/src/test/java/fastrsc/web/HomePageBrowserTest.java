@@ -81,7 +81,7 @@ class HomePageBrowserTest {
         // No bake here, so no map under the card: its figures are what is waited for.
         browser.waitFor("document.querySelector('.hm-realm .rv') != null"
                 + " && document.querySelector('.hm-realm .fig') != null");
-        assertEquals("Play|Map|Rules|Hiscores|FAQ",
+        assertEquals("Play|Map|Bots|Rules|Hiscores|FAQ",
                 browser.eval("[...document.querySelectorAll('.hm-nav a')].map(a => a.innerText).join('|')").asString());
         assertTrue(browser.eval("document.querySelector('.hm-nav a.on') == null"
                 + " && document.querySelector('.site-brand').getAttribute('href') === '/'").asBoolean(),
@@ -150,7 +150,7 @@ class HomePageBrowserTest {
                 "and the worlds, the realms' figures and their shots, the home cards' first paint");
         // The map's page has the site's top bar, the map's controls in it, and the user's link to their account.
         browser.navigate(site + "/map");
-        browser.waitFor("document.querySelectorAll('.r-top .hm-nav a').length === 5"
+        browser.waitFor("document.querySelectorAll('.r-top .hm-nav a').length === 6"
                 + " && document.querySelector('.r-top [data-control=world-button]') != null"
                 + " && document.querySelector('.r-top a[data-control=account][href=\\'/account\\']') != null");
         browser.screenshot(SHOTS.resolve("map.png"));
@@ -577,7 +577,7 @@ class HomePageBrowserTest {
         browser.navigate(site + "/play/web?world=1");
         browser.waitFor("location.pathname === '/play/web' && document.querySelector('iframe') != null"
                 + " && document.querySelector('iframe').contentDocument?.querySelector('canvas') != null");
-        assertEquals("Play|Map|Rules|Hiscores|FAQ",
+        assertEquals("Play|Map|Bots|Rules|Hiscores|FAQ",
                 browser.eval("[...document.querySelectorAll('.cl-top .hm-nav a')].map(a => a.innerText).join('|')").asString());
         assertEquals("Play", browser.eval("document.querySelector('.cl-top .hm-nav a.on').innerText").asString());
         assertTrue(browser.eval("document.querySelector('.cl-top [data-control=world-button]').innerText.includes('World 1')")

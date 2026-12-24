@@ -1,0 +1,22 @@
+world default.conf
+player 0 alice
+player 1 bob
+player 2 carol
+player 3 dave
+player 4 erin
+player 5 frank
+pass 0 1 10 5
+link 0 1
+together 2 3
+hand 2 3 11 2
+move 4 500
+savenow all 0 1 2 3 4 5
+pass 0 1 10 5
+link 0 1
+fail 1 refused
+savenow all 0 1 2 3 4 5
+savenow all 0 1
+logout 5
+fail 5 refused
+run
+savenow all 0 1 2 3 4 5

@@ -233,6 +233,7 @@ export function exprText(e: Expr, values: Values = () => null): string {
         case "list":
             return e.items.map(t).join(", ");
         case "spread":
+        case "hole":
             return t(e.e);
         case "local":
         case "global":
@@ -246,6 +247,7 @@ export function exprText(e: Expr, values: Values = () => null): string {
                 const op = NEGATED[e.e.op];
                 if (op) return exprText({...e.e, op}, values);
             }
+            if (e.op === "typeof") return `typeof ${t(e.e)}`;
             return e.op === "!" ? `not ${t(e.e)}` : `${e.op === "-" ? "−" : ""}${t(e.e)}`;
         case "bin": {
             const none = noneText(e, t) ?? undefText(e, values);

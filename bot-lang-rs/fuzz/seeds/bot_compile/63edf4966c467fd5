@@ -1,8 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-function f(n: number): Action {
-const s = new bot.Set();
-}
-
-export function onTick(): Action {
-return done();
-}

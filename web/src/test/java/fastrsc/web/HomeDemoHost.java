@@ -30,7 +30,9 @@ import openrsc.mapbake.BakedTree;
  * served on a JVM endpoint of map links a realm ({@link FakeWorlds});
  * a Discord login ({@link FakeProvider}), whose authorization page grants as {@link E2eHost#PLAYER}; that player's user, the Discord login linked, holding {@code
  * --accounts} accounts with a character in each realm, some online, each with a session in the login history; and a few
- * other players for the hiscores. Runs until stopped.
+ * other players for the hiscores. The user has script files and hosted bots on many of those characters, in each state
+ * and realm, one of them {@code Bystander}, whom the fake worlds show; each realm's endpoint watches its bots and answers the
+ * website's memory asks ({@link FakeBots}). Runs until stopped.
  *
  * <pre>
  * java --enable-native-access=ALL-UNNAMED -cp "$(cat web/build/e2e/classpath.txt)" fastrsc.web.HomeDemoHost --dir &lt;dir&gt;
@@ -155,6 +157,10 @@ final class HomeDemoHost {
             users.give(name, user);
             mine.add(name);
         }
+        // The fake worlds' own player: its bot's page follows it on the map.
+        accounts.create("Bystander", WebFixture.PASSWORD, "0.0.0.0");
+        users.give("Bystander", user);
+        mine.add("Bystander");
         accounts.create("Newcomer", WebFixture.PASSWORD, "0.0.0.0");
         users.give("Newcomer", user);
         List<String> others = List.of("Zezima", "Lynx", "Durial321", "Rabbit", "Kittyfox");
@@ -194,6 +200,8 @@ final class HomeDemoHost {
             c.commit();
         }
 
+        List<AutoCloseable> fakeBots = hosted(accounts, operator, user, mine, realms, links, rng);
+
         ScheduledExecutorService beat = Executors.newSingleThreadScheduledExecutor();
         beat.scheduleAtFixedRate(() -> {
             try (Connection c = operator.deployment().db().connection(); Statement s = c.createStatement()) {
@@ -211,6 +219,7 @@ final class HomeDemoHost {
         }
         List<AutoCloseable> open = new ArrayList<>(List.of(WebMain.start(s, data, List.of()), beat::shutdownNow, operator,
                 provider));
+        open.addAll(fakeBots);
         CountDownLatch stopped = new CountDownLatch(1);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             for (AutoCloseable c : open) {
@@ -225,6 +234,133 @@ final class HomeDemoHost {
         System.out.println("home demo ready: http://127.0.0.1:" + listen + "/; " + E2eHost.PLAYER + ", signed in with Discord,"
                 + " holds " + mine.size() + " accounts");
         stopped.await();
+    }
+
+    /** The user's script files: a few scripts, a library, a declaration, and one stuck at an earlier bot API. */
+    private static final Map<String, String> SCRIPTS = new LinkedHashMap<>();
+
+    static {
+        SCRIPTS.put("scripts/fisher.ts", """
+                import {walkTo} from "./lib/walk";
+
+                export default function* fisher() {
+                    while (true) {
+                        if (bot.inventory.full) yield* walkTo(bot.bank);
+                        else yield bot.npc("Fishing spot")?.op("Lure");
+                    }
+                }
+                """);
+        SCRIPTS.put("scripts/miner.ts", """
+                export default function* miner() {
+                    for (;;) yield bot.object("Rocks")?.op("Mine");
+                }
+                """);
+        SCRIPTS.put("scripts/woodcutter.ts", """
+                export default function* woodcutter() {
+                    for (;;) yield bot.object("Willow")?.op("Chop");
+                }
+                """);
+        SCRIPTS.put("scripts/trader.ts", """
+                export default function* trader() {
+                    bot.userMemory.prices ??= new Map();
+                    for (;;) yield bot.wait(10);
+                }
+                """);
+        SCRIPTS.put("scripts/old-cooker.ts", """
+                export default function* cooker() {
+                    for (;;) yield bot.cook();
+                }
+                """);
+        SCRIPTS.put("scripts/lib/walk.ts", """
+                export function* walkTo(to) {
+                    yield bot.walk(to);
+                }
+                """);
+        SCRIPTS.put("scripts/types.d.ts", "declare const bot: any;\n");
+    }
+
+    /** Why the demo's faulted bots stopped, as their realms' JVMs word it ({@code EngineLinks.Status#reason}). */
+    private static final String[] FAULTS = {"Script error: TypeError: cannot read 'op' of undefined\n    at fisher (scripts/fisher.ts:6:48)",
+        "Out of CPU: a loop that never ends?", "Script error: RangeError: call stack too deep\n    at walkTo (scripts/lib/walk.ts:2:15)"};
+
+    /** Why the demo's stopped bots stopped, none for a stop their owner asked for. */
+    private static final String[] STOPS = {"", "", "Login refused: character in use", "Logged out: idle", "Login refused: banned"};
+
+    /**
+     * The user's script files, and a hosted bot on most of their characters, in each state; {@code Bystander}'s running on
+     * its realm's first world. Each realm's endpoint watches its bots and answers memory asks ({@link FakeBots}).
+     */
+    private static List<AutoCloseable> hosted(Accounts accounts, Operator operator, long user, List<String> mine,
+            List<RealmArg> realms, FakeWorlds links, Random rng) throws Exception {
+        Map<String, Long> versions = new LinkedHashMap<>();
+        for (Map.Entry<String, String> f : SCRIPTS.entrySet()) {
+            versions.put(f.getKey(), accounts.scripts().write(user, f.getKey(), f.getValue(), 0,
+                    fastrsc.backbone.admin.HostedBots.API).version());
+        }
+        accounts.scripts().stuck(user, accounts.scripts().read(user, "scripts/old-cooker.ts"),
+                "Stuck at bot API version 2: bot.cook() takes the food to cook (scripts/old-cooker.ts:2:21)");
+        List<String> entries = List.of("scripts/fisher.ts", "scripts/miner.ts", "scripts/woodcutter.ts", "scripts/trader.ts",
+                "scripts/old-cooker.ts");
+        String[] states = {"running", "running", "running", "stopped", "stopped", "faulted", "starting"};
+        for (RealmArg r : realms) {
+            List<Integer> worlds = new ArrayList<>(r.worlds().keySet());
+            for (String name : mine) {
+                boolean owner = name.equals("Bystander");
+                if (!owner && rng.nextInt(10) < 3) {
+                    continue;
+                }
+                String entry = owner ? "scripts/fisher.ts" : entries.get(rng.nextInt(entries.size()));
+                int world = owner ? worlds.getFirst() : worlds.get(rng.nextInt(worlds.size()));
+                Map<String, Long> files = new LinkedHashMap<>(Map.of(entry, versions.get(entry)));
+                Map<String, String> sources = new LinkedHashMap<>(Map.of(entry, SCRIPTS.get(entry)));
+                if (entry.equals("scripts/fisher.ts")) {
+                    files.put("scripts/lib/walk.ts", versions.get("scripts/lib/walk.ts"));
+                    sources.put("scripts/lib/walk.ts", SCRIPTS.get("scripts/lib/walk.ts"));
+                }
+                accounts.hosted().assign(user, r.key(), name, world, entry, new fastrsc.backbone.admin.HostedBots.Compiled(
+                        "{}", new byte[32], 0, files, sources), "");
+                String state = owner ? "running" : states[rng.nextInt(states.length)];
+                try (Connection c = operator.deployment().db().connection();
+                        PreparedStatement p = c.prepareStatement("UPDATE hosted_bots h SET desired = ?, state = ?, reason = ?,"
+                                + " generation = ?, state_at = now() - make_interval(mins => ?) FROM characters ch"
+                                + " JOIN accounts a ON a.id = ch.account_id JOIN realms re ON re.id = ch.realm"
+                                + " WHERE h.character_id = ch.id AND a.username = ? AND re.name = ?")) {
+                    p.setString(1, state.equals("stopped") || state.equals("faulted") ? "stopped" : "running");
+                    p.setString(2, state);
+                    p.setString(3, state.equals("faulted") ? FAULTS[rng.nextInt(FAULTS.length)]
+                            : state.equals("stopped") ? STOPS[rng.nextInt(STOPS.length)]
+                            : state.equals("starting") ? "Engine unavailable" : "");
+                    p.setLong(4, 1 + rng.nextInt(state.equals("running") ? 40 : 6));
+                    p.setInt(5, rng.nextInt(600));
+                    p.setString(6, name);
+                    p.setString(7, r.key());
+                    p.executeUpdate();
+                    c.commit();
+                }
+            }
+        }
+        // The miner's file changed since its bots were assigned: they run what it held then.
+        accounts.scripts().write(user, "scripts/miner.ts", SCRIPTS.get("scripts/miner.ts") + "// faster\n",
+                versions.get("scripts/miner.ts"), fastrsc.backbone.admin.HostedBots.API);
+        List<AutoCloseable> out = new ArrayList<>();
+        for (RealmArg r : realms) {
+            List<fastrsc.server.net.FakeBots.Bot> bots = new ArrayList<>();
+            try (Connection c = operator.deployment().db().connection();
+                    PreparedStatement p = c.prepareStatement("SELECT a.username, h.world, h.state, h.reason, h.character_id"
+                            + " FROM hosted_bots h JOIN characters ch ON ch.id = h.character_id JOIN accounts a ON a.id = ch.account_id"
+                            + " JOIN realms re ON re.id = h.realm WHERE re.name = ?")) {
+                p.setString(1, r.key());
+                try (ResultSet rs = p.executeQuery()) {
+                    while (rs.next()) {
+                        bots.add(new fastrsc.server.net.FakeBots.Bot(rs.getString(1), rs.getInt(2), rs.getString(3),
+                                rs.getString(4), rs.getLong(5)));
+                    }
+                }
+                c.commit();
+            }
+            out.add(new fastrsc.server.net.FakeBots(links.endpoint(r.key() + "-1", r.key()), bots));
+        }
+        return out;
     }
 
     /** The experience a level takes, as the client's table counts it (mudclient.java experienceArray). */

@@ -1,0 +1,52 @@
+# The plugins' commands over clans, parties, possession, lain, the scenery morph and the tutorial's skip: a clan's and
+# a party's commands of a player in none; the tutorial skipped, and asked off the island; a moderator's possession of
+# an NPC and of a random player followed tick by tick; the automatic possession, serial and random, and its end; a
+# developer's scenery morph walked and taken back with the player's own look.
+world rsccabbage.conf 0
+content
+player 0 122 650 10009
+player 1 124 652 10009
+player 2 123 655 235
+player 3 220 740 10009
+npc 0 11 126 651
+watch 122 650
+watch 123 651
+watch 124 650
+tick 1
+in 0 Command COMMAND 632068656c6c6f
+tick 1
+in 0 Command COMMAND 636c616e616363657074
+tick 1
+in 0 Command COMMAND 6a6f696e636c616e20536f6d655f636c616e
+tick 1
+in 0 Command COMMAND 73686172656c6f6f74
+tick 1
+in 0 Command COMMAND 7368617265657870
+tick 1
+in 0 Command COMMAND 7061727479616363657074
+tick 1
+in 0 Command COMMAND 6c656176657061727479
+tick 1
+in 0 Command COMMAND 70206869
+tick 1
+in 3 Command COMMAND 736b69707475746f7269616c
+tick 2
+in 1 Command COMMAND 736b69707475746f7269616c
+tick 2
+set 0 group 0
+in 0 Command COMMAND 706e70632030
+tick 4
+in 0 Command COMMAND 7072
+tick 4
+in 0 Command COMMAND 6c61696e2032
+tick 7
+in 0 Command COMMAND 6c61696e20322066616c7365
+tick 7
+in 0 Command COMMAND 7265736574
+tick 30
+in 0 Command COMMAND 6265636f6d65206c6f6767
+tick 1
+in 0 Walk WALK_TO_POINT 124 650
+tick 3
+in 0 Command COMMAND 6265636f6d65207265736574
+tick 2

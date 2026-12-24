@@ -70,6 +70,7 @@ class DeployWebExampleTest {
         DeploymentConfig c = DeploymentConfig.read(copy);
         assertEquals(List.of("radium", "kimchi"), c.realms());
         assertTrue(AdminApi.Settings.mapPolicy(ImportCli.properties(copy)).players(), "every account logs in by default");
+        assertFalse(AdminApi.Settings.mapPolicy(ImportCli.properties(copy)).operatorSessions(), "operator sessions are off by default");
     }
 
     private static Map<String, String> read(String name) throws Exception {

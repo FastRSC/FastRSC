@@ -78,6 +78,8 @@ public final class GameServer implements AutoCloseable {
     private final fastrsc.server.net.EngineWorld engine;
     /** The world feed's encoding for the hosted engine's links, from the first link served on; else null. */
     private fastrsc.server.feed.EngineWire engineWire;
+    /** Whether {@code world.feed} is the recorder {@link #engineFeed} made for the engine alone, the map having none. */
+    private boolean engineOwnsFeed;
     private final fastrsc.server.net.EngineLinks engineLinks;
     private fastrsc.server.net.EngineLinks ownEngineLinks;
     /** A host's engine links ({@link #engineOpen}), by ordinal; with their fences ({@link #engineFences}). */
@@ -544,8 +546,10 @@ public final class GameServer implements AutoCloseable {
                 s.player.pcap.received(f.opcode(), f.payload());
             }
             // A player's packet past the packet filter's rate closes its connection, the packet dropped
-            // (RSCConnectionHandler.java:110-115).
-            if (!filter.shouldAllowPacket(s.connection, s.connection.hostAddress(), true)) {
+            // (RSCConnectionHandler.java:110-115). A hosted seat's commands are held to the engine's own rates
+            // (docs/hosted-engine.md §4), not counted here, and never ban its host:
+            // a deliberate deviation (design §2, D-hosted-engine).
+            if (!s.connection.hosted() && !filter.shouldAllowPacket(s.connection, s.connection.hostAddress(), true)) {
                 log.line("Packet " + f.opcode() + " with size " + f.length() + " not allowed for player " + s.player.username + " with IP "
                         + s.connection.hostAddress() + ", closing channel");
                 s.connection.closingFor(fastrsc.server.net.EngineFrames.CLOSED_FLOOD);
@@ -597,6 +601,19 @@ public final class GameServer implements AutoCloseable {
 
                     public byte[] limits() {
                         return mapLimits;
+                    }
+
+                    public String defName(int kind, int id) {
+                        fastrsc.world.defs.Definitions d = world.image.definitions();
+                        return switch (kind) {
+                            case 0 -> d.item(id) == null ? null : d.item(id).name();
+                            case 1 -> d.npc(id) == null ? null : d.npc(id).name();
+                            case 2 -> d.scenery(id) == null ? null : d.scenery(id).name();
+                            case 3 -> d.boundary(id) == null ? null : d.boundary(id).name();
+                            case 4 -> id >= 0 && id < d.prayers().size() ? d.prayers().get(id).name() : null;
+                            case 5 -> id >= 0 && id < d.spells().size() ? d.spells().get(id).name() : null;
+                            default -> null;
+                        };
                     }
 
                     public boolean self(Connection c, int[] out) {
@@ -713,6 +730,8 @@ public final class GameServer implements AutoCloseable {
                     new fastrsc.server.player.ClientState(world, worldEntry, playerTick.packets().friends()), log::line);
             botTransport.transport().maps().tap(ownTaps);
             botTransport.transport().maps().bots(engineLinks.watch());
+            botTransport.transport().maps().memory(engineLinks.memory(store));
+            botTransport.transport().maps().owners(() -> host.hostedOwners(log::line));
         }
         if (botTransport != null && settings.botTransport().port() != 0) {
             fastrsc.server.net.BotTransport t = botTransport.transport();
@@ -1151,7 +1170,6 @@ public final class GameServer implements AutoCloseable {
         out.toldOnTutorial = p.out.toldOnTutorial;
         out.toldOnBlackHole = p.out.toldOnBlackHole;
         if (before == 0) {
-            out.tap = p.out.tap;
             out.recorder = p.out.recorder;
             sessionOf.put(p, s);
             p.out = out;
@@ -1259,7 +1277,6 @@ public final class GameServer implements AutoCloseable {
             return false;
         }
         Player.Attached next = p.attached.remove(0);
-        next.out.tap = p.out.tap;
         next.out.recorder = p.out.recorder;
         sessionOf.put(p, next.session);
         p.out = next.out;
@@ -1719,6 +1736,7 @@ public final class GameServer implements AutoCloseable {
             if (world.feed == null) {
                 world.feed = fastrsc.server.feed.FeedRecorder.forEngine(world, engineWire, log::line);
                 world.gameLogs.tap = world.feed::logged;
+                engineOwnsFeed = true;
             } else {
                 world.feed.engine(engineWire);
             }
@@ -3281,8 +3299,10 @@ public final class GameServer implements AutoCloseable {
      * What the lab's calls made at this tick boundary shown to every player's client now, as the next tick's update phase
      * would show it: each player's view update as it stands, then everything its outbox holds written to its connection.
      * A player whose logout is queued takes nothing, as in the phase. The write ends no tick, so no lockstep 248 closes it.
-     * A hosted player's writes go to its engine's link at once ({@code engine.tickEnd} of the tick just ended, with no
-     * world section). The tick after updates each view again from what this left.
+     * A hosted player's writes go to its engine's link at once ({@code engine.tickEnd} of the tick just ended), with the
+     * world section of a sample taken now where the engine's recorder is the world's only one, so that what the calls
+     * made of the world (an NPC spawned) is in its mirror too. The tick after updates each view again from what this
+     * left, and samples the world against this one.
      */
     public void labShow() throws TimeoutException {
         requireTestCapability();
@@ -3295,11 +3315,22 @@ public final class GameServer implements AutoCloseable {
                 viewUpdater.sendUpdatePackets(p);
                 sessionOf.get(p).connection.write(p.out.take());
             }
-            // A hosted player's writes go to its engine at once, in a TICK of the tick just ended with no world section,
-            // which its engine keeps as a tick's records and runs no bot on:
+            // A hosted player's writes go to its engine at once, in a TICK of the tick just ended, which its engine keeps
+            // as a tick's records and world section and runs no bot on:
             // a deliberate deviation (design §2, D-hosted-engine).
             if (world.tick() > 0) {
-                engine.tickEnd((int) world.tick() - 1, null);
+                fastrsc.server.feed.FeedRecorder feed = world.feed;
+                boolean sampled = engineOwnsFeed && feed != null && feed.begin(world.tick() - 1);
+                if (sampled) {
+                    for (Player p : players) {
+                        feed.player(p);
+                    }
+                    for (int i = 0; i < world.npcCount; i++) {
+                        feed.npc(i, world.npcs[i]);
+                    }
+                    feed.end();
+                }
+                engine.tickEnd((int) world.tick() - 1, sampled ? engineWire : null);
             }
             return null;
         }, 60_000);
@@ -3925,6 +3956,16 @@ public final class GameServer implements AutoCloseable {
     /** The world's logins and saves, for a test on the game thread ({@link #call}). */
     Logins loginsForTest() {
         return logins;
+    }
+
+    /** The world's packet filter, for a test on the game thread ({@link #call}). */
+    fastrsc.server.net.PacketFilter filterForTest() {
+        return filter;
+    }
+
+    /** The hosted engine's hub this world is attached to, for a test. */
+    fastrsc.server.net.EngineLinks engineLinksForTest() {
+        return engineLinks;
     }
 
     /** The world's combat, for a test on the game thread ({@link #call}). */

@@ -2,19 +2,7 @@
 // chops with a dragon woodcutting axe when it has one; on Radium, which has
 // none, with the others, and it packs a sleeping bag.
 
-import {
-    bagFromBank,
-    bankDeposit,
-    buyOne,
-    eat,
-    gather,
-    have,
-    inventoryFull,
-    lowHP,
-    sleep,
-    walkNear,
-    walkTo,
-} from "@fastrsc/library";
+import {buyOne, eat, gather, lowHP, sleep} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -35,15 +23,15 @@ export const scriptConfig: ScriptConfig = {
     },
 };
 
+/** The trips to the bank made. */
 let trips = 0;
-let banking = false;
 
-const food: Items = [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
+const food: readonly ItemDef[] = [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
 // Radium has no dragon woodcutting axe: counting one there would stop the bot.
-const dragonAxe: Items =
+const dragonAxe: readonly ItemDef[] =
     bot.realm == "kimchi" ? [ItemId.DRAGON_WOODCUTTING_AXE] : [];
-const axes: Items = [
-    ...dragonAxe,
+// The axes it wears, best first; on Kimchi the dragon axe is carried as well.
+const worn: readonly ItemDef[] = [
     ItemId.RUNE_AXE,
     ItemId.ADAMANTITE_AXE,
     ItemId.MITHRIL_AXE,
@@ -51,19 +39,34 @@ const axes: Items = [
     ItemId.IRON_AXE,
     ItemId.BRONZE_AXE,
 ];
-const logs: Items = [ItemId.WILLOW_LOGS, ItemId.OAK_LOGS, ItemId.LOGS];
+const axes: Items = [...dragonAxe, ...worn];
+// A sleeping bag where fatigue is, when the bank has one; the food it carries
+// and the dragon axe are left as they are, and the logs banked.
+const tools: readonly Band[] = [
+    {item: worn, min: 1, target: 1, equip: true},
+    ...(bot.realm == "radium"
+        ? [{item: ItemId.SLEEPING_BAG, target: 1}]
+        : [{item: dragonAxe, min: 0}]),
+];
+const loadout: Loadout = {items: [...tools, {item: food, min: 0}]};
+/** The loadout with food, for a trip once hungry. */
+const fed: Loadout = {items: [...tools, {item: food, min: 1, target: 5}]};
+/** The bank was open last tick. */
+let open = false;
 
 export function onTick(): Action {
+    bot.setStatus([
+        `**${bot.count(ItemId.WILLOW_LOGS)}** willow logs carried`,
+        `${trips} trips to the bank`,
+    ]);
     return (
         heal() ??
         getAxe() ??
-        have(1, axes, true) ??
-        fight() ??
         bank() ??
-        bagFromBank() ??
+        fight() ??
         sleep() ??
         gather(SceneryId.TREE_WILLOW) ??
-        walkTo(506, 440)
+        bot.walkTo(506, 440)
     );
 }
 
@@ -74,51 +77,35 @@ function heal(): Action {
     if (!lowHP()) return done();
     if (bot.count(food) > 0) return eat(food);
     if (bot.banked(food) == 0) return done();
-    return (
-        walkNear(NpcId.BANKER, 501, 450) ??
-        have(5, food, false)
-    );
+    return bot.ensureLoadout(fed);
 }
 
 /**
- * A fight is broken off by walking on to the bank or the willows, whichever it
- * is going to, once the game lets it. One for coins for an axe is its own.
+ * A fight is broken off by walking on to the willows once the game lets it; on
+ * the way to the bank, the walk there breaks it. One for coins for an axe is
+ * its own.
  */
 function fight(): Action {
     if (!bot.opponent && !bot.playerOpponent) return done();
-    return banking ? walkTo(501, 450) : walkTo(506, 440);
+    return bot.walkTo(506, 440);
 }
 
 /**
- * An axe: from the bank when it may have one, else the cheapest Bob sells,
- * bought with coins from goblins.
+ * An axe: the bank's, else the cheapest Bob sells, bought with coins from
+ * goblins.
  */
 function getAxe(): Action {
-    if (bot.count(axes) > 0) return done();
-    if (bot.banked(axes) != 0)
-        return (
-            walkNear(NpcId.BANKER, 501, 450) ??
-            have(1, axes, false)
-        );
-    return buyOne(axes, NpcId.BOB, 124, 669);
+    return bot.count(axes) == 0 && bot.banked(axes) == 0
+        ? buyOne(axes, NpcId.BOB, 124, 669)
+        : done();
 }
 
-/**
- * Counts a trip when the pack fills, then banks until it is empty, even after
- * it stops being full.
- */
+/** Banks the logs once the pack is full, counting the trips. */
 function bank(): Action {
-    if (inventoryFull() && !banking) {
+    if (bot.bankOpen && !open) {
         trips += 1;
-        banking = true;
+        bot.log(`Banked, trip *${trips}*`);
     }
-    if (!banking) return done();
-    if (bot.count(logs) == 0) {
-        banking = false;
-        return done();
-    }
-    return (
-        walkNear(NpcId.BANKER, 501, 450) ??
-        bankDeposit(logs)
-    );
+    open = bot.bankOpen;
+    return bot.ensureLoadout(loadout);
 }

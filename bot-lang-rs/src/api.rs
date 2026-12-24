@@ -105,7 +105,6 @@ names! {
         Width = "width",
         Height = "height",
         Kind = "kind",
-        Arrives = "arrives",
         Target = "target",
         Command = "command",
         Npc = "npc",
@@ -134,6 +133,9 @@ names! {
         Pop = "pop",
         Shift = "shift",
         Unshift = "unshift",
+        Splice = "splice",
+        Sort = "sort",
+        Reverse = "reverse",
         Add = "add",
         Put = "set",
         Delete = "delete",
@@ -141,7 +143,6 @@ names! {
         Memory = "memory",
         WorldMemory = "worldMemory",
         UserMemory = "userMemory",
-        BotMemory = "botMemory",
         Done = "done",
         Ok = "ok",
         GetAndSet = "getAndSet",
@@ -170,6 +171,7 @@ names! {
         QuestPoints = "questPoints",
         EquipmentStat = "equipmentStat",
         Kills = "kills",
+        FreeTileBeside = "freeTileBeside",
     }
 }
 
@@ -208,12 +210,188 @@ names! {
         AcceptTrade = "acceptTrade",
         DeclineTrade = "declineTrade",
         PrivateMessage = "privateMessage",
+        EnsureLoadout = "ensureLoadout",
+        OpenBank = "openBank",
+        OpenShop = "openShop",
+        WalkTo = "walkTo",
+        // `bot.packet.*`: each one of the link's commands (engine/src/link/command.rs), its fields the script's.
+        PWalk = "packet.walk",
+        PWalkToEntity = "packet.walkToEntity",
+        PLogout = "packet.logout",
+        PConfirmLogout = "packet.confirmLogout",
+        PTake = "packet.take",
+        PAnswer = "packet.answer",
+        PCombatStyle = "packet.combatStyle",
+        PSleepWord = "packet.sleepWord",
+        PNpcTalk = "packet.npcTalk",
+        PNpcCommand = "packet.npcCommand",
+        PNpcCommand2 = "packet.npcCommand2",
+        PNpcAttack = "packet.npcAttack",
+        PNpcUseItem = "packet.npcUseItem",
+        PNpcCast = "packet.npcCast",
+        PObjectCommand = "packet.objectCommand",
+        PObjectCommand2 = "packet.objectCommand2",
+        PObjectUseItem = "packet.objectUseItem",
+        PObjectCast = "packet.objectCast",
+        PBoundaryCommand = "packet.boundaryCommand",
+        PBoundaryCommand2 = "packet.boundaryCommand2",
+        PBoundaryUseItem = "packet.boundaryUseItem",
+        PGroundUseItem = "packet.groundUseItem",
+        PGroundCast = "packet.groundCast",
+        PLandCast = "packet.landCast",
+        PSelfCast = "packet.selfCast",
+        PItemCast = "packet.itemCast",
+        PItemUseItem = "packet.itemUseItem",
+        PItemCommand = "packet.itemCommand",
+        PItemDrop = "packet.itemDrop",
+        PEquip = "packet.equip",
+        PUnequip = "packet.unequip",
+        PRemoveWorn = "packet.removeWorn",
+        PPrayerOn = "packet.prayerOn",
+        PPrayerOff = "packet.prayerOff",
+        PBankClose = "packet.bankClose",
+        PBankWithdraw = "packet.bankWithdraw",
+        PBankDeposit = "packet.bankDeposit",
+        PBankDepositInventory = "packet.bankDepositInventory",
+        PBankDepositWorn = "packet.bankDepositWorn",
+        PBankWear = "packet.bankWear",
+        PBankDepositWornItem = "packet.bankDepositWornItem",
+        PBankSavePreset = "packet.bankSavePreset",
+        PBankLoadPreset = "packet.bankLoadPreset",
+        PBankCertMode = "packet.bankCertMode",
+        PBankNoteMode = "packet.bankNoteMode",
+        PItemMove = "packet.itemMove",
+        PCancelBatch = "packet.cancelBatch",
+        PBankPin = "packet.bankPin",
+        PAuctionBuy = "packet.auctionBuy",
+        PAuctionCreate = "packet.auctionCreate",
+        PAuctionCancel = "packet.auctionCancel",
+        PAuctionRefresh = "packet.auctionRefresh",
+        PAuctionClose = "packet.auctionClose",
+        PShopClose = "packet.shopClose",
+        PShopBuy = "packet.shopBuy",
+        PShopSell = "packet.shopSell",
+        PPlayerAttack = "packet.playerAttack",
+        PPlayerFollow = "packet.playerFollow",
+        PPlayerUseItem = "packet.playerUseItem",
+        PPlayerCast = "packet.playerCast",
+        PTradeRequest = "packet.tradeRequest",
+        PTradeAccept = "packet.tradeAccept",
+        PTradeConfirm = "packet.tradeConfirm",
+        PTradeDecline = "packet.tradeDecline",
+        PTradeOffer = "packet.tradeOffer",
+        PDuelRequest = "packet.duelRequest",
+        PDuelRules = "packet.duelRules",
+        PDuelOffer = "packet.duelOffer",
+        PDuelAccept = "packet.duelAccept",
+        PDuelConfirm = "packet.duelConfirm",
+        PDuelDecline = "packet.duelDecline",
+        PChat = "packet.chat",
+        PCommand = "packet.command",
+        PPrivateMessage = "packet.privateMessage",
+        PFriendAdd = "packet.friendAdd",
+        PFriendRemove = "packet.friendRemove",
+        PIgnoreAdd = "packet.ignoreAdd",
+        PIgnoreRemove = "packet.ignoreRemove",
+        PIgnoreAddDelayed = "packet.ignoreAddDelayed",
+        PPrivacy = "packet.privacy",
+        PGameSetting = "packet.gameSetting",
+        PAppearance = "packet.appearance",
+        PSkipTutorial = "packet.skipTutorial",
+        PLeaveBlackHole = "packet.leaveBlackHole",
     }
 }
 
+impl Command {
+    /// It takes a script's object as its argument (`bot.ensureLoadout(loadout)`, `bot.openBank(Bank.DRAYNOR)`), which
+    /// the host reads by its fields.
+    pub fn takes_objects(self) -> bool {
+        matches!(self, Command::EnsureLoadout | Command::OpenBank)
+    }
+}
+
+impl Command {
+    /// A `bot.packet.*` call: one client packet, its fields the script's, sent as it is.
+    pub fn is_packet(self) -> bool {
+        self as u8 >= Command::PWalk as u8
+    }
+
+    /// A `bot.packet.*` call whose packet only Kimchi's client sends: its equipment tab's, its own bank's (presets,
+    /// modes, moves, the PIN), its batches' and its auction house's.
+    pub fn kimchi_only(self) -> bool {
+        matches!(
+            self,
+            Command::PRemoveWorn
+                | Command::PBankDepositInventory
+                | Command::PBankDepositWorn
+                | Command::PBankWear
+                | Command::PBankDepositWornItem
+                | Command::PBankSavePreset
+                | Command::PBankLoadPreset
+                | Command::PBankCertMode
+                | Command::PBankNoteMode
+                | Command::PItemMove
+                | Command::PCancelBatch
+                | Command::PBankPin
+                | Command::PAuctionBuy
+                | Command::PAuctionCreate
+                | Command::PAuctionCancel
+                | Command::PAuctionRefresh
+                | Command::PAuctionClose
+        )
+    }
+
+    /// A `bot.packet.*` call's command's bytes as the link writes it (docs/hosted-engine.md §4: its kind and fields),
+    /// its lists and texts empty and a PIN given; 0 for any other command. The engine's tests hold it to the writer.
+    pub fn packet_bytes(self) -> u32 {
+        use Command::*;
+        match self {
+            PLogout
+            | PConfirmLogout
+            | PBankClose
+            | PBankDepositInventory
+            | PBankDepositWorn
+            | PCancelBatch
+            | PShopClose
+            | PTradeAccept
+            | PTradeConfirm
+            | PTradeDecline
+            | PDuelAccept
+            | PDuelConfirm
+            | PDuelDecline
+            | PSkipTutorial
+            | PLeaveBlackHole => 1,
+            PAnswer | PCombatStyle | PRemoveWorn | PPrayerOn | PPrayerOff | PBankDepositWornItem | PBankCertMode
+            | PBankNoteMode | PTradeOffer | PDuelOffer => 2,
+            PNpcTalk | PNpcCommand | PNpcCommand2 | PNpcAttack | PSelfCast | PEquip | PUnequip | PBankWear
+            | PBankSavePreset | PBankLoadPreset | PPlayerAttack | PPlayerFollow | PTradeRequest | PDuelRequest
+            | PSleepWord | PChat | PCommand | PFriendAdd | PFriendRemove | PIgnoreAdd | PIgnoreRemove
+            | PIgnoreAddDelayed | PGameSetting => 3,
+            PNpcUseItem | PNpcCast | PObjectCommand | PObjectCommand2 | PItemCast | PItemUseItem | PPlayerUseItem
+            | PPlayerCast | PPrivateMessage | PDuelRules | PPrivacy => 5,
+            PWalk | PWalkToEntity | PBoundaryCommand | PBoundaryCommand2 => 6,
+            PTake | PObjectUseItem | PObjectCast | PLandCast | PBankDeposit | PShopBuy | PShopSell => 7,
+            PBankWithdraw | PBankPin => 8,
+            PGroundUseItem | PGroundCast | PItemDrop => 9,
+            PBoundaryUseItem | PItemCommand | PItemMove => 10,
+            PAppearance => 11,
+            PAuctionBuy | PAuctionCreate | PAuctionCancel | PAuctionRefresh | PAuctionClose => 14,
+            _ => 0,
+        }
+    }
+
+    /// A `bot.packet.*` call's name after `packet.`; None for any other command.
+    pub fn packet_name(self) -> Option<&'static str> {
+        self.as_str().strip_prefix(PACKET_PREFIX)
+    }
+}
+
+/// What a `bot.packet.*` call's command is named, before its own name.
+pub const PACKET_PREFIX: &str = "packet.";
+
 names! {
     /// `Math`'s functions, and the language's own the compiler writes as one: `list(items)`, `new Set(items)`,
-    /// `new Map(pairs)`.
+    /// `new Map(pairs)`, `Object`'s and `Array.isArray`.
     MathFn {
         Min = "min",
         Max = "max",
@@ -229,6 +407,7 @@ names! {
         ObjectValues = "Object.values",
         ObjectEntries = "Object.entries",
         ObjectAssign = "Object.assign",
+        IsArray = "Array.isArray",
     }
 }
 
@@ -279,8 +458,43 @@ pub fn def_kind(name: &str) -> Option<u8> {
 /// The script's entry point, run every tick.
 pub const MAIN: &str = "onTick";
 
-/// The most packets one tick may send, idle aside (api.ts's, as tests/api.rs checks).
-pub const MAX_COMMANDS: usize = 4;
+/// The most commands one tick may send, idle aside: a whole pack deposited and another withdrawn, with room to spare.
+/// The bank's deposits and withdrawals are handled as they come, every packet queued handled each tick
+/// (BankHandler.java:53-90, Player.java:2473-2536), within the world's `packet_limit` (250 a tick). The engine holds a
+/// seat's commands to this too, the walks and clicks a command's walk sends counted with it, and to `SENT_WINDOW`.
+pub const MAX_COMMANDS: usize = 64;
+
+/// The most commands a seat sends in any `WINDOW_TICKS` ticks running, its heartbeat and its walks counted. The world
+/// holds no seat to the packet filter's rate (D-hosted-engine); the engine holds each to this instead, under what the
+/// filter lets a socket send, `max_packets_per_second` (200 on both realms), which closes a connection past it and bans
+/// its host (RSCPacketFilter.java:363-370): any second holds two ticks' commands at 640 ms a tick, and a third's sent
+/// late.
+pub const SENT_WINDOW: usize = 150;
+pub const WINDOW_TICKS: usize = 3;
+
+/// The longest walk a `bot.packet` walk sends: its first step and 25 more, as the client sends at most
+/// (mudclient.java:17577).
+pub const PACKET_STEPS: usize = 25;
+/// The longest line a `bot.packet` call sends (a chat line, a command, a private message), in characters: the client's
+/// chat input's.
+pub const PACKET_LINE: usize = 80;
+/// The longest name a `bot.packet` call sends, in characters: an account's.
+pub const PACKET_NAME: usize = 12;
+/// The longest sleep word, in characters.
+pub const PACKET_WORD: usize = 20;
+/// The most items a trade offer holds (the trade window's slots), and a duel stake.
+pub const PACKET_TRADE_ITEMS: usize = 12;
+pub const PACKET_DUEL_ITEMS: usize = 8;
+
+/// A `bot.packet` call's command, a byte of it as the link writes it: made, checked and written. `command_cost` holds
+/// its bytes with its lists and texts empty (`Command::packet_bytes`); the host charges the rest, a walk's steps, a
+/// text's UTF-8 bytes and an offer's items.
+pub const PACKET_BYTE: u32 = STEP / 4;
+
+/// A walk's step as the link writes it (`i8 dx, i8 dy`), a text's byte, an offered item (`u16 item, u32 amount, u8
+/// noted`).
+pub const PACKET_STEP_BYTES: u32 = 2;
+pub const PACKET_OFFER_BYTES: u32 = 7;
 
 /// The most calls running at once, onTick aside.
 pub const MAX_CALLS: u32 = 64;
@@ -358,11 +572,28 @@ pub const ENTRY: u32 = 2 * STEP;
 /// the index in steps that do not grow with the entries.
 pub const FIND: u32 = 3 * STEP;
 
+/// A thing's or a def's `kind` read at run time (`npc.kind`, sets.rs `def_kind`), beside its node: the runtime's own
+/// answer, no fact asked. Without it a tick of `kind` compared with a text, of the things in view and the inventory,
+/// ran 1.00 of its charge at its worst on the reference machine (bot-lang-rs/ruler/probes p-kinds).
+pub const KIND: u32 = STEP;
+
+/// An item of a list sorted by `sort`, a pass of its merge over it, beside the item's `STEP` and its text's cost a
+/// pass: read, compared and put down. At `STEP` a tick of sorts of 1,024 numbers in a merge's worst order ran 0.16 of
+/// its charge on the reference machine (benches/nodes.rs, bot-lang-rs/ruler/probes p-list-sort).
+pub const SORT_ITEM: u32 = STEP / 4;
+
+/// An item of a list reversed by `reverse`, beside its node: moved in place. At `STEP` a tick of reverses of a kept
+/// list of 1,024 numbers ran 0.02 of its charge on the reference machine (benches/nodes.rs, bot-lang-rs/ruler/probes
+/// p-list-reverse).
+pub const REVERSE_ITEM: u32 = STEP / 8;
+
 /// A Map's entry as a list, `[key, value]` (`for…of`, `entries()`, a spread): made.
 pub const PAIR: u32 = 3 * STEP;
 
-/// A change to a list, Set or Map made before the tick: what undoing the tick would take back, journalled.
-pub const KEPT_CHANGE: u32 = 5 * STEP / 2;
+/// A change to a list, Set or Map made before the tick: what undoing the tick would take back, journalled. At
+/// `5 * STEP / 2` a tick of a kept Set of 1,024 entries deleted down and packed ran 0.98 of its charge on the reference
+/// machine (benches/nodes.rs).
+pub const KEPT_CHANGE: u32 = 3 * STEP;
 
 /// `bot.memory`'s objects at most, a bot's, as `MAX_KEPT` counts a variable's: apart from the variables'.
 pub const MAX_MEMORY: u32 = 64 << 10;
@@ -405,8 +636,9 @@ pub const FIELD: u32 = STEP;
 pub const FIELD_SET: u32 = 2 * STEP;
 
 /// An object's field added by its shape (shape.rs), beside its node: the shape found, or made, and the field put last.
-/// Made, as the shapes a script makes are found by none other's objects, it costs half as much again.
-pub const FIELD_ADD: u32 = 8 * STEP;
+/// Made, as the shapes a script makes are found by none other's objects, it costs half as much again. At `8 * STEP` a
+/// tick of fields added, a shape made each, ran 0.96 of its charge on the reference machine (benches/nodes.rs).
+pub const FIELD_ADD: u32 = 17 * STEP / 2;
 
 /// The most fields an object of a shape has (shape.rs).
 pub const MAX_SHAPED: usize = 32;
@@ -428,26 +660,68 @@ pub const SAVE_ITEM: u32 = 8 * STEP;
 /// An entry of a Set, Map or object of a store set or deleted, saved: beside its key's and value's texts.
 pub const SAVE_ENTRY: u32 = 14 * STEP;
 
+/// A value written into a memory (a field, an entry, a list's item; one moved or copied in): a `STEP` per this many
+/// bytes of what its store's next save writes of it (a shift), the bytes `mem::slot_bytes` counts, charged before the
+/// write, whether the value was in the store already or not. A text is written whole in each save that writes it; an
+/// object of the store, as its id. A record saved again whole is charged by `RESAVE`'s bytes. The price is the work
+/// those bytes cost after the run, uncharged there: encoded into the save, applied to the store's image and streamed to
+/// the world (bot-lang-rs/ruler/probes p-memory-bytes, 210 KB saved a tick, ran 0.68 to 0.91 ns a byte on a shared box,
+/// 2.0 to 2.7 units at the reference's 0.336 ns, against 2.6 charged).
+pub const SAVE_SHIFT: u32 = 4;
+
 /// A request of `bot.userMemory`, sent at the tick's end and done at the user's, beside copying its values in.
 pub const REQUEST: u32 = 22 * STEP;
 
 /// What a Set's or Map's index counts as made or kept, a slot of it: there are two slots or more an entry.
 pub const SLOT_BYTES: u32 = 8;
 
-/// An item of a list handed to the host, nested ones too: checked as the realm's (`Host::lacks`), then read.
-pub const ARG_ITEM: u32 = 2 * STEP;
+/// An item of a list handed to the host, nested ones too: checked as the realm's (`Host::lacks`), then read. At
+/// `2 * STEP` a tick of `bot.count` of a list of 200 defs asked again ran 0.98 of its charge at its worst on the
+/// reference machine (bot-lang-rs/ruler/probes p-ask-again-list), each item written into the question and compared.
+pub const ARG_ITEM: u32 = 9 * STEP / 4;
 
 /// A list made by a list's brackets (`[a, b]`), beside its items: the heap's room for it, and its record.
 pub const LIST: u32 = 6 * STEP;
 
-/// An item of a list the host answers: found, made and dropped.
-pub const ANSWER_ITEM: u32 = 2 * STEP;
+/// An item of a list the host answers: found, made and dropped. Its costliest is a list answered again in the run
+/// (`ASK_AGAIN`), made anew item by item: `playersAt` of a tile 64 players stand on, asked again all tick (bot-lang-rs/
+/// ruler/probes p-players-again), ran 0.99 of its charge on the mean at 2 × `STEP` and 1.13 at its worst.
+pub const ANSWER_ITEM: u32 = 3 * STEP;
 
 /// A number written that is not a whole number below 2^53: its digits are the float formatter's.
 pub const FRACTION: u32 = 40 * STEP;
 
 /// A whole number below 2^53 written: its digits.
 pub const DIGITS: u32 = 2 * STEP;
+
+/// `bot.setStatus` or `bot.log` called, beside its node and its values' nodes: its status or entry begun in the
+/// bot's pending notes, and its end compared with the bot's at the tick's end (run.rs `Notes`).
+pub const NOTE: u32 = 2 * STEP;
+
+/// A value of a status or a log entry written into the pending notes: a number, a flag or a def as it is, a text cut
+/// to `NOTE_TEXT` UTF-16 units, a list or an object as a template shows it (charged as a template is besides).
+pub const NOTE_HOLE: u32 = 3 * STEP / 2;
+
+/// A log entry put in the bot's ring of `LOG_ENTRIES` at the tick's end, beside `NOTE`.
+pub const LOG_ENTRY: u32 = 2 * STEP;
+
+/// A status's lines, at most.
+pub const NOTE_LINES: usize = 8;
+
+/// The values of a status (all its lines) or a log entry, at most: the compiler refuses more.
+pub const NOTE_HOLES: usize = 32;
+
+/// A text value of a status or a log entry, at most, in UTF-16 units: a longer one is cut, ending in "…".
+pub const NOTE_TEXT: usize = 80;
+
+/// A status's bytes as written (run.rs `Notes`), at most: its texts cut shorter where it would be past it.
+pub const NOTE_BYTES: usize = 1_536;
+
+/// A log entry's bytes as written, at most.
+pub const LOG_BYTES: usize = 384;
+
+/// The log entries a bot keeps, its last.
+pub const LOG_ENTRIES: usize = 50;
 
 /// The longest text, in UTF-16 units.
 pub const MAX_TEXT: usize = 65_536;
@@ -476,6 +750,31 @@ pub const MAX_MESSAGE: usize = 1_000;
 /// The longest text handed to the host, alone or as a list's item, in UTF-16 units.
 pub const MAX_HOST_TEXT: usize = 256;
 
+/// `%` of two numbers beside its node: the division's remainder takes a step of its own for each bit of the
+/// exponents between them, some 8 ns at none and 30 at 53 on the reference machine's library.
+pub const REM: u32 = 4 * STEP;
+
+/// `%` of two numbers whose exponents lie more than `REM_NEAR_BITS` apart, in place of `REM`: the largest number by 3
+/// some 70 ns on the reference machine, by the smallest normal or a subnormal one half as much again, the most
+/// (bot-lang-rs/ruler/probes p-rem-far).
+pub const REM_FAR: u32 = 9 * STEP;
+pub const REM_NEAR_BITS: i32 = 53;
+
+/// What `a % b` costs beside its node: `REM`, or `REM_FAR` where the exponents of `a` and `b` lie more than
+/// `REM_NEAR_BITS` apart, a subnormal's its own; a zero, an infinity or NaN among them `REM`.
+pub fn rem_cost(a: f64, b: f64) -> u32 {
+    fn exponent(x: f64) -> i32 {
+        let bits = x.abs().to_bits();
+        let e = (bits >> 52) as i32;
+        // A subnormal's is that of its leading bit: 2^(-1023 - k) for k leading zeros of its 52-bit mantissa.
+        if e == 0 { -((bits << 12 | 1 << 11).leading_zeros() as i32) } else { e }
+    }
+    if !a.is_finite() || !b.is_finite() || a == 0.0 || b == 0.0 {
+        return REM;
+    }
+    if exponent(a) - exponent(b) > REM_NEAR_BITS { REM_FAR } else { REM }
+}
+
 /// What a list's item counts as made.
 pub const ITEM_BYTES: u32 = 16;
 
@@ -487,8 +786,9 @@ pub const COMMAND_BYTES: u32 = 128;
 
 /// An answer of the host's beyond its node and what this names: asking it and the host's looking up of the bot's own
 /// state, a thing's or a def's. Every fact, of the bot, a thing or a def, alone or compared with a number, and a def
-/// looked up, costs it.
-pub const FACT: u32 = 4 * STEP;
+/// looked up, costs it. A tick of the bot's facts, flags and numbers, ran 1.05 of its charge at its worst at
+/// `4 * STEP` on the reference machine (bot-lang-rs/ruler/probes p-facts).
+pub const FACT: u32 = 5 * STEP;
 
 /// A test of facts (`Host::testing`, `Host::tested`): what the host is told of its facts and what it came to.
 pub const TEST: u32 = 2 * STEP;
@@ -504,7 +804,8 @@ pub fn host_cost(name: Name) -> u32 {
             NEAREST_AGAIN
         }
         Name::SeenBy => 20 * STEP,
-        Name::Arrives | Name::Reachable => 20 * STEP,
+        Name::Reachable => 20 * STEP,
+        Name::FreeTileBeside => FREE_TILE,
         Name::Scenery | Name::Walls | Name::Npcs | Name::Players | Name::GroundItems => VIEW_LIST,
         Name::SceneryAt | Name::WallsAt | Name::NpcsAt | Name::PlayersAt | Name::GroundItemsAt => VIEW_AT,
         Name::HeardAt | Name::Messages | Name::PrivateMessages => 20 * STEP,
@@ -544,11 +845,44 @@ pub const VIEW_LIST: u32 = 2 * STEP;
 /// step's `npc`), whose cost is their node: the host charges theirs (`Cx::charge`).
 pub const VIEW_AT: u32 = 8 * STEP;
 
+/// `bot.freeTileBeside`, beside `FACT` and the NPCs it reads (`VIEW_ITEM` each): the bot's tile's steps on the static
+/// map, and each of the 8 tested against the bodies round it. A tick of them among the most NPCs of a realm whose NPCs
+/// block ran 0.73 of its charge at its worst at `4 * STEP` on the reference machine (bot-lang-rs/ruler/probes
+/// p-free-tile, its first ask each tick fresh and the rest asked again).
+pub const FREE_TILE: u32 = 2 * STEP;
+
 /// A cell of the view's tables read.
 pub const VIEW_CELL: u32 = STEP;
 
 /// A thing read from the view's tables and tested: whether the bot sees it, and against the call's filters.
 pub const VIEW_ITEM: u32 = STEP;
+
+/// A player of `bot.players` tested against one of its filters given, beside `VIEW_ITEM`: its combat level, distance,
+/// skull, fight, Wilderness level, health bar, user, whether it may be attacked, its component of the map, or a line
+/// of fire from or to a tile of the Wilderness, read from the realm's tables (bot-lang-rs/ruler/probes
+/// p-players-*).
+pub const PLAYER_TEST: u32 = STEP;
+
+/// A player of `bot.players` tested against the friends list (`notFriends`), in place of `PLAYER_TEST`: a tick of
+/// `bot.players` of every filter, line walks among them, ran 0.38 of its charge at `2 * STEP` (p-players-filters).
+pub const PLAYER_FRIEND: u32 = STEP;
+
+/// A player of `bot.players` tested against a list of names (`nameIn`, `nameNotIn`) of more than
+/// `PLAYER_NAMES_SMALL` names, in place of `PLAYER_TEST`.
+pub const PLAYER_NAMES_LARGE: u32 = 3 * STEP;
+pub const PLAYER_NAMES_SMALL: usize = 256;
+
+/// A name of a `bot.players` list of names, hashed as the server hashes it and sorted: two sets of 300 names a tick,
+/// in the Wilderness, ran 1.16 of its charge at `3 * STEP` (p-players-cold).
+pub const PLAYER_NAME: u32 = 5 * STEP;
+
+/// A line of fire of `bot.players` (`canRange`, `canMage`, `canRangeMe`, `canMageMe`) walked from a tile outside the
+/// Wilderness, in place of `PLAYER_TEST`: a step a tile, 5 at most (p-players-filters and p-players-ring, 0.38 of
+/// their charge at `5 * STEP`).
+pub const PLAYER_LINE_WALK: u32 = 3 * STEP;
+
+/// A player of `bot.players` sorted by distance (p-players-filters, 0.38 of its charge at `2 * STEP`).
+pub const PLAYER_SORTED: u32 = STEP;
 
 /// A `nearest*` asked again in the tick, beside `FACT`: the question made of its arguments and hashed, found among
 /// the tick's answers (the host's `ASKS_KEPT`, the last of them the most to pass) and its answer handed back. A tick
@@ -571,10 +905,59 @@ pub fn asked_again(name: Name) -> bool {
     !matches!(name, Name::Route | Name::Now)
 }
 
-/// What a fact asked again in the run costs beside its node, in place of its `host_cost`: `ASK_AGAIN` beside `FACT`,
-/// or its `host_cost` where that is less.
-pub fn again_cost(name: Name) -> u32 {
-    host_cost(name).min(FACT + ASK_AGAIN)
+/// A text of a fact asked again, an argument written into its question and compared or an answer made anew, beside
+/// its `host_cost`: `bot.level(s)` asked again of a name made in the tick runs some 30 ns past a charge without it
+/// (bot-lang-rs/ruler/probes p-facts-text), and 1.01 of its charge at `3 * STEP`, `FACT` 4 steps. A fixed set's name
+/// (sets.rs: `bot.level("Hits")`, `bot.realm`) is its id there, priced as a number: `AGAIN_ARG` an argument, nothing
+/// an answer (p-facts-textcmp, p-facts-num).
+pub const AGAIN_TEXT: u32 = 5 * STEP;
+
+/// An argument of a fact asked again that is no text, written into its question and compared, beside its
+/// `host_cost`: `npc.sees(x, y)` asked again runs 1.05 of a charge without it (bot-lang-rs/ruler/probes
+/// p-sees-cached), and 1.03 at `STEP` an argument where each of 18 NPCs in view is asked again of its own tile
+/// (p-sees-own on radium), 1.00 at `2 * STEP`.
+pub const AGAIN_ARG: u32 = 3 * STEP;
+
+/// A fact asked again in the run, beside its `host_cost` and its arguments' and answer's `extra`: its question found
+/// among the run's asks and the host told of it (`Host::again`). Without it a tick of `bot.realm` and
+/// `bot.combatStyle` compared with a text, asked again, ran 0.95 of its charge at its worst on the reference machine
+/// (bot-lang-rs/ruler/probes p-facts-textcmp), and of the players' names in view asked again 0.91 (p-again-names).
+pub const AGAIN: u32 = STEP;
+
+/// What a fact asked again in the run costs beside its node, in place of its `host_cost`: its `host_cost`, `AGAIN`
+/// and `extra` (`AGAIN_TEXT` a text of its arguments and answer, `AGAIN_ARG` another argument), those two no more
+/// than what the fact asked of the host costs beside its `host_cost` (`ask_cost`, of a thing's fact where `member`),
+/// and in all `ASK_AGAIN` beside `FACT` at most. So a fact asked again never costs more than asked of the host: it
+/// does the same work up to its answer, which it makes anew where the host would have looked it up.
+pub fn again_cost(name: Name, extra: u32, member: bool) -> u32 {
+    (host_cost(name) + (AGAIN + extra).min(ask_cost(name, member) - host_cost(name))).min(FACT + ASK_AGAIN)
+}
+
+/// A thing's fact (a handle's member, or one the host compares) asked of the host, beside its `host_cost`: the
+/// question looked for among the run's asks, the thing found in the view's tables and what its answer was read from
+/// noted. Asked of the host, a member of the things in view ran some 110 to 150 ns (bot-lang-rs/ruler/probes
+/// p-members-x, p-members-npc and p-members-player against p-members-kept, whose each is asked again); asked again,
+/// some 60 ns, which its fact's cost covers.
+pub const MEMBER_ASK: u32 = 7 * STEP;
+
+/// A bot's fact asked of the host, one the run's asks keep (`asked_again`), beside its `host_cost`: its question
+/// written and looked for among the run's asks, the host's answer, what it was read from noted. Asked of the host
+/// all tick, its question unkept as the run's asks were full, `bot.blocked(x, y)` ran 1.09 of a charge without it
+/// (bot-lang-rs/ruler/probes p-fresh-num), and `bot.level("Hits")` 1.43 (p-fresh-text, its skill's name a text then,
+/// not the id it is now).
+pub const BOT_ASK: u32 = 4 * STEP;
+
+/// What a fact asked of the host costs beside its node: its `host_cost`, and `MEMBER_ASK` more where it is a thing's
+/// (`member`), `BOT_ASK` where it is the bot's and its question is kept (`asked_again`).
+pub fn ask_cost(name: Name, member: bool) -> u32 {
+    host_cost(name)
+        + if member {
+            MEMBER_ASK
+        } else if asked_again(name) {
+            BOT_ASK
+        } else {
+            0
+        }
 }
 
 /// A `nearest*` not asked again in the tick, beside its `host_cost`, which the host charges (`Cx::charge`, value.ts's
@@ -585,8 +968,20 @@ pub const NEAREST_FRESH: u32 = 9 * STEP;
 /// its arguments.
 pub const SEEN_BY_GROUPS: u32 = 8;
 
+/// `bot.ensureLoadout`'s work beyond its cost, which the host charges (`Cx::charge`): each band read and checked,
+/// each item it names (a name looked up as `byName`), each bank listed, each item of the pack, the worn and the
+/// bank's open read, and each command it makes; and a route's, as `bot.route` charges it, on the way to the bank.
+/// `bot.openBank` charges `LOADOUT_BANK` for each bank listed and the route's, and both `VIEW_ITEM` for each NPC in view
+/// when they look for a banker.
+pub const LOADOUT_BAND: u32 = 6 * STEP;
+pub const LOADOUT_REF: u32 = 5 * STEP;
+pub const LOADOUT_BANK: u32 = 4 * STEP;
+pub const LOADOUT_ITEM: u32 = 2 * STEP;
+pub const LOADOUT_PACKET: u32 = 76 * STEP;
+
 /// The work a command takes beyond its node, in units: finding its target, making its packet and the words of why,
-/// at the most its arguments can make it take.
+/// at the most its arguments can make it take. A `bot.packet` call's is `bot.logout()`'s and `PACKET_BYTE` a byte of
+/// its command, its lists and texts empty; the host charges the rest of its bytes.
 pub fn command_cost(cmd: Command) -> u32 {
     STEP * match cmd {
         Command::Idle
@@ -608,13 +1003,23 @@ pub fn command_cost(cmd: Command) -> u32 {
         Command::Take => 104,
         Command::Walk => 106,
         Command::Answer => 360,
+        // Beside what the host charges for the loadout's bands, the pack, the bank and the route (`LOADOUT_*`).
+        Command::EnsureLoadout => 120,
+        // Beside what the host charges for the banks listed, the NPCs looked through and the route.
+        Command::OpenBank => 60,
+        // As `bot.talkTo`, beside the keeper's `nearestNpc`, which the host charges as that call.
+        Command::OpenShop => 80,
+        // Beside the route's step, which the host charges as `bot.route`'s, and each packet it sends.
+        Command::WalkTo => 20,
+        c if c.is_packet() => return 20 * STEP + PACKET_BYTE * c.packet_bytes(),
+        _ => 20,
     }
 }
 
 /// `bot.seenBy`'s work beyond its cost, which the host charges (`Cx::charge`): the view's cells and NPCs it reads
 /// (`VIEW_CELL`, `VIEW_ITEM`); `SIGHT_TEST` for each NPC in view and group of options tested, and for each tile and
 /// NPC that passed them, tested for range; and this more for each sight walk from an NPC within range
-/// (`sight::seen_by`).
+/// (`sight::seen_by`). `npc.sees` charges this and `SIGHT_TEST` for its walk, beside its fact's cost.
 pub const SIGHT_WALK: u32 = 3 * STEP;
 
 /// `bot.seenBy`'s test of an NPC in view against a group of options, and of a tile against an NPC's range.
@@ -649,8 +1054,9 @@ pub fn route_step_units(work: u64) -> u32 {
 pub const ROUTES_KEPT: u32 = 4;
 
 /// The most steps of a walk to a tile that `bot.route` takes with no new route, planning nothing (the walker's
-/// `near::NEAR_REACH`, as the ruler's tests check).
-pub const NEAR_WALK: u32 = 40;
+/// `near::ROUTE_REACH`, as the ruler's tests check): a tile within that many tiles that no such walk reaches is planned
+/// the call after, the call that found no walk charged its step alone.
+pub const NEAR_WALK: u32 = 63;
 
 /// The most steps away a `nearest*` answer lies, and a tile `reachable` reaches: the walker's search window
 /// (`local::NEAREST_RADIUS`, as the ruler's tests check). Past it, nothing is nearest or reached.
@@ -719,6 +1125,9 @@ pub fn costs_json() -> String {
         "viewAt": VIEW_AT,
         "viewCell": VIEW_CELL,
         "viewItem": VIEW_ITEM,
+        "note": NOTE,
+        "noteHole": NOTE_HOLE,
+        "logEntry": LOG_ENTRY,
         "hostCosts": facts,
     })
     .to_string()

@@ -2082,6 +2082,9 @@
 :runner:test	openrsc.bot.runner.web.dto.BotRateSummaryDtoTest	0.0
 :runner:test	openrsc.bot.runner.web.worldmap.WorldMapHttpClientTest	2.0
 :runner:test	openrsc.bot.runner.web.worldmap.WorldMapParserTest	0.5
+:rust:cargoClippy	+	23.5
+:rust:cargoTest	+	85.6
+:rust:rustComponents	+	1.3
 :sandbox:classlib:compileJava	+	9.9
 :sandbox:classlib:test	org.teavm.classlib.java.util.JdkOrderTest	10.5
 :sandbox:compileJava	+	1.0

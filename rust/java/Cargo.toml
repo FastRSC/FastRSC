@@ -1,0 +1,10 @@
+[package]
+name = "fastrsc-java"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "fastrsc_java"
+path = "src/lib.rs"

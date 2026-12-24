@@ -16,7 +16,7 @@ import java.util.Arrays;
 public final class EngineFrames {
 
     /** The protocol this server speaks. */
-    public static final int PROTOCOL = 6;
+    public static final int PROTOCOL = 10;
     /** The longest frame, type and body. */
     public static final int MAX_FRAME = 16 << 20;
 
@@ -28,6 +28,27 @@ public final class EngineFrames {
      * left the link, is let go.
      */
     public static final int COMMANDS = 2;
+    /**
+     * Engine to server: {@code u32 ask, u8 outcome, u64 version, u32 kept, u32 cap, str why, u32 length} and the tree's
+     * JSON, {@code u8 part, u32 length} and the bytes: the answer to MEMORY ask {@code ask} (docs/hosted-engine.md §10.1),
+     * its outcome {@link #MEMORY_DONE}, {@link #MEMORY_REFUSED}, {@link #MEMORY_NOT_HELD} or {@link #MEMORY_UNREADABLE};
+     * the bytes what an edit asked of with no seat makes
+     * of what the JVM holds of the store, by {@code part}: {@link #PART_BASE} its new base, {@link #PART_LOG} its log's
+     * next part, {@link #MEMORY_LIVE} the user's memory as the engine holds it.
+     */
+    public static final int MEMORY_ANSWER = 3;
+
+    /** A MEMORY answer's outcomes. */
+    public static final int MEMORY_DONE = 1;
+
+    public static final int MEMORY_REFUSED = 3;
+    public static final int MEMORY_NOT_HELD = 4;
+    public static final int MEMORY_UNREADABLE = 5;
+    /**
+     * A MEMORY answer's part: the user's memory where the engine holds it, the edit made there, a u64 version and its
+     * bytes; written where what the JVM holds is of an earlier version.
+     */
+    public static final int MEMORY_LIVE = 2;
 
     /**
      * An entry: log the seat in, {@code str username, str token, str address, u16 interests}, the address the user's own,
@@ -65,9 +86,10 @@ public final class EngineFrames {
     public static final int MEMORY = 8;
     /**
      * An entry: what became of a bot its world asked for ({@link #BOTS}), {@code u64 bot, u8 state} ({@link
-     * #STATE_RUNNING}, {@link #STATE_FAULTED}, {@link #STATE_STOPPED}, {@link #STATE_PARKED}){@code , u8 end} ({@link #END_NONE}, {@link
+     * #STATE_RUNNING}, {@link #STATE_FAULTED}, {@link #STATE_STOPPED}){@code , u8 end} ({@link #END_NONE}, {@link
      * #END_REFUSED}, {@link #END_CLOSED}, {@link #END_DETACHED}){@code , u8 code} (a refusal's login answer, a close's
-     * CLOSED code){@code , str why}, as it changes; the seat the bot's, 0 for none opened.
+     * CLOSED code){@code , str why, u16 length} and its last status ({@link BotNotes}) for one faulted or stopped, none
+     * else; as it changes; the seat the bot's, 0 for none opened.
      */
     public static final int STATUS = 9;
     /**
@@ -82,6 +104,16 @@ public final class EngineFrames {
      * u8 count} (1 to {@link BotWatch#LINES_A_TICK}), then each line's {@code str from, str text}.
      */
     public static final int HEARD = 12;
+    /**
+     * An entry: a watched seat's bot's notes ({@link BotNotes}) as they changed, {@code u8 flags} ({@link #NOTES_STATUS}:
+     * its status follows, {@code u16 length} and its bytes, none for no status; {@link #NOTES_WHOLE}: the log's entries
+     * are its whole ring, not those since the last){@code , u8 count}, then each log entry's {@code u16 length} and bytes,
+     * oldest first. Its status goes while either watch is on ({@link #WATCH}), its log while its page's is.
+     */
+    public static final int NOTES = 13;
+
+    public static final int NOTES_STATUS = 1;
+    public static final int NOTES_WHOLE = 2;
 
     /** A STATUS's state: the bot runs, its player in the world. */
     public static final int STATE_RUNNING = 1;
@@ -89,11 +121,6 @@ public final class EngineFrames {
     public static final int STATE_FAULTED = 2;
     /** It stopped, the why its seat's end: its logout, a refusal, the world's close. */
     public static final int STATE_STOPPED = 3;
-    /**
-     * Its world logged it out while its script ran, or refused its login again, the why saying which: its script is
-     * kept, and a RUN of it logs it in again and runs on where it stood.
-     */
-    public static final int STATE_PARKED = 4;
     /** A STATUS's end: its seat is not gone. */
     public static final int END_NONE = 0;
     /** Its login was refused. */
@@ -146,7 +173,8 @@ public final class EngineFrames {
     /**
      * A BOTS entry: run the bot, {@code u64 bot, str user, str character, str token, u8[32] program}, the SHA-256 of its
      * program's IR, which a PROGRAM before it on the link brought: on a seat of its own, or on the one it runs on, its
-     * program now this one.
+     * program now this one; then {@code u16 count} and that many {@code u64}, the hashes of the names of its user's
+     * characters, which its script's {@code myUser} filter reads.
      */
     public static final int RUN = 1;
     /** A BOTS entry: the bot runs no more, {@code u64 bot}: it leaves by the normal rules. */
@@ -169,6 +197,18 @@ public final class EngineFrames {
      * COMMANDS of its join that were on their way are let go, as are its own frames not yet written (TICK, BOTS).
      */
     public static final int LEFT = 6;
+    /**
+     * Server to engine: a store shown or edited (docs/hosted-engine.md §10.1), {@code u32 ask, u8 op} ({@link #SHOW},
+     * {@link #EDIT}){@code , u8 store, u16 world, u32 seat, str user, str character, u32 length} and the base, {@code
+     * u32 length} and the log, {@code u32 length} and the edits' JSON: with a seat, the store its fleet holds, taken at its
+     * next tick; with seat 0, the store as the JVM holds it (its row, or a let-go seat's copy), answered at once.
+     */
+    public static final int MEMORY_ASK = 7;
+
+    /** A MEMORY ask's ops. */
+    public static final int SHOW = 1;
+
+    public static final int EDIT = 2;
     /** The most bytes of entries a BOTS frame is made with before the next one starts. */
     static final int BOTS_FRAME = 4 << 20;
 
@@ -183,8 +223,15 @@ public final class EngineFrames {
     public static final int REFUSED = 2;
     /** A control: the server closed the seat's connection, the code why ({@link #closedCode}); the seat is gone. */
     public static final int CLOSED = 3;
-    /** A control: someone watches the seat's bot (code 1), or no one any more (0): its CPU entries go while one does. */
+    /**
+     * A control: who watches the seat's bot, its code's bits: {@link #WATCH_PAGE}, a page of the bot (its CPU, HEARD and
+     * NOTES entries with its log), {@link #WATCH_LIST}, its owner's list of bots (NOTES of its status alone); 0 for no one
+     * any more.
+     */
     public static final int WATCH = 4;
+
+    public static final int WATCH_PAGE = 1;
+    public static final int WATCH_LIST = 2;
     /** A control: the seat's bot's variables are asked for, answered by a VARS entry. */
     public static final int ASK_VARS = 5;
 
@@ -228,6 +275,52 @@ public final class EngineFrames {
         Out o = new Out(body.length + 5);
         o.u32(body.length + 1).u8(type).bytes(body, 0, body.length);
         return o.toByteArray();
+    }
+
+    /** A MEMORY ask, framed ({@link #MEMORY_ASK}). */
+    public static byte[] memoryAsk(int ask, int op, int store, int world, int seat, String user, String character, byte[] base,
+            byte[] log, byte[] edits) {
+        Out o = new Out(64 + base.length + log.length + edits.length);
+        o.u32(ask & 0xFFFFFFFFL).u8(op).u8(store).u16(world).u32(seat & 0xFFFFFFFFL).str(user).str(character);
+        o.u32(base.length).bytes(base, 0, base.length);
+        o.u32(log.length).bytes(log, 0, log.length);
+        o.u32(edits.length).bytes(edits, 0, edits.length);
+        return frame(MEMORY_ASK, o.toByteArray());
+    }
+
+    /** A MEMORY answer as read ({@link #MEMORY_ANSWER}). */
+    public record MemoryAnswer(int ask, int outcome, long version, long kept, long cap, String why, byte[] tree, int part,
+            byte[] bytes) {}
+
+    /** A MEMORY answer's body read; {@link Malformed} for one that is not. */
+    static MemoryAnswer memoryAnswer(In in) {
+        int ask = (int) in.u32();
+        int outcome = in.u8();
+        long version = in.u64();
+        long kept = in.u32();
+        long cap = in.u32();
+        String why = in.str();
+        byte[] tree = in.bytes(size(in));
+        int part = in.u8();
+        byte[] bytes = in.bytes(size(in));
+        if (in.left() != 0) {
+            throw new Malformed(in.left() + " B past a MEMORY answer's fields");
+        }
+        if (outcome != MEMORY_DONE && outcome != MEMORY_REFUSED && outcome != MEMORY_NOT_HELD && outcome != MEMORY_UNREADABLE) {
+            throw new Malformed("a MEMORY answer's outcome " + outcome);
+        }
+        if (part > MEMORY_LIVE) {
+            throw new Malformed("a MEMORY answer's part " + part);
+        }
+        return new MemoryAnswer(ask, outcome, version, kept, cap, why, tree, part, bytes);
+    }
+
+    private static int size(In in) {
+        long n = in.u32();
+        if (n > in.left()) {
+            throw new Malformed("a MEMORY answer's part of " + n + " B, " + in.left() + " left");
+        }
+        return (int) n;
     }
 
     /** A frame's type and body. */

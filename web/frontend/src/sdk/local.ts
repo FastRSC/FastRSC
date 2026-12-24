@@ -88,11 +88,9 @@ function write(dir: string, pkg: Json) {
 
 /**
  * What the page's bundle takes from Gradle, built from this checkout as it is: the compiler, the walker and the engine
- * for WebAssembly, the stock assets, the renderer's whereabouts.
+ * for WebAssembly, and the stock assets.
  */
-const BUNDLE_INPUTS = ["renderer", "stockAssets", "compilerWasm", "walkerWasm", "engineWasm"].map(
-    (t) => `:web:frontend:${t}`,
-);
+const BUNDLE_INPUTS = ["stockAssets", "compilerWasm", "walkerWasm", "engineWasm"].map((t) => `:web:frontend:${t}`);
 
 /**
  * Refused when the page's walker does not read `realm`'s walker file and the hosted planner's files of it in its bake's

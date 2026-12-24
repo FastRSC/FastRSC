@@ -1,0 +1,14 @@
+/* A panel over the page under its button (Picker.tsx's list, Popdown.tsx), as the staff's menus. */
+.pop-at {
+    z-index: 30;
+}
+.ov .pop {
+    max-width: var(--available-width);
+    max-height: var(--available-height);
+    outline: none;
+}
+.ov .pd-pop {
+    width: min(520px, var(--available-width));
+    padding: 12px;
+    overflow: auto;
+}

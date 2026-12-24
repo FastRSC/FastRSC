@@ -1,0 +1,39 @@
+> world default.conf
+> player 0 alice
+> sql log work-one
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+log read asked-after null
+> sqlread asked-after
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+> sql read on-work
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+> sql log work-two
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+log read asked-last null
+> sqlread asked-last
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+log work-one
+log read on-work null
+log work-two
+> sqlrun
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+log read next-tick null
+> sqlread next-tick
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+> sql log work-three
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+> ticks 1
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+log work-three
+> sqlrun
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0

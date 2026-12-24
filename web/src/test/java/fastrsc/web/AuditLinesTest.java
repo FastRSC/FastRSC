@@ -139,6 +139,8 @@ class AuditLinesTest {
         assertEquals("session ended: login unlinked", line("map_session", map(e("event", "end"), e("reason", "revoked: login unlinked"))));
         assertEquals("opened a website session for @test1234 lasting 1 h", AuditLines.line(row("operator_session", "operator", null, 0, null,
                 "test1234", map(e("event", "login"), e("until_ms", String.valueOf(AT + HOUR))))));
+        assertEquals("opened a website session \"site-test\" for @test1234 lasting 1 h", AuditLines.line(row("operator_session", "operator",
+                null, 0, null, "test1234", map(e("event", "login"), e("until_ms", String.valueOf(AT + HOUR)), e("label", "site-test")))));
         assertEquals("viewed the characters (\"Wr\", radium)", line("staff_read", map(e("op", "characters"),
                 e("args", map(e("realm", "radium"), e("q", "Wr"), e("limit", 100))), e("rows", 1))));
         assertEquals("searched users by login \"wre\": 2 found", line("user_lookup", map(e("read", "users"), e("by", "login"), e("q", "wre"),

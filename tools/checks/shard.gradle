@@ -1,5 +1,6 @@
-// The build run's part of shard.init.gradle (its settings and outputs there): the deal, the quick check's deadline and
-// each task's times.
+// The build run's part of shard.init.gradle (its settings and outputs there): the deal, the test processes' memory, the quick
+// check's deadline and each task's times. -Pchecks.forceShard=N -Pchecks.forceShards=M: shard N of an M-shard deal,
+// in place of the runner's own, for one shard of a run again on a runner of its own (docs/checks.md §3).
 import org.gradle.api.tasks.testing.Test
 import org.gradle.build.event.BuildEventsListenerRegistry
 import org.gradle.tooling.events.FinishEvent
@@ -13,8 +14,9 @@ import javax.inject.Inject
 import java.lang.management.ManagementFactory
 
 def setting = { String key, String env -> System.getenv(env) ?: gradle.startParameter.projectProperties['checks.' + key] }
-def shard = Integer.parseInt(setting('shard', 'CHECK_SHARD') ?: '0')
-def shards = Integer.parseInt(setting('shards', 'CHECK_SHARDS') ?: '1')
+def forced = gradle.startParameter.projectProperties
+def shard = Integer.parseInt(forced['checks.forceShard'] ?: setting('shard', 'CHECK_SHARD') ?: '0')
+def shards = Integer.parseInt(forced['checks.forceShards'] ?: setting('shards', 'CHECK_SHARDS') ?: '1')
 def planDir = setting('plan', 'CHECK_PLAN')
 def home = System.getProperty('user.home')
 def scriptDir = buildscript.sourceFile.parentFile
@@ -22,6 +24,9 @@ def scriptDir = buildscript.sourceFile.parentFile
 // each other, on its 4 processors) and a sixth of its test classes' seconds (up to 16 test JVMs, mostly waiting).
 double PROCESSORS = 4.0d
 double PARALLEL = 6.0d
+// The test processes' memory (below): its unit, and what of the runner's memory and swap it leaves to the rest.
+long SLOT = 256L
+long RESERVE = 2048L
 def ext = gradle.extensions.extraProperties
 
 // The quick check's deadline (gh-check quick): -Pchecks.budget=SECONDS from the start of this shard's job, less
@@ -58,6 +63,11 @@ if ((deadline || budget) && gradle.parent == null && !ext.has('checksDeadline'))
         def said = "the quick check's deadline passed: no task starts, ${stopped.size()} process(es) stopped"
         println "checks: $said"
         if (marker != null) { marker.parentFile.mkdirs(); marker.text = said + '\n' }
+    }
+}
+
+abstract class ChecksMemorySlot implements BuildService<ChecksMemorySlot.Params> {
+    interface Params extends BuildServiceParameters {
     }
 }
 
@@ -324,6 +334,64 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
     roots.each { closure(it, keep, notMine) }
     all.each { t -> t.enabled = t in keep }
 
+    // The test processes' memory: each test task this shard runs holds, for as long as it runs, its JVMs' heaps
+    // (maxParallelForks times its -Xmx, the JVM's default a quarter of the memory), or what a task names as the most its
+    // processes hold at once (its extra property checks.memory, MB: the node tests', a test JVM's beside its heap), in
+    // slots of SLOT MB of the runner's memory and swap less this JVM's heap and RESERVE (the runner's own processes, the
+    // compilers): a range of slots of its own, each a build service one task uses at a time, so the tasks that run at
+    // once never hold more than all the slots, however Gradle orders them. Past it the runner runs out of memory and
+    // swap, and its agent stops answering GitHub: the job is lost, its results with it. Each task goes where it shares
+    // the fewest slots with those placed before it, the largest first; one larger than all of them runs alone.
+    def memory = [:]
+    def meminfo = new File('/proc/meminfo')
+    if (meminfo.isFile()) {
+        meminfo.eachLine { l -> def m = l =~ /^(MemTotal|SwapTotal):\s+(\d+) kB/; if (m.find()) memory[m.group(1)] = Long.parseLong(m.group(2)).intdiv(1024) }
+    }
+    def slotPlan = []
+    long heapBudget = forced['checks.testMemory'] ? Long.parseLong(forced['checks.testMemory'])
+        : (memory.MemTotal ?: 0L) + (memory.SwapTotal ?: 0L) - Runtime.runtime.maxMemory().intdiv(1024 * 1024) - RESERVE
+    if (memory.MemTotal && heapBudget >= SLOT) {
+        int slots = (int) heapBudget.intdiv(SLOT)
+        def heapOf = { Test t ->
+            def x = ((t.maxHeapSize ? ['-Xmx' + t.maxHeapSize] : []) + (t.jvmArgs ?: []).findAll { it.startsWith('-Xmx') }).collect {
+                def m = it =~ /^-Xmx(\d+)([kKmMgG]?)$/
+                if (!m.matches()) return null
+                long n = Long.parseLong(m.group(1))
+                switch (m.group(2).toLowerCase()) {
+                    case 'g': return n * 1024
+                    case 'm': return n
+                    case 'k': return n.intdiv(1024)
+                    default: return n.intdiv(1024 * 1024)
+                }
+            }.findAll { it != null }
+            x ? x.last() : memory.MemTotal.intdiv(4)
+        }
+        def named = { t -> t.extensions.extraProperties.has('checks.memory') ? (t.extensions.extraProperties.get('checks.memory') as long) : null }
+        def weight = { t ->
+            long mb = named(t) ?: t.maxParallelForks * heapOf(t)
+            Math.min(slots, Math.max(1, (int) Math.ceil(mb / (double) SLOT)))
+        }
+        def placed = []
+        keep.findAll { it instanceof Test || named(it) != null }.sort { a, b -> weight(b) <=> weight(a) ?: a.path <=> b.path }.each { t ->
+            int w = weight(t)
+            int at = 0
+            long least = Long.MAX_VALUE
+            for (int o = 0; o + w <= slots; o++) {
+                long shared = placed.sum(0L) { p -> Math.max(0, Math.min(o + w, p.at + p.w) - Math.max(o, p.at)) }
+                if (shared < least) {
+                    least = shared
+                    at = o
+                }
+            }
+            placed << [t: t, at: at, w: w]
+            (at..<(at + w)).each { i ->
+                t.usesService(gradle.sharedServices.registerIfAbsent("checksTestMemory$i", ChecksMemorySlot) { it.maxParallelUsages.set(1) })
+            }
+        }
+        slotPlan << "memory\t${heapBudget} MB for the test processes, ${slots} slots of ${SLOT} MB"
+        placed.sort { it.at }.each { p -> slotPlan << "slots\t${p.t.path}\t${p.at}-${p.at + p.w - 1}" }
+    }
+
     split.findAll { it in running }.each { Test t ->
         def deal = owner[t]
         int fallback = lowest[t]
@@ -352,14 +420,23 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         running.findAll { !(it in split) }.each { t -> plan << "whole\t${t.path}\n" }
         mine.findAll { it.others }.each { u -> plan << "others\t${u.id}\t${u.others.size()} task(s)\n" }
         plan << "tasks\t${keep.size()} of ${all.size()} run here\n"
+        slotPlan.each { plan << it << '\n' }
         new File(dir, 'plan.txt').text = plan.toString()
         new File(dir, 'deal.tsv').text = units.collect { u ->
             "${u.shard}\t${u.id}\t${String.format('%.1f', u.weight)}\t${String.format('%.1f', alone[u.needs])}"
         }.join('\n') + '\n'
         new File(dir, 'split.txt').text = split.collect { it.path }.join('\n') + (split ? '\n' : '')
-        // A forked JVM of another task this shard runs (a JavaExec: web's mapBake) reads its inputs the tests' way.
+        // A forked JVM of another task this shard runs (a JavaExec: web's mapBake) reads its inputs the tests' way; another
+        // program (an Exec: rust's cargoTest) through the environment it sets, past what it inherits.
         def forked = keep.findAll { !(it instanceof Test) && it instanceof org.gradle.process.JavaForkOptions }
-        def reads = (running.collectMany { info[it].reads } + forked.collectMany { readsUnder(it) }).unique().sort()
+        def programs = keep.findAll { !(it instanceof Test) && !(it instanceof org.gradle.process.JavaForkOptions) &&
+            it instanceof org.gradle.process.ProcessForkOptions }
+        def environmentUnder = { t ->
+            t.environment.findAll { k, v -> v != null && v.toString() != System.getenv(k) }.values().collect { it.toString() }
+                .findAll { p -> inputRoots.any { r -> p == r || p.startsWith(r + '/') } }.unique()
+        }
+        def reads = (running.collectMany { info[it].reads } + forked.collectMany { readsUnder(it) } +
+            programs.collectMany { environmentUnder(it) }).unique().sort()
         new File(dir, 'inputs.txt').text = reads.join('\n') + (reads ? '\n' : '')
         new File(dir, 'projects.tsv').text = gradle.rootProject.allprojects.collect { p ->
             gradle.rootProject.projectDir.toPath().relativize(p.projectDir.toPath()).toString() + '\t' + p.path

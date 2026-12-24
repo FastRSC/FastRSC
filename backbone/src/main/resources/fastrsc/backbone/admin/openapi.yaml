@@ -257,6 +257,126 @@ paths:
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
         "422": {$ref: "#/components/responses/Rules"}
+  /v1/users:
+    post:
+      summary: Make a test login.
+      description: |
+        A user labelled label, with no provider login and none ever linked, of a player's group: a test login as staff
+        make one (docs/staff-pages.md, New login), whose ways in are View as and operator sessions. A user_made staff row
+        by "operator", test true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [label]
+              properties:
+                label: {type: string, description: "what staff see the user as"}
+      responses:
+        "201":
+          description: Made.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/User"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/users/{user}:
+    parameters:
+      - $ref: "#/components/parameters/User"
+    get:
+      summary: Look a user up.
+      responses:
+        "200":
+          description: The user.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/User"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /v1/users/{user}/accounts:
+    parameters:
+      - $ref: "#/components/parameters/User"
+    post:
+      summary: Give the user a new account.
+      description: |
+        A new account of the user's, which logs in with their game password, its character made in every realm, as the
+        operator's AccountsCli create --user makes one: no creation pace and no signup policy (accounts_need_login) apply.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, description: "2 to 12 letters, digits and single spaces"}
+                creationIp: {type: string, description: "an IPv4 or IPv6 address; 0.0.0.0 when absent"}
+                adminOnly: {type: boolean, default: false}
+      responses:
+        "201":
+          description: Made.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Account"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/users/{user}/sessions:
+    parameters:
+      - $ref: "#/components/parameters/User"
+    post:
+      summary: Mint an operator session.
+      description: |
+        An ordinary website session of the user's (docs/2026-11-27-users-and-accounts.md, Operator sessions), while
+        site.operator_sessions is true: listed on their Sessions card as the operator's under label, revocable there and
+        here, holding hours whatever its use. Its token, the session cookie's value, is in this answer alone and is never
+        logged. An operator_session staff row names the user, the session, the label and until when.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [label, hours]
+              properties:
+                label: {type: string, description: "1 to 40 characters: the Sessions card's name for it"}
+                hours: {type: integer, minimum: 1, maximum: 720}
+      responses:
+        "201":
+          description: Minted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session: {type: string, description: "its id, for its end"}
+                  token: {type: string, description: "the session cookie's value"}
+                  expiresAt: {type: integer, format: int64, description: epoch ms}
+                  username: {type: string}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {description: "Operator sessions are off, or the user is banned (\"forbidden\")."}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Rules"}
+  /v1/users/{user}/sessions/{id}:
+    parameters:
+      - $ref: "#/components/parameters/User"
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+        description: The operator session's id, as its mint answered it.
+    delete:
+      summary: End an operator session.
+      description: As its user's revoke on the Sessions card ends it, logging out the characters its play tokens logged in.
+      responses:
+        "204": {description: Ended.}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {description: "No such user, or no operator session of theirs by the id (\"not_found\")."}
   /v1/imports:
     post:
       summary: Import a character from an OpenRSC website export.
@@ -684,6 +804,14 @@ components:
       name: limit
       in: query
       schema: {type: integer, minimum: 1, maximum: 500, default: 50}
+    User:
+      name: user
+      in: path
+      required: true
+      schema: {type: string}
+      description: >-
+        A user: #<id>, handle:<handle>, label:<label> (one only one user has), account:<name>, <provider>:<subject>, or a
+        bare account name or label; URL-encoded.
   responses:
     WordListAfter:
       description: The list after the change, in its order.
@@ -736,6 +864,17 @@ components:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}
   schemas:
+    User:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        handle: {type: string}
+        label: {type: string}
+        test: {type: boolean, description: "a test login"}
+        group: {type: integer}
+        groupName: {type: string}
+        logins: {type: array, items: {type: string}, description: "the providers of their linked logins"}
+        accounts: {type: array, items: {type: string}, description: "their accounts' names"}
     Error:
       type: object
       required: [error, message]

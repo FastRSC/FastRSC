@@ -1,0 +1,34 @@
+# The staff rows of commands that run to members the Rust facade has not built (ServerConfiguration.LOCKSTEP,
+# Server.submitSql, Elsewhere.online): one asked twice in a tick whose first run answers, one that fails, with the
+# character its first argument names, and those whose test is the staff rules' capability.
+world rsccabbage.conf 0
+content staff
+staffindex 501 p1 10
+staffindex 777 Some_One 3
+player 0 220 446 10009
+player 1 220 456 235
+watch 220 446
+watch 220 456
+tick 1
+set 0 group 0
+in 0 Command COMMAND 757074696d65
+in 0 Command COMMAND 757074696d65
+tick 3
+in 0 Command COMMAND 636865636b207031
+tick 3
+in 0 Command COMMAND 636865636b20736f6d652e6f6e65
+tick 3
+in 0 Command COMMAND 636865636b20373737
+tick 3
+set 0 group 3
+in 0 Command COMMAND 6b69636b206e6f626f6479
+tick 3
+staffrules kick=8 mute=3 manage_ranks=0
+set 1 group 8
+in 1 Command COMMAND 6b69636b206e6f626f6479
+tick 3
+in 1 Command COMMAND 757074696d65
+tick 3
+set 0 group 1
+in 0 Command COMMAND 73657467726f7570207031203130
+tick 3

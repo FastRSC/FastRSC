@@ -1,6 +1,0 @@
-declare const x: number;
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-return done();
-}

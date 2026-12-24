@@ -1,0 +1,53 @@
+# The staff commands' dispatch: a command the deployment turns off (silenced, its row "off"), by its name and by an
+# alias, with a first argument that names a character of the staff index, as typed and with a dot for a space, and one
+# that is a number; one this server does not support; one turned off that is also unsupported; one asked twice in a
+# tick (refused: an event of its name stands), unsupported and run; one that runs with its answer kept; a name no
+# plugin has a branch for; and commands whose test is the staff rules' capability, under moved rules, which the
+# command handler reports for a staff member they no longer let through.
+world rsccabbage.conf 0
+content staff staff_command_teleport=off staff_command_simlogin=off staff_command_bank=off staff_item_fluffs=off
+staffindex 501 p1 10
+staffindex 777 Some_One 3
+player 0 220 446 10009
+player 1 220 456 235
+watch 220 446
+watch 220 456
+tick 1
+in 0 Command COMMAND 74656c65706f72742032323220343436
+tick 2
+set 0 group 0
+in 0 Command COMMAND 74656c65706f72742032323220343436
+tick 2
+in 0 Command COMMAND 7470207031
+tick 2
+in 0 Command COMMAND 676f746f20736f6d652e6f6e65206e6f77
+tick 2
+in 0 Command COMMAND 747020373737
+tick 2
+in 0 Command COMMAND 62616e6b
+tick 2
+in 0 Command COMMAND 64726f707465737420312032
+tick 2
+in 0 Command COMMAND 73696d6c6f67696e
+tick 2
+in 0 Command COMMAND 73696d7265676973746572
+in 0 Command COMMAND 73696d7265676973746572
+tick 2
+in 0 Command COMMAND 6974656d
+tick 2
+in 0 Command COMMAND 6974656d
+in 0 Command COMMAND 6974656d
+tick 3
+in 0 Command COMMAND 6e6f73756368636f6d6d616e64207031
+tick 2
+in 0 Command COMMAND 73657467726f7570
+tick 3
+set 0 group 3
+staffrules kick=1 mute=3 manage_ranks=0
+in 0 Command COMMAND 6b69636b206e6f626f6479
+tick 3
+set 1 group 8
+in 1 Command COMMAND 6d757465206e6f626f6479
+tick 3
+in 1 Command COMMAND 6974656d
+tick 3

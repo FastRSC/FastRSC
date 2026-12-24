@@ -32,7 +32,8 @@ cargo +nightly fuzz run frame_reader corpus/frame_reader seeds/frame_reader -- \
 `cargo +nightly fuzz run <target> <file>`. Fix it so the input ends that one session or connection with an error, and
 add the input as a unit test beside the code it crashed.
 
-`seeds/` holds a few hundred inputs made from the parity vectors in `tests/vectors/`. `tests/fuzz_seeds.rs` runs every
+`seeds/` holds a few hundred inputs made from the parity vectors in `tests/vectors/` and the
+pre-login's in `rust/prelogin/tests/vectors/`. `tests/fuzz_seeds.rs` runs every
 target over its seeds in `cargo test`, on the pinned Rust.
 
 ## Each night

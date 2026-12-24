@@ -391,6 +391,10 @@ impl Host for Replay<'_> {
         &self.book.kinds[kind as usize]
     }
 
+    fn thing_kind(&self, _: u8) -> Option<u16> {
+        None
+    }
+
     fn bot(&mut self, cx: &mut Cx<Packet>, name: Name, args: Option<&[Value<Packet>]>) -> Value<Packet> {
         let call = json!(["bot", name.as_str(), self.book.encs(&cx.vals(), args)]);
         let a = self.next(cx, call);
@@ -613,6 +617,10 @@ impl Host for Quick<'_> {
 
     fn kind_name(&self, kind: u8) -> &str {
         &self.kinds[kind as usize]
+    }
+
+    fn thing_kind(&self, _: u8) -> Option<u16> {
+        None
     }
 
     fn bot(&mut self, cx: &mut Cx<Packet>, _: Name, _: Option<&[Value<Packet>]>) -> Value<Packet> {

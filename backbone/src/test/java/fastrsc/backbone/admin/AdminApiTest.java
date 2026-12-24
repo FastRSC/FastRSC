@@ -532,11 +532,13 @@ class AdminApiTest {
         }
         assertEquals(List.of("/v1/health", "/v1/names/{name}", "/v1/accounts", "/v1/accounts/{name}", "/v1/accounts/{name}/password",
                 "/v1/accounts/{name}/group", "/v1/accounts/{name}/bans", "/v1/accounts/{name}/mute", "/v1/accounts/{name}/rename",
+                "/v1/users", "/v1/users/{user}", "/v1/users/{user}/accounts", "/v1/users/{user}/sessions", "/v1/users/{user}/sessions/{id}",
                 "/v1/imports", "/v1/map-sessions/resolve", "/v1/map-sessions/logout", "/v1/map-sessions/{session}", "/v1/map-sessions/{session}/end",
                 "/v1/logins", "/v1/logins/online", "/v1/logins/ips", "/v1/logins/accounts", "/v1/login-refusals",
                 "/v1/filter-words", "/v1/filter-words/{list}", "/v1/filter-words/{list}/{word}", "/openapi.yaml"), paths);
         for (String p : paths) {
-            Got g = call("OPTIONS", p.replace("{name}", "Nobody").replace("{session}", "none").replace("{list}", "bad").replace("{word}", "none"),
+            Got g = call("OPTIONS", p.replace("{name}", "Nobody").replace("{session}", "none").replace("{list}", "bad").replace("{word}", "none")
+                    .replace("{user}", "%231").replace("{id}", "none"),
                     null);
             assertEquals(405, g.status(), p + " is served: " + g.body());
         }

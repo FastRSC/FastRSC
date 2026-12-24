@@ -1,29 +1,20 @@
 // Nets shrimps, cooks them on the kitchen's range once the pack is full, and
 // banks them, after FishCookV2.
 
-import {
-    bagFromBank,
-    bankDeposit,
-    buyOne,
-    fish,
-    have,
-    inventoryFull,
-    sleep,
-    walkNear,
-    walkTo,
-} from "@fastrsc/library";
+import {buyOne, fish, inventoryFull, sleep} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
         // Al Kharid: the net spots south of the bank, the bank, and the
-        // kitchen's range north of it, at levels its scorpions leave be; a pack
-        // all but full of the day's catch already.
+        // kitchen's range north of it, at combat 45, which its scorpions
+        // (level 21) leave be: they attack combat 42 and below; a pack all but
+        // full of the day's catch already.
         start: {x: 89, y: 696},
         stats: {
-            Attack: 40,
-            Defense: 40,
-            Strength: 40,
-            Hits: 40,
+            Attack: 45,
+            Defense: 45,
+            Strength: 45,
+            Hits: 45,
             Fishing: 30,
             Cooking: 30,
         },
@@ -40,7 +31,6 @@ const tackle: Items = ItemId.NET;
 const spots = SceneryId.FISH_NET_BAIT;
 const netLevel = spots.level;
 const raw: Items = [ItemId.RAW_SHRIMP, ItemId.RAW_ANCHOVIES];
-const cooked: Items = [ItemId.SHRIMP, ItemId.ANCHOVIES];
 const burnt: Items = ItemId.BURNT_FISH;
 const spotX = 88;
 const spotY = 716;
@@ -49,7 +39,16 @@ const spotY = 716;
 // walks there first.
 const range = bot.sceneryAt(87, 685, SceneryId.RANGE);
 
-let banking = false;
+// The net, and a sleeping bag where fatigue is, when the bank has one; what
+// it cooked banked once the pack is full of it.
+const loadout: Loadout = {
+    items: [
+        {item: tackle, min: 1, target: 1},
+        ...(bot.realm == "radium"
+            ? [{item: ItemId.SLEEPING_BAG, target: 1}]
+            : []),
+    ],
+};
 
 export function onTick(): Action {
     return (
@@ -57,8 +56,7 @@ export function onTick(): Action {
         retreat() ??
         shedBurnt() ??
         cook() ??
-        bank() ??
-        bagFromBank() ??
+        bot.ensureLoadout(loadout) ??
         toSpot() ??
         sleep() ??
         cast()
@@ -67,21 +65,16 @@ export function onTick(): Action {
 
 /** Attacked, it walks back to the spot as soon as the game lets it. */
 function retreat(): Action {
-    return (bot.opponent ?? bot.playerOpponent) ? walkTo(spotX, spotY) : done();
+    return (bot.opponent ?? bot.playerOpponent)
+        ? bot.walkTo(spotX, spotY)
+        : done();
 }
 
-/**
- * The tackle: from the bank when it may have it, else bought at the general
- * store.
- */
+/** The tackle: the bank's, else bought at the general store. */
 function getTackle(): Action {
-    if (bot.count(tackle) > 0) return done();
-    if (bot.banked(tackle) != 0)
-        return (
-            walkNear(NpcId.BANKER_ALKHARID, 89, 694) ??
-            have(1, tackle, false)
-        );
-    return buyOne(tackle, NpcId.SHOPKEEPER_ALKHARID, 55, 683);
+    return bot.count(tackle) == 0 && bot.banked(tackle) == 0
+        ? buyOne(tackle, NpcId.SHOPKEEPER_ALKHARID, 55, 683)
+        : done();
 }
 
 /** Drops burnt fish. */
@@ -100,20 +93,6 @@ function cook(): Action {
     return one ? bot.use(one, range) : done();
 }
 
-/** Banks the cooked fish once the pack is full of them, until none is left. */
-function bank(): Action {
-    if (inventoryFull()) banking = true;
-    if (!banking) return done();
-    if (bot.count(cooked) == 0) {
-        banking = false;
-        return done();
-    }
-    return (
-        walkNear(NpcId.BANKER_ALKHARID, 89, 694) ??
-        bankDeposit(cooked)
-    );
-}
-
 /**
  * Walks to the spots, until within 4 tiles of them. Each side its place
  * compared with a number, so its steps run the script only where one turns.
@@ -123,7 +102,7 @@ function toSpot(): Action {
         bot.x > spotX + 4 ||
         bot.y < spotY - 4 ||
         bot.y > spotY + 4
-        ? walkTo(spotX, spotY)
+        ? bot.walkTo(spotX, spotY)
         : done();
 }
 

@@ -1,0 +1,254 @@
+> world rsccabbage.conf 0
+> player 0 220 446 10009
+> player 1 221 446 235
+> set 0 ip 10.0.0.1
+> set 1 ip 10.0.0.2
+> security on
+> tick 5
+p0 at=220,446 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p1 at=221,446 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> sec 0 CHANGE_PASS 77726f6e677077,6e65777061737331 ~ ~ ~
+log Change password request from: 10.0.0.1
+in ok
+> asked 0 CHANGE_PASS
+asked p0 CHANGE_PASS false
+> run
+log Password change attempt from: 10.0.0.1
+store loginData p0
+log 10.0.0.1 - Pass change failed: The current password did not match players record.
+out p0 003e830000000000004e6f206368616e676573206d6164652c20796f75722063757272656e742070617373776f726420646964206e6f74206d617463680a
+> asked 0 CHANGE_PASS
+asked p0 CHANGE_PASS true
+> tick 5
+> sec 0 CHANGE_PASS 6f6c647077,616263 ~ ~ ~
+log Change password request from: 10.0.0.1
+in ok
+> run
+log Password change attempt from: 10.0.0.1
+store loginData p0
+log 10.0.0.1 - Pass change failed: New password is either too long or too short.
+out p0 0045830000000000004e6f206368616e676573206d6164652c20796f7572206e65772070617373776f7264206d75737420626520342d323020636861726163746572732e0a
+> tick 5
+> sec 0 CHANGE_PASS 6f6c647077,6e65777061737331 ~ ~ ~
+log Change password request from: 10.0.0.1
+in ok
+> sec 0 CHANGE_PASS 6f6c647077,6e65777061737332 ~ ~ ~
+log Change password request from: 10.0.0.1
+in ok
+out p0 0053830000000000004e6f206368616e676573206d6164652c20796f752068617665206d61646520746f6f206d616e7920617474656d7074732e20506c656173652074727920616761696e206c617465722e0a
+> run
+log Password change attempt from: 10.0.0.1
+store loginData p0
+store changePassword p0 $2y$10$ylwTZLAKF/Xh9U/Dz.yKBuNrKihAGFgpAEyPZ.iXu.EvNHXwCHsVC oldpw
+store addSecurityChange p0 pass_change 1750000006 10.0.0.1 Password changed
+log 10.0.0.1 - Password change successful
+out p0 003183000000000000596f75722070617373776f726420776173207375636365737366756c6c79206368616e676564210a
+rng bcrypt-salt 500 4
+> asked 0 CHANGE_PASS
+asked p0 CHANGE_PASS true
+> sec 0 CHANGE_RECOVERY_REQUEST ~ ~ ~ ~
+store recovery p0 true -> none
+in ok
+out p0 0003e0
+> sec 0 SET_RECOVERY ~ 4e616d65206f66206d79206669727374207065743f,2020546f776e20492077617320626f726e20696e2c2077686963682069732061206c6f6e67206e616d65206f76657220666966747920756e697473206c6f6e672020,5363686f6f6c,436172,537472656574 726578,75747265636874,7374206a6f65,676f6c66,6d61696e ~
+log Change recovery questions request from: 10.0.0.1
+in ok
+> run
+log Recovery questions change from: 10.0.0.1
+store recovery p0 false -> none
+store loginData p0
+store addRecovery p0 false Name of my first pet?|Town I was born in, which is a long name over fift|School|Car|Street $2y$10$5TFdB5nV5gwCDjkdQYF/6.8pz6Llod0wArWIcrPmmSDhiNUm/T0x2|$2y$10$jW88B.Anfa24XNfNG06WyeOQEO0r7jL.PDgDUwGgtVkLJxIYXe2j2|$2y$10$bDbAyoOXBoBZXFMDhRPrVOOeSV4lLwzgBUP8ATc2GUmwn6zwQtRoy|$2y$10$sXmhsT2ZWAbRVfWmpt6Ziut6rg6gAqh7JZ5y/HjoyFPWFCHoy55MC|$2y$10$ap0ESaVT7sbAQ4lOfr/1LeFb31axFIEuiBkbpIr6ZW5KF37BGgWny 1750000006 10.0.0.1
+store addSecurityChange p0 recovery_change 1750000006 10.0.0.1 Added questions/answers {p0}
+out p0 002e830000000000005265636f76657279207175657374696f6e7320736574207375636365737366756c6c79210a
+rng bcrypt-salt 500 24
+> tick 5
+> sec 0 CHANGE_RECOVERY_REQUEST ~ ~ ~ ~
+store recovery p0 true -> none
+in ok
+out p0 0003e0
+> sec 0 SET_RECOVERY ~ 4e616d65206f66206d79206669727374207065743f,2020546f776e20492077617320626f726e20696e2c2077686963682069732061206c6f6e67206e616d65206f76657220666966747920756e697473206c6f6e672020,5363686f6f6c,436172,537472656574 726578,-,7374206a6f65,676f6c66,6d61696e ~
+log Change recovery questions request from: 10.0.0.1
+in ok
+> run
+log Recovery questions change from: 10.0.0.1
+store recovery p0 false -> Name of my first pet?|Town I was born in, which is a long name over fift|School|Car|Street $2y$10$5TFdB5nV5gwCDjkdQYF/6.8pz6Llod0wArWIcrPmmSDhiNUm/T0x2|$2y$10$jW88B.Anfa24XNfNG06WyeOQEO0r7jL.PDgDUwGgtVkLJxIYXe2j2|$2y$10$bDbAyoOXBoBZXFMDhRPrVOOeSV4lLwzgBUP8ATc2GUmwn6zwQtRoy|$2y$10$sXmhsT2ZWAbRVfWmpt6Ziut6rg6gAqh7JZ5y/HjoyFPWFCHoy55MC|$2y$10$ap0ESaVT7sbAQ4lOfr/1LeFb31axFIEuiBkbpIr6ZW5KF37BGgWny 1750000006 10.0.0.1
+store recovery p0 true -> none
+log 10.0.0.1 - Set recovery questions failed: One or more fields are empty.
+out p0 004483000000000000436f756c64206e6f7420736574207265636f76657279207175657374696f6e732c206f6e65206f72206d6f7265206669656c647320656d7074790a
+> tick 5
+> sec 0 CHANGE_RECOVERY_REQUEST ~ ~ ~ ~
+store recovery p0 true -> none
+in ok
+out p0 0003e0
+> sec 0 SET_RECOVERY ~ 4e616d65206f66206d79206669727374207065743f,2020546f776e20492077617320626f726e20696e2c2077686963682069732061206c6f6e67206e616d65206f76657220666966747920756e697473206c6f6e672020,5363686f6f6c,436172,537472656574 72657832,7574726563687432,7374206a6f6532,676f6c6632,6d61696e32 ~
+log Change recovery questions request from: 10.0.0.1
+in ok
+> run
+log Recovery questions change from: 10.0.0.1
+store recovery p0 false -> Name of my first pet?|Town I was born in, which is a long name over fift|School|Car|Street $2y$10$5TFdB5nV5gwCDjkdQYF/6.8pz6Llod0wArWIcrPmmSDhiNUm/T0x2|$2y$10$jW88B.Anfa24XNfNG06WyeOQEO0r7jL.PDgDUwGgtVkLJxIYXe2j2|$2y$10$bDbAyoOXBoBZXFMDhRPrVOOeSV4lLwzgBUP8ATc2GUmwn6zwQtRoy|$2y$10$sXmhsT2ZWAbRVfWmpt6Ziut6rg6gAqh7JZ5y/HjoyFPWFCHoy55MC|$2y$10$ap0ESaVT7sbAQ4lOfr/1LeFb31axFIEuiBkbpIr6ZW5KF37BGgWny 1750000006 10.0.0.1
+store recovery p0 true -> none
+store loginData p0
+store addRecovery p0 true Name of my first pet?|Town I was born in, which is a long name over fift|School|Car|Street $2y$10$i0mtJ7/ZSlY9Uh/JAvDji.B/KTDAkrzMiek5ZQDa0y5x0QVXl1szC|$2y$10$lJYnTWbB3XiqL/WLdUf1bemlYloyPsG4hrRyyu6KZgtxGRt/jsCI6|$2y$10$wVzeqcRXLqiNuF6Z5C9z..bsLsUCbLpSkk0m8ac13FJGDcOTmy5bq|$2y$10$eqUlcRPvukneSJ8mEpRFGepSmUCxY/098/aWwQ2lxUkSQI1WDiSxa|$2y$10$mZdr0frLozPVWpr0lbQD/eABtwjVZMHzhEKmsrKBvQFSIbt9BdIQO 1750000010 10.0.0.1
+store addSecurityChange p0 recovery_change 1750000010 10.0.0.1 Added questions/answers {p0}
+out p0 003c83000000000000596f7572207265717565737420746f206368616e6765207265636f7665727920686173206265656e207375626d69747465640a
+rng bcrypt-salt 500 44
+> tick 5
+> sec 0 CHANGE_RECOVERY_REQUEST ~ ~ ~ ~
+store recovery p0 true -> Name of my first pet?|Town I was born in, which is a long name over fift|School|Car|Street $2y$10$i0mtJ7/ZSlY9Uh/JAvDji.B/KTDAkrzMiek5ZQDa0y5x0QVXl1szC|$2y$10$lJYnTWbB3XiqL/WLdUf1bemlYloyPsG4hrRyyu6KZgtxGRt/jsCI6|$2y$10$wVzeqcRXLqiNuF6Z5C9z..bsLsUCbLpSkk0m8ac13FJGDcOTmy5bq|$2y$10$eqUlcRPvukneSJ8mEpRFGepSmUCxY/098/aWwQ2lxUkSQI1WDiSxa|$2y$10$mZdr0frLozPVWpr0lbQD/eABtwjVZMHzhEKmsrKBvQFSIbt9BdIQO 1750000010 10.0.0.1
+in ok
+out p0 003c83000000000000596f7520686176652070656e64696e67207265636f76657279207175657374696f6e7320746f20676574206170706c6965640a
+> sec 0 CANCEL_RECOVERY_REQUEST ~ ~ ~ ~
+log Cancel recovery request from: 10.0.0.1
+store recovery p0 true -> Name of my first pet?|Town I was born in, which is a long name over fift|School|Car|Street $2y$10$i0mtJ7/ZSlY9Uh/JAvDji.B/KTDAkrzMiek5ZQDa0y5x0QVXl1szC|$2y$10$lJYnTWbB3XiqL/WLdUf1bemlYloyPsG4hrRyyu6KZgtxGRt/jsCI6|$2y$10$wVzeqcRXLqiNuF6Z5C9z..bsLsUCbLpSkk0m8ac13FJGDcOTmy5bq|$2y$10$eqUlcRPvukneSJ8mEpRFGepSmUCxY/098/aWwQ2lxUkSQI1WDiSxa|$2y$10$mZdr0frLozPVWpr0lbQD/eABtwjVZMHzhEKmsrKBvQFSIbt9BdIQO 1750000010 10.0.0.1
+store cancelRecoveryChange p0
+store addSecurityChange p0 recovery_change 1750000012 10.0.0.1 Player canceled pending request
+log 10.0.0.1 - Cancel recovery request successful
+in ok
+out p0 003f83000000000000596f75206e6f206c6f6e67657220686176652070656e64696e67207265636f76657279207175657374696f6e206368616e6765732e0a
+> tick 5
+> sec 0 CANCEL_RECOVERY_REQUEST ~ ~ ~ ~
+log Cancel recovery request from: 10.0.0.1
+store recovery p0 true -> none
+log 10.0.0.1 - Cancel recovery failed: Recovery questions not set or they are not recent
+in ok
+> stored pending 20
+> tick 5
+> sec 0 CANCEL_RECOVERY_REQUEST ~ ~ ~ ~
+log Cancel recovery request from: 10.0.0.1
+store recovery p0 true -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1748272015 10.0.0.9
+log 10.0.0.1 - Cancel recovery failed: Recovery questions not set or they are not recent
+in ok
+> tick 5
+> sec 0 CHANGE_DETAILS_REQUEST ~ ~ ~ ~
+store contactDetails p0 -> none
+in ok
+out p0 0003e8
+> sec 0 SET_DETAILS ~ ~ ~ 4572696e204578616d706c65,31323334204142,4e4c,6e6f742d616e2d656d61696c
+log Change contact details request from: 10.0.0.1
+log 10.0.0.1 - Set contact details failed: invalid email supplied.
+in ok
+out p0 002f83000000000000436f756c64206e6f74207365742064657461696c732c20696e76616c696420656d61696c210a
+> tick 5
+> sec 0 CHANGE_DETAILS_REQUEST ~ ~ ~ ~
+store contactDetails p0 -> none
+in ok
+out p0 0003e8
+> sec 0 SET_DETAILS ~ ~ ~ 20204572696e204578616d706c652020,31323334204142,4e4c,206572696e406578616d706c652e6f726720
+log Change contact details request from: 10.0.0.1
+store contactDetails p0 -> none
+store putContactDetails p0 true Erin Example|1234 AB|NL|erin@example.org 1750000021 10.0.0.1
+store addSecurityChange p0 contact_change 1750000021 10.0.0.1 
+log 10.0.0.1 - Contact details change successful
+in ok
+out p0 003583000000000000596f757220636f6e746163742064657461696c732077657265207375636365737366756c6c7920736574210a
+> tick 5
+> sec 0 CHANGE_DETAILS_REQUEST ~ ~ ~ ~
+store contactDetails p0 -> Erin Example|1234 AB|NL|erin@example.org 1750000021 10.0.0.1
+in ok
+out p0 003883000000000000596f752068617665206d6f64696669656420796f75722064657461696c732077697468696e20323420686f7572730a
+> stored details 2
+> tick 5
+> sec 0 CHANGE_DETAILS_REQUEST ~ ~ ~ ~
+store contactDetails p0 -> Old Name|1234|NL|old@example.org 1749827223 10.0.0.9
+in ok
+out p0 0003e8
+> sec 0 SET_DETAILS ~ ~ ~ 45,-,4245,-
+log Change contact details request from: 10.0.0.1
+store contactDetails p0 -> Old Name|1234|NL|old@example.org 1749827223 10.0.0.9
+store putContactDetails p0 false Old Name|1234|BE|old@example.org 1750000025 10.0.0.1
+store addSecurityChange p0 contact_change 1750000025 10.0.0.1 
+log 10.0.0.1 - Contact details change successful
+in ok
+out p0 003983000000000000596f757220636f6e746163742064657461696c732077657265207375636365737366756c6c792075706461746564210a
+> tick 5
+> storefail contactDetails
+> sec 0 CHANGE_DETAILS_REQUEST ~ ~ ~ ~
+store contactDetails p0 -> Old Name|1234|BE|old@example.org 1750000025 10.0.0.1
+store   -> refused
+log could not read p0's contact details: java.lang.IllegalStateException: refused
+in ok
+> security off
+> sec 1 CHANGE_PASS 6f6c647077,6e65777061737333 ~ ~ ~
+log Change password request from: 10.0.0.2
+in ok
+> run
+log Password change attempt from: 10.0.0.2
+store loginData p1
+store changePassword p1 $2y$10$rIY4lQB3JWIRTx009OTMUODQ3JogkNowLagAcTn/Gx.zaN/DxzTaG null
+log 10.0.0.2 - Password change successful
+out p1 2c0016000000596f75722070617373776f726420776173207375636365737366756c6c79206368616e67656421
+rng bcrypt-salt 501 4
+> sec 1 CHANGE_RECOVERY_REQUEST ~ ~ ~ ~
+in ok
+out p1 015b
+> sec 1 SET_RECOVERY ~ 4e616d65206f66206d79206669727374207065743f,2020546f776e20492077617320626f726e20696e2c2077686963682069732061206c6f6e67206e616d65206f76657220666966747920756e697473206c6f6e672020,5363686f6f6c,436172,537472656574 -,-,-,-,- ~
+log Change recovery questions request from: 10.0.0.2
+in ok
+> run
+log Recovery questions change from: 10.0.0.2
+log 10.0.0.2 - Set recovery questions failed: One or more fields are empty.
+out p1 3f0030000000436f756c64206e6f7420736574207265636f76657279207175657374696f6e732c206f6e65206f72206d6f7265206669656c647320656d707479
+> tick 5
+> sec 1 CHANGE_RECOVERY_REQUEST ~ ~ ~ ~
+in ok
+out p1 012f
+> sec 1 SET_RECOVERY ~ 4e616d65206f66206d79206669727374207065743f,2020546f776e20492077617320626f726e20696e2c2077686963682069732061206c6f6e67206e616d65206f76657220666966747920756e697473206c6f6e672020,5363686f6f6c,436172,537472656574 726578,75747265636874,7374206a6f65,676f6c66,6d61696e ~
+log Change recovery questions request from: 10.0.0.2
+in ok
+> run
+log Recovery questions change from: 10.0.0.2
+out p1 2900020000005265636f76657279207175657374696f6e7320736574207375636365737366756c6c7921
+rng bcrypt-salt 501 24
+> sec 1 CANCEL_RECOVERY_REQUEST ~ ~ ~ ~
+log Cancel recovery request from: 10.0.0.2
+log 10.0.0.2 - Cancel recovery failed: Recovery questions not set or they are not recent
+in ok
+> sec 1 CHANGE_DETAILS_REQUEST ~ ~ ~ ~
+in ok
+out p1 0137
+> sec 1 SET_DETAILS ~ ~ ~ 426f62,31,4e4c,-
+log Change contact details request from: 10.0.0.2
+log 10.0.0.2 - Contact details change successful
+in ok
+out p1 3000de000000596f757220636f6e746163742064657461696c732077657265207375636365737366756c6c792073657421
+> tick 5
+> sec 1 CHANGE_DETAILS_REQUEST ~ ~ ~ ~
+in ok
+out p1 018f
+> sec 1 SET_DETAILS ~ ~ ~ 426f62,31,4e4c,784079
+log Change contact details request from: 10.0.0.2
+log 10.0.0.2 - Set contact details failed: invalid email supplied.
+in ok
+out p1 2a001c000000436f756c64206e6f74207365742064657461696c732c20696e76616c696420656d61696c21
+> tick 5
+> security on
+> sec 0 CHANGE_RECOVERY_REQUEST ~ ~ ~ ~
+store recovery p0 true -> none
+in ok
+out p0 0003e0
+> pin 1 1234
+> sec 0 SET_RECOVERY ~ 666972737420706574,746f776e,7363686f6f6c,636172,737472656574 726578,75747265636874,7374206a6f65,676f6c66,6d61696e ~
+log Change recovery questions request from: 10.0.0.1
+in ok
+> pin 0 1234
+> sec 1 CHANGE_PASS 6f6c647077,6e65777061737339 ~ ~ ~
+log Change password request from: 10.0.0.2
+in ok
+> run
+log Recovery questions change from: 10.0.0.1
+store recovery p0 false -> none
+store loginData p0
+store addRecovery p0 false first pet|town|school|car|street $2y$10$s1ub/JM30149M4UjXO1XMOmptiLDkgkCJLS3uZxpBuGXOoBjHWz52|$2y$10$vv.eR.xiKtsMcHJP1bW7beRGAhXHeYjvuiukGYcw3WOKJhSNjM1Ya|$2y$10$kOlah0nFGH83L4OjcLSXGOaT0r5yN7S2nYT9wu4jgbKtNSUHTURIG|$2y$10$90KekBx/SfRqjFayzZFdPOQgYilMQF55.f0cDT8nqr6CYgyHVI1I2|$2y$10$Z2fZoTYYWLl4HZyrXIsxYe1KITP02ldT2qSSKIu0VNJ3PqN1qYhm6 1750000034 10.0.0.1
+store addSecurityChange p0 recovery_change 1750000034 10.0.0.1 Added questions/answers {p0}
+log Password change attempt from: 10.0.0.2
+store loginData p1
+store changePassword p1 $2y$10$IGC6l.ijccwFu3j1qsa8cu49kvs8h/WbCyx1/.HdazXK2u2Zhy1bS oldpw
+store addSecurityChange p1 pass_change 1750000034 10.0.0.2 Password changed
+log 10.0.0.2 - Password change successful
+store loginData p0
+store loginData p1
+out p0 002e830000000000005265636f76657279207175657374696f6e7320736574207375636365737366756c6c79210a
+out p1 2c00ea000000596f75722070617373776f726420776173207375636365737366756c6c79206368616e67656421
+rng bcrypt-salt 500 64
+rng bcrypt-salt 501 28
+rng login-order 0 3

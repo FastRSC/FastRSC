@@ -44,6 +44,10 @@ impl Host for Test {
         "thing"
     }
 
+    fn thing_kind(&self, _: u8) -> Option<u16> {
+        None
+    }
+
     fn bot(&mut self, _: &mut Cx<String>, name: Name, _: Option<&[Value<String>]>) -> Value<String> {
         match name {
             Name::X => Value::Num(self.x),
@@ -392,7 +396,7 @@ export const scriptConfig = other;
 fn a_missing_file_or_name_is_an_error_where_it_is_imported() {
     let main = "import {east} from \"./nope\";
 import {west} from \"./moves\";
-import {walkTo, nope} from \"@fastrsc/library\";
+import {walkNear, nope} from \"@fastrsc/library\";
 import {x} from \"lodash\";
 export function onTick(): Action {
     return idle();
@@ -477,9 +481,9 @@ export function onTick(): Action {
 
 #[test]
 fn the_built_in_library_is_a_file_of_the_program() {
-    let main = "import {walkTo} from \"@fastrsc/library\";
+    let main = "import {walkNear} from \"@fastrsc/library\";
 export function onTick(): Action {
-    return walkTo(1, 2);
+    return walkNear(NpcId.BOB, 1, 2);
 }
 ";
     let c = compile(&files(&[("main.ts", main)]), "main.ts").expect("it compiles");

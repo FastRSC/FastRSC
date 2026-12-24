@@ -122,8 +122,8 @@ abstract class LabPageBrowserTest {
                 mapHeight: Math.round(box('.bl-map').height),
               };
             })()""";
-    static final String TOGGLE =
-            "[...document.querySelectorAll('.bl-head button')].find(b => b.textContent.trim() === 'Files')";
+    /** The files' tree's toggle, at the start of the editor's tabs. */
+    static final String TOGGLE = "document.querySelector('.bl-files .bl-tree-toggle')";
 
     static String row(String path) {
         return "document.querySelector('.bl-tree-row[data-path=\"" + path + "\"]')";
@@ -197,7 +197,7 @@ abstract class LabPageBrowserTest {
         return "document.querySelector('.bl-tab[data-tab=\"" + name + "\"]')";
     }
 
-    /** The script Run runs picked: {@code ""} for the file shown. */
+    /** The script Run runs picked: a new run of it, not started. */
     void pick(String script) throws Exception {
         browser.eval("(() => { const s = " + CONFIG + ";"
                 + " Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '" + script + "');"

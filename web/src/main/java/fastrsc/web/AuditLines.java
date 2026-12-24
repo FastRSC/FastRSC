@@ -409,7 +409,9 @@ final class AuditLines {
     private static String operatorSession(StaffReads.StaffRow r, Map<String, Object> d) {
         Long until = number(d.get("until_ms"));
         String target = r.user() == null ? "" : " for " + user(r.user());
-        return "opened a website session" + target + (until == null || until <= r.atMs() ? "" : " lasting " + span(until - r.atMs()));
+        String label = text(d.get("label"));
+        return "opened a website session" + (label == null || label.isEmpty() ? "" : " \"" + label + "\"") + target
+                + (until == null || until <= r.atMs() ? "" : " lasting " + span(until - r.atMs()));
     }
 
     /** A View as session's start, for how long, or its end and why. */

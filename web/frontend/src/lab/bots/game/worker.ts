@@ -223,6 +223,9 @@ async function snapshot(): Promise<void> {
         run: b?.run ?? null,
         runSource: b?.runSource ?? null,
         state: b?.state ?? {},
+        status: b?.status ?? null,
+        notes: b?.notes.slice() ?? [],
+        templates: b?.templates ?? null,
         stopped: b?.stopped ?? null,
         parked: b?.parked ?? null,
         resumable: b?.resumable ?? false,
@@ -356,11 +359,12 @@ onmessage = (e: MessageEvent<ToWorker>) => {
                 };
                 const b = s?.bot(shown);
                 const w = s ? worlds.get(s.world.realm) : undefined;
-                if (!s || !w || !b?.report?.inWorld) {
+                const hint = m.hint === null ? null : (s?.engine.hint(m.hint) ?? null);
+                if (!s || !w || (m.hint === null && !b?.report?.inWorld)) {
                     answer(null, "No bot logged in to plan for");
                     return;
                 }
-                if (m.hint !== null) {
+                if (m.hint !== null && hint === null) {
                     answer(null, "The hint's state is no longer kept");
                     return;
                 }
@@ -369,7 +373,7 @@ onmessage = (e: MessageEvent<ToWorker>) => {
                     answer(null, planner);
                     return;
                 }
-                const state = s.engine.account(b.seat);
+                const state = hint?.state ?? (b ? s.engine.account(b.seat) : null);
                 if (state === null) {
                     answer(null, "No bot logged in to plan for");
                     return;
@@ -377,7 +381,7 @@ onmessage = (e: MessageEvent<ToWorker>) => {
                 const realm = s.world.realm;
                 try {
                     const account = accountOf(state, (id) => item(id, realm).stackable);
-                    answer(routesAnswer(planner, realm, account, m.from, m.to, null), null);
+                    answer(routesAnswer(planner, realm, account, m.from, m.to, hint), null);
                 } catch (e) {
                     answer(null, e instanceof Error ? e.message : String(e));
                 }

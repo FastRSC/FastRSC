@@ -1,0 +1,48 @@
+world default.conf
+player 0 alice
+player 1 bob
+player 2 carol
+player 3 dave
+player 4 erin
+together 0 1
+save 0
+save 1
+run
+run
+together 0 1
+save 0
+run
+run
+run
+together 2 3
+run
+periodic 2
+run
+run
+together 0 1
+together 1 2
+save 2
+run
+run
+run
+save 3
+together 3 4
+run
+run
+together 0 1
+together 2 3
+together 1 2
+together 0 3
+together 0 1
+save 0
+run
+run
+together 0 1
+together 2 3
+save 0
+save 1
+save 2
+save 3
+save 4
+run
+run

@@ -1,0 +1,1817 @@
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 250 10009
+stat 0 3 10 99
+player 1 121 250 10009
+stat 1 3 30 99
+player 2 120 249 235
+stat 2 3 30 99
+watch 120 250
+watch 121 250
+watch 120 249
+watch 122 251
+watch 119 251
+watch 123 250
+watch 121 252
+watch 118 249
+watch 120 648
+dump
+npc 196 118 251 0
+npc 41 118 252 0
+npc 11 119 249 0
+npc 315 122 250 0
+npc 15 120 252 0
+npc 52 123 253 0
+stat 0 4 40 99
+eq 0 4 657 1
+eq 0 12 643 50
+stat 1 4 1 99
+eq 1 4 650 1
+eq 1 12 574 50
+stat 2 4 99 99
+eq 2 4 1070 100
+dump
+in 2 TargetMob NPC_ATTACK 5
+tick 3
+place 1 120 250
+tick 3
+stat 1 3 2 99
+tick 4
+in 0 TargetMob NPC_ATTACK 1
+tick 4
+in 0 TargetMob PLAYER_ATTACK 2
+tick
+in 1 TargetMob NPC_ATTACK 3
+tick 4
+in 1 TargetMob PLAYER_ATTACK 0
+tick 2
+in 0 TargetMob PLAYER_ATTACK 2
+tick
+pray 1 13 0
+tick 2
+in 2 TargetMob NPC_ATTACK 5
+tick
+in 0 TargetMob NPC_ATTACK 1
+tick 3
+in 2 TargetMob PLAYER_ATTACK 1
+tick 2
+place 0 112 254
+tick
+place 2 120 253
+tick
+in 2 TargetMob PLAYER_ATTACK 1999
+tick 5
+in 0 TargetMob PLAYER_ATTACK 2
+tick 5
+in 2 TargetMob NPC_ATTACK 1
+tick 4
+npcset 1 level 3 2
+tick 5
+in 1 TargetMob NPC_ATTACK 4
+tick
+in 0 TargetMob NPC_ATTACK 2
+tick 2
+in 0 TargetMob NPC_ATTACK 5
+tick 5
+in 1 TargetMob NPC_ATTACK 5
+tick 2
+in 2 TargetMob NPC_ATTACK 2
+tick 3
+place 0 134 255
+tick 6
+in 2 TargetMob NPC_ATTACK 3
+tick
+in 1 TargetMob PLAYER_ATTACK 0
+tick 6
+in 2 TargetMob NPC_ATTACK 0
+tick 5
+in 0 TargetMob PLAYER_ATTACK 1
+tick 2
+in 2 TargetMob PLAYER_ATTACK 0
+tick 6
+in 1 TargetMob NPC_ATTACK 4
+tick 5
+in 2 TargetMob NPC_ATTACK 1
+tick
+in 1 TargetMob PLAYER_ATTACK 0
+tick 5
+in 0 TargetMob PLAYER_ATTACK 2
+tick 4
+set 1 ranaway -1
+tick 3
+in 2 TargetMob PLAYER_ATTACK 1
+tick
+tick 8
+world rsccabbage.conf 0 member_world=false
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 10 99
+player 1 123 652 10009
+stat 1 3 30 99
+player 2 125 653 235
+stat 2 3 10 99
+player 3 121 654 10009
+stat 3 3 10 99
+player 4 126 651 203
+stat 4 3 99 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+npc 46 123 652 0
+npc 291 120 652 0
+npc 3 128 656 0
+npc 202 121 654 0
+stat 0 4 40 99
+stat 1 4 1 99
+stat 2 4 1 99
+eq 2 4 59 1
+eq 2 12 592 1
+stat 3 4 99 99
+eq 3 4 1138 1
+stat 4 4 99 99
+eq 4 4 1122 100
+eq 4 9 1524 1
+dump
+eq 0 12 1450 5
+tick 6
+in 4 TargetMob PLAYER_ATTACK 1
+tick
+stat 2 3 40 99
+tick 4
+in 0 TargetMob PLAYER_ATTACK 2
+tick 3
+in 3 TargetMob NPC_ATTACK 3
+tick
+set 3 ranaway -10
+tick 2
+set 3 ranaway 0
+tick 2
+in 2 TargetMob PLAYER_ATTACK 1
+tick 3
+in 4 TargetMob PLAYER_ATTACK 3
+tick 3
+in 4 TargetMob PLAYER_ATTACK 0
+tick 6
+in 3 TargetMob PLAYER_ATTACK 1
+tick 6
+in 1 TargetMob PLAYER_ATTACK 3
+tick 6
+in 2 TargetMob PLAYER_ATTACK 0
+tick
+npcset 0 level 3 1
+tick 6
+set 4 loggedin 1
+tick 5
+in 2 TargetMob PLAYER_ATTACK 1
+tick 6
+set 4 ranaway -1
+tick 3
+in 0 TargetMob PLAYER_ATTACK 2
+tick
+eq 2 12 1451 1
+tick 6
+in 3 TargetMob NPC_ATTACK 2
+tick 5
+in 1 TargetMob NPC_ATTACK 3
+tick
+in 2 TargetMob PLAYER_ATTACK 0
+tick 5
+place 0 127 660
+tick 6
+stat 4 3 1 99
+tick 2
+in 2 TargetMob NPC_ATTACK 1
+tick 4
+in 0 TargetMob PLAYER_ATTACK 1
+tick 2
+in 3 TargetMob NPC_ATTACK 2000
+tick
+in 2 TargetMob PLAYER_ATTACK 1
+tick 5
+in 4 TargetMob NPC_ATTACK 3
+tick 2
+in 1 TargetMob PLAYER_ATTACK 0
+tick 2
+in 4 TargetMob PLAYER_ATTACK 3
+tick 5
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 10 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 202 118 421 0
+npc 11 119 419 0
+npc 29 126 423 0
+stat 0 4 40 99
+eq 0 4 657 1
+eq 0 12 723 200
+stat 1 4 1 99
+eq 1 4 649 1
+stat 2 4 99 99
+dump
+in 1 TargetMob NPC_ATTACK 5000
+tick 5
+set 1 loggedin 1
+tick 2
+in 1 TargetMob NPC_ATTACK 1999
+tick 5
+in 2 TargetMob NPC_ATTACK 2
+tick 3
+in 2 TargetMob PLAYER_ATTACK 0
+tick 4
+npcset 2 level 3 2
+tick 5
+in 2 TargetMob NPC_ATTACK 0
+tick 3
+stat 2 3 40 99
+tick 6
+set 0 loggedin 1
+tick 6
+in 0 TargetMob PLAYER_ATTACK 1
+tick 6
+in 2 TargetMob NPC_ATTACK 1
+tick 2
+npcset 2 level 3 5
+tick 4
+in 0 TargetMob NPC_ATTACK 0
+tick 2
+in 2 TargetMob NPC_ATTACK 1
+tick 2
+in 1 TargetMob NPC_ATTACK 0
+tick
+pray 2 13 0
+tick 5
+in 1 TargetMob NPC_ATTACK 0
+tick
+in 0 TargetMob NPC_ATTACK 500
+tick 5
+in 1 TargetMob PLAYER_ATTACK 2
+tick 6
+set 2 loggedin 1
+tick 4
+in 1 TargetMob PLAYER_ATTACK 0
+tick 6
+in 1 TargetMob NPC_ATTACK 0
+tick
+set 1 ranaway -10
+tick
+in 2 TargetMob PLAYER_ATTACK 1
+tick 2
+in 0 TargetMob PLAYER_ATTACK 1
+tick 5
+in 0 TargetMob NPC_ATTACK 2
+tick 3
+in 1 TargetMob PLAYER_ATTACK 0
+tick 6
+in 1 TargetMob NPC_ATTACK 1
+tick
+place 0 132 423
+tick 2
+npcset 2 level 3 1
+tick 4
+in 2 TargetMob PLAYER_ATTACK 0
+tick 5
+in 1 TargetMob NPC_ATTACK 0
+tick 6
+stat 0 3 40 99
+tick 3
+in 0 TargetMob NPC_ATTACK 2000
+tick 5
+in 0 TargetMob NPC_ATTACK 1
+tick 2
+stat 1 3 1 99
+tick 4
+place 2 122 418
+tick
+in 0 TargetMob NPC_ATTACK 500
+tick 2
+in 2 TargetMob PLAYER_ATTACK 0
+tick 5
+in 0 TargetMob PLAYER_ATTACK 1
+tick 2
+in 2 TargetMob NPC_ATTACK 0
+tick 2
+in 2 TargetMob NPC_ATTACK 0
+tick 3
+stat 2 3 40 99
+tick 3
+npcset 1 level 3 5
+tick 2
+set 0 ranaway -1
+tick 3
+in 0 TargetMob NPC_ATTACK 0
+tick 3
+in 2 TargetMob NPC_ATTACK 0
+tick 3
+in 0 TargetMob NPC_ATTACK 1
+tick 3
+in 0 TargetMob PLAYER_ATTACK 2
+tick 4
+in 2 TargetMob NPC_ATTACK 0
+tick 5
+in 0 TargetMob PLAYER_ATTACK 1
+tick
+in 0 TargetMob PLAYER_ATTACK 1
+tick 6
+place 0 133 420
+tick 3
+in 0 TargetMob NPC_ATTACK 2
+tick 3
+in 1 TargetMob NPC_ATTACK 1
+tick 3
+tick 8
+world rsccabbage.conf 0 member_world=false
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 10 99
+player 1 121 420 10009
+stat 1 3 99 99
+player 2 120 419 235
+stat 2 3 10 99
+player 3 122 418 10009
+stat 3 3 10 99
+player 4 119 421 203
+stat 4 3 30 99
+player 5 123 420 10009
+stat 5 3 30 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 757 116 421 0
+npc 15 119 424 0
+npc 196 121 421 0
+npc 40 120 420 0
+npc 52 122 422 0
+stat 0 4 40 99
+eq 0 4 1454 1
+eq 0 12 638 50
+stat 1 4 1 99
+eq 1 4 188 1
+stat 2 4 99 99
+eq 2 4 189 1
+eq 2 12 1451 1
+stat 3 4 1 99
+eq 3 4 1078 30
+stat 4 4 40 99
+eq 4 4 652 1
+eq 4 12 639 200
+stat 5 4 1 99
+eq 5 4 1089 30
+eq 5 9 1319 1
+dump
+set 2 loggedin 0
+tick 4
+in 4 TargetMob PLAYER_ATTACK 3
+tick 3
+in 2 TargetMob NPC_ATTACK 4
+tick 2
+in 0 TargetMob PLAYER_ATTACK 4
+tick 5
+place 3 126 422
+tick 3
+in 1 TargetMob PLAYER_ATTACK 3
+tick 3
+stat 5 3 5 99
+tick 4
+in 3 TargetMob NPC_ATTACK 1
+tick
+place 2 231 744
+tick 3
+in 2 TargetMob NPC_ATTACK 3
+tick 5
+in 2 TargetMob NPC_ATTACK 4
+tick 3
+stat 1 3 5 99
+tick
+eq 3 12 640 1
+tick
+in 2 TargetMob NPC_ATTACK 1
+tick
+place 2 120 253
+tick 6
+set 5 ranaway -10
+tick
+eq 0 12 647 5
+tick 3
+in 5 TargetMob NPC_ATTACK 3
+tick 5
+in 2 TargetMob NPC_ATTACK 1
+tick 5
+in 3 TargetMob NPC_ATTACK 5000
+tick 2
+npcset 2 level 3 5
+tick 3
+pray 2 13 0
+tick
+in 1 TargetMob NPC_ATTACK 1
+tick 3
+place 0 123 419
+tick 3
+in 3 TargetMob PLAYER_ATTACK 4
+tick 6
+in 4 TargetMob NPC_ATTACK 2
+tick 6
+in 2 TargetMob NPC_ATTACK 0
+tick 3
+in 2 TargetMob NPC_ATTACK 0
+tick 3
+set 5 ranaway 0
+tick 6
+in 5 TargetMob PLAYER_ATTACK 0
+tick 4
+in 4 TargetMob NPC_ATTACK 3
+tick 6
+in 4 TargetMob PLAYER_ATTACK 0
+tick 4
+place 5 412 3337
+tick 4
+in 4 TargetMob PLAYER_ATTACK 2000
+tick 3
+in 4 TargetMob PLAYER_ATTACK 2
+tick 5
+in 3 TargetMob NPC_ATTACK 2
+tick 5
+in 4 TargetMob PLAYER_ATTACK 2
+tick
+in 2 TargetMob NPC_ATTACK 2
+tick 5
+place 1 128 424
+tick 3
+in 0 TargetMob PLAYER_ATTACK 3
+tick
+place 2 123 424
+tick 4
+in 3 TargetMob PLAYER_ATTACK 0
+tick
+place 5 119 421
+tick 3
+in 0 TargetMob PLAYER_ATTACK 1999
+tick 2
+in 2 TargetMob PLAYER_ATTACK 4
+tick 4
+in 1 TargetMob PLAYER_ATTACK 4
+tick 4
+npcset 1 level 3 5
+tick 2
+in 3 TargetMob PLAYER_ATTACK 2000
+tick 6
+tick 8
+world rsccabbage.conf 0 member_world=false
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 99 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 30 99
+player 3 122 418 10009
+stat 3 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 41 123 418 0
+npc 53 123 418 0
+npc 757 119 422 0
+npc 567 120 420 0
+npc 291 122 418 0
+npc 713 119 424 0
+stat 0 4 40 99
+eq 0 4 656 1
+stat 1 4 40 99
+stat 2 4 40 99
+stat 3 4 99 99
+eq 3 4 60 1
+eq 3 12 190 1
+dump
+in 3 TargetMob NPC_ATTACK 5
+tick 4
+npcset 5 level 3 5
+tick 5
+place 0 116 655
+tick
+in 0 TargetMob PLAYER_ATTACK 3
+tick 2
+in 0 TargetMob PLAYER_ATTACK 1999
+tick 2
+in 2 TargetMob NPC_ATTACK 4
+tick 3
+in 3 TargetMob PLAYER_ATTACK 1
+tick 5
+in 0 TargetMob NPC_ATTACK 1
+tick 3
+in 1 TargetMob NPC_ATTACK 1
+tick
+in 3 TargetMob NPC_ATTACK 2
+tick 4
+in 2 TargetMob NPC_ATTACK 2
+tick 5
+in 2 TargetMob NPC_ATTACK 4
+tick
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+set 0 ranaway -10
+tick 2
+in 0 TargetMob PLAYER_ATTACK 3
+tick 2
+in 0 TargetMob NPC_ATTACK 3
+tick 5
+set 0 ranaway -10
+tick 6
+place 3 118 419
+tick 2
+set 0 loggedin 0
+tick 5
+stat 3 3 1 99
+tick 2
+in 1 TargetMob PLAYER_ATTACK 2
+tick 2
+place 2 215 745
+tick 3
+set 0 ranaway 0
+tick 3
+in 1 TargetMob PLAYER_ATTACK 3
+tick 4
+in 3 TargetMob PLAYER_ATTACK 0
+tick
+in 3 TargetMob NPC_ATTACK 7
+tick
+set 2 ranaway -1
+tick 2
+in 1 TargetMob NPC_ATTACK 2
+tick 4
+place 0 122 251
+tick 6
+npcset 2 level 3 5
+tick 4
+npcset 5 level 3 2
+tick 3
+in 2 TargetMob NPC_ATTACK 5000
+tick 2
+place 3 123 420
+tick 4
+in 2 TargetMob PLAYER_ATTACK 1
+tick
+in 1 TargetMob PLAYER_ATTACK 3
+tick 4
+set 1 loggedin 1
+tick 5
+place 1 135 424
+tick 3
+in 2 TargetMob PLAYER_ATTACK 3
+tick 6
+in 1 TargetMob NPC_ATTACK 500
+tick 2
+stat 2 3 5 99
+tick 3
+stat 2 3 5 99
+tick 3
+in 1 TargetMob PLAYER_ATTACK 3
+tick 6
+set 1 ranaway -1
+tick 6
+npcset 1 level 3 5
+tick 4
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_PLAYER OP_INV SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+in 2 TargetMob PLAYER_ATTACK 3
+tick 4
+in 2 TargetMob NPC_ATTACK 3
+tick 5
+in 0 TargetMob PLAYER_ATTACK 3
+tick 3
+place 2 132 420
+tick 3
+stat 0 3 2 99
+tick 6
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+in 2 TargetMob PLAYER_ATTACK 1
+tick 5
+in 0 TargetMob PLAYER_ATTACK 3
+tick 5
+in 2 TargetMob NPC_ATTACK 3
+tick 6
+npcset 1 level 3 1
+tick 3
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 10 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 30 99
+player 3 122 418 10009
+stat 3 3 30 99
+player 4 119 421 203
+stat 4 3 30 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 315 119 422 0
+npc 35 119 420 0
+npc 0 122 420 0
+npc 40 119 422 0
+npc 713 118 419 0
+npc 29 122 418 0
+stat 0 4 1 99
+eq 0 4 1454 1
+eq 0 12 647 3
+stat 1 4 40 99
+eq 1 4 655 1
+eq 1 12 641 1
+eq 1 9 1319 1
+stat 2 4 40 99
+eq 2 4 1089 30
+stat 3 4 99 99
+eq 3 4 1454 1
+eq 3 12 640 50
+stat 4 4 99 99
+eq 4 4 654 1
+eq 4 12 638 200
+pray 4 13 1
+dump
+pray 4 13 0
+tick 6
+in 1 TargetMob NPC_ATTACK 3
+tick 5
+in 4 TargetMob NPC_ATTACK 2
+tick 6
+in 2 TargetMob NPC_ATTACK 5
+tick 2
+set 0 loggedin 1
+tick 4
+in 3 TargetMob PLAYER_ATTACK 0
+tick
+place 4 115 420
+tick 2
+in 4 TargetMob PLAYER_ATTACK 2
+tick 3
+eq 1 12 592 1
+tick
+set 2 loggedin 0
+tick 3
+in 0 TargetMob NPC_ATTACK 1
+tick
+in 1 TargetMob PLAYER_ATTACK 0
+tick
+in 1 TargetMob NPC_ATTACK 0
+tick
+in 2 TargetMob NPC_ATTACK 0
+tick 5
+in 3 TargetMob NPC_ATTACK 3
+tick
+in 0 TargetMob PLAYER_ATTACK 4
+tick 5
+in 1 TargetMob NPC_ATTACK 2
+tick 6
+fight p2 n5
+tick 3
+place 4 114 652
+tick 4
+in 3 TargetMob PLAYER_ATTACK 4
+tick 3
+in 3 TargetMob NPC_ATTACK -1
+tick
+in 2 TargetMob PLAYER_ATTACK 0
+tick 3
+in 0 TargetMob PLAYER_ATTACK 1999
+tick 4
+in 0 TargetMob PLAYER_ATTACK 2000
+tick 2
+in 0 TargetMob PLAYER_ATTACK 2
+tick
+in 0 TargetMob NPC_ATTACK 5
+tick 4
+stat 2 3 2 99
+tick 4
+stat 3 3 40 99
+tick 2
+in 2 TargetMob PLAYER_ATTACK 4
+tick 5
+in 4 TargetMob NPC_ATTACK 3
+tick 5
+stat 1 3 40 99
+tick 2
+in 3 TargetMob NPC_ATTACK 1
+tick
+in 0 TargetMob PLAYER_ATTACK 2
+tick 5
+in 4 TargetMob PLAYER_ATTACK 2
+tick 5
+in 1 TargetMob NPC_ATTACK 3
+tick 6
+in 2 TargetMob NPC_ATTACK 4
+tick 2
+in 0 TargetMob PLAYER_ATTACK 7
+tick 5
+place 0 127 656
+tick 4
+in 3 TargetMob NPC_ATTACK 5
+tick 2
+eq 1 12 638 5
+tick 6
+in 2 TargetMob NPC_ATTACK 3
+tick 2
+in 2 TargetMob NPC_ATTACK 0
+tick 6
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 99 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 10 99
+player 3 122 418 10009
+stat 3 3 30 99
+player 4 119 421 203
+stat 4 3 10 99
+player 5 123 420 10009
+stat 5 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 196 119 421 0
+npc 19 122 422 0
+npc 315 123 421 0
+stat 0 4 40 99
+eq 0 4 1013 1
+stat 1 4 40 99
+stat 2 4 99 99
+eq 2 4 188 1
+eq 2 12 643 3
+stat 3 4 99 99
+stat 4 4 1 99
+eq 4 4 657 1
+eq 4 12 639 200
+eq 4 9 1319 1
+stat 5 4 1 99
+eq 5 4 1139 1
+pray 5 13 1
+dump
+in 4 TargetMob NPC_ATTACK 7
+tick 4
+pray 0 13 0
+tick 2
+in 2 TargetMob PLAYER_ATTACK 3
+tick
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT OP_INV SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 5
+in 3 TargetMob PLAYER_ATTACK 0
+tick 3
+in 4 TargetMob PLAYER_ATTACK 2
+tick
+eq 5 12 11 1
+tick 4
+in 4 TargetMob PLAYER_ATTACK 5
+tick 6
+in 5 TargetMob NPC_ATTACK 0
+tick 2
+stat 0 3 40 99
+tick 6
+in 0 TargetMob PLAYER_ATTACK 4
+tick
+in 3 TargetMob NPC_ATTACK 2
+tick 2
+place 3 381 705
+tick 2
+stat 3 3 1 99
+tick 2
+stat 1 3 40 99
+tick 6
+in 4 TargetMob PLAYER_ATTACK 1
+tick 4
+pray 3 13 1
+tick 6
+stat 2 3 40 99
+tick 5
+place 3 118 419
+tick 2
+in 0 TargetMob PLAYER_ATTACK 1
+tick 6
+in 1 TargetMob NPC_ATTACK 0
+tick 6
+in 5 TargetMob NPC_ATTACK 5000
+tick 5
+in 4 TargetMob PLAYER_ATTACK 1
+tick
+in 0 TargetMob NPC_ATTACK 0
+tick 5
+in 2 TargetMob PLAYER_ATTACK 3
+tick 4
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC OP_INV DROP_OBJ USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 3 loggedin 1
+tick 3
+in 3 TargetMob NPC_ATTACK 2
+tick 3
+in 5 TargetMob NPC_ATTACK 1
+tick
+in 5 TargetMob NPC_ATTACK 1
+tick
+in 2 TargetMob NPC_ATTACK 2
+tick 4
+eq 0 12 1449 5
+tick 5
+set 4 ranaway -1
+tick 3
+in 5 TargetMob PLAYER_ATTACK 0
+tick 6
+in 2 TargetMob PLAYER_ATTACK 1
+tick 3
+in 3 TargetMob PLAYER_ATTACK 5
+tick 4
+set 1 ranaway -10
+tick 4
+place 2 123 423
+tick 2
+in 2 TargetMob PLAYER_ATTACK 3
+tick 3
+in 5 TargetMob PLAYER_ATTACK 0
+tick 2
+in 4 TargetMob PLAYER_ATTACK 3
+tick 2
+set 4 ranaway -1
+tick 4
+in 1 TargetMob PLAYER_ATTACK 5
+tick 4
+npcset 2 level 3 5
+tick
+in 0 TargetMob PLAYER_ATTACK 2
+tick 6
+set 3 loggedin 0
+tick 3
+in 1 TargetMob NPC_ATTACK 0
+tick 4
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 99 99
+player 1 121 420 10009
+stat 1 3 30 99
+player 2 120 419 235
+stat 2 3 99 99
+player 3 122 418 10009
+stat 3 3 99 99
+player 4 119 421 203
+stat 4 3 30 99
+player 5 123 420 10009
+stat 5 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 40 122 424 0
+npc 567 121 422 0
+npc 41 122 421 0
+stat 0 4 99 99
+eq 0 4 1453 1
+eq 0 12 641 1
+stat 1 4 99 99
+eq 1 4 656 1
+eq 1 12 641 50
+stat 2 4 40 99
+eq 2 4 651 1
+eq 2 12 639 200
+stat 3 4 40 99
+eq 3 4 1090 30
+stat 4 4 40 99
+eq 4 4 1132 2
+stat 5 4 99 99
+eq 5 4 1125 2
+dump
+in 0 TargetMob PLAYER_ATTACK 2
+tick 2
+in 1 TargetMob NPC_ATTACK 0
+tick 6
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER KILL_NPC ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 3
+stat 0 3 1 99
+tick 6
+in 1 TargetMob PLAYER_ATTACK 2
+tick
+in 4 TargetMob PLAYER_ATTACK 0
+tick 3
+in 3 TargetMob NPC_ATTACK 1
+tick 4
+in 4 TargetMob NPC_ATTACK 0
+tick 3
+in 1 TargetMob NPC_ATTACK 1999
+tick 5
+in 1 TargetMob NPC_ATTACK -1
+tick 4
+in 5 TargetMob NPC_ATTACK 0
+tick 2
+eq 0 12 646 5
+tick
+in 0 TargetMob NPC_ATTACK 0
+tick 4
+in 1 TargetMob PLAYER_ATTACK 3
+tick 4
+set 2 ranaway -10
+tick 5
+eq 1 12 644 5
+tick 2
+in 5 TargetMob PLAYER_ATTACK 1
+tick 3
+in 3 TargetMob NPC_ATTACK 2
+tick 6
+set 2 ranaway -1
+tick 3
+in 2 TargetMob NPC_ATTACK 0
+tick 5
+in 5 TargetMob PLAYER_ATTACK 1999
+tick 6
+set 0 ranaway -10
+tick 5
+in 3 TargetMob PLAYER_ATTACK 2
+tick 5
+in 4 TargetMob NPC_ATTACK 2
+tick 4
+in 1 TargetMob NPC_ATTACK 2
+tick 3
+in 2 TargetMob PLAYER_ATTACK 2000
+tick
+set 2 ranaway -1
+tick
+fight p2 n0
+tick 3
+set 0 ranaway -10
+tick 4
+npcset 2 level 3 1
+tick 6
+in 5 TargetMob PLAYER_ATTACK 3
+tick 5
+in 0 TargetMob PLAYER_ATTACK 2
+tick 5
+in 5 TargetMob NPC_ATTACK 2
+tick 6
+in 1 TargetMob NPC_ATTACK 0
+tick 6
+in 5 TargetMob PLAYER_ATTACK 2
+tick
+in 0 TargetMob NPC_ATTACK 1
+tick 4
+in 5 TargetMob NPC_ATTACK 0
+tick 2
+in 3 TargetMob NPC_ATTACK 2
+tick 6
+in 2 TargetMob PLAYER_ATTACK 3
+tick 6
+in 3 TargetMob PLAYER_ATTACK 5
+tick
+npcset 0 level 3 5
+tick 4
+in 5 TargetMob NPC_ATTACK 2
+tick 5
+place 1 123 420
+tick 2
+in 5 TargetMob PLAYER_ATTACK 4
+tick 2
+in 5 TargetMob NPC_ATTACK 2
+tick 5
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT SPELL_NPC OP_INV DROP_OBJ SPELL_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+place 4 120 419
+tick 3
+stat 0 3 2 99
+tick 3
+in 4 TargetMob PLAYER_ATTACK 2
+tick 4
+in 4 TargetMob NPC_ATTACK 1
+tick 5
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 99 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 30 99
+player 3 122 418 10009
+stat 3 3 10 99
+player 4 119 421 203
+stat 4 3 30 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 196 121 420 0
+npc 46 123 422 0
+npc 46 121 420 0
+npc 3 123 420 0
+stat 0 4 1 99
+eq 0 4 1090 30
+stat 1 4 40 99
+eq 1 4 652 1
+eq 1 12 640 200
+eq 1 8 1319 1
+stat 2 4 40 99
+stat 3 4 1 99
+eq 3 4 657 1
+stat 4 4 1 99
+eq 4 4 1129 30
+dump
+in 3 TargetMob NPC_ATTACK 3
+tick 4
+in 0 TargetMob NPC_ATTACK 0
+tick 2
+in 2 TargetMob NPC_ATTACK 2
+tick 2
+in 4 TargetMob NPC_ATTACK 0
+tick 3
+place 3 120 420
+tick 5
+in 0 TargetMob PLAYER_ATTACK 3
+tick 2
+stat 3 3 2 99
+tick
+in 2 TargetMob PLAYER_ATTACK 4
+tick 3
+in 3 TargetMob NPC_ATTACK 2
+tick 4
+in 1 TargetMob NPC_ATTACK 3
+tick 2
+stat 3 3 5 99
+tick 6
+place 2 226 129
+tick
+in 4 TargetMob PLAYER_ATTACK 3
+tick 4
+place 4 134 422
+tick 6
+in 4 TargetMob PLAYER_ATTACK 5000
+tick 3
+npcset 3 level 3 2
+tick
+set 3 ranaway -1
+tick 5
+in 2 TargetMob NPC_ATTACK 1
+tick
+in 0 TargetMob NPC_ATTACK 3
+tick 6
+in 4 TargetMob PLAYER_ATTACK 2
+tick 5
+in 3 TargetMob PLAYER_ATTACK 0
+tick
+in 2 TargetMob NPC_ATTACK 3
+tick 5
+in 2 TargetMob NPC_ATTACK 500
+tick 2
+in 2 TargetMob NPC_ATTACK 7
+tick 3
+in 1 TargetMob NPC_ATTACK 2
+tick 4
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_PLAYER OP_INV SPELL_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+eq 3 12 1452 5
+tick 3
+in 2 TargetMob PLAYER_ATTACK 1
+tick
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_NPC SPELL_NPC OP_INV DROP_OBJ SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 4
+in 2 TargetMob NPC_ATTACK 3
+tick 5
+eq 4 12 1452 1
+tick 4
+npcset 3 level 3 2
+tick 2
+in 2 TargetMob NPC_ATTACK 2
+tick 3
+in 0 TargetMob NPC_ATTACK 2000
+tick 6
+in 1 TargetMob NPC_ATTACK 2
+tick
+stat 0 3 40 99
+tick 5
+place 3 413 510
+tick 5
+in 3 TargetMob NPC_ATTACK 0
+tick
+pray 0 13 0
+tick 4
+in 3 TargetMob PLAYER_ATTACK 4
+tick 2
+in 4 TargetMob NPC_ATTACK 5000
+tick
+npcset 1 level 3 1
+tick 2
+stat 4 3 1 99
+tick 3
+fight p2 p0
+tick 2
+stat 1 3 1 99
+tick 6
+in 2 TargetMob PLAYER_ATTACK 0
+tick 6
+in 3 TargetMob NPC_ATTACK 2
+tick 4
+in 0 TargetMob NPC_ATTACK 2
+tick 5
+npcset 1 level 3 1
+tick 6
+in 3 TargetMob NPC_ATTACK 1
+tick 3
+place 2 133 654
+tick
+pray 1 13 0
+tick 3
+in 0 TargetMob PLAYER_ATTACK 3
+tick 2
+in 2 TargetMob PLAYER_ATTACK 3
+tick 4
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 30 99
+player 1 121 420 10009
+stat 1 3 99 99
+player 2 120 419 235
+stat 2 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 822 119 419 0
+npc 291 119 424 0
+npc 0 121 420 0
+stat 0 4 99 99
+eq 0 4 655 1
+eq 0 12 1450 200
+stat 1 4 1 99
+stat 2 4 1 99
+eq 2 4 60 1
+eq 2 12 592 1
+dump
+in 2 TargetMob PLAYER_ATTACK 0
+tick 6
+in 0 TargetMob PLAYER_ATTACK 1
+tick 5
+in 2 TargetMob NPC_ATTACK 0
+tick 2
+in 0 TargetMob PLAYER_ATTACK 1
+tick 6
+in 0 TargetMob PLAYER_ATTACK 1
+tick 4
+in 1 TargetMob NPC_ATTACK 1
+tick 3
+in 1 TargetMob PLAYER_ATTACK 2
+tick
+in 1 TargetMob PLAYER_ATTACK 2
+tick 6
+in 1 TargetMob NPC_ATTACK 2000
+tick
+eq 1 12 190 1
+tick 5
+in 2 TargetMob NPC_ATTACK 0
+tick 6
+eq 2 12 1451 1
+tick 6
+pray 2 13 1
+tick
+in 0 TargetMob PLAYER_ATTACK 2000
+tick 4
+eq 0 12 645 5
+tick 3
+in 0 TargetMob NPC_ATTACK 2
+tick 5
+place 1 135 420
+tick 5
+in 1 TargetMob NPC_ATTACK 0
+tick 3
+stat 0 3 40 99
+tick 3
+in 2 TargetMob NPC_ATTACK 0
+tick 3
+in 0 TargetMob PLAYER_ATTACK 2
+tick 6
+place 2 120 424
+tick 2
+stat 0 3 5 99
+tick
+in 2 TargetMob PLAYER_ATTACK 0
+tick 4
+place 1 121 426
+tick
+in 2 TargetMob NPC_ATTACK 1
+tick 6
+in 0 TargetMob NPC_ATTACK 0
+tick 2
+eq 0 12 639 1
+tick
+in 1 TargetMob PLAYER_ATTACK 2
+tick 5
+in 0 TargetMob PLAYER_ATTACK 2
+tick
+pray 2 13 0
+tick 5
+place 0 120 419
+tick 4
+in 2 TargetMob NPC_ATTACK 2
+tick 6
+pray 1 13 1
+tick 5
+in 1 TargetMob NPC_ATTACK 1
+tick 5
+stat 2 3 2 99
+tick 6
+in 0 TargetMob NPC_ATTACK 2
+tick 5
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 30 99
+player 1 123 652 10009
+stat 1 3 30 99
+player 2 125 653 235
+stat 2 3 30 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+npc 11 123 650 0
+npc 3 128 656 0
+npc 315 126 656 0
+npc 202 121 650 0
+npc 196 125 651 0
+npc 713 121 654 0
+stat 0 4 40 99
+stat 1 4 40 99
+eq 1 4 1134 100
+stat 2 4 99 99
+eq 2 9 1319 1
+dump
+eq 1 12 592 5
+tick 5
+in 1 TargetMob PLAYER_ATTACK 2
+tick 2
+place 1 113 654
+tick 6
+in 0 TargetMob NPC_ATTACK 1
+tick 2
+in 2 TargetMob NPC_ATTACK 0
+tick 4
+in 0 TargetMob PLAYER_ATTACK 1
+tick 4
+in 2 TargetMob PLAYER_ATTACK 0
+tick 2
+in 0 TargetMob PLAYER_ATTACK 5000
+tick
+in 2 TargetMob PLAYER_ATTACK 0
+tick 2
+in 1 TargetMob PLAYER_ATTACK 0
+tick 2
+in 2 TargetMob PLAYER_ATTACK 0
+tick 5
+stat 2 3 1 99
+tick 2
+in 2 TargetMob NPC_ATTACK 1999
+tick 4
+stat 0 3 40 99
+tick 5
+npcset 5 level 3 1
+tick 5
+set 0 ranaway -10
+tick 3
+in 1 TargetMob NPC_ATTACK 1
+tick 2
+in 0 TargetMob PLAYER_ATTACK 2
+tick 5
+in 2 TargetMob PLAYER_ATTACK 0
+tick
+in 2 TargetMob NPC_ATTACK 3
+tick 6
+in 1 TargetMob PLAYER_ATTACK 0
+tick 2
+in 2 TargetMob NPC_ATTACK 3
+tick 3
+in 2 TargetMob NPC_ATTACK 2000
+tick 3
+in 1 TargetMob PLAYER_ATTACK 2
+tick 4
+in 2 TargetMob NPC_ATTACK 5
+tick 2
+in 2 TargetMob NPC_ATTACK 4
+tick 5
+in 2 TargetMob NPC_ATTACK 3
+tick 5
+in 2 TargetMob NPC_ATTACK 3
+tick 5
+in 0 TargetMob PLAYER_ATTACK 2
+tick 3
+stat 2 3 5 99
+tick 2
+place 1 115 656
+tick 3
+in 1 TargetMob NPC_ATTACK 1
+tick 6
+in 1 TargetMob NPC_ATTACK 7
+tick 3
+npcset 3 level 3 5
+tick
+in 0 TargetMob NPC_ATTACK 5
+tick 2
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 99 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 10 99
+player 3 122 418 10009
+stat 3 3 99 99
+player 4 119 421 203
+stat 4 3 30 99
+player 5 123 420 10009
+stat 5 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 35 120 421 0
+npc 52 122 420 0
+npc 53 122 419 0
+npc 46 116 421 0
+npc 757 124 420 0
+stat 0 4 40 99
+eq 0 8 1319 1
+stat 1 4 1 99
+eq 1 4 189 1
+eq 1 12 639 1
+stat 2 4 40 99
+eq 2 4 654 1
+eq 2 12 11 1
+stat 3 4 99 99
+stat 4 4 40 99
+eq 4 4 1132 1
+stat 5 4 40 99
+eq 5 4 1013 1
+dump
+in 4 TargetMob PLAYER_ATTACK 5
+tick 4
+in 5 TargetMob NPC_ATTACK 0
+tick 4
+fight p5 p0
+tick 6
+stat 1 3 1 99
+tick 5
+npcset 3 level 3 2
+tick 2
+npcset 2 level 3 1
+tick 6
+in 2 TargetMob PLAYER_ATTACK 5
+tick 2
+in 4 TargetMob PLAYER_ATTACK 2
+tick 4
+set 1 ranaway 0
+tick 5
+pray 0 13 1
+tick 4
+set 1 ranaway 0
+tick
+npcset 3 level 3 5
+tick 6
+in 1 TargetMob PLAYER_ATTACK 3
+tick 4
+set 4 loggedin 1
+tick 3
+in 4 TargetMob NPC_ATTACK 4
+tick
+in 0 TargetMob PLAYER_ATTACK 4
+tick 6
+in 3 TargetMob PLAYER_ATTACK 4
+tick 5
+in 3 TargetMob PLAYER_ATTACK 0
+tick
+in 0 TargetMob PLAYER_ATTACK 3
+tick 6
+in 3 TargetMob PLAYER_ATTACK 500
+tick
+place 4 112 420
+tick 6
+place 0 130 419
+tick 4
+set 0 ranaway -10
+tick 4
+in 2 TargetMob PLAYER_ATTACK 1
+tick
+in 0 TargetMob PLAYER_ATTACK 5
+tick 3
+set 4 ranaway -1
+tick 2
+in 4 TargetMob NPC_ATTACK 1
+tick
+in 0 TargetMob PLAYER_ATTACK 2
+tick 3
+place 5 123 419
+tick 5
+fight p2 p4
+tick 2
+set 3 loggedin 1
+tick 3
+place 2 370 704
+tick 2
+in 3 TargetMob NPC_ATTACK 0
+tick
+stat 3 3 5 99
+tick 5
+in 0 TargetMob PLAYER_ATTACK 5
+tick 2
+set 3 loggedin 1
+tick 5
+in 2 TargetMob PLAYER_ATTACK 4
+tick 6
+in 3 TargetMob PLAYER_ATTACK 2
+tick 3
+in 5 TargetMob NPC_ATTACK 4
+tick 5
+place 3 432 3341
+tick 5
+in 2 TargetMob PLAYER_ATTACK 1
+tick
+in 5 TargetMob PLAYER_ATTACK 7
+tick 4
+in 0 TargetMob NPC_ATTACK 2
+tick 2
+place 3 110 419
+tick 3
+in 2 TargetMob PLAYER_ATTACK 4
+tick 6
+pray 0 13 0
+tick 6
+in 1 TargetMob NPC_ATTACK 0
+tick
+place 3 230 745
+tick
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 10 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 30 99
+player 3 122 418 10009
+stat 3 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 822 118 419 0
+npc 315 123 421 0
+npc 291 124 420 0
+npc 822 121 419 0
+stat 0 4 99 99
+eq 0 4 654 1
+eq 0 12 641 3
+stat 1 4 1 99
+eq 1 4 188 1
+eq 1 12 11 50
+stat 2 4 99 99
+eq 2 4 1090 2
+stat 3 4 1 99
+dump
+in 1 TargetMob NPC_ATTACK 2
+tick 3
+eq 1 12 638 1
+tick 4
+in 2 TargetMob NPC_ATTACK 1
+tick 6
+npcset 0 level 3 1
+tick
+pray 3 13 0
+tick 3
+stat 3 3 2 99
+tick 2
+in 2 TargetMob PLAYER_ATTACK 3
+tick 2
+in 1 TargetMob NPC_ATTACK 0
+tick 4
+npcset 1 level 3 2
+tick 5
+pray 3 13 0
+tick 4
+place 1 215 745
+tick 4
+in 2 TargetMob NPC_ATTACK 3
+tick 4
+in 0 TargetMob PLAYER_ATTACK 1
+tick 2
+in 3 TargetMob NPC_ATTACK 7
+tick 3
+in 2 TargetMob NPC_ATTACK 3
+tick 3
+in 1 TargetMob NPC_ATTACK 0
+tick 5
+fight p2 p0
+tick
+in 2 TargetMob NPC_ATTACK 1
+tick 3
+set 3 loggedin 1
+tick 4
+in 3 TargetMob PLAYER_ATTACK 2
+tick 2
+in 1 TargetMob PLAYER_ATTACK 2
+tick 5
+in 1 TargetMob NPC_ATTACK 3
+tick 3
+pray 0 13 0
+tick 3
+in 3 TargetMob NPC_ATTACK 2
+tick 5
+in 0 TargetMob NPC_ATTACK 1
+tick 3
+in 1 TargetMob PLAYER_ATTACK 0
+tick 6
+in 1 TargetMob PLAYER_ATTACK 3
+tick
+in 0 TargetMob PLAYER_ATTACK 7
+tick
+stat 1 3 5 99
+tick
+in 0 TargetMob PLAYER_ATTACK 2
+tick 3
+in 0 TargetMob PLAYER_ATTACK 2
+tick 4
+in 3 TargetMob NPC_ATTACK 0
+tick 6
+in 1 TargetMob NPC_ATTACK 1999
+tick
+place 1 122 418
+tick
+in 3 TargetMob NPC_ATTACK 2
+tick 2
+place 2 127 422
+tick 5
+place 2 131 421
+tick 2
+in 1 TargetMob NPC_ATTACK 0
+tick 2
+npcset 2 level 3 5
+tick 3
+place 2 122 418
+tick
+in 3 TargetMob PLAYER_ATTACK 1999
+tick 3
+in 3 TargetMob NPC_ATTACK 0
+tick 3
+in 1 TargetMob PLAYER_ATTACK 2
+tick 3
+npcset 0 level 3 1
+tick 2
+in 3 TargetMob NPC_ATTACK 1999
+tick 5
+in 0 TargetMob PLAYER_ATTACK 3
+tick 2
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV SPELL_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 99 99
+player 1 123 652 10009
+stat 1 3 10 99
+player 2 125 653 235
+stat 2 3 30 99
+player 3 121 654 10009
+stat 3 3 10 99
+player 4 126 651 203
+stat 4 3 10 99
+player 5 124 655 10009
+stat 5 3 99 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+npc 53 120 650 0
+npc 19 128 656 0
+npc 822 123 655 0
+npc 19 127 651 0
+npc 11 122 648 0
+stat 0 4 1 99
+eq 0 4 657 1
+eq 0 12 641 1
+eq 0 8 1319 1
+stat 1 4 40 99
+eq 1 4 59 1
+eq 1 12 1451 50
+stat 2 4 1 99
+eq 2 4 654 1
+stat 3 4 99 99
+eq 3 4 656 1
+eq 3 12 641 50
+stat 4 4 1 99
+eq 4 4 655 1
+eq 4 12 646 50
+stat 5 4 40 99
+eq 5 4 648 1
+eq 5 12 638 3
+eq 5 8 1319 1
+dump
+in 4 TargetMob PLAYER_ATTACK 2
+tick 2
+in 4 TargetMob NPC_ATTACK 3
+tick 5
+in 0 TargetMob PLAYER_ATTACK 4
+tick
+set 2 ranaway -10
+tick 2
+place 0 122 422
+tick 5
+place 4 221 3249
+tick 3
+in 3 TargetMob NPC_ATTACK 0
+tick 3
+in 0 TargetMob PLAYER_ATTACK 3
+tick 2
+in 4 TargetMob NPC_ATTACK 4
+tick 2
+in 0 TargetMob PLAYER_ATTACK 4
+tick 6
+in 5 TargetMob NPC_ATTACK 2
+tick
+in 4 TargetMob NPC_ATTACK 1
+tick
+set 5 ranaway 0
+tick
+in 3 TargetMob PLAYER_ATTACK 0
+tick 2
+in 1 TargetMob NPC_ATTACK 3
+tick 3
+in 1 TargetMob PLAYER_ATTACK 0
+tick 3
+in 4 TargetMob NPC_ATTACK 4
+tick 2
+in 2 TargetMob PLAYER_ATTACK 4
+tick 2
+in 2 TargetMob PLAYER_ATTACK 5
+tick 5
+in 4 TargetMob NPC_ATTACK 3
+tick
+in 1 TargetMob NPC_ATTACK 3
+tick 3
+in 2 TargetMob NPC_ATTACK 2
+tick 4
+in 1 TargetMob NPC_ATTACK 2
+tick 5
+place 2 122 652
+tick 3
+in 4 TargetMob NPC_ATTACK 1
+tick 4
+in 3 TargetMob PLAYER_ATTACK 1999
+tick 3
+in 2 TargetMob PLAYER_ATTACK 500
+tick 2
+in 0 TargetMob PLAYER_ATTACK 2
+tick 4
+in 3 TargetMob NPC_ATTACK 4
+tick 2
+in 0 TargetMob PLAYER_ATTACK 1
+tick
+in 0 TargetMob NPC_ATTACK 0
+tick
+in 0 TargetMob PLAYER_ATTACK 3
+tick 2
+in 4 TargetMob PLAYER_ATTACK 3
+tick 3
+stat 5 3 1 99
+tick
+in 0 TargetMob PLAYER_ATTACK 2
+tick 3
+pray 1 13 1
+tick 3
+in 5 TargetMob PLAYER_ATTACK 0
+tick 3
+stat 4 3 1 99
+tick 6
+set 5 ranaway -1
+tick
+in 1 TargetMob PLAYER_ATTACK 3
+tick 2
+in 5 TargetMob PLAYER_ATTACK 1
+tick 4
+in 4 TargetMob PLAYER_ATTACK 0
+tick 6
+set 5 ranaway -1
+tick 2
+in 1 TargetMob NPC_ATTACK 0
+tick
+fight p2 p5
+tick 4
+place 0 134 648
+tick 6
+in 4 TargetMob NPC_ATTACK 500
+tick 3
+in 2 TargetMob NPC_ATTACK 4
+tick
+in 1 TargetMob PLAYER_ATTACK 5
+tick 6
+in 2 TargetMob PLAYER_ATTACK 1
+tick 5
+in 3 TargetMob NPC_ATTACK 3
+tick 3
+in 1 TargetMob NPC_ATTACK 3
+tick 2
+stat 3 3 5 99
+tick 6
+tick 8

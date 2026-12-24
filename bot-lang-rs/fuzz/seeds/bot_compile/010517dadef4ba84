@@ -1,2 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-import {walk as go} from "@fastrsc/radium";

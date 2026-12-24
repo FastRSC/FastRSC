@@ -1,0 +1,278 @@
+> world rsccabbage.conf 0
+> rsa 65537 9250959745525544240378840693438302805073060745609150532289782536521848655223737123966569132403651702091134683594352560786604421668231445776552502064268647 2382435854326260519845492976850506961625083834542185981720050500502246999448600912587512118757565384782150046297199173600619091463544778331205175483621057
+> security on
+> connect 1 10.0.1.1 40001 custom
+> frame 1 4 6572696e
+log Forgot password attempt from: 10.0.1.1 for erin
+store recovery erin false -> none
+conn 1 write 00
+conn 1 close
+> stored recovery 3
+> connect 2 10.0.1.1 40002 custom
+> frame 2 4 6572696e0a
+log Forgot password attempt from: 10.0.1.1 for erin
+store recovery erin false -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749740800 10.0.0.9
+conn 2 write 01
+conn 2 write 0371310a0371320a0371330a0371340a0371350a
+conn 2 close
+> storefail recovery
+> connect 3 10.0.1.1 40003 custom
+> frame 3 4 6572696e
+log Forgot password attempt from: 10.0.1.1 for erin
+store recovery erin false -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749740800 10.0.0.9
+store   -> refused
+log Exception during inauthentic client forgot password: java.lang.IllegalStateException: refused
+conn 3 write 00
+conn 3 close
+> connect 4 10.0.1.2 40004 custom
+> frame 4 8 6572696e0a6f6c6470770a6e657770617373310a
+conn 4 close
+> account previous 6f6c647077
+> connect 5 10.0.1.2 40005 custom
+> frame 5 8 204572696e200a206f6c647077200a6e657770617373310a010203040506070871310a51320a2071330a71340a71350a
+> run
+store forRecovery Erin -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749740800 10.0.0.9 oldpw null false
+store addRecoveryAttempt Erin 1750000000 10.0.1.2
+store changePassword Erin $2y$10$A3jJcOT8rPoKr8ho2pJEO.VZHieW.bOSMBtWUzJebJ9H39HS1fE8i null
+store addSecurityChange Erin pass_change 1750000000 10.0.1.2 (@Recovery) Password changed
+log Recovery attempt for Erin is successful with 6 correct guesses
+conn 5 write 01
+conn 5 close
+rng bcrypt-salt 278254 4
+> connect 6 10.0.1.2 40006 custom
+> frame 6 8 6572696e0a77726f6e670a6e657770617373320a0102030405060708780a790a71330a71340a71350a
+> connect 7 10.0.1.2 40007 custom
+> frame 7 8 6572696e0a6f6c6470770a6162630a010203040506070871310a71320a71330a71340a71350a
+> run
+store forRecovery erin -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749740800 10.0.0.9 oldpw null false
+store addRecoveryAttempt erin 1750000000 10.0.1.2
+log Recover attempt for erin is not successful. Password is either too long or too short
+conn 7 write 00
+conn 7 close
+store forRecovery erin -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749740800 10.0.0.9 oldpw null false
+store addRecoveryAttempt erin 1750000000 10.0.1.2
+log Recovery attempt for erin is NOT successful with 3 correct guesses.
+conn 6 write 00
+conn 6 close
+rng login-order 0 1
+> account online true
+> connect 8 10.0.1.3 40008 custom
+> frame 8 8 6572696e0a6f6c6470770a6e657770617373330a010203040506070871310a71320a71330a71340a71350a
+> run
+store forRecovery erin -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749740800 10.0.0.9 oldpw null true
+log Recovery attempt for erin aborted due to player logged in.
+conn 8 write 00
+conn 8 close
+> account online false
+> account earlier 6f6c646572
+> account previous ~
+> connect 9 10.0.1.3 40009 custom
+> frame 9 8 6572696e0a6f6c6465720a6e657770617373340a010203040506070871310a71320a71330a71340a71350a
+> storefail forRecovery
+> run
+store forRecovery erin -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749740800 10.0.0.9 null older false
+store   -> refused
+log could not read erin for a recovery attempt: java.lang.IllegalStateException: refused
+conn 9 write 00
+conn 9 close
+> frame 9 8 6572696e0a6f6c6465720a6e657770617373340a010203040506070871310a71320a71330a71340a71350a
+> storefail addRecoveryAttempt
+> run
+store forRecovery erin -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749740800 10.0.0.9 null older false
+store addRecoveryAttempt erin 1750000000 10.0.1.3
+store   -> refused
+log could not keep erin's recovery attempt: java.lang.IllegalStateException: refused
+conn 9 write 00
+conn 9 close
+> connect 10 10.0.1.3 40010 custom
+> frame 10 8 6572696e0a6f6c6465720a6e657770617373350a010203040506070871310a71320a71330a71340a71350a
+> storefail changePassword
+> run
+store forRecovery erin -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749740800 10.0.0.9 null older false
+store addRecoveryAttempt erin 1750000000 10.0.1.3
+store changePassword erin $2y$10$cGf09Yz6wtcbgFHzWcLJ8uadQM5FK0xS6kQXykILCGDExLdvL176O null
+store   -> refused
+log could not recover erin's password: java.lang.IllegalStateException: refused
+conn 10 write 00
+conn 10 close
+rng bcrypt-salt 278254 8
+> connect 11 10.0.1.3 40011 custom
+> frame 11 8 6572696e0a6f6c6465720a6e657770617373360a010203040506070871310a71320a71330a71340a71350a
+> storefail addSecurityChange
+> run
+store forRecovery erin -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749740800 10.0.0.9 null older false
+store addRecoveryAttempt erin 1750000000 10.0.1.3
+store changePassword erin $2y$10$DkFNx44VaEj8qrJ3ywztg.t4tQtFULkpOqo5gMcmu/qCbYEQsIJX6 null
+store addSecurityChange erin pass_change 1750000000 10.0.1.3 (@Recovery) Password changed
+store   -> refused
+log could not keep erin's security change (pass_change): java.lang.IllegalStateException: refused
+log Recovery attempt for erin is successful with 6 correct guesses
+conn 11 write 01
+conn 11 close
+rng bcrypt-salt 278254 12
+> account noaccount true
+> connect 12 10.0.1.4 40012 custom
+> frame 12 8 6572696e0a6f6c6470770a6e657770617373370a010203040506070871310a71320a71330a71340a71350a
+> connect 13 10.0.1.4 40013 custom
+> frame 13 8 6572696e0a6f6c6470770a6e657770617373370a010203040506070871310a71320a71330a71340a71350a
+> connect 14 10.0.1.4 40014 custom
+> frame 14 8 6572696e0a6f6c6470770a6e657770617373370a010203040506070871310a71320a71330a71340a71350a
+> connect 15 10.0.1.4 40015 custom
+> frame 15 8 6572696e0a6f6c6470770a6e657770617373370a010203040506070871310a71320a71330a71340a71350a
+> connect 16 10.0.1.4 40016 custom
+> frame 16 8 6572696e0a6f6c6470770a6e657770617373370a010203040506070871310a71320a71330a71340a71350a
+> connect 17 10.0.1.4 40017 custom
+> frame 17 8 6572696e0a6f6c6470770a6e657770617373370a010203040506070871310a71320a71330a71340a71350a
+> connect 18 10.0.1.4 40018 custom
+> frame 18 8 6572696e0a6f6c6470770a6e657770617373370a010203040506070871310a71320a71330a71340a71350a
+> connect 19 10.0.1.4 40019 custom
+> frame 19 8 6572696e0a6f6c6470770a6e657770617373370a010203040506070871310a71320a71330a71340a71350a
+> connect 20 10.0.1.4 40020 custom
+> frame 20 8 6572696e0a6f6c6470770a6e657770617373370a010203040506070871310a71320a71330a71340a71350a
+> connect 21 10.0.1.4 40021 custom
+> frame 21 8 6572696e0a6f6c6470770a6e657770617373370a010203040506070871310a71320a71330a71340a71350a
+> connect 22 10.0.1.4 40022 custom
+> frame 22 8 6572696e0a6f6c6470770a6e657770617373370a010203040506070871310a71320a71330a71340a71350a
+> run
+store forRecovery erin -> none
+log Recovery attempt for erin aborted due to not having recovery.
+conn 20 write 00
+conn 20 close
+store forRecovery erin -> none
+log Recovery attempt for erin aborted due to not having recovery.
+conn 14 write 00
+conn 14 close
+store forRecovery erin -> none
+log Recovery attempt for erin aborted due to not having recovery.
+conn 13 write 00
+conn 13 close
+store forRecovery erin -> none
+log Recovery attempt for erin aborted due to not having recovery.
+conn 19 write 00
+conn 19 close
+store forRecovery erin -> none
+log Recovery attempt for erin aborted due to not having recovery.
+conn 15 write 00
+conn 15 close
+store forRecovery erin -> none
+log Recovery attempt for erin aborted due to not having recovery.
+conn 16 write 00
+conn 16 close
+store forRecovery erin -> none
+log Recovery attempt for erin aborted due to not having recovery.
+conn 18 write 00
+conn 18 close
+store forRecovery erin -> none
+log Recovery attempt for erin aborted due to not having recovery.
+conn 22 write 00
+conn 22 close
+store forRecovery erin -> none
+log Recovery attempt for erin aborted due to not having recovery.
+conn 21 write 00
+conn 21 close
+store forRecovery erin -> none
+log Recovery attempt for erin aborted due to not having recovery.
+conn 17 write 00
+conn 17 close
+log Recovery attempt for erin refused: 10.0.1.4 is past its password guesses
+conn 12 write 00
+conn 12 close
+rng login-order 0 11
+> account noaccount false
+> stored recovery -
+> connect 23 10.0.1.5 40023 custom
+> frame 23 8 6572696e0a6f6c6470770a6e657770617373380a010203040506070871310a71320a71330a71340a71350a
+> run
+store forRecovery erin -> none null older false
+log Recovery attempt for erin aborted due to not having recovery.
+conn 23 write 00
+conn 23 close
+> stored recovery 2
+> connect 30 10.0.2.1 40030 authentic
+> frame 30 4 0000000000043eee
+log Forgot password attempt from: 10.0.2.1
+conn 30 write 0000
+store recovery Erin false -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749827200 10.0.0.9
+conn 30 write 01
+conn 30 write 027131027132027133027134027135
+conn 30 close
+> connect 31 10.0.2.2 40031 authentic
+> frame 31 4 00000000
+conn 31 close
+> storefail recovery
+> connect 32 10.0.2.3 40032 authentic
+> frame 32 4 0000000000043eee
+log Forgot password attempt from: 10.0.2.3
+conn 32 write 0000
+store recovery Erin false -> q1|q2|q3|q4|q5 q1|q2|q3|q4|q5 1749827200 10.0.0.9
+store   -> refused
+log error - trying to recover Erin: java.lang.IllegalStateException: refused
+conn 32 write 00
+conn 32 close
+> account previous 6f6c642070c3a47373776f7264
+> account answers 636174,736576656e3737,6569676874383838,78,666f75727465656e206368617273
+> connect 33 10.0.2.4 40033 authentic
+> frame 33 8 6d714699dee488e1fdb1791341009181ea9cab28bf27c95fff9413545c3ca3a58a8616f630f77e190d31d0756c265459bd8487f7c5d062de4cae057a89888d122b999a2867530bc06d4549e30f0a404195fee58aa7d63d5ff98950be5922858bddc2c344a11e793591ff0df0920acc94917b3151b96bccb72fe405cf682324397642604598d918e4ca0989cd6cd2d3404210b5569d671e13442d44e6e3c65bbb9f056558b73bc710669a0051c19b2968e1a2b63e5e7b542d67d96a154e7f1ccea4f9a0c53fd2c84a8949a71f394110a34024d755572e86659ca199b392aa200514e26fb1de28e75952d54a8d360c2e517cf9b2eb539ae18c9ee67905f062f41b5f55a0a6ad7b491bc0e73c73ef7e2557354026b02b1b6e20325c25d6094224d6577cf2dcbe8737d17b8950c1d89329844299cffc3a9afa464d478065d0c5ce91274a9d12b26dbda4c9802f9b5c9acbb162144051a649ff8632c18c51252bac6271bc1ee968b26186a5572257c6ace5093e4f11fe80952cb4f658cacd1692f884b5742e5e47aab67319d0c4fe042820eaa5959a034100a4e28fb92b45418a2339eb92b14e07e088518363aa537e12c33c6032920f4391b8b7cd0b2640a79e57ab675f4e7db01282fa95624ca2240cae4b785f9c12325e07404ea7a8251ae98c258651b088b364f31e4c376b40f6e5ede2ddb91328f9da6cd841fb760695732a4ac7b0d7b58621352abd904024c0616bc21ddc57b604d3d8600841009fae655ddac21c9f9174eca18398d21ad12572e5e2e89d1aa0781f762a0bbb1c23d21f46f2e518dc04180f5907e3a0aeae6b6b4e26ac0ea5e9cfda267cfbcf5d40149d6791f23fa0062c512523a97ceacb630ca4758dc3e4665dee67741d02e5ece08b5235f90bdbe88e757bc40a3dd7fef9d2ddf7b4ab581adb1c32f00249a73c000e407828e42a8d21991ca917314a460756c3cb1dc5ef1f2163f3c93a8c72231377ad815204fdc9340d641e814d2fd452e224162522e4aef07aadf68509df5bda5498404499770e7470efe8bc730e90cefd7015127f4d5deb07dc3a89beeaa4e9110ecace5705e5f8646797fcbad294f153f8139ca17ab45798d01cf54a19fbd0b4c5be
+log Recovery attempt from: 10.0.2.4
+conn 33 write 00
+> run
+store forRecovery Agl W3p7nzgnm -> q1|q2|q3|q4|q5 cat|seven77|eight888|x|fourteen chars 1749827200 10.0.0.9 old pässword older false
+store addRecoveryAttempt Agl W3p7nzgnm 1750000000 10.0.2.4
+store changePassword Agl W3p7nzgnm $2y$10$9ToCo2MwLDfoH9wHmSMkT.VzC37b/V9ShMu6Z/FMKRRGDL19H2.Vi null
+store addSecurityChange Agl W3p7nzgnm pass_change 1750000000 10.0.2.4 (@Recovery) Password changed
+log Recovery attempt for Agl W3p7nzgnm is successful with 5 correct guesses
+conn 33 write 01
+conn 33 close
+rng bcrypt-salt 213139514842862404 4
+> connect 34 10.0.2.5 40034 authentic
+> frame 34 8 000000161a9aaef21d8293064035cdeb5c695011489a9352a034798d0778cd27543006d918a41ba6a19d372a3f631f2b664b0dc2a2850f7097068509d2f49f4fec9fa280bc07cc6cf4ec48d64a40017baf673c98699a5e985292c6429c0fc44272af6c635ff82ea1605ac6c9f6774e7c763c9492e0501ec16b7c936afc48388b47d12770cac93cb2c29385e43368402bf99e8443a419550efd8502d5e414bbab6344ade7f614cc990e5a98cebbb8731266400cf2b9c192147f06b16c50a3eca00f47ae452ebdad3a08a5f08959b0534014110cd0788b3973d208278e3e3c05ce4f581bd1ff23b59689993a316ca0fee63b1f10c32ddca918889291239f22177ee323f6dc7620065cba28e3dd67cfd050407256060716c35298ca58224704a5d9af88871df3202fdc2b39759dc3d7383107a6328892f2a22486fe341b26c2eaf42b26a3fb4ddde10655ecef766b928917014100946eaeaa8f6fdaff9f4a394c6b5042d74fde8106bf6d5cb7eae4f34c11e22af82f49a5640a7ba5e79b04bb72fd793eaff24cf1399ea82939761d756e733bf83b034100af78378e42fdb96f39eabeab1bd48914c55a63595209068abb35f89346edb8ad6579163b89423930a50e0efea5c1daf8aa5a9f8372376fd23961570ca39ea47e0741008b446a38521a4ec72a41fde4bf7dd6caf3ad5487b8c09853406171facc5fa4f3f70ae8cdbd47d20a277ec194d02f1f33ae52389c0c5bf6be81b5b9d8f0b0529d08407bd07ac50ef193217bb24c2ebde67af8d905918cdddb545d38440d68d5725c6cff94834c0c0bda0db2ed391baa7fe2fb8a496b8c1d3235a0563a3d3ffde772bc40201b65733cd2461853acd99c1ad065bd90a581002defad25aeaba0d4dd21f14fa187a80ee133675b3bc3f7cd793b212a3f552c87a1d360799fdb7ab424d4ce0b000e41009a05864f3418e65be2fe52cfe9370a6f0e95a0f75f5554117510bb0eafdc45f682bea9a8d180c4962432697e4e30c3dace358f8f1da9cd4279f1afae7db43f7a406917dd1eb0ecaca94bedcfdb25078019d836e9a943cece12b7a13f2df0b541193dd6f4e07175ec31015c4d0a3a53bde456d47ebc5c13c7c6e10272e0c60a7275
+log Recovery attempt from: 10.0.2.5
+conn 34 write 00
+conn 34 write 00
+conn 34 close
+> connect 35 10.0.2.6 40035 authentic
+> frame 35 8 000000000000c5df6372f9f8407003ac55dc52655188e2c39a0035856514018ea45bdf6ebbfb9671
+log could not read a recovery attempt from 10.0.2.6: java.nio.BufferUnderflowException: closing the connection
+conn 35 close
+> connect 36 10.0.2.7 40036 authentic
+> frame 36 8 000000000000c5dfb9304e9a40177039c21b1b61f442be33cabf2be198c1e0c5c7f796f0e48a83cdfdbb62317a5c6b9f103b83aef5a06e7ba9a9c7c41629bdebd690cddebde76a6598f420c0cd4053f43535ac2a4ed6a7df076276e73a6e684d9186035044626e10772b5de1dd3a8d08307cfc686016e136a3ca4e04b047d45dc521654c7695a5a88972a8555e17402ed041559e6700cd5c57099287f3e1b05fdf4b6635e998b7315fbfc66d1c95e075381146dff0ecb41f64aad4259cd0def69c71f9808da591b4699383175405e341008029e65ff1d3833eaf23e145af32da0eea8d71d5911f100643cf30681414edd48f4493a424302784128b66d2337a74425579b41dccbb6d54f6847a9b3dbd8db03f7c5cbee5c6e33a76566e5d3e6238887a0ffa9d7c654431ee839d99003143ec8947cfe87d64ef978306b68b7a49d43fc228db643761fb61207503e29bbaf73641009c3b7aac5b94a5deaeb4b500ac6a366e81f7d631527c8c9df8aab63930344cd35cd55072ae01f0d321aba7711a7c80fd6a64d7c4c1ab2d29a69552a5be12a0ad03402aa92b745d8b2a4b5c41350e52b88b86f30c2b7bdfcd1b4d2968de8ee5e80f34a70cb674d10c4e8b6db3bd66a96fd0eed1e87df41177e821fb3ca08e3d037a7407405b873502be312d4ad7e117fa2fa8e059b04582891fa23d821334a4659928c6701cf031636871cfd222b1814f69009dd6a58a33114899ff73bf22c8ce8851101808406dff188cf2bc48d9e492119742bcc2d7f05168c44f97f5435cd58821fb4cd87dfbdbd2dca9d9fdcd8770b8dfc16956c784fc9e69689d560706c6a789d93961d6410084edd4076813366b11833b187c69c6c78f4baecc4f203b044c4dafc860e7f4adc39825a3d327a3d204cccca120eaeb90545f736a36fe39eaaa91a408e8995bfa000e41009b7c8cb34e80bd08abcadc6492bb07e1fe64f7c2f070cde1acdf0648206bb6e5f246fc87f0852bcd100884b007c6172a4f7d213d406bdbd5c572d156d0aa19974100810837bfae35b6378409f00537d33cd77d04d66e6d5a86153724b7013a8a5ece559bf934cfdb8a94b4add43f04dc33b9780435b3f816f6ceeba5b355132df367
+log could not read a recovery attempt from 10.0.2.7: java.lang.ArrayIndexOutOfBoundsException: arraycopy: length -1 is negative: closing the connection
+conn 36 close
+> connect 37 10.0.2.8 40037 authentic
+> frame 37 8 ffffffffffffffffd6b72e874035f3a5c2723487a6f8144e6a3bbf89f2e7357ba302980ffb9f23925cb11179d101183d1acfef9c7f7e9b75f02a582847784175842440abb1cc64227cdf0fa9ef41008fd69218f0605d773ced735a3669308b60bb52317306d8857c92f33c50aa6f8803ad146d36c5ae75214405cfcbb98badca0c4059304d3523f1fcb62885ccc6cd4064376f1ac89a5b739bbdd55e01f4053ff87c6a6604259f8dfc2fc531bb737f2b5cc26b13c344d7bf42f80ffca7423588d1b58992ff98b3f48a31d60dbbe18753400eea8aa1d67eee987e13ea4c8cbd7848cfd638e67a5a9b1b2c69243ec6be5a771cd76ef7b4adbb24a014cdcbf7dda90068e4f8911c3a24bb2a82ca120638eb260040211afdca4f7fbab18e5cd8c5254f82bb5bfe384df715e718ed6723834189a7656f77d43bd7b31c668cf5dd3a747b55eccd16e04f10db9924f7bb4b346bde736a034100a35d441cab4bb5613e602195e0adc22af29d0e48ed6a7b7b84b692c87a19c655be1cb913fcdc7d1685548021aa2527306d82d04c32a5f7a43fcf29ddd1107d7c0741009daaef5103319f10d0e313dbb24944da4f6f14e94dcaa94a948f002064f2b0fbf6d4de61b774bbeb29d1c16407a818ff4da43aa4be0267076ffa4b695c11ef9208401d7d13d1b903d1b38947222bd51d1d9a2e79599f028cb3d54823b40b9106fbf4d0fa946b465d4a44a62d461b5bd5e42122c4efd18eb3c60ee10c9dbcd012df354008fcddcb131ab371cb45ffa8e2e1eb949387a38a71f2f38217ed07fa4098582b7b2b63c964a271473b36a9f975e96aece7d955db7b20a94008da9831cbfcb893000e401e3cea682527f0e8e1b6057e619741855d60fea3fffd54e26905b21a83f58872ff74c4c465e1d4c7b74ec06ee34ade5c403973bce5b45cdd94ffb45aa2a87b80404658d8bcdcd65729b94556f93ca0c7866d52522cd8571935aaf310e3a3f29a8a2f8b9f8871abd582bd03aef866b157f3d7a13430dd6a833acdfa32cd0f46b033
+log could not read a recovery attempt from 10.0.2.8: java.lang.NumberFormatException: Zero length BigInteger: closing the connection
+conn 37 close
+> connect 38 10.0.2.9 40038 authentic
+> frame 38 8 0000000000000000fc19ab9b40149b0ee0549d4d5bfd9b1bd2d13bd9a09b552735a607949cb1e6042d932405451576063d17e5a81473a7600921f6dc3df48cbc57368c036f058f160ed74c91374013db4fda6a817b71563d8cf93b45b878367be7b780c1035967d2e64708e6bb1daa1fc8b4e0f335242fa05db4927c7a41ffee2d73c1ea9034c717740fbab17a6f4100aaa15bd8c5a8a75cb444e0b316459dc1a68e042c1d1de1051106e1074073b4bd5b290f8c64f7a476c8a9738e7e697e6fa7392a1b368bca0ddfeb7584f10735b0407dcf9e074afa5dbb48084f790b36bf6502a871c3d2ad97f4164eddff964ccdd5a107bb3cff22c5053503ba9ab1ad7693b7c85b87dabd6683869618bdbfbead6540065630f664eb9a7e8ee876279cf9cdf2b93d424839178d08e4edb87d511b5f46121444e87737354324daf1b8613574de721ed5a35344e4f8ead82e5aed32280a400acf9d4b8c3d51d9f1e432939c7e8b84bd5f360370e67ca9d23a232b1adc29fe0a706d05c5b660bf60c5fcc42f7772ac36a8d2f7c35f1702ddca83ec7be7dd99034051f4311c88115eb0be2f2f48b9505e4d1e1f5b2f8183f95ec6f7794c486f17c25082286d0a90dccb611fb3d2033e9d42e3316cc7a560f3b1422e002a90244d5f07404c4742515c7519ed1d843a75018d5fbcef6ac4795ae5cd0702d56ca19e41f4a1d1c41bad5330758d4b49d74b73814ea934035e37c9e03a17621d40eacc1b15da3341008933a129bdf5a3d9c9301f5200c356425dbafebd639a3db58feb1a0b8da7b9da3d2803bca04b084717337fa4858db2700a8acba8d53d326998629fb1f0b39b03406301cac84b10844a1bc5a7ba2af3f8a8bf37c590d38452c1106b2912eb51ca24e4ce795ab9580fc8e1beca03c7a45834ede53a0d225bd1ac1f514fcb0a13c7cd000e403d77f48b4215a114421c15362d5e7626e1c6debc5f798854a0e7b1c2169f83177858566b645ae7158be93ffea9136835c55db723d8694c17655cc7b5cc82ed4e4006acd27063ec6b4eeb9f18f954c78739ececb2e3b593c4cb5e636db70ee77f41410ba4a5bebdc0996f092c244fe450607d48c26c5ec319180c08e59007b15186
+log could not read a recovery attempt from 10.0.2.9: an answer longer than a client sends: closing the connection
+conn 38 close
+> run
+> security off
+> stored recovery 2
+> connect 40 10.0.3.1 40040 custom
+> frame 40 4 6572696e
+log Forgot password attempt from: 10.0.3.1 for erin: password recovery is off
+conn 40 write 00
+conn 40 close
+> connect 41 10.0.3.2 40041 custom
+> frame 41 8 6572696e0a6f6c6470770a6e657770617373310a010203040506070871310a71320a71330a71340a71350a
+> run
+log Recovery attempt for erin aborted: password recovery is off
+conn 41 write 00
+conn 41 close
+> connect 42 10.0.3.3 40042 authentic
+> frame 42 4 0000000000043eee
+log Forgot password attempt from: 10.0.3.3: password recovery is off
+conn 42 write 0000
+conn 42 write 00
+conn 42 close
+> connect 43 10.0.3.4 40043 authentic
+> frame 43 8 6d714699dee488e1fdb1791341009181ea9cab28bf27c95fff9413545c3ca3a58a8616f630f77e190d31d0756c265459bd8487f7c5d062de4cae057a89888d122b999a2867530bc06d4549e30f0a404195fee58aa7d63d5ff98950be5922858bddc2c344a11e793591ff0df0920acc94917b3151b96bccb72fe405cf682324397642604598d918e4ca0989cd6cd2d3404210b5569d671e13442d44e6e3c65bbb9f056558b73bc710669a0051c19b2968e1a2b63e5e7b542d67d96a154e7f1ccea4f9a0c53fd2c84a8949a71f394110a34024d755572e86659ca199b392aa200514e26fb1de28e75952d54a8d360c2e517cf9b2eb539ae18c9ee67905f062f41b5f55a0a6ad7b491bc0e73c73ef7e2557354026b02b1b6e20325c25d6094224d6577cf2dcbe8737d17b8950c1d89329844299cffc3a9afa464d478065d0c5ce91274a9d12b26dbda4c9802f9b5c9acbb162144051a649ff8632c18c51252bac6271bc1ee968b26186a5572257c6ace5093e4f11fe80952cb4f658cacd1692f884b5742e5e47aab67319d0c4fe042820eaa5959a034100a4e28fb92b45418a2339eb92b14e07e088518363aa537e12c33c6032920f4391b8b7cd0b2640a79e57ab675f4e7db01282fa95624ca2240cae4b785f9c12325e07404ea7a8251ae98c258651b088b364f31e4c376b40f6e5ede2ddb91328f9da6cd841fb760695732a4ac7b0d7b58621352abd904024c0616bc21ddc57b604d3d8600841009fae655ddac21c9f9174eca18398d21ad12572e5e2e89d1aa0781f762a0bbb1c23d21f46f2e518dc04180f5907e3a0aeae6b6b4e26ac0ea5e9cfda267cfbcf5d40149d6791f23fa0062c512523a97ceacb630ca4758dc3e4665dee67741d02e5ece08b5235f90bdbe88e757bc40a3dd7fef9d2ddf7b4ab581adb1c32f00249a73c000e407828e42a8d21991ca917314a460756c3cb1dc5ef1f2163f3c93a8c72231377ad815204fdc9340d641e814d2fd452e224162522e4aef07aadf68509df5bda5498404499770e7470efe8bc730e90cefd7015127f4d5deb07dc3a89beeaa4e9110ecace5705e5f8646797fcbad294f153f8139ca17ab45798d01cf54a19fbd0b4c5be
+log Recovery attempt from: 10.0.3.4: password recovery is off
+conn 43 write 00
+conn 43 write 00
+conn 43 close
+> connect 44 10.0.3.5 40044 authentic
+> frame 44 8 000000000000c5df6372f9f8407003ac55dc52655188e2c39a0035856514018ea45bdf6ebbfb9671
+conn 44 close
+> run

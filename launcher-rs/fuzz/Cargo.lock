@@ -225,17 +225,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "fastrsc-addresses"
+version = "0.0.0"
+dependencies = [
+ "fastrsc-java",
+]
+
+[[package]]
+name = "fastrsc-botlink"
+version = "0.0.0"
+
+[[package]]
 name = "fastrsc-cli"
 version = "0.0.0"
 dependencies = [
  "base64",
  "crc32fast",
  "ed25519-dalek",
+ "fastrsc-botlink",
+ "fastrsc-net",
+ "fastrsc-prelogin",
  "flate2",
  "futures-util",
  "libc",
  "miniz_oxide 0.8.9",
- "num-bigint",
  "rustls",
  "rustls-platform-verifier",
  "sha2",
@@ -254,6 +267,34 @@ dependencies = [
  "fastrsc-cli",
  "libfuzzer-sys",
  "zstd",
+]
+
+[[package]]
+name = "fastrsc-java"
+version = "0.0.0"
+
+[[package]]
+name = "fastrsc-net"
+version = "0.0.0"
+dependencies = [
+ "base64",
+ "fastrsc-addresses",
+ "fastrsc-java",
+ "fastrsc-prelogin",
+ "flate2",
+ "rustls",
+ "sha1",
+ "tokio",
+ "tokio-rustls",
+]
+
+[[package]]
+name = "fastrsc-prelogin"
+version = "0.0.0"
+dependencies = [
+ "base64",
+ "fastrsc-java",
+ "num-bigint",
 ]
 
 [[package]]

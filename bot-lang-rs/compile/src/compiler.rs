@@ -25,15 +25,29 @@ use oxc_span::{GetSpan, Span as OxcSpan};
 
 use crate::CompileError;
 use crate::api::{
-    BOT_METHODS, BOT_PROPS, BUILTINS, COLLECTIONS, COMMANDS, CONSTANTS, CPU_METHODS, DEF_LOOKUPS, DEF_TABLES, DEFS,
-    DONE_TYPES, ENDS, LIBRARY_MODULE, MATH, MEMBER_METHODS, MEMBER_PROPS, OBJECT_FNS, ONE_OR_MANY, TYPES, arity,
+    ARRAY_FNS, BOT_METHODS, BOT_PROPS, BUILTINS, COLLECTIONS, COMMANDS, CONSTANTS, CPU_METHODS, DEF_LOOKUPS,
+    DEF_TABLES, DEFS, DONE_TYPES, ENDS, Fact, LIBRARY_MODULE, MATH, MEMBER_METHODS, MEMBER_PROPS, OBJECT_FNS,
+    ONE_OR_MANY, PACKETS, TYPES, arity,
 };
 use crate::ir::{Expr, Fn, Global, Json, Lit, Node, Prop, Span, Stmt, Target, Text};
 use crate::modules::{Cv, Link, library_exports};
 use crate::realms::{REALMS, Realms, def_realms, skill_realms};
+use crate::shapes::{Budget, Shape};
 use crate::source::{Positions, parens, skip_trivia, word_at};
 use crate::types::{Declared, Ty};
-use bot_lang::api::MAIN;
+use bot_lang::api::{MAIN, NOTE_HOLES, NOTE_LINES};
+use bot_lang::sets::Set;
+
+/// A def's fact as the literal the host's answer equals: a skill as its name of `Set::Skill`.
+fn fact_lit(fact: Fact) -> Lit {
+    let text = |s: &str| -> Text { s.encode_utf16().collect() };
+    match fact {
+        Fact::Num(x) => Lit::Num(x),
+        Fact::Bool(b) => Lit::Bool(b),
+        Fact::Text(s) => Lit::Str(text(s), Cell::new(None)),
+        Fact::Skill(id) => Lit::Str(text(Set::Skill.names()[id as usize]), Cell::new(Some(Set::Skill))),
+    }
+}
 
 /// Code refused: where, in bytes, and why.
 struct Refused {
@@ -157,9 +171,8 @@ enum Resolved {
 /// The command `idle()`, built in beside `done()`: every other command is bot's.
 const IDLE: &str = "idle";
 
-/// bot's memories, whose fields are the script's: `bot.memory`, `bot.worldMemory`, `bot.userMemory`,
-/// `bot.botMemory(name)`.
-const MEMORIES: &[&str] = &["memory", "worldMemory", "userMemory", "botMemory"];
+/// bot's memories, whose fields are the script's: `bot.memory`, `bot.worldMemory`, `bot.userMemory`.
+const MEMORIES: &[&str] = &["memory", "worldMemory", "userMemory"];
 
 /// A built-in name, as a script uses it; None for a name no script has without declaring it.
 fn builtin(name: &str) -> Option<Resolved> {
@@ -187,7 +200,7 @@ fn built_in(name: &str) -> String {
 }
 
 /// One of bot's commands, `bot.walk(x, y)`.
-fn bot_command(name: &str) -> bool {
+pub(crate) fn bot_command(name: &str) -> bool {
     name != IDLE && arity(COMMANDS, name).is_some()
 }
 
@@ -239,6 +252,9 @@ const CHANGES: &[&str] = &[
     "pop",
     "shift",
     "unshift",
+    "splice",
+    "sort",
+    "reverse",
     "add",
     "set",
     "delete",
@@ -261,16 +277,52 @@ const LISTED: usize = 8;
 /// The bot's methods whose last argument is options, `{command: "Chop"}`, by name, with the most arguments before
 /// them, and the options in the order the host takes them: after those arguments, undefined for each the call leaves
 /// out, each option given or undefined, to the last given. A `command` is one of the first argument's defs' commands.
+/// An option of fields, `within.x`, is written in place as an object of them all, `within: {x, y, r}`, each passed.
 const OPTIONS: &[(&str, u32, &[&str])] = &[
     ("nearestScenery", 1, &["command"]),
     ("nearestWall", 1, &["command"]),
     ("nearestNpc", 1, &["command", "inCombat", "index"]),
+    ("nearestGroundItem", 1, &["within.x", "within.y", "within.r", "fits"]),
     ("item", 1, &["worn"]),
     ("count", 1, &["worn"]),
     // `seenBy(x, y, …)` or `seenBy(tiles, …)`: the host tells them apart by the first. Its options may be a list of
     // groups (`GROUPED`).
     ("seenBy", 2, &["npcIds", "npcs", "range"]),
+    // `players(names, {…})` or `players({…})` (`ALONE`).
+    (
+        "players",
+        1,
+        &[
+            "minCombatLevel",
+            "maxCombatLevel",
+            "nameIn",
+            "nameNotIn",
+            "minDistance",
+            "maxDistance",
+            "sameMapComponent",
+            "canRange",
+            "canMage",
+            "canRangeMe",
+            "canMageMe",
+            "rangeRadius",
+            "myUser",
+            "attackable",
+            "minWildLevel",
+            "maxWildLevel",
+            "skulled",
+            "inCombat",
+            "maxHitsPercent",
+            "notFriends",
+            "sort",
+            "limit",
+            "canReach",
+            "maxSteps",
+        ],
+    ),
 ];
+
+/// The methods whose options may be given alone, the arguments before them all left out.
+const ALONE: &[&str] = &["players"];
 
 /// The methods whose options may be a list of groups written in place, `[{npcIds: a, range: 7}, {npcIds: b}]`, and the
 /// most groups each takes: each group's options all passed, undefined for each it leaves out, group after group.
@@ -279,6 +331,30 @@ const GROUPED: &[(&str, usize)] = &[("seenBy", 8)];
 /// The methods whose options name a command of their first argument's defs.
 fn takes_command(name: &str) -> bool {
     OPTIONS.iter().any(|(m, _, os)| *m == name && os.contains(&"command"))
+}
+
+/// Options as a call writes them: `{within: {x: …, y: …, r: …}, fits: …}`.
+fn written_options(options: &[&str]) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < options.len() {
+        match options[i].split_once('.') {
+            Some((group, _)) => {
+                let fields: Vec<&str> = options[i..]
+                    .iter()
+                    .map_while(|o| o.split_once('.').filter(|(g, _)| *g == group).map(|(_, f)| f))
+                    .collect();
+                i += fields.len();
+                let inner = fields.iter().map(|f| format!("{f}: …")).collect::<Vec<_>>().join(", ");
+                parts.push(format!("{group}: {{{inner}}}"));
+            }
+            None => {
+                parts.push(format!("{}: …", options[i]));
+                i += 1;
+            }
+        }
+    }
+    format!("{{{}}}", parts.join(", "))
 }
 
 fn quoted(xs: &[&str]) -> String {
@@ -345,6 +421,10 @@ pub struct Compiler<'s> {
     slots: u32,
     /// The function's locals' declared types, for src/types.rs.
     slot_tys: Vec<Declared>,
+    slot_shapes: Vec<Option<Shape>>,
+    /// The names of types the file declares or imports, and the function's type parameters: not the bot API's.
+    own_types: HashSet<String>,
+    type_params: Vec<String>,
     loops: u32,
     switches: u32,
     /// Per function, the functions its returns call: it acts when one of them does.
@@ -465,6 +545,39 @@ fn binding_name<'b>(p: &'b BindingPattern) -> Option<&'b str> {
     }
 }
 
+/// The names of the types a file declares or imports, at its top level.
+fn own_types(program: &Program) -> HashSet<String> {
+    let mut out = HashSet::new();
+    for s in &program.body {
+        let name = match s {
+            Statement::ImportDeclaration(i) => {
+                for x in i.specifiers.iter().flatten() {
+                    out.insert(x.local().name.to_string());
+                }
+                continue;
+            }
+            Statement::TSTypeAliasDeclaration(t) => &t.id.name,
+            Statement::TSInterfaceDeclaration(i) => &i.id.name,
+            Statement::TSEnumDeclaration(e) => &e.id.name,
+            Statement::ClassDeclaration(c) if let Some(id) = &c.id => &id.name,
+            Statement::ExportDeclaration(e) => match &e.declaration {
+                Declaration::TSTypeAliasDeclaration(t) => &t.id.name,
+                Declaration::TSInterfaceDeclaration(i) => &i.id.name,
+                Declaration::TSEnumDeclaration(e) => &e.id.name,
+                Declaration::ClassDeclaration(c) if let Some(id) = &c.id => &id.name,
+                _ => continue,
+            },
+            Statement::ExportDefaultDeclaration(e) => match &e.declaration {
+                ExportDefaultDeclarationKind::TSInterfaceDeclaration(i) => &i.id.name,
+                _ => continue,
+            },
+            _ => continue,
+        };
+        out.insert(name.to_string());
+    }
+    out
+}
+
 fn text_of(s: &oxc_ast::ast::StringLiteral) -> Text {
     s.value.encode_utf16().collect()
 }
@@ -494,6 +607,9 @@ impl<'s> Compiler<'s> {
             scopes: Vec::new(),
             slots: 0,
             slot_tys: Vec::new(),
+            slot_shapes: Vec::new(),
+            own_types: HashSet::new(),
+            type_params: Vec::new(),
             loops: 0,
             switches: 0,
             returns_call: HashMap::new(),
@@ -601,6 +717,7 @@ impl<'s> Compiler<'s> {
 
     /// The second pass: the code. `configs` is each file's scriptConfig, None while one is not compiled yet.
     pub fn compile(&mut self, program: &Program, configs: &[Option<Rc<Option<Cv>>>]) {
+        self.own_types = own_types(program);
         let top = self.tops(program);
         for s in &top {
             match s {
@@ -755,7 +872,52 @@ impl<'s> Compiler<'s> {
         let _ = span;
         let value = self.config_value(init, Some((CONFIG, CONFIG_FIELDS)), configs)?;
         self.config = Some(value);
+        self.config_literals(&Shape::named("ScriptConfig"), init, &Budget::new());
         Ok(())
+    }
+
+    /// scriptConfig's string literals and its objects' keys, against config.d.ts's types: a quest's name, a skill's,
+    /// a realm's.
+    fn config_literals(&mut self, shape: &Shape, e: &Expression, b: &Budget) {
+        if b.spent() {
+            return;
+        }
+        match e {
+            Expression::ParenthesizedExpression(p) => self.config_literals(shape, &p.expression, b),
+            Expression::TSAsExpression(x) => self.config_literals(shape, &x.expression, b),
+            Expression::TSSatisfiesExpression(x) => self.config_literals(shape, &x.expression, b),
+            Expression::StringLiteral(t) => {
+                if let Some(message) = shape.refuses(&String::from_utf16_lossy(&text_of(t)), b) {
+                    self.error(t.span.start, t.span.end, message);
+                }
+            }
+            Expression::TemplateLiteral(t) if t.expressions.is_empty() => {
+                if let Some(message) = shape.refuses(&String::from_utf16_lossy(&cooked(&t.quasis[0])), b) {
+                    self.error(t.span.start, t.span.end, message);
+                }
+            }
+            Expression::ObjectExpression(o) => {
+                for p in &o.properties {
+                    let ObjectPropertyKind::ObjectProperty(p) = p else { continue };
+                    let Some(key) = p.key.static_name() else { continue };
+                    let key = key.display().to_string();
+                    if let Some(message) = shape.refuses_key(&key, b) {
+                        self.error(p.key.span().start, p.key.span().end, message);
+                    }
+                    let member = shape.member_of(&key, b);
+                    self.config_literals(&member, &p.value, b);
+                }
+            }
+            Expression::ArrayExpression(a) => {
+                let item = shape.item_of(b);
+                for x in &a.elements {
+                    if let Some(x) = x.as_expression() {
+                        self.config_literals(&item, x, b);
+                    }
+                }
+            }
+            _ => {}
+        }
     }
 
     /// The fields an object of scriptConfig named `of` has, where it is one of its objects.
@@ -1105,7 +1267,7 @@ impl<'s> Compiler<'s> {
         Ok(())
     }
 
-    /// `import {walkTo} from "@fastrsc/library"`, `import {bank as bankAll} from "../lib/bank"`: names, each bound once
+    /// `import {gather} from "@fastrsc/library"`, `import {bank as bankAll} from "../lib/bank"`: names, each bound once
     /// every file is declared.
     fn import_from(&mut self, s: &ImportDeclaration) -> R<()> {
         let from = s.source.value.as_str().unwrap_or("");
@@ -1169,6 +1331,16 @@ impl<'s> Compiler<'s> {
         }
     }
 
+    /// Whether `e` is `bot.packet`.
+    fn is_bot_packet(&self, e: &Expression) -> R<bool> {
+        match e {
+            Expression::StaticMemberExpression(s) if s.property.name == "packet" && !s.optional => {
+                self.is_bot(&s.object)
+            }
+            _ => Ok(false),
+        }
+    }
+
     fn global(&mut self, d: &VariableDeclarator, kind: VariableDeclarationKind) -> R<()> {
         let Some(name) = binding_name(&d.id) else {
             return refused(d.span, NEEDS_VALUE);
@@ -1179,7 +1351,8 @@ impl<'s> Compiler<'s> {
         let init = self.init(d, kind)?;
         let span = self.span(d.span);
         let ty = Ty::of_declaration(d.type_annotation.as_deref(), !is_const(kind));
-        let global = Global { span, file: self.unit, name: name.to_owned(), mutable: !is_const(kind), init, ty };
+        let shape = self.shape(d.type_annotation.as_deref());
+        let global = Global { span, file: self.unit, name: name.to_owned(), mutable: !is_const(kind), init, ty, shape };
         self.globals.push((g, global));
         Ok(())
     }
@@ -1202,6 +1375,8 @@ impl<'s> Compiler<'s> {
         self.scopes = vec![HashMap::new()];
         self.slots = 0;
         self.slot_tys = Vec::new();
+        self.slot_shapes = Vec::new();
+        self.type_params = f.type_parameters.iter().flat_map(|d| &d.params).map(|p| p.name.name.to_string()).collect();
         self.current = Ctx::Fn(index);
         self.loops = 0;
         self.switches = 0;
@@ -1216,7 +1391,7 @@ impl<'s> Compiler<'s> {
             let plain = p.initializer.is_none() && !p.optional;
             self.param(&mut params, n, p.pattern.span(), p.span, plain, many_of(p.type_annotation.as_deref()))?;
             let slot = params.len() as u32 - 1 + u32::from(f.this_param.is_some());
-            self.typed(slot, Ty::of_annotation(p.type_annotation.as_deref()));
+            self.typed(slot, Ty::of_annotation(p.type_annotation.as_deref()), p.type_annotation.as_deref());
         }
         if let Some(rest) = &f.params.rest {
             let Some(n) = binding_name(&rest.rest.argument) else {
@@ -1234,7 +1409,20 @@ impl<'s> Compiler<'s> {
         };
         let span = self.span(span);
         let (slot_tys, ret) = (std::mem::take(&mut self.slot_tys), Ty::of_annotation(f.return_type.as_deref()));
-        let f = Fn { span, file: self.unit, name, acts: false, params, slots: self.slots, body, slot_tys, ret };
+        let (slot_shapes, ret_shape) = (std::mem::take(&mut self.slot_shapes), self.shape(f.return_type.as_deref()));
+        let f = Fn {
+            span,
+            file: self.unit,
+            name,
+            acts: false,
+            params,
+            slots: self.slots,
+            body,
+            slot_tys,
+            ret,
+            slot_shapes,
+            ret_shape,
+        };
         self.fns.push((index, f));
         Ok(())
     }
@@ -1368,12 +1556,19 @@ impl<'s> Compiler<'s> {
     }
 
     /// A local's declared type, for src/types.rs.
-    fn typed(&mut self, slot: u32, t: Declared) {
+    fn typed(&mut self, slot: u32, t: Declared, annotation: Option<&oxc_ast::ast::TSTypeAnnotation>) {
         let slot = slot as usize;
         if self.slot_tys.len() <= slot {
             self.slot_tys.resize(slot + 1, None);
+            self.slot_shapes.resize(slot + 1, None);
         }
         self.slot_tys[slot] = t;
+        self.slot_shapes[slot] = self.shape(annotation);
+    }
+
+    /// What an annotation declares, as far as it may refuse a string literal: its types the file's own aside.
+    fn shape(&self, annotation: Option<&oxc_ast::ast::TSTypeAnnotation>) -> Option<Shape> {
+        Shape::of_annotation(annotation, &|n| self.own_types.contains(n) || self.type_params.iter().any(|p| p == n))
     }
 
     fn local(&mut self, span: OxcSpan, name: &str, mutable: bool, many: bool) -> R<u32> {
@@ -1434,7 +1629,7 @@ impl<'s> Compiler<'s> {
             };
             let init = self.init(v, d.kind)?;
             let slot = self.local(v.id.span(), name, mutable, many_of(v.type_annotation.as_deref()))?;
-            self.typed(slot, Ty::of_declaration(v.type_annotation.as_deref(), mutable));
+            self.typed(slot, Ty::of_declaration(v.type_annotation.as_deref(), mutable), v.type_annotation.as_deref());
             // Each declaration is a statement of its own; the first's starts at the keyword, the last's ends with the `;`.
             let at = if i == 0 { span.start } else { v.span.start };
             let end = if i == last { span.end } else { v.span.end };
@@ -1599,7 +1794,7 @@ impl<'s> Compiler<'s> {
         }
         let x = self.expr(e)?;
         let name = match &x.k {
-            Expr::Cmd { fun, .. } if bot_command(fun) => Some(format!("bot.{fun}")),
+            Expr::Cmd { fun, .. } if bot_command(fun) || fun.starts_with("packet.") => Some(format!("bot.{fun}")),
             Expr::Cmd { fun, .. } => Some(fun.clone()),
             Expr::Done { .. } => Some("done".to_owned()),
             _ => None,
@@ -1610,6 +1805,9 @@ impl<'s> Compiler<'s> {
         if let Expr::Member { name, args: Some(_), .. } = &x.k
             && CHANGES.contains(&name.as_str())
         {
+            return Ok(self.node(span, Stmt::Expr { e: x }));
+        }
+        if matches!(&x.k, Expr::Bot { name, args: Some(_) } if name == "setStatus" || name == "log") {
             return Ok(self.node(span, Stmt::Expr { e: x }));
         }
         if matches!(&x.k, Expr::Un { op: "delete", .. })
@@ -1645,9 +1843,6 @@ impl<'s> Compiler<'s> {
         if let SimpleAssignmentTarget::StaticMemberExpression(m) = t {
             if m.optional {
                 return refused(span, "Only a variable or a field can be assigned to.");
-            }
-            if m.property.name == "length" {
-                return refused(m.property.span, "A list's length is its own: it is not assigned to.");
             }
             self.field_owner(&m.object)?;
             own_name(&m.property.name, m.property.span)?;
@@ -1730,7 +1925,7 @@ impl<'s> Compiler<'s> {
             return refused(span, format!("`{name}` is bot's: bot.{name}(…)."));
         }
         if name == "memory" {
-            return refused(span, "`memory` is bot's: bot.worldMemory, bot.userMemory, bot.botMemory(name).");
+            return refused(span, "`memory` is bot's: bot.memory, bot.worldMemory, bot.userMemory.");
         }
         if TYPES.contains(&name) || self.types.contains(name) {
             return refused(span, format!("`{name}` is a type."));
@@ -1805,8 +2000,10 @@ impl<'s> Compiler<'s> {
                 return Ok(if optional { self.node(span, Expr::Chain(Box::new(inner))) } else { inner });
             }
             Expression::NumericLiteral(n) => Expr::Lit(Lit::Num(n.value)),
-            Expression::StringLiteral(s) => Expr::Lit(Lit::Str(text_of(s))),
-            Expression::TemplateLiteral(t) if t.expressions.is_empty() => Expr::Lit(Lit::Str(cooked(&t.quasis[0]))),
+            Expression::StringLiteral(s) => Expr::Lit(Lit::Str(text_of(s), Cell::new(None))),
+            Expression::TemplateLiteral(t) if t.expressions.is_empty() => {
+                Expr::Lit(Lit::Str(cooked(&t.quasis[0]), Cell::new(None)))
+            }
             Expression::BooleanLiteral(b) => Expr::Lit(Lit::Bool(b.value)),
             Expression::NullLiteral(_) => {
                 return refused(span, "Write done() for no action, undefined for no value; not null.");
@@ -1816,7 +2013,7 @@ impl<'s> Compiler<'s> {
                 for (x, q) in t.expressions.iter().zip(&t.quasis[1..]) {
                     parts.push((self.expr(x)?, cooked(q)));
                 }
-                Expr::Tmpl { head: cooked(&t.quasis[0]), parts }
+                Expr::Tmpl { head: cooked(&t.quasis[0]), parts, t: None }
             }
             Expression::ArrayExpression(a) => {
                 let mut items = Vec::new();
@@ -1882,6 +2079,7 @@ impl<'s> Compiler<'s> {
                     UnaryOperator::LogicalNot => "!",
                     UnaryOperator::UnaryNegation => "-",
                     UnaryOperator::UnaryPlus => "+",
+                    UnaryOperator::Typeof => "typeof",
                     UnaryOperator::BitwiseNot => return refused(span, "Use ++ and -- on their own line."),
                     _ => return refused(span, "Not supported in a bot."),
                 };
@@ -1983,9 +2181,20 @@ impl<'s> Compiler<'s> {
             };
             return refused(name_span, message);
         }
+        if self.is_bot_packet(object)? {
+            let message = if arity(PACKETS, &name).is_some() {
+                format!("Call bot.packet.{name}(…).")
+            } else {
+                format!("bot.packet has no {name}.")
+            };
+            return refused(name_span, message);
+        }
         if self.is_bot(object)? {
             if name == "cpu" {
                 return refused(name_span, "Call bot.cpu.remaining(n) or bot.cpu.used().");
+            }
+            if name == "packet" {
+                return refused(name_span, "Call a command of bot.packet, as bot.packet.bankDeposit(item, amount).");
             }
             if !BOT_PROPS.contains(&name.as_str()) {
                 let message = if arity(BOT_METHODS, &name).is_some() || bot_command(&name) {
@@ -2002,7 +2211,7 @@ impl<'s> Compiler<'s> {
         }
         own_name(&name, name_span)?;
         if let Expression::Identifier(id) = object
-            && (id.name == "Math" || id.name == "Object")
+            && (id.name == "Math" || id.name == "Object" || id.name == "Array")
             && self.resolve(&id.name, id.span).is_err()
         {
             return refused(span, format!("{}.{name} is not supported in a bot.", id.name));
@@ -2015,6 +2224,13 @@ impl<'s> Compiler<'s> {
         }
         let e = self.expr(object)?;
         self.optional |= optional;
+        if let Expr::Def { kind, id, .. } = e.k
+            && let Some(t) = DEF_TABLES.iter().find(|t| t.kind == kind)
+            && let Some(fact) = t.known(id, &name)
+        {
+            let v = self.node(span, Expr::Lit(fact_lit(fact)));
+            return Ok(self.node(span, Expr::Known { e: Box::new(e), name, v: Box::new(v) }));
+        }
         Ok(self.node(span, Expr::Member { e: Box::new(e), name, args: None, opt: optional }))
     }
 
@@ -2073,7 +2289,7 @@ impl<'s> Compiler<'s> {
                 }
                 Ok(self.def(span, k, id))
             }
-            (Expr::Lit(Lit::Str(units)), "byName") => {
+            (Expr::Lit(Lit::Str(units, _)), "byName") => {
                 let name = String::from_utf16_lossy(units);
                 let ids = t.named(&name);
                 match ids.as_slice() {
@@ -2102,7 +2318,7 @@ impl<'s> Compiler<'s> {
     /// `bot.nearestScenery(SceneryId.WILLOW_TREE, {command: "Chop"})`: a literal command none of the defs named has is
     /// refused. `defs` and `command` are compiled; `written` is where the command is written.
     fn check_command(&self, defs: &Node<Expr>, command: &Node<Expr>, written: OxcSpan) -> R<()> {
-        let Expr::Lit(Lit::Str(units)) = &command.k else { return Ok(()) };
+        let Expr::Lit(Lit::Str(units, _)) = &command.k else { return Ok(()) };
         let mut named: Vec<(&str, u32)> = Vec::new();
         match &defs.k {
             Expr::Def { kind, id, .. } => named.push((kind, *id)),
@@ -2182,8 +2398,9 @@ impl<'s> Compiler<'s> {
         lead: u32,
         options: &[&str],
     ) -> R<Vec<Node<Expr>>> {
-        let written = format!("{{{}}}", options.iter().map(|o| format!("{o}: …")).collect::<Vec<_>>().join(", "));
-        let Some((last, first)) = args.split_last().filter(|(_, first)| !first.is_empty()) else {
+        let written = written_options(options);
+        let alone = ALONE.contains(&name) && matches!(args, [Argument::ObjectExpression(_)]);
+        let Some((last, first)) = args.split_last().filter(|(_, first)| !first.is_empty() || alone) else {
             return self.args(at, args, n, &format!("bot.{name}"));
         };
         let groups = GROUPED.iter().find(|(m, _)| *m == name).map(|(_, most)| *most);
@@ -2219,11 +2436,12 @@ impl<'s> Compiler<'s> {
         if first.len() as u32 > lead {
             return self.args(at, args, n, &format!("bot.{name}"));
         }
-        let mut out = self.args(at, first, (1, lead), &format!("bot.{name}"))?;
+        let mut out =
+            if first.is_empty() { Vec::new() } else { self.args(at, first, (1, lead), &format!("bot.{name}"))? };
         while (out.len() as u32) < lead {
             out.push(self.node(o.span, Expr::Undef));
         }
-        let given = self.options(o, name, options, &written, Some(&out[0]))?;
+        let given = self.options(o, name, options, &written, out.first().filter(|_| !first.is_empty()))?;
         let end = given.iter().rposition(Option::is_some).map_or(0, |i| i + 1);
         for g in given.into_iter().take(end) {
             out.push(g.unwrap_or_else(|| self.node(o.span, Expr::Undef)));
@@ -2250,6 +2468,47 @@ impl<'s> Compiler<'s> {
                 PropertyKey::StaticIdentifier(id) if !p.method && p.kind == PropertyKind::Init => id.name.as_str(),
                 _ => return refused(p.span, format!("bot.{name}'s options are written in place: {written}.")),
             };
+            let fields: Vec<usize> = (0..options.len())
+                .filter(|&i| options[i].split_once('.').is_some_and(|(group, _)| group == key))
+                .collect();
+            if !fields.is_empty() {
+                // An option of fields: an object of them all, written in place.
+                let inner = written_options(&fields.iter().map(|&i| options[i]).collect::<Vec<_>>());
+                let inner = inner.strip_prefix(&format!("{{{key}: ")).and_then(|s| s.strip_suffix('}')).unwrap_or("");
+                let Expression::ObjectExpression(o) = p.value.without_parentheses() else {
+                    return refused(p.value.span(), format!("bot.{name}'s {key} is written in place: {inner}."));
+                };
+                if fields.iter().any(|&i| given[i].is_some()) {
+                    return refused(p.key.span(), format!("{key} is given twice."));
+                }
+                for q in &o.properties {
+                    let field = match q {
+                        ObjectPropertyKind::ObjectProperty(q) if !q.method && q.kind == PropertyKind::Init => {
+                            match &q.key {
+                                PropertyKey::StaticIdentifier(id) => Some((id.name.as_str(), q)),
+                                _ => None,
+                            }
+                        }
+                        _ => None,
+                    };
+                    let Some((f, q)) = field else {
+                        return refused(q.span(), format!("bot.{name}'s {key} is written in place: {inner}."));
+                    };
+                    let Some(&i) = fields.iter().find(|&&i| options[i].split_once('.').is_some_and(|(_, x)| x == f))
+                    else {
+                        return refused(q.key.span(), format!("bot.{name}'s {key} has no {f}: it is {inner}."));
+                    };
+                    if given[i].is_some() {
+                        return refused(q.key.span(), format!("{f} is given twice."));
+                    }
+                    given[i] = Some((self.expr(&q.value)?, q.value.span()));
+                }
+                if let Some(&i) = fields.iter().find(|&&i| given[i].is_none()) {
+                    let f = options[i].split_once('.').map_or("", |(_, f)| f);
+                    return refused(o.span, format!("bot.{name}'s {key} needs its {f}: it is {inner}."));
+                }
+                continue;
+            }
             let Some(i) = options.iter().position(|o| *o == key) else {
                 return refused(p.key.span(), format!("bot.{name} has no option {key}: its options are {written}."));
             };
@@ -2297,12 +2556,21 @@ impl<'s> Compiler<'s> {
                 let args = self.args(span, &c.arguments, n, &format!("bot.cpu.{name}"))?;
                 return Ok(self.node(span, Expr::Bot { name: format!("cpu.{name}"), args: Some(args) }));
             }
+            if self.is_bot_packet(on)? {
+                if arity(PACKETS, &name).is_none() {
+                    return refused(name_span, format!("bot.packet has no {name}."));
+                }
+                return self.command(span, &format!("packet.{name}"), &c.arguments);
+            }
             if self.is_bot(on)? {
                 if name == "act" {
                     return refused(span, "Return the action: a function's action is what it returns.");
                 }
                 if bot_command(&name) {
                     return self.command(span, &name, &c.arguments);
+                }
+                if name == "setStatus" || name == "log" {
+                    return self.note(span, &name, &c.arguments);
                 }
                 let Some(n) = arity(BOT_METHODS, &name) else {
                     let message = if BOT_PROPS.contains(&name.as_str()) {
@@ -2332,6 +2600,15 @@ impl<'s> Compiler<'s> {
                 let args = self.args(span, &c.arguments, n, &format!("Object.{name}"))?;
                 return Ok(self.node(span, Expr::Math { name: format!("Object.{name}"), args }));
             }
+            if matches!(on, Expression::Identifier(id) if id.name == "Array")
+                && self.resolve("Array", name_span).is_err()
+            {
+                let Some(n) = arity(ARRAY_FNS, &name) else {
+                    return refused(name_span, format!("Array.{name} is not supported in a bot."));
+                };
+                let args = self.args(span, &c.arguments, n, &format!("Array.{name}"))?;
+                return Ok(self.node(span, Expr::Math { name: format!("Array.{name}"), args }));
+            }
             if matches!(on, Expression::Identifier(id) if id.name == "Math") {
                 let Some(n) = arity(MATH, &name) else {
                     return refused(name_span, format!("Math.{name} is not supported in a bot."));
@@ -2358,7 +2635,11 @@ impl<'s> Compiler<'s> {
             let opt = matches!(&c.callee, Expression::StaticMemberExpression(m) if m.optional);
             self.not_many(on)?;
             let e = self.expr(on)?;
-            let args = self.args(span, &c.arguments, n, &name)?;
+            let args = if name == "sort" && c.arguments.len() == 1 {
+                vec![self.sort_order(&c.arguments[0])?]
+            } else {
+                self.args(span, &c.arguments, n, &name)?
+            };
             self.optional |= opt;
             return Ok(self.node(span, Expr::Member { e: Box::new(e), name, args: Some(args), opt }));
         }
@@ -2393,6 +2674,92 @@ impl<'s> Compiler<'s> {
         }
     }
 
+    /// `bot.setStatus(text, options)` or `bot.log(text, options)`: the text, a template, a status's lines in an array
+    /// literal, or any value; the options written in place, `{markdown: false}`, as the flag. A template given in place
+    /// is kept as its template and values (notes.rs, the runtime's).
+    fn note(&mut self, span: OxcSpan, name: &str, args: &[Argument]) -> R<Node<Expr>> {
+        let usage = format!("Write bot.{name}(text) or bot.{name}(text, {{markdown: false}}).");
+        let (1..=2) = args.len() else { return refused(span, usage) };
+        let Some(first) = args[0].as_expression() else { return refused(args[0].span(), usage) };
+        let first = match first.without_parentheses() {
+            Expression::ArrayExpression(a) if name == "setStatus" => {
+                if a.elements.is_empty() || a.elements.len() > NOTE_LINES {
+                    return refused(a.span, format!("A status has 1 to {NOTE_LINES} lines."));
+                }
+                let mut items = Vec::new();
+                for x in &a.elements {
+                    let Some(x) = x.as_expression() else {
+                        return refused(x.span(), "A status's lines are written in place: no spread, no holes.");
+                    };
+                    items.push(self.expr(x)?);
+                }
+                self.node(a.span, Expr::List(items))
+            }
+            Expression::ArrayExpression(a) => {
+                return refused(a.span, "bot.log writes one line: log each apart.");
+            }
+            e => self.expr(e)?,
+        };
+        let holes = |x: &Node<Expr>| match &x.k {
+            Expr::Tmpl { parts, .. } => parts.len(),
+            _ => 0,
+        };
+        let values = match &first.k {
+            Expr::List(items) => items.iter().map(holes).sum(),
+            _ => holes(&first),
+        };
+        if values > NOTE_HOLES {
+            return refused(span, format!("A note holds {NOTE_HOLES} values at most."));
+        }
+        let mut out = vec![first];
+        if let Some(o) = args.get(1) {
+            const OPTIONS: &str = "The options are written in place: {markdown: false}.";
+            let Some(Expression::ObjectExpression(o)) = o.as_expression().map(|e| e.without_parentheses()) else {
+                return refused(o.span(), OPTIONS);
+            };
+            let flag = match o.properties.as_slice() {
+                [ObjectPropertyKind::ObjectProperty(p)]
+                    if !p.method
+                        && p.kind == PropertyKind::Init
+                        && matches!(&p.key, PropertyKey::StaticIdentifier(id) if id.name == "markdown") =>
+                {
+                    match p.value.without_parentheses() {
+                        Expression::BooleanLiteral(b) => b.value,
+                        _ => return refused(p.value.span(), "markdown is true or false, written in place."),
+                    }
+                }
+                _ => return refused(o.span, OPTIONS),
+            };
+            out.push(self.node(o.span, Expr::Lit(Lit::Bool(flag))));
+        }
+        Ok(self.node(span, Expr::Bot { name: name.to_owned(), args: Some(out) }))
+    }
+
+    /// `sort`'s callback, one of the two that order numbers, `(a, b) => a - b` (from the least) and `(a, b) => b - a`
+    /// (from the most): written as its body's text, which the runtime reads as the order (run.rs `list_sort`).
+    fn sort_order(&self, arg: &Argument) -> R<Node<Expr>> {
+        const ONLY: &str = "sort takes no callback but (a, b) => a - b, from the least number, or (a, b) => b - a, \
+                            from the most; sort() orders texts.";
+        let Argument::ArrowFunctionExpression(f) = arg else { return refused(arg.span(), ONLY) };
+        let names: Vec<&str> = f.params.items.iter().filter_map(|p| binding_name(&p.pattern)).collect();
+        let body = match (f.get_expression(), f.get_function_body().map(|b| b.statements.as_slice())) {
+            (Some(x), _) => Some(x.without_parentheses()),
+            (None, Some([Statement::ReturnStatement(r)])) => r.argument.as_ref().map(|x| x.without_parentheses()),
+            _ => None,
+        };
+        let order = match (names.as_slice(), f.params.items.len(), &f.params.rest, body) {
+            ([a, b], 2, None, Some(Expression::BinaryExpression(x))) if x.operator == BinaryOperator::Subtraction => {
+                match (&x.left.without_parentheses(), &x.right.without_parentheses()) {
+                    (Expression::Identifier(l), Expression::Identifier(r)) if l.name == *a && r.name == *b => "a - b",
+                    (Expression::Identifier(l), Expression::Identifier(r)) if l.name == *b && r.name == *a => "b - a",
+                    _ => return refused(arg.span(), ONLY),
+                }
+            }
+            _ => return refused(arg.span(), ONLY),
+        };
+        Ok(self.node(arg.span(), Expr::Lit(Lit::Str(order.encode_utf16().collect(), Cell::new(None)))))
+    }
+
     /// `new Set(items)` or `new Map(pairs)`, the one thing made with `new`: written as the language's own function of
     /// that name.
     fn new_expr(&mut self, n: &oxc_ast::ast::NewExpression) -> R<Node<Expr>> {
@@ -2414,7 +2781,10 @@ impl<'s> Compiler<'s> {
     /// A command: `idle()`, or one of bot's, `bot.walk(x, y)`.
     fn command(&mut self, span: OxcSpan, fun: &str, arguments: &[Argument]) -> R<Node<Expr>> {
         self.returned(None);
-        let n = arity(COMMANDS, fun).expect("a command");
+        let n = match fun.strip_prefix("packet.") {
+            Some(packet) => arity(PACKETS, packet).expect("a packet"),
+            None => arity(COMMANDS, fun).expect("a command"),
+        };
         let what = if fun == IDLE { fun.to_owned() } else { format!("bot.{fun}") };
         let args = self.args(span, arguments, n, &what)?;
         // A target looked up in place names its defs: bot.interact(bot.nearestNpc(NpcId.BANKER), "Bank").

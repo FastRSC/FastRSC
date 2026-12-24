@@ -1,0 +1,142 @@
+# Where the game thread does not wait for the store: what is held aside, the saves and tasks that wait, the players
+# whose saves go together, a logout and a stop with an operation in flight.
+world rsccabbage.conf
+player 0 alice 10009 10000 10
+player 1 bob 10009 10000 10
+player 2 carol 235 1289 10
+player 3 dave 201 10000 10
+player 4 erin 10009 10000 10
+fill 0 81 1 8
+inv 0 11 900
+inv 1 10 50000
+inv 2 10 50000
+inv 3 10 50000
+inv 4 10 50000
+market live
+sell 0 81 1 100
+sell 0 11 300 30
+process
+process
+process
+# Two buyers of one listing in a pass, the answers held back; tasks and saves wait behind them.
+hold
+buy 1 1 1
+buy 2 1 1
+buy 1 2 10
+sell 0 81 1 100
+process
+save 1
+save 2
+save 0
+run
+cancel 0 2
+process
+release
+process
+process
+run
+process
+sell 0 11 500 500
+process
+process
+# The pack changes between the asking and the answer: the item goes where there is room.
+hold
+buy 3 3 1
+process
+fill 3 14 1 29
+release
+process
+process
+hold
+sell 0 81 3 300
+process
+release
+process
+process
+hold
+buy 3 5 3
+buy 4 5 1
+process
+invdel 3 1
+invdel 3 1
+release
+process
+process
+# Players whose saves go together: each row in the transaction, the hand-over riding it, and one's task behind the
+# other's operation.
+together 1 0
+hand 0 1 81 1
+hand 1 0 10 5
+hold
+buy 1 4 5
+sell 0 81 1 55
+collect 0
+process
+release
+process
+process
+process
+run
+link 2 3
+hand 2 3 14 1
+fail throw
+buy 3 4 5
+process
+process
+hand 3 2 14 2
+fail drop
+buy 2 4 5
+process
+process
+process
+process
+run
+# A logout with an operation in flight: the final row waits for the answer.
+hold
+buy 4 4 7
+process
+logout 4
+run
+buy 4 4 1
+process
+release
+process
+run
+process
+# A player whose saves go with one that is leaving waits for its final save.
+together 0 1
+hold
+sell 0 81 1 66
+process
+logout 0
+run
+buy 1 4 3
+process
+release
+process
+process
+run
+process
+process
+run
+process
+run
+process
+# A stop: the operations in flight are waited for; one whose answer stays unknown leaves its players unsaved.
+together 2 3
+hold
+buy 2 4 2
+process
+savenow 1 2 3
+release
+stop 500
+savenow 1 2 3
+fail drop
+buy 3 4 2
+process
+deaf 1000
+stop 300
+savenow 1 2 3
+deaf 0
+stop 300
+savenow 1 2 3

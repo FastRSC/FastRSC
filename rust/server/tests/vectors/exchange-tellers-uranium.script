@@ -1,0 +1,5108 @@
+world uranium.conf
+player 0 alice 69 120 648 10000
+player 1 bob 235 121 648 1289
+set 0 banking 1
+banked 0 166 1
+banked 0 35 1
+banked 0 1278 30
+banked 0 33 2147483647
+banked 0 1 2147483647
+banked 0 62 2147483644
+banked 0 1263 2147483647
+banked 0 0 30
+banked 0 196 2147483644
+banked 0 6 30
+banked 0 104 2
+banked 0 41 1
+banked 0 150 2147483644
+banked 0 46 30
+banked 0 220 5000
+banked 0 1288 30
+banked 0 597 5000
+banked 0 87 2147483644
+banked 0 70 5000
+banked 0 32 1
+banked 0 593 2
+banked 0 42 1
+banked 0 81 5000
+banked 0 34 1
+banked 0 132 2
+banked 0 402 5000
+banked 0 4 5000
+banked 0 171 30
+inv 1 1278 1 - -
+inv 1 10 1 - -
+inv 1 42 1 n -
+inv 1 574 100 - -
+inv 1 40 1 - -
+inv 1 1 1 - -
+inv 1 34 5000 - -
+inv 1 1263 1 - -
+inv 1 190 100000 - -
+inv 1 546 1 - -
+inv 1 28 1 - -
+inv 1 42 1 - -
+set 1 banking 1
+tick
+bank 1 BANK_DEPOSIT 1 1 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 -1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 220 1 - 0 0
+bank 1 BANK_DEPOSIT 70 -1 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 32 65536 - 305419896 0
+set 1 banking 1
+showbank 1
+bank 0 BANK_DEPOSIT 36 65535 - 1 0
+bank 1 BANK_WITHDRAW 574 65536 - 0 0
+bank 1 BANK_WITHDRAW 196 0 - 0 0
+set 1 cacheb swap_cert 1
+bank 1 BANK_WITHDRAW 46 1 - 1 0
+showbank 1
+bank 1 BANK_DEPOSIT 62 3 - 1 0
+bank 1 BANK_WITHDRAW 166 5 - 0 0
+set 1 privacy 4 0
+set 0 banking 1
+showbank 0
+bank 1 BANK_WITHDRAW 0 65536 - 305419896 0
+bank 0 BANK_DEPOSIT 70 3 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 42 1 - 1 0
+set 0 banking 1
+tick 1
+bank 1 BANK_WITHDRAW 574 2147483647 n 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 1 BANK_WITHDRAW 546 2147483647 n 0 0
+showbank 0
+set 1 banking 1
+invdel 1 9
+bank 1 BANK_WITHDRAW 10 1000 - 0 0
+bank 1 BANK_DEPOSIT 574 28 - 305419896 0
+bank 0 BANK_DEPOSIT 2000 2147483647 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 42 50 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+tick 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 32 3 - 1 0
+bank 1 BANK_WITHDRAW 190 30 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1 1000 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 795 2147483646 - 305419896 0
+set 1 banking 1
+tick 4
+bank 1 BANK_DEPOSIT 34 2147483646 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 574 65536 - 1 0
+bank 1 BANK_WITHDRAW 40 2 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 593 28 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 1400 65536 - 1 0
+bank 1 BANK_WITHDRAW 41 -1 - 1 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 81 1000 - 305419896 0
+bank 0 BANK_DEPOSIT 12 100 - 0 0
+bank 1 BANK_WITHDRAW 36 1 - 1 0
+bank 0 BANK_WITHDRAW 171 1000 n 0 0
+set 0 banking 1
+tick 1
+showbank 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 1
+set 1 banking 1
+showbank 1
+bank 1 BANK_DEPOSIT 38 1 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+showbank 0
+bank 1 BANK_DEPOSIT 40 1 - 0 0
+tick 1
+set 0 iron 3
+bank 1 BANK_WITHDRAW 42 1 - 0 0
+bank 0 BANK_DEPOSIT 46 -1 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 171 2 - 0 0
+tick 1
+bank 1 BANK_DEPOSIT 401 29 - 305419896 0
+set 0 privacy 3 0
+set 1 banking 1
+showbank 1
+bank 0 BANK_WITHDRAW 11 5 - 0 0
+bank 1 BANK_DEPOSIT 168 10 - 0 0
+set 0 banking 1
+bank 1 BANK_WITHDRAW 593 65536 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 401 2147483647 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 32 30 - 305419896 0
+bank 0 BANK_WITHDRAW 87 5 - 1 0
+bank 0 BANK_DEPOSIT 10 50 - 1 0
+bank 1 BANK_WITHDRAW 42 10 n 305419896 0
+bank 1 BANK_WITHDRAW 190 1 - 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 593 65536 - 1 0
+showbank 1
+bank 1 BANK_WITHDRAW 166 30 n 0 0
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+bank 0 BANK_WITHDRAW 166 50 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 190 100 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 402 0 - 0 0
+bank 1 BANK_WITHDRAW 13 1 n 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+set 0 ignore 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 1288 50 - 0 0
+showbank 1
+set 0 banking 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 401 10 - 0 0
+bank 1 BANK_WITHDRAW 196 28 - 1 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 81 1 - 305419896 0
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT 34 100 - 0 0
+bank 0 BANK_DEPOSIT 62 2147483646 - 305419896 0
+set 1 banking 1
+tick 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 46 2147483647 - 0 0
+tick 4
+bank 1 BANK_WITHDRAW 795 1 n 0 0
+set 1 banking 0
+tick 1
+bank 0 BANK_DEPOSIT 87 2147483646 - 1 0
+bank 1 BANK_DEPOSIT 32 5 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 70 1 - 0 0
+bank 0 BANK_WITHDRAW 34 65536 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 597 10 - 1 0
+showbank 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+bank 0 BANK_DEPOSIT 1 1 - 0 0
+tick 4
+bank 1 BANK_DEPOSIT 10 2 - 0 0
+bank 1 BANK_WITHDRAW 1289 65536 n 0 0
+bank 1 BANK_WITHDRAW 132 1 - 0 0
+tick
+world uranium.conf
+player 0 alice 40 120 648 10000
+player 1 bob 201 121 648 1289
+set 0 banking 1
+banked 0 1278 2147483644
+banked 0 41 2
+banked 0 46 2
+banked 0 220 2147483644
+banked 0 196 30
+banked 0 795 2
+banked 0 594 2147483647
+banked 0 117 2147483644
+banked 0 31 5000
+inv 1 75 1 - -
+inv 1 373 1 - -
+inv 1 62 1 - -
+inv 1 168 1 - -
+inv 1 11 5 - -
+inv 1 46 5 n -
+inv 1 1263 1 n -
+inv 1 1278 1 - -
+inv 1 373 1 - -
+inv 1 40 2147483647 - -
+inv 1 4 1 - -
+inv 1 638 2147483647 - -
+set 1 banking 1
+tick
+set 1 banking 1
+bank 1 BANK_WITHDRAW 4 2 - 305419896 0
+bank 0 BANK_DEPOSIT 87 1 - 0 0
+set 0 banking 1
+tick 4
+set 1 banking 1
+bank 1 BANK_DEPOSIT 196 29 - 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 220 100 - 305419896 0
+bank 0 BANK_DEPOSIT 400 29 - 0 0
+bank 1 BANK_WITHDRAW 46 1000 - 0 0
+set 0 banking 1
+showbank 0
+set 0 banking 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+bank 1 BANK_DEPOSIT 150 2 - 305419896 0
+set 0 banking 1
+set 0 friend 1
+tick 1
+inv 0 32 2147483647 - -
+inv 0 42 2147483647 n -
+inv 0 10 5000 - -
+inv 0 1 1 - -
+inv 0 10 5000 - -
+inv 0 41 100000 - -
+inv 0 104 1 - -
+inv 0 36 2147483642 - -
+inv 0 33 100 - -
+inv 0 12 1 - -
+inv 0 190 5000 - -
+inv 0 35 1 - -
+inv 0 34 2147483642 - -
+inv 0 93 1 - -
+inv 0 546 1 n -
+inv 0 87 1 - -
+inv 0 34 100000 n -
+inv 0 593 1 - -
+inv 0 10 2147483642 - -
+inv 0 28 1 - -
+inv 0 795 1 n -
+inv 0 32 100000 - -
+inv 0 597 1 - -
+inv 0 33 100 - -
+inv 0 41 1 - -
+inv 0 0 1 - -
+inv 0 11 5 - -
+inv 0 36 5 - -
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 171 30 - 0 0
+bank 0 BANK_WITHDRAW 190 50 n 305419896 0
+set 0 cacheb swap_cert 1
+bank 1 BANK_WITHDRAW 168 0 - 305419896 0
+bank 0 BANK_WITHDRAW 42 2 - 1 0
+bank 1 BANK_WITHDRAW 75 29 n 0 0
+bank 0 BANK_DEPOSIT 132 1 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 46 50 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 0 65535 - 1 0
+set 0 busy 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 0 50 - 0 0
+bank 0 BANK_WITHDRAW 190 5 - 0 0
+set 1 cacheb swap_cert 0
+showbank 1
+bank 1 BANK_DEPOSIT 40 -1 - 0 0
+set 1 cacheb swap_cert 1
+tick 1
+showbank 1
+bank 1 BANK_DEPOSIT 62 -1 - 305419896 0
+bank 0 BANK_DEPOSIT 1290 1 - 0 0
+bank 1 BANK_WITHDRAW 2135 50 n 0 0
+bank 0 BANK_WITHDRAW 34 2 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 34 3 - 305419896 0
+bank 1 BANK_DEPOSIT 42 0 - 0 0
+tick 4
+bank 1 BANK_DEPOSIT 2135 28 - 0 0
+tick 1
+bank 1 BANK_WITHDRAW 190 29 n 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 400 1 n 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1289 1 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 75 1 - 0 0
+showbank 0
+bank 0 BANK_WITHDRAW 36 5 - 0 0
+set 0 banking 1
+set 0 cacheb swap_cert 1
+showbank 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+showbank 1
+bank 0 BANK_DEPOSIT 31 65535 - 0 0
+showbank 0
+showbank 1
+set 1 friend 0
+set 1 iron 3
+bank 1 BANK_DEPOSIT 1 1000 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+showbank 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+showbank 0
+set 0 busy 1
+bank 1 BANK_WITHDRAW 1263 2147483646 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 117 -1 - 0 0
+bank 1 BANK_DEPOSIT 1290 10 - 305419896 0
+bank 0 BANK_WITHDRAW 10 29 - 0 0
+showbank 1
+bank 0 BANK_WITHDRAW 10 5 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 13 28 - 0 0
+bank 0 BANK_DEPOSIT 1288 100 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 32 65536 - 0 0
+bank 0 BANK_DEPOSIT 1278 29 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 75 0 - 305419896 0
+tick 4
+set 0 banking 1
+bank 0 BANK_WITHDRAW 38 1000 - 0 0
+bank 0 BANK_DEPOSIT 594 28 - 0 0
+bank 0 BANK_DEPOSIT 87 -1 - 0 0
+bank 0 BANK_WITHDRAW 795 28 n 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 4 28 n 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 593 1000 - 1 0
+bank 1 BANK_DEPOSIT 132 1 - 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 0 28 - 0 0
+set 0 cacheb swap_cert 1
+bank 0 BANK_DEPOSIT 117 65536 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 638 50 - 0 0
+bank 1 BANK_WITHDRAW 16 28 - 0 0
+bank 0 BANK_DEPOSIT 117 65535 - 0 0
+bank 0 BANK_DEPOSIT 87 2147483646 - 0 0
+bank 1 BANK_WITHDRAW 117 3 - 305419896 0
+set 0 banking 1
+set 0 ignore 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 41 65536 - 0 0
+bank 1 BANK_DEPOSIT 10 3 - 1 0
+bank 1 BANK_WITHDRAW 593 2 n 0 0
+bank 0 BANK_WITHDRAW 46 2 - 1 0
+tick 1
+bank 0 BANK_WITHDRAW 87 29 - 0 0
+set 0 banking 1
+showbank 0
+bank 0 BANK_DEPOSIT 11 100 - 1 0
+bank 0 BANK_WITHDRAW 151 10 - 0 0
+bank 0 BANK_DEPOSIT 117 1 - 305419896 0
+showbank 0
+bank 0 BANK_WITHDRAW 40 65535 n 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 10 50 - 1 0
+bank 1 BANK_DEPOSIT 168 0 - 305419896 0
+bank 0 BANK_DEPOSIT 1288 3 - 305419896 0
+bank 1 BANK_DEPOSIT 0 2 - 0 0
+bank 0 BANK_WITHDRAW 11 5 - 0 0
+bank 1 BANK_DEPOSIT 593 3 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 373 1000 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 12 65535 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+tick
+world uranium.conf
+player 0 alice 235 120 648 10000
+player 1 bob 140 121 648 10000
+inv 0 1288 1 - -
+inv 0 171 1 - -
+inv 0 46 5 - -
+inv 0 38 100 - -
+inv 0 42 2147483647 - -
+inv 0 41 1 - -
+inv 0 4 1 - -
+inv 0 41 5 - -
+inv 0 41 1 n -
+inv 0 42 100 - -
+inv 0 38 5 - -
+inv 0 11 100 - -
+set 0 banking 1
+banked 0 41 2
+banked 0 593 2147483644
+banked 0 12 1
+banked 0 34 1
+banked 0 373 2147483647
+banked 0 93 1
+banked 0 1 2147483647
+banked 0 401 2147483647
+banked 0 33 2
+set 1 banking 1
+banked 1 0 2147483647
+banked 1 594 30
+banked 1 402 1
+tick
+tick 4
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 4 28 - 1 0
+bank 0 BANK_WITHDRAW 373 28 - 0 0
+bank 1 BANK_WITHDRAW 46 65536 n 1 0
+bank 1 BANK_DEPOSIT 35 -1 - 1 0
+showbank 1
+showbank 0
+set 0 privacy 3 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 1288 100 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+bank 1 BANK_WITHDRAW 28 2 n 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1 1 - 1 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 2
+bank 0 BANK_DEPOSIT 28 50 - 305419896 0
+set 0 iron 0
+bank 1 BANK_DEPOSIT 11 1 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 1500 0 n 1 0
+bank 0 BANK_DEPOSIT 104 1 - 0 0
+bank 1 BANK_DEPOSIT 93 65536 - 0 0
+bank 1 BANK_DEPOSIT 42 29 - 305419896 0
+bank 0 BANK_WITHDRAW 0 10 n 0 0
+showbank 0
+bank 0 BANK_DEPOSIT 1 1 - 1 0
+bank 0 BANK_WITHDRAW 168 2147483647 - 305419896 0
+showbank 1
+bank 1 BANK_DEPOSIT 100000 65535 - 305419896 0
+bank 0 BANK_WITHDRAW 33 0 - 0 0
+bank 0 BANK_WITHDRAW 41 1 n 1 0
+bank 1 BANK_DEPOSIT 1263 1 - 1 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 196 1 - 1 0
+bank 1 BANK_DEPOSIT 400 2147483646 - 0 0
+set 1 privacy 3 2
+bank 0 BANK_DEPOSIT 33 0 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 4 1 - 0 0
+bank 0 BANK_DEPOSIT 36 2 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 117 30 - 0 0
+bank 1 BANK_WITHDRAW 220 5 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 0 2 n 1 0
+bank 1 BANK_WITHDRAW 104 1 - 0 0
+set 0 banking 1
+showbank 0
+bank 0 BANK_WITHDRAW 70 65535 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 151 1 - 0 0
+bank 0 BANK_DEPOSIT 38 2 - 0 0
+showbank 1
+bank 0 BANK_DEPOSIT 28 1 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 1278 -1 n 0 0
+bank 0 BANK_DEPOSIT 6 65536 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 62 10 - 1 0
+bank 1 BANK_DEPOSIT 40 -1 - 305419896 0
+bank 0 BANK_DEPOSIT 132 2147483646 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 31 2147483646 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 104 1 - 305419896 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 4 3 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 46 1 - 0 0
+bank 0 BANK_WITHDRAW 594 5 - 305419896 0
+tick 1
+bank 1 BANK_WITHDRAW 31 29 - 305419896 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 151 2 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 33 28 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 196 2 - 0 0
+bank 0 BANK_WITHDRAW 46 2147483646 - 0 0
+bank 0 BANK_WITHDRAW 34 0 - 1 0
+set 1 banking 1
+tick 4
+set 0 banking 1
+bank 0 BANK_DEPOSIT 2135 2147483646 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 593 2147483646 - 0 0
+bank 1 BANK_WITHDRAW 1278 2 - 1 0
+bank 0 BANK_DEPOSIT 0 10 - 0 0
+set 1 cacheb swap_cert 0
+bank 1 BANK_WITHDRAW 400 65535 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 4 65535 - 0 0
+bank 0 BANK_DEPOSIT 81 30 - 0 0
+bank 1 BANK_DEPOSIT 62 1 - 305419896 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 2000 2 - 0 0
+bank 1 BANK_WITHDRAW 168 2147483646 n 0 0
+bank 1 BANK_WITHDRAW 190 1000 - 0 0
+bank 1 BANK_DEPOSIT 196 29 - 0 0
+set 1 ignore 0
+tick 1
+set 0 cacheb swap_cert 0
+bank 1 BANK_WITHDRAW 40 1 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+showbank 1
+bank 0 BANK_DEPOSIT 10 5 - 1 0
+set 1 busy 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 546 29 - 1 0
+bank 1 BANK_DEPOSIT 1 50 - 0 0
+inv 1 41 1 - -
+bank 1 BANK_DEPOSIT 11 65535 - 1 0
+bank 0 BANK_DEPOSIT 546 2147483647 - 305419896 0
+bank 0 BANK_DEPOSIT 171 1 - 0 0
+bank 1 BANK_DEPOSIT 41 2147483646 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 150 5 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 401 1 n 305419896 0
+set 1 banking 1
+set 1 friend 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+showbank 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 34 50 n 305419896 0
+set 1 banking 1
+tick 1
+inv 1 42 5000 - -
+inv 1 75 1 n -
+inv 1 190 100 - -
+bank 1 BANK_DEPOSIT 117 -1 - 0 0
+bank 0 BANK_WITHDRAW 81 100 n 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 35 65535 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 166 28 - 0 0
+showbank 1
+bank 0 BANK_DEPOSIT 93 5 - 305419896 0
+bank 0 BANK_DEPOSIT 150 50 - 0 0
+bank 0 BANK_DEPOSIT 70 1 - 0 0
+bank 0 BANK_WITHDRAW 2000 30 n 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 42 29 - 1 0
+set 1 cacheb swap_cert 1
+tick
+world uranium.conf
+player 0 alice 69 120 648 600
+player 1 bob 40 121 648 10000
+inv 0 38 1 n -
+inv 0 16 1 - -
+inv 0 16 1 - -
+inv 0 46 5000 - -
+inv 0 1 1 - -
+inv 0 1 1 - -
+inv 0 40 100000 - -
+inv 0 1 1 - -
+inv 0 150 1 - -
+inv 0 220 1 - -
+inv 0 190 5 - -
+inv 0 104 1 - -
+inv 0 35 2147483642 - -
+inv 0 1278 1 - -
+inv 0 11 1 - -
+inv 0 1 1 - -
+inv 0 81 1 - -
+inv 0 104 1 - -
+inv 0 574 5000 - -
+inv 0 0 1 - -
+inv 0 168 1 - -
+inv 0 104 1 - -
+inv 0 400 1 - -
+inv 0 36 2147483642 - -
+inv 0 16 1 - -
+inv 0 46 100000 - -
+inv 0 400 1 - -
+inv 0 11 100 - -
+inv 0 93 1 - -
+set 0 banking 1
+banked 0 594 1
+banked 0 401 5000
+banked 0 593 5000
+set 1 banking 1
+tick
+bank 0 BANK_WITHDRAW 597 2147483646 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1 65535 - 0 0
+set 1 banking 1
+set 1 ignore 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT -1 1000 - 0 0
+set 1 banking 1
+showbank 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 6 28 - 0 0
+bank 0 BANK_WITHDRAW 46 10 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 638 2 - 0 0
+bank 0 BANK_WITHDRAW 132 2147483647 n 1 0
+bank 1 BANK_WITHDRAW 373 65536 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 196 10 - 0 0
+set 1 banking 1
+tick 1
+bank 1 BANK_WITHDRAW 87 65536 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 220 65536 - 0 0
+bank 1 BANK_DEPOSIT 117 65535 - 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 132 100 - 0 0
+bank 1 BANK_DEPOSIT 41 100 - 1 0
+bank 1 BANK_WITHDRAW 117 1 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT 190 3 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 38 10 - 0 0
+set 0 iron 0
+bank 1 BANK_WITHDRAW 34 2147483647 n 0 0
+set 1 banking 1
+showbank 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 0 BANK_DEPOSIT 196 3 - 305419896 0
+showbank 0
+bank 1 BANK_WITHDRAW 34 2147483646 n 1 0
+bank 0 BANK_WITHDRAW 41 1000 - 0 0
+bank 1 BANK_WITHDRAW 75 100 n 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 16 3 n 1 0
+showbank 0
+bank 0 BANK_DEPOSIT 574 -1 - 0 0
+showbank 1
+bank 1 BANK_WITHDRAW 28 2147483647 - 1 0
+bank 1 BANK_WITHDRAW 4 65536 - 0 0
+bank 0 BANK_WITHDRAW 104 2 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 42 1 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 1 28 - 0 0
+bank 1 BANK_WITHDRAW 2000 100 - 0 0
+bank 0 BANK_DEPOSIT 1 100 - 305419896 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 1 BANK_WITHDRAW 546 29 - 0 0
+showbank 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 46 2147483646 n 1 0
+set 0 cacheb swap_cert 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 132 100 - 1 0
+tick 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 2135 3 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 220 50 n 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 28 30 - 0 0
+showbank 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 795 0 - 305419896 0
+place 1 120 649
+bank 0 BANK_DEPOSIT 35 29 - 305419896 0
+bank 1 BANK_WITHDRAW 795 28 n 0 0
+bank 1 BANK_DEPOSIT 168 2147483647 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 38 1 - 0 0
+bank 0 BANK_DEPOSIT 168 1000 - 0 0
+bank 0 BANK_WITHDRAW 190 1000 n 0 0
+set 1 banking 1
+tick 1
+bank 0 BANK_DEPOSIT 1400 1 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 28 65535 - 0 0
+bank 1 BANK_WITHDRAW 11 30 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 12 5 - 0 0
+bank 0 BANK_WITHDRAW 373 100 n 1 0
+tick 1
+set 0 banking 1
+showbank 0
+showbank 0
+tick 1
+bank 0 BANK_DEPOSIT 35 1000 - 0 0
+bank 0 BANK_DEPOSIT 1500 2147483647 - 305419896 0
+showbank 0
+bank 1 BANK_WITHDRAW 75 1000 - 0 0
+set 0 banking 1
+tick 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 42 1 - 1 0
+bank 1 BANK_WITHDRAW 42 100 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 1278 1 - 0 0
+bank 1 BANK_DEPOSIT 1278 65535 - 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 70 30 - 0 0
+bank 1 BANK_DEPOSIT 132 65536 - 0 0
+bank 0 BANK_DEPOSIT 2135 0 - 0 0
+bank 1 BANK_DEPOSIT 1288 28 - 0 0
+bank 0 BANK_DEPOSIT 1288 5 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 33 50 n 0 0
+set 1 banking 1
+showbank 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 168 2147483647 - 1 0
+bank 0 BANK_WITHDRAW 28 10 - 0 0
+bank 0 BANK_DEPOSIT 574 1000 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 38 28 - 0 0
+bank 1 BANK_DEPOSIT 31 1 - 305419896 0
+set 1 privacy 3 2
+bank 0 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 0 BANK_WITHDRAW 1278 -1 - 1 0
+bank 1 BANK_DEPOSIT 574 1 - 305419896 0
+bank 0 BANK_WITHDRAW 196 29 - 1 0
+bank 0 BANK_WITHDRAW 16 0 - 0 0
+bank 0 BANK_DEPOSIT 10 65535 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+tick 4
+place 0 125 655
+showbank 0
+bank 0 BANK_DEPOSIT 401 5 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+showbank 0
+showbank 1
+bank 0 BANK_WITHDRAW 0 65535 - 0 0
+bank 1 BANK_DEPOSIT 593 29 - 0 0
+set 1 banking 1
+set 1 ignore 0
+tick
+world uranium.conf
+player 0 alice 38 120 648 10000
+player 1 bob 10009 121 648 10000
+set 0 banking 1
+banked 0 168 2147483647
+banked 0 401 1
+banked 0 75 30
+banked 0 32 1
+banked 0 93 5000
+banked 0 574 2147483647
+banked 0 35 2147483647
+banked 0 638 5000
+banked 0 151 2147483647
+banked 0 594 2147483644
+inv 1 0 1 - -
+inv 1 36 5000 n -
+inv 1 190 100000 - -
+inv 1 220 1 - -
+inv 1 81 1 - -
+inv 1 40 2147483642 - -
+inv 1 10 5000 - -
+inv 1 638 5 - -
+inv 1 1263 1 - -
+inv 1 190 1 - -
+inv 1 0 1 - -
+inv 1 546 1 - -
+set 1 banking 1
+banked 1 40 30
+banked 1 597 5000
+banked 1 1278 2147483647
+banked 1 104 30
+banked 1 41 5000
+banked 1 795 5000
+banked 1 638 1
+banked 1 75 2
+banked 1 400 2147483647
+banked 1 593 1
+banked 1 42 1
+banked 1 35 30
+banked 1 6 5000
+banked 1 402 1
+banked 1 10 2147483647
+banked 1 34 2147483644
+banked 1 87 30
+banked 1 117 2
+banked 1 31 2147483647
+banked 1 171 1
+banked 1 151 2147483644
+banked 1 220 2147483647
+banked 1 190 2
+banked 1 150 2147483644
+banked 1 594 1
+banked 1 13 5000
+banked 1 11 1
+banked 1 12 1
+tick
+bank 1 BANK_WITHDRAW 593 -1 - 0 0
+bank 1 BANK_WITHDRAW 0 10 - 0 0
+bank 0 BANK_WITHDRAW 0 10 - 1 0
+bank 1 BANK_DEPOSIT 16 29 - 0 0
+bank 0 BANK_DEPOSIT 12 50 - 1 0
+bank 0 BANK_DEPOSIT 132 30 - 1 0
+bank 1 BANK_WITHDRAW 1288 65535 - 1 0
+bank 0 BANK_WITHDRAW 38 2147483647 - 0 0
+bank 0 BANK_DEPOSIT 1263 28 - 0 0
+bank 0 BANK_DEPOSIT 168 0 - 0 0
+bank 0 BANK_DEPOSIT 401 -1 - 1 0
+showbank 0
+bank 1 BANK_DEPOSIT 33 1 - 1 0
+showbank 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+showbank 0
+tick 1
+set 0 friend 1
+showbank 0
+set 0 banking 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 104 0 - 1 0
+bank 1 BANK_DEPOSIT 190 29 - 1 0
+bank 1 BANK_WITHDRAW 32 10 n 305419896 0
+bank 1 BANK_DEPOSIT 93 -1 - 305419896 0
+set 0 banking 1
+tick 1
+bank 1 BANK_DEPOSIT 41 1 - 1 0
+bank 0 BANK_WITHDRAW 10 30 n 0 0
+showbank 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+showbank 0
+bank 1 BANK_DEPOSIT 31 0 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 400 50 - 0 0
+bank 1 BANK_DEPOSIT 190 1 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 132 65535 - 0 0
+tick 4
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 0 5 n 305419896 0
+showbank 0
+set 1 banking 1
+tick 1
+bank 1 BANK_WITHDRAW 5000 -1 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+set 0 cacheb swap_cert 0
+bank 0 BANK_DEPOSIT 13 1 - 0 0
+bank 1 BANK_DEPOSIT 402 2147483646 - 1 0
+bank 1 BANK_WITHDRAW 400 2 - 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 10 5 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 795 1 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 35 50 - 0 0
+bank 1 BANK_DEPOSIT 593 1000 - 1 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 1 1 - 0 0
+bank 1 BANK_DEPOSIT 35 1 - 0 0
+bank 0 BANK_DEPOSIT 70 -1 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 1
+bank 1 BANK_DEPOSIT 1500 0 - 305419896 0
+set 1 banking 1
+tick 1
+bank 1 BANK_DEPOSIT 196 1000 - 0 0
+showbank 0
+bank 1 BANK_WITHDRAW 36 2 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 104 28 - 305419896 0
+bank 0 BANK_DEPOSIT 38 2 - 0 0
+tick 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1500 30 n 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 166 2 - 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 28 65536 - 1 0
+bank 1 BANK_DEPOSIT 150 30 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 33 30 - 0 0
+bank 1 BANK_DEPOSIT 31 3 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 220 2147483646 - 305419896 0
+tick 4
+set 1 banking 1
+set 1 cacheb swap_cert 0
+bank 1 BANK_DEPOSIT 546 2 - 0 0
+set 1 banking 1
+showbank 1
+showbank 1
+bank 1 BANK_WITHDRAW 1278 100 - 0 0
+bank 1 BANK_WITHDRAW 93 50 - 0 0
+bank 1 BANK_WITHDRAW 795 1 - 0 0
+showbank 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 402 1 - 305419896 0
+bank 0 BANK_WITHDRAW 795 100 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 41 3 n 1 0
+set 0 banking 1
+showbank 0
+bank 1 BANK_DEPOSIT 41 2 - 0 0
+showbank 1
+bank 0 BANK_WITHDRAW 546 29 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 34 2147483646 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 151 1 - 1 0
+bank 0 BANK_WITHDRAW 42 50 - 0 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 13 1 - 305419896 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+tick 1
+tick 4
+set 1 banking 1
+showbank 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 594 30 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 795 2147483646 - 0 0
+bank 0 BANK_WITHDRAW 166 65535 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 16 65535 n 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+showbank 0
+bank 0 BANK_DEPOSIT 373 2 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+tick 4
+set 1 banking 1
+bank 1 BANK_DEPOSIT 638 2147483647 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 36 29 - 0 0
+bank 0 BANK_WITHDRAW 6 2 n 305419896 0
+tick 1
+bank 0 BANK_WITHDRAW 36 10 - 0 0
+tick 1
+showbank 0
+bank 0 BANK_DEPOSIT 168 0 - 305419896 0
+tick
+world uranium.conf
+player 0 alice 198 120 648 600
+player 1 bob 40 121 648 600
+inv 0 33 2147483647 - -
+inv 0 87 1 n -
+inv 0 38 5000 n -
+inv 0 400 1 - -
+inv 0 597 1 - -
+set 0 banking 1
+banked 0 1288 1
+banked 0 28 1
+banked 0 32 2147483644
+banked 0 150 5000
+banked 0 220 1
+banked 0 166 2147483644
+banked 0 6 2
+banked 0 168 2147483644
+banked 0 10 2
+banked 0 87 2147483644
+banked 0 638 2147483647
+banked 0 104 2147483644
+banked 0 93 5000
+banked 0 42 1
+banked 0 1 2147483644
+banked 0 33 2147483644
+banked 0 400 2
+banked 0 190 2
+banked 0 31 5000
+banked 0 117 2
+banked 0 546 5000
+banked 0 171 2
+banked 0 0 2147483644
+banked 0 81 1
+banked 0 41 1
+banked 0 151 1
+banked 0 574 5000
+banked 0 593 2147483644
+inv 1 10 100000 - -
+inv 1 597 1 - -
+inv 1 638 2147483642 - -
+inv 1 33 5 - -
+inv 1 104 1 - -
+inv 1 13 1 n -
+inv 1 38 2147483642 - -
+inv 1 4 1 - -
+inv 1 190 100 - -
+inv 1 401 1 - -
+inv 1 190 100 n -
+inv 1 11 5000 - -
+set 1 banking 1
+banked 1 36 5000
+banked 1 12 2
+banked 1 597 2147483647
+banked 1 594 2
+banked 1 16 1
+banked 1 93 2147483647
+banked 1 638 5000
+banked 1 401 30
+banked 1 32 2147483644
+tick
+bank 0 BANK_DEPOSIT 32 1 - 305419896 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 546 -1 - 0 0
+set 0 cacheb swap_cert 0
+bank 1 BANK_DEPOSIT 401 2147483646 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 597 29 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 38 2147483646 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 0
+set 0 banking 1
+place 0 140 655
+bank 1 BANK_WITHDRAW 11 50 - 0 0
+set 0 banking 1
+showbank 0
+showbank 1
+set 0 banking 1
+tick 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+showbank 0
+inv 0 33 100 - -
+inv 0 33 5000 - -
+inv 0 33 100000 n -
+inv 0 593 1 - -
+inv 0 11 1 - -
+inv 0 75 1 - -
+inv 0 373 1 - -
+inv 0 70 1 - -
+inv 0 0 1 - -
+inv 0 574 1 - -
+inv 0 38 2147483647 - -
+inv 0 33 5 - -
+inv 0 42 2147483642 - -
+inv 0 11 100000 - -
+inv 0 196 1 - -
+inv 0 81 1 - -
+inv 0 10 100 - -
+inv 0 166 1 n -
+inv 0 87 1 - -
+inv 0 40 5000 - -
+inv 0 46 2147483647 - -
+inv 0 40 100 - -
+inv 0 594 1 - -
+inv 0 13 1 - -
+inv 0 795 1 - -
+set 1 iron 1
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 0 BANK_DEPOSIT 87 0 - 1 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 4 65536 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 93 3 - 305419896 0
+bank 0 BANK_DEPOSIT 638 2147483647 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+set 0 busy 1
+bank 0 BANK_WITHDRAW 42 -1 - 0 0
+set 1 banking 1
+showbank 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 36 28 - 305419896 0
+bank 1 BANK_WITHDRAW 42 1 - 0 0
+bank 0 BANK_WITHDRAW 196 10 n 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 70 30 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 0 BANK_DEPOSIT 31 2147483647 - 305419896 0
+bank 0 BANK_WITHDRAW 1500 2147483647 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 373 100 n 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 38 1 - 305419896 0
+set 0 banking 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_WITHDRAW 28 1 - 305419896 0
+bank 0 BANK_WITHDRAW 1288 1000 n 305419896 0
+bank 1 BANK_DEPOSIT 1263 28 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 190 2147483647 n 305419896 0
+set 1 cacheb swap_cert 1
+bank 1 BANK_WITHDRAW 36 29 n 1 0
+tick 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 35 1000 - 1 0
+bank 1 BANK_WITHDRAW 1290 2 n 1 0
+bank 1 BANK_DEPOSIT 401 1 - 1 0
+bank 1 BANK_WITHDRAW 190 -1 - 0 0
+set 0 banking 1
+showbank 0
+bank 0 BANK_DEPOSIT 31 65535 - 305419896 0
+bank 1 BANK_WITHDRAW 0 1 - 1 0
+showbank 1
+set 0 banking 1
+showbank 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+showbank 0
+bank 0 BANK_DEPOSIT 33 -1 - 0 0
+bank 0 BANK_WITHDRAW 10 2147483646 - 305419896 0
+showbank 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 -1
+showbank 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 42 2147483646 - 0 0
+bank 0 BANK_DEPOSIT 1288 5 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_WITHDRAW 546 1 - 305419896 0
+showbank 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT 150 1000 - 305419896 0
+bank 1 BANK_WITHDRAW 1400 3 - 0 0
+bank 0 BANK_DEPOSIT 81 5 - 1 0
+set 0 banking 1
+set 0 ignore 1
+showbank 0
+bank 1 BANK_DEPOSIT 638 50 - 0 0
+bank 1 BANK_DEPOSIT 87 0 - 305419896 0
+bank 0 BANK_WITHDRAW 87 29 - 1 0
+bank 1 BANK_DEPOSIT 5000 2147483646 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 87 0 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 150 1 - 0 0
+bank 1 BANK_WITHDRAW 546 30 n 0 0
+bank 1 BANK_WITHDRAW 104 0 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 401 1000 - 1 0
+bank 0 BANK_DEPOSIT 81 10 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 401 100 n 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 6 100 - 0 0
+invdel 1 4
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 93 30 n 0 0
+set 1 banking 1
+set 1 cacheb swap_cert 0
+bank 0 BANK_DEPOSIT 38 65535 - 0 0
+bank 0 BANK_WITHDRAW 41 2147483647 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+showbank 0
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 2135 0 - 305419896 0
+bank 0 BANK_DEPOSIT 401 0 - 0 0
+bank 0 BANK_DEPOSIT 166 3 - 305419896 0
+showbank 1
+set 1 banking 1
+set 1 privacy 3 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 795 10 n 0 0
+set 1 banking 1
+tick 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+bank 0 BANK_DEPOSIT 75 30 - 1 0
+showbank 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 1500 0 - 0 0
+set 0 friend 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 104 65536 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 42 65536 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 28 0 n 0 0
+set 1 banking 1
+tick 4
+bank 1 BANK_DEPOSIT 62 5 - 0 0
+bank 1 BANK_DEPOSIT 593 28 - 0 0
+tick 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 28 2147483647 - 0 0
+bank 0 BANK_WITHDRAW 1263 0 - 0 0
+tick
+world uranium.conf
+player 0 alice 140 120 648 10000
+player 1 bob 10009 121 648 10000
+set 0 banking 1
+banked 0 75 1
+banked 0 93 2
+banked 0 42 2
+inv 1 31 1 - -
+inv 1 11 1 - -
+inv 1 166 1 n -
+inv 1 597 1 - -
+inv 1 34 5 - -
+inv 1 132 1 - -
+inv 1 31 1 - -
+inv 1 150 1 - -
+inv 1 1288 1 - -
+inv 1 36 2147483647 - -
+inv 1 40 100 - -
+inv 1 400 1 - -
+set 1 banking 1
+banked 1 373 2147483647
+banked 1 546 30
+banked 1 196 1
+banked 1 4 1
+banked 1 12 2147483644
+banked 1 594 2147483644
+banked 1 75 2
+banked 1 38 30
+banked 1 16 2147483647
+banked 1 11 30
+banked 1 35 2147483647
+banked 1 70 2147483647
+banked 1 32 1
+banked 1 0 2
+banked 1 151 2147483644
+banked 1 36 5000
+banked 1 597 5000
+banked 1 87 5000
+banked 1 593 1
+banked 1 62 2147483644
+banked 1 46 2
+banked 1 166 5000
+banked 1 41 30
+banked 1 40 2147483647
+banked 1 10 1
+banked 1 93 30
+banked 1 117 2147483644
+banked 1 1278 2147483644
+banked 1 31 1
+banked 1 171 2147483647
+tick
+set 0 banking 1
+bank 0 BANK_DEPOSIT 168 29 - 0 0
+bank 0 BANK_DEPOSIT 42 65536 - 0 0
+bank 0 BANK_WITHDRAW 34 1 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 795 1 - 0 0
+bank 1 BANK_WITHDRAW 46 50 - 1 0
+bank 0 BANK_WITHDRAW 2135 3 n 0 0
+bank 1 BANK_WITHDRAW 11 2147483647 n 0 0
+tick 1
+bank 1 BANK_WITHDRAW 16 1 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT 34 5 - 0 0
+set 0 banking 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 593 1 - 0 0
+showbank 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 4 3 - 0 0
+bank 1 BANK_WITHDRAW 93 5 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 373 30 n 0 0
+tick 1
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+bank 1 BANK_DEPOSIT 594 0 - 0 0
+showbank 0
+tick 1
+bank 0 BANK_DEPOSIT 32 1000 - 305419896 0
+tick 1
+set 1 iron 2
+set 0 cacheb swap_cert 0
+set 1 cacheb swap_cert 1
+bank 0 BANK_WITHDRAW 28 2 n 0 0
+inv 0 117 1 - -
+inv 0 42 5000 - -
+inv 0 87 1 n -
+inv 0 151 1 - -
+inv 0 87 1 - -
+inv 0 171 1 - -
+inv 0 34 100 - -
+inv 0 42 100000 - -
+inv 0 12 1 n -
+inv 0 11 100 - -
+inv 0 32 2147483647 - -
+inv 0 40 2147483642 - -
+inv 0 401 1 - -
+inv 0 594 1 - -
+inv 0 594 1 - -
+inv 0 42 1 - -
+inv 0 10 2147483647 - -
+inv 0 93 1 - -
+inv 0 35 1 - -
+inv 0 41 1 - -
+inv 0 171 1 - -
+inv 0 32 100000 - -
+inv 0 593 1 - -
+inv 0 574 5000 - -
+inv 0 42 100000 - -
+inv 0 31 5000 - -
+inv 0 10 100 - -
+inv 0 46 100000 - -
+bank 0 BANK_WITHDRAW 40 10 - 0 0
+bank 1 BANK_DEPOSIT 32 10 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 36 65535 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 46 65535 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+showbank 1
+bank 0 BANK_WITHDRAW 220 2147483647 - 305419896 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+bank 1 BANK_DEPOSIT 2135 1000 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 546 50 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 104 2147483646 - 1 0
+bank 0 BANK_WITHDRAW 150 -1 n 0 0
+set 0 banking 1
+showbank 0
+set 0 friend 1
+bank 1 BANK_DEPOSIT 36 5 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 41 50 n 0 0
+bank 0 BANK_DEPOSIT 62 65536 - 0 0
+bank 0 BANK_WITHDRAW 1278 1000 - 305419896 0
+bank 0 BANK_DEPOSIT 190 2147483647 - 0 0
+showbank 0
+bank 0 BANK_DEPOSIT 400 0 - 0 0
+bank 0 BANK_WITHDRAW 1 65536 - 1 0
+bank 0 BANK_WITHDRAW 38 65535 - 0 0
+bank 0 BANK_WITHDRAW 41 1 - 0 0
+tick 1
+bank 1 BANK_DEPOSIT 34 65535 - 1 0
+bank 0 BANK_WITHDRAW 546 29 - 1 0
+bank 0 BANK_DEPOSIT 28 3 - 0 0
+bank 0 BANK_DEPOSIT 31 65536 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 93 30 - 0 0
+bank 1 BANK_WITHDRAW 132 1 n 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 81 3 - 0 0
+tick 4
+bank 0 BANK_DEPOSIT 11 65536 - 0 0
+tick 4
+set 1 cacheb swap_cert 0
+showbank 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+showbank 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 38 1 n 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 117 29 - 305419896 0
+tick 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 1
+bank 0 BANK_DEPOSIT 574 10 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+tick 1
+bank 1 BANK_DEPOSIT 166 1 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 70 29 - 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 574 1 n 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 46 1 - 0 0
+bank 0 BANK_DEPOSIT 400 28 - 305419896 0
+bank 1 BANK_WITHDRAW 220 2 - 0 0
+bank 0 BANK_DEPOSIT 42 5 - 305419896 0
+bank 1 BANK_WITHDRAW 1263 65536 - 0 0
+bank 1 BANK_WITHDRAW 132 -1 - 0 0
+bank 1 BANK_DEPOSIT 0 65535 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 594 50 - 1 0
+bank 0 BANK_WITHDRAW 795 100 n 305419896 0
+bank 0 BANK_WITHDRAW 42 28 - 305419896 0
+bank 0 BANK_WITHDRAW 36 3 - 305419896 0
+bank 1 BANK_WITHDRAW 151 28 n 0 0
+bank 1 BANK_DEPOSIT 42 29 - 0 0
+tick 4
+bank 0 BANK_WITHDRAW 574 1 n 305419896 0
+bank 0 BANK_WITHDRAW 220 1 - 0 0
+set 0 banking 1
+set 0 cacheb swap_cert 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 93 65536 - 1 0
+bank 0 BANK_WITHDRAW 401 30 - 1 0
+bank 0 BANK_DEPOSIT 151 65536 - 0 0
+bank 0 BANK_DEPOSIT 594 50 - 0 0
+bank 1 BANK_WITHDRAW 574 65536 - 0 0
+bank 1 BANK_WITHDRAW 795 100 - 0 0
+bank 1 BANK_WITHDRAW 10 2 - 0 0
+set 1 banking 1
+showbank 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 33 10 - 0 0
+set 0 privacy 3 0
+bank 1 BANK_DEPOSIT 546 2147483646 - 0 0
+showbank 1
+bank 0 BANK_DEPOSIT 75 10 - 0 0
+bank 0 BANK_WITHDRAW 93 5 - 1 0
+bank 0 BANK_DEPOSIT 117 3 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 0 BANK_DEPOSIT 42 10 - 0 0
+set 0 cacheb swap_cert 1
+set 1 banking 1
+tick 1
+bank 1 BANK_WITHDRAW 32 30 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 196 1 - 305419896 0
+tick
+world uranium.conf
+player 0 alice 10009 120 648 10000
+player 1 bob 201 121 648 1289
+inv 0 42 100000 - -
+inv 0 32 100 - -
+inv 0 87 1 - -
+inv 0 0 1 - -
+inv 0 594 1 - -
+set 0 banking 1
+banked 0 42 30
+banked 0 16 2147483647
+banked 0 402 30
+set 1 banking 1
+banked 1 171 2147483647
+banked 1 0 2
+banked 1 34 2147483644
+banked 1 400 1
+banked 1 13 30
+banked 1 41 2
+banked 1 12 5000
+banked 1 401 2
+banked 1 546 5000
+banked 1 190 1
+banked 1 151 1
+banked 1 1278 1
+banked 1 31 30
+banked 1 1263 1
+banked 1 6 2147483644
+banked 1 593 2147483644
+banked 1 1 1
+banked 1 16 5000
+banked 1 638 30
+banked 1 75 2
+banked 1 597 5000
+banked 1 62 2147483647
+banked 1 402 2
+banked 1 40 2
+banked 1 10 5000
+banked 1 35 2147483647
+banked 1 150 2147483644
+tick
+bank 1 BANK_WITHDRAW 150 65536 - 305419896 0
+bank 0 BANK_WITHDRAW 12 1 - 0 0
+showbank 0
+tick 1
+bank 1 BANK_WITHDRAW 1263 10 - 1 0
+showbank 1
+tick 1
+bank 1 BANK_DEPOSIT 28 65536 - 1 0
+bank 1 BANK_DEPOSIT 150 100 - 1 0
+bank 1 BANK_WITHDRAW 190 2 - 305419896 0
+tick 4
+bank 0 BANK_WITHDRAW 100000 28 - 0 0
+set 0 iron 3
+tick 1
+bank 0 BANK_DEPOSIT 402 2 - 305419896 0
+bank 1 BANK_DEPOSIT 401 2147483646 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 46 5 n 0 0
+bank 1 BANK_DEPOSIT 546 1 - 0 0
+bank 0 BANK_WITHDRAW 81 1 - 1 0
+bank 1 BANK_WITHDRAW 546 30 - 0 0
+bank 1 BANK_WITHDRAW 62 -1 - 305419896 0
+place 0 125 655
+showbank 0
+bank 0 BANK_WITHDRAW 1288 28 - 0 0
+bank 1 BANK_WITHDRAW 1400 2147483647 - 0 0
+bank 0 BANK_WITHDRAW 1 5 - 0 0
+set 0 cacheb swap_cert 1
+set 1 banking 1
+tick 1
+bank 1 BANK_WITHDRAW 1288 29 n 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 150 0 - 0 0
+bank 1 BANK_DEPOSIT 28 1000 - 0 0
+showbank 1
+showbank 1
+bank 1 BANK_DEPOSIT 171 30 - 0 0
+bank 1 BANK_WITHDRAW 593 1 - 305419896 0
+tick 4
+showbank 0
+showbank 0
+bank 0 BANK_DEPOSIT 104 1000 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 6 1 - 0 0
+bank 0 BANK_WITHDRAW 190 2147483646 n 0 0
+bank 1 BANK_WITHDRAW 41 28 n 0 0
+bank 1 BANK_WITHDRAW 6 50 n 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 36 28 - 0 0
+bank 0 BANK_WITHDRAW 81 100 n 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+set 0 banking 1
+invdel 0 2
+bank 0 BANK_WITHDRAW 104 1 n 305419896 0
+bank 1 BANK_DEPOSIT 401 100 - 0 0
+showbank 0
+bank 0 BANK_DEPOSIT 546 1 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+showbank 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 62 0 - 0 0
+bank 0 BANK_DEPOSIT 150 50 - 1 0
+bank 0 BANK_DEPOSIT 6 1000 - 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 151 0 - 0 0
+tick 1
+bank 1 BANK_WITHDRAW 87 28 - 1 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 402 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 16 1 - 305419896 0
+set 1 banking 1
+tick 1
+bank 0 BANK_DEPOSIT 117 30 - 0 0
+bank 0 BANK_WITHDRAW 594 2 - 1 0
+set 0 cacheb swap_cert 1
+bank 1 BANK_DEPOSIT 93 0 - 305419896 0
+set 1 cacheb swap_cert 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 16 10 - 305419896 0
+bank 0 BANK_DEPOSIT 46 5 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 93 65536 - 0 0
+bank 0 BANK_WITHDRAW 31 1 n 305419896 0
+set 0 banking 1
+set 0 cacheb swap_cert 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT 38 2147483646 - 1 0
+bank 0 BANK_WITHDRAW 220 100 n 305419896 0
+bank 0 BANK_WITHDRAW 117 3 n 1 0
+tick 1
+bank 1 BANK_WITHDRAW 31 2 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 62 2147483647 - 0 0
+bank 0 BANK_DEPOSIT 373 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 6 28 - 0 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 0 BANK_WITHDRAW 100000 3 - 1 0
+bank 0 BANK_DEPOSIT 36 2 - 0 0
+bank 0 BANK_WITHDRAW 12 28 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 0 1 - 0 0
+bank 1 BANK_WITHDRAW 32 50 - 0 0
+place 0 140 655
+bank 0 BANK_DEPOSIT 46 1000 - 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 93 29 - 0 0
+bank 0 BANK_DEPOSIT 0 -1 - 1 0
+bank 1 BANK_DEPOSIT 35 3 - 0 0
+bank 1 BANK_WITHDRAW 150 1 n 0 0
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 150 1000 - 305419896 0
+bank 1 BANK_WITHDRAW 638 2147483646 n 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 33 1 - 0 0
+bank 0 BANK_DEPOSIT 33 65535 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 2135 5 - 0 0
+set 0 cacheb swap_cert 0
+set 1 cacheb swap_cert 1
+bank 0 BANK_DEPOSIT 32 65535 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 34 29 n 0 0
+bank 1 BANK_DEPOSIT 75 28 - 0 0
+set 0 cacheb swap_cert 1
+bank 0 BANK_DEPOSIT 168 1 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 402 3 - 305419896 0
+tick 4
+set 0 ignore 1
+bank 0 BANK_DEPOSIT 34 -1 - 305419896 0
+tick
+world uranium.conf
+player 0 alice 203 120 648 10000
+player 1 bob 235 121 648 1289
+set 0 banking 1
+banked 0 31 1
+banked 0 40 30
+banked 0 593 1
+banked 0 546 5000
+banked 0 190 2
+banked 0 13 2147483644
+banked 0 638 2
+banked 0 42 30
+banked 0 117 2147483644
+inv 1 104 1 - -
+inv 1 401 1 - -
+inv 1 11 2147483647 - -
+inv 1 42 5000 - -
+inv 1 171 1 - -
+set 1 banking 1
+banked 1 400 5000
+banked 1 31 30
+banked 1 1288 2147483644
+banked 1 87 2147483644
+banked 1 220 2
+banked 1 93 2
+banked 1 4 5000
+banked 1 151 1
+banked 1 46 2147483647
+tick
+invdel 1 4
+bank 1 BANK_DEPOSIT 87 5 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 166 1 n 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 594 10 - 1 0
+bank 0 BANK_DEPOSIT 31 1 - 1 0
+bank 0 BANK_WITHDRAW 171 1 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 402 1 - 0 0
+bank 0 BANK_WITHDRAW 5000 1 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+showbank 1
+tick 4
+set 1 busy 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_WITHDRAW 32 1000 n 305419896 0
+bank 1 BANK_DEPOSIT 401 2 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 93 0 - 0 0
+bank 1 BANK_DEPOSIT 1 -1 - 0 0
+tick 1
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 1278 10 - 1 0
+place 1 140 649
+bank 1 BANK_WITHDRAW 93 30 - 1 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 11 30 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+tick 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 40 2147483647 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 0 BANK_DEPOSIT 5000 2 - 0 0
+showbank 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 373 100 - 1 0
+bank 0 BANK_DEPOSIT 38 2 - 305419896 0
+bank 1 BANK_WITHDRAW 10 65535 - 305419896 0
+bank 1 BANK_WITHDRAW 10 29 - 0 0
+set 0 banking 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 1 BANK_DEPOSIT 93 100 - 0 0
+set 0 privacy 4 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 1 BANK_WITHDRAW 196 1 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 597 65536 - 1 0
+bank 1 BANK_DEPOSIT 42 10 - 1 0
+tick 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 150 28 - 0 0
+bank 0 BANK_WITHDRAW 593 65535 n 305419896 0
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 16 1000 - 305419896 0
+set 0 banking 1
+showbank 0
+bank 0 BANK_WITHDRAW 171 30 n 0 0
+set 1 banking 1
+set 1 cacheb swap_cert 1
+set 0 banking 1
+showbank 0
+bank 1 BANK_DEPOSIT 104 1 - 305419896 0
+showbank 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 795 3 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 42 50 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 6 3 - 0 0
+bank 1 BANK_WITHDRAW 150 1 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT 31 5 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 593 3 - 0 0
+bank 1 BANK_DEPOSIT 190 65535 - 0 0
+tick 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 4 -1 - 0 0
+set 0 cacheb swap_cert 0
+bank 1 BANK_DEPOSIT 11 29 - 1 0
+bank 1 BANK_DEPOSIT -1 28 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_WITHDRAW 32 100 - 1 0
+showbank 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 40 1000 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 593 65535 - 0 0
+bank 0 BANK_WITHDRAW 593 10 - 0 0
+set 0 cacheb swap_cert 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 31 5 - 305419896 0
+tick 4
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+bank 1 BANK_DEPOSIT 597 100 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 13 10 - 0 0
+tick 4
+invdel 1 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 93 0 - 1 0
+tick 1
+bank 1 BANK_DEPOSIT 638 50 - 305419896 0
+bank 1 BANK_DEPOSIT 4 65535 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 1290 5 - 0 0
+bank 1 BANK_DEPOSIT 1288 29 - 0 0
+set 1 friend 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 638 2 - 0 0
+bank 1 BANK_WITHDRAW 593 2 n 0 0
+bank 1 BANK_WITHDRAW 31 29 n 1 0
+bank 1 BANK_WITHDRAW 10 50 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 1289 1 - 305419896 0
+bank 1 BANK_DEPOSIT 10 5 - 0 0
+tick 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 32 2147483646 - 305419896 0
+tick 4
+bank 1 BANK_SAVE_PRESET 0 0 - 0 0
+set 0 cacheb swap_cert 0
+bank 0 BANK_WITHDRAW 2135 65535 - 0 0
+bank 0 BANK_DEPOSIT 6 28 - 0 0
+tick 4
+tick 1
+bank 0 BANK_DEPOSIT 31 1000 - 0 0
+bank 1 BANK_WITHDRAW 6 65535 - 0 0
+bank 0 BANK_DEPOSIT 638 0 - 0 0
+bank 0 BANK_DEPOSIT 190 1000 - 0 0
+bank 0 BANK_WITHDRAW 1278 0 - 0 0
+tick
+world uranium.conf
+player 0 alice 177 120 648 1289
+player 1 bob 235 121 648 600
+inv 0 638 5 - -
+inv 0 166 1 - -
+inv 0 75 1 - -
+inv 0 13 1 - -
+inv 0 31 100 - -
+inv 0 41 100 - -
+inv 0 166 1 - -
+inv 0 196 1 - -
+inv 0 35 5000 - -
+inv 0 32 5000 - -
+inv 0 75 1 - -
+inv 0 638 5000 - -
+set 0 banking 1
+banked 0 574 2
+banked 0 400 1
+banked 0 546 2147483647
+banked 0 87 5000
+banked 0 12 1
+banked 0 40 5000
+banked 0 75 2
+banked 0 28 1
+banked 0 594 1
+banked 0 373 30
+banked 0 196 2
+banked 0 34 2147483644
+banked 0 32 1
+banked 0 46 1
+banked 0 42 2
+banked 0 4 2147483644
+banked 0 11 30
+banked 0 220 2147483647
+banked 0 151 30
+banked 0 166 2
+banked 0 104 30
+banked 0 1278 30
+banked 0 35 2147483647
+banked 0 401 2
+set 1 banking 1
+banked 1 638 2147483644
+banked 1 16 30
+banked 1 151 1
+banked 1 4 2
+banked 1 36 5000
+banked 1 196 2147483644
+banked 1 220 2
+banked 1 81 2147483644
+banked 1 42 2
+banked 1 168 30
+banked 1 795 5000
+banked 1 597 2
+banked 1 33 2
+banked 1 1263 2147483644
+banked 1 12 2147483647
+banked 1 400 2
+banked 1 0 2147483647
+banked 1 70 2
+banked 1 166 1
+banked 1 373 2147483647
+banked 1 87 1
+banked 1 401 5000
+banked 1 93 2147483647
+banked 1 46 5000
+banked 1 190 1
+banked 1 1 1
+banked 1 104 2147483644
+banked 1 594 2147483647
+banked 1 132 5000
+banked 1 32 1
+banked 1 117 1
+banked 1 62 1
+banked 1 546 2147483644
+tick
+showbank 1
+tick 1
+bank 0 BANK_DEPOSIT 4 65535 - 0 0
+bank 0 BANK_WITHDRAW 4 5 - 305419896 0
+tick 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+inv 1 81 1 - -
+bank 1 BANK_DEPOSIT 190 100 - 305419896 0
+bank 0 BANK_DEPOSIT 166 3 - 0 0
+bank 1 BANK_WITHDRAW 81 -1 - 0 0
+bank 1 BANK_WITHDRAW 190 1 - 1 0
+bank 0 BANK_WITHDRAW 40 1 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 93 2147483646 - 0 0
+set 1 friend 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+set 0 banking 1
+showbank 0
+bank 0 BANK_WITHDRAW 546 1 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 10 2 n 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 12 2147483646 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+set 0 cacheb swap_cert 1
+bank 0 BANK_WITHDRAW 400 1 - 305419896 0
+bank 0 BANK_DEPOSIT 41 1000 - 1 0
+showbank 1
+bank 1 BANK_WITHDRAW 11 2147483647 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 373 2 - 0 0
+bank 0 BANK_WITHDRAW 32 100 n 305419896 0
+bank 1 BANK_WITHDRAW 75 5 - 0 0
+bank 0 BANK_DEPOSIT 638 50 - 0 0
+bank 1 BANK_DEPOSIT 373 -1 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 0 10 - 0 0
+tick 4
+set 0 banking 1
+bank 0 BANK_WITHDRAW 62 2147483647 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 75 5 - 0 0
+bank 0 BANK_WITHDRAW 1290 0 n 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 93 2147483646 - 1 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 1
+showbank 1
+tick 4
+set 0 banking 1
+bank 0 BANK_WITHDRAW 638 30 - 1 0
+bank 0 BANK_DEPOSIT 11 1 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 795 50 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 168 3 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+showbank 1
+set 1 banking 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 0 2147483646 n 1 0
+bank 0 BANK_WITHDRAW 166 65536 - 0 0
+bank 0 BANK_WITHDRAW 4 50 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+set 0 cacheb swap_cert 1
+set 1 cacheb swap_cert 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 104 65535 n 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 795 28 - 0 0
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_WITHDRAW 166 2147483646 - 0 0
+tick 1
+bank 1 BANK_WITHDRAW 190 28 - 0 0
+set 1 banking 1
+showbank 1
+bank 1 BANK_WITHDRAW 1289 1 - 1 0
+bank 0 BANK_DEPOSIT 196 30 - 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 12 10 - 305419896 0
+bank 1 BANK_DEPOSIT 166 3 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 42 1 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 12 0 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 574 1 - 0 0
+bank 0 BANK_WITHDRAW 32 1 - 0 0
+tick 1
+showbank 0
+bank 1 BANK_DEPOSIT 196 2147483646 - 0 0
+bank 0 BANK_DEPOSIT 34 1 - 0 0
+set 1 banking 1
+set 1 friend 0
+bank 0 BANK_DEPOSIT 104 50 - 0 0
+bank 1 BANK_DEPOSIT 41 65536 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 35 100 - 0 0
+bank 0 BANK_WITHDRAW 93 1 - 0 0
+bank 0 BANK_DEPOSIT 150 100 - 305419896 0
+bank 1 BANK_WITHDRAW 220 5 n 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 75 0 - 0 0
+bank 1 BANK_DEPOSIT 1400 0 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 597 65536 - 1 0
+showbank 0
+bank 0 BANK_DEPOSIT 594 65536 - 0 0
+bank 1 BANK_DEPOSIT 1288 2147483646 - 1 0
+bank 0 BANK_WITHDRAW 196 1 n 0 0
+showbank 0
+bank 1 BANK_DEPOSIT 593 0 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT 190 -1 - 0 0
+showbank 0
+bank 0 BANK_WITHDRAW 196 -1 - 1 0
+set 1 iron 3
+set 1 banking 1
+bank 1 BANK_WITHDRAW 171 100 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 594 65535 - 305419896 0
+bank 0 BANK_DEPOSIT 795 1000 - 305419896 0
+bank 1 BANK_WITHDRAW 70 1 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 220 29 - 0 0
+set 0 banking 1
+tick 4
+set 1 banking 1
+bank 1 BANK_WITHDRAW 190 28 - 0 0
+bank 1 BANK_WITHDRAW 638 1000 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 400 28 - 305419896 0
+bank 1 BANK_DEPOSIT 81 50 - 0 0
+bank 0 BANK_WITHDRAW 1278 2147483646 - 0 0
+bank 1 BANK_DEPOSIT 46 100 - 1 0
+bank 1 BANK_DEPOSIT 166 29 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 81 2 - 0 0
+showbank 0
+set 1 cacheb swap_cert 0
+bank 1 BANK_WITHDRAW 40 10 - 0 0
+showbank 1
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+tick
+world uranium.conf
+player 0 alice 10009 120 648 10000
+player 1 bob 198 121 648 1289
+set 0 banking 1
+banked 0 151 30
+banked 0 46 2
+banked 0 401 2147483647
+banked 0 168 2147483644
+banked 0 38 2147483644
+banked 0 12 2147483647
+banked 0 196 2
+banked 0 117 30
+banked 0 93 2147483644
+banked 0 34 1
+banked 0 104 2147483644
+banked 0 402 30
+banked 0 593 1
+banked 0 220 30
+banked 0 400 30
+banked 0 36 30
+banked 0 597 5000
+banked 0 132 1
+banked 0 166 1
+banked 0 13 30
+banked 0 546 30
+banked 0 16 5000
+banked 0 150 2
+banked 0 32 2
+banked 0 6 2147483644
+banked 0 4 5000
+set 1 banking 1
+tick
+bank 0 BANK_DEPOSIT 190 5 - 0 0
+bank 1 BANK_DEPOSIT 150 0 - 0 0
+tick 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 1 30 n 305419896 0
+tick 1
+place 0 120 648
+tick 1
+bank 0 BANK_WITHDRAW 41 2147483646 - 1 0
+set 0 banking 1
+showbank 0
+set 0 banking 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 0
+set 1 cacheb swap_cert 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+tick 1
+bank 0 BANK_WITHDRAW 87 10 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 12 65536 - 0 0
+set 1 iron 1
+set 0 banking 1
+inv 0 574 2147483647 - -
+inv 0 132 1 n -
+inv 0 166 1 - -
+bank 0 BANK_WITHDRAW 12 29 n 0 0
+bank 1 BANK_DEPOSIT 81 28 - 305419896 0
+bank 1 BANK_WITHDRAW 4 65536 - 305419896 0
+set 1 banking 1
+tick 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 cacheb swap_cert 1
+bank 0 BANK_WITHDRAW 2000 2147483647 n 305419896 0
+bank 0 BANK_WITHDRAW 150 65535 n 1 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 81 3 - 0 0
+set 0 banking 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 -1
+set 0 cacheb swap_cert 1
+tick 1
+bank 1 BANK_DEPOSIT 546 2 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 13 1000 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 35 2147483647 - 1 0
+bank 0 BANK_WITHDRAW 166 65536 n 305419896 0
+bank 1 BANK_WITHDRAW 402 10 - 1 0
+bank 0 BANK_WITHDRAW 62 29 n 0 0
+bank 1 BANK_WITHDRAW 16 29 - 0 0
+showbank 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 100000 10 - 0 0
+bank 1 BANK_DEPOSIT 13 3 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 151 1 n 305419896 0
+bank 0 BANK_WITHDRAW 11 65536 - 0 0
+showbank 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+showbank 0
+bank 1 BANK_DEPOSIT 41 3 - 305419896 0
+set 0 banking 1
+showbank 0
+bank 0 BANK_WITHDRAW 597 29 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 638 0 - 1 0
+bank 1 BANK_WITHDRAW 546 28 - 0 0
+bank 0 BANK_DEPOSIT 220 29 - 1 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 16 30 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 16 30 - 0 0
+bank 0 BANK_DEPOSIT 46 3 - 0 0
+tick 1
+bank 0 BANK_WITHDRAW 5000 65535 - 0 0
+bank 0 BANK_DEPOSIT 34 30 - 1 0
+bank 0 BANK_DEPOSIT 93 30 - 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 593 3 - 0 0
+showbank 0
+set 1 banking 1
+tick 1
+bank 0 BANK_DEPOSIT 593 3 - 0 0
+bank 0 BANK_WITHDRAW 151 29 - 0 0
+bank 0 BANK_DEPOSIT 166 3 - 305419896 0
+bank 0 BANK_DEPOSIT 75 50 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 638 1 - 1 0
+tick 4
+bank 1 BANK_DEPOSIT 373 65536 - 1 0
+bank 1 BANK_DEPOSIT 190 65535 - 0 0
+set 0 banking 1
+showbank 0
+bank 0 BANK_DEPOSIT 166 2147483647 - 0 0
+bank 0 BANK_WITHDRAW 11 3 - 1 0
+bank 1 BANK_DEPOSIT 594 5 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 2
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+bank 1 BANK_DEPOSIT 795 0 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 28 2 - 0 0
+bank 1 BANK_DEPOSIT 46 2147483647 - 0 0
+set 0 banking 1
+tick 4
+bank 1 BANK_WITHDRAW 117 1 n 305419896 0
+bank 1 BANK_WITHDRAW 5000 29 n 305419896 0
+bank 1 BANK_WITHDRAW 171 29 - 305419896 0
+bank 1 BANK_WITHDRAW 795 28 - 1 0
+showbank 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 10 1 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 41 50 - 0 0
+bank 0 BANK_DEPOSIT 2000 1 - 0 0
+showbank 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 16 -1 - 0 0
+set 0 banking 1
+tick 4
+set 0 busy 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 373 -1 - 1 0
+bank 1 BANK_WITHDRAW 117 1000 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 2
+bank 0 BANK_DEPOSIT 400 1 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 0 65535 - 305419896 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 46 28 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 168 3 n 305419896 0
+tick 4
+bank 1 BANK_WITHDRAW 12 1 - 0 0
+bank 0 BANK_DEPOSIT 402 30 - 305419896 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT 117 1 - 0 0
+showbank 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 32 0 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 6 30 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 104 1000 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+bank 0 BANK_WITHDRAW 46 50 n 0 0
+showbank 1
+tick
+world uranium.conf
+player 0 alice 201 120 648 10000
+player 1 bob 140 121 648 10000
+inv 0 1278 1 - -
+inv 0 36 2147483642 - -
+inv 0 46 5000 - -
+inv 0 574 100 - -
+inv 0 62 1 - -
+inv 0 36 1 - -
+inv 0 33 100000 - -
+inv 0 75 1 - -
+inv 0 638 100 - -
+inv 0 62 1 - -
+inv 0 11 100 n -
+inv 0 546 1 - -
+inv 0 166 1 - -
+inv 0 36 2147483647 - -
+inv 0 400 1 - -
+inv 0 46 1 - -
+inv 0 34 2147483647 n -
+inv 0 31 1 - -
+inv 0 574 100000 - -
+inv 0 12 1 n -
+inv 0 87 1 - -
+inv 0 0 1 - -
+inv 0 0 1 - -
+inv 0 220 1 - -
+inv 0 795 1 - -
+inv 0 151 1 - -
+inv 0 35 5 - -
+inv 0 75 1 - -
+inv 0 33 5000 n -
+set 0 banking 1
+banked 0 28 2
+banked 0 171 2147483647
+banked 0 593 5000
+banked 0 4 1
+banked 0 33 2147483644
+banked 0 150 2147483647
+banked 0 400 5000
+banked 0 401 2147483647
+banked 0 597 1
+banked 0 81 5000
+set 1 banking 1
+banked 1 166 30
+banked 1 93 1
+banked 1 40 2147483644
+banked 1 150 5000
+banked 1 31 2
+banked 1 42 2147483647
+banked 1 38 2
+banked 1 117 2147483644
+banked 1 11 5000
+tick
+bank 0 BANK_DEPOSIT 0 30 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 33 1 - 0 0
+set 0 banking 1
+showbank 0
+set 0 cacheb swap_cert 0
+bank 1 BANK_WITHDRAW 574 10 n 0 0
+bank 1 BANK_DEPOSIT 1500 100 - 0 0
+bank 0 BANK_DEPOSIT 36 50 - 0 0
+showbank 0
+bank 1 BANK_WITHDRAW 220 1000 - 0 0
+inv 0 190 5000 - -
+bank 0 BANK_DEPOSIT 4 10 - 0 0
+bank 0 BANK_DEPOSIT 166 1000 - 1 0
+bank 1 BANK_DEPOSIT 28 0 - 0 0
+set 0 banking 1
+tick 1
+bank 0 BANK_DEPOSIT 62 50 - 305419896 0
+bank 0 BANK_WITHDRAW 166 10 - 1 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 0 -1 - 0 0
+bank 0 BANK_WITHDRAW 117 65535 - 1 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+showbank 0
+bank 0 BANK_DEPOSIT 34 29 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 401 1000 - 1 0
+bank 0 BANK_DEPOSIT 546 0 - 0 0
+bank 1 BANK_WITHDRAW 151 2147483646 - 305419896 0
+bank 1 BANK_WITHDRAW 42 1 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 190 65535 - 0 0
+bank 0 BANK_DEPOSIT 87 0 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 132 10 - 0 0
+bank 0 BANK_WITHDRAW 150 65536 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 795 29 - 0 0
+bank 0 BANK_WITHDRAW 1288 1000 - 0 0
+bank 1 BANK_WITHDRAW 150 2147483647 - 1 0
+bank 1 BANK_DEPOSIT -1 5 - 0 0
+bank 1 BANK_DEPOSIT 574 1000 - 0 0
+showbank 0
+bank 0 BANK_DEPOSIT 546 2147483646 - 1 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 5000 29 - 0 0
+tick 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 93 2147483646 - 1 0
+bank 1 BANK_WITHDRAW 574 5 - 305419896 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 36 65535 - 1 0
+bank 0 BANK_DEPOSIT 33 2147483647 - 0 0
+tick 4
+bank 0 BANK_DEPOSIT 28 29 - 1 0
+set 1 banking 1
+showbank 1
+tick 1
+bank 0 BANK_DEPOSIT 190 65535 - 305419896 0
+bank 1 BANK_WITHDRAW 38 65535 n 0 0
+set 0 banking 1
+place 0 120 649
+set 0 banking 1
+bank 0 BANK_DEPOSIT 546 3 - 0 0
+bank 0 BANK_WITHDRAW 1278 2147483646 n 0 0
+bank 1 BANK_WITHDRAW 594 5 - 0 0
+bank 0 BANK_WITHDRAW 75 0 - 305419896 0
+bank 0 BANK_WITHDRAW 402 2 - 0 0
+showbank 1
+bank 0 BANK_DEPOSIT 196 29 - 0 0
+tick 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 546 10 - 0 0
+set 0 banking 1
+tick 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+set 1 banking 1
+showbank 1
+bank 0 BANK_DEPOSIT 597 1000 - 0 0
+set 1 cacheb swap_cert 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT 4 1 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 11 5 - 0 0
+bank 0 BANK_WITHDRAW 4 1 n 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 4 29 - 1 0
+bank 1 BANK_DEPOSIT 150 65535 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 12 1 - 0 0
+bank 0 BANK_WITHDRAW 593 0 - 0 0
+bank 0 BANK_DEPOSIT 795 65535 - 0 0
+set 0 cacheb swap_cert 0
+bank 0 BANK_WITHDRAW 795 65535 n 0 0
+bank 0 BANK_DEPOSIT 31 1000 - 305419896 0
+showbank 0
+set 0 banking 1
+showbank 0
+set 0 banking 1
+showbank 0
+set 1 banking 1
+tick 1
+tick 1
+set 1 banking 1
+showbank 1
+showbank 0
+tick 1
+bank 0 BANK_WITHDRAW 574 3 - 0 0
+set 0 cacheb swap_cert 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_WITHDRAW 11 28 - 305419896 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+set 0 banking 1
+bank 0 BANK_DEPOSIT 171 2147483647 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 168 5 - 1 0
+bank 1 BANK_DEPOSIT 11 30 - 305419896 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 1 BANK_WITHDRAW 166 1 - 0 0
+bank 1 BANK_WITHDRAW 62 3 n 0 0
+showbank 1
+bank 0 BANK_DEPOSIT 46 1 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT 104 2147483647 - 0 0
+bank 0 BANK_DEPOSIT 1289 5 - 0 0
+set 0 banking 1
+set 0 busy 0
+bank 0 BANK_DEPOSIT 220 5 - 0 0
+set 1 banking 1
+set 1 cacheb swap_cert 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 42 2 - 0 0
+bank 1 BANK_WITHDRAW 41 10 - 0 0
+set 0 privacy 3 2
+showbank 1
+bank 0 BANK_DEPOSIT 150 50 - 0 0
+bank 0 BANK_DEPOSIT 40 30 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 0
+bank 1 BANK_DEPOSIT 1 65536 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 574 65536 - 0 0
+tick
+world uranium.conf
+player 0 alice 40 120 648 10000
+player 1 bob 115 121 648 1289
+inv 0 42 2147483642 n -
+inv 0 62 1 - -
+inv 0 574 100 - -
+inv 0 1 1 - -
+inv 0 190 100 - -
+inv 0 373 1 - -
+inv 0 171 1 - -
+inv 0 42 5000 - -
+inv 0 6 1 - -
+inv 0 574 2147483647 - -
+inv 0 28 1 - -
+inv 0 171 1 n -
+inv 0 400 1 - -
+inv 0 31 2147483647 - -
+inv 0 795 1 n -
+inv 0 36 5 n -
+inv 0 402 1 - -
+inv 0 11 1 - -
+inv 0 46 2147483647 - -
+inv 0 594 1 - -
+inv 0 93 1 - -
+inv 0 11 100000 - -
+inv 0 75 1 n -
+inv 0 1278 1 - -
+inv 0 81 1 - -
+inv 0 168 1 - -
+inv 0 62 1 - -
+inv 0 40 2147483647 - -
+inv 0 28 1 - -
+inv 0 32 5 - -
+set 0 banking 1
+banked 0 35 1
+banked 0 104 30
+banked 0 220 5000
+banked 0 597 30
+banked 0 4 2
+banked 0 81 2
+banked 0 11 2
+banked 0 13 2147483644
+banked 0 150 30
+inv 1 12 1 - -
+inv 1 117 1 - -
+inv 1 597 1 - -
+inv 1 38 5 - -
+inv 1 41 5000 - -
+inv 1 400 1 n -
+inv 1 93 1 - -
+inv 1 38 1 - -
+inv 1 546 1 - -
+inv 1 31 5 - -
+inv 1 151 1 - -
+inv 1 6 1 n -
+inv 1 190 100 - -
+inv 1 795 1 - -
+inv 1 13 1 - -
+inv 1 190 100 - -
+inv 1 10 100 - -
+inv 1 11 5000 - -
+inv 1 35 5000 - -
+inv 1 62 1 - -
+inv 1 1278 1 n -
+inv 1 31 2147483642 - -
+inv 1 28 1 - -
+inv 1 1288 1 - -
+inv 1 28 1 - -
+inv 1 400 1 - -
+inv 1 12 1 - -
+inv 1 150 1 - -
+inv 1 546 1 - -
+inv 1 196 1 - -
+set 1 banking 1
+tick
+bank 0 BANK_DEPOSIT 795 28 - 0 0
+bank 0 BANK_DEPOSIT 546 10 - 0 0
+bank 1 BANK_WITHDRAW 38 2 - 0 0
+bank 1 BANK_DEPOSIT 166 30 - 0 0
+bank 1 BANK_WITHDRAW 2135 100 n 1 0
+bank 0 BANK_DEPOSIT 34 10 - 1 0
+bank 1 BANK_DEPOSIT 6 1 - 1 0
+bank 1 BANK_WITHDRAW 546 1000 - 1 0
+bank 1 BANK_WITHDRAW 168 50 - 305419896 0
+bank 0 BANK_DEPOSIT 132 1000 - 0 0
+set 0 banking 1
+place 1 140 649
+set 1 banking 1
+bank 1 BANK_DEPOSIT 594 65536 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 75 0 - 0 0
+bank 0 BANK_WITHDRAW 594 100 n 305419896 0
+bank 1 BANK_WITHDRAW 1 -1 n 1 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+tick 4
+set 0 banking 1
+bank 0 BANK_WITHDRAW 42 1 n 305419896 0
+bank 0 BANK_DEPOSIT 171 65535 - 0 0
+bank 0 BANK_WITHDRAW 402 100 n 0 0
+bank 1 BANK_WITHDRAW 190 65535 n 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 1290 2147483646 n 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 132 2147483647 - 0 0
+bank 1 BANK_DEPOSIT 795 2 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+showbank 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 75 29 - 0 0
+bank 1 BANK_WITHDRAW 93 1000 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 168 65535 - 0 0
+bank 0 BANK_WITHDRAW 574 1 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 11 2147483646 - 0 0
+bank 1 BANK_DEPOSIT 117 3 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 104 65536 - 1 0
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+place 0 120 648
+showbank 0
+tick 4
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW -1 1000 n 1 0
+bank 1 BANK_DEPOSIT 190 1 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_WITHDRAW 10 -1 - 0 0
+bank 0 BANK_DEPOSIT 11 10 - 0 0
+set 1 banking 1
+tick 4
+showbank 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 87 65535 - 0 0
+bank 0 BANK_WITHDRAW 4 28 - 0 0
+set 0 friend 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 0 -1 - 0 0
+bank 1 BANK_DEPOSIT 1 50 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 546 28 - 305419896 0
+bank 1 BANK_DEPOSIT 0 5 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 32 65535 - 0 0
+showbank 1
+set 0 banking 1
+showbank 0
+bank 0 BANK_WITHDRAW 593 0 - 0 0
+bank 0 BANK_DEPOSIT 11 5 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 795 29 - 305419896 0
+bank 1 BANK_WITHDRAW 597 5 n 0 0
+showbank 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+bank 0 BANK_DEPOSIT 28 100 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1290 10 n 0 0
+set 0 banking 1
+set 1 banking 1
+tick 1
+tick 1
+showbank 1
+bank 0 BANK_WITHDRAW 168 2147483646 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 593 2 - 1 0
+set 0 privacy 3 1
+bank 0 BANK_DEPOSIT 0 -1 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT 220 1 - 0 0
+tick 4
+bank 0 BANK_WITHDRAW 4 2147483646 n 305419896 0
+bank 1 BANK_DEPOSIT 10 29 - 305419896 0
+bank 0 BANK_WITHDRAW 4 100 - 0 0
+bank 0 BANK_DEPOSIT 32 10 - 0 0
+bank 0 BANK_DEPOSIT 220 3 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 16 2147483646 - 305419896 0
+bank 1 BANK_WITHDRAW 402 2 n 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 46 29 - 0 0
+bank 0 BANK_DEPOSIT 31 1 - 0 0
+tick 1
+set 1 banking 1
+set 1 ignore 0
+bank 1 BANK_WITHDRAW 546 10 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 38 0 - 0 0
+bank 1 BANK_WITHDRAW 220 10 n 0 0
+bank 0 BANK_DEPOSIT 38 1 - 0 0
+set 1 banking 1
+set 1 cacheb swap_cert 1
+set 0 cacheb swap_cert 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 1 BANK_WITHDRAW 81 2147483647 - 1 0
+bank 1 BANK_WITHDRAW 574 29 - 0 0
+bank 0 BANK_DEPOSIT 10 28 - 0 0
+invdel 1 23
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 597 1 - 1 0
+bank 1 BANK_WITHDRAW 400 1000 n 0 0
+bank 0 BANK_WITHDRAW 638 2147483647 n 305419896 0
+bank 1 BANK_DEPOSIT 597 1 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 81 1 - 305419896 0
+bank 0 BANK_WITHDRAW 70 50 n 0 0
+bank 1 BANK_DEPOSIT 81 1 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 41 50 - 1 0
+showbank 1
+bank 1 BANK_DEPOSIT 81 1 - 0 0
+set 1 banking 1
+showbank 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 13 2147483647 - 0 0
+set 0 cacheb swap_cert 0
+bank 0 BANK_WITHDRAW -1 1 - 0 0
+showbank 0
+bank 1 BANK_WITHDRAW 1290 100 - 0 0
+tick
+world uranium.conf
+player 0 alice 40 120 648 1289
+player 1 bob 69 121 648 10000
+set 0 banking 1
+banked 0 40 30
+banked 0 401 1
+banked 0 151 2147483647
+inv 1 132 1 - -
+inv 1 196 1 - -
+inv 1 70 1 - -
+inv 1 10 2147483642 - -
+inv 1 36 2147483647 - -
+inv 1 81 1 - -
+inv 1 16 1 - -
+inv 1 593 1 - -
+inv 1 1263 1 - -
+inv 1 31 100 - -
+inv 1 594 1 - -
+inv 1 150 1 - -
+inv 1 35 5000 n -
+inv 1 34 2147483642 - -
+inv 1 10 5000 - -
+inv 1 593 1 - -
+inv 1 402 1 - -
+inv 1 638 2147483642 - -
+inv 1 151 1 - -
+inv 1 33 100 - -
+inv 1 34 5000 - -
+inv 1 638 100 - -
+inv 1 87 1 - -
+inv 1 32 5000 - -
+inv 1 32 5 - -
+inv 1 87 1 - -
+inv 1 1 1 - -
+inv 1 1263 1 - -
+inv 1 1278 1 n -
+set 1 banking 1
+tick
+set 0 cacheb swap_cert 0
+bank 0 BANK_DEPOSIT 196 2 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 75 2147483646 - 0 0
+set 0 banking 1
+showbank 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 795 -1 - 1 0
+bank 1 BANK_WITHDRAW 33 50 - 0 0
+bank 1 BANK_DEPOSIT 593 2147483647 - 0 0
+bank 0 BANK_DEPOSIT 41 2 - 0 0
+bank 1 BANK_DEPOSIT 10 29 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 1263 2 - 0 0
+bank 0 BANK_WITHDRAW 1290 1000 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 795 2147483647 - 0 0
+bank 0 BANK_DEPOSIT 33 2 - 1 0
+set 1 privacy 3 2
+bank 1 BANK_WITHDRAW 34 65535 - 0 0
+bank 1 BANK_DEPOSIT 2000 0 - 305419896 0
+set 1 cacheb swap_cert 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 10 2 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 93 0 - 0 0
+set 1 banking 1
+set 1 cacheb swap_cert 0
+bank 0 BANK_DEPOSIT 220 2 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 46 30 n 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 42 10 - 0 0
+bank 1 BANK_WITHDRAW 402 2 n 0 0
+showbank 1
+bank 0 BANK_DEPOSIT 2135 50 - 0 0
+bank 0 BANK_DEPOSIT 6 1000 - 1 0
+set 0 banking 0
+bank 0 BANK_WITHDRAW 117 100 - 0 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_WITHDRAW 12 1 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+showbank 1
+bank 1 BANK_DEPOSIT 594 1000 - 1 0
+bank 1 BANK_WITHDRAW 32 1000 - 0 0
+tick 4
+set 0 cacheb swap_cert 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT 104 65536 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+bank 0 BANK_DEPOSIT 40 29 - 0 0
+bank 0 BANK_DEPOSIT 638 50 - 1 0
+showbank 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 1289 29 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 42 100 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 593 65535 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 70 5 - 305419896 0
+place 1 121 648
+tick 4
+set 0 banking 1
+bank 0 BANK_WITHDRAW 12 1000 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 100000 50 - 0 0
+bank 0 BANK_WITHDRAW 1289 -1 - 1 0
+bank 1 BANK_WITHDRAW 4 1 - 305419896 0
+bank 0 BANK_WITHDRAW 1288 2147483647 n 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 62 3 - 1 0
+bank 0 BANK_DEPOSIT 401 1 - 0 0
+bank 1 BANK_DEPOSIT 1263 2147483647 - 1 0
+showbank 1
+bank 0 BANK_DEPOSIT 35 65535 - 1 0
+tick 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 638 3 - 1 0
+tick 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 70 30 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 594 10 - 0 0
+bank 1 BANK_WITHDRAW 401 65535 - 1 0
+set 0 banking 1
+tick 1
+showbank 1
+set 0 banking 1
+showbank 0
+set 0 banking 1
+showbank 0
+tick 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 5000 29 - 0 0
+tick 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 12 1000 n 305419896 0
+bank 0 BANK_WITHDRAW 171 5 - 305419896 0
+set 1 banking 1
+tick 1
+bank 0 BANK_DEPOSIT 166 3 - 1 0
+bank 0 BANK_DEPOSIT 34 -1 - 1 0
+bank 1 BANK_WITHDRAW 38 65535 n 0 0
+tick 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 12 1 - 1 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+tick 1
+bank 1 BANK_WITHDRAW 93 3 - 1 0
+bank 1 BANK_DEPOSIT 81 3 - 0 0
+bank 1 BANK_DEPOSIT 13 3 - 0 0
+set 1 friend 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 594 2147483646 n 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 87 0 - 0 0
+invdel 1 26
+set 0 banking 1
+bank 0 BANK_DEPOSIT 6 29 - 0 0
+bank 0 BANK_DEPOSIT 2000 50 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 593 65536 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 168 1 - 0 0
+bank 0 BANK_WITHDRAW 151 29 - 0 0
+set 0 cacheb swap_cert 1
+bank 0 BANK_WITHDRAW 132 2147483646 n 0 0
+tick 4
+bank 0 BANK_DEPOSIT 46 28 - 1 0
+bank 1 BANK_WITHDRAW 597 1 - 0 0
+bank 0 BANK_DEPOSIT 70 0 - 0 0
+set 0 banking 1
+tick 1
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 1 BANK_DEPOSIT 41 1 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+tick 1
+tick 1
+set 1 iron 3
+bank 1 BANK_DEPOSIT 373 1000 - 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+tick
+world uranium.conf
+player 0 alice 69 120 648 10000
+player 1 bob 235 121 648 600
+set 0 banking 1
+banked 0 35 30
+banked 0 1263 1
+banked 0 400 2147483644
+banked 0 190 5000
+banked 0 220 2
+banked 0 75 2
+banked 0 12 5000
+banked 0 1 2147483644
+banked 0 594 30
+inv 1 593 1 - -
+inv 1 70 1 - -
+inv 1 93 1 - -
+inv 1 46 100000 - -
+inv 1 81 1 - -
+set 1 banking 1
+tick
+bank 0 BANK_DEPOSIT 4 -1 - 0 0
+bank 0 BANK_WITHDRAW 1288 65535 n 1 0
+inv 1 35 5 - -
+inv 1 12 1 n -
+inv 1 33 2147483642 n -
+set 0 banking 1
+bank 0 BANK_DEPOSIT 33 29 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+bank 1 BANK_WITHDRAW 795 28 n 0 0
+showbank 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1263 3 - 0 0
+set 1 cacheb swap_cert 0
+set 0 banking 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 2
+bank 0 BANK_DEPOSIT 594 1 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT 104 2 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+bank 0 BANK_WITHDRAW 81 -1 n 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 34 1000 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 151 1 - 1 0
+tick 1
+bank 1 BANK_DEPOSIT 11 65536 - 305419896 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+inv 1 42 100 - -
+inv 1 196 1 n -
+inv 1 171 1 - -
+showbank 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 401 100 n 0 0
+set 0 cacheb swap_cert 0
+set 1 banking 1
+showbank 1
+bank 1 BANK_WITHDRAW 40 5 - 0 0
+showbank 0
+bank 0 BANK_WITHDRAW 132 5 n 305419896 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 46 50 - 305419896 0
+bank 1 BANK_DEPOSIT 597 1 - 305419896 0
+bank 1 BANK_DEPOSIT 46 3 - 305419896 0
+bank 1 BANK_DEPOSIT 1289 5 - 0 0
+showbank 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 41 65536 n 0 0
+bank 1 BANK_DEPOSIT -1 2147483646 - 0 0
+bank 0 BANK_DEPOSIT 220 1 - 305419896 0
+bank 0 BANK_WITHDRAW 400 50 n 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 11 3 - 0 0
+bank 0 BANK_WITHDRAW 4 2147483647 - 1 0
+bank 1 BANK_DEPOSIT 81 2 - 0 0
+bank 0 BANK_WITHDRAW 40 10 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 1 30 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 35 1 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 33 5 - 0 0
+bank 1 BANK_WITHDRAW 104 30 - 1 0
+bank 1 BANK_WITHDRAW 70 2 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+bank 1 BANK_DEPOSIT 33 2 - 0 0
+showbank 0
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 93 5 - 305419896 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+showbank 0
+bank 1 BANK_WITHDRAW 42 2147483647 n 1 0
+tick 4
+bank 1 BANK_DEPOSIT 35 28 - 1 0
+set 1 banking 1
+set 1 cacheb swap_cert 0
+bank 1 BANK_WITHDRAW 4 65535 - 305419896 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 1288 65536 - 305419896 0
+showbank 1
+bank 1 BANK_DEPOSIT 638 10 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 41 5 - 0 0
+bank 1 BANK_WITHDRAW 62 1 n 1 0
+tick 1
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 220 3 n 1 0
+bank 1 BANK_WITHDRAW 16 29 n 1 0
+bank 0 BANK_DEPOSIT 400 50 - 0 0
+bank 1 BANK_WITHDRAW 795 1 n 305419896 0
+bank 1 BANK_WITHDRAW 104 1 - 0 0
+tick 1
+bank 1 BANK_DEPOSIT 12 3 - 1 0
+set 1 banking 1
+tick 4
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+set 1 ignore 0
+bank 1 BANK_DEPOSIT 41 1000 - 1 0
+bank 1 BANK_DEPOSIT 16 65535 - 0 0
+tick 4
+showbank 0
+bank 0 BANK_DEPOSIT 32 1000 - 0 0
+bank 0 BANK_DEPOSIT 35 2 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 401 65536 - 1 0
+bank 1 BANK_WITHDRAW 168 3 - 0 0
+bank 0 BANK_DEPOSIT 93 50 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 0 BANK_WITHDRAW 4 65535 - 0 0
+showbank 1
+bank 1 BANK_WITHDRAW 196 100 - 1 0
+bank 0 BANK_WITHDRAW 1500 65536 - 0 0
+bank 0 BANK_DEPOSIT 151 1000 - 0 0
+set 1 banking 1
+showbank 1
+set 0 banking 1
+showbank 0
+bank 1 BANK_DEPOSIT 402 5 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 1500 1 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 34 2147483647 - 0 0
+bank 0 BANK_DEPOSIT 11 100 - 1 0
+bank 0 BANK_DEPOSIT 12 3 - 1 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+place 0 121 648
+bank 1 BANK_WITHDRAW 16 2147483647 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 31 28 n 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 75 2 - 0 0
+bank 1 BANK_DEPOSIT 2000 2147483646 - 0 0
+bank 1 BANK_DEPOSIT 40 65536 - 1 0
+set 0 cacheb swap_cert 0
+bank 0 BANK_WITHDRAW 220 2 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 42 1 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+showbank 1
+bank 0 BANK_DEPOSIT 220 100 - 305419896 0
+showbank 0
+set 1 banking 1
+showbank 1
+tick
+world uranium.conf
+player 0 alice 10009 120 648 10000
+player 1 bob 177 121 648 10000
+inv 0 32 100 - -
+inv 0 10 2147483647 - -
+inv 0 132 1 - -
+inv 0 150 1 - -
+inv 0 31 5000 - -
+inv 0 41 100 - -
+inv 0 16 1 - -
+inv 0 150 1 - -
+inv 0 4 1 - -
+inv 0 13 1 - -
+inv 0 81 1 - -
+inv 0 400 1 - -
+set 0 banking 1
+banked 0 33 5000
+banked 0 12 2147483644
+banked 0 35 1
+banked 0 117 2147483647
+banked 0 402 2147483647
+banked 0 40 2
+banked 0 196 5000
+banked 0 93 2147483647
+banked 0 28 1
+banked 0 38 2
+inv 1 196 1 - -
+inv 1 795 1 - -
+inv 1 33 2147483647 - -
+inv 1 168 1 - -
+inv 1 38 5 - -
+inv 1 1263 1 - -
+inv 1 10 1 - -
+inv 1 168 1 - -
+inv 1 166 1 - -
+inv 1 196 1 - -
+inv 1 638 2147483642 - -
+inv 1 597 1 - -
+set 1 banking 1
+banked 1 638 2147483647
+banked 1 16 5000
+banked 1 190 2147483647
+tick
+showbank 0
+bank 1 BANK_DEPOSIT 1263 1000 - 305419896 0
+tick 1
+set 1 banking 1
+tick 1
+bank 1 BANK_DEPOSIT 36 10 - 305419896 0
+tick 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 13 5 n 1 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 0 BANK_WITHDRAW 400 -1 - 1 0
+showbank 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 150 28 - 1 0
+bank 1 BANK_WITHDRAW 151 3 - 305419896 0
+bank 1 BANK_WITHDRAW 373 50 - 0 0
+bank 0 BANK_WITHDRAW 10 2 - 305419896 0
+set 1 banking 1
+tick 1
+bank 1 BANK_DEPOSIT 171 -1 - 0 0
+bank 0 BANK_DEPOSIT 117 2147483646 - 1 0
+bank 1 BANK_DEPOSIT 16 0 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT 597 1 - 0 0
+bank 0 BANK_DEPOSIT 104 100 - 0 0
+bank 1 BANK_DEPOSIT 4 30 - 0 0
+tick 1
+bank 0 BANK_WITHDRAW 150 5 n 305419896 0
+showbank 0
+showbank 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+set 0 privacy 3 0
+set 0 iron 1
+bank 1 BANK_WITHDRAW 401 5 - 0 0
+bank 0 BANK_DEPOSIT 36 65535 - 0 0
+bank 0 BANK_DEPOSIT 13 50 - 0 0
+bank 1 BANK_DEPOSIT 75 -1 - 0 0
+inv 0 32 2147483642 - -
+inv 0 401 1 n -
+inv 0 132 1 - -
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+inv 0 117 1 - -
+set 1 cacheb swap_cert 1
+bank 0 BANK_DEPOSIT 33 100 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 11 1 - 1 0
+set 1 banking 1
+tick 1
+bank 0 BANK_DEPOSIT 16 -1 - 0 0
+showbank 0
+bank 0 BANK_DEPOSIT 1289 2 - 1 0
+bank 0 BANK_DEPOSIT 41 30 - 0 0
+bank 0 BANK_WITHDRAW 100000 100 - 0 0
+bank 1 BANK_WITHDRAW 795 2147483646 - 0 0
+set 0 banking 1
+set 0 cacheb swap_cert 0
+showbank 0
+set 1 banking 1
+tick 1
+set 0 banking 1
+showbank 0
+bank 0 BANK_DEPOSIT 34 30 - 0 0
+tick 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 104 1000 - 0 0
+bank 1 BANK_DEPOSIT 196 1 - 0 0
+bank 1 BANK_DEPOSIT 81 1000 - 305419896 0
+bank 1 BANK_DEPOSIT 1263 2 - 0 0
+bank 1 BANK_DEPOSIT 62 3 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 5000 2147483646 - 0 0
+set 1 friend 0
+bank 0 BANK_DEPOSIT 196 65535 - 305419896 0
+showbank 0
+bank 0 BANK_WITHDRAW 104 1000 n 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 795 1 - 1 0
+bank 1 BANK_WITHDRAW 166 100 - 0 0
+bank 0 BANK_WITHDRAW 168 2147483646 - 1 0
+set 1 banking 1
+set 0 friend 1
+bank 0 BANK_DEPOSIT 401 29 - 305419896 0
+showbank 0
+bank 1 BANK_DEPOSIT 638 3 - 305419896 0
+bank 1 BANK_WITHDRAW 1 1 - 0 0
+set 1 banking 1
+showbank 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 62 65535 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 150 -1 - 0 0
+bank 0 BANK_WITHDRAW 31 3 n 0 0
+bank 0 BANK_WITHDRAW 40 2 n 0 0
+invdel 1 9
+bank 1 BANK_DEPOSIT 10 50 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 117 5 - 1 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+set 0 cacheb swap_cert 1
+bank 1 BANK_DEPOSIT 168 1 - 1 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+tick 1
+set 0 banking 1
+showbank 0
+bank 0 BANK_WITHDRAW 132 -1 - 0 0
+inv 1 33 5 n -
+set 0 banking 1
+invdel 0 7
+showbank 0
+bank 1 BANK_WITHDRAW 117 1 - 0 0
+bank 1 BANK_DEPOSIT 40 30 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 401 50 - 305419896 0
+showbank 1
+set 1 banking 1
+set 1 privacy 3 1
+bank 0 BANK_DEPOSIT 1278 10 - 1 0
+bank 1 BANK_DEPOSIT 13 10 - 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW -1 -1 - 1 0
+bank 0 BANK_WITHDRAW 70 28 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 6 65535 n 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 597 3 - 305419896 0
+set 1 banking 1
+tick 1
+tick 1
+showbank 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 1290 2147483647 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 168 28 - 0 0
+set 1 busy 0
+bank 1 BANK_WITHDRAW 104 30 - 1 0
+bank 1 BANK_DEPOSIT 36 3 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 93 30 - 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 38 50 - 1 0
+set 0 privacy 3 0
+bank 0 BANK_DEPOSIT 28 65535 - 1 0
+bank 1 BANK_WITHDRAW 2135 2147483647 n 305419896 0
+set 0 banking 1
+place 0 125 648
+bank 0 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 1 BANK_DEPOSIT 0 50 - 305419896 0
+tick
+world uranium.conf
+player 0 alice 201 120 648 1289
+player 1 bob 10009 121 648 10000
+inv 0 400 1 - -
+inv 0 81 1 - -
+inv 0 35 100000 - -
+inv 0 117 1 - -
+inv 0 13 1 - -
+inv 0 28 1 - -
+inv 0 33 100000 - -
+inv 0 33 2147483642 - -
+inv 0 40 2147483642 n -
+inv 0 638 1 - -
+inv 0 132 1 - -
+inv 0 594 1 n -
+set 0 banking 1
+banked 0 6 2
+banked 0 16 2147483644
+banked 0 35 2147483647
+banked 0 196 5000
+banked 0 46 5000
+banked 0 597 30
+banked 0 93 2
+banked 0 13 2147483647
+banked 0 795 5000
+inv 1 87 1 - -
+inv 1 93 1 - -
+inv 1 546 1 - -
+inv 1 32 2147483647 - -
+inv 1 10 1 n -
+set 1 banking 1
+tick
+bank 1 BANK_DEPOSIT 104 2147483647 - 0 0
+bank 0 BANK_WITHDRAW 40 28 - 305419896 0
+tick 4
+bank 0 BANK_WITHDRAW 638 2 n 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 150 3 - 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 46 29 n 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 171 3 - 0 0
+bank 1 BANK_WITHDRAW 2135 65536 n 1 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 16 30 - 0 0
+bank 0 BANK_WITHDRAW 75 3 - 305419896 0
+bank 1 BANK_DEPOSIT 34 1 - 0 0
+showbank 1
+bank 0 BANK_WITHDRAW 12 28 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 1400 -1 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 81 2147483647 - 0 0
+bank 1 BANK_WITHDRAW 31 29 - 305419896 0
+bank 1 BANK_DEPOSIT 171 5 - 0 0
+bank 0 BANK_DEPOSIT 168 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 87 1 - 0 0
+bank 0 BANK_DEPOSIT 13 50 - 0 0
+bank 1 BANK_WITHDRAW 373 2 n 305419896 0
+bank 1 BANK_WITHDRAW 87 1 - 305419896 0
+bank 1 BANK_WITHDRAW 16 28 - 0 0
+set 0 friend 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 12 1 - 0 0
+bank 0 BANK_DEPOSIT 171 2 - 305419896 0
+bank 1 BANK_DEPOSIT 10 65535 - 305419896 0
+bank 0 BANK_WITHDRAW 36 28 - 1 0
+bank 1 BANK_DEPOSIT 546 -1 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 42 1000 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 117 65536 n 0 0
+bank 0 BANK_DEPOSIT 13 0 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 0 BANK_DEPOSIT 81 100 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 0 BANK_WITHDRAW 36 5 n 1 0
+bank 0 BANK_DEPOSIT 62 1 - 1 0
+bank 0 BANK_DEPOSIT 87 0 - 0 0
+bank 0 BANK_DEPOSIT 13 28 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+set 0 banking 1
+set 0 cacheb swap_cert 0
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1278 1 - 1 0
+set 0 banking 1
+tick 1
+set 0 banking 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 70 30 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 62 1 n 0 0
+bank 1 BANK_DEPOSIT 38 3 - 0 0
+bank 0 BANK_WITHDRAW 46 2147483647 n 1 0
+set 0 banking 1
+set 0 privacy 4 0
+set 0 banking 1
+tick 1
+bank 1 BANK_WITHDRAW 13 1000 - 1 0
+bank 1 BANK_DEPOSIT 400 0 - 1 0
+showbank 0
+bank 1 BANK_WITHDRAW 32 30 n 0 0
+set 0 banking 1
+showbank 0
+set 0 ignore 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 93 1 - 305419896 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 81 1 - 305419896 0
+set 1 banking 1
+tick 4
+showbank 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT -1 2147483646 - 1 0
+bank 1 BANK_WITHDRAW 41 1000 - 1 0
+set 1 banking 1
+set 1 cacheb swap_cert 0
+bank 0 BANK_WITHDRAW 40 2147483646 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 62 3 n 0 0
+set 0 banking 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+bank 0 BANK_WITHDRAW 81 65535 - 0 0
+bank 0 BANK_DEPOSIT 795 2147483646 - 305419896 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 597 2147483647 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 1278 3 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 220 2147483646 - 305419896 0
+bank 1 BANK_DEPOSIT 13 10 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 0 BANK_WITHDRAW 597 1 - 1 0
+bank 1 BANK_DEPOSIT 546 1000 - 0 0
+bank 1 BANK_DEPOSIT 168 1 - 305419896 0
+set 0 banking 1
+set 0 busy 0
+bank 0 BANK_DEPOSIT 2000 100 - 305419896 0
+bank 1 BANK_DEPOSIT 150 2 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 594 100 - 0 0
+tick 1
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+showbank 0
+bank 0 BANK_DEPOSIT 190 2 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+tick 4
+set 0 banking 1
+bank 0 BANK_WITHDRAW 117 1000 - 0 0
+bank 1 BANK_DEPOSIT 597 5 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 1288 65535 - 1 0
+set 1 cacheb swap_cert 0
+set 0 cacheb swap_cert 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 171 29 - 0 0
+set 0 banking 1
+showbank 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 10 100 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+set 1 cacheb swap_cert 1
+bank 0 BANK_WITHDRAW 597 28 - 0 0
+bank 1 BANK_DEPOSIT 166 1000 - 0 0
+bank 1 BANK_WITHDRAW 1 2147483647 - 305419896 0
+bank 0 BANK_DEPOSIT 12 2147483647 - 0 0
+bank 1 BANK_WITHDRAW 1290 1 n 305419896 0
+bank 0 BANK_WITHDRAW 32 5 - 0 0
+bank 1 BANK_DEPOSIT 40 1 - 0 0
+bank 0 BANK_WITHDRAW 87 1000 n 1 0
+bank 0 BANK_WITHDRAW 35 1 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 42 1 - 305419896 0
+bank 0 BANK_DEPOSIT 33 -1 - 0 0
+bank 0 BANK_DEPOSIT 594 50 - 0 0
+bank 0 BANK_DEPOSIT 1278 65536 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 10 2 - 1 0
+bank 0 BANK_WITHDRAW 31 0 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 171 3 - 305419896 0
+set 1 banking 1
+showbank 1
+tick
+world uranium.conf
+player 0 alice 115 120 648 600
+player 1 bob 235 121 648 10000
+inv 0 1288 1 - -
+inv 0 75 1 - -
+inv 0 10 100000 - -
+inv 0 638 2147483642 - -
+inv 0 150 1 - -
+inv 0 400 1 - -
+inv 0 373 1 - -
+inv 0 38 100 - -
+inv 0 574 2147483647 n -
+inv 0 400 1 - -
+inv 0 1 1 - -
+inv 0 16 1 - -
+inv 0 36 5 - -
+inv 0 0 1 n -
+inv 0 42 2147483647 - -
+inv 0 32 100000 - -
+inv 0 795 1 - -
+inv 0 171 1 n -
+inv 0 11 1 - -
+inv 0 35 2147483647 n -
+inv 0 196 1 - -
+inv 0 40 1 n -
+inv 0 117 1 - -
+inv 0 1 1 n -
+inv 0 13 1 - -
+inv 0 638 2147483647 - -
+inv 0 16 1 - -
+inv 0 117 1 - -
+inv 0 38 100000 - -
+inv 0 6 1 - -
+set 0 banking 1
+banked 0 28 5000
+banked 0 574 2
+banked 0 34 2
+banked 0 638 1
+banked 0 594 2147483647
+banked 0 190 2147483647
+banked 0 401 5000
+banked 0 36 2
+banked 0 46 2147483647
+banked 0 38 2147483644
+banked 0 33 1
+banked 0 10 30
+banked 0 87 30
+banked 0 35 2
+banked 0 93 1
+banked 0 40 2
+banked 0 196 2
+banked 0 402 5000
+banked 0 1288 2147483647
+banked 0 597 2147483647
+banked 0 81 2147483644
+banked 0 150 30
+banked 0 795 5000
+banked 0 12 2147483644
+banked 0 1263 2147483647
+inv 1 220 1 - -
+inv 1 32 5 - -
+inv 1 196 1 - -
+inv 1 41 5000 - -
+inv 1 166 1 - -
+set 1 banking 1
+banked 1 401 30
+banked 1 104 1
+banked 1 402 30
+banked 1 166 2
+banked 1 36 2147483647
+banked 1 132 5000
+banked 1 400 2
+banked 1 40 30
+banked 1 38 30
+banked 1 546 1
+tick
+bank 0 BANK_WITHDRAW 1 100 n 305419896 0
+set 0 cacheb swap_cert 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+bank 1 BANK_DEPOSIT 795 0 - 305419896 0
+bank 1 BANK_WITHDRAW 400 10 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 401 0 - 305419896 0
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 1 BANK_WITHDRAW 402 29 - 1 0
+showbank 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 638 2 n 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 166 1 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 38 50 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 190 2 n 0 0
+bank 1 BANK_WITHDRAW 168 1 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 574 5 - 0 0
+showbank 0
+bank 0 BANK_DEPOSIT 75 65536 - 0 0
+showbank 0
+bank 0 BANK_WITHDRAW 168 2147483647 - 0 0
+showbank 1
+set 1 cacheb swap_cert 0
+bank 0 BANK_DEPOSIT 28 1 - 0 0
+set 0 banking 1
+tick 1
+bank 1 BANK_DEPOSIT 402 1000 - 0 0
+bank 0 BANK_DEPOSIT 402 1000 - 0 0
+bank 1 BANK_WITHDRAW 34 29 - 0 0
+bank 1 BANK_WITHDRAW 16 100 n 1 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 31 1 - 0 0
+bank 1 BANK_DEPOSIT 104 10 - 1 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+set 1 banking 1
+bank 1 BANK_WITHDRAW 36 1000 - 0 0
+bank 0 BANK_WITHDRAW 46 -1 - 305419896 0
+bank 0 BANK_DEPOSIT 93 10 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+showbank 0
+set 0 banking 1
+tick 4
+bank 1 BANK_DEPOSIT 41 2 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 1500 50 n 0 0
+bank 1 BANK_DEPOSIT 400 50 - 305419896 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+tick 4
+showbank 1
+showbank 1
+bank 0 BANK_WITHDRAW 10 1 - 305419896 0
+bank 0 BANK_WITHDRAW 40 30 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 196 50 - 0 0
+set 1 busy 1
+showbank 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 75 100 - 305419896 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+bank 1 BANK_DEPOSIT 40 30 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 16 1 - 305419896 0
+set 1 privacy 4 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 33 0 - 0 0
+bank 1 BANK_WITHDRAW 81 10 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 546 2 - 0 0
+bank 0 BANK_WITHDRAW 33 65536 - 0 0
+tick 4
+set 1 banking 1
+bank 1 BANK_DEPOSIT -1 28 - 0 0
+bank 1 BANK_WITHDRAW 38 1 - 0 0
+showbank 1
+showbank 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 638 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+set 1 privacy 4 0
+bank 1 BANK_WITHDRAW 402 5 - 0 0
+bank 0 BANK_WITHDRAW 28 65536 - 305419896 0
+bank 1 BANK_WITHDRAW 16 3 - 0 0
+bank 1 BANK_DEPOSIT 32 3 - 0 0
+bank 0 BANK_WITHDRAW 795 65535 n 0 0
+bank 0 BANK_DEPOSIT 40 0 - 0 0
+tick 4
+set 1 banking 1
+bank 1 BANK_WITHDRAW 166 1000 - 1 0
+bank 1 BANK_DEPOSIT 93 2 - 0 0
+bank 0 BANK_WITHDRAW 150 -1 n 0 0
+bank 1 BANK_DEPOSIT 196 2147483646 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 41 65536 - 0 0
+bank 0 BANK_WITHDRAW 196 28 - 305419896 0
+bank 0 BANK_DEPOSIT 171 50 - 305419896 0
+set 1 banking 1
+set 1 iron 1
+bank 1 BANK_WITHDRAW 220 3 - 1 0
+bank 0 BANK_WITHDRAW 1 1 n 305419896 0
+bank 1 BANK_WITHDRAW 4 0 - 305419896 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 196 1 - 0 0
+bank 0 BANK_WITHDRAW 373 -1 - 0 0
+set 1 banking 1
+tick 1
+set 1 banking 1
+tick 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 166 1000 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 2
+set 1 banking 1
+bank 1 BANK_DEPOSIT 41 3 - 0 0
+bank 0 BANK_DEPOSIT 42 1 - 0 0
+set 0 banking 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+set 0 cacheb swap_cert 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 401 29 - 0 0
+bank 0 BANK_WITHDRAW 42 3 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 597 50 - 1 0
+bank 0 BANK_WITHDRAW 373 50 n 305419896 0
+set 0 banking 1
+tick 1
+bank 1 BANK_DEPOSIT 16 10 - 305419896 0
+showbank 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 10 30 n 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 104 5 - 1 0
+bank 0 BANK_WITHDRAW 196 -1 - 0 0
+showbank 1
+set 0 banking 1
+tick 1
+bank 1 BANK_DEPOSIT 402 5 - 1 0
+tick 4
+bank 0 BANK_DEPOSIT 10 0 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+bank 0 BANK_WITHDRAW 93 30 - 1 0
+showbank 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+showbank 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 190 1 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 638 1 - 1 0
+tick
+world uranium.conf
+player 0 alice 177 120 648 10000
+player 1 bob 140 121 648 10000
+inv 0 574 1 - -
+inv 0 41 1 - -
+inv 0 75 1 - -
+inv 0 171 1 - -
+inv 0 6 1 - -
+inv 0 31 100000 - -
+inv 0 34 5 - -
+inv 0 402 1 - -
+inv 0 6 1 - -
+inv 0 62 1 n -
+inv 0 4 1 - -
+inv 0 1263 1 - -
+inv 0 150 1 - -
+inv 0 36 5 - -
+inv 0 42 5000 - -
+inv 0 373 1 - -
+inv 0 594 1 - -
+inv 0 35 2147483647 - -
+inv 0 132 1 n -
+inv 0 32 2147483647 - -
+inv 0 32 100000 - -
+inv 0 196 1 - -
+inv 0 62 1 - -
+inv 0 35 2147483642 - -
+inv 0 597 1 - -
+inv 0 40 1 - -
+inv 0 104 1 - -
+inv 0 597 1 - -
+inv 0 373 1 - -
+set 0 banking 1
+banked 0 16 5000
+banked 0 104 5000
+banked 0 31 30
+inv 1 41 2147483647 - -
+inv 1 638 100 n -
+inv 1 171 1 - -
+inv 1 104 1 - -
+inv 1 70 1 - -
+inv 1 32 100000 - -
+inv 1 190 1 - -
+inv 1 190 2147483642 - -
+inv 1 35 100 - -
+inv 1 190 100000 - -
+inv 1 42 5000 - -
+inv 1 166 1 - -
+inv 1 93 1 - -
+inv 1 574 100000 - -
+inv 1 34 100000 - -
+inv 1 38 2147483647 - -
+inv 1 574 5000 - -
+inv 1 40 2147483642 - -
+inv 1 46 5000 - -
+inv 1 70 1 - -
+inv 1 117 1 - -
+inv 1 400 1 - -
+inv 1 104 1 - -
+inv 1 28 1 - -
+inv 1 40 100000 - -
+inv 1 33 5000 - -
+inv 1 36 100000 - -
+inv 1 190 5 - -
+inv 1 638 100 - -
+set 1 banking 1
+banked 1 41 1
+banked 1 166 30
+banked 1 190 2147483647
+banked 1 132 2147483647
+banked 1 150 5000
+banked 1 70 1
+banked 1 81 1
+banked 1 75 30
+banked 1 1278 2
+tick
+bank 0 BANK_WITHDRAW 373 10 - 0 0
+bank 0 BANK_WITHDRAW 171 2 - 305419896 0
+bank 1 BANK_DEPOSIT 401 1 - 1 0
+bank 0 BANK_DEPOSIT 62 65535 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 168 1 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 1 0 - 1 0
+set 0 banking 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+bank 1 BANK_DEPOSIT 87 1 - 1 0
+set 0 cacheb swap_cert 0
+bank 1 BANK_WITHDRAW 400 10 - 0 0
+showbank 0
+bank 1 BANK_WITHDRAW 41 100 n 0 0
+bank 0 BANK_WITHDRAW 36 5 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+tick 4
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 40 2 - 305419896 0
+bank 0 BANK_DEPOSIT 1263 1000 - 305419896 0
+bank 1 BANK_WITHDRAW 42 50 - 0 0
+set 0 busy 1
+bank 1 BANK_DEPOSIT 190 0 - 1 0
+bank 0 BANK_WITHDRAW 151 2147483646 n 0 0
+bank 0 BANK_DEPOSIT 12 65535 - 0 0
+showbank 0
+bank 0 BANK_DEPOSIT 168 65536 - 1 0
+bank 1 BANK_WITHDRAW 104 2147483646 - 305419896 0
+bank 1 BANK_WITHDRAW 81 2147483647 - 0 0
+set 0 banking 1
+tick 1
+bank 1 BANK_WITHDRAW 42 30 n 305419896 0
+place 1 121 655
+set 1 banking 1
+bank 1 BANK_WITHDRAW 166 100 n 305419896 0
+bank 0 BANK_DEPOSIT 574 10 - 1 0
+showbank 1
+showbank 0
+bank 1 BANK_WITHDRAW 117 1000 n 305419896 0
+bank 0 BANK_WITHDRAW 373 1 n 0 0
+showbank 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_WITHDRAW 168 65536 - 1 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 220 1 n 0 0
+showbank 0
+set 1 banking 1
+showbank 1
+set 0 banking 1
+set 0 iron 3
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 41 0 - 0 0
+bank 0 BANK_DEPOSIT 1289 5 - 0 0
+bank 0 BANK_DEPOSIT 93 2 - 0 0
+bank 1 BANK_WITHDRAW 2000 0 - 0 0
+bank 1 BANK_WITHDRAW 46 10 n 0 0
+set 1 cacheb swap_cert 1
+showbank 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 574 65536 - 0 0
+set 1 banking 1
+invdel 1 5
+bank 1 BANK_DEPOSIT 35 2 - 0 0
+bank 1 BANK_WITHDRAW 795 5 n 1 0
+bank 1 BANK_WITHDRAW 11 30 - 1 0
+bank 1 BANK_WITHDRAW 41 10 - 0 0
+bank 0 BANK_WITHDRAW 574 10 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 93 10 - 0 0
+set 0 banking 1
+set 0 privacy 3 1
+set 1 banking 1
+showbank 1
+set 1 banking 1
+tick 1
+bank 0 BANK_WITHDRAW 34 10 - 1 0
+bank 1 BANK_WITHDRAW 150 28 - 0 0
+bank 1 BANK_WITHDRAW 166 3 - 0 0
+showbank 1
+set 1 privacy 4 2
+bank 0 BANK_WITHDRAW 38 28 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 81 5 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+set 0 banking 0
+bank 1 BANK_DEPOSIT 196 2 - 0 0
+bank 1 BANK_WITHDRAW 70 50 n 0 0
+bank 0 BANK_DEPOSIT 36 5 - 0 0
+bank 0 BANK_DEPOSIT 1289 1 - 0 0
+bank 0 BANK_DEPOSIT 150 100 - 1 0
+set 0 banking 1
+showbank 0
+bank 1 BANK_WITHDRAW 28 10 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 190 10 - 305419896 0
+showbank 1
+showbank 1
+bank 1 BANK_DEPOSIT 81 -1 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 594 50 - 305419896 0
+bank 1 BANK_WITHDRAW 40 29 n 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+set 0 cacheb swap_cert 0
+showbank 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 574 29 - 0 0
+set 1 banking 1
+showbank 1
+tick 1
+bank 0 BANK_WITHDRAW 31 65535 - 1 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+tick 4
+bank 0 BANK_DEPOSIT 11 29 - 0 0
+bank 0 BANK_WITHDRAW 117 30 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 35 0 - 0 0
+bank 0 BANK_DEPOSIT 1263 2 - 0 0
+tick 1
+showbank 0
+bank 0 BANK_DEPOSIT 597 28 - 305419896 0
+set 1 banking 1
+set 1 ignore 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 1 BANK_WITHDRAW 75 5 n 1 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 28 1 n 0 0
+bank 1 BANK_DEPOSIT 220 65536 - 305419896 0
+bank 1 BANK_WITHDRAW 12 3 - 1 0
+bank 0 BANK_WITHDRAW 546 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 11 65535 - 1 0
+bank 1 BANK_DEPOSIT 593 65535 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 402 1 - 1 0
+set 1 banking 1
+showbank 1
+bank 0 BANK_WITHDRAW 220 1 n 0 0
+tick
+world uranium.conf
+player 0 alice 10009 120 648 10000
+player 1 bob 198 121 648 10000
+inv 0 12 1 - -
+inv 0 31 1 - -
+inv 0 40 1 n -
+inv 0 31 2147483642 - -
+inv 0 104 1 - -
+inv 0 190 100 - -
+inv 0 196 1 - -
+inv 0 33 2147483647 - -
+inv 0 34 5 - -
+inv 0 34 5 - -
+inv 0 190 5000 - -
+inv 0 46 5 - -
+inv 0 795 1 - -
+inv 0 168 1 - -
+inv 0 13 1 - -
+inv 0 4 1 - -
+inv 0 1288 1 - -
+inv 0 196 1 - -
+inv 0 93 1 n -
+inv 0 10 100000 - -
+inv 0 574 100 - -
+inv 0 402 1 - -
+inv 0 1278 1 - -
+inv 0 638 5000 - -
+inv 0 1278 1 - -
+inv 0 28 1 - -
+inv 0 1 1 - -
+inv 0 13 1 - -
+inv 0 40 5 - -
+inv 0 574 1 - -
+set 0 banking 1
+banked 0 104 2147483644
+banked 0 42 2147483647
+banked 0 10 2
+inv 1 402 1 n -
+inv 1 402 1 - -
+inv 1 93 1 - -
+inv 1 33 1 - -
+inv 1 373 1 - -
+inv 1 4 1 - -
+inv 1 546 1 - -
+inv 1 168 1 - -
+inv 1 574 5 - -
+inv 1 31 100000 - -
+inv 1 190 100000 - -
+inv 1 33 2147483642 - -
+inv 1 373 1 n -
+inv 1 166 1 - -
+inv 1 1 1 - -
+inv 1 373 1 - -
+inv 1 35 100 n -
+inv 1 1278 1 - -
+inv 1 41 1 - -
+inv 1 32 100000 - -
+inv 1 42 1 n -
+inv 1 75 1 - -
+inv 1 36 100000 - -
+inv 1 62 1 - -
+inv 1 46 5000 - -
+inv 1 795 1 - -
+inv 1 46 2147483647 - -
+inv 1 36 2147483647 - -
+inv 1 40 2147483642 - -
+inv 1 81 1 - -
+set 1 banking 1
+banked 1 32 2
+banked 1 81 30
+banked 1 38 2147483647
+tick
+bank 1 BANK_DEPOSIT 34 5 - 1 0
+bank 0 BANK_DEPOSIT 1263 30 - 1 0
+bank 1 BANK_DEPOSIT 4 28 - 1 0
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 41 65536 - 1 0
+bank 0 BANK_DEPOSIT 10 65536 - 0 0
+bank 0 BANK_WITHDRAW 10 5 n 0 0
+bank 0 BANK_WITHDRAW 10 65536 n 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 1 BANK_DEPOSIT 6 1 - 305419896 0
+set 0 iron 2
+tick 4
+set 1 banking 1
+bank 1 BANK_WITHDRAW 38 5 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+set 0 banking 1
+showbank 0
+set 0 banking 1
+showbank 0
+bank 0 BANK_DEPOSIT 220 29 - 305419896 0
+bank 1 BANK_DEPOSIT 35 -1 - 0 0
+bank 1 BANK_WITHDRAW 594 1 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 40 100 - 1 0
+bank 1 BANK_DEPOSIT 38 1000 - 305419896 0
+bank 0 BANK_DEPOSIT 104 1 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 373 28 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 93 50 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 33 50 n 0 0
+bank 1 BANK_WITHDRAW 16 30 - 0 0
+bank 1 BANK_DEPOSIT 2000 10 - 0 0
+bank 0 BANK_DEPOSIT 31 2 - 0 0
+set 0 banking 1
+showbank 0
+showbank 1
+bank 0 BANK_DEPOSIT 638 1000 - 0 0
+bank 1 BANK_WITHDRAW 75 65535 - 1 0
+set 1 banking 1
+set 1 privacy 4 0
+bank 0 BANK_DEPOSIT 12 -1 - 1 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 1263 -1 - 1 0
+set 0 banking 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 2
+bank 0 BANK_WITHDRAW 1 2147483647 - 305419896 0
+bank 1 BANK_WITHDRAW 13 0 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+showbank 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 593 28 - 0 0
+set 1 ignore 0
+bank 1 BANK_DEPOSIT 32 0 - 305419896 0
+bank 1 BANK_DEPOSIT 168 28 - 0 0
+bank 0 BANK_DEPOSIT 151 5 - 1 0
+bank 0 BANK_WITHDRAW 1 65535 n 0 0
+set 0 banking 1
+tick 1
+bank 0 BANK_DEPOSIT 40 2 - 1 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 10 50 n 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 34 50 n 305419896 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+place 1 140 649
+bank 1 BANK_WITHDRAW 171 3 - 1 0
+showbank 1
+bank 1 BANK_DEPOSIT 190 10 - 305419896 0
+bank 0 BANK_WITHDRAW 28 1000 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+set 1 banking 1
+showbank 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 81 100 - 1 0
+bank 1 BANK_WITHDRAW 373 100 - 0 0
+showbank 0
+bank 0 BANK_WITHDRAW 28 3 - 0 0
+tick 4
+bank 1 BANK_DEPOSIT 31 2147483646 - 0 0
+showbank 0
+set 0 banking 1
+showbank 0
+bank 1 BANK_WITHDRAW 546 65535 - 1 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT 574 50 - 305419896 0
+bank 0 BANK_WITHDRAW 40 2147483646 - 1 0
+tick 4
+set 0 cacheb swap_cert 0
+set 1 banking 1
+bank 1 BANK_SAVE_PRESET 0 0 - 0 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT 1 1000 - 0 0
+showbank 1
+bank 1 BANK_WITHDRAW 36 5 - 0 0
+showbank 0
+set 0 banking 1
+tick 1
+set 0 iron 2
+bank 0 BANK_DEPOSIT 593 65535 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+tick 1
+bank 0 BANK_DEPOSIT 36 1 - 0 0
+bank 1 BANK_WITHDRAW 117 5 - 0 0
+bank 0 BANK_WITHDRAW 10 2147483646 - 0 0
+bank 0 BANK_DEPOSIT 597 -1 - 0 0
+bank 0 BANK_WITHDRAW 36 1000 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 40 10 - 1 0
+bank 0 BANK_DEPOSIT 4 1000 - 305419896 0
+bank 1 BANK_WITHDRAW 46 2147483647 - 0 0
+bank 0 BANK_DEPOSIT 638 0 - 1 0
+bank 0 BANK_DEPOSIT 574 1 - 305419896 0
+set 0 banking 1
+set 0 ignore 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 34 50 - 0 0
+bank 1 BANK_DEPOSIT 400 65535 - 1 0
+bank 0 BANK_DEPOSIT 196 -1 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 11 10 - 0 0
+set 1 banking 1
+set 1 friend 0
+bank 1 BANK_WITHDRAW -1 10 n 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 33 3 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 13 3 - 0 0
+bank 0 BANK_DEPOSIT 31 1 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 31 2147483647 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 196 28 - 0 0
+bank 0 BANK_WITHDRAW 1290 50 n 0 0
+set 0 banking 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 1288 65536 - 0 0
+bank 1 BANK_WITHDRAW 373 3 n 0 0
+set 0 banking 1
+set 0 cacheb swap_cert 1
+tick
+world uranium.conf
+player 0 alice 235 120 648 10000
+player 1 bob 201 121 648 10000
+set 0 banking 1
+banked 0 41 1
+banked 0 220 2147483644
+banked 0 190 30
+banked 0 1288 30
+banked 0 402 2
+banked 0 35 2147483647
+banked 0 168 30
+banked 0 117 1
+banked 0 196 2147483647
+banked 0 31 5000
+inv 1 4 1 - -
+inv 1 42 100000 - -
+inv 1 373 1 - -
+inv 1 0 1 - -
+inv 1 11 100000 - -
+inv 1 593 1 - -
+inv 1 70 1 - -
+inv 1 34 5000 - -
+inv 1 168 1 - -
+inv 1 401 1 - -
+inv 1 150 1 - -
+inv 1 150 1 - -
+inv 1 33 5000 - -
+inv 1 33 5000 - -
+inv 1 117 1 n -
+inv 1 40 2147483647 - -
+inv 1 13 1 - -
+inv 1 117 1 - -
+inv 1 40 1 - -
+inv 1 1263 1 - -
+inv 1 574 100000 - -
+inv 1 41 5 - -
+inv 1 35 2147483647 - -
+inv 1 401 1 - -
+inv 1 6 1 - -
+inv 1 6 1 - -
+inv 1 40 5000 - -
+inv 1 40 2147483647 - -
+inv 1 171 1 - -
+set 1 banking 1
+banked 1 402 2
+banked 1 81 2147483644
+banked 1 1 2
+tick
+bank 0 BANK_DEPOSIT 220 1000 - 0 0
+bank 1 BANK_WITHDRAW 1290 2 - 0 0
+set 0 banking 1
+showbank 0
+set 1 banking 0
+bank 0 BANK_DEPOSIT 81 2147483646 - 0 0
+bank 1 BANK_DEPOSIT 574 28 - 0 0
+bank 0 BANK_WITHDRAW 41 1 n 305419896 0
+tick 4
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+bank 0 BANK_DEPOSIT 1288 100 - 305419896 0
+showbank 0
+bank 0 BANK_DEPOSIT 401 1000 - 0 0
+bank 0 BANK_WITHDRAW 62 30 n 0 0
+showbank 1
+bank 0 BANK_DEPOSIT 1 65535 - 0 0
+showbank 0
+showbank 1
+bank 0 BANK_WITHDRAW 795 2147483646 n 0 0
+showbank 0
+set 0 banking 1
+tick 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 28 30 n 305419896 0
+bank 1 BANK_DEPOSIT 40 30 - 0 0
+bank 1 BANK_WITHDRAW 33 0 - 0 0
+bank 0 BANK_WITHDRAW 75 10 - 1 0
+bank 1 BANK_WITHDRAW 168 28 n 1 0
+bank 0 BANK_WITHDRAW 196 5 n 0 0
+set 0 banking 1
+set 0 cacheb swap_cert 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 16 28 - 0 0
+showbank 1
+showbank 0
+set 0 busy 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 1
+bank 0 BANK_WITHDRAW 0 65536 - 0 0
+bank 1 BANK_DEPOSIT 166 65535 - 0 0
+bank 0 BANK_DEPOSIT 1278 1 - 1 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 -1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 151 -1 - 0 0
+bank 0 BANK_WITHDRAW 1278 0 - 0 0
+bank 0 BANK_WITHDRAW 62 10 - 305419896 0
+set 1 banking 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 81 5 n 0 0
+bank 0 BANK_DEPOSIT 35 65535 - 305419896 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 2
+bank 0 BANK_WITHDRAW 28 5 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 597 28 - 0 0
+bank 0 BANK_WITHDRAW 402 2147483647 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+inv 1 81 1 - -
+bank 0 BANK_DEPOSIT 117 65535 - 305419896 0
+bank 0 BANK_DEPOSIT 400 50 - 0 0
+set 0 banking 1
+showbank 0
+bank 0 BANK_WITHDRAW 10 65536 - 305419896 0
+bank 1 BANK_DEPOSIT 81 28 - 305419896 0
+set 1 busy 1
+bank 0 BANK_DEPOSIT 4 -1 - 305419896 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_WITHDRAW 1400 2147483647 n 305419896 0
+set 0 banking 1
+set 0 banking 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 11 28 n 305419896 0
+bank 0 BANK_WITHDRAW 34 100 - 1 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_DEPOSIT 40 1 - 305419896 0
+bank 0 BANK_DEPOSIT 31 2147483647 - 0 0
+bank 1 BANK_WITHDRAW 196 1000 - 0 0
+bank 0 BANK_WITHDRAW 36 -1 - 305419896 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 574 65536 - 0 0
+bank 0 BANK_WITHDRAW 12 2147483646 - 0 0
+bank 1 BANK_WITHDRAW 11 28 - 1 0
+set 0 cacheb swap_cert 1
+bank 1 BANK_WITHDRAW 402 3 n 0 0
+set 0 privacy 3 2
+set 1 privacy 4 2
+set 0 banking 1
+bank 0 BANK_DEPOSIT 46 29 - 0 0
+bank 1 BANK_DEPOSIT 168 50 - 305419896 0
+bank 0 BANK_WITHDRAW 35 29 - 0 0
+bank 0 BANK_DEPOSIT 166 29 - 0 0
+tick 4
+set 0 busy 0
+bank 0 BANK_WITHDRAW 401 2147483647 n 0 0
+bank 1 BANK_DEPOSIT 0 0 - 0 0
+bank 1 BANK_DEPOSIT 150 65536 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+set 1 privacy 3 0
+place 1 121 648
+bank 1 BANK_WITHDRAW 401 30 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+showbank 1
+bank 0 BANK_DEPOSIT 373 65535 - 305419896 0
+bank 1 BANK_WITHDRAW 1 3 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 81 2147483646 - 0 0
+showbank 0
+bank 1 BANK_DEPOSIT 6 29 - 0 0
+set 0 banking 1
+showbank 0
+bank 0 BANK_DEPOSIT 4 30 - 305419896 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 593 5 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 iron 3
+set 1 banking 1
+tick 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT 400 1000 - 0 0
+showbank 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 32 30 - 0 0
+showbank 1
+set 1 banking 1
+set 1 friend 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 196 50 - 0 0
+bank 0 BANK_DEPOSIT 1500 65535 - 0 0
+showbank 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 190 1 - 0 0
+bank 1 BANK_DEPOSIT 6 65536 - 1 0
+bank 0 BANK_WITHDRAW 40 1 - 0 0
+bank 1 BANK_WITHDRAW 41 10 - 0 0
+set 0 banking 1
+showbank 0
+tick
+world uranium.conf
+player 0 alice 10009 120 648 10000
+player 1 bob 69 121 648 10000
+inv 0 400 1 - -
+inv 0 151 1 - -
+inv 0 42 100000 n -
+inv 0 11 100 n -
+inv 0 70 1 - -
+set 0 banking 1
+inv 1 151 1 - -
+inv 1 574 100 - -
+inv 1 117 1 n -
+inv 1 33 2147483642 - -
+inv 1 93 1 - -
+inv 1 1263 1 - -
+inv 1 12 1 n -
+inv 1 35 1 - -
+inv 1 12 1 - -
+inv 1 1 1 - -
+inv 1 400 1 - -
+inv 1 46 100 - -
+inv 1 1288 1 - -
+inv 1 168 1 - -
+inv 1 168 1 n -
+inv 1 81 1 - -
+inv 1 41 5 - -
+inv 1 32 100000 - -
+inv 1 638 2147483642 - -
+inv 1 33 2147483647 - -
+inv 1 401 1 - -
+inv 1 35 100000 - -
+inv 1 220 1 - -
+inv 1 196 1 - -
+inv 1 40 2147483647 - -
+inv 1 168 1 - -
+inv 1 35 100 - -
+inv 1 38 5 - -
+inv 1 104 1 - -
+set 1 banking 1
+banked 1 220 30
+banked 1 12 2
+banked 1 33 30
+tick
+set 0 banking 1
+set 0 ignore 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 62 65536 - 305419896 0
+set 1 banking 1
+tick 4
+set 0 banking 1
+bank 0 BANK_WITHDRAW 11 10 - 1 0
+bank 1 BANK_WITHDRAW 597 5 - 0 0
+bank 1 BANK_DEPOSIT 117 10 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 40 65536 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 168 10 - 305419896 0
+bank 0 BANK_DEPOSIT 87 29 - 0 0
+bank 0 BANK_WITHDRAW 42 3 n 305419896 0
+bank 1 BANK_WITHDRAW 31 1000 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 117 2 - 0 0
+bank 0 BANK_DEPOSIT 4 50 - 0 0
+tick 1
+tick 4
+bank 0 BANK_WITHDRAW 1400 -1 n 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 546 29 - 0 0
+bank 1 BANK_DEPOSIT 40 100 - 0 0
+showbank 1
+set 0 banking 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+showbank 1
+set 1 cacheb swap_cert 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 13 29 - 0 0
+bank 1 BANK_DEPOSIT -1 2147483647 - 0 0
+bank 1 BANK_WITHDRAW 168 2147483647 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 40 2147483646 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 33 2147483647 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 6 30 - 0 0
+place 1 125 655
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 62 50 - 305419896 0
+bank 0 BANK_DEPOSIT 35 65536 - 305419896 0
+bank 1 BANK_DEPOSIT 41 65535 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 0 BANK_WITHDRAW 400 1 - 1 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 6 2147483647 - 0 0
+bank 0 BANK_WITHDRAW 151 65535 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 401 3 - 305419896 0
+bank 1 BANK_DEPOSIT 597 1000 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 1288 65535 - 0 0
+bank 0 BANK_WITHDRAW 70 65536 n 0 0
+showbank 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 2
+set 1 banking 1
+bank 1 BANK_WITHDRAW 34 -1 - 0 0
+bank 0 BANK_WITHDRAW 104 1 - 0 0
+bank 1 BANK_DEPOSIT 33 29 - 0 0
+bank 0 BANK_WITHDRAW 597 65535 - 1 0
+tick 1
+set 0 banking 1
+showbank 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 62 0 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+tick 4
+set 0 banking 1
+bank 0 BANK_DEPOSIT 574 2147483647 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+bank 1 BANK_WITHDRAW 1288 1 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+bank 0 BANK_DEPOSIT 70 2 - 305419896 0
+bank 0 BANK_WITHDRAW 2135 -1 - 0 0
+bank 1 BANK_WITHDRAW 10 65535 n 0 0
+set 1 iron 2
+bank 1 BANK_DEPOSIT 220 10 - 1 0
+bank 1 BANK_WITHDRAW 168 2 - 1 0
+tick 1
+bank 1 BANK_WITHDRAW 104 10 - 1 0
+bank 0 BANK_DEPOSIT 220 2147483646 - 0 0
+set 1 privacy 4 2
+set 0 banking 1
+bank 0 BANK_WITHDRAW 400 100 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 132 2147483647 n 305419896 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+tick 4
+bank 0 BANK_WITHDRAW 35 3 - 0 0
+bank 0 BANK_DEPOSIT 46 2147483647 - 1 0
+tick 4
+tick 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 100000 50 - 305419896 0
+showbank 0
+bank 0 BANK_WITHDRAW 40 1000 - 0 0
+set 0 banking 1
+showbank 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 400 50 - 305419896 0
+bank 0 BANK_WITHDRAW 16 65535 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 401 10 - 1 0
+tick 4
+bank 1 BANK_DEPOSIT 38 29 - 0 0
+set 1 banking 1
+tick 4
+set 0 banking 1
+showbank 0
+showbank 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+tick 4
+bank 1 BANK_DEPOSIT 574 1 - 1 0
+bank 1 BANK_DEPOSIT 401 100 - 0 0
+bank 0 BANK_WITHDRAW 0 28 - 0 0
+bank 0 BANK_DEPOSIT 574 28 - 305419896 0
+showbank 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_DEPOSIT 11 2 - 0 0
+showbank 0
+bank 0 BANK_WITHDRAW 1288 30 - 305419896 0
+bank 0 BANK_WITHDRAW 93 1 - 1 0
+bank 0 BANK_WITHDRAW 171 2147483647 - 0 0
+bank 1 BANK_WITHDRAW 171 5 - 305419896 0
+set 1 banking 1
+set 1 busy 0
+tick 4
+showbank 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 546 10 - 0 0
+showbank 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 75 1 - 1 0
+bank 0 BANK_WITHDRAW 36 1 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+showbank 0
+bank 0 BANK_WITHDRAW 12 2147483647 - 0 0
+tick 4
+bank 1 BANK_DEPOSIT 597 65536 - 305419896 0
+tick 1
+tick
+world uranium.conf
+player 0 alice 198 120 648 10000
+player 1 bob 38 121 648 10000
+inv 0 597 1 - -
+inv 0 31 2147483647 - -
+inv 0 1 1 - -
+inv 0 35 5 - -
+inv 0 574 5000 n -
+set 0 banking 1
+banked 0 4 30
+banked 0 38 30
+banked 0 36 2147483647
+banked 0 795 2
+banked 0 35 1
+banked 0 171 5000
+banked 0 41 5000
+banked 0 46 2147483644
+banked 0 196 1
+inv 1 46 100000 - -
+inv 1 41 5000 - -
+inv 1 10 1 - -
+inv 1 32 5000 - -
+inv 1 196 1 n -
+inv 1 32 2147483647 - -
+inv 1 70 1 - -
+inv 1 190 2147483642 n -
+inv 1 171 1 - -
+inv 1 11 1 - -
+inv 1 104 1 n -
+inv 1 35 2147483647 - -
+inv 1 38 2147483647 - -
+inv 1 104 1 - -
+inv 1 574 5000 - -
+inv 1 638 2147483647 - -
+inv 1 28 1 - -
+inv 1 150 1 - -
+inv 1 93 1 - -
+inv 1 40 2147483642 - -
+inv 1 34 5000 - -
+inv 1 35 100000 n -
+inv 1 42 2147483647 - -
+inv 1 32 2147483642 - -
+inv 1 38 2147483647 - -
+inv 1 190 5000 - -
+inv 1 93 1 - -
+inv 1 41 5000 - -
+inv 1 93 1 - -
+set 1 banking 1
+banked 1 151 1
+banked 1 190 1
+banked 1 0 1
+banked 1 16 30
+banked 1 104 1
+banked 1 401 30
+banked 1 1278 2
+banked 1 1288 2
+banked 1 11 5000
+banked 1 220 30
+tick
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 2000 29 - 1 0
+bank 1 BANK_WITHDRAW 402 1000 n 0 0
+set 0 cacheb swap_cert 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 373 1000 - 1 0
+tick 1
+invdel 1 16
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 81 2 n 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 1500 1000 - 0 0
+bank 0 BANK_WITHDRAW 34 65535 - 1 0
+tick 4
+set 1 banking 1
+bank 1 BANK_DEPOSIT 2135 50 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 35 28 - 0 0
+bank 0 BANK_WITHDRAW 10 3 - 0 0
+showbank 1
+bank 1 BANK_WITHDRAW 11 100 n 0 0
+tick 1
+set 1 banking 1
+set 1 busy 1
+bank 0 BANK_DEPOSIT 35 1 - 0 0
+showbank 0
+tick 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 4 0 - 0 0
+tick 4
+place 0 140 649
+bank 0 BANK_DEPOSIT 593 1 - 0 0
+bank 0 BANK_WITHDRAW 28 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 35 1 - 0 0
+bank 0 BANK_DEPOSIT 151 2147483647 - 0 0
+bank 0 BANK_DEPOSIT 597 0 - 0 0
+bank 0 BANK_DEPOSIT 31 1000 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 31 100 - 0 0
+bank 0 BANK_DEPOSIT 31 1 - 0 0
+set 0 banking 1
+showbank 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 81 0 - 1 0
+set 1 banking 1
+tick 1
+set 1 cacheb swap_cert 0
+bank 0 BANK_DEPOSIT 1263 65536 - 0 0
+bank 0 BANK_WITHDRAW -1 2147483647 - 1 0
+bank 0 BANK_WITHDRAW 1278 29 - 0 0
+bank 0 BANK_WITHDRAW 4 -1 n 1 0
+bank 0 BANK_WITHDRAW 62 30 - 1 0
+invdel 1 7
+bank 0 BANK_WITHDRAW 70 3 - 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+showbank 1
+set 0 cacheb swap_cert 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 10 100 - 0 0
+bank 0 BANK_WITHDRAW 196 5 n 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 42 2147483647 - 0 0
+tick 4
+showbank 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1278 -1 - 0 0
+tick 1
+set 0 privacy 3 2
+bank 1 BANK_DEPOSIT 638 0 - 305419896 0
+bank 1 BANK_DEPOSIT 638 -1 - 0 0
+bank 0 BANK_WITHDRAW 42 5 - 0 0
+bank 1 BANK_DEPOSIT 46 50 - 305419896 0
+bank 1 BANK_WITHDRAW 1500 1 - 1 0
+bank 1 BANK_WITHDRAW 1278 1000 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 0 BANK_WITHDRAW 31 0 n 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 1290 65535 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+set 0 banking 0
+bank 1 BANK_DEPOSIT 93 10 - 0 0
+bank 0 BANK_WITHDRAW 41 1 - 1 0
+bank 0 BANK_WITHDRAW 41 30 - 1 0
+bank 1 BANK_WITHDRAW 220 30 - 0 0
+bank 0 BANK_DEPOSIT 1263 1 - 0 0
+tick 1
+set 0 banking 1
+showbank 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 33 5 - 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 35 2147483647 - 0 0
+bank 0 BANK_WITHDRAW 196 65535 - 305419896 0
+bank 1 BANK_WITHDRAW 171 3 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 0 100 - 0 0
+set 1 banking 1
+tick 1
+bank 0 BANK_DEPOSIT 46 29 - 1 0
+showbank 0
+showbank 0
+bank 0 BANK_WITHDRAW 2000 1 - 0 0
+set 0 friend 1
+bank 0 BANK_DEPOSIT 1500 1000 - 0 0
+bank 0 BANK_WITHDRAW 166 65536 - 1 0
+bank 0 BANK_DEPOSIT 1289 1 - 1 0
+bank 1 BANK_DEPOSIT 70 -1 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 150 28 - 0 0
+showbank 1
+showbank 0
+bank 0 BANK_DEPOSIT 1290 0 - 0 0
+tick 1
+bank 1 BANK_DEPOSIT 190 1 - 1 0
+bank 1 BANK_WITHDRAW 40 50 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 574 2 - 305419896 0
+bank 1 BANK_DEPOSIT 401 1000 - 305419896 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 93 1 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT 70 29 - 0 0
+bank 0 BANK_DEPOSIT 196 2147483647 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 574 65536 - 0 0
+set 1 banking 1
+showbank 1
+bank 0 BANK_WITHDRAW 104 29 - 1 0
+bank 0 BANK_DEPOSIT 5000 5 - 305419896 0
+bank 0 BANK_DEPOSIT 402 100 - 1 0
+showbank 0
+bank 1 BANK_DEPOSIT 168 65536 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 593 100 - 1 0
+bank 1 BANK_WITHDRAW 190 3 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 795 28 - 305419896 0
+bank 0 BANK_WITHDRAW 31 2 - 0 0
+set 0 banking 1
+bank 0 BANK_CLOSE 0 0 - 0 0
+tick
+world uranium.conf
+player 0 alice 198 120 648 600
+player 1 bob 69 121 648 10000
+inv 0 28 1 - -
+inv 0 41 100 - -
+inv 0 11 5 - -
+inv 0 46 5000 - -
+inv 0 11 100000 - -
+inv 0 6 1 - -
+inv 0 546 1 - -
+inv 0 132 1 - -
+inv 0 1278 1 - -
+inv 0 28 1 - -
+inv 0 42 100 - -
+inv 0 36 5 - -
+set 0 banking 1
+banked 0 1 5000
+banked 0 1278 5000
+banked 0 11 5000
+inv 1 34 5 n -
+inv 1 36 2147483642 - -
+inv 1 10 2147483647 - -
+inv 1 4 1 - -
+inv 1 168 1 - -
+inv 1 400 1 - -
+inv 1 87 1 n -
+inv 1 117 1 - -
+inv 1 190 5000 - -
+inv 1 62 1 - -
+inv 1 593 1 - -
+inv 1 795 1 - -
+set 1 banking 1
+banked 1 220 1
+banked 1 4 2147483644
+banked 1 75 5000
+tick
+set 1 ignore 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_WITHDRAW 546 100 - 305419896 0
+bank 0 BANK_WITHDRAW 574 100 - 0 0
+bank 1 BANK_DEPOSIT 31 65536 - 0 0
+showbank 0
+inv 1 151 1 - -
+set 1 banking 1
+bank 1 BANK_WITHDRAW 62 1 - 0 0
+bank 1 BANK_WITHDRAW 546 30 - 1 0
+showbank 1
+tick 1
+set 1 banking 1
+set 1 cacheb swap_cert 1
+bank 1 BANK_WITHDRAW 593 5 - 1 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+set 0 privacy 4 2
+set 0 banking 1
+inv 0 196 1 - -
+inv 0 31 2147483647 - -
+inv 0 597 1 - -
+inv 0 4 1 - -
+inv 0 28 1 - -
+inv 0 593 1 - -
+inv 0 33 100 - -
+inv 0 31 5 - -
+inv 0 38 2147483647 - -
+inv 0 168 1 - -
+inv 0 42 2147483647 - -
+inv 0 401 1 n -
+inv 0 6 1 - -
+inv 0 574 100000 - -
+inv 0 41 2147483647 n -
+inv 0 16 1 - -
+inv 0 1263 1 - -
+inv 0 93 1 - -
+set 0 banking 1
+bank 0 BANK_DEPOSIT 70 65536 - 1 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 16 30 - 0 0
+bank 1 BANK_WITHDRAW 36 3 n 1 0
+set 1 banking 1
+showbank 1
+set 0 banking 1
+bank 0 BANK_DEPOSIT 132 65535 - 1 0
+bank 1 BANK_WITHDRAW 400 65536 n 305419896 0
+showbank 0
+bank 0 BANK_WITHDRAW 373 100 - 1 0
+set 1 banking 1
+invdel 1 1
+set 0 banking 1
+showbank 0
+bank 0 BANK_DEPOSIT 171 30 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 594 1 - 305419896 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 795 2 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 0
+bank 0 BANK_DEPOSIT 1288 1 - 0 0
+bank 1 BANK_WITHDRAW 190 100 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 41 2147483647 n 0 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+showbank 1
+set 1 banking 1
+tick 1
+bank 0 BANK_WITHDRAW 1263 5 - 0 0
+bank 1 BANK_WITHDRAW 81 65536 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT 1 30 - 305419896 0
+set 1 cacheb swap_cert 1
+set 1 banking 1
+bank 1 BANK_WITHDRAW 594 2 - 0 0
+tick 1
+bank 0 BANK_WITHDRAW 41 2147483647 n 0 0
+set 1 cacheb swap_cert 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 5000 -1 - 0 0
+bank 0 BANK_DEPOSIT 11 65535 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 593 0 - 0 0
+bank 1 BANK_WITHDRAW 4 50 n 305419896 0
+bank 0 BANK_DEPOSIT 35 28 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 104 10 n 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 87 10 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1288 2147483646 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+bank 1 BANK_DEPOSIT 1288 10 - 0 0
+bank 0 BANK_DEPOSIT -1 10 - 0 0
+bank 0 BANK_WITHDRAW 373 50 - 0 0
+set 0 privacy 4 2
+set 0 banking 1
+bank 0 BANK_DEPOSIT 36 2 - 0 0
+bank 1 BANK_DEPOSIT 10 1 - 0 0
+bank 0 BANK_WITHDRAW 400 10 - 0 0
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 638 65535 - 305419896 0
+tick 1
+bank 0 BANK_WITHDRAW 75 1 n 0 0
+bank 0 BANK_WITHDRAW 31 1 - 0 0
+bank 1 BANK_DEPOSIT 87 30 - 1 0
+bank 1 BANK_DEPOSIT 32 1 - 0 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 2135 65536 - 0 0
+bank 1 BANK_WITHDRAW 1278 1000 - 305419896 0
+bank 1 BANK_WITHDRAW 75 28 - 0 0
+bank 0 BANK_WITHDRAW 40 29 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 151 28 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 31 29 - 0 0
+bank 1 BANK_DEPOSIT 1278 50 - 1 0
+bank 0 BANK_DEPOSIT 46 30 - 0 0
+set 0 banking 1
+set 0 banking 0
+bank 0 BANK_WITHDRAW 171 100 n 0 0
+set 0 cacheb swap_cert 0
+bank 1 BANK_DEPOSIT 12 28 - 0 0
+bank 0 BANK_DEPOSIT 0 10 - 305419896 0
+set 1 friend 0
+bank 0 BANK_DEPOSIT 62 -1 - 1 0
+bank 1 BANK_WITHDRAW -1 1 - 1 0
+bank 1 BANK_WITHDRAW 62 2147483647 - 0 0
+bank 0 BANK_DEPOSIT 5000 1 - 0 0
+bank 1 BANK_DEPOSIT 70 5 - 305419896 0
+set 0 iron 3
+bank 0 BANK_DEPOSIT 4 65536 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 10 30 - 0 0
+bank 0 BANK_WITHDRAW 16 1 - 0 0
+set 1 banking 1
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_WITHDRAW 93 29 n 0 0
+set 0 banking 1
+tick 1
+tick 1
+showbank 1
+bank 0 BANK_WITHDRAW 132 50 - 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1 1 n 305419896 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 28 2147483646 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+bank 1 BANK_WITHDRAW 12 2147483646 - 1 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 0 banking 1
+showbank 0
+showbank 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 70 2 - 0 0
+bank 1 BANK_WITHDRAW 220 100 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 190 100 - 1 0
+bank 1 BANK_DEPOSIT 220 1 - 305419896 0
+bank 0 BANK_WITHDRAW 11 1000 n 0 0
+bank 0 BANK_DEPOSIT 11 50 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 1
+inv 1 81 1 - -
+bank 1 BANK_WITHDRAW 594 100 - 0 0
+bank 0 BANK_DEPOSIT 46 2 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 597 10 - 305419896 0
+showbank 0
+set 0 friend 1
+bank 1 BANK_DEPOSIT 32 2147483647 - 0 0
+tick
+world uranium.conf
+player 0 alice 203 120 648 1289
+player 1 bob 235 121 648 10000
+inv 0 400 1 - -
+inv 0 401 1 - -
+inv 0 6 1 - -
+inv 0 190 100 - -
+inv 0 104 1 - -
+set 0 banking 1
+banked 0 33 30
+banked 0 196 5000
+inv 1 41 5 - -
+inv 1 151 1 - -
+inv 1 104 1 - -
+inv 1 196 1 - -
+inv 1 12 1 - -
+inv 1 593 1 n -
+inv 1 593 1 n -
+inv 1 190 5 - -
+inv 1 1278 1 - -
+inv 1 150 1 - -
+inv 1 40 5000 - -
+inv 1 81 1 - -
+inv 1 34 100 - -
+inv 1 28 1 n -
+inv 1 171 1 - -
+inv 1 36 2147483647 - -
+inv 1 16 1 - -
+inv 1 1278 1 - -
+inv 1 36 2147483642 - -
+inv 1 75 1 - -
+inv 1 6 1 - -
+inv 1 1278 1 - -
+inv 1 38 5 - -
+inv 1 400 1 - -
+inv 1 32 2147483647 - -
+inv 1 1 1 - -
+inv 1 36 5 - -
+inv 1 594 1 - -
+inv 1 402 1 - -
+set 1 banking 1
+banked 1 373 5000
+banked 1 597 2
+banked 1 593 2
+tick
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 -1
+bank 0 BANK_DEPOSIT 1288 3 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 46 -1 - 0 0
+tick 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 132 2147483647 - 0 0
+showbank 1
+inv 1 171 1 - -
+bank 1 BANK_DEPOSIT 546 3 - 1 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_WITHDRAW 171 1000 - 0 0
+bank 1 BANK_DEPOSIT 373 1 - 0 0
+set 0 banking 1
+tick 1
+bank 0 BANK_DEPOSIT 34 28 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 190 28 - 1 0
+showbank 0
+bank 0 BANK_DEPOSIT 594 65536 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 0
+set 0 banking 1
+set 0 ignore 1
+tick 4
+set 0 cacheb swap_cert 1
+bank 1 BANK_WITHDRAW 32 28 - 0 0
+bank 1 BANK_WITHDRAW 62 10 - 0 0
+set 1 banking 1
+showbank 1
+bank 0 BANK_WITHDRAW 40 5 - 0 0
+bank 0 BANK_DEPOSIT 35 65535 - 0 0
+bank 0 BANK_WITHDRAW 93 2147483646 - 1 0
+bank 1 BANK_WITHDRAW 46 2 n 0 0
+set 1 banking 1
+showbank 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT 593 3 - 0 0
+bank 1 BANK_WITHDRAW 75 65536 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT -1 65536 - 0 0
+bank 0 BANK_WITHDRAW 36 5 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 31 -1 n 0 0
+bank 0 BANK_WITHDRAW 5000 29 - 305419896 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 594 100 - 0 0
+bank 1 BANK_WITHDRAW 32 30 - 1 0
+bank 1 BANK_DEPOSIT 35 2147483647 - 1 0
+set 0 banking 1
+invdel 0 4
+bank 0 BANK_DEPOSIT 190 1 - 0 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 32 29 - 0 0
+set 0 banking 1
+bank 0 BANK_WITHDRAW 46 50 - 1 0
+bank 0 BANK_DEPOSIT 2000 30 - 0 0
+bank 1 BANK_WITHDRAW 594 30 - 305419896 0
+bank 0 BANK_DEPOSIT 400 28 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 1278 1 - 0 0
+bank 0 BANK_DEPOSIT 34 2147483647 - 0 0
+bank 1 BANK_DEPOSIT 190 100 - 305419896 0
+bank 1 BANK_WITHDRAW 593 1 - 0 0
+bank 1 BANK_DEPOSIT 151 1 - 0 0
+bank 1 BANK_DEPOSIT 34 65535 - 0 0
+bank 0 BANK_DEPOSIT 151 1 - 0 0
+tick 1
+bank 0 BANK_DEPOSIT 36 0 - 0 0
+set 0 banking 1
+showbank 0
+set 0 friend 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 1500 -1 - 0 0
+bank 0 BANK_DEPOSIT 34 2147483646 - 305419896 0
+tick 1
+set 1 banking 1
+tick 4
+set 1 banking 1
+bank 1 BANK_WITHDRAW 402 1 - 0 0
+bank 0 BANK_WITHDRAW 597 -1 - 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 400 1 - 305419896 0
+bank 1 BANK_DEPOSIT 38 2 - 0 0
+set 0 banking 1
+bank 0 BANK_SAVE_PRESET 0 0 - 0 2
+bank 1 BANK_WITHDRAW 41 100 - 0 0
+set 0 banking 1
+set 0 cacheb swap_cert 0
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 0 BANK_DEPOSIT 1 65535 - 0 0
+bank 1 BANK_DEPOSIT 10 5 - 305419896 0
+tick 4
+showbank 1
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 546 2 - 0 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 220 2147483647 - 1 0
+bank 0 BANK_WITHDRAW 401 1 - 305419896 0
+set 1 iron 1
+set 0 banking 1
+bank 0 BANK_WITHDRAW 4 1 n 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 3
+set 0 banking 1
+bank 0 BANK_WITHDRAW 6 1 - 0 0
+bank 0 BANK_WITHDRAW 16 1 - 0 0
+bank 0 BANK_DEPOSIT 100000 28 - 0 0
+bank 0 BANK_SAVE_PRESET 0 0 - 0 3
+bank 0 BANK_DEPOSIT 70 65535 - 305419896 0
+bank 1 BANK_WITHDRAW 546 28 n 0 0
+bank 0 BANK_DEPOSIT 117 1000 - 0 0
+showbank 0
+set 0 banking 1
+showbank 0
+set 1 banking 1
+bank 1 BANK_WITHDRAW 171 29 n 0 0
+tick 1
+bank 0 BANK_WITHDRAW 100000 50 - 305419896 0
+bank 0 BANK_CLOSE 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+set 1 banking 1
+bank 1 BANK_DEPOSIT 1288 28 - 305419896 0
+bank 1 BANK_WITHDRAW 81 1000 - 0 0
+showbank 0
+bank 0 BANK_WITHDRAW 1 65535 - 0 0
+bank 0 BANK_DEPOSIT 196 2 - 0 0
+bank 1 BANK_CLOSE 0 0 - 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 2
+tick 1
+bank 1 BANK_DEPOSIT 190 28 - 0 0
+bank 1 BANK_WITHDRAW 593 100 - 1 0
+bank 0 BANK_DEPOSIT 40 10 - 305419896 0
+bank 1 BANK_DEPOSIT_ALL_FROM_EQUIPMENT 0 0 - 0 0
+showbank 1
+set 1 cacheb swap_cert 1
+bank 0 BANK_WITHDRAW 373 5 n 1 0
+set 0 banking 1
+bank 0 BANK_DEPOSIT 33 3 - 305419896 0
+bank 1 BANK_WITHDRAW 1288 65536 n 305419896 0
+bank 0 BANK_DEPOSIT_ALL_FROM_INVENTORY 0 0 - 0 0
+bank 1 BANK_DEPOSIT 38 5 - 1 0
+bank 1 BANK_DEPOSIT 6 100 - 305419896 0
+bank 0 BANK_WITHDRAW 33 1 - 0 0
+bank 0 BANK_WITHDRAW 4 5 - 1 0
+bank 1 BANK_WITHDRAW 168 2147483646 n 0 0
+bank 1 BANK_SAVE_PRESET 0 0 - 0 1
+bank 1 BANK_DEPOSIT -1 100 - 0 0
+bank 1 BANK_WITHDRAW 38 2147483647 n 0 0
+tick

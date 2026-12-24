@@ -1,0 +1,4862 @@
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 99 99
+player 1 121 420 10009
+stat 1 3 30 99
+player 2 120 419 235
+stat 2 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 757 120 420 0
+npc 52 122 418 0
+npc 291 121 421 0
+npc 15 120 420 0
+npc 291 123 423 0
+npc 201 118 419 0
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+eq 0 6 1510 1
+inv 0 1505 1 0 0
+inv 0 302 1 0 0
+inv 0 401 1 0 0
+stat 0 1 40 99
+quest 0 41 -1
+cache 0 Saradomin+strike_casts i 150
+cache 0 Iban+blast_casts i 99
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+inv 1 10 30 0 0
+inv 1 151 1 0 0
+stat 1 1 99 99
+quest 1 27 -1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+eq 2 4 684 1
+inv 2 1039 1 0 0
+inv 2 1 1 0 0
+inv 2 10 1000 0 0
+inv 2 304 1 0 0
+inv 2 10 30 0 0
+stat 2 1 1 99
+quest 2 41 -1
+quest 2 27 3
+cache 2 Claws+of+Guthix_casts i 99
+cache 2 Saradomin+strike_casts i 0
+cache 2 Iban+blast_casts i 0
+dump
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 32 9 0 0
+inv 0 36 4 0 0
+in 0 Spell CAST_ON_NPC 1 5 - -
+tick 2
+set 1 lastcast -100000
+inv 1 33 8 0 0
+inv 1 38 2 0 0
+inv 1 31 10 0 0
+in 1 Spell PLAYER_CAST_PVP 32 0 - -
+tick 4
+set 2 lastcast -100000
+stat 2 3 1 99
+tick
+set 2 lastcast -100000
+inv 2 33 16 0 0
+inv 2 38 1 0 0
+inv 2 31 5 0 0
+in 2 Spell CAST_ON_NPC 32 2 - -
+tick 2
+set 1 lastcast -100000
+inv 1 35 4 0 0
+inv 1 33 2 0 0
+in 1 Spell CAST_ON_NPC 0 2 - -
+tick 3
+set 0 lastcast -100000
+stat 0 3 40 99
+tick 3
+set 0 lastcast -100000
+inv 0 34 12 0 0
+inv 0 32 6 0 0
+inv 0 36 4 0 0
+in 0 Spell PLAYER_CAST_PVP 9 2 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 6 0 0
+inv 0 33 4 0 0
+inv 0 41 4 0 0
+in 0 Spell CAST_ON_NPC 14 5 - -
+tick
+set 2 lastcast -100000
+inv 2 619 1 0 0
+inv 2 31 3 0 0
+eq 2 4 1216 1
+in 2 Spell PLAYER_CAST_PVP 35 0 - -
+tick 3
+set 2 lastcast -100000
+inv 2 33 4 0 0
+inv 2 619 6 0 0
+inv 2 31 6 0 0
+eq 2 4 1218 1
+in 2 Spell CAST_ON_NPC 34 4 - -
+tick 3
+set 2 lastcast -100000
+inv 2 32 8 0 0
+inv 2 33 4 0 0
+inv 2 41 4 0 0
+in 2 Spell CAST_ON_NPC 11 5 - -
+tick 4
+set 0 lastcast -100000
+npcset 1 level 3 1
+tick 2
+set 1 lastcast -100000
+inv 1 38 4 0 0
+inv 1 31 5 0 0
+eq 1 4 1000 1
+in 1 Spell CAST_ON_NPC 25 4 - -
+tick 4
+set 1 lastcast -100000
+inv 1 33 12 0 0
+inv 1 619 2 0 0
+inv 1 31 1 0 0
+in 1 Spell PLAYER_CAST_PVP 33 0 - -
+tick
+set 2 lastcast -100000
+npcset 0 level 3 5
+tick
+set 1 lastcast -100000
+inv 1 34 3 0 0
+inv 1 33 2 0 0
+inv 1 41 3 0 0
+in 1 Spell PLAYER_CAST_PVP 14 2 - -
+tick 5
+set 2 lastcast -100000
+stat 2 3 40 99
+tick 5
+set 2 lastcast -100000
+inv 2 33 4 0 0
+inv 2 619 2 0 0
+inv 2 31 4 0 0
+in 2 Spell CAST_ON_NPC 33 1999 - -
+tick 5
+set 2 lastcast -100000
+set 2 ranaway 0
+tick 2
+set 1 lastcast -100000
+inv 1 33 4 0 0
+inv 1 41 4 0 0
+in 1 Spell PLAYER_CAST_PVP 8 2 - -
+tick 3
+set 1 lastcast -100000
+inv 1 34 21 0 0
+inv 1 33 5 0 0
+inv 1 619 4 0 0
+in 1 Spell CAST_ON_NPC 43 1 - -
+tick
+set 0 lastcast -100000
+inv 0 33 10 0 0
+inv 0 619 4 0 0
+inv 0 31 21 0 0
+in 0 Spell CAST_ON_NPC 45 4 - -
+tick 3
+set 2 lastcast -100000
+inv 2 33 9 0 0
+inv 2 38 2 0 0
+in 2 Spell PLAYER_CAST_PVP 20 1 - -
+tick 3
+set 1 lastcast -100000
+inv 1 33 9 0 0
+inv 1 42 2 0 0
+inv 1 31 1 0 0
+in 1 Spell CAST_ON_NPC 12 3 - -
+tick
+set 0 lastcast -100000
+inv 0 33 1 0 0
+inv 0 619 4 0 0
+inv 0 31 16 0 0
+in 0 Spell PLAYER_CAST_PVP 35 1 - -
+tick 4
+set 1 lastcast -100000
+inv 1 32 14 0 0
+inv 1 33 15 0 0
+inv 1 619 3 0 0
+in 1 Spell CAST_ON_NPC 39 0 - -
+tick 4
+set 2 lastcast -100000
+inv 2 34 1 0 0
+inv 2 32 2 0 0
+inv 2 36 2 0 0
+in 2 Spell CAST_ON_NPC 1 4 - -
+tick 3
+set 1 lastcast -100000
+inv 1 34 6 0 0
+inv 1 33 8 0 0
+inv 1 41 3 0 0
+in 1 Spell PLAYER_CAST_PVP 19 2 - -
+tick 3
+set 1 lastcast -100000
+inv 1 34 14 0 0
+inv 1 33 15 0 0
+inv 1 619 3 0 0
+in 1 Spell PLAYER_CAST_PVP 43 0 - -
+tick
+inv 1 34 6 0 0
+inv 1 35 2 0 0
+inv 1 33 1 0 0
+in 1 Spell PLAYER_CAST_PVP 4 0 - -
+tick 5
+set 1 lastcast -100000
+npcset 1 level 3 1
+tick 4
+set 1 lastcast -100000
+inv 1 33 20 0 0
+inv 1 619 2 0 0
+in 1 Spell CAST_ON_NPC 37 3 - -
+tick
+set 1 lastcast -100000
+inv 1 34 8 0 0
+inv 1 33 4 0 0
+inv 1 41 4 0 0
+in 1 Spell CAST_ON_NPC 19 0 - -
+tick 3
+set 1 lastcast -100000
+inv 1 33 5 0 0
+inv 1 619 4 0 0
+in 1 Spell CAST_ON_NPC 37 3 - -
+tick 5
+set 2 lastcast -100000
+npcset 4 level 3 5
+tick 2
+set 1 lastcast -100000
+inv 1 34 8 0 0
+inv 1 33 8 0 0
+inv 1 41 4 0 0
+in 1 Spell CAST_ON_NPC 19 2 - -
+tick
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 32 2 - -
+tick
+set 0 lastcast -100000
+inv 0 35 3 0 0
+inv 0 33 1 0 0
+in 0 Spell CAST_ON_NPC 0 2000 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 19 3 - -
+tick 5
+set 2 lastcast -100000
+inv 2 34 8 0 0
+inv 2 32 24 0 0
+inv 2 825 1 0 0
+in 2 Spell PLAYER_CAST_PVP 44 0 - -
+tick 4
+set 1 lastcast -100000
+inv 1 33 15 0 0
+inv 1 619 3 0 0
+in 1 Spell CAST_ON_NPC 37 0 - -
+tick 5
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 8 2 - -
+tick 2
+inv 1 34 8 0 0
+inv 1 32 6 0 0
+inv 1 36 1 0 0
+in 1 Spell CAST_ON_NPC 5 4 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 14 4 - -
+tick 3
+inv 0 34 2 0 0
+inv 0 32 6 0 0
+in 0 Spell PLAYER_CAST_PVP 9 2 - -
+tick 5
+set 1 lastcast -100000
+inv 1 33 20 0 0
+inv 1 619 2 0 0
+in 1 Spell CAST_ON_NPC 37 4 - -
+tick 3
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 30 99
+player 1 123 652 10009
+stat 1 3 99 99
+player 2 125 653 235
+stat 2 3 99 99
+player 3 121 654 10009
+stat 3 3 10 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+npc 822 125 654 0
+npc 19 123 653 0
+npc 364 122 650 0
+npc 757 122 650 0
+npc 46 125 654 0
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+inv 0 812 1 0 0
+inv 0 152 1 0 0
+inv 0 543 1 0 0
+inv 0 1305 1 0 0
+inv 0 285 1 0 0
+stat 0 1 40 99
+quest 0 41 -1
+cache 0 Flames+of+Zamorak_casts i 99
+cache 0 famcrest_gauntlets i 3
+stat 1 6 99 99
+inv 1 32 9 0 0
+inv 1 33 9 0 0
+inv 1 38 3 0 0
+inv 1 35 2 0 0
+inv 1 33 8 0 0
+inv 1 31 12 0 0
+eq 1 4 103 1
+inv 1 302 1 0 0
+inv 1 286 1 0 0
+inv 1 400 1 0 0
+inv 1 409 1 0 0
+stat 1 1 40 99
+cache 1 Saradomin+strike_casts i 1
+cache 1 Iban+blast_casts i 100
+set 1 charge 360000
+stat 2 6 80 80
+inv 2 33 15 0 0
+inv 2 619 3 0 0
+eq 2 4 1218 1
+eq 2 5 1215 1
+inv 2 1321 1 0 0
+inv 2 149 1 0 0
+inv 2 202 1 0 0
+stat 2 1 99 99
+quest 2 41 -1
+quest 2 27 3
+cache 2 Saradomin+strike_casts i 1
+cache 2 Flames+of+Zamorak_casts i 99
+stat 3 6 45 45
+inv 3 611 1 0 0
+inv 3 33 29 0 0
+inv 3 46 2 0 0
+inv 3 40 4 0 0
+inv 3 31 16 0 0
+inv 3 32 4 0 0
+inv 3 46 1 0 0
+inv 3 33 5 0 0
+inv 3 619 2 0 0
+inv 3 31 28 0 0
+inv 3 1505 1 0 0
+inv 3 20 1 0 0
+inv 3 170 1 0 0
+inv 3 152 1 0 0
+stat 3 1 40 99
+set 3 charge 360000
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+quest 0 41 -1
+inv 0 1217 1 0 0
+inv 0 1218 1 0 0
+inv 0 1216 1 0 0
+inv 0 1000 1 0 0
+eq 0 4 1218 1
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 44 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 46 2 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 19 4 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 39 0 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 4 1 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 0 3 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 35 3 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 33 2 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 2 3 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 23 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 25 1 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 17 3 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 27 0 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 8 4 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 43 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 37 3 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 34 3 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 32 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 9 2 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 14 1 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 20 3 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 45 1 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 1 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 5 0 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 11 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 41 3 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 6 3 - -
+tick 3
+inv 0 33 12 0 0
+inv 0 38 3 0 0
+in 0 Spell PLAYER_CAST_PVP 20 1 - -
+tick 5
+set 1 lastcast -100000
+inv 1 33 15 0 0
+inv 1 619 4 0 0
+in 1 Spell CAST_ON_NPC 37 1 - -
+tick 4
+set 3 lastcast -100000
+inv 3 34 4 0 0
+inv 3 33 6 0 0
+inv 3 41 4 0 0
+in 3 Spell CAST_ON_NPC 19 -1 - -
+tick 2
+set 3 lastcast -100000
+set 3 ranaway -1
+tick 2
+set 3 lastcast -100000
+inv 3 33 16 0 0
+inv 3 619 2 0 0
+inv 3 31 6 0 0
+eq 3 4 1218 1
+in 3 Spell CAST_ON_NPC 34 3 - -
+tick 3
+in 1 Spell CAST_ON_NPC 44 3 - -
+tick 3
+set 0 lastcast -100000
+inv 0 34 3 0 0
+inv 0 33 3 0 0
+in 0 Spell PLAYER_CAST_PVP 27 2 - -
+tick 2
+set 0 lastcast -100000
+inv 0 35 3 0 0
+inv 0 33 2 0 0
+inv 0 31 12 0 0
+in 0 Spell CAST_ON_NPC 6 4 - -
+tick 3
+set 0 lastcast -100000
+inv 0 34 6 0 0
+inv 0 33 4 0 0
+inv 0 41 2 0 0
+in 0 Spell CAST_ON_NPC 14 2 - -
+tick 3
+set 3 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 4
+set 0 lastcast -100000
+inv 0 32 6 0 0
+inv 0 33 4 0 0
+inv 0 41 4 0 0
+in 0 Spell PLAYER_CAST_PVP 11 2 - -
+tick
+set 0 lastcast -100000
+inv 0 34 8 0 0
+inv 0 32 16 0 0
+inv 0 825 4 0 0
+in 0 Spell CAST_ON_NPC 44 2 - -
+tick 4
+set 0 lastcast -100000
+inv 0 34 8 0 0
+inv 0 35 4 0 0
+inv 0 33 2 0 0
+in 0 Spell CAST_ON_NPC 4 4 - -
+tick 2
+set 3 lastcast -100000
+inv 3 33 15 0 0
+inv 3 619 4 0 0
+in 3 Spell CAST_ON_NPC 37 0 - -
+tick 3
+in 1 Spell PLAYER_CAST_PVP 0 3 - -
+tick 2
+inv 1 33 9 0 0
+inv 1 38 2 0 0
+in 1 Spell PLAYER_CAST_PVP 20 2 - -
+tick 5
+set 3 lastcast -100000
+inv 3 34 4 0 0
+inv 3 32 9 0 0
+inv 3 36 1 0 0
+in 3 Spell CAST_ON_NPC 5 2 - -
+tick 3
+set 0 lastcast -100000
+inv 0 32 12 0 0
+inv 0 33 9 0 0
+inv 0 38 3 0 0
+in 0 Spell CAST_ON_NPC 23 0 - -
+tick 4
+set 1 lastcast -100000
+inv 1 34 12 0 0
+inv 1 33 6 0 0
+inv 1 38 4 0 0
+in 1 Spell CAST_ON_NPC 27 2 - -
+tick 3
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 33 4 0 0
+inv 2 619 3 0 0
+in 2 Spell CAST_ON_NPC 43 1 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 2 0 0
+inv 0 32 6 0 0
+inv 0 36 3 0 0
+in 0 Spell PLAYER_CAST_PVP 1 1 - -
+tick 5
+set 1 lastcast -100000
+fight p1 p3
+tick 2
+set 3 lastcast -100000
+set 3 ranaway -10
+tick
+set 1 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick
+set 1 lastcast -100000
+inv 1 33 8 0 0
+inv 1 38 4 0 0
+inv 1 31 5 0 0
+in 1 Spell PLAYER_CAST_PVP 32 3 - -
+tick 5
+set 3 lastcast -100000
+inv 3 33 15 0 0
+inv 3 619 4 0 0
+inv 3 31 14 0 0
+in 3 Spell PLAYER_CAST_PVP 45 0 - -
+tick
+set 3 lastcast -100000
+inv 3 34 4 0 0
+inv 3 35 1 0 0
+inv 3 33 2 0 0
+in 3 Spell PLAYER_CAST_PVP 4 0 - -
+tick 2
+set 0 lastcast -100000
+inv 0 32 6 0 0
+inv 0 33 4 0 0
+inv 0 41 3 0 0
+in 0 Spell PLAYER_CAST_PVP 11 3 - -
+tick 4
+set 3 lastcast -100000
+inv 3 34 8 0 0
+inv 3 32 24 0 0
+inv 3 825 2 0 0
+in 3 Spell PLAYER_CAST_PVP 44 500 - -
+tick
+set 0 lastcast -100000
+fight p0 p1
+tick
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 1 2 - -
+tick 5
+set 0 lastcast -100000
+inv 0 34 6 0 0
+inv 0 35 3 0 0
+inv 0 33 4 0 0
+in 0 Spell PLAYER_CAST_PVP 4 1 - -
+tick
+set 0 lastcast -100000
+set 0 ranaway -10
+tick 4
+set 1 lastcast -100000
+place 1 120 250
+tick 4
+set 0 lastcast -100000
+place 0 124 655
+tick 5
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 10 99
+player 1 123 652 10009
+stat 1 3 99 99
+player 2 125 653 235
+stat 2 3 99 99
+player 3 121 654 10009
+stat 3 3 30 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+npc 40 124 649 0
+npc 40 128 656 0
+npc 757 127 654 0
+stat 0 6 45 45
+inv 0 31 4 0 0
+inv 0 34 21 0 0
+inv 0 33 15 0 0
+inv 0 619 2 0 0
+inv 0 32 6 0 0
+inv 0 33 10 0 0
+inv 0 619 2 0 0
+inv 0 33 2 0 0
+inv 0 619 6 0 0
+inv 0 31 8 0 0
+inv 0 155 1 0 0
+inv 0 170 1 0 0
+inv 0 1305 1 0 0
+stat 0 1 99 99
+quest 0 41 -1
+cache 0 Claws+of+Guthix_casts i 50
+cache 0 Flames+of+Zamorak_casts i 100
+cache 0 Iban+blast_casts i 100
+cache 0 famcrest_gauntlets i 3
+pray 0 12 1
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+eq 1 4 615 1
+eq 1 8 1213 1
+inv 1 610 1 0 0
+inv 1 150 1 0 0
+inv 1 305 1 0 0
+inv 1 10 5 0 0
+stat 1 1 99 99
+quest 1 41 -1
+quest 1 27 -2
+cache 1 Claws+of+Guthix_casts i 99
+cache 1 Iban+blast_casts i 1
+cache 1 famcrest_gauntlets i 2
+stat 2 6 99 99
+eq 2 4 615 1
+inv 2 1504 1 0 0
+stat 2 1 99 99
+quest 2 41 -1
+cache 2 Saradomin+strike_casts i 1
+cache 2 Iban+blast_casts i 0
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+eq 3 4 617 1
+eq 3 7 1215 1
+inv 3 1039 1 0 0
+inv 3 1311 1 0 0
+inv 3 284 1 0 0
+stat 3 1 1 99
+cache 3 Claws+of+Guthix_casts i 1
+dump
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+quest 1 41 -1
+inv 1 1217 1 0 0
+inv 1 1218 1 0 0
+inv 1 1216 1 0 0
+inv 1 1000 1 0 0
+eq 1 4 1217 1
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 34 3 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 8 1 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 2 0 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 44 1 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 0 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 23 2 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 1 2 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 32 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 46 2 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 43 1 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 20 3 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 11 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 41 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 33 0 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 4 0 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 35 0 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 25 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 5 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 9 2 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 19 0 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 45 1 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 6 2 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 37 0 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 39 1 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 17 3 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 27 1 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 14 3 - -
+tick 3
+set 2 lastcast -100000
+inv 2 38 3 0 0
+inv 2 31 4 0 0
+eq 2 4 1000 1
+in 2 Spell CAST_ON_NPC 25 2 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 32 0 0
+inv 1 32 24 0 0
+inv 1 825 4 0 0
+in 1 Spell PLAYER_CAST_PVP 44 3 - -
+tick 4
+set 0 lastcast -100000
+duel 0 3 1 0000
+duel 3 0 1 0000
+tick 3
+set 2 lastcast -100000
+npcset 2 level 3 1
+tick
+set 1 lastcast -100000
+inv 1 34 8 0 0
+inv 1 32 32 0 0
+inv 1 825 3 0 0
+in 1 Spell PLAYER_CAST_PVP 44 2 - -
+tick 2
+inv 3 33 5 0 0
+inv 3 619 1 0 0
+in 3 Spell PLAYER_CAST_PVP 37 1 - -
+tick 5
+set 2 lastcast -100000
+inv 2 34 15 0 0
+inv 2 32 5 0 0
+inv 2 825 3 0 0
+in 2 Spell CAST_ON_NPC 41 2 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 6 0 0
+inv 1 32 9 0 0
+inv 1 36 3 0 0
+in 1 Spell CAST_ON_NPC 5 2000 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 20 0 0
+inv 2 619 2 0 0
+in 2 Spell CAST_ON_NPC 37 0 - -
+tick 3
+set 0 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV DROP_OBJ SPELL_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 5
+set 0 lastcast -100000
+inv 0 33 12 0 0
+inv 0 619 8 0 0
+inv 0 31 3 0 0
+eq 0 4 1217 1
+in 0 Spell PLAYER_CAST_PVP 33 3 - -
+tick 4
+inv 1 33 15 0 0
+inv 1 619 4 0 0
+in 1 Spell PLAYER_CAST_PVP 37 2 - -
+tick
+set 0 lastcast -100000
+inv 0 35 1 0 0
+inv 0 32 4 0 0
+inv 0 33 2 0 0
+in 0 Spell CAST_ON_NPC 2 0 - -
+tick 5
+set 3 lastcast -100000
+inv 3 32 12 0 0
+inv 3 33 12 0 0
+in 3 Spell CAST_ON_NPC 23 1 - -
+tick
+set 0 lastcast -100000
+inv 0 34 3 0 0
+inv 0 33 6 0 0
+inv 0 41 2 0 0
+in 0 Spell CAST_ON_NPC 14 1 - -
+tick
+set 2 lastcast -100000
+place 2 230 131
+tick 2
+set 0 lastcast -100000
+inv 0 32 3 0 0
+inv 0 33 2 0 0
+inv 0 38 2 0 0
+in 0 Spell PLAYER_CAST_PVP 23 -1 - -
+tick 4
+set 0 lastcast -100000
+npcset 0 level 3 5
+tick
+set 3 lastcast -100000
+inv 3 33 12 0 0
+inv 3 619 12 0 0
+inv 3 31 12 0 0
+in 3 Spell PLAYER_CAST_PVP 47 2 - -
+tick
+set 3 lastcast -100000
+inv 3 33 9 0 0
+inv 3 41 1 0 0
+inv 3 31 16 0 0
+in 3 Spell PLAYER_CAST_PVP 17 1 - -
+tick 3
+set 1 lastcast -100000
+inv 1 33 10 0 0
+inv 1 619 2 0 0
+inv 1 31 21 0 0
+in 1 Spell PLAYER_CAST_PVP 45 2 - -
+tick 5
+set 3 lastcast -100000
+inv 3 34 2 0 0
+inv 3 33 2 0 0
+inv 3 41 3 0 0
+in 3 Spell PLAYER_CAST_PVP 19 0 - -
+tick 5
+set 1 lastcast -100000
+set 1 ranaway 0
+tick
+set 0 lastcast -100000
+inv 0 34 16 0 0
+inv 0 32 24 0 0
+inv 0 825 2 0 0
+in 0 Spell CAST_ON_NPC 44 500 - -
+tick
+set 0 lastcast -100000
+inv 0 33 6 0 0
+inv 0 41 2 0 0
+inv 0 31 12 0 0
+in 0 Spell CAST_ON_NPC 17 1 - -
+tick 4
+set 3 lastcast -100000
+inv 3 33 4 0 0
+inv 3 619 6 0 0
+inv 3 31 1 0 0
+eq 3 4 1217 1
+in 3 Spell CAST_ON_NPC 33 0 - -
+tick
+set 3 lastcast -100000
+inv 3 34 32 0 0
+inv 3 32 32 0 0
+inv 3 825 2 0 0
+in 3 Spell CAST_ON_NPC 44 2 - -
+tick 3
+inv 2 34 2 0 0
+inv 2 33 1 0 0
+in 2 Spell CAST_ON_NPC 14 1 - -
+tick
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER OP_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 3 lastcast -100000
+inv 3 34 5 0 0
+inv 3 32 10 0 0
+inv 3 825 2 0 0
+in 3 Spell CAST_ON_NPC 41 2 - -
+tick 3
+set 2 lastcast -100000
+inv 2 35 2 0 0
+inv 2 32 4 0 0
+inv 2 33 2 0 0
+in 2 Spell CAST_ON_NPC 2 1 - -
+tick 2
+set 2 lastcast -100000
+set 2 ranaway -1
+tick 3
+set 1 lastcast -100000
+inv 1 33 8 0 0
+inv 1 38 3 0 0
+inv 1 31 4 0 0
+in 1 Spell CAST_ON_NPC 32 1 - -
+tick 2
+set 3 lastcast -100000
+inv 3 32 9 0 0
+inv 3 33 12 0 0
+inv 3 38 2 0 0
+in 3 Spell CAST_ON_NPC 23 1 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 46 1999 - -
+tick 4
+set 2 lastcast -100000
+inv 2 34 28 0 0
+inv 2 33 5 0 0
+inv 2 619 2 0 0
+in 2 Spell CAST_ON_NPC 43 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 32 2 0 0
+inv 0 33 3 0 0
+inv 0 38 2 0 0
+in 0 Spell PLAYER_CAST_PVP 23 3 - -
+tick
+set 3 lastcast -100000
+inv 3 34 20 0 0
+inv 3 32 20 0 0
+inv 3 825 1 0 0
+in 3 Spell CAST_ON_NPC 41 1 - -
+tick
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT SPELL_NPC OP_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 5
+set 3 lastcast -100000
+inv 3 33 9 0 0
+inv 3 38 1 0 0
+in 3 Spell PLAYER_CAST_PVP 20 1 - -
+tick 5
+place 3 124 655
+tick 2
+inv 1 38 3 0 0
+inv 1 31 5 0 0
+eq 1 4 1000 1
+in 1 Spell CAST_ON_NPC 25 1 - -
+tick 2
+set 3 lastcast -100000
+inv 3 34 14 0 0
+inv 3 33 10 0 0
+inv 3 619 3 0 0
+in 3 Spell CAST_ON_NPC 43 0 - -
+tick 2
+set 1 lastcast -100000
+inv 1 33 12 0 0
+inv 1 619 8 0 0
+inv 1 31 6 0 0
+in 1 Spell CAST_ON_NPC 34 1 - -
+tick 3
+set 1 lastcast -100000
+place 1 126 651
+tick 3
+set 3 lastcast -100000
+duel 3 2 0 1111
+duel 2 3 0 1111
+tick 3
+set 1 lastcast -100000
+inv 1 33 3 0 0
+inv 1 41 3 0 0
+inv 1 31 12 0 0
+in 1 Spell CAST_ON_NPC 17 2 - -
+tick 4
+set 2 lastcast -100000
+inv 2 34 3 0 0
+inv 2 32 2 0 0
+inv 2 36 4 0 0
+in 2 Spell CAST_ON_NPC 9 1 - -
+tick 4
+set 2 lastcast -100000
+inv 2 34 20 0 0
+inv 2 32 5 0 0
+inv 2 825 3 0 0
+in 2 Spell CAST_ON_NPC 41 2000 - -
+tick
+set 2 lastcast -100000
+place 2 132 651
+tick 4
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 250 10009
+stat 0 3 30 99
+player 1 121 250 10009
+stat 1 3 30 99
+player 2 120 249 235
+stat 2 3 10 99
+player 3 122 251 10009
+stat 3 3 10 99
+watch 120 250
+watch 121 250
+watch 120 249
+watch 122 251
+watch 119 251
+watch 123 250
+watch 121 252
+watch 118 249
+watch 120 648
+dump
+npc 35 119 249 0
+npc 41 125 251 0
+npc 364 119 251 0
+stat 0 6 99 99
+inv 0 33 2 0 0
+inv 0 34 15 0 0
+inv 0 32 10 0 0
+inv 0 825 2 0 0
+eq 0 4 1217 1
+eq 0 6 1319 1
+stat 0 1 99 99
+quest 0 27 -1
+cache 0 Claws+of+Guthix_casts i 1
+cache 0 Saradomin+strike_casts i 100
+cache 0 Flames+of+Zamorak_casts i 100
+cache 0 Iban+blast_casts i 150
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+eq 1 4 684 1
+eq 1 8 1510 1
+inv 1 1300 1 0 0
+inv 1 4 1 0 0
+inv 1 286 1 0 0
+stat 1 1 99 99
+quest 1 41 -1
+cache 1 Saradomin+strike_casts i 50
+cache 1 Iban+blast_casts i 150
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+inv 2 202 1 0 0
+inv 2 400 1 0 0
+inv 2 1311 1 0 0
+inv 2 202 1 0 0
+stat 2 1 99 99
+quest 2 27 3
+cache 2 Claws+of+Guthix_casts i 99
+cache 2 Flames+of+Zamorak_casts i 1
+cache 2 Iban+blast_casts i 150
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+eq 3 4 1000 1
+inv 3 190 5 0 0
+inv 3 286 1 0 0
+inv 3 1311 1 0 0
+stat 3 1 99 99
+cache 3 Claws+of+Guthix_casts i 50
+cache 3 Flames+of+Zamorak_casts i 1
+dump
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+quest 1 41 -1
+inv 1 1217 1 0 0
+inv 1 1218 1 0 0
+inv 1 1216 1 0 0
+inv 1 1000 1 0 0
+eq 1 4 1218 1
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 2 3 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 41 0 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 14 2 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 43 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 20 3 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 34 2 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 35 0 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 39 1 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 46 0 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 5 3 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 33 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 32 2 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 25 0 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 17 3 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 8 1 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 37 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 0 0 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 6 1 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 23 1 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 19 0 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 27 3 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 1 2 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 9 2 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 44 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 11 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 4 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 45 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 33 10 0 0
+inv 0 619 4 0 0
+in 0 Spell PLAYER_CAST_PVP 37 3 - -
+tick 5
+set 2 lastcast -100000
+inv 2 32 8 0 0
+inv 2 33 6 0 0
+inv 2 41 2 0 0
+in 2 Spell PLAYER_CAST_PVP 11 1 - -
+tick 2
+in 2 Spell CAST_ON_NPC 5 0 - -
+tick 4
+set 2 lastcast -100000
+inv 2 34 10 0 0
+inv 2 32 20 0 0
+inv 2 825 1 0 0
+in 2 Spell CAST_ON_NPC 41 5000 - -
+tick 5
+set 0 lastcast -100000
+set 0 ranaway 0
+tick 4
+set 1 lastcast -100000
+inv 1 33 15 0 0
+inv 1 619 2 0 0
+in 1 Spell PLAYER_CAST_PVP 37 5000 - -
+tick 4
+set 0 lastcast -100000
+duel 0 2 0 0100
+duel 2 0 0 0100
+tick 2
+set 0 lastcast -100000
+inv 0 34 20 0 0
+inv 0 32 5 0 0
+inv 0 825 4 0 0
+in 0 Spell PLAYER_CAST_PVP 41 2000 - -
+tick 2
+set 3 lastcast -100000
+inv 3 35 2 0 0
+inv 3 33 2 0 0
+inv 3 31 12 0 0
+in 3 Spell CAST_ON_NPC 6 2 - -
+tick 4
+in 2 Spell CAST_ON_NPC 11 0 - -
+tick 3
+set 2 lastcast -100000
+inv 2 33 4 0 0
+inv 2 619 8 0 0
+inv 2 31 3 0 0
+in 2 Spell CAST_ON_NPC 35 0 - -
+tick
+set 3 lastcast -100000
+eq 3 4 1216 1
+in 3 Spell CAST_ON_NPC 35 2 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 45 1 - -
+tick
+inv 0 33 4 0 0
+inv 0 41 2 0 0
+in 0 Spell PLAYER_CAST_PVP 8 1 - -
+tick 4
+set 3 lastcast -100000
+inv 3 32 3 0 0
+inv 3 33 9 0 0
+inv 3 38 4 0 0
+in 3 Spell CAST_ON_NPC 23 2 - -
+tick 4
+set 3 lastcast -100000
+stat 3 3 2 99
+tick 4
+set 1 lastcast -100000
+set 1 ranaway -10
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 35 2 - -
+tick 5
+set 1 lastcast -100000
+set 1 ranaway -10
+tick 3
+set 0 lastcast -100000
+place 0 121 250
+tick 3
+set 1 lastcast -100000
+inv 1 35 3 0 0
+inv 1 33 3 0 0
+in 1 Spell CAST_ON_NPC 0 2 - -
+tick 2
+set 2 lastcast -100000
+inv 2 32 8 0 0
+inv 2 33 2 0 0
+inv 2 41 1 0 0
+in 2 Spell CAST_ON_NPC 11 1 - -
+tick 4
+set 0 lastcast -100000
+inv 0 33 2 0 0
+inv 0 41 1 0 0
+in 0 Spell PLAYER_CAST_PVP 8 3 - -
+tick
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 6 2000 - -
+tick 5
+set 1 lastcast -100000
+inv 1 33 4 0 0
+inv 1 38 1 0 0
+inv 1 31 5 0 0
+in 1 Spell CAST_ON_NPC 32 2 - -
+tick 4
+set 3 lastcast -100000
+inv 3 34 8 0 0
+inv 3 33 9 0 0
+inv 3 38 2 0 0
+in 3 Spell CAST_ON_NPC 27 1 - -
+tick 3
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 9 0 0
+inv 2 36 4 0 0
+in 2 Spell PLAYER_CAST_PVP 1 3 - -
+tick 3
+set 3 lastcast -100000
+inv 3 33 4 0 0
+in 3 Spell PLAYER_CAST_PVP 37 1 - -
+tick
+set 3 lastcast -100000
+inv 3 34 6 0 0
+inv 3 33 6 0 0
+inv 3 41 1 0 0
+in 3 Spell PLAYER_CAST_PVP 19 2 - -
+tick 4
+set 1 lastcast -100000
+place 1 215 745
+tick 4
+set 1 lastcast -100000
+stat 1 3 5 99
+tick 2
+set 1 lastcast -100000
+inv 1 34 9 0 0
+inv 1 32 8 0 0
+inv 1 36 1 0 0
+in 1 Spell CAST_ON_NPC 9 0 - -
+tick 3
+set 3 lastcast -100000
+inv 3 34 6 0 0
+inv 3 35 1 0 0
+inv 3 33 3 0 0
+in 3 Spell CAST_ON_NPC 4 0 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 33 3 0 0
+inv 0 38 1 0 0
+in 0 Spell CAST_ON_NPC 27 2 - -
+tick 2
+set 0 ranaway -1
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 6 2 - -
+tick 2
+set 1 lastcast -100000
+inv 1 32 9 0 0
+inv 1 33 9 0 0
+inv 1 38 3 0 0
+in 1 Spell PLAYER_CAST_PVP 23 3 - -
+tick 5
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 14 0 - -
+tick
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 228 130 10009
+stat 0 3 99 99
+player 1 229 130 10009
+stat 1 3 99 99
+player 2 228 129 235
+stat 2 3 10 99
+watch 228 130
+watch 229 130
+watch 228 129
+watch 230 131
+watch 227 131
+watch 231 130
+watch 229 132
+watch 226 129
+watch 120 648
+dump
+npc 713 228 130 0
+npc 201 230 132 0
+npc 3 226 130 0
+npc 46 230 130 0
+npc 822 229 132 0
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+eq 0 4 685 1
+inv 0 1300 1 0 0
+inv 0 284 1 0 0
+stat 0 1 1 99
+cache 0 Claws+of+Guthix_casts i 100
+cache 0 Flames+of+Zamorak_casts i 99
+cache 0 Iban+blast_casts i 0
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+eq 1 6 1510 1
+inv 1 1504 1 0 0
+inv 1 153 1 0 0
+inv 1 150 1 0 0
+stat 1 1 40 99
+cache 1 Claws+of+Guthix_casts i 100
+cache 1 Flames+of+Zamorak_casts i 150
+cache 1 Iban+blast_casts i 1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+stat 2 1 40 99
+dump
+set 0 lastcast -100000
+duel 0 2 0 0000
+duel 2 0 0 0000
+tick 3
+set 2 lastcast -100000
+inv 2 33 4 0 0
+inv 2 41 1 0 0
+in 2 Spell PLAYER_CAST_PVP 8 1 - -
+tick 3
+set 0 lastcast -100000
+inv 0 34 24 0 0
+inv 0 32 12 0 0
+inv 0 825 4 0 0
+in 0 Spell CAST_ON_NPC 46 3 - -
+tick 4
+inv 1 34 36 0 0
+inv 1 32 12 0 0
+inv 1 825 2 0 0
+in 1 Spell CAST_ON_NPC 46 0 - -
+tick 4
+set 1 lastcast -100000
+inv 1 34 60 0 0
+inv 1 611 1 0 0
+inv 1 46 3 0 0
+in 1 Spell CAST_ON_NPC 36 1 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 9 0 0
+inv 2 33 4 0 0
+inv 2 41 3 0 0
+in 2 Spell CAST_ON_NPC 14 2 - -
+tick 4
+set 2 lastcast -100000
+inv 2 33 4 0 0
+inv 2 619 4 0 0
+inv 2 31 12 0 0
+in 2 Spell CAST_ON_NPC 35 1 - -
+tick 2
+set 0 lastcast -100000
+inv 0 33 12 0 0
+inv 0 38 2 0 0
+inv 0 31 15 0 0
+in 0 Spell PLAYER_CAST_PVP 32 1 - -
+tick 5
+set 1 lastcast -100000
+inv 1 35 3 0 0
+inv 1 33 2 0 0
+in 1 Spell CAST_ON_NPC 0 4 - -
+tick 4
+set 0 lastcast -100000
+duel 0 2 0 0100
+duel 2 0 0 0100
+tick 4
+set 2 lastcast -100000
+place 2 420 3337
+tick 3
+set 2 lastcast -100000
+inv 2 33 1 0 0
+inv 2 619 6 0 0
+inv 2 31 16 0 0
+eq 2 4 1216 1
+in 2 Spell CAST_ON_NPC 35 2 - -
+tick 3
+set 1 lastcast -100000
+inv 1 33 4 0 0
+inv 1 38 4 0 0
+inv 1 31 5 0 0
+in 1 Spell PLAYER_CAST_PVP 32 2 - -
+tick 4
+inv 0 32 6 0 0
+inv 0 33 2 0 0
+inv 0 41 1 0 0
+in 0 Spell PLAYER_CAST_PVP 11 2 - -
+tick 5
+set 1 lastcast -100000
+inv 1 33 10 0 0
+inv 1 619 2 0 0
+inv 1 31 7 0 0
+in 1 Spell CAST_ON_NPC 45 4 - -
+tick
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 4 2000 - -
+tick 2
+set 1 lastcast -100000
+inv 1 35 3 0 0
+inv 1 33 2 0 0
+inv 1 31 12 0 0
+in 1 Spell PLAYER_CAST_PVP 6 2 - -
+tick
+set 0 lastcast -100000
+place 0 369 701
+tick 3
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 33 6 0 0
+inv 0 41 1 0 0
+in 0 Spell CAST_ON_NPC 19 0 - -
+tick
+place 1 114 250
+tick 3
+set 0 lastcast -100000
+inv 0 33 12 0 0
+inv 0 38 4 0 0
+in 0 Spell CAST_ON_NPC 20 2 - -
+tick
+set 0 lastcast -100000
+inv 0 34 2 0 0
+inv 0 32 6 0 0
+inv 0 36 4 0 0
+in 0 Spell CAST_ON_NPC 5 4 - -
+tick 4
+set 0 lastcast -100000
+duel 0 1 0 0000
+duel 1 0 0 0000
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 2 1 - -
+tick
+inv 2 34 16 0 0
+inv 2 32 16 0 0
+inv 2 825 4 0 0
+in 2 Spell CAST_ON_NPC 44 500 - -
+tick 4
+place 2 234 130
+tick
+set 0 lastcast -100000
+inv 0 34 32 0 0
+inv 0 32 32 0 0
+inv 0 825 2 0 0
+in 0 Spell CAST_ON_NPC 44 4 - -
+tick 4
+in 1 Spell PLAYER_CAST_PVP 46 0 - -
+tick 4
+set 1 lastcast -100000
+inv 1 34 2 0 0
+inv 1 32 12 0 0
+inv 1 36 4 0 0
+in 1 Spell PLAYER_CAST_PVP 1 0 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 32 2 - -
+tick 3
+set 0 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC OP_INV DROP_OBJ SPELL_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 0 lastcast -100000
+stat 0 3 5 99
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 6 0 - -
+tick 4
+set 2 lastcast -100000
+duel 2 1 0 0100
+duel 1 2 0 0100
+tick 4
+set 0 lastcast -100000
+inv 0 33 4 0 0
+inv 0 38 4 0 0
+inv 0 31 20 0 0
+in 0 Spell PLAYER_CAST_PVP 32 1 - -
+tick 3
+set 2 lastcast -100000
+place 2 218 131
+tick 4
+set 2 lastcast -100000
+inv 2 34 2 0 0
+inv 2 32 1 0 0
+in 2 Spell PLAYER_CAST_PVP 9 0 - -
+tick 4
+set 0 lastcast -100000
+set 0 ranaway 0
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 6 0 - -
+tick 5
+set 1 lastcast -100000
+inv 1 33 2 0 0
+inv 1 619 4 0 0
+inv 1 31 16 0 0
+eq 1 4 1216 1
+in 1 Spell CAST_ON_NPC 35 2 - -
+tick
+set 2 lastcast -100000
+inv 2 34 8 0 0
+inv 2 35 1 0 0
+inv 2 33 2 0 0
+in 2 Spell PLAYER_CAST_PVP 4 0 - -
+tick
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 250 10009
+stat 0 3 99 99
+player 1 121 250 10009
+stat 1 3 10 99
+player 2 120 249 235
+stat 2 3 30 99
+watch 120 250
+watch 121 250
+watch 120 249
+watch 122 251
+watch 119 251
+watch 123 250
+watch 121 252
+watch 118 249
+watch 120 648
+dump
+npc 46 123 250 0
+npc 15 123 253 0
+npc 713 118 251 0
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+eq 0 4 615 1
+stat 0 1 99 99
+cache 0 Claws+of+Guthix_casts i 50
+cache 0 Saradomin+strike_casts i 0
+cache 0 Flames+of+Zamorak_casts i 0
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+eq 1 4 682 1
+stat 1 1 99 99
+quest 1 27 3
+cache 1 Iban+blast_casts i 100
+set 1 charge 360000
+stat 2 6 60 60
+eq 2 4 615 1
+eq 2 8 1524 1
+inv 2 154 1 0 0
+inv 2 1505 1 0 0
+inv 2 152 1 0 0
+inv 2 543 1 0 0
+inv 2 610 1 0 0
+stat 2 1 99 99
+quest 2 41 -1
+cache 2 Claws+of+Guthix_casts i 99
+cache 2 Flames+of+Zamorak_casts i 100
+cache 2 Iban+blast_casts i 150
+pray 2 12 1
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+quest 0 41 -1
+inv 0 1217 1 0 0
+inv 0 1218 1 0 0
+inv 0 1216 1 0 0
+inv 0 1000 1 0 0
+eq 0 4 1217 1
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 46 2 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 25 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 0 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 34 1 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 14 1 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 4 0 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 37 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 19 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 8 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 11 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 17 0 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 23 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 41 2 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 5 2 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 35 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 9 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 33 2 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 1 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 44 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 2 0 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 43 1 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 6 0 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 27 0 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 39 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 20 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 32 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 45 1 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 23 1 - -
+tick 4
+set 2 lastcast -100000
+inv 2 34 3 0 0
+inv 2 32 6 0 0
+in 2 Spell PLAYER_CAST_PVP 9 1 - -
+tick
+set 0 lastcast -100000
+eq 0 4 1218 1
+in 0 Spell CAST_ON_NPC 34 2 - -
+tick 4
+set 2 lastcast -100000
+inv 2 34 15 0 0
+inv 2 32 10 0 0
+inv 2 825 2 0 0
+in 2 Spell PLAYER_CAST_PVP 41 0 - -
+tick 5
+set 0 lastcast -100000
+set 0 ranaway -1
+tick 2
+set 0 lastcast -100000
+inv 0 33 4 0 0
+inv 0 38 4 0 0
+inv 0 31 5 0 0
+in 0 Spell PLAYER_CAST_PVP 32 1 - -
+tick 4
+set 1 lastcast -100000
+inv 1 33 10 0 0
+inv 1 619 3 0 0
+in 1 Spell CAST_ON_NPC 37 0 - -
+tick
+set 0 lastcast -100000
+stat 0 3 40 99
+tick 4
+set 1 lastcast -100000
+inv 1 34 2 0 0
+inv 1 35 2 0 0
+inv 1 33 3 0 0
+in 1 Spell CAST_ON_NPC 4 1 - -
+tick 3
+inv 1 34 8 0 0
+inv 1 32 12 0 0
+inv 1 36 2 0 0
+in 1 Spell PLAYER_CAST_PVP 1 2 - -
+tick 3
+set 1 lastcast -100000
+inv 1 33 15 0 0
+inv 1 619 3 0 0
+in 1 Spell PLAYER_CAST_PVP 37 -1 - -
+tick
+set 0 lastcast -100000
+inv 0 32 2 0 0
+inv 0 33 8 0 0
+inv 0 41 3 0 0
+in 0 Spell PLAYER_CAST_PVP 11 2 - -
+tick 5
+duel 2 0 0 0100
+duel 0 2 0 0100
+tick 3
+set 1 lastcast -100000
+inv 1 33 4 0 0
+inv 1 619 6 0 0
+inv 1 31 3 0 0
+eq 1 4 1217 1
+in 1 Spell CAST_ON_NPC 33 0 - -
+tick 5
+set 2 lastcast -100000
+inv 2 33 6 0 0
+inv 2 38 3 0 0
+in 2 Spell PLAYER_CAST_PVP 20 0 - -
+tick 2
+set 0 lastcast -100000
+inv 0 33 16 0 0
+inv 0 619 4 0 0
+inv 0 31 6 0 0
+eq 0 4 1218 1
+in 0 Spell PLAYER_CAST_PVP 34 2 - -
+tick 5
+set 2 lastcast -100000
+inv 2 33 20 0 0
+inv 2 619 2 0 0
+in 2 Spell PLAYER_CAST_PVP 37 1 - -
+tick 4
+set 0 lastcast -100000
+inv 0 38 2 0 0
+inv 0 31 5 0 0
+in 0 Spell PLAYER_CAST_PVP 25 2 - -
+tick 3
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 33 9 0 0
+inv 0 38 1 0 0
+in 0 Spell CAST_ON_NPC 27 1 - -
+tick 2
+in 1 Spell CAST_ON_NPC 2 1 - -
+tick 5
+set 1 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 0 lastcast -100000
+set 0 ranaway -10
+tick 2
+in 1 Spell CAST_ON_NPC 17 2 - -
+tick 3
+set 0 lastcast -100000
+inv 0 33 2 0 0
+inv 0 38 2 0 0
+in 0 Spell CAST_ON_NPC 20 2 - -
+tick 4
+set 2 lastcast -100000
+fight p2 p1
+tick
+set 2 lastcast -100000
+inv 2 33 8 0 0
+inv 2 38 2 0 0
+inv 2 31 20 0 0
+in 2 Spell CAST_ON_NPC 32 0 - -
+tick 5
+set 2 lastcast -100000
+inv 2 34 3 0 0
+inv 2 33 8 0 0
+inv 2 41 2 0 0
+in 2 Spell CAST_ON_NPC 14 7 - -
+tick
+set 0 lastcast -100000
+inv 0 33 10 0 0
+inv 0 619 1 0 0
+in 0 Spell CAST_ON_NPC 37 1 - -
+tick
+set 1 lastcast -100000
+fight p1 n2
+tick
+set 0 lastcast -100000
+inv 0 32 6 0 0
+inv 0 33 3 0 0
+inv 0 38 3 0 0
+in 0 Spell CAST_ON_NPC 23 2 - -
+tick
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 25 1 - -
+tick 2
+set 1 lastcast -100000
+inv 1 32 8 0 0
+inv 1 33 6 0 0
+inv 1 41 2 0 0
+in 1 Spell CAST_ON_NPC 11 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 5 1 - -
+tick
+set 1 lastcast -100000
+inv 1 32 6 0 0
+inv 1 33 2 0 0
+inv 1 41 4 0 0
+in 1 Spell CAST_ON_NPC 11 1 - -
+tick 5
+set 2 lastcast -100000
+inv 2 35 2 0 0
+inv 2 33 8 0 0
+inv 2 31 3 0 0
+in 2 Spell CAST_ON_NPC 6 2 - -
+tick 5
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 32 6 0 0
+inv 0 36 1 0 0
+in 0 Spell CAST_ON_NPC 1 2 - -
+tick 3
+set 1 lastcast -100000
+inv 1 34 12 0 0
+inv 1 33 3 0 0
+inv 1 38 1 0 0
+in 1 Spell PLAYER_CAST_PVP 27 0 - -
+tick 3
+npcset 1 level 3 5
+tick
+inv 0 33 2 0 0
+inv 0 41 1 0 0
+in 0 Spell PLAYER_CAST_PVP 8 1 - -
+tick 4
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV SPELL_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 10 99
+player 1 123 652 10009
+stat 1 3 99 99
+player 2 125 653 235
+stat 2 3 99 99
+player 3 121 654 10009
+stat 3 3 30 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+npc 52 126 656 0
+npc 713 122 650 0
+npc 713 126 652 0
+npc 364 127 657 0
+npc 315 121 648 0
+npc 822 122 657 0
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+eq 0 8 1319 1
+inv 0 1300 1 0 0
+stat 0 1 1 99
+quest 0 41 -1
+cache 0 Claws+of+Guthix_casts i 100
+set 0 charge 360000
+stat 1 6 99 99
+inv 1 33 3 0 0
+inv 1 619 2 0 0
+inv 1 31 6 0 0
+inv 1 32 6 0 0
+inv 1 42 6 0 0
+eq 1 4 1217 1
+eq 1 7 1383 1
+stat 1 1 40 99
+quest 1 41 -1
+cache 1 famcrest_gauntlets i 2
+pray 1 13 1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+eq 2 7 701 1
+inv 2 1301 1 0 0
+inv 2 150 1 0 0
+inv 2 305 1 0 0
+inv 2 812 1 0 0
+inv 2 409 1 0 0
+stat 2 1 1 99
+cache 2 Saradomin+strike_casts i 50
+cache 2 Flames+of+Zamorak_casts i 150
+cache 2 Iban+blast_casts i 0
+pray 2 13 1
+stat 3 6 45 45
+inv 3 34 9 0 0
+inv 3 32 2 0 0
+inv 3 33 4 0 0
+inv 3 41 1 0 0
+inv 3 34 1 0 0
+inv 3 42 6 0 0
+inv 3 34 30 0 0
+inv 3 32 45 0 0
+inv 3 46 3 0 0
+eq 3 5 726 1
+inv 3 170 1 0 0
+inv 3 1039 1 0 0
+inv 3 1301 1 0 0
+inv 3 1504 1 0 0
+inv 3 1 1 0 0
+stat 3 1 1 99
+cache 3 Claws+of+Guthix_casts i 150
+cache 3 Flames+of+Zamorak_casts i 0
+cache 3 famcrest_gauntlets i 3
+dump
+set 2 lastcast -100000
+place 2 121 654
+tick
+set 2 lastcast -100000
+fight p2 n3
+tick 5
+set 3 lastcast -100000
+place 3 230 395
+tick 3
+set 3 lastcast -100000
+inv 3 32 21 0 0
+inv 3 33 20 0 0
+inv 3 619 4 0 0
+in 3 Spell CAST_ON_NPC 39 2 - -
+tick 3
+set 0 lastcast -100000
+inv 0 35 3 0 0
+inv 0 33 3 0 0
+in 0 Spell PLAYER_CAST_PVP 0 2 - -
+tick 2
+set 3 lastcast -100000
+inv 3 33 20 0 0
+inv 3 619 1 0 0
+in 3 Spell PLAYER_CAST_PVP 37 2 - -
+tick 2
+set 2 lastcast -100000
+inv 2 35 1 0 0
+inv 2 33 2 0 0
+inv 2 31 12 0 0
+in 2 Spell CAST_ON_NPC 6 5 - -
+tick 5
+set 3 lastcast -100000
+duel 3 0 0 0100
+duel 0 3 0 0100
+tick
+set 1 lastcast -100000
+inv 1 34 4 0 0
+inv 1 33 12 0 0
+inv 1 38 4 0 0
+in 1 Spell CAST_ON_NPC 27 5 - -
+tick 2
+set 2 lastcast -100000
+fight p2 n3
+tick 4
+inv 3 34 2 0 0
+inv 3 35 1 0 0
+inv 3 33 1 0 0
+in 3 Spell CAST_ON_NPC 4 5 - -
+tick 3
+set 3 lastcast -100000
+duel 3 0 0 0000
+duel 0 3 0 0000
+tick 3
+set 1 lastcast -100000
+stat 1 3 2 99
+tick 3
+set 3 lastcast -100000
+inv 3 34 24 0 0
+inv 3 32 8 0 0
+inv 3 825 1 0 0
+in 3 Spell CAST_ON_NPC 44 1 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 8 0 0
+inv 2 38 1 0 0
+inv 2 31 10 0 0
+in 2 Spell CAST_ON_NPC 32 5 - -
+tick
+set 2 lastcast -100000
+inv 2 32 28 0 0
+inv 2 33 5 0 0
+inv 2 619 3 0 0
+in 2 Spell CAST_ON_NPC 39 4 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 12 0 0
+inv 2 38 2 0 0
+in 2 Spell CAST_ON_NPC 20 0 - -
+tick 5
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 27 1 - -
+tick 3
+set 0 lastcast -100000
+inv 0 34 1 0 0
+inv 0 35 4 0 0
+inv 0 33 4 0 0
+in 0 Spell PLAYER_CAST_PVP 4 2 - -
+tick
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 19 2 - -
+tick
+set 3 lastcast -100000
+inv 3 33 5 0 0
+inv 3 619 2 0 0
+inv 3 31 21 0 0
+in 3 Spell PLAYER_CAST_PVP 45 2 - -
+tick
+set 0 lastcast -100000
+inv 0 33 1 0 0
+inv 0 619 6 0 0
+inv 0 31 12 0 0
+in 0 Spell CAST_ON_NPC 35 5 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 39 500 - -
+tick 5
+set 3 lastcast -100000
+npcset 0 level 3 1
+tick 2
+set 0 lastcast -100000
+inv 0 34 24 0 0
+inv 0 32 8 0 0
+inv 0 825 2 0 0
+in 0 Spell CAST_ON_NPC 44 0 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 16 0 0
+inv 0 32 8 0 0
+inv 0 825 2 0 0
+in 0 Spell CAST_ON_NPC 44 4 - -
+tick 3
+set 1 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT SPELL_NPC OP_INV SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 4
+set 0 lastcast -100000
+inv 0 32 2 0 0
+inv 0 33 8 0 0
+inv 0 41 3 0 0
+in 0 Spell CAST_ON_NPC 11 5 - -
+tick 3
+set 2 lastcast -100000
+inv 2 33 16 0 0
+inv 2 619 2 0 0
+inv 2 31 4 0 0
+in 2 Spell CAST_ON_NPC 34 2 - -
+tick 5
+set 3 lastcast -100000
+set 3 ranaway 0
+tick
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 99 99
+player 1 121 420 10009
+stat 1 3 30 99
+player 2 120 419 235
+stat 2 3 30 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 19 121 422 0
+npc 15 126 423 0
+npc 822 121 418 0
+npc 713 117 419 0
+npc 3 121 421 0
+npc 52 122 418 0
+stat 0 6 99 99
+inv 0 34 9 0 0
+inv 0 32 6 0 0
+inv 0 36 2 0 0
+inv 0 34 2 0 0
+inv 0 32 2 0 0
+inv 0 40 4 0 0
+inv 0 304 1 0 0
+stat 0 1 40 99
+quest 0 27 3
+cache 0 Flames+of+Zamorak_casts i 100
+stat 1 6 99 99
+inv 1 35 1 0 0
+inv 1 32 3 0 0
+inv 1 33 4 0 0
+eq 1 8 1215 1
+stat 1 1 1 99
+quest 1 41 -1
+quest 1 27 3
+cache 1 Claws+of+Guthix_casts i 0
+set 1 charge 360000
+stat 2 6 80 80
+inv 2 34 3 0 0
+inv 2 32 6 0 0
+inv 2 36 4 0 0
+inv 2 46 2 0 0
+inv 2 31 20 0 0
+eq 2 7 1214 1
+inv 2 77 1 0 0
+inv 2 20 1 0 0
+inv 2 155 1 0 0
+inv 2 1507 1 0 0
+stat 2 1 40 99
+cache 2 Claws+of+Guthix_casts i 1
+cache 2 Iban+blast_casts i 99
+set 2 charge 360000
+pray 2 12 1
+dump
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+quest 2 41 -1
+inv 2 1217 1 0 0
+inv 2 1218 1 0 0
+inv 2 1216 1 0 0
+inv 2 1000 1 0 0
+eq 2 4 1218 1
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 27 0 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 11 1 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 5 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 43 2 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 32 1 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 33 4 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 44 4 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 17 0 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 45 3 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 23 4 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 2 1 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 35 4 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 46 1 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 9 1 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 0 4 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 14 0 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 25 2 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 4 3 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 37 5 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 39 1 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 34 0 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 6 3 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 1 1 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 8 1 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 20 0 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 41 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 19 5 - -
+tick 3
+set 1 lastcast -100000
+inv 1 34 4 0 0
+inv 1 33 4 0 0
+inv 1 41 4 0 0
+in 1 Spell CAST_ON_NPC 19 0 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 17 500 - -
+tick
+set 2 lastcast -100000
+place 2 118 419
+tick
+set 2 lastcast -100000
+stat 2 3 1 99
+tick 4
+set 1 lastcast -100000
+inv 1 33 5 0 0
+inv 1 42 3 0 0
+in 1 Spell CAST_ON_NPC 22 4 - -
+tick 5
+set 0 lastcast -100000
+inv 0 34 2 0 0
+inv 0 35 2 0 0
+inv 0 33 1 0 0
+in 0 Spell CAST_ON_NPC 4 0 - -
+tick 5
+set 2 lastcast -100000
+eq 2 4 1217 1
+in 2 Spell PLAYER_CAST_PVP 33 1 - -
+tick 5
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 35 4 0 0
+inv 0 33 1 0 0
+in 0 Spell CAST_ON_NPC 4 2 - -
+tick
+set 1 lastcast -100000
+inv 1 34 8 0 0
+inv 1 32 6 0 0
+inv 1 36 2 0 0
+in 1 Spell CAST_ON_NPC 5 5 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 45 2 - -
+tick 5
+set 0 lastcast -100000
+set 0 ranaway 0
+tick
+set 2 lastcast -100000
+npcset 2 level 3 2
+tick 4
+set 0 lastcast -100000
+inv 0 35 2 0 0
+inv 0 32 3 0 0
+inv 0 33 1 0 0
+in 0 Spell PLAYER_CAST_PVP 2 2 - -
+tick
+set 1 lastcast -100000
+inv 1 34 4 0 0
+inv 1 35 3 0 0
+inv 1 33 4 0 0
+in 1 Spell CAST_ON_NPC 4 3 - -
+tick 5
+set 2 lastcast -100000
+place 2 123 250
+tick 2
+set 0 lastcast -100000
+place 0 128 418
+tick 4
+set 1 lastcast -100000
+inv 1 34 6 0 0
+inv 1 32 3 0 0
+inv 1 36 1 0 0
+in 1 Spell CAST_ON_NPC 1 7 - -
+tick 3
+set 1 lastcast -100000
+inv 1 35 4 0 0
+inv 1 32 2 0 0
+inv 1 33 2 0 0
+in 1 Spell CAST_ON_NPC 2 3 - -
+tick 3
+set 1 lastcast -100000
+inv 1 33 16 0 0
+inv 1 619 6 0 0
+inv 1 31 3 0 0
+eq 1 4 1217 1
+in 1 Spell PLAYER_CAST_PVP 33 0 - -
+tick
+set 2 lastcast -100000
+duel 2 0 0 0000
+duel 0 2 0 0000
+tick 2
+in 0 Spell CAST_ON_NPC 27 2 - -
+tick 5
+set 0 lastcast -100000
+inv 0 34 6 0 0
+inv 0 32 3 0 0
+inv 0 36 2 0 0
+in 0 Spell CAST_ON_NPC 1 7 - -
+tick 5
+set 1 lastcast -100000
+inv 1 35 1 0 0
+inv 1 33 8 0 0
+inv 1 31 9 0 0
+in 1 Spell CAST_ON_NPC 6 4 - -
+tick
+set 0 lastcast -100000
+inv 0 33 6 0 0
+inv 0 38 4 0 0
+in 0 Spell PLAYER_CAST_PVP 20 1 - -
+tick 4
+set 1 lastcast -100000
+stat 1 3 40 99
+tick 5
+set 0 lastcast -100000
+inv 0 34 16 0 0
+inv 0 32 32 0 0
+inv 0 825 4 0 0
+in 0 Spell CAST_ON_NPC 44 3 - -
+tick
+set 2 lastcast -100000
+inv 2 34 4 0 0
+inv 2 35 2 0 0
+inv 2 33 2 0 0
+in 2 Spell PLAYER_CAST_PVP 4 0 - -
+tick
+set 0 lastcast -100000
+inv 0 34 10 0 0
+inv 0 32 15 0 0
+inv 0 825 2 0 0
+in 0 Spell PLAYER_CAST_PVP 41 1 - -
+tick 5
+set 0 lastcast -100000
+inv 0 33 9 0 0
+inv 0 38 4 0 0
+in 0 Spell PLAYER_CAST_PVP 20 1 - -
+tick 5
+set 2 lastcast -100000
+inv 2 32 4 0 0
+inv 2 33 2 0 0
+inv 2 41 4 0 0
+in 2 Spell CAST_ON_NPC 11 1 - -
+tick 5
+set 0 lastcast -100000
+inv 0 33 15 0 0
+inv 0 619 4 0 0
+inv 0 31 14 0 0
+in 0 Spell CAST_ON_NPC 45 2 - -
+tick 5
+set 1 lastcast -100000
+inv 1 34 12 0 0
+inv 1 32 12 0 0
+inv 1 825 4 0 0
+in 1 Spell CAST_ON_NPC 46 4 - -
+tick
+set 2 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 3
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 228 130 10009
+stat 0 3 99 99
+player 1 229 130 10009
+stat 1 3 99 99
+player 2 228 129 235
+stat 2 3 99 99
+player 3 230 131 10009
+stat 3 3 10 99
+player 4 227 131 203
+stat 4 3 30 99
+watch 228 130
+watch 229 130
+watch 228 129
+watch 230 131
+watch 227 131
+watch 231 130
+watch 229 132
+watch 226 129
+watch 120 648
+dump
+npc 29 229 131 0
+npc 757 228 130 0
+npc 0 229 132 0
+npc 40 229 130 0
+npc 53 230 131 0
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+eq 0 4 685 1
+inv 0 302 1 0 0
+inv 0 1505 1 0 0
+inv 0 170 1 0 0
+inv 0 304 1 0 0
+inv 0 170 1 0 0
+stat 0 1 1 99
+quest 0 41 -1
+cache 0 Saradomin+strike_casts i 99
+cache 0 Flames+of+Zamorak_casts i 150
+set 0 charge 360000
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+inv 1 155 1 0 0
+stat 1 1 40 99
+quest 1 41 -1
+cache 1 Claws+of+Guthix_casts i 50
+cache 1 Saradomin+strike_casts i 1
+set 1 charge 360000
+stat 2 6 99 99
+eq 2 4 1000 1
+eq 2 5 1524 1
+inv 2 401 1 0 0
+inv 2 154 1 0 0
+stat 2 1 40 99
+cache 2 Saradomin+strike_casts i 0
+cache 2 Flames+of+Zamorak_casts i 1
+cache 2 famcrest_gauntlets i 2
+stat 3 6 60 60
+inv 3 302 1 0 0
+inv 3 409 1 0 0
+inv 3 166 1 0 0
+inv 3 302 1 0 0
+stat 3 1 99 99
+quest 3 41 -1
+quest 3 27 -1
+cache 3 Claws+of+Guthix_casts i 0
+cache 3 famcrest_gauntlets i 3
+stat 4 6 99 99
+inv 4 31 1000 0 0
+inv 4 32 1000 0 0
+inv 4 33 1000 0 0
+inv 4 34 1000 0 0
+inv 4 35 1000 0 0
+inv 4 36 1000 0 0
+inv 4 38 1000 0 0
+inv 4 40 1000 0 0
+inv 4 41 1000 0 0
+inv 4 42 1000 0 0
+inv 4 46 1000 0 0
+inv 4 619 1000 0 0
+inv 4 825 1000 0 0
+eq 4 8 1383 1
+inv 4 28 1 0 0
+stat 4 1 1 99
+cache 4 Saradomin+strike_casts i 150
+dump
+stat 4 6 99 99
+inv 4 31 1000 0 0
+inv 4 32 1000 0 0
+inv 4 33 1000 0 0
+inv 4 34 1000 0 0
+inv 4 35 1000 0 0
+inv 4 36 1000 0 0
+inv 4 38 1000 0 0
+inv 4 40 1000 0 0
+inv 4 41 1000 0 0
+inv 4 42 1000 0 0
+inv 4 46 1000 0 0
+inv 4 619 1000 0 0
+inv 4 825 1000 0 0
+quest 4 41 -1
+inv 4 1217 1 0 0
+inv 4 1218 1 0 0
+inv 4 1216 1 0 0
+inv 4 1000 1 0 0
+eq 4 4 1000 1
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 20 0 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 4 3 - -
+tick 4
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 34 3 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 19 1 - -
+tick 4
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 14 4 - -
+tick 4
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 39 2 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 11 1 - -
+tick 2
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 37 3 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 17 3 - -
+tick 4
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 41 3 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 44 3 - -
+tick 4
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 5 3 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 0 2 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 46 1 - -
+tick 2
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 33 1 - -
+tick 2
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 32 0 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 23 1 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 25 0 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 35 3 - -
+tick 4
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 6 3 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 9 2 - -
+tick 2
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 43 2 - -
+tick 4
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 45 4 - -
+tick 2
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 8 2 - -
+tick 2
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 27 1 - -
+tick 4
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 1 4 - -
+tick 4
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 2 4 - -
+tick 3
+set 4 lastcast -100000
+inv 4 32 12 0 0
+inv 4 33 3 0 0
+inv 4 38 2 0 0
+in 4 Spell CAST_ON_NPC 23 3 - -
+tick 5
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 35 0 - -
+tick
+set 4 lastcast -100000
+inv 4 34 12 0 0
+inv 4 32 6 0 0
+inv 4 36 1 0 0
+in 4 Spell CAST_ON_NPC 9 -1 - -
+tick 2
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 6 1 - -
+tick
+set 4 lastcast -100000
+inv 4 33 3 0 0
+inv 4 42 3 0 0
+in 4 Spell PLAYER_CAST_PVP 16 2 - -
+tick 5
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 11 0 - -
+tick 2
+set 4 lastcast -100000
+inv 4 35 1 0 0
+inv 4 33 4 0 0
+inv 4 31 9 0 0
+in 4 Spell PLAYER_CAST_PVP 6 2 - -
+tick 2
+inv 4 33 6 0 0
+inv 4 41 4 0 0
+inv 4 31 8 0 0
+in 4 Spell CAST_ON_NPC 17 3 - -
+tick 3
+set 3 lastcast -100000
+inv 3 33 15 0 0
+inv 3 619 3 0 0
+inv 3 31 7 0 0
+in 3 Spell CAST_ON_NPC 45 500 - -
+tick 4
+inv 1 34 8 0 0
+inv 1 32 3 0 0
+inv 1 36 1 0 0
+in 1 Spell CAST_ON_NPC 1 3 - -
+tick 2
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 17 1 - -
+tick 2
+set 3 lastcast -100000
+inv 3 38 1 0 0
+inv 3 31 15 0 0
+in 3 Spell CAST_ON_NPC 25 4 - -
+tick 4
+set 3 lastcast -100000
+inv 3 34 9 0 0
+inv 3 32 2 0 0
+inv 3 36 2 0 0
+in 3 Spell CAST_ON_NPC 9 3 - -
+tick 4
+inv 0 34 4 0 0
+inv 0 35 2 0 0
+inv 0 33 4 0 0
+in 0 Spell PLAYER_CAST_PVP 4 4 - -
+tick 4
+set 4 lastcast -100000
+inv 4 34 24 0 0
+inv 4 32 24 0 0
+inv 4 825 1 0 0
+in 4 Spell CAST_ON_NPC 46 2 - -
+tick 3
+set 1 lastcast -100000
+inv 1 33 20 0 0
+inv 1 619 4 0 0
+inv 1 31 14 0 0
+in 1 Spell PLAYER_CAST_PVP 45 3 - -
+tick 4
+set 2 lastcast -100000
+inv 2 35 2 0 0
+inv 2 32 4 0 0
+inv 2 33 3 0 0
+in 2 Spell PLAYER_CAST_PVP 2 1 - -
+tick
+set 4 lastcast -100000
+inv 4 34 2 0 0
+inv 4 32 12 0 0
+inv 4 36 1 0 0
+in 4 Spell CAST_ON_NPC 5 4 - -
+tick 4
+set 0 lastcast -100000
+inv 0 33 16 0 0
+inv 0 619 4 0 0
+inv 0 31 4 0 0
+eq 0 4 1218 1
+in 0 Spell CAST_ON_NPC 34 2 - -
+tick 5
+set 0 lastcast -100000
+inv 0 33 2 0 0
+inv 0 42 2 0 0
+in 0 Spell CAST_ON_NPC 16 1 - -
+tick 4
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 20 1999 - -
+tick
+inv 3 33 16 0 0
+inv 3 38 1 0 0
+inv 3 31 10 0 0
+in 3 Spell PLAYER_CAST_PVP 32 0 - -
+tick
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC OP_INV SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 5
+set 0 lastcast -100000
+inv 0 35 1 0 0
+inv 0 33 2 0 0
+in 0 Spell CAST_ON_NPC 0 0 - -
+tick 3
+set 4 lastcast -100000
+inv 4 38 3 0 0
+inv 4 31 20 0 0
+eq 4 4 1000 1
+in 4 Spell CAST_ON_NPC 25 1 - -
+tick 4
+set 0 lastcast -100000
+inv 0 33 20 0 0
+inv 0 619 2 0 0
+inv 0 31 21 0 0
+in 0 Spell CAST_ON_NPC 45 5000 - -
+tick
+set 1 lastcast -100000
+stat 1 3 1 99
+tick 2
+inv 1 32 1 0 0
+inv 1 33 3 0 0
+inv 1 42 2 0 0
+in 1 Spell CAST_ON_NPC 18 7 - -
+tick 5
+set 3 lastcast -100000
+inv 3 33 12 0 0
+inv 3 619 2 0 0
+inv 3 31 8 0 0
+eq 3 4 1218 1
+in 3 Spell PLAYER_CAST_PVP 34 4 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 6 0 0
+inv 0 33 4 0 0
+inv 0 41 1 0 0
+in 0 Spell PLAYER_CAST_PVP 14 2 - -
+tick 5
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 14 2000 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 5 2 - -
+tick 2
+set 2 lastcast -100000
+duel 2 3 1 0000
+duel 3 2 1 0000
+tick 4
+set 4 lastcast -100000
+inv 4 33 3 0 0
+inv 4 619 1 0 0
+eq 4 4 1217 1
+in 4 Spell CAST_ON_NPC 33 4 - -
+tick 3
+set 3 lastcast -100000
+npcset 2 level 3 2
+tick 5
+set 4 lastcast -100000
+npcset 1 level 3 2
+tick 3
+set 4 lastcast -100000
+place 4 228 129
+tick 4
+set 4 lastcast -100000
+inv 4 34 20 0 0
+inv 4 32 15 0 0
+inv 4 825 3 0 0
+in 4 Spell PLAYER_CAST_PVP 41 3 - -
+tick 3
+set 3 lastcast -100000
+inv 3 33 15 0 0
+inv 3 619 2 0 0
+inv 3 31 7 0 0
+in 3 Spell CAST_ON_NPC 45 2 - -
+tick 3
+set 2 lastcast -100000
+inv 2 32 28 0 0
+inv 2 33 5 0 0
+inv 2 619 4 0 0
+in 2 Spell PLAYER_CAST_PVP 39 4 - -
+tick 4
+set 1 lastcast -100000
+set 1 ranaway -10
+tick 2
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 2 4 - -
+tick 2
+set 0 lastcast -100000
+inv 0 33 6 0 0
+inv 0 41 4 0 0
+inv 0 31 3 0 0
+in 0 Spell PLAYER_CAST_PVP 17 3 - -
+tick 2
+set 3 lastcast -100000
+place 3 235 132
+tick 3
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 33 8 0 0
+inv 2 41 4 0 0
+in 2 Spell CAST_ON_NPC 19 4 - -
+tick 2
+inv 3 34 3 0 0
+inv 3 33 3 0 0
+inv 3 42 3 0 0
+in 3 Spell PLAYER_CAST_PVP 15 4 - -
+tick
+set 2 lastcast -100000
+inv 2 33 1 0 0
+inv 2 619 4 0 0
+inv 2 31 16 0 0
+in 2 Spell CAST_ON_NPC 35 2 - -
+tick 5
+set 0 lastcast -100000
+inv 0 33 10 0 0
+inv 0 619 1 0 0
+inv 0 31 21 0 0
+in 0 Spell PLAYER_CAST_PVP 45 2 - -
+tick 4
+set 2 lastcast -100000
+inv 2 34 28 0 0
+inv 2 33 20 0 0
+inv 2 619 3 0 0
+in 2 Spell PLAYER_CAST_PVP 43 0 - -
+tick 3
+set 3 lastcast -100000
+npcset 0 level 3 2
+tick 5
+set 1 lastcast -100000
+inv 1 34 24 0 0
+inv 1 32 8 0 0
+inv 1 825 3 0 0
+in 1 Spell PLAYER_CAST_PVP 44 2 - -
+tick
+set 3 lastcast -100000
+inv 3 38 4 0 0
+inv 3 31 15 0 0
+in 3 Spell CAST_ON_NPC 25 1 - -
+tick 4
+set 2 lastcast -100000
+inv 2 33 16 0 0
+inv 2 619 4 0 0
+inv 2 31 4 0 0
+eq 2 4 1217 1
+in 2 Spell CAST_ON_NPC 33 1 - -
+tick 3
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 30 99
+player 1 123 652 10009
+stat 1 3 30 99
+player 2 125 653 235
+stat 2 3 10 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+npc 567 123 650 0
+npc 291 124 657 0
+npc 196 124 653 0
+npc 315 123 650 0
+npc 3 126 652 0
+npc 11 122 654 0
+stat 0 6 1 1
+inv 0 611 3 0 0
+inv 0 33 29 0 0
+inv 0 46 2 0 0
+inv 0 33 2 0 0
+inv 0 42 4 0 0
+inv 0 40 2 0 0
+inv 0 31 4 0 0
+inv 0 34 4 0 0
+inv 0 42 2 0 0
+eq 0 4 102 1
+inv 0 170 1 0 0
+inv 0 155 1 0 0
+inv 0 153 1 0 0
+stat 0 1 1 99
+quest 0 41 -1
+quest 0 27 -2
+cache 0 Claws+of+Guthix_casts i 100
+cache 0 Saradomin+strike_casts i 150
+cache 0 Flames+of+Zamorak_casts i 150
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+eq 1 6 726 1
+inv 1 151 1 0 0
+inv 1 28 1 0 0
+stat 1 1 1 99
+cache 1 Claws+of+Guthix_casts i 1
+pray 1 13 1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+eq 2 4 1217 1
+stat 2 1 99 99
+cache 2 Claws+of+Guthix_casts i 0
+cache 2 Flames+of+Zamorak_casts i 99
+cache 2 Iban+blast_casts i 150
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+quest 0 41 -1
+inv 0 1217 1 0 0
+inv 0 1218 1 0 0
+inv 0 1216 1 0 0
+inv 0 1000 1 0 0
+eq 0 4 1217 1
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 9 5 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 6 2 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 11 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 37 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 20 4 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 45 5 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 43 1 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 23 1 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 33 4 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 2 5 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 14 3 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 34 2 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 1 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 19 1 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 39 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 41 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 0 4 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 4 1 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 17 2 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 32 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 35 0 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 25 5 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 46 0 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 44 2 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 5 1 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 27 4 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 8 0 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 6 0 0
+inv 0 32 9 0 0
+inv 0 36 4 0 0
+in 0 Spell PLAYER_CAST_PVP 1 2 - -
+tick 3
+set 2 lastcast -100000
+duel 2 1 0 0100
+duel 1 2 0 0100
+tick 5
+set 2 lastcast -100000
+inv 2 35 4 0 0
+inv 2 32 1 0 0
+inv 2 33 1 0 0
+in 2 Spell PLAYER_CAST_PVP 2 1 - -
+tick 4
+set 1 lastcast -100000
+inv 1 34 4 0 0
+inv 1 33 2 0 0
+inv 1 41 2 0 0
+in 1 Spell PLAYER_CAST_PVP 19 0 - -
+tick
+inv 1 33 8 0 0
+inv 1 38 2 0 0
+inv 1 31 5 0 0
+in 1 Spell PLAYER_CAST_PVP 32 2 - -
+tick 3
+set 1 lastcast -100000
+inv 1 35 4 0 0
+inv 1 33 8 0 0
+inv 1 31 9 0 0
+in 1 Spell CAST_ON_NPC 6 500 - -
+tick 3
+set 2 lastcast -100000
+duel 2 1 0 0000
+duel 1 2 0 0000
+tick 3
+set 1 lastcast -100000
+inv 1 32 3 0 0
+inv 1 33 3 0 0
+inv 1 38 2 0 0
+in 1 Spell CAST_ON_NPC 23 2 - -
+tick
+set 0 lastcast -100000
+inv 0 34 8 0 0
+inv 0 33 4 0 0
+inv 0 41 3 0 0
+in 0 Spell CAST_ON_NPC 19 0 - -
+tick 3
+set 0 lastcast -100000
+stat 0 3 40 99
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 2 3 - -
+tick 2
+inv 0 34 6 0 0
+inv 0 33 2 0 0
+inv 0 41 1 0 0
+in 0 Spell PLAYER_CAST_PVP 14 1 - -
+tick
+inv 2 33 8 0 0
+inv 2 41 4 0 0
+in 2 Spell PLAYER_CAST_PVP 8 1 - -
+tick 4
+set 2 lastcast -100000
+inv 2 33 16 0 0
+inv 2 619 8 0 0
+inv 2 31 6 0 0
+in 2 Spell CAST_ON_NPC 34 3 - -
+tick 3
+set 0 lastcast -100000
+inv 0 32 2 0 0
+inv 0 33 6 0 0
+inv 0 41 2 0 0
+in 0 Spell CAST_ON_NPC 11 0 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 23 4 - -
+tick
+set 0 lastcast -100000
+inv 0 34 16 0 0
+inv 0 33 12 0 0
+inv 0 38 2 0 0
+in 0 Spell CAST_ON_NPC 27 0 - -
+tick 4
+set 2 lastcast -100000
+inv 2 38 1 0 0
+inv 2 31 20 0 0
+eq 2 4 1000 1
+in 2 Spell CAST_ON_NPC 25 0 - -
+tick 5
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 5 1 - -
+tick 4
+set 0 lastcast -100000
+inv 0 32 4 0 0
+inv 0 33 4 0 0
+inv 0 41 3 0 0
+in 0 Spell CAST_ON_NPC 11 2 - -
+tick
+set 2 lastcast -100000
+inv 2 33 15 0 0
+inv 2 619 3 0 0
+in 2 Spell PLAYER_CAST_PVP 37 -1 - -
+tick 5
+set 1 lastcast -100000
+inv 1 34 4 0 0
+inv 1 32 4 0 0
+inv 1 40 2 0 0
+in 1 Spell PLAYER_CAST_PVP 7 2 - -
+tick 5
+inv 1 32 6 0 0
+inv 1 33 6 0 0
+inv 1 41 1 0 0
+in 1 Spell CAST_ON_NPC 11 1 - -
+tick 5
+set 1 lastcast -100000
+duel 1 2 1 1111
+duel 2 1 1 1111
+tick
+set 0 lastcast -100000
+place 0 113 648
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 45 5 - -
+tick 4
+set 2 lastcast -100000
+inv 2 33 20 0 0
+in 2 Spell PLAYER_CAST_PVP 37 1 - -
+tick 2
+set 0 lastcast -100000
+inv 0 33 5 0 0
+inv 0 619 3 0 0
+inv 0 31 21 0 0
+in 0 Spell PLAYER_CAST_PVP 45 1 - -
+tick
+set 0 lastcast -100000
+place 0 121 654
+tick 4
+set 1 lastcast -100000
+inv 1 38 3 0 0
+inv 1 31 10 0 0
+eq 1 4 1000 1
+in 1 Spell CAST_ON_NPC 25 5 - -
+tick
+set 2 lastcast -100000
+npcset 2 level 3 1
+tick 2
+set 2 lastcast -100000
+set 2 ranaway -1
+tick 5
+set 0 lastcast -100000
+inv 0 33 12 0 0
+inv 0 38 4 0 0
+in 0 Spell CAST_ON_NPC 20 5000 - -
+tick 3
+set 1 lastcast -100000
+inv 1 34 14 0 0
+inv 1 33 20 0 0
+inv 1 619 4 0 0
+in 1 Spell CAST_ON_NPC 43 0 - -
+tick 3
+place 1 130 655
+tick 5
+set 1 lastcast -100000
+in 1 Spell CAST_ON_NPC 44 1 - -
+tick
+set 1 lastcast -100000
+inv 1 35 1 0 0
+inv 1 33 8 0 0
+inv 1 31 9 0 0
+in 1 Spell CAST_ON_NPC 6 0 - -
+tick 3
+set 1 lastcast -100000
+inv 1 33 16 0 0
+inv 1 38 4 0 0
+inv 1 31 20 0 0
+in 1 Spell CAST_ON_NPC 32 3 - -
+tick
+set 2 lastcast -100000
+inv 2 34 10 0 0
+inv 2 32 20 0 0
+inv 2 825 3 0 0
+in 2 Spell CAST_ON_NPC 41 1999 - -
+tick 4
+set 1 lastcast -100000
+inv 1 35 1 0 0
+inv 1 32 3 0 0
+inv 1 33 2 0 0
+in 1 Spell PLAYER_CAST_PVP 2 0 - -
+tick 2
+set 2 lastcast -100000
+place 2 122 650
+tick 4
+inv 0 34 8 0 0
+inv 0 32 9 0 0
+inv 0 36 2 0 0
+in 0 Spell PLAYER_CAST_PVP 5 2 - -
+tick 2
+inv 0 35 1 0 0
+inv 0 33 4 0 0
+inv 0 31 3 0 0
+in 0 Spell CAST_ON_NPC 6 5 - -
+tick
+set 0 lastcast -100000
+place 0 228 129
+tick
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 250 10009
+stat 0 3 30 99
+player 1 121 250 10009
+stat 1 3 99 99
+player 2 120 249 235
+stat 2 3 30 99
+player 3 122 251 10009
+stat 3 3 99 99
+watch 120 250
+watch 121 250
+watch 120 249
+watch 122 251
+watch 119 251
+watch 123 250
+watch 121 252
+watch 118 249
+watch 120 648
+dump
+npc 822 122 251 0
+npc 713 121 250 0
+npc 46 120 250 0
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+eq 0 4 682 1
+inv 0 286 1 0 0
+inv 0 77 1 0 0
+stat 0 1 40 99
+quest 0 41 -1
+cache 0 Flames+of+Zamorak_casts i 1
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+inv 1 152 1 0 0
+inv 1 4 1 0 0
+inv 1 287 1 0 0
+inv 1 77 1 0 0
+stat 1 1 99 99
+quest 1 41 -1
+cache 1 Flames+of+Zamorak_casts i 150
+cache 1 Iban+blast_casts i 1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+eq 2 7 1215 1
+inv 2 304 1 0 0
+stat 2 1 40 99
+quest 2 27 3
+cache 2 Claws+of+Guthix_casts i 100
+cache 2 Flames+of+Zamorak_casts i 0
+cache 2 Iban+blast_casts i 99
+set 2 charge 360000
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+inv 3 202 1 0 0
+inv 3 610 1 0 0
+inv 3 75 1 0 0
+inv 3 1321 1 0 0
+inv 3 1039 1 0 0
+stat 3 1 1 99
+cache 3 Claws+of+Guthix_casts i 100
+cache 3 Saradomin+strike_casts i 150
+cache 3 Flames+of+Zamorak_casts i 150
+cache 3 Iban+blast_casts i 0
+dump
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+quest 2 41 -1
+inv 2 1217 1 0 0
+inv 2 1218 1 0 0
+inv 2 1216 1 0 0
+inv 2 1000 1 0 0
+eq 2 4 1000 1
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 37 2 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 35 2 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 45 3 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 23 2 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 0 3 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 2 0 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 9 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 44 2 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 46 0 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 14 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 8 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 27 2 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 33 2 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 19 2 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 4 2 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 1 3 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 39 3 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 20 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 17 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 5 0 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 6 2 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 43 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 11 2 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 25 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 41 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 34 0 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 32 0 - -
+tick 2
+set 2 lastcast -100000
+stat 2 3 2 99
+tick 4
+set 1 lastcast -100000
+inv 1 35 2 0 0
+inv 1 33 4 0 0
+in 1 Spell CAST_ON_NPC 0 1 - -
+tick 3
+set 2 lastcast -100000
+inv 2 35 3 0 0
+inv 2 33 4 0 0
+in 2 Spell PLAYER_CAST_PVP 0 3 - -
+tick 4
+set 2 lastcast -100000
+inv 2 34 36 0 0
+inv 2 32 48 0 0
+inv 2 825 3 0 0
+in 2 Spell CAST_ON_NPC 46 2 - -
+tick
+inv 1 33 3 0 0
+inv 1 38 2 0 0
+in 1 Spell CAST_ON_NPC 20 1 - -
+tick 5
+set 2 lastcast -100000
+place 2 113 251
+tick 5
+set 0 lastcast -100000
+inv 0 33 20 0 0
+inv 0 619 3 0 0
+in 0 Spell CAST_ON_NPC 37 1 - -
+tick
+set 1 lastcast -100000
+inv 1 33 5 0 0
+inv 1 619 3 0 0
+inv 1 31 14 0 0
+in 1 Spell CAST_ON_NPC 45 1 - -
+tick 3
+set 3 lastcast -100000
+inv 3 38 4 0 0
+inv 3 31 15 0 0
+in 3 Spell PLAYER_CAST_PVP 25 2 - -
+tick 5
+set 0 lastcast -100000
+inv 0 35 3 0 0
+inv 0 32 2 0 0
+inv 0 33 2 0 0
+in 0 Spell PLAYER_CAST_PVP 2 3 - -
+tick 3
+set 3 lastcast -100000
+duel 3 2 0 1111
+duel 2 3 0 1111
+tick 2
+set 0 lastcast -100000
+inv 0 38 1 0 0
+inv 0 31 10 0 0
+eq 0 4 1000 1
+in 0 Spell PLAYER_CAST_PVP 25 2 - -
+tick 4
+set 0 lastcast -100000
+inv 0 34 8 0 0
+inv 0 32 16 0 0
+inv 0 825 2 0 0
+in 0 Spell PLAYER_CAST_PVP 44 1 - -
+tick 4
+set 1 lastcast -100000
+inv 1 34 5 0 0
+inv 1 32 10 0 0
+inv 1 825 2 0 0
+in 1 Spell CAST_ON_NPC 41 0 - -
+tick
+set 2 lastcast -100000
+duel 2 1 0 0000
+duel 1 2 0 0000
+tick 5
+set 2 lastcast -100000
+stat 2 3 40 99
+tick 3
+inv 0 35 1 0 0
+inv 0 32 1 0 0
+inv 0 33 4 0 0
+in 0 Spell CAST_ON_NPC 2 2 - -
+tick
+set 3 lastcast -100000
+inv 3 33 9 0 0
+inv 3 38 1 0 0
+in 3 Spell CAST_ON_NPC 20 7 - -
+tick 2
+set 3 lastcast -100000
+inv 3 34 36 0 0
+inv 3 32 48 0 0
+inv 3 825 3 0 0
+in 3 Spell PLAYER_CAST_PVP 46 500 - -
+tick 3
+inv 1 34 6 0 0
+inv 1 33 6 0 0
+inv 1 41 1 0 0
+in 1 Spell CAST_ON_NPC 19 1 - -
+tick 3
+inv 0 32 9 0 0
+inv 0 33 6 0 0
+inv 0 38 1 0 0
+in 0 Spell PLAYER_CAST_PVP 23 2 - -
+tick
+inv 2 32 28 0 0
+inv 2 33 10 0 0
+inv 2 619 3 0 0
+in 2 Spell PLAYER_CAST_PVP 39 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 34 2 0 0
+inv 0 32 9 0 0
+inv 0 36 2 0 0
+in 0 Spell CAST_ON_NPC 5 1 - -
+tick 3
+set 0 lastcast -100000
+place 0 129 250
+tick 5
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC 43 0 - -
+tick
+set 3 lastcast -100000
+inv 3 34 2 0 0
+inv 3 35 1 0 0
+inv 3 33 3 0 0
+in 3 Spell CAST_ON_NPC 4 0 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 45 2 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 23 1999 - -
+tick 4
+set 1 lastcast -100000
+npcset 2 level 3 1
+tick 4
+set 3 lastcast -100000
+inv 3 34 3 0 0
+inv 3 33 6 0 0
+inv 3 41 1 0 0
+in 3 Spell CAST_ON_NPC 14 5000 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 8 0 0
+inv 2 41 1 0 0
+in 2 Spell CAST_ON_NPC 8 0 - -
+tick
+inv 1 33 6 0 0
+inv 1 41 2 0 0
+in 1 Spell PLAYER_CAST_PVP 8 3 - -
+tick 4
+set 3 lastcast -100000
+npcset 1 level 3 1
+tick 2
+set 1 lastcast -100000
+eq 1 4 1216 1
+in 1 Spell CAST_ON_NPC 35 2 - -
+tick
+npcset 0 level 3 5
+tick 2
+tick 8
+world rsccabbage.conf 0 member_world=false
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 30 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 99 99
+player 3 122 418 10009
+stat 3 3 30 99
+player 4 119 421 203
+stat 4 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 202 122 419 0
+npc 41 124 423 0
+npc 3 121 422 0
+npc 15 121 420 0
+stat 0 6 99 99
+inv 0 32 8 0 0
+inv 0 33 1 0 0
+inv 0 34 4 0 0
+inv 0 35 4 0 0
+inv 0 33 2 0 0
+inv 0 34 60 0 0
+inv 0 32 45 0 0
+inv 0 46 1 0 0
+inv 0 34 3 0 0
+inv 0 32 4 0 0
+inv 0 36 2 0 0
+inv 0 543 1 0 0
+inv 0 1504 1 0 0
+inv 0 318 1 0 0
+inv 0 1301 1 0 0
+inv 0 11 2 0 0
+stat 0 1 1 99
+quest 0 27 -2
+cache 0 famcrest_gauntlets i 3
+set 0 charge 360000
+pray 0 8 1
+stat 1 6 60 60
+inv 1 32 14 0 0
+inv 1 33 4 0 0
+inv 1 619 4 0 0
+inv 1 1506 1 0 0
+inv 1 77 1 0 0
+stat 1 1 99 99
+quest 1 41 -1
+cache 1 Claws+of+Guthix_casts i 100
+stat 2 6 59 59
+inv 2 34 12 0 0
+inv 2 33 6 0 0
+inv 2 41 3 0 0
+eq 2 8 1319 1
+inv 2 1311 1 0 0
+inv 2 1507 1 0 0
+inv 2 1 1 0 0
+inv 2 153 1 0 0
+stat 2 1 99 99
+cache 2 Claws+of+Guthix_casts i 1
+cache 2 Saradomin+strike_casts i 50
+cache 2 Flames+of+Zamorak_casts i 50
+cache 2 Iban+blast_casts i 0
+cache 2 famcrest_gauntlets i 3
+stat 3 6 99 99
+inv 3 611 4 0 0
+inv 3 32 120 0 0
+inv 3 46 6 0 0
+eq 3 4 102 1
+stat 3 1 40 99
+quest 3 41 -1
+quest 3 27 -2
+stat 4 6 99 99
+inv 4 34 12 0 0
+inv 4 32 11 0 0
+eq 4 8 1319 1
+inv 4 812 1 0 0
+inv 4 154 1 0 0
+inv 4 75 1 0 0
+inv 4 155 1 0 0
+inv 4 202 1 0 0
+stat 4 1 1 99
+quest 4 41 -1
+cache 4 famcrest_gauntlets i 2
+dump
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+quest 3 41 -1
+inv 3 1217 1 0 0
+inv 3 1218 1 0 0
+inv 3 1216 1 0 0
+inv 3 1000 1 0 0
+eq 3 4 1217 1
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 41 2 - -
+tick 4
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 27 0 - -
+tick 4
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 14 1 - -
+tick 2
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 34 1 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 43 3 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 35 0 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 8 3 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 19 0 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 45 1 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 2 2 - -
+tick 2
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 46 2 - -
+tick 4
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 33 0 - -
+tick 2
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 1 2 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 44 1 - -
+tick 4
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 0 2 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 20 3 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 32 0 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 25 0 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 5 1 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 39 2 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 11 2 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 9 0 - -
+tick 4
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 37 1 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 6 3 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell CAST_ON_NPC 23 3 - -
+tick 3
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 4 2 - -
+tick 4
+set 3 lastcast -100000
+in 3 Spell PLAYER_CAST_PVP 17 2 - -
+tick 4
+set 0 lastcast -100000
+stat 0 3 40 99
+tick 4
+set 2 lastcast -100000
+inv 2 33 8 0 0
+inv 2 41 1 0 0
+in 2 Spell CAST_ON_NPC 8 1 - -
+tick 3
+inv 1 33 8 0 0
+inv 1 41 2 0 0
+in 1 Spell CAST_ON_NPC 8 1 - -
+tick 3
+inv 0 34 8 0 0
+inv 0 32 8 0 0
+inv 0 825 1 0 0
+in 0 Spell CAST_ON_NPC 44 2 - -
+tick 5
+set 0 lastcast -100000
+set 0 ranaway -10
+tick 4
+set 3 lastcast -100000
+inv 3 34 4 0 0
+inv 3 33 12 0 0
+inv 3 38 1 0 0
+in 3 Spell CAST_ON_NPC 27 2 - -
+tick 4
+set 2 lastcast -100000
+inv 2 33 6 0 0
+inv 2 42 2 0 0
+inv 2 31 4 0 0
+in 2 Spell CAST_ON_NPC 12 3 - -
+tick 5
+set 3 lastcast -100000
+inv 3 33 4 0 0
+inv 3 41 3 0 0
+in 3 Spell CAST_ON_NPC 8 2 - -
+tick 4
+set 1 lastcast -100000
+inv 1 33 12 0 0
+inv 1 41 4 0 0
+inv 1 31 16 0 0
+in 1 Spell CAST_ON_NPC 17 2 - -
+tick 3
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT SPELL_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 1 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV DROP_OBJ USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 4
+set 4 lastcast -100000
+in 4 Spell CAST_ON_NPC 33 1 - -
+tick
+set 1 lastcast -100000
+in 1 Spell PLAYER_CAST_PVP 11 4 - -
+tick 2
+set 3 lastcast -100000
+inv 3 34 4 0 0
+inv 3 35 4 0 0
+inv 3 33 2 0 0
+in 3 Spell CAST_ON_NPC 4 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 4 0 0
+inv 2 33 3 0 0
+inv 2 38 1 0 0
+in 2 Spell CAST_ON_NPC 27 2 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 20 0 0
+inv 2 619 4 0 0
+in 2 Spell PLAYER_CAST_PVP 37 3 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 4 4 - -
+tick
+set 3 lastcast -100000
+inv 3 33 16 0 0
+inv 3 619 6 0 0
+inv 3 31 2 0 0
+in 3 Spell PLAYER_CAST_PVP 33 2 - -
+tick 5
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 32 6 0 0
+inv 0 36 1 0 0
+in 0 Spell CAST_ON_NPC 1 0 - -
+tick 5
+inv 3 33 12 0 0
+inv 3 619 6 0 0
+inv 3 31 4 0 0
+in 3 Spell CAST_ON_NPC 33 0 - -
+tick 2
+set 4 lastcast -100000
+inv 4 33 5 0 0
+inv 4 619 1 0 0
+in 4 Spell CAST_ON_NPC 37 3 - -
+tick 5
+set 3 lastcast -100000
+inv 3 34 24 0 0
+inv 3 32 16 0 0
+inv 3 825 1 0 0
+in 3 Spell PLAYER_CAST_PVP 44 2 - -
+tick 2
+set 2 lastcast -100000
+inv 2 35 2 0 0
+inv 2 33 4 0 0
+in 2 Spell PLAYER_CAST_PVP 0 500 - -
+tick 2
+inv 3 33 1 0 0
+inv 3 619 6 0 0
+inv 3 31 8 0 0
+in 3 Spell PLAYER_CAST_PVP 35 4 - -
+tick 2
+set 2 lastcast -100000
+inv 2 32 21 0 0
+inv 2 33 20 0 0
+inv 2 619 3 0 0
+in 2 Spell CAST_ON_NPC 39 2 - -
+tick 4
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 33 2 0 0
+inv 0 41 3 0 0
+in 0 Spell CAST_ON_NPC 19 0 - -
+tick 3
+set 2 lastcast -100000
+set 2 ranaway -10
+tick
+set 0 lastcast -100000
+inv 0 33 12 0 0
+inv 0 619 4 0 0
+inv 0 31 4 0 0
+in 0 Spell CAST_ON_NPC 34 2 - -
+tick 3
+set 2 lastcast -100000
+fight p2 n1
+tick 3
+tick 8
+world rsccabbage.conf 0 member_world=false
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 250 10009
+stat 0 3 30 99
+player 1 121 250 10009
+stat 1 3 30 99
+player 2 120 249 235
+stat 2 3 10 99
+player 3 122 251 10009
+stat 3 3 30 99
+watch 120 250
+watch 121 250
+watch 120 249
+watch 122 251
+watch 119 251
+watch 123 250
+watch 121 252
+watch 118 249
+watch 120 648
+dump
+npc 713 125 251 0
+npc 201 118 250 0
+npc 46 122 252 0
+npc 41 121 252 0
+npc 201 122 252 0
+npc 41 126 253 0
+stat 0 6 1 1
+inv 0 33 4 0 0
+inv 0 38 2 0 0
+inv 0 31 5 0 0
+eq 0 4 101 1
+eq 0 6 701 1
+inv 0 286 1 0 0
+stat 0 1 40 99
+quest 0 41 -1
+quest 0 27 3
+cache 0 Claws+of+Guthix_casts i 1
+cache 0 Saradomin+strike_casts i 0
+cache 0 famcrest_gauntlets i 3
+set 0 charge 360000
+stat 1 6 99 99
+eq 1 6 1524 1
+inv 1 318 1 0 0
+inv 1 305 1 0 0
+inv 1 1 1 0 0
+inv 1 284 1 0 0
+inv 1 10 30 0 0
+stat 1 1 1 99
+cache 1 Saradomin+strike_casts i 0
+cache 1 famcrest_gauntlets i 3
+set 1 charge 360000
+stat 2 6 60 60
+eq 2 4 616 1
+eq 2 8 1215 1
+inv 2 10 1000 0 0
+inv 2 1504 1 0 0
+inv 2 170 1 0 0
+inv 2 285 1 0 0
+inv 2 154 1 0 0
+stat 2 1 1 99
+quest 2 41 -1
+quest 2 27 3
+cache 2 Claws+of+Guthix_casts i 0
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+eq 3 4 618 1
+eq 3 6 1215 1
+inv 3 155 1 0 0
+inv 3 166 1 0 0
+stat 3 1 40 99
+quest 3 27 -1
+cache 3 Claws+of+Guthix_casts i 100
+cache 3 Iban+blast_casts i 1
+dump
+set 0 lastcast -100000
+inv 0 35 4 0 0
+inv 0 33 2 0 0
+in 0 Spell PLAYER_CAST_PVP 0 3 - -
+tick 4
+inv 3 34 6 0 0
+inv 3 35 2 0 0
+inv 3 33 2 0 0
+in 3 Spell CAST_ON_NPC 4 7 - -
+tick 3
+set 3 lastcast -100000
+inv 3 35 1 0 0
+inv 3 32 4 0 0
+inv 3 33 1 0 0
+in 3 Spell CAST_ON_NPC 2 2 - -
+tick
+set 0 lastcast -100000
+inv 0 34 7 0 0
+inv 0 33 5 0 0
+inv 0 619 1 0 0
+in 0 Spell PLAYER_CAST_PVP 43 1 - -
+tick
+inv 2 35 3 0 0
+inv 2 33 2 0 0
+inv 2 31 12 0 0
+in 2 Spell CAST_ON_NPC 6 4 - -
+tick 5
+set 0 lastcast -100000
+inv 0 33 16 0 0
+inv 0 38 2 0 0
+inv 0 31 5 0 0
+in 0 Spell PLAYER_CAST_PVP 32 3 - -
+tick
+set 2 lastcast -100000
+inv 2 34 12 0 0
+inv 2 33 6 0 0
+inv 2 41 4 0 0
+in 2 Spell CAST_ON_NPC 14 -1 - -
+tick 4
+inv 0 34 48 0 0
+inv 0 32 11 0 0
+inv 0 825 1 0 0
+in 0 Spell CAST_ON_NPC 46 3 - -
+tick
+in 0 Spell CAST_ON_NPC 20 1 - -
+tick
+in 0 Spell CAST_ON_NPC 37 0 - -
+tick 4
+set 0 lastcast -100000
+inv 0 34 32 0 0
+inv 0 32 24 0 0
+inv 0 825 3 0 0
+in 0 Spell PLAYER_CAST_PVP 44 2 - -
+tick
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT OP_INV SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 2
+set 0 lastcast -100000
+fight p0 n5
+tick 4
+set 1 ranaway -10
+tick 5
+set 3 lastcast -100000
+inv 3 34 2 0 0
+inv 3 32 6 0 0
+inv 3 36 3 0 0
+in 3 Spell PLAYER_CAST_PVP 1 2 - -
+tick 2
+set 1 lastcast -100000
+inv 1 33 1 0 0
+in 1 Spell PLAYER_CAST_PVP 8 2 - -
+tick 4
+set 1 lastcast -100000
+inv 1 34 4 0 0
+inv 1 32 6 0 0
+inv 1 36 2 0 0
+in 1 Spell CAST_ON_NPC 5 3 - -
+tick 5
+inv 2 34 8 0 0
+inv 2 32 16 0 0
+inv 2 825 4 0 0
+in 2 Spell CAST_ON_NPC 44 1 - -
+tick 2
+set 3 lastcast -100000
+inv 3 34 4 0 0
+inv 3 32 12 0 0
+inv 3 36 3 0 0
+in 3 Spell PLAYER_CAST_PVP 1 0 - -
+tick
+set 1 lastcast -100000
+inv 1 34 16 0 0
+inv 1 32 32 0 0
+inv 1 825 1 0 0
+in 1 Spell CAST_ON_NPC 44 3 - -
+tick 3
+set 2 lastcast -100000
+inv 2 38 2 0 0
+inv 2 31 20 0 0
+eq 2 4 1000 1
+in 2 Spell CAST_ON_NPC 25 1 - -
+tick 5
+set 1 lastcast -100000
+stat 1 3 40 99
+tick 3
+set 1 lastcast -100000
+inv 1 33 3 0 0
+inv 1 619 2 0 0
+inv 1 31 4 0 0
+eq 1 4 1216 1
+in 1 Spell PLAYER_CAST_PVP 35 2 - -
+tick 2
+inv 1 33 16 0 0
+inv 1 38 3 0 0
+inv 1 31 10 0 0
+in 1 Spell CAST_ON_NPC 32 2 - -
+tick 3
+set 2 lastcast -100000
+set 2 ranaway -1
+tick 2
+inv 2 35 4 0 0
+inv 2 33 8 0 0
+inv 2 31 9 0 0
+in 2 Spell CAST_ON_NPC 6 1 - -
+tick
+set 1 lastcast -100000
+place 1 127 252
+tick 2
+set 1 lastcast -100000
+inv 1 32 3 0 0
+inv 1 33 12 0 0
+in 1 Spell CAST_ON_NPC 23 7 - -
+tick 5
+set 2 lastcast -100000
+inv 2 35 3 0 0
+in 2 Spell PLAYER_CAST_PVP 0 0 - -
+tick 3
+set 1 lastcast -100000
+inv 1 33 12 0 0
+inv 1 38 2 0 0
+inv 1 31 15 0 0
+in 1 Spell CAST_ON_NPC 32 5 - -
+tick
+tick 8
+world rsccabbage.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 10 99
+player 1 123 652 10009
+stat 1 3 30 99
+player 2 125 653 235
+stat 2 3 30 99
+player 3 121 654 10009
+stat 3 3 10 99
+player 4 126 651 203
+stat 4 3 30 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+npc 202 119 656 0
+npc 35 121 655 0
+npc 201 127 658 0
+npc 35 125 654 0
+npc 713 126 652 0
+npc 15 123 655 0
+stat 0 6 99 99
+inv 0 34 32 0 0
+inv 0 32 8 0 0
+inv 0 825 1 0 0
+inv 0 34 32 0 0
+inv 0 32 16 0 0
+inv 0 825 2 0 0
+inv 0 34 4 0 0
+inv 0 42 1 0 0
+inv 0 33 1 0 0
+inv 0 42 4 0 0
+eq 0 4 197 1
+inv 0 4 1 0 0
+inv 0 812 1 0 0
+inv 0 1305 1 0 0
+inv 0 610 1 0 0
+stat 0 1 1 99
+quest 0 27 -2
+cache 0 Claws+of+Guthix_casts i 50
+cache 0 Saradomin+strike_casts i 100
+cache 0 Iban+blast_casts i 50
+cache 0 famcrest_gauntlets i 0
+set 0 charge 360000
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+eq 1 4 618 1
+inv 1 610 1 0 0
+inv 1 305 1 0 0
+inv 1 151 1 0 0
+stat 1 1 1 99
+quest 1 41 -1
+cache 1 Saradomin+strike_casts i 0
+cache 1 Flames+of+Zamorak_casts i 99
+cache 1 Iban+blast_casts i 100
+stat 2 6 59 59
+inv 2 34 6 0 0
+inv 2 32 8 0 0
+inv 2 40 1 0 0
+eq 2 4 615 1
+inv 2 152 1 0 0
+inv 2 1505 1 0 0
+inv 2 154 1 0 0
+inv 2 304 1 0 0
+inv 2 150 1 0 0
+stat 2 1 1 99
+cache 2 Claws+of+Guthix_casts i 150
+cache 2 Flames+of+Zamorak_casts i 50
+set 2 charge 360000
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+eq 3 4 682 1
+stat 3 1 99 99
+quest 3 27 -1
+cache 3 Saradomin+strike_casts i 0
+cache 3 Flames+of+Zamorak_casts i 99
+stat 4 6 99 99
+inv 4 31 1000 0 0
+inv 4 32 1000 0 0
+inv 4 33 1000 0 0
+inv 4 34 1000 0 0
+inv 4 35 1000 0 0
+inv 4 36 1000 0 0
+inv 4 38 1000 0 0
+inv 4 40 1000 0 0
+inv 4 41 1000 0 0
+inv 4 42 1000 0 0
+inv 4 46 1000 0 0
+inv 4 619 1000 0 0
+inv 4 825 1000 0 0
+eq 4 4 103 1
+stat 4 1 40 99
+cache 4 Saradomin+strike_casts i 100
+cache 4 Flames+of+Zamorak_casts i 150
+cache 4 Iban+blast_casts i 50
+set 4 charge 360000
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+quest 0 41 -1
+inv 0 1217 1 0 0
+inv 0 1218 1 0 0
+inv 0 1216 1 0 0
+inv 0 1000 1 0 0
+eq 0 4 1218 1
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 1 4 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 9 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 27 0 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 37 3 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 44 1 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 33 2 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 23 4 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 25 4 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 2 4 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 6 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 20 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 8 4 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 4 2 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 43 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 41 2 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 35 2 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 0 2 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 19 1 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 39 0 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 34 4 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 5 3 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 14 3 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 11 0 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 45 3 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_NPC 32 1 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 17 3 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell PLAYER_CAST_PVP 46 2 - -
+tick 3
+set 1 lastcast -100000
+inv 1 32 7 0 0
+inv 1 33 10 0 0
+inv 1 619 1 0 0
+in 1 Spell CAST_ON_NPC 39 2 - -
+tick 5
+set 0 lastcast -100000
+inv 0 35 3 0 0
+inv 0 33 2 0 0
+inv 0 31 12 0 0
+in 0 Spell CAST_ON_NPC 6 1 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 6 0 0
+inv 1 33 2 0 0
+inv 1 41 4 0 0
+in 1 Spell CAST_ON_NPC 19 2 - -
+tick 2
+set 0 lastcast -100000
+stat 0 3 1 99
+tick 3
+set 2 lastcast -100000
+inv 2 33 3 0 0
+inv 2 619 6 0 0
+inv 2 31 16 0 0
+in 2 Spell CAST_ON_NPC 35 1 - -
+tick 2
+inv 0 35 2 0 0
+inv 0 32 2 0 0
+inv 0 33 1 0 0
+in 0 Spell CAST_ON_NPC 2 2 - -
+tick 3
+set 3 lastcast -100000
+inv 3 34 8 0 0
+inv 3 32 8 0 0
+inv 3 825 3 0 0
+in 3 Spell PLAYER_CAST_PVP 44 4 - -
+tick
+inv 0 32 8 0 0
+inv 0 33 4 0 0
+inv 0 41 3 0 0
+in 0 Spell CAST_ON_NPC 11 0 - -
+tick 5
+set 4 lastcast -100000
+inv 4 34 24 0 0
+inv 4 32 12 0 0
+inv 4 825 4 0 0
+in 4 Spell PLAYER_CAST_PVP 46 2 - -
+tick 4
+inv 2 33 5 0 0
+inv 2 31 7 0 0
+in 2 Spell CAST_ON_NPC 45 3 - -
+tick 5
+set 4 ranaway -10
+tick
+stat 2 3 2 99
+tick
+set 2 lastcast -100000
+inv 2 33 6 0 0
+inv 2 41 2 0 0
+inv 2 31 16 0 0
+in 2 Spell CAST_ON_NPC 17 1 - -
+tick
+set 0 lastcast -100000
+set 0 ranaway 0
+tick 4
+set 0 lastcast -100000
+duel 0 1 0 0000
+duel 1 0 0 0000
+tick
+set 1 ranaway 0
+tick 2
+set 3 lastcast -100000
+npcset 0 level 3 1
+tick 4
+fight p1 n2
+tick 2
+set 2 lastcast -100000
+inv 2 32 6 0 0
+inv 2 33 2 0 0
+inv 2 41 1 0 0
+in 2 Spell PLAYER_CAST_PVP 11 0 - -
+tick 3
+set 4 ranaway -1
+tick 2
+inv 3 33 20 0 0
+inv 3 619 3 0 0
+in 3 Spell CAST_ON_NPC 37 5 - -
+tick 3
+set 2 lastcast -100000
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC SPELL_NPC OP_INV SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 3
+inv 0 33 6 0 0
+inv 0 38 3 0 0
+in 0 Spell PLAYER_CAST_PVP 20 3 - -
+tick 5
+set 4 lastcast -100000
+inv 4 33 6 0 0
+inv 4 41 1 0 0
+inv 4 31 12 0 0
+in 4 Spell PLAYER_CAST_PVP 17 0 - -
+tick 2
+set 3 lastcast -100000
+inv 3 34 9 0 0
+inv 3 32 8 0 0
+inv 3 36 2 0 0
+in 3 Spell CAST_ON_NPC 9 5 - -
+tick
+set 2 lastcast -100000
+fight p2 p0
+tick
+set 1 lastcast -100000
+place 1 124 655
+tick 4
+set 2 lastcast -100000
+inv 2 33 10 0 0
+inv 2 42 4 0 0
+in 2 Spell CAST_ON_NPC 22 4 - -
+tick 5
+set 4 lastcast -100000
+inv 4 34 12 0 0
+inv 4 33 6 0 0
+inv 4 38 4 0 0
+in 4 Spell CAST_ON_NPC 27 1 - -
+tick
+set 3 lastcast -100000
+inv 3 33 12 0 0
+inv 3 619 6 0 0
+inv 3 31 1 0 0
+eq 3 4 1217 1
+in 3 Spell PLAYER_CAST_PVP 33 2 - -
+tick 4
+tick 8

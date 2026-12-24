@@ -1,6 +1,7 @@
 package fastrsc.launcher;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -35,6 +36,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import openrsc.botlink.Wire;
 import org.junit.jupiter.api.Test;
@@ -72,10 +74,25 @@ class NativeCliTunnelTest {
         List<String> j = List.of(Files.readString(TRANSCRIPT).split("\n(?=[a-z0-9-]+: [^=]+ = )"));
         r = List.of(made.split("\n(?=[a-z0-9-]+: [^=]+ = )"));
         for (int i = 0; i < Math.max(j.size(), r.size()); i++) {
-            String a = i < j.size() ? j.get(i) : "(none)";
-            String b = i < r.size() ? r.get(i) : "(none)";
+            String a = i < j.size() ? untimed(j.get(i)) : "(none)";
+            String b = i < r.size() ? untimed(r.get(i)) : "(none)";
             assertEquals(a.strip(), b.strip(), "entry " + i + ": the Java tunnel's, then the native one's\n" + made);
         }
+    }
+
+    /** {@code s} without the wall clock's seconds a link lived, which depend on how fast the machine ran the scenarios. */
+    static String untimed(String s) {
+        return LINK_AGE.matcher(s).replaceAll("lost after N s");
+    }
+
+    private static final Pattern LINK_AGE = Pattern.compile("lost after \\d+ s");
+
+    @Test
+    void a_link_s_age_is_not_compared() {
+        String java = "bot link #1 to ws://WORLD/ws/w lost after 14 s (1 channels, 0 opens waiting, 3 KiB in): x";
+        String slower = "bot link #1 to ws://WORLD/ws/w lost after 15 s (1 channels, 0 opens waiting, 3 KiB in): x";
+        assertEquals(untimed(java), untimed(slower));
+        assertNotEquals(untimed(java), untimed(slower.replace("3 KiB", "4 KiB")), "the rest of the line is compared");
     }
 
     /** One CLI's run: its website, its world, its home, the scenarios' transcript. */

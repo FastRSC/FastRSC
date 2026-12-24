@@ -455,8 +455,7 @@ public final class Mining implements OpLocTrigger, UseLocTrigger {
 
 	/**
 	 * Whether a swing reaches the gem table: one U[0, 255], a hit on less than 1, or 4 with the charged dragonstone amulet
-	 * worn, as the recordings' 71 hits (29 gems, 42 slips) in 16,624 swings and 17 (8, 9) in 929 show, where upstream's
-	 * U[1, 200] against 1 or 2 is drawn only on a swing that got the ore (Mining.java:240).
+	 * worn, as the recordings' 71 hits (29 gems, 42 slips) in 16,624 swings and 17 (8, 9) in 929 show.
 	 */
 	static boolean gemSwing(Random gems, boolean dragonstone) {
 		return gems.nextInt(256) < (dragonstone ? 4 : 1);

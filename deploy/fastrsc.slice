@@ -1,0 +1,8 @@
+# The realms' JVMs and, below them, their hosted engine (fastrsc-hosted.slice, docs/hosted-engine.md §15).
+#   install -m 644 fastrsc.slice fastrsc-hosted.slice /etc/systemd/system/
+
+[Unit]
+Description=fastrsc realms
+
+[Slice]
+CPUWeight=100

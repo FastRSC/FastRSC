@@ -57,11 +57,15 @@ pub enum Made<P> {
         packet: P,
         /// What it does, as the trace says it: "Chop Willow Tree (16, 10)".
         why: Value<P>,
-        /// It is idle: it sends nothing and is no command to the cap of four.
+        /// It is idle: it sends nothing and is no command to the cap of `api::MAX_COMMANDS`.
         idle: bool,
     },
     Warn(Value<P>),
     Fault(Value<P>),
+    /// Several packets, each with what it does, sent together when the tick returns them: a list of commands.
+    Packets(Vec<(P, Value<P>)>),
+    /// Nothing to send: a done.
+    Done,
 }
 
 pub trait Host {
@@ -70,6 +74,11 @@ pub trait Host {
 
     /// What kind of thing a handle's `kind` is, as a template shows a handle: "[npc]".
     fn kind_name(&self, kind: u8) -> &str;
+
+    /// A handle's `kind` as a script reads it (`npc.kind`), by a handle's `kind`: its id in `Set::Kind`, the same for
+    /// every handle of the kind, which the runtime answers without asking; None where `kind` is a fact of each
+    /// handle's own (a route step's), asked of the host as any.
+    fn thing_kind(&self, kind: u8) -> Option<u16>;
 
     /// `bot.name`, or `bot.name(args)`.
     fn bot(
@@ -159,7 +168,7 @@ pub trait Host {
     /// run depends on the tick.
     fn ticks_compared(&mut self) {}
 
-    /// The run read memory another bot may change (`bot.worldMemory`, `bot.userMemory`, `bot.botMemory`): what a
+    /// The run read memory another bot may change (`bot.worldMemory`, `bot.userMemory`): what a
     /// watch cannot tell the change of, so the next tick runs.
     fn read_shared(&mut self) {}
 

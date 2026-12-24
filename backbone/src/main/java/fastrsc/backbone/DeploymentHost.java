@@ -80,6 +80,11 @@ public final class DeploymentHost implements WorldHost {
         links.wantedBy(() -> HostedDesired.start(node.db(), node.realmId(), links, log));
     }
 
+    @Override
+    public fastrsc.server.net.MapLinks.Owners hostedOwners(java.util.function.Consumer<String> log) {
+        return HostedOwners.start(node.db(), node.realmId(), log);
+    }
+
     /** The world's backbone, once it has booted: a host stepping worlds in lockstep flushes and catches it up. */
     public SharedBackbone backbone() {
         return backbone;

@@ -1,5 +1,6 @@
 package fastrsc.web;
 
+import fastrsc.backbone.admin.HostedBots;
 import fastrsc.backbone.admin.HostedRefused;
 import java.io.IOException;
 import java.io.InputStream;
@@ -7,6 +8,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -16,6 +18,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -27,7 +30,10 @@ import tools.jackson.databind.json.JsonMapper;
  * second as 429 {@code rate_limited}), each killed past its seconds and held to its heap ({@code --memory-mib}, which
  * the compiler counts and past which it exits {@link #EXIT_MEMORY}) and its CPU seconds ({@code --cpu-seconds}), its
  * request at most {@link #REQUEST_MOST} bytes and its answer read up to {@link #ANSWER_MOST}. A compile past its time or
- * memory is the script's error (422 {@code compile}). A deliberate deviation (design §2, D-hosted-engine).
+ * memory is the script's error (422 {@code compile}). A file of an earlier bot API is migrated first, by the compiler
+ * (docs/hosted-engine.md §12.4): one a migration cannot rewrite is the script's error too. A compiler of another bot
+ * API than {@link HostedBots#API}, which the engine of this build runs, is refused as {@link HostedRefused#COMPILER}.
+ * A deliberate deviation (design §2, D-hosted-engine).
  */
 final class BotCompiler {
 
@@ -41,11 +47,25 @@ final class BotCompiler {
     private static final int EXIT_XCPU = 128 + 24;
     private static final int EXIT_KILLED = 128 + 9;
 
-    /** A script compiled: its IR, what its bot cares about, and the files its code is in, its entry's first. */
-    record Compiled(String ir, int interests, List<String> files) {}
+    /**
+     * A script compiled: its IR, what its bot cares about, the files its code is in, its entry's first, and the texts
+     * of those a migration changed, by path.
+     */
+    record Compiled(String ir, int interests, List<String> files, Map<String, String> migrated) {}
 
     /** An error of a script, at its code in UTF-16 units, as the lab's compiler marks them. */
     record Error(String file, int at, int end, String message) {}
+
+    /** A file a migration cannot rewrite: the bot API version it stays at, where, in UTF-16 units, and why. */
+    record Stuck(String file, int version, int at, int end, String message) {
+        /** As its owner reads it. */
+        String why() {
+            return "Stuck at bot API version " + version + ": " + message;
+        }
+    }
+
+    /** Files migrated: the texts the migrations changed, by path, and those they could not rewrite. */
+    record Migrated(Map<String, String> migrated, List<Stuck> stuck) {}
 
     private final SiteSettings.Hosted settings;
     private final Semaphore slots;
@@ -63,15 +83,9 @@ final class BotCompiler {
      * too_big} past {@link #REQUEST_MOST}; and as {@link HostedRefused#COMPILER} with no compiler set, every slot taken,
      * or a compiler that failed.
      */
-    Compiled compile(long user, Map<String, String> files, String entry) {
-        Path compiler = settings.compiler();
-        if (compiler == null) {
-            throw unavailable("this site compiles no bots: site.bot_compiler is not set");
-        }
-        byte[] request = mapper.writeValueAsBytes(Map.of("files", files, "entry", entry));
-        if (request.length > REQUEST_MOST) {
-            throw new HostedRefused(413, HostedRefused.TOO_BIG, "the files are more than " + REQUEST_MOST + " bytes to compile");
-        }
+    Compiled compile(long user, Map<String, String> files, Map<String, Integer> api, String entry) {
+        Path compiler = compiler();
+        byte[] request = request(files, api, entry);
         if (!compiling.add(user)) {
             throw new HostedRefused(429, "rate_limited", "a compile of yours is running: try again once it is done");
         }
@@ -80,13 +94,63 @@ final class BotCompiler {
                 throw unavailable("the compiler is busy: try again shortly");
             }
             try {
-                return answer(run(compiler, request, entry), entry);
+                return compiled(answer(run(compiler, request, entry)), entry);
             } finally {
                 slots.release();
             }
         } finally {
             compiling.remove(user);
         }
+    }
+
+    /**
+     * As {@link #compile}, for a deploy's migration of what is stored: no user's, waiting for a slot. Refused as {@link
+     * #compile} is but for the user's and the slots' limits.
+     */
+    Compiled recompile(Map<String, String> files, Map<String, Integer> api, String entry) throws InterruptedException {
+        Path compiler = compiler();
+        byte[] request = request(files, api, entry);
+        slots.acquire();
+        try {
+            return compiled(answer(run(compiler, request, entry)), entry);
+        } finally {
+            slots.release();
+        }
+    }
+
+    /** {@code files}, of the bot API versions {@code api} names, migrated to {@link HostedBots#API}, waiting for a slot. */
+    Migrated migrate(Map<String, String> files, Map<String, Integer> api) throws InterruptedException {
+        Path compiler = compiler();
+        byte[] request = request(files, api, null);
+        slots.acquire();
+        try {
+            JsonNode a = answer(run(compiler, request, ""));
+            return new Migrated(migrated(a), stuck(a));
+        } finally {
+            slots.release();
+        }
+    }
+
+    private Path compiler() {
+        Path compiler = settings.compiler();
+        if (compiler == null) {
+            throw unavailable("this site compiles no bots: site.bot_compiler is not set");
+        }
+        return compiler;
+    }
+
+    private byte[] request(Map<String, String> files, Map<String, Integer> api, @Nullable String entry) {
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("files", files);
+        r.put("api", api);
+        if (entry != null) {
+            r.put("entry", entry);
+        }
+        byte[] request = mapper.writeValueAsBytes(r);
+        if (request.length > REQUEST_MOST) {
+            throw new HostedRefused(413, HostedRefused.TOO_BIG, "the files are more than " + REQUEST_MOST + " bytes to compile");
+        }
+        return request;
     }
 
     private byte[] run(Path compiler, byte[] request, String entry) {
@@ -142,13 +206,39 @@ final class BotCompiler {
         }
     }
 
-    private Compiled answer(byte[] bytes, String entry) {
+    /** The compiler's answer, of the bot API this website's engine runs. */
+    private JsonNode answer(byte[] bytes) {
         JsonNode a = mapper.readTree(new String(bytes, StandardCharsets.UTF_8));
-        if (a.has("errors")) {
-            List<Map<String, Object>> errors = new ArrayList<>();
-            for (JsonNode e : a.get("errors")) {
-                errors.add(Map.of("file", e.get(0).asString(), "at", e.get(1).asInt(), "end", e.get(2).asInt(), "message", e.get(3).asString()));
-            }
+        int api = a.path("api").asInt(-1);
+        if (api != HostedBots.API) {
+            throw unavailable("the compiler is of bot API version " + api + ", the engine of " + HostedBots.API);
+        }
+        return a;
+    }
+
+    private static Map<String, String> migrated(JsonNode a) {
+        Map<String, String> out = new LinkedHashMap<>();
+        a.get("migrated").properties().forEach(e -> out.put(e.getKey(), e.getValue().asString()));
+        return out;
+    }
+
+    private static List<Stuck> stuck(JsonNode a) {
+        List<Stuck> out = new ArrayList<>();
+        for (JsonNode e : a.path("stuck")) {
+            out.add(new Stuck(e.get(0).asString(), e.get(1).asInt(), e.get(2).asInt(), e.get(3).asInt(), e.get(4).asString()));
+        }
+        return out;
+    }
+
+    private Compiled compiled(JsonNode a, String entry) {
+        List<Map<String, Object>> errors = new ArrayList<>();
+        for (Stuck s : stuck(a)) {
+            errors.add(Map.of("file", s.file(), "at", s.at(), "end", s.end(), "message", s.why()));
+        }
+        for (JsonNode e : a.path("errors")) {
+            errors.add(Map.of("file", e.get(0).asString(), "at", e.get(1).asInt(), "end", e.get(2).asInt(), "message", e.get(3).asString()));
+        }
+        if (!errors.isEmpty()) {
             throw new HostedRefused(422, HostedRefused.COMPILE, "the script does not compile: " + errors.size() + " errors",
                     Map.of("errors", errors));
         }
@@ -159,7 +249,7 @@ final class BotCompiler {
         if (files.isEmpty()) {
             files.add(entry);
         }
-        return new Compiled(a.get("ir").asString(), a.get("interests").asInt(), files);
+        return new Compiled(a.get("ir").asString(), a.get("interests").asInt(), files, migrated(a));
     }
 
     private HostedRefused tooLong(String entry) {

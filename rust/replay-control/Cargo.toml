@@ -1,0 +1,10 @@
+[package]
+name = "fastrsc-replay-control"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "fastrsc_replay_control"
+path = "src/lib.rs"

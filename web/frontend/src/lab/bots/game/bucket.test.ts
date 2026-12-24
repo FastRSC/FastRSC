@@ -22,19 +22,17 @@ const START = {x: 150, y: 655};
 const at = (body: string, tile = START) =>
     `${body}\nexport const scriptConfig = {lab: {start: {x: ${String(tile.x)}, y: ${String(tile.y)}}}};\n`;
 
-const alternating = at(`import {walkTo} from "@fastrsc/library";
-
-let turn = 0;
+const alternating = at(`let turn = 0;
 
 export function onTick(): Action {
     const k = turn % ${String(GOALS.length)};
     turn += 1;
-${GOALS.map((g, k) => `    if (k === ${String(k)}) return walkTo(${String(g.x)}, ${String(g.y)});`).join("\n")}
+${GOALS.map((g, k) => `    if (k === ${String(k)}) return bot.walkTo(${String(g.x)}, ${String(g.y)});`).join("\n")}
     return done();
 }
 `);
 
-/** A script asking `bot.route` for a tile far away each tick, another each tick, reading when it arrives. */
+/** A script asking `bot.route` for a tile far away each tick, another each tick, reading its step. */
 // A new plan leaves its tick nothing past its price, and the script reads its answer after it: a tick that has the
 // price but not that waits for the next.
 const asking = at(`let turn = 0;
@@ -45,17 +43,15 @@ export function onTick(): Action {
     const i = turn % 40;
     const r = bot.route(100 + i * 10, 450 + (turn % 20) * 5);
     turn += 1;
-    return r?.arrives !== undefined ? done() : wait;
+    return r?.kind === "walk" ? wait : idle();
 }
 `);
 
 /** Varrock's square, all of it on the ground floor. */
 const VARROCK = GOALS[1];
 
-const honest = at(`import {walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-    return walkTo(${String(VARROCK.x)}, ${String(VARROCK.y)});
+const honest = at(`export function onTick(): Action {
+    return bot.walkTo(${String(VARROCK.x)}, ${String(VARROCK.y)});
 }
 `);
 
@@ -283,14 +279,14 @@ export function onTick(): Action {
 });
 
 void worldTest("a script asks two tiles' routes in a tick: the second waits a tick for its plan", async () => {
-    // By the willows east of Varrock: each tile past the steps the walker walks with no plan.
+    // From the willows east of Varrock to Falador and Varrock: each tile past the steps the walker walks with no plan.
     const twice = at(
         `let waits = 0;
 let walks = 0;
 
 export function onTick(): Action {
-    const first = bot.route(560, 470);
-    const second = bot.route(556, 465);
+    const first = bot.route(${String(GOALS[2].x)}, ${String(GOALS[2].y)});
+    const second = bot.route(${String(GOALS[1].x)}, ${String(GOALS[1].y)});
     if (second?.kind == "wait") waits++;
     if (second?.kind == "walk") walks++;
     return first ? idle() : done();
@@ -308,10 +304,8 @@ export function onTick(): Action {
 
 void worldTest("a walker moved off its route walks on from where it is put, at no new price", async (t) => {
     const goal = GOALS[1];
-    const walk = at(`import {walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-    return walkTo(${String(goal.x)}, ${String(goal.y)});
+    const walk = at(`export function onTick(): Action {
+    return bot.walkTo(${String(goal.x)}, ${String(goal.y)});
 }
 `);
     const s = await run({Walker: walk});

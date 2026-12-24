@@ -37,9 +37,15 @@
 # on, so that GitHub mails no one for them. A step that fails otherwise (a clone, a decryption, the build, a shard that
 # wrote no verdicts) fails the run. A `strict` run (tools/replays/follow-main's, the full set and the authentic tests
 # over the lab's main each time it moves) fails on moved verdicts and failed authentic tests too.
+#
+# With `rust` (a lab branch only), beside all that, the Rust target: the branch's Rust daemon (rust/daemon's
+# fastrsc-server, a release build) replays the recordings its tree's tools/replays/rust-expected.txt names, each
+# beside that file's verdict, in shards of their own (`Rust replays <n>`) whose logs go through age as the others'.
+# Its jobs never fail the run (continue-on-error), whatever their verdicts or machinery: gh-replays fetch reports them
+# apart, as `rust:`.
 name: Replays
 run-name: >-
-  Replays · ${{ inputs.tier || 'full' }} · ${{ inputs.branch || inputs.source || inputs.ref || github.ref_name }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.files && ' · files' || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.probes && ' · probes' || '' }}${{ inputs.reference && format(' · against {0}', inputs.reference) || '' }}${{ inputs.strict && ' · strict' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
+  Replays · ${{ inputs.tier || 'full' }} · ${{ inputs.branch || inputs.source || inputs.ref || github.ref_name }}${{ inputs.commit && format(' · {0}', inputs.commit) || '' }}${{ inputs.files && ' · files' || '' }}${{ inputs.coverage && ' · coverage' || '' }}${{ inputs.probes && ' · probes' || '' }}${{ inputs.reference && format(' · against {0}', inputs.reference) || '' }}${{ inputs.strict && ' · strict' || '' }}${{ inputs.rust && ' · rust' || '' }}${{ inputs.tag && format(' · {0}', inputs.tag) || '' }}
 
 on:
   workflow_dispatch:
@@ -101,6 +107,14 @@ on:
         description: "Set by gh-replays run --strict: the authentic tests too, and the run fails on moved verdicts and failed authentic tests"
         type: boolean
         default: false
+      rust:
+        description: "Set by gh-replays run --rust (a lab branch): also the branch's Rust daemon, over the recordings its tools/replays/rust-expected.txt names"
+        type: boolean
+        default: false
+      rust-shards:
+        description: "Set by gh-replays run --rust-shards: the Rust target's shards (default 2)"
+        required: false
+        default: ""
       tag:
         description: "Set by gh-replays: a word in the run's name that finds it among the runs in flight"
         required: false
@@ -126,9 +140,14 @@ jobs:
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
       count: ${{ steps.plan.outputs.count }}
+      rust-shards: ${{ steps.plan.outputs.rust-shards }}
+      rust-count: ${{ steps.plan.outputs.rust-count }}
     steps:
       # The full set replays in about 2 runner-hours at 6 jobs (10.5 h of replay time at 12 jobs on 8 cores): 16 shards
       # hold 16 of the plan's 20 concurrent jobs, leaving 4 for checks.
+      # The Rust target's recordings (rust-expected.txt: about 320, 430,000 ticks, 38 minutes of the files' times at 2
+      # jobs, 19 of wall time, in a local slot) go to 2 shards unless rust-shards says, which end within the Java
+      # shards' time after the daemon's build.
       - name: Plan
         id: plan
         env:
@@ -139,6 +158,8 @@ jobs:
           REFERENCE: ${{ inputs.reference }}
           COVERAGE: ${{ inputs.coverage }}
           PROBES: ${{ inputs.probes }}
+          RUST: ${{ inputs.rust }}
+          RUST_SHARDS: ${{ inputs.rust-shards }}
           TAG: ${{ inputs.tag }}
         run: |
           case $TIER in full) n=16 ;; quick) n=2 ;; *) echo "no tier $TIER" >&2; exit 1 ;; esac
@@ -155,8 +176,20 @@ jobs:
           [ "$PROBES" != true ] || { [ -z "$REFERENCE" ] && [ "$COVERAGE" != true ]; } ||
             { echo "probes, not with reference or coverage" >&2; exit 1; }
           [ -z "$TAG" ] || [[ $TAG =~ ^[a-z0-9-]{1,32}$ ]] || { echo "tag: up to 32 of a-z, 0-9 and -" >&2; exit 1; }
+          if [ "$RUST" = true ]; then
+            [ -n "$SOURCE" ] || { echo "rust: a lab branch's tree (source) only" >&2; exit 1; }
+            [ -z "$FILES$REFERENCE" ] && [ "$COVERAGE" != true ] && [ "$PROBES" != true ] ||
+              { echo "rust, not with files, reference, coverage or probes" >&2; exit 1; }
+          fi
           echo "count=$n" >> "$GITHUB_OUTPUT"
           echo "shards=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
+          r=2
+          if [ -n "$RUST_SHARDS" ]; then
+            [[ $RUST_SHARDS =~ ^[1-9][0-9]?$ ]] || { echo "rust-shards: 1 to 99" >&2; exit 1; }
+            r=$RUST_SHARDS
+          fi
+          echo "rust-count=$r" >> "$GITHUB_OUTPUT"
+          echo "rust-shards=[$(seq -s, 0 $((r - 1)))]" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.sha }}
@@ -394,6 +427,190 @@ jobs:
           { echo "### Shard $SHARD (of $SHARDS)"; echo; cat "$WORK/summary.md"; } | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$(cat "$WORK/status")" = same ] || [ -z "$STRICT" ]
 
+  # The Rust target (`rust`): the lab branch's Rust daemon, built in release (debug line tables) from the same tree as
+  # the jar, with the tree's tools/replays/rust-expected.txt beside it, both encrypted to the recordings' key as the jar
+  # is. The tree's compiler output goes through age. No cache is written from the branch's tree.
+  rust-build:
+    name: Rust daemon
+    if: inputs.rust && inputs.source
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    environment: replays
+    outputs:
+      built: ${{ steps.build.outputs.built }}
+    steps:
+      # The scripts are this run's commit's; the tree is the branch's, under the runner's temp directory.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age > /dev/null
+      - name: Lab branch
+        env:
+          SOURCE: ${{ inputs.source }}
+          SCRATCH_KEY: ${{ secrets.SCRATCH_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          scratch=$RUNNER_TEMP/scratch-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$scratch" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
+          tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity"
+          tree=$RUNNER_TEMP/source/tree
+          [ -f "$tree/rust/daemon/Cargo.toml" ] || { echo "$SOURCE holds no Rust daemon" >&2; exit 1; }
+          [ -f "$tree/tools/replays/rust-expected.txt" ] || { echo "$SOURCE holds no Rust expected verdicts" >&2; exit 1; }
+          age-keygen -y "$identity" > "$RUNNER_TEMP/jar-recipient"
+          channel=$(sed -n 's/^ *channel *= *"\([^"]*\)".*/\1/p' "$tree/rust-toolchain.toml")
+          [[ $channel =~ ^[0-9a-z.-]+$ ]] || { echo "rust-toolchain.toml names no channel" >&2; exit 1; }
+          echo "TREE=$tree" >> "$GITHUB_ENV"
+          echo "RUST_TOOLCHAIN=$channel-x86_64-unknown-linux-gnu" >> "$GITHUB_ENV"
+      # The Rust of the tree's rust-toolchain.toml from checks.yml's cache (restored, never saved here), else rustup,
+      # each try stopped after 4 minutes as checks.yml's.
+      - name: Rust (cached)
+        id: rustcache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.rustup/toolchains/${{ env.RUST_TOOLCHAIN }}
+          key: rust-${{ env.RUST_TOOLCHAIN }}-wasm32
+      - name: Rust
+        if: ${{ steps.rustcache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 15
+        working-directory: ${{ env.TREE }}
+        run: |
+          for try in 1 2 3; do
+            if timeout 240 rustup toolchain install; then exit 0; fi
+            echo "rustup failed (try $try of 3)" >&2
+            sleep $((try * 10))
+          done
+          exit 1
+      - name: Build
+        id: build
+        working-directory: ${{ env.TREE }}
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/rust-daemon"
+          start=$SECONDS
+          if ! cargo build --release -p fastrsc-daemon --bin fastrsc-server 2>&1 |
+              age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/build.log.age"; then
+            echo "the branch's Rust daemon does not build: gh-replays fetch decrypts its log" >&2
+            exit 1
+          fi
+          echo "the Rust daemon built in $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          cp target/release/fastrsc-server tools/replays/rust-expected.txt "$RUNNER_TEMP/rust-daemon/"
+          tar -czf - -C "$RUNNER_TEMP" rust-daemon | age -R "$RUNNER_TEMP/jar-recipient" > "$RUNNER_TEMP/replay-rust.tgz.age"
+          echo "built=true" >> "$GITHUB_OUTPUT"
+      - name: Encrypted build log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replays-rust-build
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replay-rust
+          path: ${{ runner.temp }}/replay-rust.tgz.age
+          if-no-files-found: error
+          retention-days: 3
+
+  # The Rust target's shards: the build's rrec as the harness, the Rust daemon as the target, the recordings the
+  # tree's rust-expected.txt names dealt out as a selection is (tools/replays/gh-shard.sh, RUST). Their verdicts never
+  # fail a job: a shard fails only when it wrote none, and that does not fail the run.
+  rust-shard:
+    name: Rust replays ${{ matrix.shard }}
+    needs: [build, rust-build]
+    if: ${{ inputs.rust && inputs.source && needs.rust-build.outputs.built == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    environment: replays
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.build.outputs.rust-shards) }}
+    env:
+      SHARDS: ${{ needs.build.outputs.rust-count }}
+      SHARD: ${{ matrix.shard }}
+      # Each replay is a daemon process beside the harness's JVM, which holds only the recordings and the comparison.
+      JOBS: 6
+      HEAP: 4g
+    steps:
+      - name: Paths
+        run: |
+          echo "REC=$RUNNER_TEMP/rec" >> "$GITHUB_ENV"
+          echo "WORK=$RUNNER_TEMP/work" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      - name: age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age > /dev/null
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: replay-jar
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: replay-rust
+          path: ${{ runner.temp }}
+      - name: Recordings
+        env:
+          DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          key=$RUNNER_TEMP/deploy-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$key" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$AGE_KEY" > "$identity")
+          tools/replays/clone-recordings.sh "$key" enc/full "$REC"
+          tools/replays/open-recordings "$REC" --identity "$identity"
+          age -d -i "$identity" -o "$RUNNER_TEMP/replay-jar.tgz" "$RUNNER_TEMP/replay-jar.tgz.age"
+          age -d -i "$identity" -o "$RUNNER_TEMP/replay-rust.tgz" "$RUNNER_TEMP/replay-rust.tgz.age"
+      - name: Daemon
+        run: |
+          tar -xzf "$RUNNER_TEMP/replay-jar.tgz"
+          tar -xzf "$RUNNER_TEMP/replay-rust.tgz" -C "$RUNNER_TEMP"
+          echo "replaying $(cat replayed-commit) into its Rust daemon"
+          echo "RUST=$RUNNER_TEMP/rust-daemon/fastrsc-server" >> "$GITHUB_ENV"
+          echo "RUST_EXPECTED=$RUNNER_TEMP/rust-daemon/rust-expected.txt" >> "$GITHUB_ENV"
+      - name: Replay
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          [ -n "$AGE_RECIPIENT" ] || { echo "no AGE_RECIPIENT" >&2; exit 1; }
+          mkdir -p "$RUNNER_TEMP/out"
+          tools/replays/gh-shard.sh 2>&1 | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/out/shard-$SHARD.log.age"
+      - name: Encrypted log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replays-rust-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Verdicts
+        if: always()
+        run: |
+          if [ ! -s "$WORK/summary.md" ] || [ ! -s "$WORK/status" ]; then
+            echo "Rust shard $SHARD: no verdicts (a step before them failed)"
+            exit 1
+          fi
+          { echo "### Rust shard $SHARD (of $SHARDS)"; echo; cat "$WORK/summary.md"; } | tee -a "$GITHUB_STEP_SUMMARY"
+
   authentic:
     name: Authentic behaviour (rscplus archives)
     # Beside the build and then the shards: runs are not queued, and GitHub's 20 concurrent jobs are shared by them all.
@@ -497,7 +714,7 @@ jobs:
           set -o pipefail
           tests() {
             ./gradlew --continue :authentic-replays:test \
-              :server:differentialTest --tests '*AuthenticRecordingsDifferentialTest' \
+              :server:differentialTest --tests '*AuthenticRecordingsDifferentialTest' :rust:authenticTest \
               -Pserver.referenceJar="${REFERENCE_JAR:?}" -Preplays.root="${ARCHIVES:?}" 2>&1 \
               | python3 -I "$RUNNER_TEMP/redact-names.py" "$ARCHIVES"
           }

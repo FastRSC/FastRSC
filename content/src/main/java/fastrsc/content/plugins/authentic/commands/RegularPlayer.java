@@ -795,8 +795,7 @@ public final class RegularPlayer implements CommandTrigger {
 	}
 
 	/**
-	 * The IPs of the players not elevated, each once (RegularPlayer.java:797-805): upstream's list and its contains in a
-	 * set, the same count at a set's cost a player, not a list's.
+	 * The IPs of the players not elevated, each once, gathered in a set.
 	 */
 	static <P> int uniqueIps(Iterable<P> players, java.util.function.Function<P, String> ip, java.util.function.Predicate<P> elevated) {
 		java.util.HashSet<String> ipAddresses = new java.util.HashSet<>();

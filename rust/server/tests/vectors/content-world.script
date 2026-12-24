@@ -1,0 +1,32 @@
+# A shopkeeper's dialogue with its menu, the shop opened, an item bought and the shop closed; a door opened; a
+# ladder climbed.
+world rsccabbage.conf 0
+content
+shops
+player 0 220 446 10009
+player 1 220 456 235
+player 2 220 466 203
+npc 55 221 446 0
+scenery 2 220 457 0 1
+scenery 5 221 466 0 0
+inv 0 10 100 0 0
+watch 220 446
+watch 220 456
+watch 220 466
+tick 1
+in 0 TargetMob NPC_TALK_TO 0
+in 1 TargetObject INTERACT_WITH_BOUNDARY 220 457 0
+in 2 TargetObject OBJECT_COMMAND 221 466 0
+tick 8
+in 0 MenuOption QUESTION_DIALOG_ANSWER 0
+tick 12
+shop 7
+in 0 Shop SHOP_BUY 167 2 0 1
+tick 2
+shop 7
+in 0 Shop SHOP_SELL 167 1 0 1
+tick 2
+shop 7
+in 0 Shop SHOP_CLOSE 0 0 0 0
+tick 12
+shop 7

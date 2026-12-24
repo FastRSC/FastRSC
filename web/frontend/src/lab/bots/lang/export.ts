@@ -10,6 +10,7 @@ export function irJson(c: Compiled): string {
         globals: c.globals,
         fns: c.fns,
         main: c.main,
+        ...(c.templates === undefined ? {} : {templates: c.templates}),
         ...(c.config === undefined ? {} : {config: JSON.stringify(c.config)}),
     };
     return JSON.stringify(ir, (_, v: unknown) =>
@@ -30,6 +31,7 @@ export function irOfJson(json: string, sources: string[]): Compiled {
         globals: ir.globals,
         fns: ir.fns,
         main: ir.main,
+        ...(ir.templates === undefined ? {} : {templates: ir.templates}),
         ...(ir.config === undefined ? {} : {config: JSON.parse(ir.config) as ConfigValue}),
     };
 }

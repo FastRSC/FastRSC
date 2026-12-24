@@ -1,0 +1,12 @@
+//! The game server's processes as a library: a world on its own (`fastrsc-server`), the server contract a test host
+//! drives ([`embedded`]) over the world's content ([`content`]) and its rows ([`store`]), the worlds of a deployment
+//! (`fastrsc-deployment`, [`deployment`]) and the deployment a lockstep host drives ([`embedded_deployment`]).
+
+#![forbid(unsafe_code)]
+
+pub mod client_pointer_tool;
+pub mod content;
+pub mod deployment;
+pub mod embedded;
+pub mod embedded_deployment;
+pub mod store;

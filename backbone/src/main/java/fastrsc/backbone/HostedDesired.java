@@ -16,7 +16,6 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.function.Consumer;
@@ -28,11 +27,14 @@ import org.postgresql.PGConnection;
  * V37__hosted_bots.sql) and every {@link #SWEEP_MS}, and handed to the engine's hub ({@link EngineLinks#want}), which
  * tells its engine what changed. Each bot gets a hosted token of its character's, minted here for each generation and
  * again every {@link #ROTATE_MS}, held in memory alone: a JVM started again mints them afresh. What became of each bot
- * ({@link EngineLinks.Status}) is written back to its row, of the generation it ran: a bot faulted, or stopped by
- * anything but its world's stop, is wanted running no more. A bot its world logged out while its script ran is parked:
- * wanted running no more, and its script kept by the engine, which a start of it (a new generation) logs in again and
- * runs on, until its row changes otherwise (a stop, a new program or world, its removal) or {@link #PARKED_MS} passes.
- * A lost connection is listened on again. A deliberate deviation (design §2, D-hosted-engine).
+ * ({@link EngineLinks.Status}) is written back to its row, of the generation it ran, with why in its owner's words
+ * ({@link EngineLinks.Status#reason()}); a bot wanted on a world no engine's link serves is {@code starting} for {@link
+ * #ENGINE_UNAVAILABLE}. A bot faulted, or stopped by
+ * anything but its world's stop, is wanted running no more: one its world logged out (idle, its own logout, a kick)
+ * stops with it, its script gone, as only the lab's bots are kept (docs/hosted-engine.md §9). A lost connection is
+ * listened on again. A bot whose program is of another bot API than this build's engine runs ({@code HostedBots.API})
+ * is not run: the website compiles it again, migrated, as a deploy raises the API (docs/hosted-engine.md §12.4).
+ * A deliberate deviation (design §2, D-hosted-engine).
  */
 public final class HostedDesired implements AutoCloseable {
 
@@ -65,10 +67,8 @@ public final class HostedDesired implements AutoCloseable {
     private final Map<Long, long[]> generations = new java.util.concurrent.ConcurrentHashMap<>();
 
     static final long GONE_MS = 10 * 60_000L;
-    /** How long the engine keeps a parked bot's script for a start of it. */
-    static final long PARKED_MS = 3600_000L;
-    /** The bots parked, by their numbers: the generation they were parked in, and when (epoch ms). */
-    private final Map<Long, long[]> parked = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The CLOSED code of a logout, the bot's own or its stop's ({@code EngineFrames.closedCode}). */
+    private static final int CLOSED_LOGOUT = 1;
     private final BlockingQueue<EngineLinks.Status> statuses = new ArrayBlockingQueue<>(STATUSES);
     private final Thread reader;
     private final Thread writer;
@@ -93,12 +93,6 @@ public final class HostedDesired implements AutoCloseable {
     }
 
     private void status(EngineLinks.Status s) {
-        long[] g = generations.get(s.id());
-        if (s.state() == EngineFrames.STATE_PARKED && g != null) {
-            parked.put(s.id(), new long[] {g[0], System.currentTimeMillis()});
-        } else if (s.state() != EngineFrames.STATE_PARKED) {
-            parked.remove(s.id());
-        }
         if (!statuses.offer(s)) {
             log.accept("hosted bots: a status of bot " + s.id() + " dropped: " + STATUSES + " wait to be written");
         }
@@ -147,52 +141,55 @@ public final class HostedDesired implements AutoCloseable {
 
     /**
      * A row read: the bot's character, its user, the character's name, its world, generation and program's SHA-256, and
-     * whether it is wanted running.
+     * the user's address its seat logs in from.
      */
-    private record Row(long id, long user, String name, int world, long generation, String program, boolean running) {}
+    private record Row(long id, long user, String name, int world, long generation, String program, String address) {}
 
-    /**
-     * The realm's bots wanted running read, the new tokens minted, and each world served told its bots, and its bots
-     * still parked.
-     */
-    void sweep(Connection c) throws SQLException {
-        Set<Integer> served = Set.copyOf(links.worldNumbers());
-        List<Row> all = new ArrayList<>();
-        try (PreparedStatement p = c.prepareStatement("SELECT h.character_id, h.user_id, a.username, h.world, h.generation, h.ir_sha256,"
-                + " h.desired = 'running' FROM hosted_bots h JOIN characters ch ON ch.id = h.character_id"
-                + " JOIN accounts a ON a.id = ch.account_id WHERE h.realm = ? AND (h.desired = 'running' OR h.character_id = ANY(?))"
-                + " ORDER BY h.character_id")) {
-            p.setShort(1, realm);
-            p.setArray(2, c.createArrayOf("bigint", parked.keySet().toArray()));
+    /** The most characters' names a RUN carries of a user (its {@code u16} count). */
+    private static final int MINE_MOST = 0xFFFF;
+
+    /** By user of {@code rows}, the hashes of the names of its characters, ascending: what a bot's {@code myUser} reads. */
+    private static Map<Long, long[]> characters(Connection c, List<Row> rows) throws SQLException {
+        Map<Long, long[]> out = new HashMap<>();
+        Long[] users = rows.stream().map(Row::user).distinct().toArray(Long[]::new);
+        if (users.length == 0) {
+            return out;
+        }
+        Map<Long, List<Long>> each = new HashMap<>();
+        try (PreparedStatement p = c.prepareStatement("SELECT user_id, username_hash FROM accounts WHERE user_id = ANY(?)"
+                + " ORDER BY user_id, username_hash")) {
+            p.setArray(1, c.createArrayOf("bigint", users));
             try (ResultSet r = p.executeQuery()) {
                 while (r.next()) {
-                    if (served.contains(r.getInt(4))) {
-                        all.add(new Row(r.getLong(1), r.getLong(2), r.getString(3), r.getInt(4), r.getLong(5),
-                                HexFormat.of().formatHex(r.getBytes(6)), r.getBoolean(7)));
+                    List<Long> l = each.computeIfAbsent(r.getLong(1), k -> new ArrayList<>());
+                    if (l.size() < MINE_MOST) {
+                        l.add(r.getLong(2));
                     }
                 }
             }
         }
-        long now = System.currentTimeMillis();
+        each.forEach((u, l) -> out.put(u, l.stream().mapToLong(Long::longValue).toArray()));
+        return out;
+    }
+
+    /** The realm's bots wanted running read, the new tokens minted, and each world served told its bots. */
+    void sweep(Connection c) throws SQLException {
+        Set<Integer> served = Set.copyOf(links.worldNumbers());
         List<Row> rows = new ArrayList<>();
-        Map<Integer, Set<Long>> held = new HashMap<>();
-        Set<Long> seen = new java.util.HashSet<>();
-        for (Row row : all) {
-            seen.add(row.id());
-            long[] p = parked.get(row.id());
-            // A row started since its bot parked is a new generation; one wanted running of the generation parked has
-            // its parking not written yet.
-            boolean still = p != null && p[0] == row.generation() && now - p[1] < PARKED_MS;
-            if (row.running()) {
-                rows.add(row);
-            } else if (still) {
-                held.computeIfAbsent(row.world(), w -> new TreeSet<>()).add(row.id());
-            }
-            if (p != null && !still) {
-                parked.remove(row.id());
+        try (PreparedStatement p = c.prepareStatement("SELECT h.character_id, h.user_id, a.username, h.world, h.generation, h.ir_sha256,"
+                + " h.address FROM hosted_bots h JOIN characters ch ON ch.id = h.character_id JOIN accounts a ON a.id = ch.account_id"
+                + " WHERE h.realm = ? AND h.desired = 'running' AND h.api = ? ORDER BY h.character_id")) {
+            p.setShort(1, realm);
+            p.setInt(2, fastrsc.backbone.admin.HostedBots.API);
+            try (ResultSet r = p.executeQuery()) {
+                while (r.next()) {
+                    if (served.contains(r.getInt(4))) {
+                        rows.add(new Row(r.getLong(1), r.getLong(2), r.getString(3), r.getInt(4), r.getLong(5),
+                                HexFormat.of().formatHex(r.getBytes(6)), r.getString(7)));
+                    }
+                }
             }
         }
-        parked.keySet().retainAll(seen);
         Set<String> wanted = new java.util.HashSet<>();
         for (Row row : rows) {
             wanted.add(row.program());
@@ -209,6 +206,7 @@ public final class HostedDesired implements AutoCloseable {
             }
         }
         programs.keySet().retainAll(wanted);
+        long now = System.currentTimeMillis();
         Map<Long, Known> fresh = new HashMap<>();
         for (Row row : rows) {
             Known k = known.get(row.id());
@@ -223,6 +221,7 @@ public final class HostedDesired implements AutoCloseable {
         }
         known.clear();
         known.putAll(fresh);
+        Map<Long, long[]> mine = characters(c, rows);
         Map<Integer, List<EngineLinks.Wanted>> each = new HashMap<>();
         for (int w : served) {
             each.put(w, new ArrayList<>());
@@ -233,7 +232,8 @@ public final class HostedDesired implements AutoCloseable {
             if (k == null || ir == null) {
                 continue;
             }
-            each.get(row.world()).add(new EngineLinks.Wanted(row.id(), "u" + row.user(), row.name(), k.token(), row.program(), ir));
+            each.get(row.world()).add(new EngineLinks.Wanted(row.id(), "u" + row.user(), row.name(), k.token(), row.program(), ir,
+                    mine.getOrDefault(row.user(), new long[0]), row.address()));
             generations.put(row.id(), new long[] {row.generation(), 0});
         }
         for (var it = generations.entrySet().iterator(); it.hasNext(); ) {
@@ -246,7 +246,36 @@ public final class HostedDesired implements AutoCloseable {
             }
         }
         for (Map.Entry<Integer, List<EngineLinks.Wanted>> e : each.entrySet()) {
-            links.want(e.getKey(), e.getValue(), held.getOrDefault(e.getKey(), Set.of()));
+            links.want(e.getKey(), e.getValue());
+        }
+        unserved(c, served);
+    }
+
+    /** Why a bot wanted running is not: no engine's link serves its world. */
+    static final String ENGINE_UNAVAILABLE = "Engine unavailable";
+
+    /**
+     * The bots wanted running on the worlds of {@code served} that no engine's link serves, their rows {@code starting}
+     * for {@link #ENGINE_UNAVAILABLE}: their seats wait for an engine, as their owners read. An engine's STATUS says what
+     * became of each once one serves it.
+     */
+    private void unserved(Connection c, Set<Integer> served) throws SQLException {
+        List<Integer> none = new ArrayList<>();
+        for (int w : served) {
+            if (!links.served(w)) {
+                none.add(w);
+            }
+        }
+        if (none.isEmpty()) {
+            return;
+        }
+        try (PreparedStatement p = c.prepareStatement("UPDATE hosted_bots SET state = 'starting', reason = ?, state_at = now()"
+                + " WHERE realm = ? AND desired = 'running' AND world = ANY(?) AND (state <> 'starting' OR reason <> ?)")) {
+            p.setString(1, ENGINE_UNAVAILABLE);
+            p.setShort(2, realm);
+            p.setArray(3, c.createArrayOf("integer", none.toArray()));
+            p.setString(4, ENGINE_UNAVAILABLE);
+            p.executeUpdate();
         }
     }
 
@@ -283,13 +312,21 @@ public final class HostedDesired implements AutoCloseable {
         };
         boolean stays = s.state() == EngineFrames.STATE_RUNNING || s.end() == EngineFrames.END_CLOSED
                 && (s.code() == EngineFrames.CLOSED_SERVER_STOP || s.code() == EngineFrames.CLOSED_SERVER_RESTART);
-        try (PreparedStatement p = c.prepareStatement("UPDATE hosted_bots SET state = ?, reason = ?, state_at = now(),"
-                + " desired = CASE WHEN ? THEN desired ELSE 'stopped' END WHERE character_id = ? AND generation = ?")) {
+        // A logout its owner asked for, by a stop, is no reason they need told.
+        boolean asked = s.state() == EngineFrames.STATE_STOPPED && s.end() == EngineFrames.END_CLOSED && s.code() == CLOSED_LOGOUT;
+        String reason = s.reason();
+        // The status its script last set stays with a bot stopped, until it runs again.
+        String last = s.state() == EngineFrames.STATE_RUNNING ? null : s.notes();
+        try (PreparedStatement p = c.prepareStatement("UPDATE hosted_bots SET state = ?, reason = CASE WHEN ? AND desired = 'stopped'"
+                + " THEN '' ELSE ? END, state_at = now(), desired = CASE WHEN ? THEN desired ELSE 'stopped' END,"
+                + " last_status = ? WHERE character_id = ? AND generation = ?")) {
             p.setString(1, state);
-            p.setString(2, s.why().length() > 1000 ? s.why().substring(0, 1000) : s.why());
-            p.setBoolean(3, stays);
-            p.setLong(4, s.id());
-            p.setLong(5, generation);
+            p.setBoolean(2, asked);
+            p.setString(3, reason.length() > 1000 ? reason.substring(0, 1000) : reason);
+            p.setBoolean(4, stays);
+            p.setString(5, last);
+            p.setLong(6, s.id());
+            p.setLong(7, generation);
             p.executeUpdate();
         }
     }

@@ -1,0 +1,513 @@
+pick sessions - null
+select , s.login_ms, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.login_ms DESC, s.login_ms DESC, s.instance DESC, s.seq DESC
+after (s.login_ms, s.login_ms, s.instance, s.seq) < (?, ?, ?, ?)
+cursor {"sort":"login","desc":true,"after":[-7,993,1993,2993]}
+open [-7, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions - false
+select , s.login_ms, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.login_ms, s.login_ms, s.instance, s.seq
+after (s.login_ms, s.login_ms, s.instance, s.seq) > (?, ?, ?, ?)
+cursor {"sort":"login","desc":false,"after":[-7,993,1993,2993]}
+open [-7, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions - true
+select , s.login_ms, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.login_ms DESC, s.login_ms DESC, s.instance DESC, s.seq DESC
+after (s.login_ms, s.login_ms, s.instance, s.seq) < (?, ?, ?, ?)
+cursor {"sort":"login","desc":true,"after":[-7,993,1993,2993]}
+open [-7, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions account null
+select , lower(coalesce(a.username, s.username)), s.login_ms, s.instance, s.seq
+orderBy  ORDER BY lower(coalesce(a.username, s.username)), s.login_ms, s.instance, s.seq
+after (lower(coalesce(a.username, s.username)), s.login_ms, s.instance, s.seq) > (?, ?, ?, ?)
+cursor {"sort":"account","desc":false,"after":["v\"0",993,1993,2993]}
+open [v"0, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions account false
+select , lower(coalesce(a.username, s.username)), s.login_ms, s.instance, s.seq
+orderBy  ORDER BY lower(coalesce(a.username, s.username)), s.login_ms, s.instance, s.seq
+after (lower(coalesce(a.username, s.username)), s.login_ms, s.instance, s.seq) > (?, ?, ?, ?)
+cursor {"sort":"account","desc":false,"after":["v\"0",993,1993,2993]}
+open [v"0, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions account true
+select , lower(coalesce(a.username, s.username)), s.login_ms, s.instance, s.seq
+orderBy  ORDER BY lower(coalesce(a.username, s.username)) DESC, s.login_ms DESC, s.instance DESC, s.seq DESC
+after (lower(coalesce(a.username, s.username)), s.login_ms, s.instance, s.seq) < (?, ?, ?, ?)
+cursor {"sort":"account","desc":true,"after":["v\"0",993,1993,2993]}
+open [v"0, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions client null
+select , (lower(s.client_family)) IS NULL, coalesce(lower(s.client_family), ''), s.client_version, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY (lower(s.client_family)) IS NULL, coalesce(lower(s.client_family), ''), s.client_version, s.login_ms, s.instance, s.seq
+after ((lower(s.client_family)) IS NULL, coalesce(lower(s.client_family), ''), s.client_version, s.login_ms, s.instance, s.seq) > (?, ?, ?, ?, ?, ?)
+cursor {"sort":"client","desc":false,"after":[true,"v\"1",1993,2993,3993,4993]}
+open [true, v"1, 1993, 2993, 3993, 4993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions client false
+select , (lower(s.client_family)) IS NULL, coalesce(lower(s.client_family), ''), s.client_version, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY (lower(s.client_family)) IS NULL, coalesce(lower(s.client_family), ''), s.client_version, s.login_ms, s.instance, s.seq
+after ((lower(s.client_family)) IS NULL, coalesce(lower(s.client_family), ''), s.client_version, s.login_ms, s.instance, s.seq) > (?, ?, ?, ?, ?, ?)
+cursor {"sort":"client","desc":false,"after":[true,"v\"1",1993,2993,3993,4993]}
+open [true, v"1, 1993, 2993, 3993, 4993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions client true
+select , (lower(s.client_family)) IS NULL, coalesce(lower(s.client_family), ''), s.client_version, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY (lower(s.client_family)) IS NULL DESC, coalesce(lower(s.client_family), '') DESC, s.client_version DESC, s.login_ms DESC, s.instance DESC, s.seq DESC
+after ((lower(s.client_family)) IS NULL, coalesce(lower(s.client_family), ''), s.client_version, s.login_ms, s.instance, s.seq) < (?, ?, ?, ?, ?, ?)
+cursor {"sort":"client","desc":true,"after":[true,"v\"1",1993,2993,3993,4993]}
+open [true, v"1, 1993, 2993, 3993, 4993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions end null
+select , (CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END) IS NULL, coalesce(CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END, ''), s.login_ms, s.instance, s.seq
+orderBy  ORDER BY (CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END) IS NULL, coalesce(CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END, ''), s.login_ms, s.instance, s.seq
+after ((CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END) IS NULL, coalesce(CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END, ''), s.login_ms, s.instance, s.seq) > (?, ?, ?, ?, ?)
+cursor {"sort":"end","desc":false,"after":[true,"v\"1",1993,2993,3993]}
+open [true, v"1, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions end false
+select , (CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END) IS NULL, coalesce(CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END, ''), s.login_ms, s.instance, s.seq
+orderBy  ORDER BY (CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END) IS NULL, coalesce(CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END, ''), s.login_ms, s.instance, s.seq
+after ((CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END) IS NULL, coalesce(CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END, ''), s.login_ms, s.instance, s.seq) > (?, ?, ?, ?, ?)
+cursor {"sort":"end","desc":false,"after":[true,"v\"1",1993,2993,3993]}
+open [true, v"1, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions end true
+select , (CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END) IS NULL, coalesce(CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END, ''), s.login_ms, s.instance, s.seq
+orderBy  ORDER BY (CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END) IS NULL DESC, coalesce(CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END, '') DESC, s.login_ms DESC, s.instance DESC, s.seq DESC
+after ((CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END) IS NULL, coalesce(CASE WHEN s.logout_ms IS NULL THEN 'online' ELSE s.logout_reason::text END, ''), s.login_ms, s.instance, s.seq) < (?, ?, ?, ?, ?)
+cursor {"sort":"end","desc":true,"after":[true,"v\"1",1993,2993,3993]}
+open [true, v"1, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions ip null
+! RULES sort is one of account, client, end, lasted, login, world
+pick sessions ip false
+! RULES sort is one of account, client, end, lasted, login, world
+pick sessions ip true
+! RULES sort is one of account, client, end, lasted, login, world
+pick sessions lasted null
+select , s.logout_ms IS NULL, CASE WHEN s.logout_ms IS NULL THEN -s.login_ms ELSE s.logout_ms - s.login_ms END, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.logout_ms IS NULL DESC, CASE WHEN s.logout_ms IS NULL THEN -s.login_ms ELSE s.logout_ms - s.login_ms END DESC, s.login_ms DESC, s.instance DESC, s.seq DESC
+after (s.logout_ms IS NULL, CASE WHEN s.logout_ms IS NULL THEN -s.login_ms ELSE s.logout_ms - s.login_ms END, s.login_ms, s.instance, s.seq) < (?, ?, ?, ?, ?)
+cursor {"sort":"lasted","desc":true,"after":[true,993,1993,2993,3993]}
+open [true, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions lasted false
+select , s.logout_ms IS NULL, CASE WHEN s.logout_ms IS NULL THEN -s.login_ms ELSE s.logout_ms - s.login_ms END, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.logout_ms IS NULL, CASE WHEN s.logout_ms IS NULL THEN -s.login_ms ELSE s.logout_ms - s.login_ms END, s.login_ms, s.instance, s.seq
+after (s.logout_ms IS NULL, CASE WHEN s.logout_ms IS NULL THEN -s.login_ms ELSE s.logout_ms - s.login_ms END, s.login_ms, s.instance, s.seq) > (?, ?, ?, ?, ?)
+cursor {"sort":"lasted","desc":false,"after":[true,993,1993,2993,3993]}
+open [true, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions lasted true
+select , s.logout_ms IS NULL, CASE WHEN s.logout_ms IS NULL THEN -s.login_ms ELSE s.logout_ms - s.login_ms END, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.logout_ms IS NULL DESC, CASE WHEN s.logout_ms IS NULL THEN -s.login_ms ELSE s.logout_ms - s.login_ms END DESC, s.login_ms DESC, s.instance DESC, s.seq DESC
+after (s.logout_ms IS NULL, CASE WHEN s.logout_ms IS NULL THEN -s.login_ms ELSE s.logout_ms - s.login_ms END, s.login_ms, s.instance, s.seq) < (?, ?, ?, ?, ?)
+cursor {"sort":"lasted","desc":true,"after":[true,993,1993,2993,3993]}
+open [true, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions login null
+select , s.login_ms, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.login_ms DESC, s.login_ms DESC, s.instance DESC, s.seq DESC
+after (s.login_ms, s.login_ms, s.instance, s.seq) < (?, ?, ?, ?)
+cursor {"sort":"login","desc":true,"after":[-7,993,1993,2993]}
+open [-7, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions login false
+select , s.login_ms, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.login_ms, s.login_ms, s.instance, s.seq
+after (s.login_ms, s.login_ms, s.instance, s.seq) > (?, ?, ?, ?)
+cursor {"sort":"login","desc":false,"after":[-7,993,1993,2993]}
+open [-7, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions login true
+select , s.login_ms, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.login_ms DESC, s.login_ms DESC, s.instance DESC, s.seq DESC
+after (s.login_ms, s.login_ms, s.instance, s.seq) < (?, ?, ?, ?)
+cursor {"sort":"login","desc":true,"after":[-7,993,1993,2993]}
+open [-7, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions world null
+select , s.world, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.world, s.login_ms, s.instance, s.seq
+after (s.world, s.login_ms, s.instance, s.seq) > (?, ?, ?, ?)
+cursor {"sort":"world","desc":false,"after":[-7,993,1993,2993]}
+open [-7, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions world false
+select , s.world, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.world, s.login_ms, s.instance, s.seq
+after (s.world, s.login_ms, s.instance, s.seq) > (?, ?, ?, ?)
+cursor {"sort":"world","desc":false,"after":[-7,993,1993,2993]}
+open [-7, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions world true
+select , s.world, s.login_ms, s.instance, s.seq
+orderBy  ORDER BY s.world DESC, s.login_ms DESC, s.instance DESC, s.seq DESC
+after (s.world, s.login_ms, s.instance, s.seq) < (?, ?, ?, ?)
+cursor {"sort":"world","desc":true,"after":[-7,993,1993,2993]}
+open [-7, 993, 1993, 2993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick sessions nope null
+! RULES sort is one of account, client, end, lasted, login, world
+pick sessions nope false
+! RULES sort is one of account, client, end, lasted, login, world
+pick sessions nope true
+! RULES sort is one of account, client, end, lasted, login, world
+pick handovers - null
+select , (extract(epoch FROM x.at) * 1000000)::bigint, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.at DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after (x.at, x.at, x.pairing, x.item_id, x.giver) < (timestamptz 'epoch' + ? * interval '1 microsecond', timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"when","desc":true,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers - false
+select , (extract(epoch FROM x.at) * 1000000)::bigint, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.at, x.at, x.pairing, x.item_id, x.giver
+after (x.at, x.at, x.pairing, x.item_id, x.giver) > (timestamptz 'epoch' + ? * interval '1 microsecond', timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"when","desc":false,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers - true
+select , (extract(epoch FROM x.at) * 1000000)::bigint, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.at DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after (x.at, x.at, x.pairing, x.item_id, x.giver) < (timestamptz 'epoch' + ? * interval '1 microsecond', timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"when","desc":true,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers amount null
+select , x.amount, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.amount DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after (x.amount, x.at, x.pairing, x.item_id, x.giver) < (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"amount","desc":true,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers amount false
+select , x.amount, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.amount, x.at, x.pairing, x.item_id, x.giver
+after (x.amount, x.at, x.pairing, x.item_id, x.giver) > (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"amount","desc":false,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers amount true
+select , x.amount, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.amount DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after (x.amount, x.at, x.pairing, x.item_id, x.giver) < (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"amount","desc":true,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers cause null
+select , x.cause, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.cause, x.at, x.pairing, x.item_id, x.giver
+after (x.cause, x.at, x.pairing, x.item_id, x.giver) > (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"cause","desc":false,"after":["v\"0",993,1993,2993,3993]}
+open [v"0, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers cause false
+select , x.cause, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.cause, x.at, x.pairing, x.item_id, x.giver
+after (x.cause, x.at, x.pairing, x.item_id, x.giver) > (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"cause","desc":false,"after":["v\"0",993,1993,2993,3993]}
+open [v"0, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers cause true
+select , x.cause, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.cause DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after (x.cause, x.at, x.pairing, x.item_id, x.giver) < (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"cause","desc":true,"after":["v\"0",993,1993,2993,3993]}
+open [v"0, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers gave null
+select , x.gave, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.gave DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after (x.gave, x.at, x.pairing, x.item_id, x.giver) < (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"gave","desc":true,"after":[true,993,1993,2993,3993]}
+open [true, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers gave false
+select , x.gave, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.gave, x.at, x.pairing, x.item_id, x.giver
+after (x.gave, x.at, x.pairing, x.item_id, x.giver) > (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"gave","desc":false,"after":[true,993,1993,2993,3993]}
+open [true, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers gave true
+select , x.gave, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.gave DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after (x.gave, x.at, x.pairing, x.item_id, x.giver) < (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"gave","desc":true,"after":[true,993,1993,2993,3993]}
+open [true, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers item null
+select , x.item_id, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.item_id, x.at, x.pairing, x.item_id, x.giver
+after (x.item_id, x.at, x.pairing, x.item_id, x.giver) > (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"item","desc":false,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers item false
+select , x.item_id, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.item_id, x.at, x.pairing, x.item_id, x.giver
+after (x.item_id, x.at, x.pairing, x.item_id, x.giver) > (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"item","desc":false,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers item true
+select , x.item_id, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.item_id DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after (x.item_id, x.at, x.pairing, x.item_id, x.giver) < (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"item","desc":true,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers when null
+select , (extract(epoch FROM x.at) * 1000000)::bigint, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.at DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after (x.at, x.at, x.pairing, x.item_id, x.giver) < (timestamptz 'epoch' + ? * interval '1 microsecond', timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"when","desc":true,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers when false
+select , (extract(epoch FROM x.at) * 1000000)::bigint, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.at, x.at, x.pairing, x.item_id, x.giver
+after (x.at, x.at, x.pairing, x.item_id, x.giver) > (timestamptz 'epoch' + ? * interval '1 microsecond', timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"when","desc":false,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers when true
+select , (extract(epoch FROM x.at) * 1000000)::bigint, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.at DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after (x.at, x.at, x.pairing, x.item_id, x.giver) < (timestamptz 'epoch' + ? * interval '1 microsecond', timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"when","desc":true,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers with null
+select , (lower(x.other)) IS NULL, coalesce(lower(x.other), ''), (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY (lower(x.other)) IS NULL, coalesce(lower(x.other), ''), x.at, x.pairing, x.item_id, x.giver
+after ((lower(x.other)) IS NULL, coalesce(lower(x.other), ''), x.at, x.pairing, x.item_id, x.giver) > (?, ?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"with","desc":false,"after":[true,"v\"1",1993,2993,3993,4993]}
+open [true, v"1, 1993, 2993, 3993, 4993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers with false
+select , (lower(x.other)) IS NULL, coalesce(lower(x.other), ''), (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY (lower(x.other)) IS NULL, coalesce(lower(x.other), ''), x.at, x.pairing, x.item_id, x.giver
+after ((lower(x.other)) IS NULL, coalesce(lower(x.other), ''), x.at, x.pairing, x.item_id, x.giver) > (?, ?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"with","desc":false,"after":[true,"v\"1",1993,2993,3993,4993]}
+open [true, v"1, 1993, 2993, 3993, 4993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers with true
+select , (lower(x.other)) IS NULL, coalesce(lower(x.other), ''), (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY (lower(x.other)) IS NULL DESC, coalesce(lower(x.other), '') DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after ((lower(x.other)) IS NULL, coalesce(lower(x.other), ''), x.at, x.pairing, x.item_id, x.giver) < (?, ?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"with","desc":true,"after":[true,"v\"1",1993,2993,3993,4993]}
+open [true, v"1, 1993, 2993, 3993, 4993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers world null
+select , x.world, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.world, x.at, x.pairing, x.item_id, x.giver
+after (x.world, x.at, x.pairing, x.item_id, x.giver) > (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"world","desc":false,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers world false
+select , x.world, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.world, x.at, x.pairing, x.item_id, x.giver
+after (x.world, x.at, x.pairing, x.item_id, x.giver) > (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"world","desc":false,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers world true
+select , x.world, (extract(epoch FROM x.at) * 1000000)::bigint, x.pairing, x.item_id, x.giver
+orderBy  ORDER BY x.world DESC, x.at DESC, x.pairing DESC, x.item_id DESC, x.giver DESC
+after (x.world, x.at, x.pairing, x.item_id, x.giver) < (?, timestamptz 'epoch' + ? * interval '1 microsecond', ?, ?, ?)
+cursor {"sort":"world","desc":true,"after":[-7,993,1993,2993,3993]}
+open [-7, 993, 1993, 2993, 3993]
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+refused RULES not a cursor
+pick handovers nope null
+! RULES sort is one of amount, cause, gave, item, when, with, world
+pick handovers nope false
+! RULES sort is one of amount, cause, gave, item, when, with, world
+pick handovers nope true
+! RULES sort is one of amount, cause, gave, item, when, with, world

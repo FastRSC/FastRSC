@@ -9,7 +9,7 @@ import {Sk} from "./Skeleton";
 import "./sitebar.css";
 
 /** Which of the site's pages is shown: one of the top bar's, the user's own ("me"), the staff pages, or none of them. */
-export type SiteTab = "play" | "map" | "rules" | "hiscores" | "auctions" | "faq" | "me" | "staff" | null;
+export type SiteTab = "play" | "map" | "bots" | "rules" | "hiscores" | "auctions" | "faq" | "me" | "staff" | null;
 
 interface NavTab {
     tab: Exclude<SiteTab, "me" | "staff" | null>;
@@ -22,6 +22,7 @@ interface NavTab {
 const NAV: NavTab[] = [
     {tab: "play", href: "/worlds", label: "Play", icon: "play"},
     {tab: "map", href: "/map", label: "Map", icon: "map"},
+    {tab: "bots", href: "/bots", label: "Bots", icon: "bot"},
     {tab: "rules", href: "/rules", label: "Rules", icon: "book"},
     {tab: "hiscores", href: "/hiscores", label: "Hiscores", icon: "trophy"},
     {tab: "auctions", href: "/auctions", label: "Auctions", icon: "gavel"},
@@ -35,12 +36,15 @@ function useNav(): NavTab[] {
     return auctions ? NAV : NAV.filter((n) => n.tab !== "auctions");
 }
 
+/** The site's pages that are apps of their own, loaded rather than followed within the home page's. */
+const OWN_APPS = new Set(["/map", "/lab/bots"]);
+
 /**
- * A link to one of the site's pages: within the home page's app (`inApp`) followed without a reload, the map's page and
- * any link from the map's page loaded.
+ * A link to one of the site's pages: within the home page's app (`inApp`) followed without a reload, the map's and the
+ * lab's pages and any link from theirs loaded.
  */
 function navClick(inApp: boolean, href: string) {
-    return inApp && href !== "/map" ? follow : undefined;
+    return inApp && !OWN_APPS.has(href) ? follow : undefined;
 }
 
 /** The site's name, home: its wordmark. */

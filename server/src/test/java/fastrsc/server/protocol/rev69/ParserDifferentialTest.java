@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * 0xFF, counting and random bytes, and long ones.
  */
 @Tag("differential")
-class ParserDifferentialTest {
+public class ParserDifferentialTest {
 
     private static Reference ref;
     private static BothParsers both;
@@ -116,7 +116,7 @@ class ParserDifferentialTest {
     private static final String[] LINES = {"", "a", "hello world", "/command arg", "::tele 1 2", ":single", "//two", "naïve €",
         "z".repeat(80), "w".repeat(150)};
 
-    private static List<byte[]> payloads(String op, Random r) {
+    public static List<byte[]> payloads(String op, Random r) {
         List<byte[]> out = new ArrayList<>();
         for (int n = 0; n <= 16; n++) {
             out.add(new byte[n]);

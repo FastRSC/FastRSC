@@ -1,0 +1,1856 @@
+status 025d
+! a body of 2 B read past its end at 2
+status 01020000000101047fefffffffffffff000000010103
+= {"md":true,"lines":[{"t":1,"v":[1.7976931348623157E308]},{"t":1,"v":[true]}]}
+status 01020000000004020105000005000f60636f646560202a2a626f6c642a2a0000000001050003001f7f
+= {"md":true,"lines":[{"t":0,"v":[false,"null","","`code` **bold**"]},{"t":0,"v":["\u0000\u001f"]}]}
+status 0302121441550404a9fd851d94a31c610006030000000402000000010201050006e280a8e280a9
+= {"md":true,"lines":[{"t":303317333,"v":[-2.0111184071940838E-106,"undefined",{"def":"wall","id":4},false]},{"t":1,"v":["null","\u2028\u2029"]}]}
+status 0102ffffffff01060700000001e524a5fb02074341c37937e080000500015c
+= {"md":true,"lines":[{"text":{"def":"item","id":1}},{"t":3844384251,"v":[1.0E16,"\\"]}]}
+status 0300
+= {"md":true,"lines":[]}
+status 0003000000000103000000030400043fb999999999999a01050003ff61c30000000300
+= {"md":false,"lines":[{"t":0,"v":[true]},{"t":3,"v":["undefined",0.1,"null","�a�"]},{"t":3,"v":[]}]}
+status 030300000001020606725b93d002ffffffff010605242402b600000001020200
+= {"md":true,"lines":[{"t":1,"v":[{"def":"item","id":1918604240},false]},{"text":{"def":"spell","id":606339766}},{"t":1,"v":[false,"undefined"]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 03030000000301043dc1c53b077e9f6e7aedd5db01020000000000
+= {"md":true,"lines":[{"t":3,"v":[3.232422744125663E-11]},{"t":2062407131,"v":[false]},{"t":0,"v":[]}]}
+status 0202ffffffff010441b46ad32a9947b40000000102043dda11c889be5e78060300000006
+= {"md":false,"lines":[{"text":3.4254519459875035E8},{"t":1,"v":[9.484016561317758E-11,{"def":"wall","id":6}]}]}
+status 0202ffffffff0101ffffffff01060100000006
+= {"md":false,"lines":[{"text":"null"},{"text":{"def":"npc","id":6,"name":"Gob\"lin\\ 6\u2028\t"}}]}
+status 010100000000020500026869073ecf8748f87db637
+= {"md":true,"lines":[{"t":0,"v":["hi",3.7584849827330063E-6]}]}
+status 00030000000104030740c1394859839336020742355bec1da40300e2f9cc4c0205000ac3a920c3bc42f09f98800500015c000000000402000307aeaeeb063984273c
+= {"md":false,"lines":[{"t":1,"v":[true,8818.56523174942,false,9.173651395601172E10]},{"t":3808021580,"v":["é üB😀","\\"]},{"t":0,"v":[false,"undefined",true,-7.957625680500144E-84]}]}
+status 01010000
+! a body of 4 B read past its end at 2
+status 0002ffffffff0104444b1ae4d6e2ef5000000003000000
+! 2 B past a note
+status 
+= null
+status 0101ffffffff010740239c5f207f267c
+= {"md":true,"lines":[{"text":9.805413260957032}]}
+status 03020000000204050003001f7f0743a020462b6fbc140001ffffffff01074321c37937e08000
+= {"md":true,"lines":[{"t":2,"v":["\u0000\u001f",5.810029281168614E17,"undefined","null"]},{"text":2500000000000000}]}
+status 03010f898bf00305000f60636f646560202a2a626f6c642a2a0301
+= {"md":true,"lines":[{"t":260672496,"v":["`code` **bold**",true,"null"]}]}
+status 0201ffffffff0100
+= {"md":false,"lines":[{"text":"undefined"}]}
+status 0203ffffffff01073ff000000000000000000003000000000202050006e280a8e280a907419d6f3454800000
+= {"md":false,"lines":[{"text":1},{"t":3,"v":[]},{"t":2,"v":["\u2028\u2029",1.23456789125E8]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 0201000000000206280000000702
+= {"md":false,"lines":[{"t":0,"v":[{"def":"item","id":7},false]}]}
+status 0101ffffffff01000000
+! 2 B past a note
+status 020376725b8c040103050006e280a8e280a9060500000001ffffffff0204d816f42bf73d3e3c000000030201050006612a2262222a
+! a note's text line of 2 values
+status 03010000000100
+= {"md":true,"lines":[{"t":1,"v":[]}]}
+status 0001ffffffff01043ff8000000000000
+= {"md":false,"lines":[{"text":1.5}]}
+status 0302000000010302000607000000060000000002050003001f7f01
+= {"md":true,"lines":[{"t":1,"v":[false,"undefined",{"def":"item","id":6}]},{"t":0,"v":["\u0000\u001f","null"]}]}
+status 0203ffffffff0105000f60636f646560202a2a626f6c642a2a0000000001020000000004050006612a2262222a06020000000005000002
+= {"md":false,"lines":[{"text":"`code` **bold**"},{"t":0,"v":[false]},{"t":0,"v":["a*\"b\"*",{"def":"scenery","id":0},"",false]}]}
+status 0203ffffffff0102000000010400060000000009060600000008050000000000020400050000077ff8000000000000048000000000000000000000
+! 3 B past a note
+status 0100
+= {"md":true,"lines":[]}
+status 0303000000010206010000000706
+! a body of 14 B read past its end at 14
+status 0101ffffffff0105000c6c696e650a627265616b0d09
+= {"md":true,"lines":[{"text":"line\nbreak\r\t"}]}
+status 01010000000203020201
+= {"md":true,"lines":[{"t":2,"v":[false,false,"null"]}]}
+status 0300
+= {"md":true,"lines":[]}
+status 0102ffffffff01073ff800000000000000000003020304444b1ae4d6e2ef50
+= {"md":true,"lines":[{"text":1.5},{"t":3,"v":[true,1.0E21]}]}
+status 0002ffffffff0106060000000400000003040778ed320d750b8c1204fff0000000000000060200000007000000
+! 2 B past a note
+status 0103ffffffff02030ab29f0f000000000203073ebf91894ff3ed7300040000000000000000
+! a note's text line of 2 values
+status 02010000000101050003ff61c3
+= {"md":false,"lines":[{"t":1,"v":["�a�"]}]}
+status 0303ffffffff02043f06b9c7ac8001690000000001000000000000
+! a note's text line of 2 values
+status 0300
+= {"md":true,"lines":[]}
+status 0101ffffffff0102
+= {"md":true,"lines":[{"text":false}]}
+status 0001346178d60407bff0000000000000044393336120682af10003
+= {"md":false,"lines":[{"t":878803158,"v":[-1,3.4588907558684166E17,"undefined",true]}]}
+status 0203000000030407da9667f4da85f6cd01070000000000000001060100000005ffffffff01000000000100
+= {"md":false,"lines":[{"t":3,"v":[-2.426744482693084E128,"null",4.9E-324,{"def":"npc","id":5}]},{"text":"undefined"},{"t":1,"v":[]}]}
+status 0301000000000205000c6c696e650a627265616b0d0902
+= {"md":true,"lines":[{"t":0,"v":["line\nbreak\r\t",false]}]}
+status 03020000000004050006e280a8e280a9060400000004020440c81c8000000000ffffffff0103
+= {"md":true,"lines":[{"t":0,"v":["\u2028\u2029",{"def":"prayer","id":4},false,12345]},{"text":true}]}
+status 030100000001000000
+! 2 B past a note
+status 01010000000000
+= {"md":true,"lines":[{"t":0,"v":[]}]}
+status 0002000000000301030100000003030300074341c37937e08000
+= {"md":false,"lines":[{"t":0,"v":["null",true,"null"]},{"t":3,"v":[true,"undefined",1.0E16]}]}
+status 000100000002040741918bcdbbe021a704c340000000000000043ff000000000000003
+= {"md":false,"lines":[{"t":2,"v":[7.359371096887837E7,-9.007199254740992E15,1,true]}]}
+status 0302ffffffff01050000ffffffff
+! a body of 14 B read past its end at 14
+status 00011a62517c0100
+= {"md":false,"lines":[{"t":442651004,"v":["undefined"]}]}
+status 0203ffffffff0201ba638dcd020304bff00000000000000000000100
+! a note's text line of 2 values
+status 00020000000304043e09cc670d0131b804423718da1bbd45f300000000000002077ff000000000000002
+= {"md":false,"lines":[{"t":3,"v":[7.508336400616643E-10,9.920119494127324E10,"undefined","undefined"]},{"t":0,"v":["Infinity",false]}]}
+status 0002000000020307402230253f85217c05012c7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878
+! a body of 312 B read past its end at 19
+status 0000
+= {"md":false,"lines":[]}
+status 03030000000100000000030103ffffffff0105000c6c696e650a627265616b0d090000
+! 2 B past a note
+status 0101000000000100
+= {"md":true,"lines":[{"t":0,"v":["undefined"]}]}
+status 010200000002020500015c00000000010204419d6f345480000000
+= {"md":true,"lines":[{"t":2,"v":["\\","undefined"]},{"t":1,"v":[1.23456789125E8,"undefined"]}]}
+status 0200
+= {"md":false,"lines":[]}
+status 0302000000020203060600000009000000000103
+= {"md":true,"lines":[{"t":2,"v":[true,{"def":"item","id":9}]},{"t":0,"v":[true]}]}
+status 0302fdeb3e1d00ffffffff0103
+= {"md":true,"lines":[{"t":4260052509,"v":[]},{"text":true}]}
+status 03010000000000
+= {"md":true,"lines":[{"t":0,"v":[]}]}
+status 0102ffffffff010780000000000000000000000202044321c37937e08000047fefffffffffffff
+= {"md":true,"lines":[{"text":0},{"t":2,"v":[2500000000000000,1.7976931348623157E308]}]}
+status 0003000000030302020200000000020300ffffffff0101
+= {"md":false,"lines":[{"t":3,"v":[false,false,false]},{"t":0,"v":[true,"undefined"]},{"text":"null"}]}
+status 0100
+= {"md":true,"lines":[]}
+status 0302000000030102ffffffff0100
+= {"md":true,"lines":[{"t":3,"v":[false]},{"text":"undefined"}]}
+status 00010000000201043bfa5c205162428b
+= {"md":false,"lines":[{"t":2,"v":[8.931070717268355E-20]}]}
+status 020300000000030500000002000000020305000268690500015c020000000202041090f0870213afec043ff0000000000000
+= {"md":false,"lines":[{"t":0,"v":["","undefined",false]},{"t":2,"v":["hi","\\",false]},{"t":2,"v":[6.983054492161563E-229,1]}]}
+status 0103000000000301020100000000030004000000000000000001ffffffff0105b306e280a8e280a9
+! a body of 40 B read past its end at 34
+status 0102000000030201030000000200
+= {"md":true,"lines":[{"t":3,"v":["null",true]},{"t":2,"v":[]}]}
+status 
+= null
+status 0102000000010403020303ffff42ff0201
+! a body of 17 B read past its end at 17
+status 01020000000102000604c2ec9741ffffffff01047ff0000000000000
+= {"md":true,"lines":[{"t":1,"v":["undefined",{"def":"prayer","id":-1024682175}]},{"text":"Infinity"}]}
+status 0302ffffffff01030000000103020201
+= {"md":true,"lines":[{"text":true},{"t":1,"v":[false,false,"null"]}]}
+status 0200
+= {"md":false,"lines":[]}
+status 0202ff
+! a body of 3 B read past its end at 2
+status 
+= null
+status 0103ffebffff01050003ff61c3000000010306010000000906040000000902da47604d020203
+= {"md":true,"lines":[{"t":4293656575,"v":["�a�"]},{"t":1,"v":[{"def":"npc","id":9},{"def":"prayer","id":9},false]},{"t":3662110797,"v":[false,true]}]}
+status 0202ffffffff010336be282f020202
+= {"md":false,"lines":[{"text":true},{"t":918431791,"v":[false,false]}]}
+status 020100000000040740733c5ed9c241b00102077ff0000000000000
+= {"md":false,"lines":[{"t":0,"v":[307.77315688973886,"null",false,"Infinity"]}]}
+status 0003ffffffff01060300000009ffffffff010480000000000000000000000102050006612a2262222a03
+= {"md":false,"lines":[{"text":{"def":"wall","id":9}},{"text":0},{"t":1,"v":["a*\"b\"*",true]}]}
+status 0300
+= {"md":true,"lines":[]}
+status 0000000000
+! 3 B past a note
+status 03030000000303043b80b594565cfd14060700000004050006612a2262222a00000001020101000000020102
+= {"md":true,"lines":[{"t":3,"v":[4.422913479672786E-22,{"def":"item","id":4},"a*\"b\"*"]},{"t":1,"v":["null","null"]},{"t":2,"v":[false]}]}
+status 020300000001010200000003040204402551b38ce242d405000268690500000000000204030440c81c800000000007433fffffffffffff060500000003
+= {"md":false,"lines":[{"t":1,"v":[false]},{"t":3,"v":[false,10.65957298528648,"hi",""]},{"t":2,"v":[true,12345,9007199254740991,{"def":"spell","id":3}]}]}
+status 
+= null
+status 02020000
+! a body of 4 B read past its end at 2
+status 000200000002010300000002030000050003ff61c3
+= {"md":false,"lines":[{"t":2,"v":[true]},{"t":2,"v":["undefined","undefined","�a�"]}]}
+status 0100
+= {"md":true,"lines":[]}
+status 030200000003020203a8ac2d7204077ff800000000000001000500015c
+= {"md":true,"lines":[{"t":3,"v":[false,true]},{"t":2829856114,"v":["NaN","null","undefined","\\"]}]}
+status 0003000000030104444b1ae4d6e2ef50000000000202010000000304000603000000090500015c00
+= {"md":false,"lines":[{"t":3,"v":[1.0E21]},{"t":0,"v":[false,"null"]},{"t":3,"v":["undefined",{"def":"wall","id":9},"\\","undefined"]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 02010000000003020002
+= {"md":false,"lines":[{"t":0,"v":[false,"undefined",false]}]}
+status 030300000000010300000003030007fff000000000000001ffffffff01044341c37937e08000
+= {"md":true,"lines":[{"t":0,"v":[true]},{"t":3,"v":["undefined","-Infinity","null"]},{"text":1.0E16}]}
+status 00
+! a body of 1 B read past its end at 1
+status 
+= null
+status 03030b09e1440207439adfc37f8d652e0300000000040300010000000002020100
+= {"md":true,"lines":[{"t":185196868,"v":[4.84120329348271E17,true]},{"t":0,"v":[true,"undefined","null","undefined"]},{"t":2,"v":["null","undefined"]}]}
+status 010100000001020202
+= {"md":true,"lines":[{"t":1,"v":[false,false]}]}
+status 0303000000000201030000000101073fb999999999999a00000002040106030000000104000000000000000101
+= {"md":true,"lines":[{"t":0,"v":["null",true]},{"t":1,"v":[0.1]},{"t":2,"v":["null",{"def":"wall","id":1},4.9E-324,"null"]}]}
+status 000300000001006a1e1cf903020205000f60636f646560202a2a626f6c642a2a0000000104050000030102
+= {"md":false,"lines":[{"t":1,"v":[]},{"t":1780358393,"v":[false,false,"`code` **bold**"]},{"t":1,"v":["",true,"null",false]}]}
+status 000207f5596a040007a06a28c3e2320e550203000000000102
+= {"md":false,"lines":[{"t":133519722,"v":["undefined",-1.5608361386354358E-152,false,true]},{"t":0,"v":[false]}]}
+status 03010000000204030106050000000402
+= {"md":true,"lines":[{"t":2,"v":[true,"null",{"def":"spell","id":4},false]}]}
+status 0100
+= {"md":true,"lines":[]}
+status 0103ffffffff0200c1746bff0406030000000201010692000000000000000201050006612a2262222a
+! a note's text line of 2 values
+status 030300
+! a body of 3 B read past its end at 2
+status 
+= null
+status 010200
+! a body of 3 B read past its end at 2
+status 0203f165d9e10200011661a8750204444b1ae4d6e2ef
+! a body of 22 B read past its end at 19
+status 0000
+= {"md":false,"lines":[]}
+status 03bb
+! a body of 2 B read past its end at 2
+status 0011
+! a body of 2 B read past its end at 2
+status 0100
+= {"md":true,"lines":[]}
+status 0200
+= {"md":false,"lines":[]}
+status 02020000000002000601000000014a4fc13a040743400000000000000007433fffffffffffff05000f60636f646560202a2a626f6c642a2a
+= {"md":false,"lines":[{"t":0,"v":["undefined",{"def":"npc","id":1}]},{"t":1246740794,"v":[9.007199254740992E15,"undefined",9007199254740991,"`code` **bold**"]}]}
+status 0302ffffffff02000000000300
+! a note's text line of 2 values
+status 010300000001030747da82f882ff261b02074263b0ef49548dbe000000010402010202000000020405000005012c787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878074341c37937e08000050000
+= {"md":true,"lines":[{"t":1,"v":[1.4095986759289967E38,false,6.765828041324294E11]},{"t":1,"v":[false,"null",false,false]},{"t":2,"v":["","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",1.0E16,""]}]}
+status 03030000000002043e7ad7f29abcaf4805000300
+! a body of 20 B read past its end at 19
+status 01f0
+! a body of 2 B read past its end at 2
+status 0000
+= {"md":false,"lines":[]}
+status 020200000001000000000002073e7ad7f29abcaf4800
+= {"md":false,"lines":[{"t":1,"v":[]},{"t":0,"v":[1.0E-7,"undefined"]}]}
+status 0002ffffffff01031cc5f47a03030300
+= {"md":false,"lines":[{"text":true},{"t":482735226,"v":[true,true,"undefined"]}]}
+status 0001000000010103
+= {"md":false,"lines":[{"t":1,"v":[true]}]}
+status 0303ffffffff010000000001000000000204043c2aa3f7f5add45f06040000000907d4b309f47348095c04cb1957511af7dd76
+= {"md":true,"lines":[{"text":"undefined"},{"t":1,"v":[]},{"t":2,"v":[7.220922621374012E-19,{"def":"prayer","id":9},-1.041070444600372E100,-6.067983456658863E53]}]}
+status 020281b46c83030203010000000101047023bdc747767ced
+= {"md":false,"lines":[{"t":2176085123,"v":[false,true,"null"]},{"t":1,"v":[1.5324379792096921E232]}]}
+status 02030000000104020001030000000001020000000101078000000000000000
+= {"md":false,"lines":[{"t":1,"v":[false,"undefined","null",true]},{"t":0,"v":[false]},{"t":1,"v":[0]}]}
+status 0201fda0ae8b03077ff8000000000000074371246ff3ef70c300
+= {"md":false,"lines":[{"t":4255166091,"v":["NaN",7.720220570570245E16,"undefined"]}]}
+status 0202ffffffff0102ffffffff0103
+= {"md":false,"lines":[{"text":false},{"text":true}]}
+status 030100000002030306016d28db2a00
+= {"md":true,"lines":[{"t":2,"v":[true,{"def":"npc","id":1831394090,"name":"Gob\"lin\\ 1831394090\u2028\t"},"undefined"]}]}
+status 
+= null
+status 0003ffffffff0102f6e824070000000001030780000000000000000305000f60636f646560202a2a626f6c642a2a
+= {"md":false,"lines":[{"text":false},{"t":4142408711,"v":[]},{"t":1,"v":[0,true,"`code` **bold**"]}]}
+status 02020000000104020603cf1666d4073eff75104d551d6906035273d700000000000304433fffffffffffff020443db9fbca1a3d40c00
+! 1 B past a note
+status 0001ffffffff0103000000
+! 3 B past a note
+status 0002000000000303050006e280a8e280a90500015cffffffff0105000ac3a920c3bc20f09f9880
+= {"md":false,"lines":[{"t":0,"v":[true,"\u2028\u2029","\\"]},{"text":"é ü 😀"}]}
+status 0300
+= {"md":true,"lines":[]}
+status 030362abd77b00ffffffff01074185ca6b7e602eabffffffff01074341c37937e08000
+= {"md":true,"lines":[{"t":1655428987,"v":[]},{"text":4.569841579696401E7},{"text":1.0E16}]}
+status 0392
+! a body of 2 B read past its end at 2
+status 0203000000020305000ac3a920c3bc20f09f9880060200000004000000000002010200000000040607000000030106040000000703
+= {"md":false,"lines":[{"t":2,"v":["é ü 😀",{"def":"scenery","id":4},"undefined"]},{"t":0,"v":["null",false]},{"t":0,"v":[{"def":"item","id":3},"null",{"def":"prayer","id":7},true]}]}
+status 0101000000030100
+= {"md":true,"lines":[{"t":3,"v":["undefined"]}]}
+status 0102ffffffff01050003ff61c300000001020000
+= {"md":true,"lines":[{"text":"�a�"},{"t":1,"v":["undefined","undefined"]}]}
+status 6901e533d30802047ff8000000000000050003001f7f
+= {"md":true,"lines":[{"t":3845378824,"v":["NaN","\u0000\u001f"]}]}
+status 0303ffffffff02060300000008ffffffff0105000f60636f646560202a2a626f6c642a2a0000000000
+! a note's text line of 2 values
+status 000300000000020607000000070743400000000000000000000103070cf20b0903c697d00303ffffffff0102
+= {"md":false,"lines":[{"t":0,"v":[{"def":"item","id":7},9.007199254740992E15]},{"t":1,"v":[2.5805653607482893E-246,true,true]},{"text":false}]}
+status 0003f0e12cec02060655698fe200ffffffff0102ffffffff01060400000000
+= {"md":false,"lines":[{"t":4041288940,"v":[{"def":"item","id":1432981474},"undefined"]},{"text":false},{"text":{"def":"prayer","id":0,"name":"Prayer é0"}}]}
+status 00010000000003000300
+= {"md":false,"lines":[{"t":0,"v":["undefined",true,"undefined"]}]}
+status 0002ffffffff010440b81f9fb52054f10000000004050006612a2262222a000303
+= {"md":false,"lines":[{"text":6175.623857517946},{"t":0,"v":["a*\"b\"*","undefined",true,true]}]}
+status 00030000000304073f824b3c5f87993a073e33c6248e36926501074321c37937e08000ffffffff010200000001030742499a9389eef5500003
+= {"md":false,"lines":[{"t":3,"v":[0.008932563462576416,4.603992051671214E-9,"null",2500000000000000]},{"text":false},{"t":1,"v":[2.199350855339165E11,"undefined",true]}]}
+status 03010000000003030204422ad2a9d1557405
+= {"md":true,"lines":[{"t":0,"v":[true,false,5.76017471147266E10]}]}
+status 0100
+= {"md":true,"lines":[]}
+status 0300
+= {"md":true,"lines":[]}
+status 020200000002009795708d0406040d198ebb073e3028e14b3c709c0302
+= {"md":false,"lines":[{"t":2,"v":[]},{"t":2543153293,"v":[{"def":"prayer","id":219778747},3.762470491221099E-9,true,false]}]}
+status 0002000000030201073e2d9e4816eebda89be5349e0000
+! 1 B past a note
+status 0301000000000205000ac3a920c3bc20f09f988002
+= {"md":true,"lines":[{"t":0,"v":["é ü 😀",false]}]}
+status 0300
+= {"md":true,"lines":[]}
+status 01030000
+! a body of 4 B read past its end at 2
+status 03010000000000
+= {"md":true,"lines":[{"t":0,"v":[]}]}
+status 0202000000000103ffffffff0101
+= {"md":false,"lines":[{"t":0,"v":[true]},{"text":"null"}]}
+status 
+= null
+status 0301000000010406
+! a body of 8 B read past its end at 8
+status 0001000000010206030000000000
+= {"md":false,"lines":[{"t":1,"v":[{"def":"wall","id":0},"undefined"]}]}
+status 0200
+= {"md":false,"lines":[]}
+status 020185b7bcf502077ff000000000000003
+= {"md":false,"lines":[{"t":2243411189,"v":["Infinity",true]}]}
+status 
+= null
+status 0302ffffffffa900ffffffff01040f901bac3324b212
+! a note's text line of 169 values
+status 0102000000000300043ddceb49a2093589020000000104043fb999999999999a010500015c073e767c18482bafa3
+= {"md":true,"lines":[{"t":0,"v":["undefined",1.0520704490663113E-10,false]},{"t":1,"v":[0.1,"null","\\",8.376220432163545E-8]}]}
+status 000100000001030700136b58f799b023077fefffffffffffff02
+= {"md":false,"lines":[{"t":1,"v":[2.700589703683682E-308,1.7976931348623157E308,false]}]}
+status 01010000000304020307a4da48d26c4965de00
+= {"md":true,"lines":[{"t":3,"v":[false,true,-3.7030618979995067E-131,"undefined"]}]}
+status 030100000001040105012c7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780204434000000000000000
+! 1 B past a note
+status 0100
+= {"md":true,"lines":[]}
+status 0201ffffffff01060100000008
+= {"md":false,"lines":[{"text":{"def":"npc","id":8,"name":"Gob\"lin\\ 8\u2028\t"}}]}
+status 00010000000301047ff8000000000000
+= {"md":false,"lines":[{"t":3,"v":["NaN"]}]}
+status 00010000000001
+! a body of 7 B read past its end at 7
+status 
+= null
+status 0102ffffffff01073e3582907afd85600000000300
+= {"md":true,"lines":[{"text":5.0081911255650034E-9},{"t":3,"v":[]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 00027b8d48e8030500015c073c25be4833a793bb050003001f7f00000000030201060500000009
+= {"md":false,"lines":[{"t":2072856808,"v":["\\",5.893530350067352E-19,"\u0000\u001f"]},{"t":0,"v":[false,"null",{"def":"spell","id":9}]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 0300
+= {"md":true,"lines":[]}
+status 03
+! a body of 1 B read past its end at 1
+status 0200
+= {"md":false,"lines":[]}
+status 0002000000030014898eaf0100
+= {"md":false,"lines":[{"t":3,"v":[]},{"t":344559279,"v":["undefined"]}]}
+status 
+= null
+status 000300000001040304433fffffffffffff0740c81c80000000000605000000060000000104060100000001073e9cd7f8525cc0ed03050006612a2262222a00000002030206020000000002
+= {"md":false,"lines":[{"t":1,"v":[true,9007199254740991,12345,{"def":"spell","id":6}]},{"t":1,"v":[{"def":"npc","id":1},4.2980362234807396E-7,true,"a*\"b\"*"]},{"t":2,"v":[false,{"def":"scenery","id":0},false]}]}
+status 020234e7cec504060200000003030202ffffffff
+! a body of 20 B read past its end at 20
+status 030000
+! 1 B past a note
+status 02020000000203043fb999999999999a070000000000000001050006e280a8e280a9000000030000
+! 1 B past a note
+status 0201ffffffff010442eb18de669e65be
+= {"md":false,"lines":[{"text":2.3834899545783794E14}]}
+status 0002000000000200043ff00000000000000000000001043e7ad7f29abcaf48
+= {"md":false,"lines":[{"t":0,"v":["undefined",1]},{"t":0,"v":[1.0E-7]}]}
+status 0202e993781104043c970bcffbf3d83a00043fb999999999999a03ffffffff0102
+= {"md":false,"lines":[{"t":3918755857,"v":[7.995736828496455E-17,"undefined",0.1,true]},{"text":false}]}
+status 0003000000020203073ff0000000000000000000000105000c6c696e650a627265616b0d0900000003030000060700000002000000
+! 3 B past a note
+status 0100
+= {"md":true,"lines":[]}
+status 0101ffffffff010500026869
+= {"md":true,"lines":[{"text":"hi"}]}
+status 0301ffffffff0102
+= {"md":true,"lines":[{"text":false}]}
+status 0301dd87d3e5020205000c6c696e650a627265616b0d09
+= {"md":true,"lines":[{"t":3716666341,"v":[false,"line\nbreak\r\t"]}]}
+status 02010000000003010003
+= {"md":false,"lines":[{"t":0,"v":["null","undefined",true]}]}
+status 0103000000030405000f60636f646560202a2a626f6c642a2a043dc41d70b28f4bdb05000f60636f646560202a2a626f6c642a2a01000000020400060000000005030443d694bf20165e5d000000020107c340000000000000
+= {"md":true,"lines":[{"t":3,"v":["`code` **bold**",3.658897344824353E-11,"`code` **bold**","null"]},{"t":2,"v":["undefined",{"def":"item","id":5},true,6.508542039690933E18]},{"t":2,"v":[-9.007199254740992E15]}]}
+status 020300000002030103073fa8c35625d4ab9000000003010100000001030100000000
+! 2 B past a note
+status 020300000000000000000101043def3e29ca72e9be000000020103
+= {"md":false,"lines":[{"t":0,"v":[]},{"t":1,"v":[2.2732147173697804E-10]},{"t":2,"v":[true]}]}
+status 010000
+! 1 B past a note
+status 0001ffffffff0100
+= {"md":false,"lines":[{"text":"undefined"}]}
+status 0102ffffffff0103afb1044102020603939483b3
+= {"md":true,"lines":[{"text":true},{"t":2947613761,"v":[false,{"def":"wall","id":-1818983501}]}]}
+status 0201000000030103
+= {"md":false,"lines":[{"t":3,"v":[true]}]}
+status 02000000
+! 2 B past a note
+status 03010000000301060500000004
+= {"md":true,"lines":[{"t":3,"v":[{"def":"spell","id":4}]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 0003000000030103ffffffff01030000000303073c97ac1b8e7cb89a0200
+= {"md":false,"lines":[{"t":3,"v":[true]},{"text":true},{"t":3,"v":[8.21297733995361E-17,false,"undefined"]}]}
+status 0001cc54cbc40103
+= {"md":false,"lines":[{"t":3428109252,"v":[true]}]}
+status 0103bdbfc936030103043ff800000000000000000002020742575aa79ab941bb001e42cd0f00
+= {"md":true,"lines":[{"t":3183462710,"v":["null",true,1.5]},{"t":2,"v":[4.0122072547702704E11,"undefined"]},{"t":507694351,"v":[]}]}
+status 00020000000103073efe8ceb3d042cc3073f4f9313f6ca97ce0605000000010000000000
+= {"md":false,"lines":[{"t":1,"v":[2.9135193302426388E-5,9.635779839143267E-4,{"def":"spell","id":1}]},{"t":0,"v":[]}]}
+status 00030000000100ffffffff0102ffffffff0103
+= {"md":false,"lines":[{"t":1,"v":[]},{"text":false},{"text":true}]}
+status 0203ffffffff010006cd2e610306010000000505012c787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878070850580a740ea0eaffffffff0102
+= {"md":false,"lines":[{"text":"undefined"},{"t":114110049,"v":[{"def":"npc","id":5},"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",1.2374846637387058E-268]},{"text":false}]}
+status 01020000000203073eff75104d551d690601000000070741eb6032628b959b0000000104000103060300000005
+= {"md":true,"lines":[{"t":2,"v":[3.0E-5,{"def":"npc","id":7},3.6743134923620124E9]},{"t":1,"v":["undefined","null",true,{"def":"wall","id":5}]}]}
+status 01020000000000ffffffff0200
+! a note's text line of 2 values
+status 01010000000101060700000007
+= {"md":true,"lines":[{"t":1,"v":[{"def":"item","id":7}]}]}
+status 020300000000000000000001
+! a body of 12 B read past its end at 12
+status 0201000000000404419d6f345480000005000f60636f646560202a2a626f6c642a2a02060400000002
+= {"md":false,"lines":[{"t":0,"v":[1.23456789125E8,"`code` **bold**",false,{"def":"prayer","id":2,"name":"Prayer é2"}]}]}
+status 0200
+= {"md":false,"lines":[]}
+status 000200000001030104436d7f37318b473503ffffffff0103
+= {"md":false,"lines":[{"t":1,"v":["null",6.6421194845993384E16,true]},{"text":true}]}
+status 01010000000200
+= {"md":true,"lines":[{"t":2,"v":[]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 0102ffffffff01074340000000000000ffffffff0101
+= {"md":true,"lines":[{"text":9.007199254740992E15},{"text":"null"}]}
+status 000200000001030103030000000300
+= {"md":false,"lines":[{"t":1,"v":["null",true,true]},{"t":3,"v":[]}]}
+status 03018d5b0d1704050006e280a8e280a9073c95ccfd918d4f7205000ac3a920c3bc20f09f9880020000
+! 2 B past a note
+status 020300000002003857eb9403043ff800000000000006010000000000000000030200043d45b790bc3de91e
+= {"md":false,"lines":[{"t":2,"v":[]},{"t":945286036,"v":[1.5,{"def":"npc","id":0,"name":"Gob\"lin\\ 0\u2028\t"},"undefined"]},{"t":3,"v":["undefined",1.5430893708208448E-13]}]}
+status 0101000000020101
+= {"md":true,"lines":[{"t":2,"v":["null"]}]}
+status 010328e2dd7d00ffffffff01030000000200
+= {"md":true,"lines":[{"t":685956477,"v":[]},{"text":true},{"t":2,"v":[]}]}
+status 0003ffffffff01074002c22b1606a43affffffff0101ffffffff0107401361a30559ce8c
+= {"md":false,"lines":[{"text":2.3448087425972775},{"text":"null"},{"text":4.845348437887548}]}
+status 0302ffffffff0102ffffffff0102
+= {"md":true,"lines":[{"text":false},{"text":false}]}
+status 010300000003010442373f5fa982bba70000000202074340000000000000010000000202050003ff61c3050003001f7f
+= {"md":true,"lines":[{"t":3,"v":[9.984748173073302E10]},{"t":2,"v":[9.007199254740992E15,"null"]},{"t":2,"v":["�a�","\u0000\u001f"]}]}
+status 02010000000302073c510805c5728d7f01
+= {"md":false,"lines":[{"t":3,"v":[3.693082745589758E-18,"null"]}]}
+status 0303000000030101ffffffff020603000000080000000002010601000000010000
+! a note's text line of 2 values
+status 
+= null
+status 0003ffffffff01060600000001000000000000
+! a body of 19 B read past its end at 18
+status 0200
+= {"md":false,"lines":[]}
+status 0102000000010304433fffffffffffff04fff0000000000000020000000203047ff000000000000004419d6f34548000000440eaedc645bf92b7
+= {"md":true,"lines":[{"t":1,"v":[9007199254740991,"-Infinity",false]},{"t":2,"v":["Infinity",1.23456789125E8,55150.19601420074]}]}
+status b101ffffffff01060200000004
+= {"md":true,"lines":[{"text":{"def":"scenery","id":4}}]}
+status 0100
+= {"md":true,"lines":[]}
+status 0301000000020302050003ff61c303
+= {"md":true,"lines":[{"t":2,"v":[false,"�a�",true]}]}
+status 0003ffffffff01050006e280a8e280a9fc059a3f0101000000030302
+! a body of 28 B read past its end at 28
+status 
+= null
+status 0000
+= {"md":false,"lines":[]}
+status 0001b1b849e500
+= {"md":false,"lines":[{"t":2981644773,"v":[]}]}
+status 02030000000201073e7ad7f29abcaf4800000001000000000102043c229c8d695d62e1060000000001
+= {"md":false,"lines":[{"t":2,"v":[1.0E-7]},{"t":1,"v":[]},{"t":1,"v":[5.0446660654912E-19,{"def":"item","id":1}]}]}
+status 0300
+= {"md":true,"lines":[]}
+status 0002ffffffff0106030000000100000002020201
+= {"md":false,"lines":[{"text":{"def":"wall","id":1}},{"t":2,"v":[false,"null"]}]}
+status 0200
+= {"md":false,"lines":[]}
+status 0003ffffffff0105000c6c696e650a627265616b0d090000000104050003001f7f05000ac3a920c3bc20f09f9880000500015cffffffff01077ff8000000000000
+= {"md":false,"lines":[{"text":"line\nbreak\r\t"},{"t":1,"v":["\u0000\u001f","é ü 😀","undefined","\\"]},{"text":"NaN"}]}
+status 000300000002000000000100000000030102
+= {"md":false,"lines":[{"t":2,"v":[]},{"t":1,"v":[]},{"t":3,"v":[false]}]}
+status 00034bb14b8f02050003ff61c303f29d8e5501050006612a2262222a000000020102
+= {"md":false,"lines":[{"t":1269910415,"v":["�a�",true]},{"t":4070411861,"v":["a*\"b\"*"]},{"t":2,"v":[false]}]}
+status 0303ffffffff010500015c43963aa401030000000103020205000c6c696e650a627265616b0d09
+= {"md":true,"lines":[{"text":"\\"},{"t":1133918884,"v":[true]},{"t":1,"v":[false,false,"line\nbreak\r\t"]}]}
+status 02030000000001038d6faeb401073e089e4c5511b5fbffffffff0203
+! a note's text line of 2 values
+status 0203cc9310200102ffffffff02050006e280a8e280a90000000100
+! a note's text line of 2 values
+status 0202ffffffff0100000000010300073e7ad7f29abcaf4803
+= {"md":false,"lines":[{"text":"undefined"},{"t":1,"v":["undefined",1.0E-7,true]}]}
+status 01020000000303010500015c03ffffffff0103
+= {"md":true,"lines":[{"t":3,"v":["null","\\",true]},{"text":true}]}
+status 03020000000103050006e280a8e280a905000f60636f646560202a2a626f6c642a2a02ffffffff010716c578f218c11aa5
+= {"md":true,"lines":[{"t":1,"v":["\u2028\u2029","`code` **bold**",false]},{"text":5.610406843394731E-199}]}
+status 01020000000301073fb999999999999aa6ea685100
+= {"md":true,"lines":[{"t":3,"v":[0.1]},{"t":2800379985,"v":[]}]}
+status 0001000000030407fff00000000000000007434000000000000002
+= {"md":false,"lines":[{"t":3,"v":["-Infinity","undefined",9.007199254740992E15,false]}]}
+status 0301000000020302050003ff61c301
+= {"md":true,"lines":[{"t":2,"v":[false,"�a�","null"]}]}
+status 00020000000201060000000005000000010203043ff0000000000000
+= {"md":false,"lines":[{"t":2,"v":[{"def":"item","id":5}]},{"t":1,"v":[true,1]}]}
+status 01020000000102000300000002030307a8822664131ba7b902
+= {"md":true,"lines":[{"t":1,"v":["undefined",true]},{"t":2,"v":[true,-1.474033737459332E-113,false]}]}
+status 0300
+= {"md":true,"lines":[]}
+status 0102000000010100000000020101
+= {"md":true,"lines":[{"t":1,"v":["undefined"]},{"t":2,"v":["null"]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 0002ffffffff01060600000001000000030407c7712c13378af8610007bff000000000000003
+= {"md":false,"lines":[{"text":{"def":"item","id":1}},{"t":3,"v":[-1.426607922278732E36,"undefined",-1,true]}]}
+status 01020000000103043c2f7cb991e42c54073f7a1cf39af181
+! a body of 24 B read past its end at 21
+status 0100
+= {"md":true,"lines":[]}
+status 0303ffffffff02073ff8000000
+! a note's text line of 2 values
+status 0301ffffffff0103
+= {"md":true,"lines":[{"text":true}]}
+status 00010000000200
+= {"md":false,"lines":[{"t":2,"v":[]}]}
+status 0303ffffffff0102ffffffff0102000000020101
+= {"md":true,"lines":[{"text":false},{"text":false},{"t":2,"v":["null"]}]}
+status 00020000000304047fefffffffffffff01030300000000010741f279ed35ec3362
+= {"md":false,"lines":[{"t":3,"v":[1.7976931348623157E308,"null",true,true]},{"t":0,"v":[4.959687518762545E9]}]}
+status 020300000001040740c81c80000000000100060500000006000000020405012c7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780605000000080004422dbb38aa5eed46ffffffff0101
+= {"md":false,"lines":[{"t":1,"v":[12345,"null","undefined",{"def":"spell","id":6}]},{"t":2,"v":["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",{"def":"spell","id":8},"undefined",6.3847552303463425E10]},{"text":"null"}]}
+status 0201f331358d01044340000000000000
+= {"md":false,"lines":[{"t":4080088461,"v":[9.007199254740992E15]}]}
+status 01020000000300bcb82cc203077ff80000000000000102
+= {"md":true,"lines":[{"t":3,"v":[]},{"t":3166186690,"v":["NaN","null",false]}]}
+status 0003e2c38feb030203060549326959ffffffff0105012c78787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787800000002040106040000000200073c8a4100e49d9d99
+= {"md":false,"lines":[{"t":3804467179,"v":[false,true,{"def":"spell","id":1228040537}]},{"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},{"t":2,"v":["null",{"def":"prayer","id":2,"name":"Prayer é2"},"undefined",4.554329114627712E-17]}]}
+status 
+= null
+status 020200000003030106040000000707fff0000000000000f5bc36330306000000000906000000000202
+= {"md":false,"lines":[{"t":3,"v":["null",{"def":"prayer","id":7},"-Infinity"]},{"t":4122752563,"v":[{"def":"item","id":9},{"def":"item","id":2},false]}]}
+status 0201000000020402020301
+= {"md":false,"lines":[{"t":2,"v":[false,false,true,"null"]}]}
+status 03010000000300
+= {"md":true,"lines":[{"t":3,"v":[]}]}
+status 0300
+= {"md":true,"lines":[]}
+status 0102000000030306060000000707423112b606bbafb200000000010105000ac3a920c3bc20f09f9880
+= {"md":true,"lines":[{"t":3,"v":[{"def":"item","id":7},7.332836319568631E10,"undefined"]},{"t":1,"v":["é ü 😀"]}]}
+status 00020000000102043e7939162320350303000000030304800000000000000001078b3806297b4dc6
+! a body of 40 B read past its end at 37
+status 02af000000000401010202
+! a body of 11 B read past its end at 11
+status 00010000000301
+! a body of 7 B read past its end at 7
+status 0301ffffffff0107fb43c9daf9c31f17
+= {"md":true,"lines":[{"text":-5.885166090937168E285}]}
+status 02020000000202043f1751c25234065e00000000030203050003001f7f
+= {"md":false,"lines":[{"t":2,"v":[8.895634214314263E-5,"undefined"]},{"t":3,"v":[true,"\u0000\u001f"]}]}
+status 0101000f0001030304e1f1084b4b4b745505000ac3a920c3bc20f09f9880
+= {"md":true,"lines":[{"t":983041,"v":[true,-6.130183548184654E163,"é ü 😀"]}]}
+status 02010000000304060000000003043eff75104d551d6907476b5733c7fdc0ad04433fffffffffffff0000
+! 2 B past a note
+status 0102ffffffff010741a7f1eced938a2d9833ae7604010105000ac3a920c3bc20f09f98800500015c00
+! 1 B past a note
+status 0101cae53adb00
+= {"md":true,"lines":[{"t":3404020443,"v":[]}]}
+status 0300
+= {"md":true,"lines":[]}
+status 
+= null
+status 
+= null
+status 0200
+= {"md":false,"lines":[]}
+status 030300000002020605594e34da0100000000030100029ef1050200
+= {"md":true,"lines":[{"t":2,"v":[{"def":"spell","id":1498297562},"null"]},{"t":0,"v":["null","undefined",false]},{"t":2666595586,"v":[]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 010200000000010200000000030002077ff0000000000000
+= {"md":true,"lines":[{"t":0,"v":[false]},{"t":0,"v":["undefined",false,"Infinity"]}]}
+status 0303ffffffff010200000002007dba1681020002
+= {"md":true,"lines":[{"text":false},{"t":2,"v":[]},{"t":2109347457,"v":["undefined",false]}]}
+status 0100
+= {"md":true,"lines":[]}
+status 000100000000040000050006612a2262222a050000
+= {"md":false,"lines":[{"t":0,"v":["undefined","undefined","a*\"b\"*",""]}]}
+status 0300
+= {"md":true,"lines":[]}
+status 00020000000200000000010101
+= {"md":false,"lines":[{"t":2,"v":[]},{"t":1,"v":["null"]}]}
+status 03fb000000030306008a7b55d40203000000030103000000030202060600000009
+! a body of 33 B read past its end at 33
+status 0300
+= {"md":true,"lines":[]}
+status 0102a3df042f040500015c0605a453c3830607000000030000000001030105000002000000
+! 3 B past a note
+status 0003ffffffff0107419d6f3454800000000000020202020000000000
+= {"md":false,"lines":[{"text":1.23456789125E8},{"t":2,"v":[false,false]},{"t":0,"v":[]}]}
+status 0201c6fb92330301073fb999999999999a043cc0dfdacb9d2b24
+= {"md":false,"lines":[{"t":3338375731,"v":["null",0.1,4.683595817387465E-16]}]}
+status 0303ffffffff0102000000030306040000000503030000000203074321c37937e0800005000c6c696e650a627265616b0d0900
+= {"md":true,"lines":[{"text":false},{"t":3,"v":[{"def":"prayer","id":5},true,true]},{"t":2,"v":[2500000000000000,"line\nbreak\r\t","undefined"]}]}
+status 0103000000030303060600000006060000000000ffffffff010440c81c800000000000000001040001043e0d6fd5a343a91801
+= {"md":true,"lines":[{"t":3,"v":[true,{"def":"item","id":6},{"def":"item","id":0}]},{"text":12345},{"t":1,"v":["undefined","null",8.56725196452487E-10,"null"]}]}
+status 0300
+= {"md":true,"lines":[]}
+status 0200
+= {"md":false,"lines":[]}
+status 01020000000003040000000000000001050006612a2262222a01000000020103
+= {"md":true,"lines":[{"t":0,"v":[4.9E-324,"a*\"b\"*","null"]},{"t":2,"v":[true]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 0102ffffffff01060600000000ffffffff02073fb999999999999a
+! a note's text line of 2 values
+status 0200
+= {"md":false,"lines":[]}
+status 00020000000001000000000300
+= {"md":false,"lines":[{"t":0,"v":["undefined"]},{"t":3,"v":[]}]}
+status 000300000003
+! a body of 6 B read past its end at 6
+status 
+= null
+status 02b8
+! a body of 2 B read past its end at 2
+status 0202000000010305000ac3a920c3bc20f09f988005000ac3a920c3bc20f09f988000000000000101
+= {"md":false,"lines":[{"t":1,"v":["é ü 😀","é ü 😀","undefined"]},{"t":0,"v":["null"]}]}
+status 010200000001000000000000
+= {"md":true,"lines":[{"t":1,"v":[]},{"t":0,"v":[]}]}
+status 0302e8519ebf020607000000050741c768d33c2235e200000000030007fff000000000000001
+= {"md":true,"lines":[{"t":3897663167,"v":[{"def":"item","id":5},7.854915762672694E8]},{"t":0,"v":["undefined","-Infinity","null"]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 0000
+= {"md":false,"lines":[]}
+status 0003ffffffff01050006612a2262222a0000000102043ff000000000000001000000000202060000000004
+= {"md":false,"lines":[{"text":"a*\"b\"*"},{"t":1,"v":[1,"null"]},{"t":0,"v":[false,{"def":"item","id":4}]}]}
+status 00020000000000000000010107b7a6924e8d2c5f9c
+= {"md":false,"lines":[{"t":0,"v":[]},{"t":1,"v":[-1.2955412005727169E-40]}]}
+status 0202000000000307800000000000000006070000000800000000020306010000000702073d7173953031a75b
+= {"md":false,"lines":[{"t":0,"v":[0,{"def":"item","id":8},"undefined"]},{"t":2,"v":[{"def":"npc","id":7},false,9.920026503865627E-13]}]}
+status 0202000000020401050000030200000001020301
+= {"md":false,"lines":[{"t":2,"v":["null","",true,false]},{"t":1,"v":[true,"null"]}]}
+status 0203ffffffff01000000000001030000000204050000020500015c050006612a2262222a
+= {"md":false,"lines":[{"text":"undefined"},{"t":0,"v":[true]},{"t":2,"v":["",false,"\\","a*\"b\"*"]}]}
+status 0003b619692b020480000000000000000000000003030305000f60636f646560202a2a626f6c642a2a02000000020207433fffffffffffff00
+= {"md":false,"lines":[{"t":3055118635,"v":[0,"undefined"]},{"t":3,"v":[true,"`code` **bold**",false]},{"t":2,"v":[9007199254740991,"undefined"]}]}
+status 0002ffffffff01030000000100
+= {"md":false,"lines":[{"text":true},{"t":1,"v":[]}]}
+status 
+= null
+status 0100
+= {"md":true,"lines":[]}
+status 03030000000103050003ff61c3043ff000000000000003000000030103000000030206070000000001
+= {"md":true,"lines":[{"t":1,"v":["�a�",1,true]},{"t":3,"v":[true]},{"t":3,"v":[{"def":"item","id":0},"null"]}]}
+status 0001dc0000010204c34000000000000000
+= {"md":false,"lines":[{"t":3690987521,"v":[-9.007199254740992E15,"undefined"]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 0100
+= {"md":true,"lines":[]}
+status 01030000000103010106050000000300000002030106010b528806060400000006ffffffff01078000000000000000
+= {"md":true,"lines":[{"t":1,"v":["null","null",{"def":"spell","id":3}]},{"t":2,"v":["null",{"def":"npc","id":189958150,"name":"Gob\"lin\\ 189958150\u2028\t"},{"def":"prayer","id":6}]},{"text":0}]}
+status 01017716c9f304050003001f7f010103c9841369156ab4fd
+! 8 B past a note
+status 00020000000101060600000000000000010406060000000706059a5d97e401074340f30b9cab8a72
+= {"md":false,"lines":[{"t":1,"v":[{"def":"item","id":0}]},{"t":1,"v":[{"def":"item","id":7},{"def":"spell","id":-1705142300},"null",9.541661652096228E15]}]}
+status 00020000000304060400000003050006612a2262222a0201000000030206000000000407444b1ae4d6e2ef50
+= {"md":false,"lines":[{"t":3,"v":[{"def":"prayer","id":3},"a*\"b\"*",false,"null"]},{"t":3,"v":[{"def":"item","id":4},1.0E21]}]}
+status 
+= null
+status 0200
+= {"md":false,"lines":[]}
+status 0300
+= {"md":true,"lines":[]}
+status 03020000000001060000000005ffffffff0103
+= {"md":true,"lines":[{"t":0,"v":[{"def":"item","id":5}]},{"text":true}]}
+status 0303ffffffff010606000000020000000300000000030103
+= {"md":true,"lines":[{"text":{"def":"item","id":2}},{"t":3,"v":[]},{"t":3,"v":[true]}]}
+status 0100
+= {"md":true,"lines":[]}
+status 010200000003040601000000070302050003001f7fffffffff0103
+= {"md":true,"lines":[{"t":3,"v":[{"def":"npc","id":7},true,false,"\u0000\u001f"]},{"text":true}]}
+status 0300
+= {"md":true,"lines":[]}
+status 030300000001000000000002050006612a2262222a05000ac3a920c3bc20f09f988023ca00c30401043bcc46a3691bd1590105000ac3a920c3bc20f09f98800000
+! 2 B past a note
+status 0200
+= {"md":false,"lines":[]}
+status 0191
+! a body of 2 B read past its end at 2
+status 0300
+= {"md":true,"lines":[]}
+status 02010000000002073d5a804b4e5cd052044360acc203d12c5a
+= {"md":false,"lines":[{"t":0,"v":[3.766039793611052E-13,3.754839132034734E16]}]}
+status 0200
+= {"md":false,"lines":[]}
+status 00015dc2c1280101
+= {"md":false,"lines":[{"t":1573044520,"v":["null"]}]}
+status 0101000000020306070000000103043ff0000000000000
+= {"md":true,"lines":[{"t":2,"v":[{"def":"item","id":1},true,1]}]}
+status 01000000
+! 2 B past a note
+status 010100000002040306075eb9173e0305000c6c696e650a627265616b0d09
+= {"md":true,"lines":[{"t":2,"v":[true,{"def":"item","id":1589188414},true,"line\nbreak\r\t"]}]}
+status 0100
+= {"md":true,"lines":[]}
+status 01025ef87ec400b386cbc00205000c6c696e650a627265616b0d0901
+= {"md":true,"lines":[{"t":1593343684,"v":[]},{"t":3011955648,"v":["line\nbreak\r\t","null"]}]}
+status 9700
+= {"md":true,"lines":[]}
+status 030100000001010500015c
+= {"md":true,"lines":[{"t":1,"v":["\\"]}]}
+status 0103ffffffff01020000000203030440dd54a1b7b2f9320100000002040606000000070480000000000000000607d59b5a0a01
+= {"md":true,"lines":[{"text":false},{"t":2,"v":[true,30034.526837104182,"null"]},{"t":2,"v":[{"def":"item","id":7},0,{"def":"item","id":-711239158},"null"]}]}
+status 0202000000000302043f0da74da374ea8b06010000000600000001040600000000000106000000000003
+= {"md":false,"lines":[{"t":0,"v":[false,5.655961688906971E-5,{"def":"npc","id":6,"name":"Gob\"lin\\ 6\u2028\t"}]},{"t":1,"v":[{"def":"item","id":0},"null",{"def":"item","id":0},true]}]}
+status 0103ffffffff01070000000000000001ffffffff010000000003020005000ac3a920c3bc20f09f9880
+= {"md":true,"lines":[{"text":4.9E-324},{"text":"undefined"},{"t":3,"v":["undefined","é ü 😀"]}]}
+status 0100
+= {"md":true,"lines":[]}
+status 02030000000003060700000003074340000000000000043fb999999999999a00000000010600000000050000000300
+= {"md":false,"lines":[{"t":0,"v":[{"def":"item","id":3},9.007199254740992E15,0.1]},{"t":0,"v":[{"def":"item","id":5}]},{"t":3,"v":[]}]}
+status 01020000000202050003ff61c301ffffffff0105000f60636f646560202a2a626f6c642a2a
+= {"md":true,"lines":[{"t":2,"v":["�a�","null"]},{"text":"`code` **bold**"}]}
+status 03030000000103060200000003050003ff61c302000000010205000ac3a920c3bc20f09f988003ffffffff0102
+= {"md":true,"lines":[{"t":1,"v":[{"def":"scenery","id":3},"�a�",false]},{"t":1,"v":["é ü 😀",true]},{"text":false}]}
+status 02010000000004000001050003001f7f
+= {"md":false,"lines":[{"t":0,"v":["undefined","undefined","null","\u0000\u001f"]}]}
+status 02020000000303060200000009060000000006030000000003030500015c020000
+! 2 B past a note
+status 0101000000
+! a body of 5 B read past its end at 2
+status 
+= null
+status 0001ffffffff010442b378606a6d45fc
+= {"md":false,"lines":[{"text":2.1407734590789984E13}]}
+status 
+= null
+status 0200
+= {"md":false,"lines":[]}
+status 0202ffffffff020607000000020000000000
+! a note's text line of 2 values
+status 03020000000103044340000000000000074321c37937e08000047ff80000000000000000000102070d709f15ae511903060700000009
+= {"md":true,"lines":[{"t":1,"v":[9.007199254740992E15,2500000000000000,"NaN"]},{"t":1,"v":[6.085717157476793E-244,{"def":"item","id":9}]}]}
+status 
+= null
+status 0200
+= {"md":false,"lines":[]}
+status 0388
+! a body of 2 B read past its end at 2
+status 0300
+= {"md":true,"lines":[]}
+status 0302000000030100ef195fb8030202043ff0000000000000
+= {"md":true,"lines":[{"t":3,"v":["undefined"]},{"t":4011417528,"v":[false,false,1]}]}
+status 0001000000010407444b1ae4d6e2ef500305000f60636f643760202a2a626f6c642a2a0500015c
+= {"md":false,"lines":[{"t":1,"v":[1.0E21,true,"`cod7` **bold**","\\"]}]}
+status 0202000000000406001bc9837903070000000000000000060000000007000000020402000500026869044321c37937e08000
+= {"md":false,"lines":[{"t":0,"v":[{"def":"item","id":466191225},true,0,{"def":"item","id":7}]},{"t":2,"v":[false,"undefined","hi",2500000000000000]}]}
+status 0000
+= {"md":false,"lines":[]}
+status 0101ffffffff0102
+= {"md":true,"lines":[{"text":false}]}
+status 010100000003030002050003001f7f
+= {"md":true,"lines":[{"t":3,"v":["undefined",false,"\u0000\u001f"]}]}
+status 020200000000040602000000040303043cbec9302766f9e90000000101060000000008
+= {"md":false,"lines":[{"t":0,"v":[{"def":"scenery","id":4},true,true,4.2724006305605805E-16]},{"t":1,"v":[{"def":"item","id":8}]}]}
+status 
+= null
+status 0203000000000000
+! a body of 8 B read past its end at 7
+status 0202000000020403073eff75104d551d690000ffffffff0102
+= {"md":false,"lines":[{"t":2,"v":[true,3.0E-5,"undefined","undefined"]},{"text":false}]}
+status 0003000000030103dba07693010100000001030770f8366c499263f00107a2b46f0493923576
+= {"md":false,"lines":[{"t":3,"v":[true]},{"t":3684726419,"v":["null"]},{"t":1,"v":[1.5397062156053467E236,"null",-1.6756691938648355E-141]}]}
+status 0302000000010404fc400eb25c48ad4a030105000000000000020203
+= {"md":true,"lines":[{"t":1,"v":[-3.129689870958879E290,true,"null",""]},{"t":0,"v":[false,true]}]}
+status 0302fbf851cf0202044030c8b412afff64ffffffff0100
+= {"md":true,"lines":[{"t":4227355087,"v":[false,16.783997695892495]},{"text":"undefined"}]}
+status 000300000001040103048000000000000000050003001f7fffffffff010443400000000000000000000100
+= {"md":false,"lines":[{"t":1,"v":["null",true,0,"\u0000\u001f"]},{"text":9.007199254740992E15},{"t":1,"v":[]}]}
+status 0303000000030103ffffffff01000000000300
+= {"md":true,"lines":[{"t":3,"v":[true]},{"text":"undefined"},{"t":3,"v":[]}]}
+status 000000
+! 1 B past a note
+entry f4f29f2003ffffffff0103
+= {"tick":4109541152,"md":true,"line":{"text":true}}
+entry 0000e21e01000000030406000000000703020500015c
+= {"tick":57886,"md":true,"line":{"t":3,"v":[{"def":"item","id":7},true,false,"\\"]}}
+entry 00008ce102ffffffff0101
+= {"tick":36065,"md":false,"line":{"text":"null"}}
+entry 00008ddd000000000300
+= {"tick":36317,"md":false,"line":{"t":3,"v":[]}}
+entry bdc68be0000000000100
+= {"tick":3183905760,"md":false,"line":{"t":1,"v":[]}}
+entry 0000e4e20300000001020101
+= {"tick":58594,"md":true,"line":{"t":1,"v":["null","null"]}}
+entry 00010186030000000203073ff000000000000003060500000002
+= {"tick":65926,"md":true,"line":{"t":2,"v":[1,true,{"def":"spell","id":2}]}}
+entry 00006a78006f7d6b870302047ff000000000000000
+= {"tick":27256,"md":false,"line":{"t":1870490503,"v":[false,"Infinity","undefined"]}}
+entry 0000d30901ffffffff0204bff0000000000000
+! a note's text line of 2 values
+entry 0000087c03ffffffff0101
+= {"tick":2172,"md":true,"line":{"text":"null"}}
+entry 00014b7000ffffffff02042e00000000000000
+! a note's text line of 2 values
+entry 00006cce00ffffffff0101
+= {"tick":27854,"md":false,"line":{"text":"null"}}
+entry 0000cf9401ffffffff0101
+= {"tick":53140,"md":true,"line":{"text":"null"}}
+entry 0000fc050300000003010500026869
+= {"tick":64517,"md":true,"line":{"t":3,"v":["hi"]}}
+entry 0001242f01c9b23a8c0100
+= {"tick":74799,"md":true,"line":{"t":3383900812,"v":["undefined"]}}
+entry 00001a660300000002020303
+= {"tick":6758,"md":true,"line":{"t":2,"v":[true,true]}}
+entry 12e0b80603ffffffff0104e1813619acd11641
+= {"tick":316717062,"md":true,"line":{"text":-4.839517917316283E161}}
+entry 000084e102000000010401030203
+= {"tick":34017,"md":false,"line":{"t":1,"v":["null",true,false,true]}}
+entry 0000269f01ffffffff0100
+= {"tick":9887,"md":true,"line":{"text":"undefined"}}
+entry 1e175da301ffffffff0103
+= {"tick":504847779,"md":true,"line":{"text":true}}
+entry 58fabd0b020000000103010003
+= {"tick":1492827403,"md":false,"line":{"t":1,"v":["null","undefined",true]}}
+entry 0001077601ffffffff010500026869
+= {"tick":67446,"md":true,"line":{"text":"hi"}}
+entry 00013f88030000000000
+= {"tick":81800,"md":true,"line":{"t":0,"v":[]}}
+entry 0000af7902ffffffff0100
+= {"tick":44921,"md":false,"line":{"text":"undefined"}}
+entry 0000bb03032ab9e40d030106020000000700
+= {"tick":47875,"md":true,"line":{"t":716825613,"v":["null",{"def":"scenery","id":7},"undefined"]}}
+entry 000044730100000001000000
+! 2 B past a note
+entry 000047ed01ffffffff0201
+! a note's text line of 2 values
+entry 0000457f030000000000
+= {"tick":17791,"md":true,"line":{"t":0,"v":[]}}
+entry 0000b4c4010000000003073bfb6846a87eaf55060600
+! a body of 22 B read past its end at 21
+entry d44118a002000000030404fff0000000000000050006612a2262222a0303
+= {"tick":3561035936,"md":false,"line":{"t":3,"v":["-Infinity","a*\"b\"*",true,true]}}
+entry 00002cf50000000000020201
+= {"tick":11509,"md":false,"line":{"t":0,"v":[false,"null"]}}
+entry 000031b702000000030400043ff800000000000006020000000602
+= {"tick":12727,"md":false,"line":{"t":3,"v":["undefined",1.5,{"def":"scenery","id":6},false]}}
+entry a4003b9a010000000104050003001f7f043e7ad7f29abcaf4801043f66123b4dcb4271
+= {"tick":2751478682,"md":true,"line":{"t":1,"v":["\u0000\u001f",1.0E-7,"null",0.0026942404059371807]}}
+entry 0000575e03ffffffff01050003001f7f
+= {"tick":22366,"md":true,"line":{"text":"\u0000\u001f"}}
+entry 00013dce0200000003030104fff0000000000000050003001f7f
+= {"tick":81358,"md":false,"line":{"t":3,"v":["null","-Infinity","\u0000\u001f"]}}
+entry 000020dd02000000000102
+= {"tick":8413,"md":false,"line":{"t":0,"v":[false]}}
+entry 00013eb7030000000304073e36eb8607cd9d75047ff80000000000000300000000
+! 3 B past a note
+entry 0000cea2013865aab70103
+= {"tick":52898,"md":true,"line":{"t":946186935,"v":[true]}}
+entry 000000a4030000000003000500026869060500000006
+= {"tick":164,"md":true,"line":{"t":0,"v":["undefined","hi",{"def":"spell","id":6}]}}
+entry 0001396802b2803851040303050003001f7f060500000008
+= {"tick":80232,"md":false,"line":{"t":2994747473,"v":[true,true,"\u0000\u001f",{"def":"spell","id":8}]}}
+entry 00002f9e01000000030305000f60636f646560202a2a626f6c642a2a044023704e039efca6060200000009
+= {"tick":12190,"md":true,"line":{"t":3,"v":["`code` **bold**",9.719345200688917,{"def":"scenery","id":9}]}}
+entry 0001216002000000000307c076330342d8c1bd0201
+= {"tick":74080,"md":false,"line":{"t":0,"v":[-355.18829617186185,false,"null"]}}
+entry 00010ac001000000030204000000000000000103000000
+! 3 B past a note
+entry 00015f7303ffffffff0105000f60636f646560202a2a626f6c642a2a
+= {"tick":89971,"md":true,"line":{"text":"`code` **bold**"}}
+entry 000096d30100000001
+! a body of 9 B read past its end at 9
+entry 0000ac8e02000000030107fff0000000000000
+= {"tick":44174,"md":false,"line":{"t":3,"v":["-Infinity"]}}
+entry 00006e3b02ffffffff0100
+= {"tick":28219,"md":false,"line":{"text":"undefined"}}
+entry 000161df030000000204050003ff61c307410972c0868e861c06028e3409b400
+= {"tick":90591,"md":true,"line":{"t":2,"v":["�a�",208472.0657015302,{"def":"scenery","id":-1909192268},"undefined"]}}
+entry 00015b5e03ffffffff010000
+! 1 B past a note
+entry 000047
+! a body of 3 B read past its end at 0
+entry 0000f3ea0100000001030003043eff75104d551d69
+= {"tick":62442,"md":true,"line":{"t":1,"v":["undefined",true,3.0E-5]}}
+entry e24067e90000000001030440523eae0625283805000ac3a920c3bc20f09f988000
+= {"tick":3795871721,"md":false,"line":{"t":1,"v":[72.97937158230422,"é ü 😀","undefined"]}}
+entry 00000d900300000001020601000000060200
+! 1 B past a note
+entry 0000d100030000000002050006612a2262222a060000000002
+= {"tick":53504,"md":true,"line":{"t":0,"v":["a*\"b\"*",{"def":"item","id":2}]}}
+entry 000146da01000000000103
+= {"tick":83674,"md":true,"line":{"t":0,"v":[true]}}
+entry 000146580300000000030441be9bdaebd3a69d0102
+= {"tick":83544,"md":true,"line":{"t":0,"v":[5.1353060382676107E8,"null",false]}}
+entry 0001809d010c1f6f9100
+= {"tick":98461,"md":true,"line":{"t":203386769,"v":[]}}
+entry 0000615402000000030307bcc1614e89db1b63060400000001060374738c85
+= {"tick":24916,"md":false,"line":{"t":3,"v":[-4.823948088871773E-16,{"def":"prayer","id":1,"name":"Prayer é1"},{"def":"wall","id":1953729669}]}}
+entry 00011794010000000204047ff80000000000000202060500000003
+= {"tick":71572,"md":true,"line":{"t":2,"v":["NaN",false,false,{"def":"spell","id":3}]}}
+entry 0000511402000000020206030000000703
+= {"tick":20756,"md":false,"line":{"t":2,"v":[{"def":"wall","id":7},true]}}
+entry 000152e402ffffffff0201
+! a note's text line of 2 values
+entry 0001663a0200000003010500196c696e650a627265616b0d09
+! a body of 25 B read past its end at 13
+entry 0001038101000000020303060300000005060500000008
+= {"tick":66433,"md":true,"line":{"t":2,"v":[true,{"def":"wall","id":5},{"def":"spell","id":8}]}}
+entry 8c4bbd73010000000303000102
+= {"tick":2353773939,"md":true,"line":{"t":3,"v":["undefined","null",false]}}
+entry 000131ef038484a2bf00
+= {"tick":78319,"md":true,"line":{"t":2223284927,"v":[]}}
+entry 4e253e86010000000103020101
+= {"tick":1311063686,"md":true,"line":{"t":1,"v":[false,"null","null"]}}
+entry 0000b3fa02323d9dee0205000c6c696e650a627265616b0d0905012c787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878
+= {"tick":46074,"md":false,"line":{"t":842898926,"v":["line\nbreak\r\t","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]}}
+entry 40b29d6200000000020201020000
+! 2 B past a note
+entry 00016b96000000000004050006612a2262222a0400000000000000000101
+= {"tick":93078,"md":false,"line":{"t":0,"v":["a*\"b\"*",0,"null","null"]}}
+entry a89325b70000000002030606000000020303
+= {"tick":2828215735,"md":false,"line":{"t":2,"v":[{"def":"item","id":2},true,true]}}
+entry 00001e300000000000030001073ff0000000000000
+= {"tick":7728,"md":false,"line":{"t":0,"v":["undefined","null",1]}}
+entry 0000da0e01ffffffff0103
+= {"tick":55822,"md":true,"line":{"text":true}}
+entry 0000b91f010000000103060200000002050006612a2262222a02
+= {"tick":47391,"md":true,"line":{"t":1,"v":[{"def":"scenery","id":2},"a*\"b\"*",false]}}
+entry 0000120100000000000401046703d22f9c3e237a0202
+= {"tick":4609,"md":false,"line":{"t":0,"v":["null",1.7248594914821575E188,false,false]}}
+entry 398ae34e01000000000101
+= {"tick":965403470,"md":true,"line":{"t":0,"v":["null"]}}
+entry 000050e6000000000100
+= {"tick":20710,"md":false,"line":{"t":1,"v":[]}}
+entry 00004fc5030000000003000302
+= {"tick":20421,"md":true,"line":{"t":0,"v":["undefined",true,false]}}
+entry 8567ff7e030000000101010000
+! 2 B past a note
+entry 0000406200ffffffff0105
+! a body of 11 B read past its end at 11
+entry 000041f303000000020102
+= {"tick":16883,"md":true,"line":{"t":2,"v":[false]}}
+entry 000069d403ffffffff02044340000000000000
+! a note's text line of 2 values
+entry 220d94
+! a body of 3 B read past its end at 0
+entry 000018a50200000002040200050006e280a8e280a9073d253be6e1e79c52
+= {"tick":6309,"md":false,"line":{"t":2,"v":[false,"undefined","\u2028\u2029",3.771914644882113E-14]}}
+entry 0000a42302
+! a body of 5 B read past its end at 5
+entry 000169aa010000000103073eff75104d551d690002
+= {"tick":92586,"md":true,"line":{"t":1,"v":[3.0E-5,"undefined",false]}}
+entry 0000903d011f2f42ec020003
+= {"tick":36925,"md":true,"line":{"t":523191020,"v":["undefined",true]}}
+entry 0000408a030000000203050006612a2262222a050006612a2262222a02
+= {"tick":16522,"md":true,"line":{"t":2,"v":["a*\"b\"*","a*\"b\"*",false]}}
+entry 0001154102ffffffff01043e0bb0633769dc42
+= {"tick":70977,"md":false,"line":{"text":8.058563667297186E-10}}
+entry 0001700602ffffffff0105000f60636f646560202a2a626f6c642a2a
+= {"tick":94214,"md":false,"line":{"text":"`code` **bold**"}}
+entry 000056ab03ffffffff01050006612a2262222a
+= {"tick":22187,"md":true,"line":{"text":"a*\"b\"*"}}
+entry 0000996f030000000300
+= {"tick":39279,"md":true,"line":{"t":3,"v":[]}}
+entry 00015e7400ffffffff0101
+= {"tick":89716,"md":false,"line":{"text":"null"}}
+entry 0000749102ffffffff010496e45bccff610d1400
+! 1 B past a note
+entry 000046ed02ffffffff0105012c787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878
+= {"tick":18157,"md":false,"line":{"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}}
+entry 000063be02ffffffff0100
+= {"tick":25534,"md":false,"line":{"text":"undefined"}}
+entry 00013cd5030000000203073d944abac25ce0420201
+= {"tick":81109,"md":true,"line":{"t":2,"v":[4.613846663162597E-12,false,"null"]}}
+entry 00017c74000000000103060500000005073eff75104d551d6902
+= {"tick":97396,"md":false,"line":{"t":1,"v":[{"def":"spell","id":5},3.0E-5,false]}}
+entry 000058f9003088bff6030104419d6f3454800000043ff0000000000000
+= {"tick":22777,"md":false,"line":{"t":814268406,"v":["null",1.23456789125E8,1]}}
+entry 0001573f000000000003044341c37937e080000201
+= {"tick":87871,"md":false,"line":{"t":0,"v":[1.0E16,false,"null"]}}
+entry 0000fe3b01ffffffff010443400000000000000000
+! 2 B past a note
+entry 00004b5501000000000405000f60636f646560202a2a626f6c642a2a010203
+= {"tick":19285,"md":true,"line":{"t":0,"v":["`code` **bold**","null",false,true]}}
+entry 00006de503000000030300060500000001
+! a body of 17 B read past its end at 17
+entry 0001490201ffffffff0105000c6c696e650a627265616b0d09
+= {"tick":84226,"md":true,"line":{"text":"line\nbreak\r\t"}}
+entry 00012a330300000000000000
+! 2 B past a note
+entry 00011d8801000000000202050006612a2262222a
+= {"tick":73096,"md":true,"line":{"t":0,"v":[false,"a*\"b\"*"]}}
+entry 0000acfb01000000010404433fffffffffffff04c3400000000000000500000603000000030000
+! 2 B past a note
+entry 000152f30300000000030306040000000900
+= {"tick":86771,"md":true,"line":{"t":0,"v":[true,{"def":"prayer","id":9},"undefined"]}}
+entry 000087ea030000000300
+= {"tick":34794,"md":true,"line":{"t":3,"v":[]}}
+entry 00016dd601000000000405000f60636f646560202a2a626f6c642a2a074341c37937e080000307e05fcf4e3ad31f82
+= {"tick":93654,"md":true,"line":{"t":0,"v":["`code` **bold**",1.0E16,true,-1.7059980812463266E156]}}
+entry 000062da000000000004030205000c6c696e650a627265616b0d09b63fb999999999999a
+! a note's value of tag 182
+entry 0000b24f00000000010400074321c37937e08000043fb999999999999a044333a9367fb18837
+= {"tick":45647,"md":false,"line":{"t":1,"v":["undefined",2500000000000000,0.1,5534076093171767]}}
+entry 0000a9e6030000000001045315219e563c4721
+= {"tick":43494,"md":true,"line":{"t":0,"v":[1.7218105483696904E92]}}
+entry 0000eb1b02000000020103
+= {"tick":60187,"md":false,"line":{"t":2,"v":[true]}}
+entry 160aa4ac03000000010100
+= {"tick":369796268,"md":true,"line":{"t":1,"v":["undefined"]}}
+entry 00003e50020000
+! a body of 7 B read past its end at 5
+entry 0000f61d010000000203048000000000000000073d92a9ceeb3946f802
+= {"tick":63005,"md":true,"line":{"t":2,"v":[0,4.243546204855713E-12,false]}}
+entry 000173b200ffff
+! a body of 7 B read past its end at 5
+entry 0000f6a402000000020405000f60636f646560202a2a626f6c642a2a0203073c32069f9be42a50000000
+! 3 B past a note
+entry 00017f60000000000100
+= {"tick":98144,"md":false,"line":{"t":1,"v":[]}}
+entry e3bb714f030000000000
+= {"tick":3820712271,"md":true,"line":{"t":0,"v":[]}}
+entry 0000d619020000000000
+= {"tick":54809,"md":false,"line":{"t":0,"v":[]}}
+entry 00010b75020000000004060400000001010500015c03
+= {"tick":68469,"md":false,"line":{"t":0,"v":[{"def":"prayer","id":1,"name":"Prayer é1"},"null","\\",true]}}
+entry 00008b330000000001020102
+= {"tick":35635,"md":false,"line":{"t":1,"v":["null",false]}}
+entry 3f12cc950000000002040107444b1ae4d6e2ef500000
+= {"tick":1058196629,"md":false,"line":{"t":2,"v":["null",1.0E21,"undefined","undefined"]}}
+entry 0000f0e6b000000003030306040000000004444b1ae4d6e2ef50
+= {"tick":61670,"md":false,"line":{"t":3,"v":[true,{"def":"prayer","id":0,"name":"Prayer é0"},1.0E21]}}
+entry 00000eb9030000000301060700000009
+= {"tick":3769,"md":true,"line":{"t":3,"v":[{"def":"item","id":9}]}}
+entry 00
+! a body of 1 B read past its end at 0
+entry 4c6372b701f502c1d900
+= {"tick":1281585847,"md":true,"line":{"t":4110598617,"v":[]}}
+entry a9e37fa901ffffffff01047fefffffffffffff
+= {"tick":2850258857,"md":true,"line":{"text":1.7976931348623157E308}}
+entry 0550ff62037018cad000000000
+! 3 B past a note
+entry 00016dae03000000030401043ba093a1d9bd4cf704bff000000000000002
+= {"tick":93614,"md":true,"line":{"t":3,"v":["null",1.7551251531889576E-21,-1,false]}}
+entry a70f6b3101ffffffff010441e3748a2a491f71
+= {"tick":2802805553,"md":true,"line":{"text":2.611237202285088E9}}
+entry 00011eb701ffffffff0202
+! a note's text line of 2 values
+entry 00010a01020000000104044321c37937e080000601f34cf30701060400000009
+= {"tick":68097,"md":false,"line":{"t":1,"v":[2500000000000000,{"def":"npc","id":-213060857},"null",{"def":"prayer","id":9}]}}
+entry 0000dc2801ffffffff0100
+= {"tick":56360,"md":true,"line":{"text":"undefined"}}
+entry 0000e0d102000000000401050006e280a8e280a905000268690500026869000000
+! 3 B past a note
+entry 0000550c0100000001020303
+= {"tick":21772,"md":true,"line":{"t":1,"v":[true,true]}}
+entry 0000ee84000000000000
+= {"tick":61060,"md":false,"line":{"t":0,"v":[]}}
+entry 000130fc020000000000
+= {"tick":78076,"md":false,"line":{"t":0,"v":[]}}
+entry 0001562403ffffffff0101000000
+! 3 B past a note
+entry 0000b62501000000020100
+= {"tick":46629,"md":true,"line":{"t":2,"v":["undefined"]}}
+entry 000033d40300000001040200043fb999999999999a02
+= {"tick":13268,"md":true,"line":{"t":1,"v":[false,"undefined",0.1,false]}}
+entry 0001470202ffffffff0207444b1ae4d6e2ef50
+! a note's text line of 2 values
+entry 000018ad020000000100
+= {"tick":6317,"md":false,"line":{"t":1,"v":[]}}
+entry 000001ba0300000000010607000000050000
+! 2 B past a note
+entry 0000de1800ffffffff0102
+= {"tick":56856,"md":false,"line":{"text":false}}
+entry 000155
+! a body of 3 B read past its end at 0
+entry 0000df2b0100000001040500000005000ac3a920c3bc20f09f9880050002686900
+! 1 B past a note
+entry 0001425b01000000020405000268690300050003001f7f
+= {"tick":82523,"md":true,"line":{"t":2,"v":["hi",true,"undefined","\u0000\u001f"]}}
+entry 00010b4b0294dfd6840306010000000107000000000000000003
+= {"tick":68427,"md":false,"line":{"t":2497697412,"v":[{"def":"npc","id":1},0,true]}}
+entry 00002b33000000000201000000
+! 2 B past a note
+entry 0ebc0d5e02ea08945a02047ff800000000000000
+= {"tick":247205214,"md":false,"line":{"t":3926430810,"v":["NaN","undefined"]}}
+entry 000153b6020000000304073f65c35179cd801a0443bacbd9fea7add0000500026869
+= {"tick":86966,"md":false,"line":{"t":3,"v":[0.002656611568838241,1.930876553016496E18,"undefined","hi"]}}
+entry 00008e2500ffffffff01060500000006
+= {"tick":36389,"md":false,"line":{"text":{"def":"spell","id":6}}}
+entry 000116e701000000000207419d6f345480000001
+= {"tick":71399,"md":true,"line":{"t":0,"v":[1.23456789125E8,"null"]}}
+entry 000135c300ffffffff0101
+= {"tick":79299,"md":false,"line":{"text":"null"}}
+entry 000164fc000000000000
+= {"tick":91388,"md":false,"line":{"t":0,"v":[]}}
+entry 00015de002ffffffff01050003001f7f
+= {"tick":89568,"md":false,"line":{"text":"\u0000\u001f"}}
+entry 0001055702000000020307bff00000000000000002
+= {"tick":66903,"md":false,"line":{"t":2,"v":[-1,"undefined",false]}}
+entry 15ab65730100000001030106030000000204444b1ae4d6e2ef50
+= {"tick":363554163,"md":true,"line":{"t":1,"v":["null",{"def":"wall","id":2},1.0E21]}}
+entry 00006d39020000000302010500015c
+= {"tick":27961,"md":false,"line":{"t":3,"v":["null","\\"]}}
+entry 0000418603000000000401043c1effd6af5fddb70201
+= {"tick":16774,"md":true,"line":{"t":0,"v":["null",4.2011979810807537E-19,false,"null"]}}
+entry 00011904020000000104000739eab4ac96900f5601060100000009
+= {"tick":71940,"md":false,"line":{"t":1,"v":["undefined",1.0533564406922889E-29,"null",{"def":"npc","id":9}]}}
+entry 0001430e02000000000405000005000f60636f646560202a2a626f6c642a2a03060400000000
+= {"tick":82702,"md":false,"line":{"t":0,"v":["","`code` **bold**",true,{"def":"prayer","id":0,"name":"Prayer é0"}]}}
+entry 0000f16a00000000
+! a body of 8 B read past its end at 5
+entry 00008e0100ef07
+! a body of 7 B read past its end at 5
+entry 0000b92e03ffffffff0104419d6f3454800000
+= {"tick":47406,"md":true,"line":{"text":1.23456789125E8}}
+entry 85b4500c0200
+! a body of 6 B read past its end at 5
+entry 1b953f2701eca4b9e4
+! a body of 9 B read past its end at 9
+entry a1a7352500ffffffff0201
+! a note's text line of 2 values
+entry 0000b1cd01000000030104fff0000000000000
+= {"tick":45517,"md":true,"line":{"t":3,"v":["-Infinity"]}}
+entry 0000c6ef0000000002020203
+= {"tick":50927,"md":false,"line":{"t":2,"v":[false,true]}}
+entry 0001252d030000000100
+= {"tick":75053,"md":true,"line":{"t":1,"v":[]}}
+entry 0000c00b000000000000
+= {"tick":49163,"md":false,"line":{"t":0,"v":[]}}
+entry 00008db803000000000402030303
+= {"tick":36280,"md":true,"line":{"t":0,"v":[false,true,true,true]}}
+entry 0001076b000000000202073faecca1238c110404580073b356ef4c93
+= {"tick":67435,"md":false,"line":{"t":2,"v":[0.06015494879651054,8.103000536233152E115]}}
+entry 000053f30000000001030500015c044321c37937e0800003
+= {"tick":21491,"md":false,"line":{"t":1,"v":["\\",2500000000000000,true]}}
+entry 0000e5cf020000000002060481b86a3a060400000001
+= {"tick":58831,"md":false,"line":{"t":0,"v":[{"def":"prayer","id":-2118620614},{"def":"prayer","id":1,"name":"Prayer é1"}]}}
+entry 0000
+! a body of 2 B read past its end at 0
+entry 97e8f5c6030000000101060000000004
+= {"tick":2548626886,"md":true,"line":{"t":1,"v":[{"def":"item","id":4}]}}
+entry d295d4e1010000000000
+= {"tick":3533034721,"md":true,"line":{"t":0,"v":[]}}
+entry 0001020e00ffffffff0101
+= {"tick":66062,"md":false,"line":{"text":"null"}}
+entry 00010f1201ffffffff0103
+= {"tick":69394,"md":true,"line":{"text":true}}
+entry 00010c030317be65b8040201077fefffffffffffff073e7ad7f29abcaf48
+= {"tick":68611,"md":true,"line":{"t":398353848,"v":[false,"null",1.7976931348623157E308,1.0E-7]}}
+entry 00000676020000000204010106076f8602af074076d45f2e418007000000
+! 3 B past a note
+entry 00008b21000000000200
+= {"tick":35617,"md":false,"line":{"t":2,"v":[]}}
+entry c316b3cf00ffffffff
+! a body of 9 B read past its end at 9
+entry 00002f23030000000004030205000268
+! a body of 16 B read past its end at 15
+entry 00009a0e03000000030405012c7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780105000ac3a920c3bc20f09f9880043ba0237fb037d1b6
+= {"tick":39438,"md":true,"line":{"t":3,"v":["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","null","é ü 😀",1.7087478468864867E-21]}}
+entry 0001184a000a0a62a900
+= {"tick":71754,"md":false,"line":{"t":168452777,"v":[]}}
+entry 0000d55102000000000104ff1018b6e9448374
+= {"tick":54609,"md":false,"line":{"t":0,"v":[-1.1038452627914588E304]}}
+entry 329d06af01000000010101
+= {"tick":849151663,"md":true,"line":{"t":1,"v":["null"]}}
+entry 0000c0890000000000030600e618036605000001
+= {"tick":49289,"md":false,"line":{"t":0,"v":[{"def":"item","id":-434633882},"","null"]}}
+entry 00017994000000000103050006e280a8e280a903000000
+! 2 B past a note
+entry 0000337800ffffffff0104bff0000000000065
+= {"tick":13176,"md":false,"line":{"text":-1.0000000000000224}}
+entry 0000469c020000000204020740c81c80000000000105000ac3a920c3bc20f09f9880000000
+! 3 B past a note
+entry 0001
+! a body of 2 B read past its end at 0
+entry 01ae327d0300000001030202050006612a2262222a
+= {"tick":28193405,"md":true,"line":{"t":1,"v":[false,false,"a*\"b\"*"]}}
+entry 00011455030000000302060100000001060200000003
+= {"tick":70741,"md":true,"line":{"t":3,"v":[{"def":"npc","id":1},{"def":"scenery","id":3}]}}
+entry 000177e302420e0f470206020000000703
+= {"tick":96227,"md":false,"line":{"t":1108217671,"v":[{"def":"scenery","id":7},true]}}
+entry 0000d690010000000104043ff00000000000000743419befd6dfdacc0500029b6905000ac3a920c3bc20f09f9880
+= {"tick":54928,"md":true,"line":{"t":1,"v":[1,9.91305801712988E15,"�i","é ü 😀"]}}
+entry 1bdefb7a00ffffffff0103
+= {"tick":467598202,"md":false,"line":{"text":true}}
+entry 00014b6b02000000030100
+= {"tick":84843,"md":false,"line":{"t":3,"v":["undefined"]}}
+entry ba69d9d302ffffffff02060700000009
+! a note's text line of 2 values
+entry 0000e00801000000000303047ff800000000000003
+= {"tick":57352,"md":true,"line":{"t":0,"v":[true,"NaN",true]}}
+entry 00014fb603000000010204bff000000000000001
+= {"tick":85942,"md":true,"line":{"t":1,"v":[-1,"null"]}}
+entry 3c28598a02000000030103
+= {"tick":1009277322,"md":false,"line":{"t":3,"v":[true]}}
+entry 00013bfb039811e4d7030200050003001f7f
+= {"tick":80891,"md":true,"line":{"t":2551309527,"v":[false,"undefined","\u0000\u001f"]}}
+entry 0000f9a702ffffff
+! a body of 8 B read past its end at 5
+entry 0000c35503ffffffff0102
+= {"tick":50005,"md":true,"line":{"text":false}}
+entry 0000470102ffffffff010741fd27d88f9313db
+= {"tick":18177,"md":false,"line":{"text":7.826409721192348E9}}
+entry 0000232300ffffffff0200
+! a note's text line of 2 values
+entry 00009fb402ffffffff0105000c6c696e650a627265616b0d09
+= {"tick":40884,"md":false,"line":{"text":"line\nbreak\r\t"}}
+entry 0000b953
+! a body of 4 B read past its end at 4
+entry 00
+! a body of 1 B read past its end at 0
+entry 0001489102ffffffff01042e8d25de4cad0e41
+= {"tick":84113,"md":false,"line":{"text":1.8755076706627144E-84}}
+entry 00002a4601000000030400077fefffffffffffff050006612a2262222a03
+= {"tick":10822,"md":true,"line":{"t":3,"v":["undefined",1.7976931348623157E308,"a*\"b\"*",true]}}
+entry 0000b417000000000200
+= {"tick":46103,"md":false,"line":{"t":2,"v":[]}}
+entry 00007d1a000000000201050006e280a8e280a9
+= {"tick":32026,"md":false,"line":{"t":2,"v":["\u2028\u2029"]}}
+entry 0000e69a0100000001020005000c6c696e650a627265616b0d09
+= {"tick":59034,"md":true,"line":{"t":1,"v":["undefined","line\nbreak\r\t"]}}
+entry 0000
+! a body of 2 B read past its end at 0
+entry 086ae43f00000000030405000f60636f646560202a2a626f6c642a2a03043eae26a49297dc4501
+= {"tick":141222975,"md":false,"line":{"t":3,"v":["`code` **bold**",true,8.985682928276702E-7,"null"]}}
+entry 0000a35a0100000003020301
+= {"tick":41818,"md":true,"line":{"t":3,"v":[true,"null"]}}
+entry 0000b98600ffffffff0105012c787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878
+= {"tick":47494,"md":false,"line":{"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}}
+entry 0000d99602ffffffff0102
+= {"tick":55702,"md":false,"line":{"text":false}}
+entry 000091d50100000003040480000000000000000300074341c37937e08000
+= {"tick":37333,"md":true,"line":{"t":3,"v":[0,true,"undefined",1.0E16]}}
+entry 00013c0f02000000010402044162959d113af637060100000005043c56c8c63091efff
+= {"tick":80911,"md":false,"line":{"t":1,"v":[false,9743592.538447483,{"def":"npc","id":5},4.940551903185641E-18]}}
+entry 08a756d502ffffffff0105000ac3a920c3bc20f09f9880000000
+! 3 B past a note
+entry 000053fd030000b702020203
+= {"tick":21501,"md":true,"line":{"t":46850,"v":[false,true]}}
+entry 5fcc2a8e0000000002030203060300000009
+= {"tick":1607215758,"md":false,"line":{"t":2,"v":[false,true,{"def":"wall","id":9}]}}
+entry 0001283b03ff
+! a body of 6 B read past its end at 5
+entry 0001776b030000000002073fb999999999999a03
+= {"tick":96107,"md":true,"line":{"t":0,"v":[0.1,true]}}
+entry 00014b1100000000030101
+= {"tick":84753,"md":false,"line":{"t":3,"v":["null"]}}
+entry 00011d6d000000000100
+= {"tick":73069,"md":false,"line":{"t":1,"v":[]}}
+entry 000100e8023f4e90ba0403010300
+= {"tick":65768,"md":false,"line":{"t":1062113466,"v":[true,"null",true,"undefined"]}}
+entry 049e2e2a00ffffffff010100
+! 1 B past a note
+entry 0000b4600300000003030201043d7d27750a19449a
+= {"tick":46176,"md":true,"line":{"t":3,"v":[false,"null",1.65722040209459E-12]}}
+entry b02201710300000001010440c81c8000000000
+= {"tick":2955018609,"md":true,"line":{"t":1,"v":[12345]}}
+entry 0000be55010000000300
+= {"tick":48725,"md":true,"line":{"t":3,"v":[]}}
+entry 00017c5702000000010204000000000000000101
+= {"tick":97367,"md":false,"line":{"t":1,"v":[4.9E-324,"null"]}}
+entry 0001271f00ffffffff0102
+= {"tick":75551,"md":false,"line":{"text":false}}
+entry 00010c92010000000002073befc31546fb4346074321c37937e08000
+= {"tick":68754,"md":true,"line":{"t":0,"v":[5.380699448992574E-20,2500000000000000]}}
+entry 0000165a0340a6db76040307419d6f3454800000074145eb915b04f4ad00
+= {"tick":5722,"md":true,"line":{"t":1084676982,"v":[true,1.23456789125E8,2873122.711088738,"undefined"]}}
+entry 000045e901ffffffff010769d0e3b8739259bb
+= {"tick":17897,"md":true,"line":{"text":5.171240786975863E201}}
+entry 00017fdf0000000000040480
+! a body of 12 B read past its end at 11
+entry 0000c85601000000020101
+= {"tick":51286,"md":true,"line":{"t":2,"v":["null"]}}
+entry e2f336c30300000000030500015c0201
+= {"tick":3807590083,"md":true,"line":{"t":0,"v":["\\",false,"null"]}}
+entry 5e00a97b02000000000302073ba3e8b96f894ece00
+= {"tick":1577101691,"md":false,"line":{"t":0,"v":[false,2.107955788298268E-21,"undefined"]}}
+entry 22a07e9401000000020103
+= {"tick":580943508,"md":true,"line":{"t":2,"v":[true]}}
+entry 0001e00100ffffffff0103
+= {"tick":122881,"md":false,"line":{"text":true}}
+entry c4d53a5303000000030301044036644344ceaace060500000008
+= {"tick":3302308435,"md":true,"line":{"t":3,"v":["null",22.39165144010149,{"def":"spell","id":8}]}}
+entry 92d423a80200000002040301077ff8000000000000073c8a2dddda8b30bd000000
+! 3 B past a note
+entry 00015f2f01ffffffff0103
+= {"tick":89903,"md":true,"line":{"text":true}}
+entry 000021ff010000000304050003001f7f0104000000000000000002
+= {"tick":8703,"md":true,"line":{"t":3,"v":["\u0000\u001f","null",0,false]}}
+entry f7b02c09020000000104073fe07723adad9f2507444b1ae4d6e2ef500103
+= {"tick":4155517961,"md":false,"line":{"t":1,"v":[0.5145433799889118,1.0E21,"null",true]}}
+entry 000066a100000000010203050006e280a8e280a9
+= {"tick":26273,"md":false,"line":{"t":1,"v":[true,"\u2028\u2029"]}}
+entry 00016f77010fb36c
+! a body of 8 B read past its end at 5
+entry 0000f277010000000104043d02a589e0614d21050003ff61c3030499faa4d987611b2e
+= {"tick":62071,"md":true,"line":{"t":1,"v":[8.280769438238839E-15,"�a�",true,-1.5676213495128476E-183]}}
+entry 00011dd40100000000020001
+= {"tick":73172,"md":true,"line":{"t":0,"v":["undefined","null"]}}
+entry 0000816601367dfee901050003ff61c3
+= {"tick":33126,"md":true,"line":{"t":914226921,"v":["�a�"]}}
+entry 00017ff402ffffffff0200
+! a note's text line of 2 values
+entry 0000eed5010000000004060100000000060100000000043e3e843f5b0f448301
+= {"tick":61141,"md":true,"line":{"t":0,"v":[{"def":"npc","id":0,"name":"Gob\"lin\\ 0\u2028\t"},{"def":"npc","id":0,"name":"Gob\"lin\\ 0\u2028\t"},7.10519769491823E-9,"null"]}}
+entry 000097610300000000000000
+! 2 B past a note
+entry 000068d7000000000304044fc0ed86eefe64c2020200
+= {"tick":26839,"md":false,"line":{"t":3,"v":[1.5313359217906575E76,false,false,"undefined"]}}
+entry 00005027020000000302044075f105e798a109050006612a2262222a
+= {"tick":20519,"md":false,"line":{"t":3,"v":[351.0639415704796,"a*\"b\"*"]}}
+entry 93a4a746002a0038f20305012c7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787a7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878030707965fe62bd900ce
+= {"tick":2477041478,"md":false,"line":{"t":704657650,"v":["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxzxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",true,4.1359885010749965E-272]}}
+entry 000160bc00465483fc0103
+= {"tick":90300,"md":false,"line":{"t":1179943932,"v":[true]}}
+entry fdaae6710200000003000000
+! 2 B past a note
+entry 00000bb6010000000000
+= {"tick":2998,"md":true,"line":{"t":0,"v":[]}}
+entry 000153eb01ffffffff0103
+= {"tick":87019,"md":true,"line":{"text":true}}
+entry 000103da00ffffffff0101
+= {"tick":66522,"md":false,"line":{"text":"null"}}
+entry 0000a39801ffffffff0105000c6c696e650a627265616b0d09
+= {"tick":41880,"md":true,"line":{"text":"line\nbreak\r\t"}}
+entry 42d863350200000002020000
+= {"tick":1121477429,"md":false,"line":{"t":2,"v":["undefined","undefined"]}}
+entry 0000a0a0000000000303010005012c787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878
+= {"tick":41120,"md":false,"line":{"t":3,"v":["null","undefined","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]}}
+entry 000181310000000000020100
+= {"tick":98609,"md":false,"line":{"t":0,"v":["null","undefined"]}}
+entry 0000be4d030000000302030500015c
+= {"tick":48717,"md":true,"line":{"t":3,"v":[true,"\\"]}}
+entry ff2d58b9020000000001070000000000000000
+= {"tick":4281161913,"md":false,"line":{"t":0,"v":[0]}}
+entry 0001637f02006600000102
+= {"tick":91007,"md":false,"line":{"t":6684672,"v":[false]}}
+entry 0001101900ffffffff02060700000008
+! a note's text line of 2 values
+entry 000020ff020000000100
+= {"tick":8447,"md":false,"line":{"t":1,"v":[]}}
+entry 9466310501000000010201073e1866c7d48e4634
+= {"tick":2489725189,"md":true,"line":{"t":1,"v":["null",1.420353461774877E-9]}}
+entry 0000919e000000000100
+= {"tick":37278,"md":false,"line":{"t":1,"v":[]}}
+entry 000144e501000000030401073e53d23e46d678ef0102000000
+! 3 B past a note
+entry 00014e3b010000000104010306020000000900
+= {"tick":85563,"md":true,"line":{"t":1,"v":["null",true,{"def":"scenery","id":9},"undefined"]}}
+entry 0001640601ffffffff0105000f60636f646560202a2a636f6c642a2a
+= {"tick":91142,"md":true,"line":{"text":"`code` **cold**"}}
+entry 0000744c00000000830102
+= {"tick":29772,"md":false,"line":{"t":131,"v":[false]}}
+entry 0000500d0188c9a3a804043edca81b4aa7eac10201050000
+= {"tick":20493,"md":true,"line":{"t":2294916008,"v":[6.832281693731457E-6,false,"null",""]}}
+entry 00011be50100000003040006030000000801073ff0000000000000
+= {"tick":72677,"md":true,"line":{"t":3,"v":["undefined",{"def":"wall","id":8},"null",1]}}
+entry 966bd3e602ffff61ff0101
+= {"tick":2523648998,"md":false,"line":{"t":4294926847,"v":["null"]}}
+entry 0000420902000000000307bff000000000000007444b1ae4d6e2ef5007e2bf95e1409e9de700
+! 1 B past a note
+entry 0000755e02ffffffff0105012c787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878
+= {"tick":30046,"md":false,"line":{"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}}
+entry 00014bde00efa36d540405000f60636f646560202a2a626f6c642a2a0100074078cc7715ef5f45000000
+! 3 B past a note
+entry 000117b001000000
+! a body of 8 B read past its end at 5
+entry 000025fb03000000030100
+= {"tick":9723,"md":true,"line":{"t":3,"v":["undefined"]}}
+entry 00010399000fc2fd2901060500000000
+= {"tick":66457,"md":false,"line":{"t":264437033,"v":[{"def":"spell","id":0}]}}
+entry 000116c501ffffffff0103
+= {"tick":71365,"md":true,"line":{"text":true}}
+entry 00010683002fcf352d03030500015c00
+= {"tick":67203,"md":false,"line":{"t":802108717,"v":[true,"\\","undefined"]}}
+entry 4b67f15f03ffffffff01047ff00000000000
+! a body of 18 B read past its end at 15
+entry 00012afe0200000003030106057e8b8f8b050006e280a8e280a9
+= {"tick":76542,"md":false,"line":{"t":3,"v":["null",{"def":"spell","id":2123075467},"\u2028\u2029"]}}
+entry 0000d1b401000000020207424d613c05f3e84501
+= {"tick":53684,"md":true,"line":{"t":2,"v":[2.523707504398146E11,"null"]}}
+kept 020300000001030306050000000706073f28afaaffffffff0104bf6bfbe526fc1904ffffffff0107409c9070f9a2c4ec 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[{"parts":["Killed \""," ",", ","!"],"v":[true,{"def":"spell","id":7},{"def":"item","id":1059631018}]},{"text":-0.0034160113935995957},{"text":1828.1103272850696}]}
+kept  5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= null
+kept 0203ffffffff0106030000000600000001040500015c01010200000001030441740da15549838c0301 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[{"text":{"def":"wall","id":6}},{"parts":["","","","",""],"v":["\\","null","null",false]},{"parts":["Killed \""," ",", ","!"],"v":[2.102734933044772E7,true,"null"]}]}
+kept 0202ffffffff0101ffffffff0106004107327b 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":false,"lines":[{"text":"null"},{"text":{"def":"item","id":1090990715}}]}
+kept 00020000000000000000020105000ac3a920c3bc20f09f9880 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[{"parts":[""],"v":[]},{"parts":["",""],"v":["é ü 😀"]}]}
+kept 000100000000020001 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[{"parts":["","",""],"v":["undefined","null"]}]}
+kept 0200 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[]}
+kept 0003000000020405000c6c696e650a627265616b0d0903000200000002010500026869000000030400000300 6e6f74206a736f6e
+= {"md":false,"lines":[{"parts":["","","","",""],"v":["line\nbreak\r\t",true,"undefined",false]},{"parts":["",""],"v":["hi"]},{"parts":["","","","",""],"v":["undefined","undefined",true,"undefined"]}]}
+kept 0000 6e6f74206a736f6e
+= {"md":false,"lines":[]}
+kept 0200 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[]}
+kept 030200000001010740c81c80 6e6f74206a736f6e
+! a body of 12 B read past its end at 12
+kept  5b5b225c75303065395c6e222c225c74225d5d
+= null
+kept  5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= null
+kept 0202c435829c03010002ffffffff01 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+! a body of 15 B read past its end at 15
+kept 0301ffffffff02020000 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+! a note's text line of 2 values
+kept 0102000000000105012c787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878146e7ecc0301060000000006044340000000000000 6e6f74206a736f6e
+= {"md":true,"lines":[{"parts":["",""],"v":["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]},{"parts":["","","",""],"v":["null",{"def":"item","id":6},9.007199254740992E15]}]}
+kept 0100 5b5b315d5d
+= {"md":true,"lines":[]}
+kept 0100 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":true,"lines":[]}
+kept 0001af0df1d702043fe907898fb5340203 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[{"parts":["","",""],"v":[0.7821700865548566,true]}]}
+kept  5b5b315d5d
+= null
+kept 01030000000001001def53b70000000001020307430667cb34588484 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":true,"lines":[{"parts":["é\n","\t"],"v":["undefined"]},{"parts":[""],"v":[]},{"parts":["","",""],"v":[true,7.883214927340965E14]}]}
+kept 0302ff 6e6f74206a736f6e
+! a body of 3 B read past its end at 2
+kept 0300 5b5d
+= {"md":true,"lines":[]}
+kept 0300 5b5d
+= {"md":true,"lines":[]}
+kept 01140000000300 5b5b225c75303065395c6e222c225c74225d5d
+! a body of 7 B read past its end at 7
+kept 0300 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[]}
+kept 03034aba02a904010303073f82874b22515481000000020102000000030101 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":true,"lines":[{"parts":["","","","",""],"v":["null",true,true,0.009047114357750853]},{"parts":["",""],"v":[false]},{"parts":["",""],"v":["null"]}]}
+kept  5b5b315d5d
+= null
+kept 02020000000004030201074321c37937e0800c0000000302076549f6ab8ebad83c02 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":false,"lines":[{"parts":["","","","",""],"v":[true,false,"null",2500000000000006]},{"parts":["","",""],"v":[8.416888810631668E179,false]}]}
+kept 02 5b5b315d5d
+! a body of 1 B read past its end at 1
+kept 020200000000020301000000030101 6e6f74206a736f6e
+= {"md":false,"lines":[{"parts":["","",""],"v":[true,"null"]},{"parts":["",""],"v":["null"]}]}
+kept 0102000000000206060000000705000268690000000103060600000005050006e280a8e280a905000c6c696e650a627265616b0d09 5b5b315d5d
+= {"md":true,"lines":[{"parts":["","",""],"v":[{"def":"item","id":7},"hi"]},{"parts":["","","",""],"v":[{"def":"item","id":5},"\u2028\u2029","line\nbreak\r\t"]}]}
+kept 0200 5b5d
+= {"md":false,"lines":[]}
+kept 03030000000103050003ff61c306070000000607000000000000000100000003030442078ca92de8a9ef020603e5116e1000000001030305012c78787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787801 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":true,"lines":[{"parts":["","","",""],"v":["�a�",{"def":"item","id":6},4.9E-324]},{"parts":["","","",""],"v":[1.2643018173082975E10,false,{"def":"wall","id":-451842544}]},{"parts":["","","",""],"v":[true,"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","null"]}]}
+kept 0102ffffffff020603000000044f78fa7303073d3bef1a6b850f3201073d1dc652f23d2556 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+! a note's text line of 2 values
+kept 0200 6e6f74206a736f6e
+= {"md":false,"lines":[]}
+kept 0300 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[]}
+kept 010200000003020202e52c349800 6e6f74206a736f6e
+= {"md":true,"lines":[{"parts":["","",""],"v":[false,false]},{"parts":[""],"v":[]}]}
+kept 03032d3ddcc0020206010000000200000001040104433fffffffffffff020601000000040000000100 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[{"parts":["","",""],"v":[false,{"def":"npc","id":2,"name":"Gob\"lin\\ 2\u2028\t"}]},{"parts":["","","","",""],"v":["null",9007199254740991,false,{"def":"npc","id":4,"name":"Gob\"lin\\ 4\u2028\t"}]},{"parts":[""],"v":[]}]}
+kept 0202ffffffff0105000c6c696e650a627265616b0d09000000010105000ac3a920c3bc20f09f9880 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[{"text":"line\nbreak\r\t"},{"parts":["",""],"v":["é ü 😀"]}]}
+kept 0003000000000404406e868acdc489e80107c34000000000000002ffffffff02033b6aa0b80403073eff75104d551d6907444b1ae4d6e2ef5003 6e6f74206a736f6e
+! a note's text line of 2 values
+kept 0002ffffffff01050006612a2262222affffffff010200 6e6f74206a736f6e
+! 1 B past a note
+kept 010300000002020002ffffffff0105000f60636f646560202a2a626f6c642a2a0000000103043e0bd8f885b3ec2b00073eff75104d551d69 5b5d
+= {"md":true,"lines":[{"parts":["","",""],"v":["undefined",false]},{"text":"`code` **bold**"},{"parts":["","","",""],"v":[8.104701453411467E-10,"undefined",3.0E-5]}]}
+kept 0002000000010102158f792104060700000003020602000000090441f318c37d912a8e 5b5d
+= {"md":false,"lines":[{"parts":["",""],"v":[false]},{"parts":["","","","",""],"v":[{"def":"item","id":3},false,{"def":"scenery","id":9},5.126240217072889E9]}]}
+kept 0001c2078d0404050003001f7f0204767be0ca267b2d1302 6e6f74206a736f6e
+= {"md":false,"lines":[{"parts":["","","","",""],"v":["\u0000\u001f",false,5.486547804014658E262,false]}]}
+kept 0203ffffffff01040000000000000000ffffffff01073eff75104d551d69000000030403020302 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[{"text":0},{"text":3.0E-5},{"parts":["","","","",""],"v":[true,false,true,false]}]}
+kept 0203ffffffff010742fbff6b0c2786b0ffffffff010100000000020105000ac3a920c3bc20f09f9880 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[{"text":492541225105515},{"text":"null"},{"parts":["","",""],"v":["null","é ü 😀"]}]}
+kept 0062 5b5d
+! a body of 2 B read past its end at 2
+kept 03030000000202050006612a2262222a0100000002040741b6c04d212d589e0103028e30b27800 5b5d
+= {"md":true,"lines":[{"parts":["","",""],"v":["a*\"b\"*","null"]},{"parts":["","","","",""],"v":[3.8170140917713344E8,"null",true,false]},{"parts":[""],"v":[]}]}
+kept 0203000000000100000000020406050000000804fff00000000000000788a6a280eec579d30100000001020202 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[{"parts":["é\n","\t"],"v":["undefined"]},{"parts":["","","","",""],"v":[{"def":"spell","id":8},"-Infinity",-5.484160162424866E-267,"null"]},{"parts":["","",""],"v":[false,false]}]}
+kept 0001000000000305000f60636f646560202a2a626f6c642a2a07e9954a06a9188afe04ed56f32eba717a81 5b5b315d5d
+= {"md":false,"lines":[{"parts":["","","",""],"v":["`code` **bold**",-4.073950424308797E200,-5.063353723587762E218]}]}
+kept 0100 5b5b315d5d
+= {"md":true,"lines":[]}
+kept  5b5d
+= null
+kept 02031399d37f03073dcdf996c9a9408801050003001f7f0000000300ffffffff010440c81c8000000000 6e6f74206a736f6e
+= {"md":false,"lines":[{"parts":["","","",""],"v":[5.452412931535954E-11,"null","\u0000\u001f"]},{"parts":[""],"v":[]},{"text":12345}]}
+kept 0000 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[]}
+kept 0102000000020406053d271f07050006e280a8e280a9044341c37937e080000300000001030101050006e280a8e280a9 5b5b315d5d
+= {"md":true,"lines":[{"parts":["","","","",""],"v":[{"def":"spell","id":1025974023},"\u2028\u2029",1.0E16,true]},{"parts":["","","",""],"v":["null","null","\u2028\u2029"]}]}
+kept  5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= null
+kept 03020000000104060200000001050003ff61c300000000000304050006e280a8e280a90105012c7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780440c81c8000000000 5b5d
+= {"md":true,"lines":[{"parts":["","","","",""],"v":[{"def":"scenery","id":1},"�a�","undefined","undefined"]},{"parts":["","","","",""],"v":["\u2028\u2029","null","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",12345]}]}
+kept 0102ffffffff0102507af0b100 5b5d
+= {"md":true,"lines":[{"text":false},{"parts":[""],"v":[]}]}
+kept 0300 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[]}
+kept 0302000000020103000000010401010003 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":true,"lines":[{"parts":["",""],"v":[true]},{"parts":["","","","",""],"v":["null","null","undefined",true]}]}
+kept 0101ffffffff01060400000007 5b5b315d5d
+= {"md":true,"lines":[{"text":{"def":"prayer","id":7}}]}
+kept 0002ffffffff0107 5b5b315d5d
+! a body of 8 B read past its end at 8
+kept 020200000000020742358ba103b694ef047fefffffffffffffffffffff01044341c37937e08000 5b5b315d5d
+= {"md":false,"lines":[{"parts":["","",""],"v":[9.253689848658177E10,1.7976931348623157E308]},{"text":1.0E16}]}
+kept 0101737d97530206030000000801 5b5d
+= {"md":true,"lines":[{"parts":["","",""],"v":[{"def":"wall","id":8},"null"]}]}
+kept 03020000000203020101000000010101 6e6f74206a736f6e
+= {"md":true,"lines":[{"parts":["","","",""],"v":[false,"null","null"]},{"parts":["",""],"v":["null"]}]}
+kept 0200 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":false,"lines":[]}
+kept 03010000000000 6e6f74206a736f6e
+= {"md":true,"lines":[{"parts":[""],"v":[]}]}
+kept 0200 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":false,"lines":[]}
+kept 020200000000030741ba64fb4ef8f2b4000408bbf5af32585ec7ffffffff0103 5b5d
+= {"md":false,"lines":[{"parts":["","","",""],"v":[4.4282555097245336E8,"undefined",1.354866261168743E-266]},{"text":true}]}
+kept 0100 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":true,"lines":[]}
+kept 0202ff17ffff01073fb999999999999a0000000103030003 5b5d
+= {"md":false,"lines":[{"parts":["",""],"v":[0.1]},{"parts":["","","",""],"v":[true,"undefined",true]}]}
+kept 01 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+! a body of 1 B read past its end at 1
+kept 0300000000 5b5b225c75303065395c6e222c225c74225d5d
+! 3 B past a note
+kept 0200 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[]}
+kept 0000 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[]}
+kept 0302efc9c9940204444b1ae4d6e2ef50060000000004000000000204000000000000000002 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":true,"lines":[{"parts":["","",""],"v":[1.0E21,{"def":"item","id":4}]},{"parts":["","",""],"v":[0,false]}]}
+kept 0101eaf6ccb0040207fff00000000000000443d1e49733cca62c043fb999999999999a 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[{"parts":["","","","",""],"v":[false,"-Infinity",5.157286568269492E18,0.1]}]}
+kept 00030000000303043eff75104d551d69043fb0f3c54db47bf803000000030305000268690000357dbf510100 5b5b315d5d
+= {"md":false,"lines":[{"parts":["","","",""],"v":[3.0E-5,0.06621964594931729,true]},{"parts":["","","",""],"v":["hi","undefined","undefined"]},{"parts":["",""],"v":["undefined"]}]}
+kept 0102000000030000000000020740c10e078a2db54d03 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":true,"lines":[{"parts":[""],"v":[]},{"parts":["","",""],"v":[8732.058904374624,true]}]}
+kept 00020000000100000000020401060600000008043bc07c75c6c4fe9603 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[{"parts":[""],"v":[]},{"parts":["","","","",""],"v":["null",{"def":"item","id":8},6.982165482374066E-21,true]}]}
+kept 0200 6e6f74206a736f6e
+= {"md":false,"lines":[]}
+kept 0303ffffffff02020000000004050000044341c37937e080000606000000030443400000000000000000000303050006e280a8e280a90000 5b5b225c75303065395c6e222c225c74225d5d
+! a note's text line of 2 values
+kept 03032d3cb2ed03060700000001030602000000020000000103030205000f60636f646560202a2a626f6c642a2a0000000200 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[{"parts":["","","",""],"v":[{"def":"item","id":1},true,{"def":"scenery","id":2}]},{"parts":["","","",""],"v":[true,false,"`code` **bold**"]},{"parts":[""],"v":[]}]}
+kept  5b5d
+= null
+kept 00030000000001050003ff61c3ffffffff010740c81c80000000000000000102073f7c34ecc4bd6e55074341c37937e08000 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":false,"lines":[{"parts":["",""],"v":["�a�"]},{"text":12345},{"parts":["","",""],"v":[0.006886410595906852,1.0E16]}]}
+kept 01030000000303010761e886fd3094482601ffffffff01050003001f7f3cbf7f34020440e615f4f48271d102 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":true,"lines":[{"parts":["","","",""],"v":["null",4.413848488930666E163,"null"]},{"text":"\u0000\u001f"},{"parts":["","",""],"v":[45231.65484735708,false]}]}
+kept 010200000003010602000000030000000302044321c37937e08000060600000000 5b5d
+= {"md":true,"lines":[{"parts":["",""],"v":[{"def":"scenery","id":3}]},{"parts":["","",""],"v":[2500000000000000,{"def":"item","id":0}]}]}
+kept 0300000000 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+! 3 B past a note
+kept 02010000000100 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[{"parts":[""],"v":[]}]}
+kept 0302000000030400030301000000010301050000050003ff61c3 5b5b315d5d
+= {"md":true,"lines":[{"parts":["","","","",""],"v":["undefined",true,true,"null"]},{"parts":["","","",""],"v":["null","","�a�"]}]}
+kept  6e6f74206a736f6e
+= null
+kept 01010000000203044321c37937e080000741ee1c907bb8c23f01 6e6f74206a736f6e
+= {"md":true,"lines":[{"parts":["","","",""],"v":[2500000000000000,4.0415078057737117E9,"null"]}]}
+kept 0200 5b5d
+= {"md":false,"lines":[]}
+kept 02030000000100000000020305000001050006612a2262222a0000000000 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[{"parts":[""],"v":[]},{"parts":["","","",""],"v":["","null","a*\"b\"*"]},{"parts":[""],"v":[]}]}
+kept 02013fffffff0101 6e6f74206a736f6e
+= {"md":false,"lines":[{"parts":["",""],"v":["null"]}]}
+kept 030300000000040400000000000000000305000c6c696e650a627265616b0d09073c901d66165352a00000000302044321c37937e08000050006e280a8e280a97212292e03030101 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[{"parts":["","","","",""],"v":[0,true,"line\nbreak\r\t",5.590957897062352E-17]},{"parts":["","",""],"v":[2500000000000000,"\u2028\u2029"]},{"parts":["","","",""],"v":[true,"null","null"]}]}
+kept 0102ffffffff01016b1bd7e3030301043eff75104d551d69 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[{"text":"null"},{"parts":["","","",""],"v":[true,"null",3.0E-5]}]}
+kept 0202000000010404bff0000000000000000300f0f12cdc0100000000 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+! 3 B past a note
+kept 000100000003020206040000de07 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":false,"lines":[{"parts":["","",""],"v":[false,{"def":"prayer","id":56839}]}]}
+kept 01020000000301010000000201044340000000000000 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":true,"lines":[{"parts":["",""],"v":["null"]},{"parts":["",""],"v":[9.007199254740992E15]}]}
+kept 0001000000000103 5b5d
+= {"md":false,"lines":[{"parts":["",""],"v":[true]}]}
+kept 0203ffffffff0102ffffffff0105012c7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780000000300 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[{"text":false},{"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},{"parts":[""],"v":[]}]}
+kept 00030000000203000002ffffffff02000000000100 6e6f74206a736f6e
+! a note's text line of 2 values
+kept  5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= null
+kept 0102ffffffff010605000000080000000300 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":true,"lines":[{"text":{"def":"spell","id":8}},{"parts":[""],"v":[]}]}
+kept 0300 6e6f74206a736f6e
+= {"md":true,"lines":[]}
+kept 030200000001000000db030205000c6c696e650a627265616b0d09070000000000000001 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":true,"lines":[{"parts":[""],"v":[]},{"parts":["","",""],"v":["line\nbreak\r\t",4.9E-324]}]}
+kept 0302ffffffff01050006e280a8e280a9ffffffff0105000ac3a920c3bc20f09f9880 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[{"text":"\u2028\u2029"},{"text":"é ü 😀"}]}
+kept 01020000000100000000010403043f726299607ea2e405000f60636f646560202a2a626f6c642a2a07ec8fa66f49cc34b8 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":true,"lines":[{"parts":[""],"v":[]},{"parts":["","","","",""],"v":[true,0.004488562706605779,"`code` **bold**",-8.523981551928315E214]}]}
+kept 0100 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":true,"lines":[]}
+kept 0303ffffffff010740277bb5a3620c880000000100ffffffff0104aedc9ed8606a2c8c00 5b5b315d5d
+! 1 B past a note
+kept 0302000000000103ffffffff0102 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[{"parts":["",""],"v":[true]},{"text":false}]}
+kept 0203ffffffff0102000000010000000003040442c5ca9cd92244d305012c78787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878 6e6f74206a736f6e
+! a body of 217 B read past its end at 30
+kept 00010000000204073d36321f9c4f48ca020101 5b5d
+= {"md":false,"lines":[{"parts":["","","","",""],"v":[7.88553039372365E-14,false,"null","null"]}]}
+kept 0301ffffffff0103 6e6f74206a736f6e
+= {"md":true,"lines":[{"text":true}]}
+kept 0202ffffffff0100000000010200 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+! a body of 14 B read past its end at 14
+kept  5b5b315d5d
+= null
+kept 0100 5b5d
+= {"md":true,"lines":[]}
+kept 00030000000104030004439f214349b6d11b035a0b1b1504020305000f60636f646560202a2a626f6c642a2a00ffffffff0104433fffffffffffff 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":false,"lines":[{"parts":["","","","",""],"v":[true,"undefined",5.607870183215121E17,true]},{"parts":["","","","",""],"v":[false,true,"`code` **bold**","undefined"]},{"text":9007199254740991}]}
+kept 0103ffffffff0100000000030302050003ff61c3050003001f7f0000000300 6e6f74206a736f6e
+= {"md":true,"lines":[{"text":"undefined"},{"parts":["","","",""],"v":[false,"�a�","\u0000\u001f"]},{"parts":[""],"v":[]}]}
+kept 0302000000020101000000030302 6e6f74206a736f6e
+! a body of 14 B read past its end at 14
+kept 020100000003040303020400000000000000010000 5b5d
+! 2 B past a note
+kept 0302ffffffff01060300000008000000 6e6f74206a736f6e
+! a body of 16 B read past its end at 13
+kept  5b5b315d5d
+= null
+kept 02010000de0201060400000000 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[{"parts":["",""],"v":[{"def":"prayer","id":0,"name":"Prayer é0"}]}]}
+kept  6e6f74206a736f6e
+= null
+kept 0000 6e6f74206a736f6e
+= {"md":false,"lines":[]}
+kept 030100000002020104433fcd693f7422c500 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+! 1 B past a note
+kept 0301ffff23ff0103 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[{"parts":["",""],"v":[true]}]}
+kept 00010000000004000105000f60636f646560202a2a626f6c642a2a04433fffffffffffff0000 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+! 2 B past a note
+kept 020300000000020307411d8080102f3774e546db230105000c6c696e650a627265616b0d09000000f00304444b1ae4d6e2ef5005000c6c696e650a627265616b0d0900 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":false,"lines":[{"parts":["","",""],"v":[true,483360.0158051171]},{"parts":["",""],"v":["line\nbreak\r\t"]},{"parts":["","","",""],"v":[1.0E21,"line\nbreak\r\t","undefined"]}]}
+kept 0300 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[]}
+kept 0103000000010102000000020400030300ffffffff0203 5b5d
+! a note's text line of 2 values
+kept 0003ffffffff01043da8fce6b7083bbc000000000200010000000200 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":false,"lines":[{"text":1.1363179251498578E-11},{"parts":["","",""],"v":["undefined","null"]},{"parts":[""],"v":[]}]}
+kept 0003000000010202047ff0000000000000ffffff5701078000000000000000ffffffff0103 5b5b315d5d
+= {"md":false,"lines":[{"parts":["","",""],"v":[false,"Infinity"]},{"parts":["",""],"v":[0]},{"text":true}]}
+kept 030384d67d92010000000002030500015c0303699c00dc00000000 5b5b315d5d
+! 3 B past a note
+kept 00030000000301078000000000000000f0055fe603073e3152277f021bbb060500000002060000000000ffffffff0203 6e6f74206a736f6e
+! a note's text line of 2 values
+kept 03e4 6e6f74206a736f6e
+! a body of 2 B read past its end at 2
+kept 01010000000101047ff800002c000000 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[{"parts":["x","y"],"v":["NaN"]}]}
+kept 0200 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[]}
+kept  5b5b225c75303065395c6e222c225c74225d5d
+= null
+kept 02021a06288300ffffffff01043e0c53de5b87096a 5b5b315d5d
+= {"md":false,"lines":[{"parts":[""],"v":[]},{"text":8.244420068989056E-10}]}
+kept 020100000003030004ab168f3b9155782006068f138bfc 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[{"parts":["","","",""],"v":["undefined",-4.028941737207504E-101,{"def":"item","id":-1894544388}]}]}
+kept 0300 6e6f74206a736f6e
+= {"md":true,"lines":[]}
+kept 0102ffffffff01060440b04ddf3ef3269d040500015c03074341c37937e08000060000000000 5b5d
+= {"md":true,"lines":[{"text":{"def":"prayer","id":1085296095}},{"parts":["","","","",""],"v":["\\",true,1.0E16,{"def":"item","id":0}]}]}
+kept  5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= null
+kept 0303c600000203030003ffffffff02010000000200 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+! a note's text line of 2 values
+kept 0002ffffffff01003200000200 5b5b315d5d
+= {"md":false,"lines":[{"text":"undefined"},{"parts":[""],"v":[]}]}
+kept 01010000000004020005000c6c696e650a627265616b0d0901 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[{"parts":["","","","",""],"v":[false,"undefined","line\nbreak\r\t","null"]}]}
+kept c000 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[]}
+kept  5b5d
+= null
+kept 0040 5b5b225c75303065395c6e222c225c74225d5d
+! a body of 2 B read past its end at 2
+kept 0001e889310500 5b5b315d5d
+= {"md":false,"lines":[{"parts":[""],"v":[]}]}
+kept 0202f8a4dc8604010001010000000300 5b5d
+= {"md":false,"lines":[{"parts":["","","","",""],"v":["null","undefined","null","null"]},{"parts":[""],"v":[]}]}
+kept 0100 5b5d
+= {"md":true,"lines":[]}
+kept 0200 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[]}
+kept 0203ffff 5b5b315d5d
+! a body of 4 B read past its end at 2
+kept 0200 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":false,"lines":[]}
+kept 0200 5b5b315d5d
+= {"md":false,"lines":[]}
+kept 01 5b5b315d5d
+! a body of 1 B read past its end at 1
+kept 0200 5b5d
+= {"md":false,"lines":[]}
+kept 03020000000002 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+! a body of 7 B read past its end at 7
+kept 0200 5b5d
+= {"md":false,"lines":[]}
+kept 01030000000203043bf6fb8a80520b78073ff8000000000000010000000004074240e18036489491060025d7fa8b06070000000803000000000306010000000806000000000301 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":true,"lines":[{"parts":["","","",""],"v":[7.786801704529074E-20,1.5,"null"]},{"parts":["","","","",""],"v":[1.4500550568116068E11,{"def":"item","id":634911371},{"def":"item","id":8},true]},{"parts":["","","",""],"v":[{"def":"npc","id":8,"name":"Gob\"lin\\ 8\u2028\t"},{"def":"item","id":3},"null"]}]}
+kept 0002ffffffff0104419d6f3454800000000000000405000000047407d97d12952a0a0000 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+! 1 B past a note
+kept 03000000 6e6f74206a736f6e
+! 2 B past a note
+kept 0201ffffffff01075c735981010b4cff 6e6f74206a736f6e
+= {"md":false,"lines":[{"text":2.250249044745198E137}]}
+kept  5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= null
+kept 02019c68cb3404060400000008060053d1ff2a043e7ad7f29abcaf4801 5b5d
+= {"md":false,"lines":[{"parts":["","","","",""],"v":[{"def":"prayer","id":8},{"def":"item","id":1406271274},1.0E-7,"null"]}]}
+kept 03010000000104074107edb1697d51230302070000000000000000 5b5d
+= {"md":true,"lines":[{"parts":["","","","",""],"v":[196022.17650855434,true,false,0]}]}
+kept 0300 5b5d
+= {"md":true,"lines":[]}
+kept 00030000000300000000020302060000000006073f4c793f2fb0279000000000020440f2377262e6d1c402 5b5b315d5d
+= {"md":false,"lines":[{"parts":[""],"v":[]},{"parts":["","","",""],"v":[false,{"def":"item","id":6},8.689459349409002E-4]},{"parts":["","",""],"v":[74615.14914590778,false]}]}
+kept 0003ffffffff010500026869000000000000000002040443220299cfed05c6043eff75104d551d690302000000 6e6f74206a736f6e
+! 3 B past a note
+kept 0202000000030204bff00000000000000700000000000000000000000100 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[{"parts":["","",""],"v":[-1,0]},{"parts":[""],"v":[]}]}
+kept 0003000000020303043cdebaa5c58b06d3010000000203030742809adc5ac650c00780000000ca0000000000000103010443db4a83ec67648401 5b5b315d5d
+= {"md":false,"lines":[{"parts":["","","",""],"v":[true,1.7058072718056927E-15,"null"]},{"parts":["","","",""],"v":[true,2.2821634930660938E12,-1.674387304E-314]},{"parts":["","","",""],"v":["null",7.866116954683216E18,"null"]}]}
+kept 020000 6e6f74206a736f6e
+! 1 B past a note
+kept 0103ffffffff01074341c37937e08000000000010203050006612a2262222affffffff01010000 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+! 2 B past a note
+kept 000300000001020105000ac3a920c3bc20f09f9880ffffffff01050000a791e7940103 6e6f74206a736f6e
+= {"md":false,"lines":[{"parts":["","",""],"v":["null","é ü 😀"]},{"text":""},{"parts":["",""],"v":[true]}]}
+kept 0103000000010406040000dc0602043e7ad7f29abcaf48060100000009509696da000000000300 6e6f74206a736f6e
+= {"md":true,"lines":[{"parts":["","","","",""],"v":[{"def":"prayer","id":56326},false,1.0E-7,{"def":"npc","id":9}]},{"parts":[""],"v":[]},{"parts":[""],"v":[]}]}
+kept 0000 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[]}
+kept 0103000000020103000000030104c340000000000000e0354eb600 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":true,"lines":[{"parts":["",""],"v":[true]},{"parts":["",""],"v":[-9.007199254740992E15]},{"parts":[""],"v":[]}]}
+kept  6e6f74206a736f6e
+= null
+kept 0100 5b5d
+= {"md":true,"lines":[]}
+kept 00020000000103020443dbd1cd760d693f060500000001ffffffff010742ab80f7e20f802e 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":false,"lines":[{"parts":["Killed \""," ",", ","!"],"v":[false,8.01843686428567E18,{"def":"spell","id":1}]},{"text":1.512036427564809E13}]}
+kept 02010000000000 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+= {"md":false,"lines":[{"parts":[""],"v":[]}]}
+kept  5b5b315d5d
+= null
+kept 03010000000001044341c37937e08000 5b5d
+= {"md":true,"lines":[{"parts":["",""],"v":[1.0E16]}]}
+kept 0300 5b5b315d5d
+= {"md":true,"lines":[]}
+kept  5b5b225c75303065395c6e222c225c74225d5d
+= null
+kept 0101 5b5b22225d2c5b2278222c2279225d2c5b2270222c2271222c2272225d5d
+! a body of 2 B read past its end at 2
+kept 020204a5752c03010740c81c8000000000030000000101050006e280a8e280a9 6e6f74206a736f6e
+= {"md":false,"lines":[{"parts":["","","",""],"v":["null",12345,true]},{"parts":["",""],"v":["\u2028\u2029"]}]}
+kept 0000 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[]}
+kept 020100000002049a060700000001043d0221d8c228e4f602 5b5b315d5d
+! a note's value of tag 154
+kept 0303a400d93402060300000003043bb68bdf7bd5aa700000000103030105000f60636f646560202a2a626f6c642a2a00000002020303 5b5b315d5d
+= {"md":true,"lines":[{"parts":["","",""],"v":[{"def":"wall","id":3},4.774381429918036E-21]},{"parts":["","","",""],"v":[true,"null","`code` **bold**"]},{"parts":["","",""],"v":[true,true]}]}
+kept 030200000003040107419d6f34548000000207433fffffffffffff00000003020303 5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d
+= {"md":true,"lines":[{"parts":["","","","",""],"v":["null",1.23456789125E8,false,9007199254740991]},{"parts":["","",""],"v":[true,true]}]}
+kept 0100 5b5d
+= {"md":true,"lines":[]}
+kept 000100000002020106000000000900 6e6f74206a736f6e
+! 1 B past a note
+kept 00020000000202073e945d12c43b31d704af24255434349fe4ffffffff0101 5b5b225c75303065395c6e222c225c74225d5d
+= {"md":false,"lines":[{"parts":["","",""],"v":[3.0344080335640666E-7,-1.3273823815866308E-81]},{"text":"null"}]}
+kept 0301ffff 5b5b225c75303065395c6e222c225c74225d5d
+! a body of 4 B read past its end at 2
+templates 
+= []
+templates 7b7d
+= []
+templates 7b2276657273696f6e223a317d
+= []
+templates 6e6f74206a736f6e
+= []
+templates 5b315d
+= []
+templates 7b2274656d706c61746573223a5b5d7d
+= []
+templates 7b2276657273696f6e223a312c22626f6479223a5b7b226b223a2278222c2273223a225d7d5c22227d5d2c2274656d706c61746573223a5b5b226120222c22225d2c5b224b696c6c6564205c22222c2220222c222c20222c2221225d5d2c22656e64223a327d
+= [["a ",""],["Killed \""," ",", ","!"]]
+templates 207b20226122203a207b202274656d706c61746573223a205b5b226e6f225d5d207d202c202274656d706c6174657322203a205b205b202279657322202c20225c75303034315c5c22205d205d202c20227a223a2031207d20
+= [ [ "yes" , "\u0041\\" ] ]
+templates 7b2261223a225c753030222c2274656d706c61746573223a5b5d7d
+= []
+templates 7b2261223a5b312c7b2262223a227d227d5d2c2274656d706c61746573223a5b5b225c75643833645c7564653030225d5d7d
+= [["\ud83d\ude00"]]
+templates 7b2274656d706c61746573223a226120737472696e67227d
+= "a string"
+templates 7b2274656d706c61746573223a5b5b2278225d5d
+= [["x"]]
+templates 7b2261223a312c2274656d706c61746573223a377d
+= 7
+templates 7b2274656d706c61746573223a5b5b225c625c665c2f225d5d7d
+= [["\b\f\/"]]
+templates 7b22612220317d
+= []
+templates 7b2274656d706c61746573223a5b5b22c3a9225d2c5b5d5d7d
+= [["é"],[]]
+parts 5b5d
+= 
+parts 5b205d
+= 
+parts 5b5b5d5d
+= 
+parts 5b5b2261225d2c5b2262222c2263225d5d
+= 6102620163
+parts 205b205b20226122202c20226222205d202c205b205d205d20
+= 61016202
+parts 5b5b2261225d
+= 
+parts 5b5b315d5d
+= 
+parts 5b5b225c75303034315c6e5c22225d5d
+= 410a22
+parts 5b2261225d
+= 
+parts 
+= 
+parts 5b5b2261225d5d78
+= 61
+parts 5b5b2278225d2c5d
+= 

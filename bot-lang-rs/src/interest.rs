@@ -48,7 +48,15 @@ pub fn interest_of_fact(name: Name) -> Interests {
     match name {
         Name::Players | Name::PlayersAt | Name::Player | Name::NearestPlayer | Name::PlayerOpponent => PLAYERS,
         // `bot.route` plans around the NPCs that block the way.
-        Name::Npcs | Name::NpcsAt | Name::Npc | Name::NearestNpc | Name::Opponent | Name::SeenBy | Name::Route => NPCS,
+        // `bot.freeTileBeside` steps past the NPCs that block a tile.
+        Name::Npcs
+        | Name::NpcsAt
+        | Name::Npc
+        | Name::NearestNpc
+        | Name::Opponent
+        | Name::SeenBy
+        | Name::Route
+        | Name::FreeTileBeside => NPCS,
         Name::GroundItems | Name::GroundItemsAt | Name::NearestGroundItem => GROUND,
         Name::PrivateMessages => CHAT,
         // A trade request is a line the bot hears, always kept; the window is the world's to send.
@@ -102,7 +110,6 @@ pub fn interest_of_fact(name: Name) -> Interests {
         | Name::Memory
         | Name::WorldMemory
         | Name::UserMemory
-        | Name::BotMemory
         // The server's lines to the bot alone.
         | Name::Messages
         | Name::HeardAt
@@ -139,7 +146,6 @@ pub fn interest_of_fact(name: Name) -> Interests {
         | Name::Width
         | Name::Height
         | Name::Kind
-        | Name::Arrives
         | Name::Target
         | Name::Command
         | Name::On
@@ -162,6 +168,9 @@ pub fn interest_of_fact(name: Name) -> Interests {
         | Name::Pop
         | Name::Shift
         | Name::Unshift
+        | Name::Splice
+        | Name::Sort
+        | Name::Reverse
         | Name::Add
         | Name::Put
         | Name::Delete
@@ -190,6 +199,10 @@ pub fn interest_of_command(c: Command) -> Interests {
     match c {
         // A click on a thing goes through the walker, which reads the NPCs in its way and the crossings' NPCs.
         Command::Interact | Command::TalkTo | Command::Attack | Command::Use | Command::Cast => NPCS,
+        // It walks to the bank and talks to its banker.
+        Command::EnsureLoadout | Command::OpenBank => NPCS,
+        // It walks a route, through its crossings' NPCs; it finds the keeper as `nearestNpc` does.
+        Command::WalkTo | Command::OpenShop => NPCS,
         // The walker's take checks the item is still shown.
         Command::Take => NPCS | GROUND,
         // Its player is one in view.
@@ -217,6 +230,11 @@ pub fn interest_of_command(c: Command) -> Interests {
         | Command::PrayerOff
         | Command::SetCombatStyle
         | Command::AnswerSleep => 0,
+        // A `bot.packet` call is sent as the script made it: the engine reads nothing of the world for it.
+        _ => {
+            debug_assert!(c.is_packet());
+            0
+        }
     }
 }
 
@@ -320,16 +338,26 @@ impl Reach<'_> {
             return;
         }
         match self.p.x[e as usize] {
-            X::Undef | X::Memory(_) | X::Num(_) | X::Str(_) | X::Bool(_) | X::Local { .. } | X::Global(_) => {}
-            X::Def { .. } => {}
+            X::Undef
+            | X::Memory(_)
+            | X::Num(_)
+            | X::Str(_)
+            | X::Sym(..)
+            | X::Bool(_)
+            | X::Local { .. }
+            | X::Global(_) => {}
+            X::Def { .. } | X::Known { .. } => {}
             X::ConstList { items, len, .. } => self.exprs(items, len),
             X::List { start, len } => self.exprs(start, len),
-            X::Spread(a) | X::Neg(a) | X::Pos(a) | X::Chain(a) => self.expr(a, false),
+            X::Spread(a) | X::Neg(a) | X::Pos(a) | X::TypeOf(a) | X::Chain(a) => self.expr(a, false),
             X::Tmpl { parts, len, .. } => {
                 for k in parts..parts + len {
                     self.expr(self.p.parts[k as usize].0, false);
                 }
             }
+            X::Hole(a) => self.expr(a, false),
+            X::Note { arg, n: 0, .. } => self.expr(arg, false),
+            X::Note { arg, n, .. } => self.exprs(arg, n),
             X::Not(a) => self.expr(a, true),
             X::And(a, b) | X::Or(a, b) | X::Nullish(a, b) => {
                 self.expr(a, test);

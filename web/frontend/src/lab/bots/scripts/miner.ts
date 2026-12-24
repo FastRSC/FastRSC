@@ -1,18 +1,6 @@
 // Mines iron and banks the ore.
 
-import {
-    bagFromBank,
-    bankDeposit,
-    buyOne,
-    eat,
-    gather,
-    have,
-    inventoryFull,
-    lowHP,
-    sleep,
-    walkNear,
-    walkTo,
-} from "@fastrsc/library";
+import {buyOne, eat, gather, lowHP, sleep} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -25,24 +13,33 @@ export const scriptConfig: ScriptConfig = {
     },
 };
 
+/** The trips to the bank made. */
 let trips = 0;
-let banking = false;
 
-const food: Items = [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
+const food: readonly ItemDef[] = [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
 const pickaxes: Items = [ItemId.IRON_PICKAXE, ItemId.BRONZE_PICKAXE];
-const ores: Items = [ItemId.IRON_ORE, ItemId.COPPER_ORE];
 const rocks = [SceneryId.ROCK_IRON, SceneryId.ROCK_IRON2];
+// A sleeping bag where fatigue is, when the bank has one; the food it carries
+// is left as it is, and the ore banked.
+const tools: readonly Band[] = [
+    {item: pickaxes, min: 1, target: 1},
+    ...(bot.realm == "radium" ? [{item: ItemId.SLEEPING_BAG, target: 1}] : []),
+];
+const loadout: Loadout = {items: [...tools, {item: food, min: 0}]};
+/** The loadout with food, for a trip once hungry. */
+const fed: Loadout = {items: [...tools, {item: food, min: 1, target: 5}]};
+/** The bank was open last tick. */
+let open = false;
 
 export function onTick(): Action {
     return (
         heal() ??
         getPickaxe() ??
-        fight() ??
         bank() ??
-        bagFromBank() ??
+        fight() ??
         sleep() ??
         gather(rocks) ??
-        walkTo(75, 544)
+        bot.walkTo(75, 544)
     );
 }
 
@@ -53,51 +50,29 @@ function heal(): Action {
     if (!lowHP()) return done();
     if (bot.count(food) > 0) return eat(food);
     if (bot.banked(food) == 0) return done();
-    return (
-        walkNear(NpcId.BANKER, 102, 513) ??
-        have(5, food, false)
-    );
+    return bot.ensureLoadout(fed);
 }
 
 /**
- * A fight is broken off by walking on to the bank or the rocks, whichever it is
- * going to, once the game lets it. One for coins for a pickaxe is its own.
+ * A fight is broken off by walking on to the rocks once the game lets it; on
+ * the way to the bank, the walk there breaks it. One for coins for a pickaxe
+ * is its own.
  */
 function fight(): Action {
     if (!bot.opponent && !bot.playerOpponent) return done();
-    return banking ? walkTo(102, 513) : walkTo(75, 544);
+    return bot.walkTo(75, 544);
 }
 
-/**
- * A pickaxe: from the bank when it may have one, else bought from Bob with
- * coins from goblins.
- */
+/** A pickaxe: the bank's, else bought from Bob with coins from goblins. */
 function getPickaxe(): Action {
-    if (bot.count(pickaxes) > 0) return done();
-    if (bot.banked(pickaxes) != 0)
-        return (
-            walkNear(NpcId.BANKER, 102, 513) ??
-            have(1, pickaxes, false)
-        );
-    return buyOne(pickaxes, NpcId.BOB, 124, 669);
+    return bot.count(pickaxes) == 0 && bot.banked(pickaxes) == 0
+        ? buyOne(pickaxes, NpcId.BOB, 124, 669)
+        : done();
 }
 
-/**
- * Counts a trip when the pack fills, then banks until it is empty, even after
- * it stops being full.
- */
+/** Banks the ore once the pack is full, counting the trips. */
 function bank(): Action {
-    if (inventoryFull() && !banking) {
-        trips += 1;
-        banking = true;
-    }
-    if (!banking) return done();
-    if (bot.count(ores) == 0) {
-        banking = false;
-        return done();
-    }
-    return (
-        walkNear(NpcId.BANKER, 102, 513) ??
-        bankDeposit(ores)
-    );
+    if (bot.bankOpen && !open) trips += 1;
+    open = bot.bankOpen;
+    return bot.ensureLoadout(loadout);
 }

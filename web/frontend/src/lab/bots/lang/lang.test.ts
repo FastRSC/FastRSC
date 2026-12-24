@@ -106,7 +106,7 @@ void test("anything outside the subset is an error at its code", () => {
     assert.deepEqual(refused(`import {type Action} from "@fastrsc/library";\n${wrap("return done();")}`), [
         "type Action: Action is built in: no import needed.",
     ]);
-    assert.deepEqual(refused(`import {walkTo} from "@fastrsc/kimchi";\n${wrap("return done();")}`), [
+    assert.deepEqual(refused(`import {walkNear} from "@fastrsc/kimchi";\n${wrap("return done();")}`), [
         '"@fastrsc/kimchi": A bot imports from "@fastrsc/library" and its own files only: the game\'s names are built in.',
     ]);
     assert.deepEqual(refused(`const list = 1;\n${wrap("return done();")}`), [
@@ -116,13 +116,13 @@ void test("anything outside the subset is an error at its code", () => {
         "ItemId: `ItemId` is built in: name it otherwise.",
     ]);
     assert.deepEqual(refused(`const x = 1;\n${wrap("x = 2;\nreturn done();")}`), ["x: `x` is a const."]);
-    assert.deepEqual(refused(wrap("return walkTo(1, 2);")), [
-        'walkTo: `walkTo` is in @fastrsc/library: import {walkTo} from "@fastrsc/library".',
+    assert.deepEqual(refused(wrap("return walkNear(NpcId.BOB, 1, 2);")), [
+        'walkNear: `walkNear` is in @fastrsc/library: import {walkNear} from "@fastrsc/library".',
     ]);
     assert.deepEqual(refused(`import {fly} from "@fastrsc/library";\n${wrap("return done();")}`), [
         "fly: @fastrsc/library has no `fly`.",
     ]);
-    assert.deepEqual(refused(`import {walkTo} from "./library";\n${wrap("return done();")}`), [
+    assert.deepEqual(refused(`import {walkNear} from "./library";\n${wrap("return done();")}`), [
         '"./library": There is no file library.ts.',
     ]);
 });
@@ -200,6 +200,23 @@ void test("a lookup's options are an object written in place, its command checke
     ]);
     assert.deepEqual(refused(wrap("bot.nearestNpc(NpcId.BANKER, {command: 'Bank', command: 'Bank'})")), [
         "command: command is given twice.",
+    ]);
+    const near = (options: string) => refused(wrap(`bot.nearestGroundItem(ItemId.BONES, ${options})`));
+    assert.deepEqual(near("{within: {x: bot.x, y: 2, r: 3}, fits: true}"), []);
+    assert.deepEqual(near("{fits: bot.freeSlots > 0}"), []);
+    assert.deepEqual(near("{within: {r: 3, y: 2, x: 1}}"), [], "its fields in any order");
+    const square = "{x: …, y: …, r: …}";
+    assert.deepEqual(near("{within: {x: 1, y: 2}}"), [
+        `{x: 1, y: 2}: bot.nearestGroundItem's within needs its r: it is ${square}.`,
+    ]);
+    assert.deepEqual(near("{within: {x: 1, y: 2, r: 3, z: 4}}"), [
+        `z: bot.nearestGroundItem's within has no z: it is ${square}.`,
+    ]);
+    assert.deepEqual(near("{within: [1, 2, 3]}"), [
+        `[1, 2, 3]: bot.nearestGroundItem's within is written in place: ${square}.`,
+    ]);
+    assert.deepEqual(near("{inCombat: true}"), [
+        "inCombat: bot.nearestGroundItem has no option inCombat: its options are {within: {x: …, y: …, r: …}, fits: …}.",
     ]);
 });
 

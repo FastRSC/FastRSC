@@ -1,5 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-return (bot.nearestNpc(NpcId.BANKER) ?? bot.opponent)?.sees(1, 2) ? done() : idle();
-}

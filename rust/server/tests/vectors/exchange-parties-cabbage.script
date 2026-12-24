@@ -1,0 +1,3794 @@
+world rsccabbage.conf
+player 0 alice 235 120 648 10000
+player 1 bob 177 121 648 10000
+player 2 carol 198 120 649 10000
+player 3 dave 115 121 649 600
+tick
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ alice
+set 0 busy 0
+opt 3 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 7 1 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 banking 1
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+tick 100
+opt 1 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+tick 3
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 0
+tick
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 3 friend 1
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+tick 100
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ nobody
+tick 100
+opt 3 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 2 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+tick 1
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 0 iron 1
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 3 1 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+tick 1
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 2 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 Reds ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob
+tick 100
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick
+world rsccabbage.conf
+player 0 alice 235 120 648 1289
+player 1 bob 203 121 648 10000
+player 2 carol 38 120 649 10000
+player 3 dave 140 121 649 1289
+tick
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+set 3 friend 0
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob+x
+set 2 banking 0
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+set 1 privacy 3 1
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+opt 3 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+place 3 121 649
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 Reds ~ ~
+tick 3
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 privacy 3 0
+tick 1
+tick 1
+tick 100
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 3 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+tick 1
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 3 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 1
+tick
+set 3 friend 1
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 3 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ nobody
+tick
+world rsccabbage.conf
+player 0 alice 203 120 648 10000
+player 1 bob 201 121 648 600
+player 2 carol 40 120 649 600
+player 3 dave 69 121 649 10000
+player 4 eve 69 120 650 600
+player 5 fred 38 121 650 600
+tick
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 4
+tick
+opt 0 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 5 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 5 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 5 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 4 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 2 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 0 friend 4
+opt 5 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 ~ RD ~
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ fred
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 3 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 3 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+inv 0 150 1 - -
+inv 0 75 1 - -
+inv 0 34 100 - -
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 4 friend 2
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 5 privacy 3 2
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 4 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 5 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+set 4 friend 0
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 4 INTERFACE_OPTIONS 12 7 2 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+set 0 privacy 4 2
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+set 0 privacy 3 2
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 5 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+place 3 120 655
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+tick 3
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 4 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 3 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 4 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+tick
+world rsccabbage.conf
+player 0 alice 201 120 648 10000
+player 1 bob 10009 121 648 10000
+player 2 carol 10009 120 649 1289
+tick
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+unregister 0
+tick
+tick 1
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+set 0 iron 0
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+set 1 banking 1
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob
+set 0 banking 0
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+tick 1
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+tick 1
+tick 100
+set 2 ignore 0
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 2 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+unregister 0
+tick
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice
+tick 100
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+tick 1
+set 1 ignore 0
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 friend 0
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 privacy 3 1
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+tick 1
+tick 1
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 2 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick
+world rsccabbage.conf
+player 0 alice 40 120 648 10000
+player 1 bob 140 121 648 10000
+player 2 carol 198 120 649 600
+tick
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+tick 1
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 0
+tick
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+inv 1 190 1 - -
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+tick 100
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+tick 100
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+place 0 140 655
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+place 0 125 649
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+tick 100
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+tick 100
+set 1 friend 2
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+place 2 125 648
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+set 0 ignore 2
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 0 ignore 2
+tick 100
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick
+world rsccabbage.conf
+player 0 alice 235 120 648 10000
+player 1 bob 201 121 648 600
+player 2 carol 201 120 649 10000
+tick
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+set 0 banking 1
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+set 0 busy 0
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+set 2 banking 1
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 banking 0
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 1 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+set 2 iron 3
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 banking 0
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 banking 1
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 banking 1
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+inv 1 196 1 - -
+inv 1 171 1 - -
+inv 1 35 2147483642 - -
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 2 0 0 ~ 0 0 0 ~ ~ ~
+set 0 iron 2
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+inv 2 28 1 - -
+inv 2 593 1 - -
+inv 2 402 1 - -
+inv 2 1288 1 - -
+inv 2 402 1 n -
+inv 2 10 100000 - -
+inv 2 11 5000 n -
+inv 2 171 1 - -
+inv 2 75 1 - -
+inv 2 166 1 - -
+inv 2 13 1 - -
+inv 2 36 100 - -
+inv 2 11 5 - -
+inv 2 117 1 - -
+inv 2 150 1 - -
+inv 2 81 1 - -
+inv 2 36 5 - -
+inv 2 70 1 - -
+inv 2 34 2147483642 - -
+inv 2 31 5000 - -
+inv 2 13 1 - -
+inv 2 31 5 n -
+inv 2 171 1 - -
+inv 2 190 2147483642 n -
+inv 2 75 1 - -
+inv 2 168 1 - -
+inv 2 132 1 - -
+inv 2 40 5000 - -
+place 0 125 648
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 1 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ alice
+set 0 busy 0
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+place 2 120 648
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+tick 100
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+place 2 140 649
+tick
+world rsccabbage.conf
+player 0 alice 235 120 648 1289
+player 1 bob 201 121 648 10000
+player 2 carol 38 120 649 1289
+tick
+opt 1 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 1 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 banking 1
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+set 2 ignore 0
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+tick 100
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+tick 1
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 banking 1
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+set 0 ignore 2
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+set 0 privacy 3 2
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 4 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+set 2 privacy 3 1
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+tick 100
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+unregister 0
+tick
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 7 3 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 0
+tick
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+tick 100
+opt 1 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+place 2 120 648
+tick 3
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+tick 100
+unregister 0
+tick
+tick
+world rsccabbage.conf
+player 0 alice 203 120 648 600
+player 1 bob 115 121 648 10000
+player 2 carol 38 120 649 600
+tick
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ Alice
+set 1 iron 2
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+tick 3
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+inv 0 34 2147483642 - -
+inv 0 168 1 - -
+inv 0 70 1 - -
+inv 0 104 1 - -
+inv 0 42 2147483642 - -
+inv 0 46 2147483647 - -
+inv 0 638 100 - -
+inv 0 594 1 n -
+inv 0 40 100 - -
+inv 0 1 1 - -
+inv 0 42 5 - -
+inv 0 574 1 - -
+inv 0 35 2147483642 - -
+inv 0 196 1 - -
+inv 0 38 1 - -
+inv 0 593 1 n -
+inv 0 41 5000 - -
+inv 0 46 5000 - -
+inv 0 638 100 - -
+inv 0 10 5 - -
+inv 0 93 1 - -
+inv 0 795 1 - -
+inv 0 401 1 - -
+inv 0 10 2147483642 n -
+inv 0 196 1 - -
+inv 0 593 1 - -
+inv 0 31 2147483642 - -
+inv 0 42 2147483647 - -
+place 1 140 648
+set 0 privacy 3 2
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+tick 100
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+tick 1
+opt 2 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ alice
+tick 1
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 2 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 1
+tick
+tick
+world rsccabbage.conf
+player 0 alice 10009 120 648 1289
+player 1 bob 201 121 648 10000
+player 2 carol 69 120 649 10000
+player 3 dave 115 121 649 1289
+tick
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+tick 3
+opt 3 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ carol
+tick 1
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 3 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 3 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 3 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 3
+tick
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+set 0 busy 0
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 3 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 banking 1
+opt 1 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+tick 1
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+unregister 2
+tick
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+unregister 1
+tick
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+opt 3 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+tick
+world rsccabbage.conf
+player 0 alice 10009 120 648 10000
+player 1 bob 10009 121 648 10000
+player 2 carol 235 120 649 10000
+player 3 dave 235 121 649 10000
+player 4 eve 115 120 650 10000
+player 5 fred 115 121 650 10000
+tick
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ fred
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 3 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few RD ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few RD ~
+tick 100
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ eve
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 3 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+set 4 banking 0
+opt 4 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+set 4 banking 1
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 ~ RD ~
+opt 4 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ eve
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 4 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 5 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 4 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+tick 3
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 privacy 3 0
+opt 5 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ fred
+opt 0 INTERFACE_OPTIONS 12 7 3 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 Reds RD ~
+tick 1
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+tick 3
+opt 5 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ carol
+tick 1
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ eve
+opt 5 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 4 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 5 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ alice
+tick
+world rsccabbage.conf
+player 0 alice 140 120 648 10000
+player 1 bob 235 121 648 10000
+player 2 carol 235 120 649 600
+player 3 dave 203 121 649 10000
+tick
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 banking 1
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+set 2 banking 0
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob
+tick 3
+opt 2 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 3 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+tick 3
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 1
+tick
+opt 3 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+place 3 140 649
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 2 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 3 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 3 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 1 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+set 0 busy 0
+opt 3 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 2 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+tick 100
+opt 2 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~
+set 0 privacy 4 2
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob
+tick 1
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 banking 1
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+inv 1 104 1 - -
+inv 1 6 1 - -
+inv 1 171 1 - -
+inv 1 546 1 - -
+inv 1 13 1 n -
+inv 1 32 2147483642 - -
+inv 1 6 1 - -
+inv 1 33 5 - -
+inv 1 6 1 - -
+inv 1 402 1 - -
+inv 1 150 1 - -
+inv 1 190 2147483642 - -
+inv 1 1263 1 - -
+inv 1 574 5 - -
+inv 1 34 5000 - -
+inv 1 593 1 - -
+inv 1 1 1 - -
+inv 1 33 5 - -
+inv 1 190 5000 - -
+inv 1 46 2147483647 - -
+inv 1 401 1 - -
+inv 1 594 1 - -
+inv 1 117 1 - -
+inv 1 402 1 - -
+inv 1 190 100000 - -
+inv 1 16 1 - -
+inv 1 75 1 - -
+inv 1 171 1 - -
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ nobody
+tick
+world rsccabbage.conf
+player 0 alice 140 120 648 10000
+player 1 bob 115 121 648 1289
+player 2 carol 69 120 649 10000
+player 3 dave 40 121 649 1289
+player 4 eve 40 120 650 1289
+player 5 fred 69 121 650 10000
+tick
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+tick 1
+opt 5 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ fred
+tick 3
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 5 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ alice
+tick 100
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+tick 100
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 banking 0
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 1 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+inv 1 31 100000 - -
+inv 1 46 5000 - -
+inv 1 190 5000 - -
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+tick 1
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 4 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 3
+tick
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ eve
+place 3 121 655
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 5 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 4 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 3 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 5 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ eve
+tick 100
+tick 1
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ eve
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 Reds RD ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 5 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ eve
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 3 banking 1
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+tick 3
+opt 2 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 friend 3
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 3 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 5 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 4 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ eve
+tick
+world rsccabbage.conf
+player 0 alice 38 120 648 600
+player 1 bob 38 121 648 10000
+player 2 carol 115 120 649 10000
+tick
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ carol
+set 1 privacy 3 0
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 iron 0
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+set 2 iron 2
+opt 1 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 1 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+tick 3
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+set 1 banking 0
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+tick 1
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+tick 100
+tick 100
+opt 1 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ nobody
+tick 100
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+tick 100
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 banking 1
+opt 0 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+unregister 1
+tick
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+set 2 banking 0
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ Alice
+set 1 banking 0
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+tick 3
+tick
+world rsccabbage.conf
+player 0 alice 198 120 648 10000
+player 1 bob 198 121 648 10000
+player 2 carol 198 120 649 600
+player 3 dave 115 121 649 10000
+tick
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+tick 1
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 3 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 iron 2
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 2 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 3 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+set 2 ignore 1
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+unregister 3
+tick
+tick 100
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ alice
+place 2 140 649
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob+x
+set 0 friend 1
+tick 3
+opt 3 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 0
+tick
+tick 1
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+tick 3
+opt 3 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+tick 3
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+tick 1
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 7 2 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick
+world rsccabbage.conf
+player 0 alice 235 120 648 1289
+player 1 bob 235 121 648 10000
+player 2 carol 140 120 649 1289
+tick
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 friend 1
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 2 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+tick 3
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+tick 1
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 7 4 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+place 2 120 655
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 banking 0
+opt 1 INTERFACE_OPTIONS 12 7 4 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+set 1 banking 0
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 0 iron 0
+opt 2 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+set 1 privacy 3 0
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob+x
+tick 1
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 0 friend 1
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 0 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+set 0 ignore 1
+opt 1 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+unregister 2
+tick
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+tick 100
+opt 0 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick
+world rsccabbage.conf
+player 0 alice 203 120 648 1289
+player 1 bob 235 121 648 600
+player 2 carol 40 120 649 1289
+tick
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 0 friend 2
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+tick 3
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 0 ignore 2
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+tick 3
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ carol
+unregister 0
+tick
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+tick 1
+opt 1 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 0 iron 2
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ carol
+tick 3
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+tick 100
+tick 3
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 1 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick
+world rsccabbage.conf
+player 0 alice 235 120 648 600
+player 1 bob 10009 121 648 1289
+player 2 carol 235 120 649 600
+player 3 dave 115 121 649 1289
+tick
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+tick 1
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 0 busy 1
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 2 INTERFACE_OPTIONS 12 7 2 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ alice
+tick 1
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+tick 1
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+set 3 banking 0
+tick 100
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 Reds RD ~
+opt 1 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 1
+tick
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+tick 100
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+set 3 ignore 0
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ Alice
+set 3 privacy 4 0
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few RD ~
+opt 3 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+tick
+world rsccabbage.conf
+player 0 alice 38 120 648 10000
+player 1 bob 198 121 648 1289
+player 2 carol 10009 120 649 600
+tick
+opt 1 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+tick 100
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+tick 1
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 0 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 7 3 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+place 1 120 648
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+tick 1
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+tick 3
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob
+tick 1
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+tick 3
+tick 3
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+set 2 friend 0
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+tick
+world rsccabbage.conf
+player 0 alice 69 120 648 10000
+player 1 bob 10009 121 648 600
+player 2 carol 198 120 649 600
+player 3 dave 38 121 649 1289
+player 4 eve 40 120 650 10000
+player 5 fred 40 121 650 1289
+tick
+tick 100
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 5 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ eve
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+tick 1
+opt 5 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ fred
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 5 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 7 2 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 Reds ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 3 1 0 0 ~ 0 0 0 ~ ~ ~
+unregister 1
+tick
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 4 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 3 friend 5
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 1 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+tick 1
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 5 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+tick 1
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 Reds RD ~
+tick 1
+opt 3 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 busy 0
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ fred
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 the+few ~ ~
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 5 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 7 2 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 the+few RD ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ fred
+tick 1
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 5 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 2 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 1 INTERFACE_OPTIONS 12 7 2 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 5 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ carol
+tick
+world rsccabbage.conf
+player 0 alice 38 120 648 10000
+player 1 bob 201 121 648 10000
+player 2 carol 10009 120 649 10000
+player 3 dave 140 121 649 600
+player 4 eve 38 120 650 1289
+player 5 fred 38 121 650 600
+tick
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ carol
+tick 1
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 4 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 2
+tick
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 5 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 5 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 4 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 Reds RD ~
+opt 4 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+place 2 125 655
+opt 5 INTERFACE_OPTIONS 12 7 2 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ fred
+opt 3 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 5 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 4 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 5 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 5 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ eve
+opt 5 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 5 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+tick 3
+tick 1
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ eve
+tick 1
+set 1 busy 0
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 7 3 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 7 4 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 4 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+tick 3
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 4 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 0 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 5 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ eve
+set 2 ignore 5
+opt 4 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+tick 1
+opt 4 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 4 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 friend 3
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+tick
+world rsccabbage.conf
+player 0 alice 201 120 648 1289
+player 1 bob 140 121 648 1289
+player 2 carol 69 120 649 10000
+tick
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+set 0 privacy 3 2
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+tick 100
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+tick 3
+opt 1 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 7 4 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 1 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick
+world rsccabbage.conf
+player 0 alice 140 120 648 10000
+player 1 bob 10009 121 648 1289
+player 2 carol 203 120 649 10000
+player 3 dave 177 121 649 10000
+player 4 eve 10009 120 650 10000
+player 5 fred 10009 121 650 600
+tick
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+inv 5 638 2147483647 - -
+tick 100
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ RD ~
+opt 5 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+opt 4 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+tick 3
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 ~ RD ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 4 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 1 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 2
+tick
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 Reds ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ eve
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+set 4 friend 0
+opt 4 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+tick 1
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 7 1 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ RD ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 5 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 5 INTERFACE_OPTIONS 12 7 3 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+set 3 friend 0
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 5 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ RD ~
+set 4 friend 5
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 4 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+tick 1
+opt 4 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 3 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ fred
+tick 3
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ alice
+set 2 iron 0
+opt 5 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ eve
+opt 4 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ fred
+opt 4 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ fred
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 the+few RD ~
+opt 5 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 Reds RD ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 5 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 5 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 5 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 Reds RD ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 4 banking 1
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 4 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 ~ ~ ~
+tick
+world rsccabbage.conf
+player 0 alice 177 120 648 10000
+player 1 bob 198 121 648 1289
+player 2 carol 10009 120 649 10000
+player 3 dave 235 121 649 600
+tick
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+tick 100
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 2 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+tick 100
+tick 1
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 7 2 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few RD ~
+tick 100
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+tick 1
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ RD ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 3 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ dave
+tick 3
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+set 3 ignore 2
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 4 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+tick 100
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+set 3 banking 0
+opt 1 INTERFACE_OPTIONS 12 7 4 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 3 privacy 3 2
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few ~ ~
+set 0 banking 0
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 banking 0
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+place 2 140 649
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ dave
+inv 3 42 1 - -
+inv 3 795 1 - -
+inv 3 0 1 - -
+tick 3
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 3 busy 0
+tick 1
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ ~ ~
+tick
+world rsccabbage.conf
+player 0 alice 69 120 648 10000
+player 1 bob 40 121 648 10000
+player 2 carol 198 120 649 10000
+player 3 dave 115 121 649 10000
+tick
+tick 1
+tick 100
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 7 3 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 0 INTERFACE_OPTIONS 12 7 0 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 3 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ dave
+tick 1
+opt 3 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+place 2 120 649
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 3 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+inv 3 0 1 - -
+opt 1 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+tick 1
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 3 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 busy 0
+opt 3 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 99 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 -1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 1 busy 1
+opt 2 INTERFACE_OPTIONS 12 7 2 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 3
+tick 1
+opt 1 INTERFACE_OPTIONS 12 6 2 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob
+set 1 iron 1
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 1 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 3 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ dave
+opt 3 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+invdel 3 0
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 2
+tick
+tick 1
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 privacy 4 2
+opt 1 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 100
+opt 3 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 3 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds RD ~
+tick
+world rsccabbage.conf
+player 0 alice 201 120 648 1289
+player 1 bob 10009 121 648 600
+player 2 carol 235 120 649 1289
+tick
+tick 1
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 0 iron 0
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+place 1 120 649
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 4 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 2 ignore 1
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ bob+x
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 ~ RD ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ carol
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 0
+tick
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 2 INTERFACE_OPTIONS 12 7 0 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+tick 1
+opt 2 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 3 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 7 0 2 0 0 ~ 0 0 0 ~ ~ ~
+set 0 banking 1
+opt 1 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 0 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+tick 1
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 ~ RD ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick 1
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 3 0 0 0 ~ 0 0 0 ~ ~ bob
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 7 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 ~ RD ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+opt 2 INTERFACE_OPTIONS 12 6 0 0 0 0 ~ 0 0 0 ~ ~ nobody
+tick 100
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 2 0 0 Reds ~ ~
+opt 0 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 1 0 0 Reds ~ ~
+unregister 2
+tick
+opt 1 INTERFACE_OPTIONS 12 10 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 7 1 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ nobody
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 1 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 ~ ~ bob+x
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 Reds RD ~
+opt 0 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 0 0 0 the+few ~ ~
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ 7 0 0 the+few RD ~
+opt 0 INTERFACE_OPTIONS 12 6 1 0 0 0 ~ 0 0 0 ~ ~ Alice
+opt 2 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 1 2 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 0 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 6 -1 0 0 0 ~ 0 0 0 ~ ~ alice
+opt 2 INTERFACE_OPTIONS 12 7 2 1 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 4 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 1
+tick
+opt 2 INTERFACE_OPTIONS 12 8 0 0 0 0 ~ 0 0 0 ~ ~ ~
+unregister 2
+tick
+opt 1 INTERFACE_OPTIONS 12 2 0 0 0 0 ~ -1 0 0 the+few RD ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 7 4 3 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 1 INTERFACE_OPTIONS 12 5 0 0 0 0 ~ 0 0 0 ~ ~ carol
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 0 INTERFACE_OPTIONS 12 1 0 0 0 0 ~ 0 0 0 ~ ~ ~
+set 0 friend 2
+opt 1 INTERFACE_OPTIONS 12 3 0 0 0 0 ~ 0 0 0 ~ ~ ~
+opt 2 INTERFACE_OPTIONS 12 9 0 0 0 0 ~ 0 0 0 Blues ~ Alice
+opt 0 INTERFACE_OPTIONS 12 7 0 0 0 0 ~ 0 0 0 ~ ~ ~
+tick

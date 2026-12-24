@@ -77,4 +77,116 @@ final class HostedMemoryRows {
             }
         }
     }
+    /** User {@code userId}'s rows as {@link fastrsc.server.persist.CharacterStore#hostedMemoryRows} reads them. */
+    static HostedMemory.Loaded rows(Connection c, long userId, long characterId, int world) throws SQLException {
+        HostedMemory.Kept bot = HostedMemory.Kept.EMPTY;
+        HostedMemory.Kept mine = HostedMemory.Kept.EMPTY;
+        HostedMemory.User user = HostedMemory.User.NONE;
+        if (characterId != 0) {
+            bot = keptRow(c, "SELECT m.base, m.log FROM hosted_memory m JOIN characters ch ON ch.id = m.character_id"
+                    + " JOIN accounts a ON a.id = ch.account_id WHERE m.character_id = ? AND a.user_id = ?", characterId, userId, false);
+        }
+        if (world != 0) {
+            mine = keptRow(c, "SELECT base, log FROM hosted_world_memory WHERE world = ? AND user_id = ?", world, userId, false);
+        }
+        bot = bot == null ? HostedMemory.Kept.EMPTY : bot;
+        mine = mine == null ? HostedMemory.Kept.EMPTY : mine;
+        try (PreparedStatement p = c.prepareStatement("SELECT version, memory FROM hosted_user_memory WHERE user_id = ?")) {
+            p.setLong(1, userId);
+            try (ResultSet rs = p.executeQuery()) {
+                if (rs.next()) {
+                    user = new HostedMemory.User(rs.getLong(1), rs.getBytes(2));
+                }
+            }
+        }
+        return new HostedMemory.Loaded(userId, bot, mine, user);
+    }
+
+    private static HostedMemory.Kept keptRow(Connection c, String sql, long a, long b, boolean lock) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement(lock ? sql + " FOR UPDATE" : sql)) {
+            p.setLong(1, a);
+            p.setLong(2, b);
+            try (ResultSet rs = p.executeQuery()) {
+                return rs.next() ? new HostedMemory.Kept(rs.getBytes(1), rs.getBytes(2)) : null;
+            }
+        }
+    }
+
+    /**
+     * One row replaced where it holds what {@code was} read ({@link fastrsc.server.persist.CharacterStore#hostedMemoryReplace});
+     * false where it changed since.
+     */
+    static boolean replace(Connection c, long userId, long characterId, int world, HostedMemory.Loaded was,
+            HostedMemory.Kept kept, HostedMemory.User user) throws SQLException {
+        if (characterId != 0) {
+            HostedMemory.Kept now = keptRow(c, "SELECT m.base, m.log FROM hosted_memory m JOIN characters ch ON ch.id = m.character_id"
+                    + " JOIN accounts a ON a.id = ch.account_id WHERE m.character_id = ? AND a.user_id = ?", characterId, userId, true);
+            if (!same(now, was.bot())) {
+                return false;
+            }
+            return upsert(c, now != null, "INSERT INTO hosted_memory (character_id, base, log) VALUES (?, ?, ?)",
+                    "UPDATE hosted_memory SET base = ?, log = ?, saved_at = now() WHERE character_id = ?", characterId, 0, kept);
+        }
+        if (world != 0) {
+            HostedMemory.Kept now = keptRow(c, "SELECT base, log FROM hosted_world_memory WHERE world = ? AND user_id = ?",
+                    world, userId, true);
+            if (!same(now, was.world())) {
+                return false;
+            }
+            return upsert(c, now != null, "INSERT INTO hosted_world_memory (user_id, world, base, log) VALUES (?, ?, ?, ?)",
+                    "UPDATE hosted_world_memory SET base = ?, log = ?, saved_at = now() WHERE user_id = ? AND world = ?", userId, world,
+                    kept);
+        }
+        if (was.user().version() == 0) {
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO hosted_user_memory (user_id, version, memory) VALUES (?, ?, ?)"
+                    + " ON CONFLICT (user_id) DO NOTHING")) {
+                p.setLong(1, userId);
+                p.setLong(2, user.version());
+                p.setBytes(3, user.bytes());
+                return p.executeUpdate() == 1;
+            }
+        }
+        try (PreparedStatement p = c.prepareStatement("UPDATE hosted_user_memory SET version = ?, memory = ?, saved_at = now()"
+                + " WHERE user_id = ? AND version = ?")) {
+            p.setLong(1, user.version());
+            p.setBytes(2, user.bytes());
+            p.setLong(3, userId);
+            p.setLong(4, was.user().version());
+            return p.executeUpdate() == 1;
+        }
+    }
+
+    /** Whether a row read now, null for none, holds what was read before, the empty for none. */
+    private static boolean same(HostedMemory.Kept now, HostedMemory.Kept was) {
+        if (now == null) {
+            return was.base().length == 0 && was.log().length == 0;
+        }
+        return java.util.Arrays.equals(now.base(), was.base()) && java.util.Arrays.equals(now.log(), was.log());
+    }
+
+    /** {@code kept} written: inserted where no row was, a row that came since refusing it; else the row updated. */
+    private static boolean upsert(Connection c, boolean present, String insert, String update, long key, int world,
+            HostedMemory.Kept kept) throws SQLException {
+        if (!present) {
+            try (PreparedStatement p = c.prepareStatement(insert + " ON CONFLICT DO NOTHING")) {
+                int at = 1;
+                p.setLong(at++, key);
+                if (world != 0) {
+                    p.setInt(at++, world);
+                }
+                p.setBytes(at++, kept.base());
+                p.setBytes(at, kept.log());
+                return p.executeUpdate() == 1;
+            }
+        }
+        try (PreparedStatement p = c.prepareStatement(update)) {
+            p.setBytes(1, kept.base());
+            p.setBytes(2, kept.log());
+            p.setLong(3, key);
+            if (world != 0) {
+                p.setInt(4, world);
+            }
+            return p.executeUpdate() == 1;
+        }
+    }
 }

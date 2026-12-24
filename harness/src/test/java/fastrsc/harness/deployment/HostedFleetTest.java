@@ -34,8 +34,9 @@ import org.junit.jupiter.api.Test;
  * A deliberate deviation (design §2, D-hosted-engine).
  *
  * <p>It reads the engine's binary ({@code fastrsc.hostedEngine}), the realm's walker files ({@code fastrsc.hostedNav},
- * {@code radium/walk}, {@code cut} and {@code edges} in it), what stands in the realm ({@code fastrsc.hostedPlacement},
- * {@code radium.tsv} in it), and the lab's defs and scripts ({@code fastrsc.labDefs}, {@code fastrsc.labScripts}): the
+ * {@code radium/walk}, {@code cut}, {@code edges} and {@code sites} in it), the folder its table planner's files are
+ * kept in and baked into where missing ({@code fastrsc.hostedTables}), what stands in the realm
+ * ({@code fastrsc.hostedPlacement}, {@code radium.tsv} in it), and the lab's defs and scripts ({@code fastrsc.labDefs}, {@code fastrsc.labScripts}): the
  * harness's {@code hostedFleetTest} names them. {@code fastrsc.hostedFleet.bots} and {@code .ticks} change the fleet,
  * and {@code fastrsc.hostedFleet.threads} the engine's threads; the engine's time and the world's are printed.
  */
@@ -221,6 +222,95 @@ class HostedFleetTest {
         }
     }
 
+    /** Asks trade0001 to trade, offers its tinderbox for what it offers, and accepts and confirms once it has. */
+    private static final String SELLER = """
+            export const scriptConfig: ScriptConfig = {};
+
+            export function onTick(): Action {
+                const w = bot.tradeWindow;
+                if (w === undefined) {
+                    if (bot.count(ItemId.TINDERBOX) == 0) return idle();
+                    const p = bot.player("trade0001");
+                    return p === undefined ? idle() : bot.tradeWith(p);
+                }
+                if (w.screen == "offer") {
+                    if (w.ours.length == 0) return bot.offer(ItemId.TINDERBOX, 1);
+                    if (w.theirs.length == 0 || w.accepted) return idle();
+                    return bot.acceptTrade();
+                }
+                return w.accepted ? idle() : bot.acceptTrade();
+            }
+            """;
+    /** Answers trade0000's request, offers its cooked meat, and accepts once trade0000 has. */
+    private static final String BUYER = """
+            export const scriptConfig: ScriptConfig = {};
+
+            export function onTick(): Action {
+                const w = bot.tradeWindow;
+                if (w === undefined) {
+                    if (bot.count(ItemId.COOKEDMEAT) == 0) return idle();
+                    for (const r of bot.tradeRequests) {
+                        for (const p of bot.players([r.name])) return bot.tradeWith(p);
+                    }
+                    return idle();
+                }
+                if (w.screen == "offer") {
+                    if (w.ours.length == 0) return bot.offer(ItemId.COOKEDMEAT, 1);
+                    if (!w.theyAccepted || w.accepted) return idle();
+                    return bot.acceptTrade();
+                }
+                return w.accepted ? idle() : bot.acceptTrade();
+            }
+            """;
+
+    @Test
+    void two_hosted_seats_trade_each_other_their_items_moved_as_saved() throws Exception {
+        Path dataRoot = TestInputs.dataRoot();
+        Path jar = TestInputs.file("fastrsc.deploymentJar");
+        Path work = Files.createTempDirectory("hosted-fleet-trade");
+        try (LocalPostgres pg = LocalPostgres.start()) {
+            String database = pg.fresh("record");
+            List<String> names = List.of("trade0000", "trade0001");
+            Path seller = Files.writeString(work.resolve("seller.ts"), SELLER);
+            Path buyer = Files.writeString(work.resolve("buyer.ts"), BUYER);
+            try (Recorder rec = Recorder.start(jar, dataRoot, work.resolve("logs"), database, pg.user(), "memory", List.of("radium"),
+                    List.of(world()), work.resolve("recorded"), "hosted-fleet-trade")) {
+                make(rec, RsaKeys.load(dataRoot), names);
+                try (java.sql.Connection c = java.sql.DriverManager.getConnection(database, pg.user(), null);
+                        java.sql.PreparedStatement p = c.prepareStatement("UPDATE characters SET inv_item = ARRAY[?],"
+                                + " inv_amount = '{1}', inv_noted = '{f}', inv_worn = '{f}'"
+                                + " WHERE account_id = (SELECT id FROM accounts WHERE username = ?)")) {
+                    for (Object[] each : new Object[][] {{TINDERBOX, "trade0000"}, {COOKEDMEAT, "trade0001"}}) {
+                        p.setInt(1, (Integer) each[0]);
+                        p.setString(2, (String) each[1]);
+                        assertEquals(1, p.executeUpdate(), "the stored inventory of " + each[1]);
+                    }
+                }
+                Map<String, String> run = drive(rec, work, list(work.resolve("trade.tsv"), names, List.of(seller, buyer)), 200, 2, -1);
+                assertEquals("0", run.get("faults"), "no script faulted: " + run);
+                assertEquals("false", run.get("wrong"), "every seat left by its logout: " + run);
+                // Their logouts' saves.
+                rec.steps(20);
+                try (java.sql.Connection c = java.sql.DriverManager.getConnection(database, pg.user(), null);
+                        java.sql.ResultSet rs = c.createStatement().executeQuery("SELECT a.username, ch.inv_item FROM characters ch"
+                                + " JOIN accounts a ON a.id = ch.account_id ORDER BY a.username")) {
+                    Map<String, List<Integer>> held = new TreeMap<>();
+                    while (rs.next()) {
+                        held.put(rs.getString(1), List.of((Integer[]) rs.getArray(2).getArray()));
+                    }
+                    assertEquals(Map.of("trade0000", List.of(COOKEDMEAT), "trade0001", List.of(TINDERBOX)), held,
+                            "the tinderbox and the cooked meat changed hands");
+                }
+                rec.finish();
+            }
+        } finally {
+            delete(work);
+        }
+    }
+
+    private static final int TINDERBOX = 166;
+    private static final int COOKEDMEAT = 132;
+
     /** A script that stands idle. */
     private static final String IDLES = """
             export const scriptConfig: ScriptConfig = {};
@@ -282,15 +372,15 @@ class HostedFleetTest {
             """;
 
     @Test
-    void a_bot_its_world_logs_out_is_parked_and_a_start_logs_it_in_again_its_script_running_on_from_where_it_stood() throws Exception {
+    void a_bot_its_world_logs_out_stops_its_script_and_a_start_runs_it_afresh() throws Exception {
         Path dataRoot = TestInputs.dataRoot();
         Path jar = TestInputs.file("fastrsc.deploymentJar");
-        Path work = Files.createTempDirectory("hosted-parked");
+        Path work = Files.createTempDirectory("hosted-logged-out");
         try (LocalPostgres pg = LocalPostgres.start()) {
             String database = pg.fresh("record");
-            String name = "parked0001";
+            String name = "loggedout1";
             try (Recorder rec = Recorder.start(jar, dataRoot, work.resolve("logs"), database, pg.user(), "memory", List.of("radium"),
-                    List.of(world()), work.resolve("recorded"), "hosted-parked");
+                    List.of(world()), work.resolve("recorded"), "hosted-logged-out");
                     java.sql.Connection db = java.sql.DriverManager.getConnection(database, pg.user(), null)) {
                 db.setAutoCommit(true);
                 make(rec, RsaKeys.load(dataRoot), List.of(name));
@@ -299,22 +389,15 @@ class HostedFleetTest {
                 try {
                     e.until(() -> state(db).equals("running"), 200, "the world starts the bot: " + state(db));
                     e.until(() -> state(db).equals("stopped"), 200, "the bot logs itself out: " + state(db));
-                    assertEquals("logged out", one(db, "SELECT reason FROM hosted_bots"), "parked by its own logout");
+                    assertEquals("Logged out", one(db, "SELECT reason FROM hosted_bots"), "stopped by its own logout");
                     assertEquals("stopped", one(db, "SELECT desired FROM hosted_bots"), "no login again unasked");
-                    // The JVM reads the rows again at the write's ring: the bot is parked, not stopped.
-                    Thread.sleep(1_000);
-                    for (int i = 0; i < 20; i++) {
-                        e.step();
-                    }
                     try (java.sql.Statement st = db.createStatement()) {
                         st.executeUpdate("UPDATE hosted_bots SET desired = 'running', generation = generation + 1, state = 'starting'");
                     }
                     e.until(() -> state(db).equals("running"), 200, "a start logs it in again: " + state(db));
-                    // Run afresh, it would log out again at its thirtieth tick.
-                    for (int i = 0; i < 60; i++) {
-                        e.step();
-                        assertEquals("running", state(db), "its script runs on, its variables as they stood");
-                    }
+                    // Its variables went with its logout: run afresh, it logs out again at its thirtieth tick.
+                    e.until(() -> state(db).equals("stopped"), 200, "run afresh, it logs itself out again: " + state(db));
+                    assertEquals("Logged out", one(db, "SELECT reason FROM hosted_bots"));
                 } finally {
                     e.end();
                 }
@@ -329,13 +412,14 @@ class HostedFleetTest {
     private static void wantRunning(java.sql.Connection db, String name, String script) throws Exception {
         String[] compiled = compile(script);
         try (java.sql.PreparedStatement p = db.prepareStatement("INSERT INTO hosted_bots (character_id, user_id, realm, world,"
-                + " entry, files, ir, ir_sha256, interests, desired, state) SELECT ch.id, a.user_id, ch.realm, 1, 'main.ts', '{}',"
-                + " ?, sha256(convert_to(?, 'UTF8')), ?, 'running', 'starting' FROM characters ch JOIN accounts a ON a.id = ch.account_id"
-                + " WHERE a.username = ?")) {
+                + " entry, files, ir, ir_sha256, interests, desired, state, sources, api) SELECT ch.id, a.user_id, ch.realm, 1, 'main.ts',"
+                + " '{}', ?, sha256(convert_to(?, 'UTF8')), ?, 'running', 'starting', '{}', ?"
+                + " FROM characters ch JOIN accounts a ON a.id = ch.account_id WHERE a.username = ?")) {
             p.setString(1, compiled[0]);
             p.setString(2, compiled[0]);
             p.setInt(3, Integer.parseInt(compiled[1]));
-            p.setString(4, name);
+            p.setInt(4, Integer.parseInt(compiled[2]));
+            p.setString(5, name);
             assertEquals(1, p.executeUpdate());
         }
     }
@@ -365,7 +449,7 @@ class HostedFleetTest {
         var answer = mapper.readTree(p.getInputStream().readAllBytes());
         assertEquals(0, p.waitFor());
         assertTrue(answer.has("ir"), answer.toString());
-        return new String[] {answer.get("ir").asString(), answer.get("interests").asString()};
+        return new String[] {answer.get("ir").asString(), answer.get("interests").asString(), answer.get("api").asString()};
     }
 
     /** The engine running the worlds' own bots on the world's link (no list), its standard input and output the frames. */
@@ -390,11 +474,9 @@ class HostedFleetTest {
 
         static Engine start(Recorder rec, Path work, List<String> more) throws IOException {
             Path log = work.resolve("engine.log");
-            Path nav = Path.of(System.getProperty("fastrsc.hostedNav")).resolve("radium");
             List<String> command = new ArrayList<>(List.of(System.getProperty("fastrsc.hostedEngine"), "run", "--stdio",
-                    "--nav", nav.toString(),
-                    "--placement", Path.of(System.getProperty("fastrsc.hostedPlacement")).resolve("radium.tsv").toString(),
-                    "--defs", System.getProperty("fastrsc.labDefs")));
+                    "--realm", radium(), "--tables", System.getProperty("fastrsc.hostedTables"), "--defs",
+                    System.getProperty("fastrsc.labDefs")));
             command.addAll(more);
             Process p = new ProcessBuilder(command).redirectError(log.toFile()).start();
             return new Engine(rec, p, log);
@@ -470,18 +552,22 @@ class HostedFleetTest {
         }
     }
 
+    /** Radium's realm as the engine takes it: its walker's files and its placement. */
+    private static String radium() {
+        return "radium:nav=" + Path.of(System.getProperty("fastrsc.hostedNav")).resolve("radium") + ",placement="
+                + Path.of(System.getProperty("fastrsc.hostedPlacement")).resolve("radium.tsv");
+    }
+
     /**
      * The engine on the world's link, its standard input and output carrying the frames: each step's frames to it, and
      * its answers, one a WELCOME or TICK frame, to the world before the next step.
      */
     private static Map<String, String> drive(Recorder rec, Path work, Path list, int ticks, int bots, int termAt) throws Exception {
         Path log = work.resolve(list.getFileName() + ".log");
-        Path nav = Path.of(System.getProperty("fastrsc.hostedNav")).resolve("radium");
         List<String> command = new ArrayList<>(List.of(System.getProperty("fastrsc.hostedEngine"), "run", "--stdio",
                 "--bots", list.toString(), "--ticks", Integer.toString(ticks), "--stats", work.resolve("stats.tsv").toString(),
-                "--nav", nav.toString(),
-                "--placement", Path.of(System.getProperty("fastrsc.hostedPlacement")).resolve("radium.tsv").toString(),
-                "--defs", System.getProperty("fastrsc.labDefs")));
+                "--realm", radium(), "--tables", System.getProperty("fastrsc.hostedTables"), "--defs",
+                System.getProperty("fastrsc.labDefs")));
         String threads = System.getProperty("fastrsc.hostedFleet.threads");
         if (threads != null) {
             command.addAll(List.of("--threads", threads));

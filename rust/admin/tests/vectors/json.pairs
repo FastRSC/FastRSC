@@ -1,0 +1,166 @@
+? {}
+= {}
+? []
+= []
+?  {"a" : 1 , "b":[true,false,null]} 
+= {"a":1,"b":[true,false,null]}
+? {"b":1,"a":2,"b":3}
+= {"b":3,"a":2}
+? "plain"
+= "plain"
+? "\\u0041\\u00e9\\u4e2d"
+= "Aé中"
+? "\\ud83d\\ude00"
+= "😀"
+? "\\ud83d"
+= "?"
+? "\\ude00x"
+= "?x"
+? "tab\\tnl\\ncr\\rbs\\\\q\\"sl\\/b\\bf\\f"
+= "tab\\tnl\\ncr\\rbs\\\\q\\"sl/b\\u0008f\\u000c"
+? "\\u001f\\u0000\\u007f"
+= "\\u001f\\u0000\x7f"
+? 0
+= 0
+? -0
+= 0
+? +5
+= 5
+? 007
+= 7
+? 1.0
+= 1.0
+? 1e10
+= 1.0E10
+? 1E+2
+= 100.0
+? 1.5e-7
+= 1.5E-7
+? -0.0
+= -0.0
+? 0.1
+= 0.1
+? 100.0
+= 100.0
+? 1e21
+= 1.0E21
+? 1e-3
+= 0.001
+? 123456789.123
+= 1.23456789123E8
+? 1.e5
+= 100000.0
+? .5
+= 0.5
+? -.5
+= -0.5
+? 9223372036854775807
+= 9223372036854775807
+? -9223372036854775808
+= -9223372036854775808
+? 9223372036854775808
+! not a number at character 0
+? 1e400
+= null
+? -1e400
+= null
+? 4.9e-324
+= 4.9E-324
+? 1e-400
+= 0.0
+? 2.2250738585072014E-308
+= 2.2250738585072014E-308
+? 0.30000000000000004
+= 0.30000000000000004
+? 1-2
+! not a number at character 0
+? --1
+! not a number at character 0
+? -
+! not a value at character 0
+? e5
+! not a number at character 0
+? 1e
+! not a number at character 0
+? +
+! not a number at character 0
+? 1..2
+! not a number at character 0
+? true
+= true
+? false
+= false
+? null
+= null
+? tru
+! not a value at character 0
+? nul
+! not a value at character 0
+? True
+! not a value at character 0
+? truex
+! text after the value at character 4
+? null null
+! text after the value at character 5
+? 
+! a value is missing at character 0
+?    
+! a value is missing at character 3
+? [1,]
+! not a value at character 3
+? [,1]
+! not a value at character 1
+? {"a":1,}
+! a key is a string at character 7
+? {,}
+! a key is a string at character 1
+? {"a"}
+! expected ':' at character 4
+? {"a":}
+! not a value at character 5
+? {1:2}
+! a key is a string at character 1
+? [1 2]
+! expected ']' at character 3
+? {"a":1 "b":2}
+! expected '}' at character 7
+? "unclosed
+! a string is not closed at character 9
+? "\\
+! an escape is not finished at character 2
+? "\\u12"
+! a \\u escape is short at character 3
+? "\\u12g4"
+! a \\u escape is not hex at character 3
+? "\\u+123"
+= "ģ"
+? "\\u-001"
+= "￿"
+? "\\x"
+! an unknown escape at character 2
+? "a\x01b"
+! a control character in a string at character 2
+? "é😀"
+= "é😀"
+? [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+= [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+? [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+! nested too deep at character 33
+? {"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+! nested too deep at character 165
+? {"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":{"a":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+! nested too deep at character 165
+? [1,[2,[3,{"x":"y"}]]]
+= [1,[2,[3,{"x":"y"}]]]
+? \t\r\n[1]\n
+= [1]
+? [1]\x0b
+! text after the value at character 3
+? \xa0[1]
+! not a value at character 0
+? {"\\u0000":"k"}
+= {"\\u0000":"k"}
+? {"":""}
+= {"":""}
+? ["a","a"]
+= ["a","a"]

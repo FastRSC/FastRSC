@@ -1,0 +1,24 @@
+# Commands, each offered to every command plugin in the trigger's order: a player's, one no plugin knows, a
+# moderator's refused to a player, and an administrator's with its arguments missing and given.
+world rsccabbage.conf 0
+content
+player 0 220 446 10009
+player 1 220 456 235
+watch 220 446
+watch 220 456
+tick 1
+in 0 Command COMMAND 6b696c6c73
+tick 2
+in 1 Command COMMAND 6e6f73756368636f6d6d616e64
+tick 2
+in 0 Command COMMAND 696e76697369626c65
+tick 2
+in 1 Command COMMAND 74696d65
+tick 2
+set 0 group 0
+in 0 Command COMMAND 74656c65706f7274
+tick 2
+in 0 Command COMMAND 6974656d
+tick 2
+in 0 Command COMMAND 6974656d2031302035
+tick 3

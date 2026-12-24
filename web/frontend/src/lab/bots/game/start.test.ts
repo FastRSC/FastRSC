@@ -217,14 +217,6 @@ export function onTick(): Action {
                     {key: "lab_text", type: "string", value: "a b"},
                 ],
             );
-            await assert.rejects(
-                LabSession.start(nodeWorldSource(realm), {
-                    seed: "7",
-                    ...oneFile(source.replace("Black knight's fortress", "No such quest")),
-                    bots: BOTS,
-                }),
-                {message: "scriptConfig.lab.quests: there is no quest No such quest."},
-            );
             s.close();
         },
     );
@@ -253,6 +245,17 @@ void test('quests: "done" is each of the realm\'s quests done; {all: "done", …
     });
     assert.throws(() => quests('{start: {x: 1, y: 2}, quests: {"Peeling the Onion": 1}}'), {
         message: "scriptConfig.lab.quests: Peeling the Onion is Kimchi's, and this is Radium.",
+    });
+    // A quest no realm has is the compiler's error; a configuration that has one anyway is refused as it starts.
+    const unknown = compileModule(
+        new Map([["script.ts", 'export const scriptConfig: ScriptConfig = {lab: {quests: {"No such quest": 2}}};\n']]),
+        "script.ts",
+    );
+    assert.deepEqual(unknown.ok ? [] : unknown.errors.map((e) => e.message), [
+        '"No such quest" is no key of QuestNames: did you mean "Doric\'s quest"?',
+    ]);
+    assert.throws(() => startOf({lab: {start: {x: 1, y: 2}, quests: {"No such quest": 2}}}, "radium"), {
+        message: "scriptConfig.lab.quests: there is no quest No such quest.",
     });
     const cache = (lab: string, realm: Realm = "radium") =>
         startOf(configured(lab).config, realm).cache.map((e) => (e.kind === "cache" ? [e.key, e.type, e.value] : []));

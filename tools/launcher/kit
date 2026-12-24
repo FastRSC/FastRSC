@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# kit DIR: the launcher's sources for the installer builds (.github/workflows/checks.yml, Installer kit): its two crates,
-# the tools that build them, and the cargo workspace cut down to those two (tools/cargo/prune.py).
+# kit DIR: the launcher's sources for the installer builds (.github/workflows/checks.yml, Installer kit): its two
+# crates, the game server's crates they build on (rust/: java, addresses, prelogin, net, botlink), the tools that build
+# them, and the cargo workspace cut down to those (tools/cargo/prune.py).
 set -euo pipefail
 out=$1
 cd "$(dirname "$0")/../.."
@@ -8,5 +9,9 @@ mkdir -p "$out"
 tar -cf - tools/launcher tools/lab-env.sh tools/lab_env.py rust-toolchain.toml .cargo/config.toml \
   launcher-rs/Cargo.toml launcher-rs/src launcher-rs/resources \
   launcher-gui-rs/Cargo.toml launcher-gui-rs/build.rs launcher-gui-rs/src launcher-gui-rs/ui launcher-gui-rs/windows \
-  launcher-gui-rs/icons | tar -xf - -C "$out"
-python3 -I tools/cargo/prune.py --keep launcher-rs launcher-gui-rs --out "$out"
+  launcher-gui-rs/icons rust/rustfmt.toml \
+  rust/java/Cargo.toml rust/java/src rust/addresses/Cargo.toml rust/addresses/src \
+  rust/prelogin/Cargo.toml rust/prelogin/src rust/net/Cargo.toml rust/net/src \
+  rust/botlink/Cargo.toml rust/botlink/src | tar -xf - -C "$out"
+python3 -I tools/cargo/prune.py --keep launcher-rs launcher-gui-rs rust/java rust/addresses rust/prelogin rust/net \
+  rust/botlink --out "$out"

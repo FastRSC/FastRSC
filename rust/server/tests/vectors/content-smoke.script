@@ -1,0 +1,11 @@
+# A banker's dialogue: the menu opened, answered, and the bank shown.
+world rsccabbage.conf 0
+content
+player 0 220 446 10009
+npc 95 221 446 0
+watch 220 446
+tick 1
+in 0 TargetMob NPC_TALK_TO 0
+tick 8
+in 0 MenuOption QUESTION_DIALOG_ANSWER 0
+tick 8

@@ -1,0 +1,26 @@
+world uranium.conf 0
+player 0 120 650
+player 1 121 650
+stat p1 3 30 30 30000
+stat p0 0 40 40 150000
+stat p0 2 40 40 150000
+stat p0 3 40 40 150000
+npc 19 122 650 0
+npc 196 120 651 0
+xptab
+retreats n0
+melee p0 n0 20
+melee n0 p0 20
+ranged p0 188 11 n0 0 10
+fight p0 n0
+tick 12 1
+ground
+events
+psn p1 30
+tick 3
+fire p1 n1 5 2 1
+tick 3 1
+kill n1 p1
+ground
+events
+tick 2

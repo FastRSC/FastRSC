@@ -47,7 +47,7 @@ class PassCloseReplayTest {
      * Ticks 1 to 3; the connection opens during tick 1 and is let in, answered and closed before tick 2. With
      * {@code answered}, the answer went out before the server saw the close.
      */
-    private Path recording(String name, boolean answered) throws IOException {
+    Path recording(String name, boolean answered) throws IOException {
         Path file = dir.resolve(name);
         RrecWriter w = new RrecWriter(file, 0, RrecWriter.Options.recording());
         w.write(new Rec.Meta(Leases.META));
@@ -82,7 +82,7 @@ class PassCloseReplayTest {
      * Ticks 1 to 3; the connection opens before tick 2, is sent its session id, and its client writes its login and
      * closes before the pass that would answer it; the recorder fences the closed connection in tick 2.
      */
-    private Path closedBeforeThePass(String name) throws IOException {
+    Path closedBeforeThePass(String name) throws IOException {
         Path file = dir.resolve(name);
         RrecWriter w = new RrecWriter(file, 0, RrecWriter.Options.recording());
         w.write(new Rec.Meta(Leases.META));
@@ -109,7 +109,7 @@ class PassCloseReplayTest {
         return file;
     }
 
-    private Path dataRoot() throws IOException {
+    Path dataRoot() throws IOException {
         Path root = Files.createDirectories(dir.resolve("root"));
         for (long k = 0; k <= TICKS; k++) {
             Files.write(root.resolve("digest-" + k + ".bin"),
@@ -118,7 +118,7 @@ class PassCloseReplayTest {
         return root;
     }
 
-    private Path stubJar() throws IOException {
+    Path stubJar() throws IOException {
         Path src = Files.createDirectories(dir.resolve("src/stub")).resolve("Contract.java");
         Files.writeString(src, """
                 package stub;

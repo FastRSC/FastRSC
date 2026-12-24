@@ -1,0 +1,38 @@
+> world default.conf
+> player 0 alice
+> sql log first
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+> sql throw broken
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+> sql log second
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+> sql error asserted
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+> sql log third
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+log first
+log the SQL thread: java.lang.IllegalStateException: broken
+log second
+log the SQL thread: java.util.concurrent.CompletionException: java.lang.AssertionError: asserted
+log third
+> sqlrun
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+> sqlrun
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+> sql log fourth
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+> ticks 1
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0
+log fourth
+> sqlrun
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+pass 0 draws 0

@@ -1,3 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-let g = 1;
-function g() {}

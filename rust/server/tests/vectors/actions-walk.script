@@ -1,0 +1,7856 @@
+world uranium.conf 1
+player 0 132 500
+player 1 132 510
+player 2 129 500
+player 3 134 502
+player 4 132 504
+player 5 131 508
+player 6 127 506
+player 7 127 501
+tick
+tick
+walk 1 0 129 498 1,-3 3,0
+walk 5 1 134 509 -2,0 -4,-1 -2,3
+walk 4 0 124 505 -2,1 -6,-1 -4,-5
+group 1 10
+cache 1 invisible 1
+wtam 6 p7 3 0 ATTACK
+walk 4 0 129 511
+tick
+tick
+tick
+tick
+tick
+follow p2 p7 1 1 0
+tick
+wtam 5 p2 0 1 ATTACKMAGIC
+walk 4 1 121 510 -4,2 -8,2 -9,-1 -10,-5 -11,-1
+follow p3 p6 1 0 0
+follow p0 p1 1 1 1
+resetall 0 1 0
+group 2 8
+cache 2 invisible 1
+walk 2 1 134 508
+tick
+wtam 6 p0 2 0 OTHER
+follow p0 p1 0 0 0
+wtao 0 121 496
+walk 4 0 126 512 -1,-1
+follow p2 p7 0 0 0
+tick
+walk 3 0 133 504 -2,0 -3,-3 -3,-1
+tick
+wtao 3 128 512
+wtam 5 p6 2 1 ATTACKMAGIC
+tick
+tick
+unfollow p7
+tick
+wtao 6 125 496
+tick
+walk 6 1 130 507 -2,4 -4,0 -6,3 -6,6 -9,3
+walkent 0 137 509
+wtam 2 p5 0 0 ATTACK
+next p6
+walk 5 0 137 501
+tick
+walk 5 0 124 510 3,4 7,3 11,4 13,1 12,-2
+resetall 4 0 1
+wtam 6 p3 3 0 ATTACK
+catch
+follow p5 p3 2 1 0
+tick
+walk 4 1 139 496 0,-1 -1,-3
+tick
+walk 1 1 121 496 4,4 8,1 12,4
+wtap 0 136 502 1
+tick
+tick
+walk 5 1 139 498 2,0 -1,-2 -2,-6 0,-5 2,-6
+wtam 3 n2145 2 0 ATTACKMAGIC
+tick
+follow p5 p2 1 0 0
+walk 1 0 126 509 2,0 1,4 -3,0 -7,-1
+place 7 129 502
+region 127 505
+view 131 497
+tick
+unfollow p2
+place 6 125 510
+tick
+walk 7 1 128 510 -2,-1 1,1 0,1
+follow p7 p6 1 1 1
+walk 2 1 135 501 -3,1 -5,5 -8,1 -4,-3
+catch
+tick
+tick
+tick
+follow p7 p2 1 0 1
+tick
+wtap 4 131 505 2
+tick
+tick
+tick
+walk 2 0 134 512 -1,-3
+tick
+tick
+walk 5 1 121 503 4,-1
+tick
+walks 1 133 510
+walk 6 1 127 496
+walk 1 0 137 499 1,-4
+walk 5 0 137 514 -3,2 -1,2
+tick
+tick
+unfollow p4
+tick
+busy p0 1
+unfollow p3
+walk 3 0 122 499
+tick
+walk 4 0 125 500 -1,1
+tick
+tick
+tick
+walk 1 0 124 506 3,1
+tick
+walk 2 0 134 498 -4,-2 -2,-3 -5,-3 -4,-7
+tick
+tick
+tick
+walks 3 137 505
+tick
+walk 2 1 139 497 1,1 5,-1 6,-3 3,-5 6,-3
+tick
+walk 4 0 121 496 -1,4 -4,4 -7,1 -3,5
+tick
+unfollow p3
+walks 5 134 501
+follow p4 p5 2 1 1
+walk 3 1 129 504 2,-2
+wtao 3 123 504
+walk 1 0 121 506 0,-3 2,-4 3,-8 6,-8 5,-10
+walk 0 1 130 508 2,0 -1,3 1,5
+wtap 2 131 503 0
+resetall 4 0 0
+tick
+tick
+walk 3 0 -1984 2919 1323,1559
+tick
+unfollow p3
+tick
+wtap 6 128 507 2
+walk 3 1 131 508 -1,-4 -2,-8
+walk 2 0 129 503 1,1 -2,-3 -3,-3 -3,1 -7,3
+next p4
+tick
+follow p7 p3 0 1 0
+follow p2 n1210 1 1 1
+tick
+walk 5 0 128 509 -4,-1 -8,2 -7,-2 -9,0
+tick
+tick
+tick
+tick
+walk 5 1 121 502 -4,0 -6,1
+wtam 3 p4 2 1 OTHER
+walk 7 0 135 509 0,-1 -2,-2 1,-3 0,1 0,4
+busy p1 0
+walk 5 1 134 511 0,-1
+tick
+walk 0 1 129 508 0,3 4,4
+tick
+region 127 505
+view 134 513
+place 0 125 500
+walk 6 1 132 505 1,4 -3,3 -3,3 -7,0
+walk 4 1 138 511 -2,-3
+group 2 10
+cache 2 invisible 0
+walkent 4 138 509
+tick
+tick
+tick
+tick
+walk 1 0 122 508 -2,-2 1,-5
+tick
+follow p5 n521 2 1 0
+walkent 5 130 513
+tick
+tick
+walks 3 133 507
+attr 7 blink 1
+tick
+walk 5 0 136 503 3,3 5,7 3,10 7,7 8,9
+walk 6 1 137 511 2,3 5,0 8,3 4,1 1,2
+catch
+walk 3 1 126 503 -3,-1 -7,-5
+tick
+tick
+follow p6 p7 2 0 1
+walk 0 0 126 507 -1,-1 -4,-4
+tick
+tick
+wtam 3 p7 1 0 ATTACKMAGIC
+wtap 3 133 500 0
+wtam 3 p1 0 1 ATTACKMAGIC
+tick
+tick
+tick
+wtam 0 p1 3 1 ATTACKMAGIC
+tick
+place 0 129 501
+tick
+tick
+tick
+walk 0 1 136 502
+next p7
+tick
+walk 7 0 123 502 -1,-4 -3,-1
+tick
+walk 2 0 127 510 3,1 5,1 6,3 9,3 13,3
+walk 0 0 133 496
+place 6 127 503
+tick
+group 0 10
+cache 0 invisible 0
+follow p6 p5 1 0 0
+walk 2 0 138 505
+walk 6 0 133 496 -4,2 -6,6 -7,4
+unfollow p0
+walk 0 1 126 514 -2,3 -4,0 -4,0 0,1 3,-2
+tick
+tick
+tick
+unfollow p0
+place 5 131 505
+follow p0 p5 2 0 1
+tick
+walk 3 0 133 507 -2,4
+tick
+walk 3 0 135 501 -4,4 -2,0
+tick
+next p5
+tick
+tick
+tick
+tick
+attr 0 blink 1
+tick
+catch
+tick
+tick
+next p1
+group 7 2
+cache 7 invisible 1
+walk 5 1 137 507 -4,-1 -2,2 2,6 -2,4 2,0
+wtap 7 132 511 2
+walk 5 1 139 498 -1,-1
+walk 0 1 128 507
+walk 5 1 125 509
+follow p2 p7 1 0 1
+tick
+tick
+walkent 1 136 511
+tick
+tick
+unfollow p6
+tick
+unfollow p4
+walk 3 0 121 500
+follow p4 p7 1 1 0
+walk 5 1 138 508 -3,4 -2,3 -3,1
+tick
+tick
+tick
+walk 4 1 135 512 3,0
+tick
+wtap 2 126 506 0
+tick
+tick
+tick
+walk 1 1 159 522 54,21
+resetall 2 0 0
+walk 7 1 132 502 4,2
+tick
+catch
+walks 3 134 497
+tick
+walks 3 130 513
+walk 0 1 69 467 -19,43
+tick
+tick
+walk 1 0 139 509 -4,-4 -2,-7 0,-7 3,-8
+catch
+walk 1 1 121 512 2,1 0,0
+wtao 5 128 507
+walk 4 1 130 500 -4,-2 -7,1 -9,0
+tick
+tick
+tick
+walk 0 1 129 505 4,0 3,2 4,2
+unfollow p0
+tick
+walk 5 1 126 513 -4,2 0,6 -3,2 -1,6 0,9
+tick
+resetall 6 0 1
+tick
+walk 0 1 130 503 0,2 4,6 7,9 5,9 3,6
+tick
+wtao 2 123 508
+tick
+attr 3 blink 0
+tick
+walk 2 1 128 512 -2,1 -1,0 -3,-4 -1,-5
+walk 3 1 220 565 19,21
+walk 7 0 129 513
+walks 4 136 500
+walk 6 0 44 473 12,-60
+resetall 2 0 0
+tick
+walk 7 1 123 504 -4,-3 -4,-5
+tick
+group 2 5
+cache 2 invisible 0
+tick
+tick
+follow p0 p5 1 1 0
+tick
+walk 6 0 139 501 4,4 4,7 1,9 5,5
+wtam 7 p1 1 1 ATTACK
+follow p3 p6 2 1 0
+tick
+walk 0 1 121 508 0,-1 -4,-5
+place 6 128 511
+walk 0 0 123 507 3,-3 4,-7 3,-9 5,-8 8,-4
+tick
+walk 0 0 133 507 4,0 2,2 5,6 3,5
+tick
+walks 6 123 504
+tick
+follow p7 n2923 2 0 1
+tick
+tick
+tick
+follow p6 p7 0 0 0
+walk 6 1 121 498
+tick
+follow p3 p7 0 0 1
+tick
+walkent 3 125 513
+tick
+walks 2 121 498
+walk 5 0 122 500 4,-2 0,-3
+wtap 5 130 503 1
+inv 4 1096 0
+wtao 4 133 504
+tick
+wtam 6 p7 2 0 ATTACK
+walk 1 0 128 505 0,-4 1,0
+wtao 6 134 496
+walk 5 0 121 499 -2,-4
+tick
+tick
+wtam 2 p1 1 0 OTHER
+catch
+tick
+tick
+walk 5 0 121 498 -3,-3 -3,-1 -5,-4 -8,-1
+tick
+unfollow p3
+place 5 132 498
+tick
+follow p7 p3 2 1 0
+wtam 1 p2 1 0 ATTACK
+tick
+tick
+resetall 5 1 1
+tick
+tick
+walks 4 135 497
+tick
+wtam 2 p0 0 0 ATTACK
+tick
+unfollow p5
+place 3 134 507
+tick
+wtam 2 p6 1 0 ATTACK
+wtam 6 p7 0 1 OTHER
+tick
+tick
+tick
+walk 6 1 136 508 -4,3 -1,-1 2,-3
+tick
+inv 1 1096 0
+tick
+walk 3 0 127 508 3,2
+tick
+unfollow p4
+wtao 7 133 514
+walk 5 0 131 500 3,4 5,3
+tick
+tick
+wtam 4 p6 1 0 ATTACKMAGIC
+tick
+tick
+tick
+walkent 3 135 501
+tick
+follow p4 n212 1 1 0
+resetall 5 1 1
+catch
+tick
+wtam 1 p3 3 1 ATTACK
+next p2
+walkent 7 125 509
+walk 1 0 133 513 -4,1 -6,2 -9,2 -11,-1
+walk 6 0 137 508 4,4
+wtam 0 p6 0 0 OTHER
+walk 5 0 135 506 4,-3 1,-2 1,0 -1,0
+tick
+tick
+attr 1 blink 0
+walk 5 1 136 497 1,3 5,1 9,2
+region 132 512
+view 116 525
+follow p6 p3 2 0 0
+walk 2 0 131 503 -2,-2 -3,-6 -7,-9 -3,-11
+tick
+walk 1 0 121 503 1,-2 -3,-3 -1,-4 1,-5
+tick
+tick
+wtam 4 p2 2 1 ATTACK
+tick
+tick
+tick
+follow p6 n1645 0 1 1
+inv 2 1096 0
+follow p5 p3 2 1 0
+region 136 509
+view 115 515
+walk 4 0 130 510 0,1 2,0 2,-4 1,-6
+tick
+walk 7 1 132 504 0,-1 -4,-2 -6,-2 -4,-2
+tick
+walk 3 1 135 510 2,-4 4,-4
+walk 2 0 122 512
+walk 4 1 135 508 -2,-2 -5,-1 -3,-3
+walk 2 1 134 498 -2,-4 0,-6 2,-2
+wtap 3 131 510 0
+walk 7 0 139 508 1,-4 2,-4 -2,-6 -2,-7
+follow p6 p0 1 1 0
+walkent 4 135 497
+wtam 5 p6 0 1 OTHER
+walk 4 1 130 503 3,4 5,5 7,1 10,1
+tick
+wtam 3 n3132 2 1 ATTACK
+wtam 7 n2756 1 0 ATTACKMAGIC
+catch
+walk 2 1 122 506 -2,-4
+tick
+tick
+resetall 5 1 1
+follow p2 p3 0 1 0
+tick
+wtao 2 123 496
+wtap 2 135 502 1
+follow p4 p5 0 0 1
+next p4
+tick
+walk 0 0 122 497
+tick
+walk 1 0 139 500 -3,-1 -2,-2 2,-1 6,0 5,-2
+tick
+walk 0 1 169 540 7,32
+tick
+tick
+walkent 0 129 512
+walk 2 0 133 514 -4,-1 -4,1 -2,-3
+catch
+walk 2 1 133 500 -4,2 -1,1
+walk 0 1 139 501 0,0 -4,-3 -5,-5
+walk 1 0 72 547 50,-90
+wtap 6 124 508 1
+walk 3 0 127 500 1,3
+wtam 4 p5 2 1 OTHER
+follow p3 p0 1 0 1
+walk 1 0 133 507 1,3 4,0
+walk 5 0 132 514
+tick
+walk 4 0 136 508
+walk 6 0 121 512 -1,-1 -4,1 -2,-1 -1,-5 3,-5
+tick
+walk 0 1 139 511 -4,0 -2,-2 -4,-2 -4,2 -4,-1
+follow p6 n2483 1 1 0
+follow p5 p0 0 0 0
+tick
+unfollow p7
+tick
+follow p3 p5 2 1 1
+follow p5 p0 0 1 1
+tick
+walk 0 1 133 513 3,-2 -1,-5 1,-1 -2,-5
+tick
+tick
+tick
+wtam 0 p5 2 0 ATTACK
+wtam 1 p5 0 1 OTHER
+walk 6 1 135 505 1,4 -1,7
+inv 5 1096 0
+walk 7 0 133 502 -3,3 1,6 -3,8 -7,11
+walk 2 1 138 497 4,-4 0,-1 -4,-5 -6,-3
+attr 7 blink 1
+walk 2 1 136 496 -4,0 -2,-4 1,-4
+walk 4 0 138 508 2,2 3,-2
+wtam 0 p7 1 0 OTHER
+group 5 3
+cache 5 invisible 1
+wtap 4 136 499 1
+walk 2 1 134 504
+follow p0 p5 2 0 1
+catch
+tick
+wtam 3 p7 0 0 ATTACKMAGIC
+follow p7 p4 0 0 0
+attr 7 blink 0
+follow p2 n562 1 0 1
+wtao 1 139 505
+tick
+wtam 2 p4 2 1 OTHER
+tick
+wtap 2 130 508 0
+walks 1 122 498
+region 124 498
+view 124 525
+walk 1 1 124 505
+tick
+walks 2 131 513
+follow p4 p2 0 0 0
+tick
+walk 4 1 128 498 -3,-4
+walk 6 1 122 507
+group 5 10
+cache 5 invisible 1
+follow p3 n625 0 1 1
+walk 3 1 130 503
+tick
+wtap 4 126 508 0
+region 129 508
+view 132 511
+tick
+walk 2 1 136 511
+group 7 8
+cache 7 invisible 1
+walk 6 0 132 512 2,-4 3,-6 7,-3
+wtam 5 n3471 3 0 ATTACKMAGIC
+walk 4 0 136 513 0,-2
+region 132 506
+view 132 492
+follow p6 p0 0 1 0
+walk 3 0 125 501 -4,0 -3,-1 -4,1 -2,-3
+wtao 1 131 506
+walk 4 1 135 510 4,3 8,3 8,4 6,4
+tick
+region 125 512
+view 131 488
+unfollow p7
+walk 3 1 69 567 57,28
+wtap 0 129 499 1
+walk 7 0 133 503 2,3
+tick
+tick
+tick
+tick
+tick
+wtam 2 p7 0 1 ATTACKMAGIC
+walk 7 1 124 510 1,-4 5,-7
+wtap 6 131 507 1
+catch
+unfollow p0
+tick
+tick
+tick
+tick
+tick
+catch
+wtam 2 n1273 0 0 ATTACK
+tick
+tick
+resetall 5 0 1
+wtam 0 p4 0 0 ATTACK
+wtap 6 134 499 2
+follow p2 p0 2 1 1
+follow p6 n1274 0 0 0
+walk 2 1 127 514 -2,3 -2,-1 -3,2 -3,2
+walk 5 1 1604 -293 2443,-60
+tick
+walkent 7 124 509
+tick
+tick
+walk 3 0 136 505
+place 2 134 503
+walk 2 0 121 511 4,1
+walk 3 0 119 492 -26,21
+wtap 4 136 507 1
+tick
+tick
+wtam 4 n652 1 0 OTHER
+walk 6 0 125 507 -4,-3 -8,-5 -6,-5 -8,-7 -9,-8
+wtao 5 134 511
+walks 6 123 500
+follow p0 p1 2 1 1
+walk 7 0 138 499 -4,0 -3,-3
+tick
+resetall 2 1 0
+tick
+walk 0 1 124 506 1,0 2,1 1,2
+wtam 4 n208 0 0 ATTACKMAGIC
+resetall 0 1 1
+wtam 2 n3385 1 0 ATTACKMAGIC
+region 128 504
+view 145 524
+wtao 0 122 500
+tick
+tick
+walk 6 0 134 507 0,-4 -3,-3
+walk 7 0 135 497 -3,-3 -4,-1 -1,-4 1,-4 1,-8
+follow p5 p7 2 1 0
+tick
+tick
+walk 3 1 139 514 -1,-1
+unfollow p6
+unfollow p6
+resetall 7 0 0
+walk 0 0 134 502 2,0 3,-2
+wtam 7 p4 3 0 OTHER
+wtao 5 121 507
+region 129 498
+view 122 518
+follow p1 n1760 1 1 1
+follow p5 p6 1 1 0
+walks 5 138 497
+follow p5 p1 0 0 0
+walk 1 1 134 506 -4,-4 -8,-1
+next p3
+walk 0 1 121 503 2,-4 0,-5 -4,-4 -8,-2 -6,2
+tick
+wtam 2 p3 1 1 ATTACK
+walk 4 1 220 -73 -1617,2785
+walk 5 1 122 507 -4,1 0,-1 4,-3 5,-1
+tick
+tick
+walk 1 0 131 500 -4,1 -1,5 -3,6 -6,6 -6,4
+walk 6 0 130 508 1,2 0,3 -2,3 0,4 2,5
+wtao 4 125 507
+walk 5 0 122 509 1,-2 3,-4 -1,0 1,-3
+tick
+wtap 4 135 503 2
+wtam 5 p6 1 0 OTHER
+follow p7 p3 2 0 0
+walk 7 1 170 462 72,-90
+tick
+tick
+wtam 6 p7 3 0 OTHER
+unfollow p4
+attr 0 blink 0
+tick
+walk 6 0 -944 290 1874,558
+tick
+wtam 6 p4 1 0 OTHER
+group 1 9
+cache 1 invisible 0
+tick
+tick
+catch
+tick
+tick
+walk 6 0 126 504 -2,1 -6,2 -9,-1 -12,-1
+tick
+tick
+walks 0 129 510
+walk 4 0 136 506 2,-4 5,0 7,-3
+tick
+tick
+follow p3 p7 1 0 1
+tick
+follow p2 n3244 2 0 1
+tick
+wtam 0 p5 0 1 OTHER
+tick
+next p0
+walkent 5 127 504
+follow p4 n2577 1 1 0
+follow p3 n1770 0 1 1
+follow p7 n2236 1 1 1
+walk 0 1 124 496 0,-1 -1,-2
+tick
+wtam 1 n3584 3 0 OTHER
+tick
+follow p6 n2121 0 1 0
+group 1 4
+cache 1 invisible 1
+follow p4 p7 1 1 1
+tick
+tick
+tick
+tick
+place 2 127 506
+walk 6 1 131 500
+tick
+wtap 7 124 510 1
+wtap 2 127 508 2
+wtao 2 136 512
+tick
+tick
+wtao 3 128 508
+tick
+unfollow p7
+tick
+tick
+walk 7 0 121 505 1,4 2,0
+tick
+follow p3 p2 2 0 0
+tick
+catch
+resetall 3 1 1
+tick
+follow p2 p7 1 1 0
+follow p5 p4 0 1 0
+tick
+wtam 4 p5 2 0 ATTACKMAGIC
+tick
+resetall 4 1 0
+tick
+follow p6 p0 0 0 1
+resetall 1 0 0
+walk 3 1 130 508 4,1 0,-3
+catch
+walk 1 0 132 498 -2,-4
+busy p3 0
+tick
+group 0 8
+cache 0 invisible 1
+walk 1 1 123 505 4,-3 7,-2 7,-6 6,-7
+follow p0 p1 2 0 0
+tick
+tick
+tick
+walk 4 0 128 507 -4,-4 -6,-5 -5,-3 -3,-5 -2,-8
+walkent 0 126 500
+tick
+wtap 2 126 508 2
+tick
+tick
+follow p2 p3 2 0 0
+walks 6 127 505
+walk 0 1 136 506 -3,1 -1,-3
+wtam 6 n1754 1 1 ATTACK
+walk 2 1 139 510 4,1 5,0 1,-3 -1,1
+unfollow p1
+walk 5 1 131 497
+tick
+region 131 507
+view 116 485
+wtao 4 133 507
+follow p1 p2 1 0 1
+wtap 5 125 511 0
+walk 1 0 124 505 2,0 -1,-2 -3,-3
+walk 6 1 134 496 2,4 2,8
+tick
+wtam 0 p5 1 0 OTHER
+tick
+next p7
+wtam 1 p2 0 0 OTHER
+tick
+attr 6 blink 1
+walk 6 0 129 498 -1,-1 -2,2 -1,-1 -5,-2 -7,-1
+tick
+walk 1 1 124 504 3,3
+unfollow p5
+tick
+tick
+follow p0 p4 2 1 1
+tick
+catch
+tick
+tick
+walk 6 0 129 508 4,3
+group 1 9
+cache 1 invisible 1
+walk 1 0 135 505 3,-4
+place 2 136 506
+follow p3 p1 1 1 1
+wtam 2 n2196 0 1 OTHER
+busy p6 0
+walk 2 1 121 497 -1,-3 -2,-2
+tick
+tick
+tick
+walk 1 1 2590 -2479 -1481,-1831
+walk 1 1 126 500
+follow p5 p0 1 1 1
+tick
+unfollow p0
+tick
+walk 1 1 128 506
+tick
+tick
+walk 3 0 128 513 4,-1 3,3 1,0 1,-2
+wtap 7 133 504 1
+tick
+inv 2 1096 0
+walk 1 1 67 491 31,-87
+group 3 10
+cache 3 invisible 0
+tick
+walk 3 1 126 500 -4,-2 -5,-6
+wtam 1 p5 3 1 OTHER
+group 0 6
+cache 0 invisible 1
+walk 7 0 138 501
+tick
+follow p1 p3 1 0 1
+tick
+walk 5 1 125 504 -1,-1
+walk 0 0 130 511 1,-2 -3,-2 -6,-4
+tick
+tick
+walk 6 0 129 508 4,-3
+walk 1 0 129 496 1,0 -1,-1 -2,-5
+walk 2 1 127 503 -3,4 1,2 -3,0 1,-4
+follow p1 p2 0 0 1
+tick
+follow p6 n1862 2 0 1
+tick
+resetall 0 1 0
+wtao 5 127 511
+tick
+tick
+tick
+follow p4 p7 0 0 1
+walk 0 1 129 500 -2,0 -3,2 -2,3 -4,7
+follow p5 p7 0 1 0
+walk 7 1 131 496 4,4 1,1
+wtam 7 p1 0 0 OTHER
+tick
+tick
+walks 4 124 496
+unfollow p5
+follow p5 p2 0 1 1
+walk 2 1 122 512 -3,4 -4,6
+walk 2 1 132 496
+tick
+unfollow p3
+wtam 6 p7 3 0 ATTACK
+resetall 5 0 0
+walk 6 0 136 497 3,4 0,0 1,4 -2,3 -1,7
+walk 2 0 121 513 -3,2 -1,6
+follow p4 n911 0 1 0
+walk 0 1 123 513
+walk 2 1 122 533 44,5
+walk 6 1 125 500 -1,2 3,0 1,-3 1,-7 5,-10
+tick
+tick
+walk 7 0 135 509 -1,4 -2,1 2,-2 1,0 1,-1
+tick
+walk 0 1 201 560 34,87
+walk 2 0 130 507 -2,-2 1,-6 2,-6 -2,-7
+catch
+catch
+follow p6 n3159 1 1 0
+wtam 2 p0 0 0 ATTACK
+wtao 0 132 500
+tick
+wtam 4 p1 2 1 ATTACKMAGIC
+catch
+walk 0 0 136 514 -1,4 3,3
+tick
+walk 0 0 134 510 -3,-3 -2,-1 -2,-5
+tick
+tick
+unfollow p6
+walk 7 0 137 506 1,-2 -2,-2 -1,-6 3,-7
+place 6 126 512
+walk 1 0 128 497 3,4 -1,6 -4,6 -1,9 -3,12
+follow p0 p7 1 1 1
+walk 2 0 124 499 2,1 6,-3
+tick
+catch
+catch
+wtap 2 127 510 0
+group 0 6
+cache 0 invisible 0
+walk 4 0 135 506
+tick
+group 7 3
+cache 7 invisible 1
+walk 1 0 128 501 3,-4 -1,-3
+tick
+tick
+walk 6 0 123 514
+walk 4 0 134 512 0,-2 -1,1 1,-3
+walk 7 1 136 498 -4,2 -7,4 -6,3
+walk 1 1 134 496 4,1 1,2 3,-2
+tick
+tick
+walk 7 1 128 506 2,-2 -1,0
+walk 3 0 125 510 -3,-2 -7,-5 -4,-6 0,-2
+wtam 5 p6 3 1 ATTACKMAGIC
+tick
+tick
+walk 6 1 125 499 3,3
+tick
+tick
+resetall 7 1 1
+walk 0 1 2303 1386 -2751,588
+walk 3 1 130 506 -2,3 -1,2 1,5 -2,6 -6,5
+walk 6 1 121 504 3,4 3,1 5,-2
+follow p6 p0 0 1 1
+tick
+resetall 0 1 0
+tick
+tick
+tick
+follow p4 p2 0 1 1
+walk 7 1 132 509
+walk 5 1 121 508 -1,4 -4,0 -4,1 -8,1
+unfollow p3
+walk 6 1 131 509 3,-2 5,-6 9,-6 12,-3
+tick
+tick
+wtam 4 n2968 3 0 OTHER
+inv 4 1096 0
+tick
+next p0
+tick
+follow p7 p2 2 0 0
+wtao 1 138 504
+wtam 0 p2 1 0 ATTACKMAGIC
+follow p0 p1 1 1 1
+walks 6 129 498
+tick
+tick
+tick
+resetall 7 0 0
+tick
+walk 5 0 128 510 2,-2 4,-3 4,1 3,4 6,7
+wtam 1 p0 3 1 OTHER
+tick
+tick
+tick
+group 7 10
+cache 7 invisible 1
+wtao 1 125 513
+place 7 132 511
+next p3
+walk 1 1 134 506 -3,4 1,3
+follow p0 n1826 0 1 0
+tick
+tick
+walk 0 1 130 509 2,-4 1,-8
+walk 3 0 127 505 3,2
+tick
+unfollow p1
+walk 6 0 128 506
+walk 0 0 136 499
+wtap 7 124 506 1
+tick
+tick
+resetall 6 1 1
+wtam 7 p3 1 1 ATTACK
+unfollow p1
+tick
+tick
+resetall 7 0 0
+tick
+follow p6 n1310 2 1 1
+walk 4 0 124 506 3,-2
+tick
+catch
+tick
+walk 5 0 134 506 3,1 1,-1
+follow p5 p6 1 1 1
+wtam 4 p6 2 0 ATTACKMAGIC
+follow p0 p1 0 1 1
+walkent 0 135 514
+group 5 10
+cache 5 invisible 1
+tick
+tick
+walkent 0 126 505
+walk 1 1 121 507 1,1 3,-1 7,-2
+tick
+tick
+walk 1 0 126 499 4,0 3,4 0,5 2,1 6,2
+tick
+tick
+tick
+wtap 4 129 508 0
+resetall 7 1 0
+attr 5 blink 1
+place 1 125 500
+walk 7 1 130 509 -4,4 -3,2 -4,4
+tick
+tick
+busy p0 0
+walk 4 0 134 497 -2,1 -3,3 -3,2 -5,4
+wtam 3 p5 2 0 OTHER
+follow p6 p0 1 0 0
+walk 1 0 121 505 0,3 -2,3 2,5
+walk 2 0 138 496 3,1 5,-3
+tick
+tick
+walk 2 1 131 501 1,-1 2,2
+walk 0 1 137 499 2,3 2,-1 6,-2 3,0 3,-1
+region 137 503
+view 129 496
+walk 6 0 139 499 -1,1 0,-2 -2,0
+walk 6 1 130 503 4,-4 3,-6
+group 1 10
+cache 1 invisible 1
+walk 7 1 134 503 0,4 -2,8
+tick
+walk 3 1 129 513 2,-2
+walk 4 1 968 -613 -2635,-846
+resetall 7 0 1
+resetall 5 1 0
+tick
+tick
+follow p4 p5 0 1 0
+tick
+busy p4 0
+tick
+walks 0 129 501
+resetall 1 1 0
+walk 6 1 122 513
+walkent 4 139 501
+tick
+unfollow p3
+tick
+follow p4 p7 1 0 1
+walk 3 0 129 506 4,3
+walk 4 1 138 498 0,2 -3,-2 -7,-6 -10,-5 -7,-4
+walk 4 0 127 512 4,-3
+wtao 1 121 513
+walk 3 0 138 501 3,3 7,3
+tick
+tick
+tick
+region 131 502
+view 130 496
+follow p7 p3 0 0 1
+walk 1 1 136 502 -3,1 -6,5 -3,2
+walkent 1 134 499
+walk 0 0 124 498 4,-1 8,2 7,1 11,1
+tick
+next p3
+wtao 4 124 511
+follow p0 p4 0 0 0
+follow p6 p0 0 1 0
+wtam 2 p1 1 1 OTHER
+wtao 7 125 510
+catch
+next p2
+tick
+walk 4 0 129 498 -1,0 -4,0 -6,-2 -8,-1
+tick
+tick
+tick
+tick
+tick
+tick
+next p0
+inv 0 1096 0
+walk 5 0 138 500 2,-4 5,-4 3,-5 -1,-4 -5,0
+tick
+tick
+tick
+inv 1 1096 0
+follow p7 p0 1 0 0
+follow p5 p7 1 1 1
+wtam 6 n3536 2 0 ATTACK
+catch
+walk 3 1 128 498 0,0 -4,-2
+catch
+tick
+tick
+tick
+inv 3 1096 0
+unfollow p6
+wtam 7 n146 2 1 OTHER
+catch
+wtam 4 n166 2 1 ATTACK
+tick
+tick
+walk 0 1 125 502 0,2 -3,1 -7,-1 -8,-4 -4,-7
+tick
+tick
+tick
+walkent 7 126 501
+follow p0 p1 1 1 0
+walk 7 0 135 510 -3,2
+walk 0 0 135 500
+wtao 5 121 496
+tick
+group 1 6
+cache 1 invisible 0
+follow p1 p5 0 1 1
+wtao 6 136 501
+walk 0 1 139 512 -4,2 -7,4 -6,6 -10,6 -6,6
+walkent 6 130 513
+busy p6 1
+tick
+tick
+walk 7 0 123 497 0,0 0,-3 -2,-7 -5,-7 -5,-4
+resetall 1 1 1
+walk 4 0 129 501 -3,-2 1,-1 4,2 5,1
+follow p4 n2705 0 1 0
+tick
+walk 3 1 123 507 3,-1 3,3 6,4 2,7
+wtam 3 p5 1 1 ATTACK
+tick
+wtam 6 n1752 0 0 ATTACKMAGIC
+tick
+wtam 4 p0 1 1 OTHER
+wtao 1 121 499
+wtam 3 p6 0 1 OTHER
+next p3
+group 0 10
+cache 0 invisible 1
+walk 7 0 122 497 -4,-3 -6,-1 -6,-1 -2,-3 1,-6
+wtam 6 p7 1 1 ATTACK
+resetall 0 1 0
+wtam 2 p4 2 0 OTHER
+wtap 2 124 511 2
+group 1 4
+cache 1 invisible 0
+follow p3 p7 1 0 0
+walk 5 1 130 508 -4,-4 -3,-2
+tick
+inv 5 1096 0
+catch
+tick
+walk 7 1 127 506 1,-2 -3,-1 -2,0
+walks 6 138 508
+walk 3 0 139 511 3,4
+walk 7 0 127 510
+walk 0 1 130 512 -2,-2 -5,-1
+tick
+walk 3 0 126 509 1,-2 0,-4 -4,-3 -8,-6 -4,-6
+attr 4 blink 1
+tick
+region 125 512
+view 132 494
+resetall 6 0 1
+tick
+tick
+tick
+tick
+follow p4 n1728 0 0 0
+resetall 0 0 1
+walk 3 0 125 506 1,2 4,2
+walk 0 0 133 507 -2,-4 -2,-7 -2,-4 -6,-5
+tick
+place 7 124 500
+tick
+walk 4 1 137 507 -3,-2 -2,-5 2,-9 0,-5 -2,-6
+walk 0 1 127 496 -3,0 -4,0 -6,-1 -6,-5
+wtam 2 p4 2 1 OTHER
+follow p4 p3 1 0 0
+tick
+tick
+place 0 124 502
+wtam 3 n1196 1 0 OTHER
+tick
+follow p7 p6 1 1 1
+tick
+walk 3 1 137 512 -1,-2 -4,1 -6,3 -9,0
+tick
+tick
+tick
+tick
+walk 3 0 136 505 -1,4 3,3
+wtam 5 p6 2 1 ATTACK
+wtam 2 p4 0 0 ATTACK
+tick
+walk 3 1 136 501
+follow p3 p2 0 0 1
+unfollow p4
+walk 3 1 127 505 2,4 3,4
+tick
+tick
+follow p1 p3 2 0 0
+walks 3 132 505
+wtam 4 n3037 1 1 ATTACK
+resetall 2 0 1
+region 128 499
+view 149 494
+unfollow p7
+wtam 1 n2830 1 0 ATTACKMAGIC
+tick
+tick
+tick
+tick
+walkent 0 137 496
+tick
+walk 7 1 128 509 1,1 4,-3 8,-6 6,-8
+walk 1 1 134 498 -1,2 -4,3 -6,-1
+walk 6 0 129 509 -1,-4 0,-5 -4,-2 -1,-4 3,-6
+tick
+tick
+tick
+follow p4 p3 0 0 1
+tick
+walk 0 1 134 502
+tick
+wtam 0 p3 2 0 ATTACK
+tick
+tick
+wtao 6 136 512
+walk 3 0 132 500 -1,-3 1,-4 -2,-6
+unfollow p0
+tick
+follow p2 p3 1 1 1
+unfollow p1
+tick
+tick
+follow p3 p2 1 0 0
+tick
+wtao 7 128 512
+attr 7 blink 0
+walk 5 1 123 503 -1,-1
+tick
+follow p2 p4 2 1 1
+walk 4 1 139 511 1,0 -1,-2 -2,-5 -5,-8 -9,-12
+tick
+walks 7 129 508
+walk 1 0 130 507 1,-3
+tick
+walk 3 1 135 513 2,-2
+tick
+tick
+walk 1 0 123 496 1,-4 0,-4 -4,-1
+catch
+tick
+walk 2 1 125 502 -3,-1 0,1 -2,0
+attr 0 blink 0
+follow p5 n2377 0 1 1
+tick
+follow p4 p3 0 0 1
+wtam 4 n643 2 1 ATTACK
+tick
+tick
+unfollow p1
+tick
+tick
+walk 6 1 135 501 0,0 0,3 -1,4 -4,0 -4,2
+region 130 512
+view 147 494
+wtao 3 136 501
+walk 3 1 128 496 3,4
+wtam 4 p7 1 0 ATTACKMAGIC
+walk 0 0 130 505 -3,4 -6,5 -4,3
+walk 6 0 130 497
+resetall 3 0 1
+walk 4 0 136 500 -4,0 -4,4
+group 1 2
+cache 1 invisible 1
+tick
+tick
+tick
+walk 7 1 129 497 0,3 2,4 3,8 4,12
+tick
+tick
+tick
+region 123 500
+view 120 511
+tick
+walkent 4 129 506
+tick
+wtap 5 125 508 0
+tick
+tick
+tick
+resetall 7 0 0
+walkent 0 122 509
+tick
+wtam 7 n2938 2 0 ATTACK
+tick
+tick
+walk 5 1 209 473 80,-27
+follow p6 n2221 0 0 0
+unfollow p6
+tick
+resetall 1 0 1
+tick
+tick
+tick
+walk 3 0 126 506 2,-3 -2,1
+walk 4 1 135 496 3,-2 7,-1 11,0
+walk 0 1 138 498 4,-4
+follow p3 p5 2 1 0
+tick
+tick
+follow p7 p2 2 1 1
+tick
+walks 4 126 496
+tick
+unfollow p0
+tick
+wtao 1 126 506
+tick
+walk 1 1 131 507 -1,-1 0,-4 0,-1
+tick
+resetall 5 1 0
+walk 2 0 123 504 0,3
+resetall 6 0 1
+walk 3 1 122 505 3,3 4,6 7,9 5,9 9,8
+walk 0 0 134 514 3,0
+tick
+walk 6 1 136 507
+wtao 3 127 500
+tick
+tick
+attr 5 blink 1
+group 3 3
+cache 3 invisible 0
+wtap 6 131 503 2
+follow p3 n3121 2 0 0
+tick
+busy p7 0
+tick
+walk 6 1 104 578 28,-57
+wtam 2 p1 2 0 ATTACK
+wtao 2 130 504
+tick
+follow p4 n3229 2 0 0
+resetall 4 0 0
+follow p7 p5 0 0 0
+walk 0 1 133 514 4,1 0,1 0,-3 3,-2
+region 130 501
+view 123 505
+tick
+group 6 10
+cache 6 invisible 0
+wtam 5 p1 1 1 ATTACK
+wtao 3 131 504
+region 124 503
+view 123 511
+tick
+walk 4 0 130 504 -1,0 -4,1 0,-3 -3,-6 0,-2
+tick
+tick
+walk 7 1 129 511 -1,-2 -3,1 -7,2 -6,-2
+busy p2 0
+walk 7 0 126 512 -1,1 -3,-3 -5,-6 -8,-6 -8,-4
+tick
+walk 1 0 128 499
+wtam 5 p2 1 0 ATTACKMAGIC
+busy p3 0
+tick
+tick
+tick
+walkent 2 134 505
+wtam 5 p3 3 1 ATTACKMAGIC
+wtam 3 p7 0 1 ATTACK
+tick
+walk 3 0 125 506 0,1 -4,0 -4,-3
+resetall 4 1 1
+tick
+walk 5 0 124 498 -3,0 -6,1 -2,-3
+tick
+tick
+tick
+walk 3 0 137 589 -58,-62
+tick
+follow p7 p1 1 0 0
+tick
+tick
+wtao 6 129 496
+unfollow p5
+tick
+tick
+walks 5 130 499
+walk 1 1 138 506 2,0 -1,-2 -5,2
+walk 5 0 137 496 1,4
+walk 6 0 132 504 1,-3 4,-6 2,-4
+resetall 4 0 1
+tick
+tick
+place 3 126 501
+attr 0 blink 1
+wtam 5 n2312 0 0 ATTACK
+tick
+walk 2 0 126 502 -1,2 -2,3 2,2 -1,1
+walk 5 0 138 514 -3,3 -2,0 0,-1
+walk 4 1 137 499 -1,-3 -3,-6 -3,-7 -1,-4
+follow p6 p3 2 1 1
+tick
+tick
+tick
+tick
+tick
+catch
+walk 3 1 131 497 2,-2 6,-6
+walk 3 0 129 510 -3,2 -6,-2 -4,-4 -6,-7 -5,-5
+tick
+walk 1 0 126 514 -2,-4 -1,-8 0,-6
+follow p4 p1 2 1 1
+tick
+wtam 4 p6 3 0 OTHER
+tick
+follow p3 n3263 0 0 0
+tick
+tick
+next p2
+wtam 4 p5 0 0 ATTACK
+region 136 501
+view 119 491
+walkent 7 138 508
+tick
+unfollow p3
+tick
+walks 6 134 510
+walk 7 1 136 500 1,3 0,1 3,2 -1,2 -4,2
+tick
+wtam 3 p6 3 0 OTHER
+tick
+walk 2 1 129 514 -3,-4 -3,0 -7,-4 -8,-7
+walk 3 1 139 506 2,4 6,8 3,9 -1,5 -5,8
+follow p6 p3 0 0 0
+walk 6 1 125 501 4,3 8,0 4,-1 0,2 -1,0
+tick
+walk 6 1 139 501 -3,-3 1,-4
+follow p5 p2 0 0 1
+tick
+tick
+tick
+tick
+region 135 499
+view 142 485
+walk 1 0 137 504 2,4 6,6 6,5 2,3
+tick
+tick
+walk 6 0 131 508 2,0 -1,4 -4,0
+walk 2 1 138 509 0,4 3,1 4,0 0,-1
+wtap 1 124 504 2
+walk 2 0 126 496 3,0 5,4 3,8 5,5 5,4
+tick
+tick
+tick
+follow p3 p4 2 1 1
+tick
+tick
+walk 3 1 127 508 -2,-1 -4,-2
+tick
+tick
+walk 6 0 128 508 4,3 3,0 5,-2 1,-4
+attr 3 blink 0
+follow p4 p5 2 1 0
+walk 6 0 131 498 -3,-3
+resetall 4 1 1
+place 3 129 511
+follow p5 p0 2 1 1
+walk 2 1 128 511
+resetall 6 0 0
+group 0 10
+cache 0 invisible 1
+wtap 2 129 509 1
+follow p0 p1 2 0 1
+follow p1 p5 1 1 0
+wtam 2 p4 2 1 OTHER
+place 3 132 506
+tick
+tick
+tick
+walks 0 127 505
+walk 4 0 128 507 -2,1 0,-2 -1,-5
+tick
+walk 7 1 128 496 -2,2
+tick
+resetall 6 1 1
+walk 0 0 139 514 4,1 2,-3 1,0
+walk 3 0 124 503 -3,1
+walkent 7 122 501
+tick
+wtao 4 126 504
+group 6 10
+cache 6 invisible 0
+region 123 503
+view 123 520
+catch
+tick
+group 4 10
+cache 4 invisible 0
+walk 7 1 131 500
+place 4 124 501
+follow p6 p2 2 0 1
+group 4 10
+cache 4 invisible 0
+resetall 2 0 1
+tick
+tick
+walk 1 0 136 511
+walk 5 0 -1551 1736 1126,-1855
+wtap 4 136 508 1
+wtam 2 p3 3 0 OTHER
+wtam 0 p1 2 1 ATTACKMAGIC
+walk 7 1 126 501 4,3 1,7
+walk 7 1 124 506
+tick
+tick
+walk 6 0 126 501 2,2
+resetall 2 0 1
+tick
+tick
+place 2 125 508
+tick
+catch
+tick
+tick
+tick
+tick
+unfollow p2
+wtap 3 124 509 0
+wtao 1 137 499
+tick
+resetall 7 0 0
+walk 6 0 126 511
+walk 4 0 139 499 -2,2 -1,3 1,3 3,6 4,5
+tick
+wtap 7 125 507 2
+follow p3 p7 0 0 0
+tick
+tick
+walk 2 1 135 512 3,-1 5,0 1,-4 -3,-3
+unfollow p6
+wtap 1 129 507 0
+wtam 6 n2178 3 0 ATTACK
+walk 2 0 124 506 -3,-4 -6,-6 -8,-3
+tick
+walk 7 1 121 496
+follow p5 p1 1 1 0
+walk 0 0 127 499 0,-2 1,-1
+region 129 501
+view 110 496
+walk 6 1 129 507 -3,-2 -5,-5 -5,-4 -7,-8
+tick
+walks 1 132 496
+walk 2 0 121 503 3,2 7,2
+tick
+wtao 3 128 499
+walk 0 0 123 507 4,4
+walk 0 0 128 497 -4,-4 -7,-3 -11,-6 -8,-2 -10,-6
+group 4 10
+cache 4 invisible 0
+wtam 4 p7 1 0 ATTACKMAGIC
+wtao 0 123 512
+walk 4 0 133 507 1,-3
+tick
+resetall 5 0 1
+tick
+wtao 1 133 501
+walk 0 1 139 499 0,-1 -1,2 -1,0 -3,1
+tick
+walkent 3 121 502
+walk 6 0 123 501 -3,-3 -3,0 -3,-2 -3,2
+walk 4 1 123 503
+busy p7 1
+next p1
+tick
+group 3 10
+cache 3 invisible 0
+tick
+tick
+unfollow p3
+tick
+region 130 505
+world uranium.conf 1 player_blocking=1
+player 0 217 633
+player 1 216 632
+player 2 220 637
+player 3 223 637
+player 4 222 635
+player 5 222 627
+player 6 224 637
+player 7 224 634
+tick
+tick
+tick
+walk 2 1 228 627 -2,2 -2,-2 -4,1 -8,-2 -7,-6
+wtao 1 219 641
+tick
+tick
+resetall 1 1 0
+walkent 6 212 639
+walks 4 221 631
+wtao 2 221 640
+walk 7 0 213 630 0,-1 -1,-1 -2,1 2,-1 -1,-3
+next p1
+tick
+wtap 6 215 626 0
+wtam 7 n2692 3 0 OTHER
+walkent 5 211 638
+wtao 0 216 641
+tick
+tick
+walk 3 1 217 632 -3,-3 -3,-5
+inv 2 1096 0
+walk 2 0 214 625 0,-2 0,-3
+walks 6 225 635
+follow p0 p4 1 0 0
+tick
+attr 7 blink 1
+tick
+tick
+tick
+walk 3 1 214 634 -1,1
+follow p7 p5 1 0 0
+tick
+tick
+tick
+wtap 0 217 633 2
+walk 0 0 217 637 -4,3
+walk 7 0 211 635
+catch
+resetall 3 0 1
+walkent 7 217 634
+walk 1 1 228 634 -1,3 -4,2 0,-1 -1,3 -1,3
+place 1 216 631
+unfollow p1
+walk 0 0 229 639 -1,-1 0,-1
+wtap 0 221 636 2
+walks 5 211 641
+walk 5 0 222 631
+tick
+tick
+walk 3 0 223 636 3,1 7,3 7,4
+place 3 224 634
+tick
+tick
+follow p7 n2560 2 1 0
+walks 7 225 632
+walk 3 0 223 629 -1,1
+tick
+tick
+tick
+unfollow p3
+tick
+walk 0 1 220 624
+resetall 6 1 1
+walk 0 1 227 634 0,-2 -2,2
+catch
+follow p3 p0 1 0 0
+region 217 635
+view 231 637
+wtao 0 218 637
+attr 2 blink 1
+tick
+follow p1 p2 1 0 1
+follow p1 p3 2 1 0
+walk 5 1 214 629
+unfollow p3
+wtam 6 p0 2 0 ATTACKMAGIC
+tick
+resetall 0 1 1
+tick
+wtam 0 n1110 3 1 ATTACKMAGIC
+tick
+unfollow p1
+walk 4 0 221 635 0,3 -1,1 -3,4 1,1
+walk 5 1 216 629 -3,3 0,1 -2,0 2,-1
+tick
+walkent 4 226 635
+tick
+next p4
+tick
+walk 6 0 212 630 4,-3 3,-2 4,1 4,-3 8,-6
+tick
+catch
+wtap 5 223 628 2
+wtao 5 225 626
+tick
+tick
+walk 4 1 223 636 -4,3 -2,5
+tick
+follow p1 p6 0 0 1
+walk 4 0 212 623 -1,-4 2,-8
+tick
+follow p1 p0 0 1 1
+inv 1 1096 0
+resetall 1 1 1
+tick
+tick
+place 3 227 632
+walk 3 0 229 641 -4,0 -1,-2
+tick
+region 226 635
+view 231 642
+tick
+follow p0 p2 2 1 0
+walk 7 0 220 630 2,-2 5,-3 1,-3 -2,-1
+follow p1 p4 0 0 1
+walk 5 1 223 624
+tick
+walk 4 0 212 639
+walk 3 0 221 636 3,-4 2,-8 3,-12 2,-10
+walk 2 0 228 639 0,3 1,0
+tick
+tick
+place 2 220 627
+walk 5 0 219 637 4,-2 7,-6 9,-5 5,-6 4,-7
+tick
+region 221 626
+view 239 643
+walk 4 0 229 634 -4,1
+wtam 1 n1842 1 0 OTHER
+wtam 7 p1 2 0 OTHER
+tick
+walk 6 1 226 628
+region 225 635
+view 230 629
+unfollow p4
+walk 1 1 215 628 4,3
+follow p4 p5 2 0 0
+walk 3 1 220 631 -4,1 -4,-3 -2,-1 -1,-3
+tick
+busy p2 0
+walks 6 215 628
+walk 5 1 212 627 -3,3 -1,1
+tick
+walk 0 0 221 632 1,1 2,2
+walks 6 227 641
+follow p6 p1 2 0 0
+place 3 218 633
+tick
+tick
+follow p4 p3 0 1 1
+region 223 625
+view 230 645
+tick
+follow p7 p0 0 1 1
+resetall 0 0 0
+walk 1 1 211 634 -1,2
+wtam 3 n2955 2 1 ATTACKMAGIC
+catch
+unfollow p3
+follow p2 n1856 0 0 0
+tick
+follow p2 p6 2 0 1
+follow p0 n2190 2 0 1
+follow p5 p2 1 1 0
+walk 7 0 215 623 -3,-3 0,-5 4,-4
+wtap 1 214 627 1
+tick
+walks 6 225 638
+walk 7 0 225 631 4,-2
+tick
+wtam 6 n1073 1 0 ATTACK
+unfollow p2
+tick
+tick
+tick
+tick
+inv 2 1096 0
+tick
+region 217 628
+view 233 625
+attr 7 blink 0
+tick
+walk 6 0 221 639 2,4
+walk 7 0 226 640
+walk 6 1 215 635 1,2 5,6
+wtap 7 220 629 0
+wtam 5 n1958 1 1 ATTACKMAGIC
+tick
+wtam 3 p6 0 1 ATTACKMAGIC
+wtap 3 224 631 0
+resetall 1 1 0
+wtam 6 p2 0 0 ATTACK
+tick
+group 1 10
+cache 1 invisible 0
+tick
+tick
+walkent 1 221 625
+follow p1 n1984 1 1 0
+follow p4 p2 0 0 1
+tick
+follow p2 n1463 2 1 0
+tick
+tick
+tick
+attr 6 blink 0
+follow p6 n1054 1 0 0
+tick
+walk 6 1 217 638
+walks 4 220 623
+walk 4 0 227 641
+tick
+walk 3 0 213 640
+tick
+walk 3 0 222 623 2,4 -1,3
+walk 7 0 152 575 -87,-54
+tick
+resetall 1 0 1
+tick
+tick
+wtao 7 212 641
+follow p4 p0 1 0 1
+walk 0 1 218 630 4,4 4,0 3,-4 4,-8
+tick
+walk 5 0 217 630 2,2 0,5 2,2 3,1 6,5
+walk 5 1 212 624 4,3 2,-1 4,-1 0,-5 0,-7
+follow p1 p2 2 0 0
+tick
+walk 3 0 222 634 3,2 7,-1 5,1
+tick
+follow p4 p7 2 0 0
+unfollow p5
+walk 0 1 172 699 -30,39
+tick
+tick
+walk 3 1 226 625 4,-2 7,-3
+tick
+tick
+unfollow p0
+attr 2 blink 0
+catch
+tick
+wtao 3 225 635
+inv 7 1096 0
+walk 6 1 222 628 2,3 2,-1 0,3 -1,0
+wtap 7 224 633 0
+walk 6 1 226 625 -2,2 -4,0 -5,-3 -4,-5 -2,-6
+walk 6 1 223 632 0,-2
+tick
+walkent 5 226 638
+catch
+resetall 2 1 1
+wtam 3 p5 2 1 OTHER
+tick
+walk 5 0 223 635 3,-4 4,-6 5,-7 9,-3
+tick
+inv 1 1096 0
+wtap 7 221 637 1
+walk 7 1 225 630 -4,-4 -5,-5 -3,-1
+walk 0 1 213 638
+follow p6 p4 1 1 1
+follow p1 n2991 2 1 1
+unfollow p6
+walkent 6 228 626
+resetall 5 1 0
+wtam 5 p6 0 0 ATTACKMAGIC
+group 6 10
+cache 6 invisible 1
+busy p6 1
+tick
+tick
+walk 0 1 226 639 -2,0 -4,2 -4,0 -3,-3 -4,-4
+tick
+resetall 3 1 0
+wtao 6 229 626
+tick
+walk 3 1 225 638
+follow p4 p5 1 1 1
+walk 3 0 211 641 1,3 5,3 9,5
+wtam 6 p2 3 0 OTHER
+walkent 1 212 623
+follow p0 p4 0 1 1
+attr 3 blink 1
+wtam 2 p0 3 0 OTHER
+unfollow p4
+resetall 7 0 1
+tick
+walks 3 217 640
+walks 3 228 641
+tick
+wtam 6 p3 2 1 ATTACKMAGIC
+follow p1 p7 0 1 0
+walk 2 0 226 632 2,4
+walk 2 0 215 624 -3,-1 -6,0 -3,-3 -2,-7
+tick
+walks 1 226 628
+tick
+region 226 629
+view 210 639
+walks 0 219 641
+tick
+walk 5 0 225 635 -1,-1 -3,-5 -4,-9 0,-11 -3,-9
+catch
+tick
+tick
+wtap 0 225 628 1
+attr 0 blink 1
+walks 1 216 638
+tick
+tick
+tick
+wtao 6 228 633
+busy p2 0
+tick
+walk 1 0 224 628 0,4
+place 6 224 629
+unfollow p0
+wtao 2 217 640
+wtam 4 p1 3 0 OTHER
+walk 0 1 229 631 4,4 0,8 -3,12 -1,16 2,18
+wtao 3 228 626
+walk 5 0 226 634 1,-2 -2,-2 0,-3 4,-1 1,-2
+walk 3 1 214 633
+walk 5 0 225 641 3,2
+tick
+walk 7 1 219 629 3,2 4,2 6,1
+walk 0 0 216 638 -2,1 -1,0 0,-4
+walkent 4 229 635
+resetall 1 0 0
+walks 6 228 639
+tick
+tick
+walks 6 218 628
+tick
+tick
+tick
+tick
+unfollow p5
+tick
+walk 4 0 228 633 4,2 7,6 6,3
+walk 2 0 211 640 -4,-4 0,-8 -2,-10
+tick
+wtap 5 225 633 0
+follow p0 n2762 1 1 0
+tick
+wtao 2 225 625
+tick
+tick
+walk 4 0 215 633 -1,2 1,-1 1,-3
+place 3 221 630
+catch
+walk 7 0 216 631 0,3 -3,5 -3,6 0,4 -1,2
+resetall 2 1 1
+tick
+resetall 5 1 0
+place 7 224 625
+follow p4 p7 1 0 0
+tick
+tick
+resetall 6 1 1
+follow p1 p5 2 1 1
+busy p5 0
+tick
+walk 7 1 228 625 2,1 3,5 7,8
+wtap 0 226 635 2
+walk 1 1 213 633 -4,-4 -1,-5 3,-5 4,-7
+tick
+follow p4 n2633 1 0 1
+tick
+tick
+walk 1 1 -625 2175 -1508,2882
+tick
+walkent 6 229 636
+wtam 5 p2 1 1 ATTACK
+walk 1 1 193 690 39,57
+tick
+tick
+wtam 4 n2085 3 1 OTHER
+follow p7 n1037 0 0 0
+busy p7 0
+follow p1 p2 0 0 1
+walk 4 0 228 635
+tick
+wtam 3 p0 2 0 ATTACKMAGIC
+follow p1 p7 2 1 0
+place 2 222 632
+attr 1 blink 0
+wtam 5 p7 2 0 OTHER
+walk 4 0 220 627 -3,-4 -6,-5 -8,-4 -10,-7 -13,-8
+unfollow p1
+walk 6 0 218 633 3,-4 1,-7 -1,-3
+follow p0 n70 1 1 0
+tick
+walk 0 0 227 633 -1,3 -3,3 -3,2 -7,6
+walks 2 228 632
+inv 0 1096 0
+wtap 7 216 636 2
+walk 5 1 218 637 3,-1
+tick
+wtao 5 225 628
+follow p4 p5 2 1 1
+wtap 1 223 632 1
+walk 6 0 211 636
+tick
+tick
+tick
+walk 2 0 227 625
+tick
+follow p4 p3 2 1 0
+walk 4 1 218 634 -3,-2 0,2 -3,-1 -5,-5
+walkent 0 214 637
+tick
+wtam 2 p4 2 1 OTHER
+tick
+walk 1 1 225 640 -2,4 -6,4 -10,3 -10,4
+tick
+inv 5 1096 0
+follow p3 p1 2 1 0
+walks 0 225 625
+tick
+wtam 4 n2141 2 1 OTHER
+next p1
+group 4 3
+cache 4 invisible 0
+walk 4 1 221 629 3,0 2,-1 4,-4
+walk 0 1 217 630
+follow p3 p6 0 1 1
+wtam 3 p0 2 0 OTHER
+unfollow p4
+wtap 7 216 636 0
+tick
+resetall 4 0 1
+walk 1 0 226 640 -4,4 0,5 1,2
+tick
+tick
+tick
+walk 4 0 214 632 -3,0 -6,0 -2,4 -2,1 -3,5
+tick
+wtam 2 p3 3 0 ATTACKMAGIC
+tick
+tick
+wtap 7 226 634 2
+walk 4 0 221 625 4,1 3,3
+place 4 217 631
+tick
+attr 7 blink 0
+walk 3 1 224 623 0,-3
+walk 6 1 225 634 2,-2 1,-6 -1,-8 -4,-8 -6,-12
+wtam 0 p2 2 0 ATTACK
+wtam 4 p0 1 1 ATTACKMAGIC
+walk 1 0 222 635 4,4 4,3 1,0 0,-2
+walk 3 1 291 631 10,-31
+walk 7 1 228 632
+busy p3 0
+tick
+next p5
+wtao 6 223 624
+walk 0 0 224 636 1,-2 2,0 6,-4
+tick
+tick
+follow p5 p6 2 0 1
+tick
+tick
+walk 6 1 226 641 3,-1
+walk 1 1 207 552 20,33
+follow p1 p7 2 1 0
+follow p4 p3 0 0 1
+wtao 4 222 626
+wtao 6 216 625
+inv 4 1096 0
+walk 4 1 216 623 -2,3 -3,5 -1,3 1,-1
+resetall 1 1 0
+walk 5 1 220 629 -4,4 -5,0
+next p7
+wtap 5 214 633 2
+tick
+tick
+walk 5 1 219 632 0,1 -4,1
+walk 6 1 217 628 -2,-1 -2,-3 -4,-7 -4,-3 -3,-5
+walk 6 0 216 634 -2,4 -3,3 -1,5 1,9
+tick
+place 6 221 639
+walk 5 1 223 631 1,3 -1,0 -5,0 -6,2 -4,0
+walk 0 0 218 640
+busy p7 0
+region 217 632
+view 205 614
+tick
+group 0 0
+cache 0 invisible 1
+follow p7 n2984 1 0 0
+walk 6 1 214 627 -4,-3 -5,-3 -5,-2
+walkent 2 225 634
+tick
+wtam 1 n2056 3 0 OTHER
+follow p7 p3 2 1 1
+follow p4 p2 2 0 0
+tick
+tick
+tick
+tick
+group 7 10
+cache 7 invisible 1
+place 0 226 637
+tick
+wtao 4 219 639
+tick
+walk 5 1 212 635 1,-3 1,-2
+walk 2 0 212 639
+inv 6 1096 0
+follow p4 p7 2 0 0
+catch
+tick
+walkent 5 216 624
+walk 6 1 228 633 -2,0 -3,-4
+tick
+walk 0 0 212 631 3,-3
+walk 2 1 229 631 2,4 1,7 -3,10
+walkent 6 222 634
+follow p1 p2 1 0 1
+tick
+walk 0 1 212 638 1,3 4,2 6,0 2,0
+region 225 637
+view 200 621
+tick
+tick
+follow p7 n1404 0 0 1
+tick
+follow p2 n253 0 0 0
+walk 3 0 224 628 -2,4 -3,7 -5,8
+region 221 636
+view 231 639
+resetall 4 1 0
+tick
+tick
+wtam 0 p1 1 0 ATTACKMAGIC
+tick
+walk 1 1 227 638 -1,-3 -3,-6 -5,-8
+tick
+walk 0 1 215 627
+wtam 2 p7 1 0 ATTACK
+walk 7 1 226 626 1,-2 1,-5 2,-9
+tick
+tick
+tick
+resetall 6 0 0
+walkent 2 225 626
+follow p0 p2 1 0 1
+tick
+tick
+walk 3 0 221 624 -4,3 -1,1 -5,3 -8,1 -8,4
+wtap 4 221 630 2
+tick
+resetall 2 1 1
+tick
+group 5 10
+cache 5 invisible 0
+wtao 0 212 628
+tick
+unfollow p3
+tick
+region 222 630
+view 222 646
+attr 0 blink 0
+walk 3 1 228 638 2,3
+walk 5 1 223 630 -1,1
+walk 5 1 229 626
+wtam 7 n2098 1 1 ATTACK
+tick
+unfollow p7
+wtap 3 217 627 1
+tick
+walk 2 1 219 624 0,-4 -3,-7 1,-5 1,-6 2,-6
+tick
+follow p7 p3 1 0 0
+walk 1 1 228 634 -3,-2 0,-2 -3,-6
+group 0 8
+cache 0 invisible 0
+walk 7 0 218 636 2,2 5,0
+walk 3 1 215 629 3,-2
+tick
+tick
+unfollow p4
+resetall 4 0 1
+tick
+tick
+follow p6 p7 1 0 1
+wtam 5 p7 2 0 ATTACK
+unfollow p0
+follow p1 n3566 0 0 1
+unfollow p0
+walk 2 0 222 641 -2,-2
+walk 0 0 -1054 -918 -1575,2109
+place 6 217 631
+tick
+walk 0 0 215 641 -2,3 -4,5 0,6 0,3
+walk 4 1 217 631 2,0 4,-1 5,-3
+tick
+tick
+tick
+walkent 6 227 641
+tick
+place 1 215 627
+attr 3 blink 0
+tick
+tick
+walk 4 1 224 632
+tick
+follow p4 p3 1 0 0
+tick
+walkent 6 228 629
+follow p5 p0 1 0 1
+tick
+tick
+tick
+wtam 1 n2096 0 1 OTHER
+walk 4 0 228 633 -2,0 -3,-2 -7,-6 -11,-6
+follow p2 p7 1 0 1
+wtao 2 218 628
+follow p6 n2398 0 1 1
+walk 7 0 224 625 -3,3 0,6 -2,7 -4,8
+tick
+resetall 5 1 1
+tick
+walk 0 1 218 628 2,-3 1,-1
+group 0 10
+cache 0 invisible 1
+tick
+tick
+wtam 7 p6 1 0 OTHER
+wtam 4 p6 2 0 ATTACKMAGIC
+busy p0 1
+next p2
+tick
+region 215 637
+view 204 636
+walk 2 0 229 636 3,3 4,0 3,-3 -1,0 0,4
+tick
+busy p3 0
+next p2
+tick
+tick
+tick
+wtap 5 219 627 1
+tick
+tick
+place 7 216 625
+walk 2 0 225 632 3,0
+wtam 6 n2432 3 1 ATTACK
+walk 5 0 220 633 3,0 2,4 -2,3 -3,4
+tick
+tick
+walk 0 0 212 625 1,-4 4,-4
+group 6 9
+cache 6 invisible 0
+wtao 7 216 639
+inv 6 1096 0
+wtao 7 213 628
+tick
+follow p2 p1 0 1 1
+tick
+walk 5 1 223 631
+wtam 2 p5 3 1 ATTACKMAGIC
+walks 7 224 627
+wtao 4 221 634
+walk 3 0 229 630
+walkent 6 227 633
+attr 6 blink 1
+walk 2 0 224 624 1,-4 3,-3 2,1 3,1
+next p5
+walk 5 0 228 626 -2,4
+wtao 6 220 632
+tick
+walk 5 0 223 627 0,-2
+tick
+walk 7 1 212 632 -1,-3 -4,-2 -6,1 -7,-3
+place 2 215 635
+walk 7 1 214 637 3,-4 7,0 8,1
+walk 7 0 222 626 -4,-3 -7,-6 -5,-9 -7,-9
+wtap 5 222 627 2
+follow p7 n3421 0 1 1
+follow p0 n1789 1 0 1
+walkent 4 213 633
+walk 0 0 214 637 -1,4 0,4 -3,4 -2,7 -5,6
+walk 4 0 217 627 -1,0 -4,3 -7,1 -9,1 -7,2
+follow p1 n11 2 1 1
+walk 4 0 225 637 0,1 -2,3 -3,6 -6,6
+walk 5 1 225 632 0,1
+walk 5 1 225 636 4,3 7,7 8,10 11,6
+tick
+walk 2 1 216 628 4,2
+tick
+wtam 7 p1 0 1 ATTACK
+tick
+walkent 1 229 628
+tick
+walk 0 0 228 638 -2,3 -1,6 -4,9 -4,6
+walk 6 0 212 635 -1,-4
+tick
+walk 3 0 211 632 0,1 -2,1
+tick
+catch
+tick
+tick
+region 216 637
+view 212 636
+tick
+wtam 6 p3 2 1 ATTACK
+busy p5 0
+wtam 7 n1436 2 0 ATTACKMAGIC
+walkent 5 211 630
+follow p1 p7 1 0 1
+walkent 5 213 629
+tick
+walk 1 1 229 626 4,3 5,7 2,7 1,7 5,10
+attr 4 blink 1
+follow p4 p6 2 0 1
+walk 4 1 217 628 -2,-3 -1,-1 1,1
+walk 3 1 213 623
+wtam 2 p7 3 1 ATTACK
+tick
+tick
+tick
+tick
+catch
+follow p3 p6 2 1 0
+follow p4 n1217 1 1 0
+unfollow p5
+wtao 7 224 633
+tick
+tick
+tick
+unfollow p1
+region 224 625
+view 222 637
+walk 0 0 225 638 0,1 0,4 -3,3
+region 222 628
+view 234 625
+follow p6 p7 1 1 0
+walk 3 1 226 639
+tick
+tick
+tick
+walk 2 0 220 628 3,4 1,1 1,3 2,1 -2,-3
+group 5 9
+cache 5 invisible 0
+follow p1 p3 1 0 0
+wtao 3 224 630
+walk 4 0 223 635 0,0 3,-3 2,-1 0,0 -1,-4
+wtam 6 n1345 2 0 OTHER
+walk 2 0 225 638 3,2 2,-2 0,-5 -2,-7
+walk 7 1 221 637 3,-4 7,-2 10,-1 13,-2 17,-3
+walk 4 1 219 625 2,-2 3,-3 5,-4 1,-1 4,-4
+walk 4 0 238 691 76,13
+resetall 3 0 1
+follow p7 p3 1 0 0
+group 0 10
+cache 0 invisible 0
+tick
+walk 1 0 212 628 -3,0
+tick
+walk 4 0 217 637
+tick
+follow p0 p2 0 1 0
+tick
+tick
+busy p1 1
+resetall 7 1 1
+tick
+tick
+walk 5 1 212 623 -4,-2 -3,-4 -1,-8
+walks 6 213 631
+tick
+tick
+place 3 225 639
+tick
+tick
+walkent 0 215 624
+walk 4 0 223 636
+tick
+wtam 5 p6 0 0 OTHER
+unfollow p1
+tick
+walk 4 0 223 630 1,-2 4,-1 6,-1 6,-4 2,0
+place 1 225 630
+walk 1 1 214 624 3,0 2,2 0,6 -3,5
+walks 6 216 636
+follow p4 n3468 1 0 1
+walk 6 0 211 599 -31,81
+walk 2 1 229 629
+tick
+walk 3 0 246 620 39,25
+walk 1 1 150 681 11,66
+tick
+resetall 1 1 0
+tick
+walk 0 1 216 631
+walk 7 1 224 629
+walkent 6 217 632
+wtam 2 p3 1 1 OTHER
+wtam 2 n216 0 0 ATTACKMAGIC
+wtap 2 219 632 0
+resetall 6 0 0
+tick
+tick
+tick
+walk 3 1 213 640 1,-4 3,0
+tick
+tick
+tick
+walk 2 1 212 628
+wtam 3 p7 3 1 ATTACK
+follow p3 p1 0 0 0
+walk 1 0 225 630 -4,4 -8,6 -12,4
+walks 6 219 640
+tick
+tick
+unfollow p7
+walk 7 0 211 636 -4,-1 -1,-3 -4,-3 -5,1
+tick
+walk 5 1 226 641
+walk 7 0 219 633 3,0 1,-2 -1,-2 -1,2
+tick
+tick
+walk 0 0 213 627 -1,-1 -3,-1 -1,0 -5,-2
+tick
+tick
+tick
+walk 3 0 227 639 3,1 -1,1 2,4 0,6
+busy p3 1
+wtam 2 p7 1 1 ATTACK
+walk 4 1 219 635 -4,-4 -8,-5
+next p3
+tick
+walkent 1 224 641
+walk 2 1 226 632
+walk 7 0 220 633 -1,-2 1,1
+walk 7 1 229 635 1,1 5,-1 7,0 7,-2
+wtao 3 216 632
+tick
+walk 4 1 220 633 -2,2 -3,2 -1,2 -4,-2
+walk 3 1 214 637 -4,3 -2,0 -2,-2 -6,2
+tick
+wtam 0 p5 3 1 OTHER
+walk 2 0 216 639 4,1 1,0 -2,-3 0,-7 4,-6
+walk 7 1 213 639 0,-2 -2,0 -3,-4
+tick
+tick
+tick
+inv 7 1096 0
+walk 6 1 213 627 4,2 1,5 2,8 6,10
+wtap 4 215 638 2
+resetall 4 1 0
+follow p5 p6 2 0 1
+tick
+resetall 0 1 0
+tick
+next p3
+walkent 3 218 639
+tick
+walk 7 0 224 630
+tick
+group 7 10
+cache 7 invisible 1
+tick
+wtam 2 p4 0 0 ATTACK
+walk 4 1 227 634 -3,-1 1,2 5,3 6,2
+follow p6 p5 1 0 0
+walk 0 0 220 624 -3,2
+wtam 7 n1252 2 1 ATTACK
+walk 6 1 221 636 -1,-1
+unfollow p6
+walk 5 1 212 639
+region 222 627
+view 212 641
+walk 4 1 219 640 2,-2 4,-3 4,-7
+wtam 1 p2 1 1 OTHER
+tick
+tick
+next p3
+wtao 5 227 641
+tick
+tick
+tick
+walk 5 1 242 698 36,54
+tick
+resetall 3 1 0
+resetall 6 0 1
+walk 0 0 215 641 1,-3 -3,-7 -1,-8 0,-7 1,-9
+walk 0 1 226 637 2,2 5,5 9,5 5,3
+wtam 7 p0 1 1 ATTACK
+next p2
+follow p1 p3 0 1 0
+follow p2 p3 2 1 1
+wtap 7 226 627 1
+wtap 1 224 637 2
+tick
+walk 4 0 228 636 1,4 -1,2 -1,2 -4,6
+wtam 3 p5 0 1 ATTACKMAGIC
+walk 5 0 226 641 -1,4 2,2 -1,-1 3,2
+walk 1 0 217 626
+tick
+unfollow p2
+wtam 7 p2 0 1 ATTACK
+walk 1 1 227 630 -2,-4
+inv 4 1096 0
+busy p1 1
+tick
+wtam 1 p4 2 0 ATTACK
+walkent 7 212 635
+tick
+place 4 215 631
+walk 5 0 215 623 2,-3
+walks 6 228 629
+tick
+walk 3 1 218 624 -4,-2 -2,-3 -1,0 0,1 2,3
+busy p6 1
+tick
+tick
+wtap 4 224 630 2
+place 0 227 627
+wtao 1 223 630
+tick
+tick
+region 223 635
+view 212 643
+walk 3 1 1427 -1897 2509,2169
+walk 1 1 212 634 -1,3 -4,4 -5,6 -9,5 -5,1
+follow p4 p0 2 1 1
+walk 6 0 214 633 3,-2 7,2
+tick
+next p7
+tick
+walk 4 0 214 637
+tick
+place 2 224 636
+tick
+walk 0 1 212 639
+walk 4 1 227 630 4,-2 7,-6 4,-9 5,-11 7,-15
+wtap 4 225 628 0
+follow p2 p1 0 0 0
+busy p4 1
+follow p7 p4 2 1 0
+tick
+tick
+tick
+wtao 1 218 629
+tick
+wtap 7 225 637 0
+wtap 4 216 631 1
+walk 6 0 221 639 4,4 7,1 7,3 8,4 8,6
+group 4 9
+cache 4 invisible 1
+tick
+unfollow p6
+place 6 225 627
+tick
+tick
+region 214 627
+view 230 648
+catch
+attr 1 blink 1
+resetall 0 0 0
+tick
+tick
+follow p3 p4 1 1 0
+wtam 7 n3174 1 0 ATTACK
+follow p4 p1 1 0 1
+follow p4 p5 0 1 1
+tick
+walk 3 1 180 660 -11,82
+tick
+wtam 7 p5 3 0 ATTACK
+tick
+unfollow p7
+tick
+tick
+wtam 1 p2 2 1 ATTACKMAGIC
+walk 2 1 216 631 -3,-2 -7,-6
+wtam 1 p0 2 0 OTHER
+walk 0 1 226 629 -1,2 -2,-2 -4,-1 -5,-1
+tick
+walk 2 0 219 635
+walk 6 1 216 639 1,2 1,-1 3,-4
+next p6
+follow p6 p0 1 1 0
+wtap 3 224 629 2
+walk 4 0 213 640 0,3 2,4
+unfollow p7
+catch
+tick
+tick
+resetall 7 0 1
+tick
+wtao 2 215 625
+wtam 0 p7 1 1 OTHER
+catch
+tick
+unfollow p4
+walk 1 0 221 631 -1,1
+wtao 4 211 629
+tick
+tick
+follow p0 p7 0 0 1
+tick
+tick
+region 224 636
+view 200 618
+unfollow p7
+inv 2 1096 0
+tick
+walk 0 0 226 628 3,2 0,3 3,1
+tick
+walk 7 1 226 629 -2,-1 -5,3 -6,0 -4,0
+tick
+wtam 0 p5 2 0 ATTACK
+walk 2 1 212 634
+wtap 5 217 630 1
+tick
+walk 5 0 217 626 4,-2 4,-5 0,-1 2,3
+tick
+wtam 5 p1 2 0 OTHER
+tick
+walk 2 1 225 627 4,-4
+walk 6 1 216 631 1,2 4,-1 4,3 2,-1 3,2
+wtao 4 213 633
+tick
+tick
+walkent 5 226 627
+group 7 10
+cache 7 invisible 1
+walk 4 0 215 641 1,-3 -3,0 -2,-1 -1,-5
+follow p1 n2850 2 1 1
+walk 2 1 229 640
+tick
+tick
+wtam 6 p1 0 0 OTHER
+wtam 6 n2857 0 1 OTHER
+tick
+resetall 6 0 1
+place 2 223 635
+follow p5 n2518 1 0 1
+tick
+tick
+wtao 0 225 631
+wtap 1 226 632 0
+tick
+region 214 636
+view 229 652
+region 221 633
+view 236 648
+wtao 3 217 640
+walk 7 1 222 625 1,2 4,1 6,-1 5,1 5,-3
+walk 1 1 226 624 3,-2 -1,-2 1,2 -2,5
+wtao 5 228 638
+wtap 7 224 629 0
+walk 7 0 217 631 0,2
+tick
+wtap 7 218 638 0
+tick
+follow p4 p5 2 0 0
+tick
+walk 2 1 211 624 4,3 0,6 -1,8 -4,4 -8,1
+tick
+tick
+walk 1 0 227 633 3,-1
+tick
+inv 1 1096 0
+tick
+tick
+tick
+walk 7 0 224 632
+walk 5 0 227 634 -2,-4 1,-2 3,-3
+wtap 2 217 629 2
+catch
+tick
+tick
+walk 5 1 228 641 0,4
+follow p0 p7 1 1 0
+group 2 7
+cache 2 invisible 1
+next p0
+tick
+walk 7 1 211 640 1,-1
+wtap 4 222 634 0
+tick
+wtap 0 225 627 2
+wtam 6 p5 3 1 ATTACKMAGIC
+tick
+walk 6 1 222 624 -2,-2 -1,-3 1,-4 2,-4 5,-8
+tick
+follow p2 p1 0 0 0
+group 4 0
+cache 4 invisible 0
+tick
+tick
+wtam 6 p1 1 0 ATTACK
+wtao 6 219 633
+walk 3 0 219 625 -4,2 -7,0
+tick
+place 5 223 639
+follow p6 n614 1 1 0
+tick
+resetall 6 1 1
+wtam 5 n1034 1 0 ATTACKMAGIC
+tick
+walk 7 0 211 641 2,3 1,-1 -1,-2 0,0 -4,0
+tick
+wtam 2 p0 3 0 ATTACKMAGIC
+follow p0 p2 2 1 1
+walk 4 0 228 638 -3,-2 0,-1 4,-1 4,-3
+tick
+unfollow p5
+group 4 10
+cache 4 invisible 0
+wtam 6 n1001 2 0 ATTACK
+wtam 0 p5 0 1 OTHER
+tick
+walk 4 0 219 624 1,-2 -1,-6 -4,-9
+walks 7 218 635
+tick
+tick
+walk 1 1 219 623 2,-2 3,-4 5,-6 7,-8
+wtam 2 p7 3 1 ATTACK
+tick
+unfollow p5
+tick
+tick
+wtap 7 214 628 2
+wtao 5 224 638
+unfollow p6
+tick
+tick
+tick
+tick
+resetall 5 1 1
+wtap 3 226 629 2
+attr 1 blink 1
+tick
+walk 5 1 223 638 3,0 1,-4 -3,-4 -6,-5
+next p1
+region 227 634
+view 205 646
+tick
+tick
+next p5
+follow p6 p7 2 0 1
+walk 5 0 215 625
+walk 2 1 214 634
+walk 2 0 217 632 -1,-2 1,0 -1,-2
+tick
+tick
+walk 3 0 215 629 -3,-3 -1,0
+walk 5 1 227 623 -1,-3
+tick
+group 7 9
+cache 7 invisible 1
+tick
+follow p1 p2 2 0 0
+wtam 6 p5 1 0 OTHER
+walk 7 1 215 632 3,-3
+walks 6 218 623
+walk 3 1 220 626 -1,-1
+tick
+walk 1 1 227 638 -3,-1 0,-1 2,-2
+tick
+region 222 628
+view 205 621
+tick
+follow p2 p6 0 0 0
+wtam 6 p4 2 0 ATTACK
+walk 4 0 229 628
+tick
+walk 4 1 203 702 -49,-8
+tick
+inv 7 1096 0
+tick
+walk 7 0 216 634 -4,4 -6,1 -8,-1 -8,0
+wtao 7 225 641
+walk 0 0 228 623 -4,4
+follow p6 p7 0 1 1
+tick
+walkent 2 215 626
+wtam 1 n1886 0 0 OTHER
+wtam 6 p5 1 0 ATTACK
+tick
+next p0
+wtam 0 n1025 1 1 ATTACK
+tick
+unfollow p2
+walk 2 1 225 599 -63,-57
+walks 2 211 628
+walkent 4 215 631
+tick
+wtam 6 p4 2 1 ATTACK
+tick
+tick
+tick
+walk 0 1 228 629 0,2 1,5 3,9 1,13
+tick
+walk 6 0 211 629 2,-4 1,0 -3,-4
+tick
+walk 3 1 225 624 4,4 6,3 7,2 11,5 11,6
+follow p0 n3366 1 1 0
+walkent 1 226 633
+wtam 2 p3 3 1 OTHER
+wtao 2 212 624
+walk 0 1 229 631 -3,-4 -7,-5 -10,-8
+resetall 0 1 1
+wtam 0 n2718 3 0 ATTACK
+follow p3 n3206 1 0 1
+walkent 1 215 634
+tick
+follow p1 p3 2 0 0
+walk 0 1 224 635 0,1
+walk 1 1 222 631 4,2 5,3 7,4
+tick
+wtam 7 n399 3 0 ATTACKMAGIC
+tick
+walk 4 1 213 641 4,-2 0,0 0,1
+tick
+walk 5 0 227 624
+tick
+follow p5 p7 0 0 0
+tick
+resetall 4 1 1
+walk 4 1 222 630
+tick
+tick
+tick
+follow p7 n165 0 1 1
+walk 6 1 211 630 -1,4 -5,1 -1,2
+walk 0 0 -903 -1917 1583,1058
+wtam 7 p6 1 1 OTHER
+tick
+wtap 2 219 632 0
+tick
+wtap 4 222 629 2
+tick
+tick
+tick
+tick
+follow p7 p2 0 1 1
+tick
+wtap 2 215 637 1
+tick
+walkent 3 217 641
+tick
+next p4
+group 4 10
+cache 4 invisible 0
+walk 7 1 222 630 0,-4 0,-2
+tick
+walk 4 1 211 640 2,1 2,4 6,7 3,7
+catch
+walk 7 1 223 634 -4,4 -1,4 -5,1 -3,2 -6,5
+tick
+walk 5 1 213 630 0,4 -3,3
+walk 5 1 214 634 -1,3 3,7
+follow p6 p2 0 1 1
+walk 6 0 215 631 2,-3 3,-7 3,-6
+wtam 1 p2 0 0 OTHER
+walkent 2 228 637
+walk 6 0 -1462 -2196 -2627,-163
+walk 6 1 216 625
+walk 0 0 214 631 -2,-3 -5,-5 -1,-6 -5,-8 -7,-10
+unfollow p5
+walk 1 0 216 639
+catch
+tick
+walks 1 228 627
+resetall 2 1 1
+walk 0 1 223 630
+tick
+tick
+tick
+tick
+follow p2 n2119 2 0 0
+resetall 3 1 1
+wtao 0 214 632
+walk 0 1 211 624 -2,1 1,2 2,-2 -1,-1 2,-1
+walk 3 1 227 630 1,1 0,-2 4,-6 3,-6
+tick
+tick
+place 0 226 627
+tick
+walk 5 1 222 639 3,-4 1,-8 -3,-7
+wtap 2 223 637 1
+tick
+tick
+follow p1 n3284 2 0 1
+follow p1 p2 2 1 0
+tick
+region 219 637
+view 213 623
+attr 7 blink 0
+walk 2 0 221 635 3,-1 7,0
+place 2 217 637
+tick
+follow p4 n1990 2 1 1
+tick
+walk 4 0 222 628 2,-2 6,0 4,3 7,3
+unfollow p0
+tick
+walk 5 0 213 635 2,4
+tick
+tick
+wtam 4 p2 0 0 OTHER
+wtam 0 p7 1 1 ATTACKMAGIC
+wtao 5 220 640
+tick
+unfollow p0
+walk 3 0 227 640 4,1
+follow p0 p7 0 1 0
+group 3 10
+cache 3 invisible 0
+tick
+tick
+tick
+tick
+next p5
+follow p7 p4 1 0 1
+tick
+tick
+tick
+walk 5 1 225 627
+walk 4 1 220 638
+walk 7 1 181 603 17,25
+walk 7 1 220 630 3,1 4,0 7,4
+wtam 7 p4 3 0 ATTACK
+walk 3 0 227 623 -3,4 -6,2 -5,1
+walk 2 0 220 623 4,-3
+tick
+follow p3 p2 1 0 0
+walks 1 215 631
+tick
+tick
+resetall 6 1 0
+tick
+tick
+wtam 3 p0 3 0 ATTACK
+walk 6 0 228 637 3,-4 2,-3 0,-5 2,-1 -1,3
+tick
+tick
+walk 2 1 226 636
+walk 0 0 221 641 -4,-3 -5,1 -3,-1 -3,1 -6,-1
+wtam 5 p0 2 0 ATTACKMAGIC
+walk 2 1 221 637 -4,0
+tick
+walk 4 1 222 623 -4,-3 0,1 -4,-3
+walk 5 0 218 638 4,2 1,6 3,5 0,1
+inv 1 1096 0
+resetall 0 1 1
+attr 5 blink 1
+next p2
+walk 0 1 218 636 3,4 6,8 4,4 4,0 6,1
+follow p1 p2 2 1 1
+walk 3 0 216 641
+walk 4 0 226 623 1,-2 -1,-5 -5,-9 -5,-10
+wtam 1 p3 2 0 OTHER
+walk 0 0 225 634 -3,2 -5,1 -5,-3 -7,-5
+region 226 630
+view 225 642
+tick
+walk 7 1 214 628 2,-2
+wtam 6 n2187 1 0 OTHER
+follow p3 p5 2 0 1
+tick
+tick
+tick
+tick
+tick
+busy p2 0
+resetall 7 1 0
+walk 3 1 211 631 -2,1 -2,-2
+walk 7 0 221 641 -4,0
+tick
+wtao 0 221 637
+catch
+tick
+unfollow p0
+tick
+catch
+walk 3 1 225 628 -1,2 -3,4 -6,8
+next p3
+tick
+wtam 2 p4 2 1 ATTACK
+walk 0 1 226 623 2,4 4,5 7,7 7,8 8,7
+walk 6 1 218 627 -4,3 -4,1
+wtam 7 n2637 2 0 ATTACK
+tick
+walkent 5 217 627
+walk 6 0 211 628 -3,0 -1,2
+walk 4 0 223 630 -4,-3 -7,-6 -6,-3 -2,-5
+catch
+walk 0 0 224 640 2,3 2,3 5,0
+tick
+wtao 7 211 635
+resetall 2 0 0
+walk 1 0 223 637 -4,-4 -6,-7 -5,-10 -1,-11
+follow p6 p3 1 0 0
+resetall 6 0 0
+walk 6 1 212 625 1,3 3,1 5,-1 2,1
+tick
+follow p7 p5 0 0 1
+walk 7 0 221 633 0,3 2,6 2,6 2,4 0,5
+tick
+walk 5 1 214 641 -2,-4
+tick
+tick
+tick
+tick
+tick
+walk 1 1 223 629 1,-1 -2,-5 -6,-4
+tick
+next p7
+region 215 637
+view 229 617
+tick
+walk 3 0 229 627 2,4 -1,8 -4,10 -2,9 -6,8
+tick
+region 227 637
+view 228 623
+unfollow p0
+walk 0 1 213 635 -4,4 -8,7 -6,7
+busy p3 0
+walk 0 0 224 624 -2,-4 -1,-4 -5,-2
+tick
+tick
+walk 1 0 205 602 -66,56
+tick
+follow p6 p7 2 0 1
+walk 6 0 226 638 0,1 3,-1 -1,1 -3,5 -7,5
+walk 2 0 215 640
+walk 2 0 212 638 -2,-4 -4,-7 -7,-7 -10,-9 -7,-13
+region 220 629
+view 221 620
+walk 1 0 215 627 2,3 -1,1 1,4 -2,5
+wtam 1 n80 3 1 ATTACKMAGIC
+wtap 2 217 636 1
+tick
+inv 7 1096 0
+tick
+tick
+tick
+busy p2 0
+tick
+tick
+tick
+walk 4 1 218 629 0,-1 -4,3 0,5 -1,5 3,2
+tick
+group 6 3
+cache 6 invisible 1
+tick
+tick
+wtam 5 p1 1 1 ATTACKMAGIC
+tick
+walk 5 0 215 637 3,0 -1,1 -3,0
+tick
+tick
+tick
+wtap 4 217 631 2
+follow p1 p6 1 0 1
+attr 0 blink 1
+tick
+group 0 10
+cache 0 invisible 0
+walk 2 1 226 632 -3,2 -5,6
+tick
+tick
+region 224 626
+view 226 640
+tick
+follow p3 p4 0 1 0
+region 227 630
+view 216 641
+tick
+walk 4 0 223 635 2,-2 -2,-2 0,-5
+walks 3 227 630
+group 4 10
+cache 4 invisible 1
+tick
+walk 0 1 223 623 0,1 -4,-1 -6,-2 -3,-4 1,-1
+walk 5 1 216 641 3,3 3,4
+unfollow p3
+walk 7 0 219 634 -2,4
+tick
+walk 2 0 218 639 4,-1 0,-1 0,-3 -1,1 -1,4
+tick
+walk 7 1 218 623 -1,2 -5,-1 -2,-3
+tick
+next p1
+tick
+wtap 6 216 634 0
+follow p3 n781 1 1 0
+tick
+catch
+walk 3 0 222 629 0,-3 3,-5 2,-7 0,-10 4,-12
+tick
+wtao 0 225 635
+walk 5 0 226 626 4,-4 6,-1
+walks 6 218 640
+walk 3 0 218 640 -3,2
+walk 6 1 217 638
+tick
+resetall 4 1 1
+tick
+tick
+tick
+walkent 1 225 627
+tick
+walk 5 0 222 639 -2,-1 -3,2 -2,5 2,3
+follow p0 p2 2 1 1
+walk 3 0 228 625 -4,-3
+tick
+follow p6 p5 1 1 1
+tick
+attr 0 blink 1
+walk 5 1 212 625 -4,-4 -7,-6
+tick
+walks 7 214 624
+tick
+wtap 0 214 635 2
+walk 1 1 214 633 -1,4
+unfollow p2
+attr 2 blink 0
+walk 6 1 227 625
+walk 4 1 228 624
+wtao 5 223 623
+walk 0 1 216 636
+place 1 213 633
+wtam 1 n2348 2 0 ATTACK
+wtam 3 p1 1 1 ATTACK
+tick
+walk 3 1 223 632 1,0 2,1
+walk 0 0 224 638 0,-3 0,-7 2,-8 0,-12
+walk 1 1 215 623 -2,0 -1,4 -3,3 -6,7
+tick
+tick
+wtao 3 219 631
+tick
+tick
+wtam 7 p4 0 1 ATTACKMAGIC
+walk 7 0 213 628 -1,2 0,0
+walk 0 0 221 628 -3,2 -1,3
+wtam 4 p6 1 1 ATTACKMAGIC
+tick
+tick
+tick
+walk 6 0 229 641 3,1 1,1 -1,4 -3,3
+walk 7 1 215 660 -9,42
+walk 3 0 213 641 4,0 0,1 -3,0
+catch
+tick
+region 220 632
+world uranium.conf 1 player_blocking=2
+player 0 124 645
+player 1 117 653
+player 2 121 650
+player 3 124 645
+player 4 119 653
+player 5 126 651
+player 6 118 645
+player 7 124 652
+tick
+wtam 0 n1551 3 0 ATTACK
+tick
+tick
+follow p7 p4 1 1 1
+tick
+follow p0 p2 1 0 0
+wtam 5 p6 0 1 ATTACKMAGIC
+tick
+resetall 5 1 1
+tick
+walk 4 0 126 654 -1,0 3,1 5,-2 3,-2
+walk 1 1 127 649 4,4 6,3 2,2 1,-1
+tick
+tick
+region 123 648
+view 130 636
+tick
+resetall 1 1 1
+follow p6 p0 1 1 0
+walk 7 0 129 645 -2,-4 -6,-8
+wtam 4 p3 3 1 ATTACK
+tick
+tick
+tick
+unfollow p0
+busy p6 1
+wtam 2 p0 1 1 OTHER
+catch
+walk 0 1 129 655 1,0
+tick
+wtap 5 117 645 1
+tick
+catch
+place 5 125 648
+follow p7 p3 0 0 1
+tick
+tick
+walkent 3 126 643
+wtao 0 127 657
+region 124 649
+view 137 660
+walk 2 1 127 643 4,-1 3,-5
+follow p4 p5 2 0 0
+catch
+catch
+tick
+tick
+tick
+tick
+catch
+follow p6 n3546 1 1 1
+resetall 5 0 1
+walk 5 0 102 586 -57,33
+follow p4 p1 1 0 1
+tick
+follow p5 n3451 0 0 0
+tick
+tick
+tick
+walk 5 1 131 644 -2,-4 1,-6 4,-7 7,-6
+walk 1 0 122 642 1,1
+wtao 6 114 650
+wtam 6 p7 1 1 ATTACK
+resetall 4 0 0
+tick
+walk 4 1 123 650 0,4 -3,8 -4,8 -8,6 -6,9
+tick
+wtap 3 124 651 0
+tick
+tick
+tick
+tick
+walks 2 119 639
+walk 2 0 114 641 -3,3
+walk 1 1 -1987 704 2501,2600
+walk 6 1 121 641 -4,0 -6,0
+follow p3 p4 0 0 0
+follow p0 p3 0 1 0
+walks 0 117 645
+follow p7 n2690 0 1 1
+wtap 2 116 648 2
+tick
+wtam 2 p7 1 1 ATTACK
+resetall 6 0 1
+tick
+catch
+resetall 0 0 1
+walk 2 0 127 642 -2,-1
+walks 4 118 651
+tick
+walk 1 0 126 641 0,-2 -3,0 0,0
+tick
+walk 7 0 127 649
+tick
+follow p7 p5 1 1 1
+walk 2 0 126 647 1,-1 5,-2 9,1
+tick
+walks 0 126 657
+place 7 121 653
+catch
+unfollow p4
+follow p1 p3 1 1 1
+tick
+walk 3 0 120 642
+walk 7 1 114 641 0,0 4,3 5,7 8,8
+resetall 1 1 1
+tick
+resetall 0 0 0
+inv 2 1096 0
+tick
+walk 3 1 113 642 4,-2
+walk 4 1 128 657 1,-2 -3,-3 -7,-7
+tick
+follow p6 p2 1 0 1
+wtao 7 123 644
+walk 7 0 129 656 3,4
+tick
+region 123 647
+view 115 660
+wtam 4 p7 0 1 ATTACK
+walk 0 1 128 652 -2,4 -4,4 -2,2 2,4
+walk 1 0 127 649 -2,2
+tick
+tick
+unfollow p5
+tick
+tick
+next p5
+walk 2 1 130 656 -3,-2
+tick
+tick
+unfollow p7
+wtao 6 114 645
+tick
+walk 1 0 128 642 2,3 4,5 0,3 0,3
+tick
+unfollow p0
+unfollow p0
+wtap 0 128 654 1
+walk 7 0 131 650 -4,-1 -4,3 0,7 -2,11
+wtao 1 131 652
+tick
+walk 7 1 122 654 2,4 2,5 6,4
+tick
+wtap 1 126 644 0
+walk 5 0 126 654 -3,3 -6,2 -4,2 -8,6
+walk 2 1 115 643 -4,4 -6,6 -7,2 -10,3
+follow p5 p2 2 0 0
+tick
+tick
+tick
+tick
+walkent 1 113 647
+tick
+tick
+attr 1 blink 0
+walk 2 1 121 639
+tick
+wtap 6 127 646 0
+place 3 122 648
+tick
+follow p2 p5 0 1 0
+tick
+region 115 646
+view 119 666
+tick
+tick
+wtap 1 124 643 1
+busy p5 1
+follow p6 n2715 1 0 1
+tick
+tick
+follow p0 p6 0 1 1
+tick
+wtao 3 125 643
+tick
+resetall 5 1 1
+walk 3 1 117 653 1,-2 5,2 7,0
+wtao 3 129 647
+walk 5 0 122 647 -1,-1
+region 125 655
+view 103 645
+walk 3 1 131 655 -3,2 -6,4 -10,0 -13,2 -10,5
+unfollow p0
+walk 6 1 123 652
+follow p7 p0 0 1 1
+tick
+walk 0 0 118 656
+wtam 7 p2 0 0 OTHER
+resetall 3 1 1
+tick
+busy p0 1
+tick
+walk 3 1 130 648 -2,1 -4,-1 0,3 4,7 7,6
+walk 1 0 119 651 3,4 1,1
+tick
+wtam 3 p0 3 0 OTHER
+tick
+follow p4 n2071 2 0 1
+wtam 3 p7 3 0 ATTACKMAGIC
+tick
+tick
+tick
+walks 5 117 640
+tick
+tick
+walk 1 1 115 645
+walk 3 0 120 646
+unfollow p3
+walk 7 1 124 654 -2,-1 -2,-5 -6,-7
+tick
+tick
+tick
+walks 7 126 648
+walk 1 1 123 651 3,-2 6,-3 10,-6 11,-2
+tick
+tick
+place 1 121 651
+walk 7 1 113 651 3,-4 4,-7
+tick
+walk 3 1 131 646 2,2 6,1 10,4 12,8 12,10
+walk 2 1 129 654 -4,-1 0,-5 -2,-9
+unfollow p6
+wtam 2 n2259 3 0 ATTACK
+busy p0 0
+walk 4 1 128 648
+wtap 2 125 647 1
+tick
+tick
+walk 6 0 118 647 2,4 1,0
+tick
+tick
+tick
+group 0 1
+cache 0 invisible 0
+unfollow p4
+walk 3 0 182 584 -64,31
+tick
+tick
+walk 2 1 126 654 2,-4
+tick
+busy p0 1
+walk 4 0 117 643 -4,-4 -7,-7 -8,-4 -12,-3 -10,-7
+walk 7 1 113 647 -3,-3
+walk 1 1 123 648 -2,3
+wtao 7 115 645
+tick
+walk 7 1 120 646 4,-1
+tick
+tick
+attr 7 blink 0
+tick
+wtam 2 p1 0 1 OTHER
+tick
+tick
+wtap 4 119 644 2
+tick
+follow p7 p5 1 1 1
+wtam 5 p4 0 1 ATTACKMAGIC
+wtam 4 p5 3 0 OTHER
+unfollow p6
+place 2 128 648
+follow p4 p5 1 1 0
+tick
+wtam 2 n1332 1 0 OTHER
+tick
+tick
+tick
+tick
+walk 2 0 114 640 -2,0 0,-3 -3,-1 -2,-1 2,-2
+tick
+tick
+tick
+wtao 6 117 642
+unfollow p3
+tick
+wtam 7 n1647 0 0 OTHER
+wtam 2 p7 2 1 ATTACK
+tick
+tick
+walks 5 122 648
+walk 0 0 121 649
+tick
+unfollow p4
+walk 5 0 116 648 -2,-1
+walk 3 0 125 644 -2,-4 -4,-4 -1,-6
+tick
+inv 7 1096 0
+walk 0 1 131 642 1,4 0,3 -2,2
+catch
+wtao 5 117 648
+walk 1 1 126 642 -3,2 1,4
+tick
+tick
+region 124 655
+view 118 654
+walk 4 1 119 643 -4,-2
+region 121 650
+view 106 638
+walk 5 0 127 655 0,-2
+wtam 6 n1303 1 0 ATTACK
+tick
+walk 4 1 118 652 2,0 2,2
+walk 4 1 126 651 -3,0
+tick
+walk 4 0 131 649 -2,1 2,3 5,0 4,3
+next p2
+walk 0 1 125 578 -89,-9
+wtap 0 120 651 1
+follow p6 p7 2 0 1
+tick
+follow p1 n2556 2 1 1
+attr 5 blink 0
+walks 0 128 654
+walk 1 1 117 643 -3,3
+walk 3 1 122 651 4,-1 2,-3 4,-1 7,3
+follow p5 p1 0 0 1
+tick
+wtam 1 p7 3 1 ATTACKMAGIC
+tick
+wtam 5 p6 2 1 ATTACKMAGIC
+tick
+tick
+tick
+walks 2 116 640
+tick
+tick
+wtao 7 125 639
+walk 2 0 122 645 -3,-3 -6,1 -3,-3
+tick
+walk 4 0 118 652 -2,0 1,3 -3,2
+tick
+resetall 5 0 1
+walk 1 0 125 646 4,-3 1,-1 -1,-4
+walk 5 1 131 643 -1,1 -3,-3
+tick
+walk 7 0 128 642
+walk 7 0 128 656 -4,2 -2,2 -2,-2 1,2 -2,6
+place 6 117 655
+walk 2 1 126 647 2,0
+resetall 5 1 1
+tick
+group 2 10
+cache 2 invisible 1
+tick
+follow p2 p5 0 0 1
+resetall 6 0 1
+tick
+tick
+wtap 4 118 653 0
+follow p4 p7 2 1 1
+attr 4 blink 0
+walk 1 0 126 657 -2,3 -4,5 -2,1
+tick
+attr 1 blink 1
+unfollow p7
+walk 0 1 131 645 0,-1
+walks 6 113 644
+follow p5 p2 2 0 1
+follow p4 p1 1 1 0
+tick
+tick
+follow p4 p5 2 1 1
+wtam 6 p0 1 1 ATTACK
+follow p6 p7 0 1 0
+walk 2 0 120 644 4,-3 4,-3 4,-2 8,-2
+busy p6 1
+walk 3 1 124 654
+group 6 10
+cache 6 invisible 1
+place 5 121 650
+follow p5 p1 1 1 0
+unfollow p6
+walk 7 1 119 656 1,2 2,1 -2,-1 -2,2 0,-1
+tick
+walk 5 0 85 704 72,84
+walk 3 1 207 629 62,2
+tick
+walk 4 1 120 645 1,2 3,5 -1,6
+follow p7 p2 0 0 1
+walk 2 1 126 653
+follow p4 p2 0 0 1
+follow p6 p7 1 1 0
+follow p5 p6 2 1 0
+walk 4 1 117 644 3,2 3,2 2,4 4,5 6,2
+tick
+walk 4 0 131 648 -3,-1
+catch
+tick
+tick
+inv 7 1096 0
+walk 6 1 129 655 4,-2 0,-6 1,-9 0,-10
+tick
+tick
+tick
+tick
+walk 1 0 127 645
+group 0 10
+cache 0 invisible 0
+tick
+walk 2 0 127 649 3,-3 2,-7
+busy p2 1
+walk 1 0 117 641 4,2 5,-2 8,0 11,-3 15,-1
+tick
+walk 4 0 119 657 -1,-3 0,-2 -1,-1 -5,-1 -5,3
+tick
+wtam 5 p1 0 1 OTHER
+wtam 7 p6 1 0 ATTACK
+inv 4 1096 0
+follow p6 n734 2 1 0
+tick
+follow p6 p1 1 0 1
+tick
+busy p4 1
+wtao 6 113 639
+follow p6 n59 2 0 1
+follow p4 p5 0 1 1
+wtao 4 129 646
+walk 0 0 114 652 1,0
+walk 6 1 125 649 2,-2 3,-4 -1,-5
+wtam 7 n3167 2 1 ATTACK
+tick
+tick
+tick
+next p5
+unfollow p3
+next p3
+tick
+wtam 6 p3 0 1 ATTACKMAGIC
+tick
+tick
+wtao 7 116 640
+group 4 7
+cache 4 invisible 1
+follow p3 n429 2 0 0
+walk 3 1 115 657 4,1
+tick
+tick
+tick
+walks 5 122 653
+wtao 7 124 651
+group 7 7
+cache 7 invisible 1
+wtam 5 p2 0 0 OTHER
+walk 1 0 116 652 1,4
+wtao 7 123 642
+tick
+walkent 4 117 640
+attr 0 blink 0
+tick
+next p7
+walk 6 1 127 640 2,-4 1,-7 -3,-8
+group 1 10
+cache 1 invisible 0
+walk 6 0 131 640 -4,2 -1,5 3,8
+busy p5 0
+unfollow p4
+tick
+tick
+walk 7 0 127 646 3,2 2,2 6,0 9,-1
+unfollow p5
+catch
+tick
+follow p6 p2 2 1 1
+follow p0 n3040 0 1 1
+tick
+tick
+wtam 6 n703 2 1 ATTACKMAGIC
+follow p4 p1 2 0 0
+place 0 126 649
+walk 4 1 117 650 -1,-3 -2,-7 -6,-5 -10,-4 -11,-6
+tick
+inv 4 1096 0
+wtao 5 117 639
+tick
+walkent 5 123 642
+region 126 648
+view 116 631
+region 129 646
+view 133 664
+wtam 6 p5 3 0 OTHER
+next p7
+walk 3 0 126 649 -2,1 0,3 0,5 -1,8 0,7
+tick
+place 0 122 649
+wtam 7 n392 2 1 ATTACK
+tick
+walk 7 1 -1806 3402 135,1749
+place 2 121 652
+place 5 129 649
+tick
+walk 1 1 184 709 -17,46
+walks 0 129 641
+walkent 0 123 652
+wtam 6 n2103 2 0 ATTACK
+tick
+tick
+tick
+follow p6 p0 0 1 0
+inv 0 1096 0
+tick
+walk 7 0 130 650 2,-3 5,-5 6,-3
+tick
+walk 2 0 123 649
+walk 1 0 114 652 1,-4 -3,-7
+tick
+tick
+tick
+wtam 3 n2307 1 0 ATTACKMAGIC
+tick
+walk 4 1 119 640 3,-1 2,-5 1,-5
+walk 1 1 120 657 1,4 4,2 0,5
+walk 4 1 118 646
+place 7 129 648
+walks 6 114 642
+tick
+tick
+tick
+walk 6 0 124 644 -3,3 -7,1 -6,1
+tick
+unfollow p5
+catch
+wtam 4 n3615 1 0 ATTACK
+tick
+group 4 10
+cache 4 invisible 1
+follow p4 n2796 0 1 0
+region 123 648
+view 127 632
+walks 1 120 644
+walks 2 127 639
+follow p0 p1 0 1 0
+walk 7 1 118 656 -3,4 -2,2
+walk 6 1 37 714 53,-16
+place 7 115 650
+walk 6 1 126 641
+follow p2 n3528 0 0 0
+walk 4 1 118 644
+walkent 7 127 655
+walk 4 1 116 656
+wtap 2 122 654 1
+follow p3 p6 2 0 0
+tick
+wtap 0 119 648 0
+wtap 1 123 654 2
+tick
+walks 2 113 651
+tick
+follow p3 n1393 1 1 0
+tick
+tick
+tick
+tick
+tick
+walk 1 1 128 642 1,1 5,1 3,1
+follow p4 p6 2 1 1
+place 0 121 641
+wtap 6 119 652 1
+wtap 3 124 651 2
+tick
+wtam 4 p7 0 1 ATTACK
+place 2 116 655
+walk 6 0 129 649 -4,1
+catch
+inv 6 1096 0
+catch
+resetall 1 0 1
+walk 1 0 126 651 -1,-1 -2,-5 0,-9 4,-8 1,-9
+catch
+wtap 1 119 649 2
+walk 3 1 131 639 -4,4 -2,8 2,4 0,0 0,1
+inv 7 1096 0
+follow p7 p2 0 1 1
+tick
+walk 4 1 114 657 -2,1 -1,-1
+wtam 0 p1 2 0 ATTACK
+walk 6 1 123 656 1,-4
+follow p3 n529 1 1 1
+tick
+tick
+tick
+wtao 6 130 643
+walk 4 0 126 646 4,2 6,0 7,1 3,3
+tick
+walk 5 0 123 652 3,2 5,4 9,2 12,5 16,6
+tick
+tick
+tick
+walk 5 1 127 655 -1,-1 2,2 6,-1 9,1 10,-1
+tick
+tick
+walkent 4 126 652
+walk 3 1 114 642
+follow p0 p7 1 1 0
+walk 3 0 122 652 1,1
+tick
+wtao 0 113 656
+walk 6 0 123 640
+wtap 1 118 654 0
+place 0 128 648
+tick
+walks 6 126 646
+walk 3 0 123 644 2,0
+wtam 7 p6 3 1 ATTACK
+attr 0 blink 1
+place 4 116 655
+tick
+tick
+busy p7 0
+walks 1 114 641
+walk 7 0 126 655 2,0 3,-3 3,-6 3,-2
+wtam 0 p1 0 0 ATTACKMAGIC
+tick
+unfollow p7
+walk 0 1 122 646
+walk 6 0 131 650
+group 1 8
+cache 1 invisible 1
+tick
+wtam 4 p7 3 0 OTHER
+tick
+catch
+tick
+follow p4 p7 1 1 1
+walk 1 1 114 644 3,-2 6,-5 4,-1 2,-4
+tick
+walk 2 0 122 648 1,2
+attr 2 blink 1
+resetall 6 0 0
+wtao 3 113 647
+walk 3 0 126 653 2,-3 2,-1 -1,-4 -3,-3 -5,0
+wtam 5 n31 0 1 ATTACKMAGIC
+tick
+tick
+walk 2 1 131 642 -1,-4
+tick
+resetall 3 0 0
+tick
+wtao 4 115 652
+walk 4 1 114 653 1,-4 3,-6 -1,-4 3,-4 3,-8
+region 127 646
+view 139 656
+wtap 0 124 646 2
+place 5 118 655
+next p6
+walk 6 1 116 642 1,-2 2,-4 1,-8 0,-8
+tick
+region 117 650
+view 125 634
+tick
+tick
+tick
+walk 7 1 120 641
+tick
+resetall 4 0 1
+tick
+follow p5 p6 1 1 0
+group 2 3
+cache 2 invisible 1
+walk 7 1 125 657 2,1 1,1 3,-1
+tick
+wtam 6 n1579 1 1 ATTACK
+walk 5 1 114 642 1,-3 -2,1 -5,-2
+tick
+tick
+tick
+tick
+catch
+tick
+tick
+walk 1 1 119 642 4,-3
+wtam 6 p7 1 1 ATTACKMAGIC
+tick
+tick
+tick
+tick
+tick
+walk 6 0 116 652 -2,4 -6,6 -7,7
+unfollow p2
+tick
+walk 4 1 118 643 0,-4 -4,-4 -3,-7 -3,-8 -5,-5
+wtam 1 p3 0 1 ATTACKMAGIC
+tick
+walkent 7 114 657
+wtap 0 125 643 2
+walk 2 0 116 640 0,3 -4,6 -8,3
+tick
+catch
+walk 5 1 122 655 2,-2 6,-1 8,-4 8,-6
+busy p7 0
+tick
+tick
+unfollow p3
+tick
+tick
+tick
+tick
+walk 6 1 126 639 -1,2 -2,3 0,4 -1,1 -1,-2
+walk 5 1 117 640 -2,2 -1,5 2,7 -1,5
+tick
+tick
+tick
+walkent 3 113 642
+walk 3 0 117 656 1,2 4,4
+wtap 3 123 644 0
+wtam 1 p7 1 1 ATTACK
+attr 0 blink 1
+resetall 5 0 1
+unfollow p5
+tick
+tick
+tick
+walks 2 123 650
+tick
+tick
+tick
+tick
+walk 6 1 127 639 0,-4 -1,-4
+tick
+tick
+walkent 5 128 645
+tick
+unfollow p1
+follow p4 p5 2 0 0
+walk 2 1 125 649
+walk 7 1 117 640 1,1 -3,-3 -6,-2 -8,-6 -7,-2
+walk 2 0 122 647
+resetall 6 0 0
+place 4 121 643
+follow p0 p3 2 0 1
+tick
+unfollow p2
+tick
+walk 1 0 126 643 3,1
+unfollow p5
+resetall 7 0 0
+tick
+follow p6 n2279 2 1 1
+tick
+walks 4 120 643
+walk 0 0 124 653 4,-2 2,1 0,-3 3,-2
+tick
+wtam 0 p6 3 0 ATTACKMAGIC
+next p1
+walk 0 1 122 654 -2,-2 -3,1 -1,-2 3,-1 7,-3
+walk 6 0 120 640 2,-4 -2,-3 -2,-7 -6,-9
+follow p4 n1804 1 0 0
+group 6 1
+cache 6 invisible 1
+tick
+walks 7 126 645
+tick
+walk 4 0 131 641
+walk 5 0 131 641
+follow p4 p6 1 0 1
+tick
+tick
+tick
+follow p1 n2006 1 0 0
+tick
+walk 0 0 130 651 2,-3 5,-2 4,-3 3,-1 3,1
+walk 6 1 114 640 -2,3 1,1
+tick
+walk 3 1 130 648 2,-2 1,1 2,4 4,3
+tick
+walk 2 0 121 643 4,0 3,-3
+resetall 3 1 1
+tick
+walk 1 1 126 640 4,-1 7,1 8,3
+walk 6 0 125 657 -2,-2 1,-2 3,-2
+tick
+walk 7 1 120 642 4,4 0,3
+follow p4 p5 1 1 0
+follow p5 p4 2 0 0
+walk 4 0 129 646 2,1 0,-3 -1,-2
+walk 5 0 124 647
+walk 4 1 126 644
+wtam 1 p3 1 1 ATTACKMAGIC
+tick
+follow p1 p2 2 0 1
+tick
+tick
+tick
+follow p4 p0 0 0 1
+follow p1 p3 2 1 0
+walk 2 0 130 647 -3,2 -6,0
+tick
+wtam 2 p4 2 1 ATTACK
+unfollow p7
+walk 1 0 131 644 1,-4 -2,-3
+tick
+wtam 4 n3473 2 1 ATTACKMAGIC
+tick
+attr 1 blink 1
+tick
+walk 3 0 119 656 0,4 2,3 2,5 4,6
+region 123 645
+view 140 645
+resetall 2 0 1
+wtap 2 127 653 0
+tick
+place 4 123 645
+tick
+place 6 117 652
+wtam 1 p2 3 1 ATTACKMAGIC
+wtao 5 118 639
+tick
+walk 0 0 121 650 0,-1 -2,-2 2,-6 6,-2 10,-2
+tick
+walk 6 1 126 654 3,-3
+follow p5 p7 1 1 0
+tick
+group 2 9
+cache 2 invisible 0
+tick
+follow p3 n582 2 0 1
+tick
+walk 0 0 130 654 -2,1 -3,0
+walk 0 0 128 656 1,-4 -2,-2 0,-4 -2,-7 -2,-11
+follow p3 p4 2 1 1
+resetall 1 1 1
+walk 7 1 116 645
+tick
+follow p1 p5 2 1 1
+tick
+tick
+unfollow p5
+follow p3 p2 2 1 1
+tick
+walk 1 0 118 656 -4,1 -8,0 -4,1 -2,-3 -4,-6
+tick
+walk 2 1 130 639
+tick
+tick
+tick
+wtam 6 p0 1 1 ATTACK
+walk 1 1 131 639 0,4 -1,2 1,2 1,-1
+next p3
+walk 2 0 119 641 0,2
+wtap 2 121 643 2
+resetall 6 1 0
+walk 1 1 116 639 1,4
+wtam 4 p7 0 0 ATTACK
+unfollow p4
+walk 5 1 123 654 3,-1 3,2 3,2
+tick
+wtam 0 n778 1 1 ATTACK
+tick
+tick
+wtam 7 p1 2 0 ATTACKMAGIC
+walk 2 1 122 646 -4,-3 0,-4 2,-1 0,-2 4,-6
+catch
+tick
+walk 0 1 119 655 -4,0 -7,-3 -10,0 -10,-2
+walk 4 0 117 640 -2,-3 0,-6
+tick
+walk 1 1 121 640 -4,-3 -3,-3 1,-3 3,-2 1,-2
+wtao 0 117 645
+walk 3 0 120 643
+walk 6 1 124 647 -2,4 2,1 1,0 3,-1
+walk 7 1 117 640 2,-2 2,1 -2,-3 -6,-7 -6,-10
+tick
+walk 7 0 124 654 3,-2 -1,-1 3,-5 7,-5
+walk 6 1 129 655 4,4 0,2
+wtao 7 113 656
+walk 3 0 114 642
+tick
+tick
+tick
+walk 6 0 44 711 34,46
+wtam 2 p5 3 0 ATTACK
+walk 7 1 130 647 2,3 6,6 7,7
+walks 0 115 650
+next p7
+group 7 5
+cache 7 invisible 1
+walk 5 0 114 650 -2,3
+wtam 7 n1827 1 1 OTHER
+wtao 6 117 650
+follow p3 p6 1 1 0
+tick
+follow p1 p2 2 0 0
+walk 7 0 116 651 -3,-1 -4,3
+tick
+walk 4 1 121 648 1,4
+walk 1 0 118 657
+tick
+tick
+wtap 7 122 652 0
+place 0 118 652
+follow p0 p1 1 0 0
+tick
+walk 6 0 122 650 2,-1 -1,-1 -5,1 -8,0
+walk 3 1 118 643 2,-2 3,-5 7,-9 9,-5
+wtap 2 121 644 1
+follow p6 n2370 2 1 1
+walkent 6 129 653
+walk 6 1 131 657 -3,-4 -4,-2
+walk 4 1 120 639 0,3 0,0 1,2 -2,5 -3,9
+tick
+region 119 643
+view 110 634
+follow p1 p2 0 1 0
+tick
+place 4 123 644
+follow p4 n2003 0 0 1
+tick
+follow p5 p1 1 1 0
+tick
+resetall 7 0 0
+tick
+wtap 2 127 648 1
+walkent 1 127 644
+follow p2 p7 0 0 1
+walk 1 0 124 643 2,-4 -2,-2 1,2 -2,4 0,7
+walk 2 0 71 598 61,24
+tick
+walk 7 1 117 655 2,-2 3,1
+walk 5 0 136 601 52,-29
+follow p5 n1060 1 1 1
+walk 6 1 114 652 -3,0 -7,0 -3,-1 1,-4 4,0
+inv 0 1096 0
+tick
+walk 1 1 125 656 -3,4 -5,4 -8,2 -7,5
+tick
+wtam 4 p3 0 1 ATTACKMAGIC
+tick
+follow p3 n998 2 1 1
+walk 5 0 129 655 -2,-1 2,2 1,3 -1,1 -2,-1
+place 5 121 655
+follow p6 p7 0 0 0
+tick
+catch
+tick
+tick
+next p1
+walk 7 0 125 640 0,0 -3,4 -6,0 -8,1
+tick
+group 1 10
+cache 1 invisible 1
+walk 7 1 130 640 -1,4 -5,0 -2,-2 -6,0 -7,0
+follow p3 p6 0 1 1
+tick
+walk 6 0 121 652 -4,-4
+wtao 4 117 640
+walk 7 0 128 657
+follow p0 p7 2 0 1
+unfollow p3
+catch
+place 5 127 654
+unfollow p1
+place 0 122 652
+walkent 7 125 653
+walk 4 1 121 656 0,-3 2,1 3,-3
+walk 6 1 119 648
+tick
+walk 5 1 118 645 -4,4 -2,8 -3,6 -7,10 -8,6
+tick
+group 0 10
+cache 0 invisible 1
+catch
+tick
+catch
+wtam 6 p7 3 1 ATTACKMAGIC
+tick
+tick
+walk 7 1 130 650
+follow p1 p7 2 1 1
+tick
+walk 4 0 118 642 -2,-4 -2,-1 -2,0 2,3 4,-1
+wtam 7 p0 2 1 ATTACK
+follow p6 n879 2 0 0
+inv 0 1096 0
+wtao 3 128 648
+tick
+place 0 124 644
+walks 5 130 646
+tick
+walk 6 0 124 646 -3,0 -2,-4 -5,-4 -3,-4
+tick
+walk 6 0 130 649 1,2
+tick
+walk 6 0 131 639 0,0 -4,3 -3,6 -1,8
+tick
+tick
+resetall 3 0 0
+tick
+tick
+group 0 10
+cache 0 invisible 0
+tick
+group 7 0
+cache 7 invisible 0
+follow p1 p3 0 0 1
+walkent 2 126 640
+tick
+tick
+follow p6 p3 2 0 1
+next p0
+tick
+walk 0 0 120 639
+place 7 125 654
+tick
+tick
+walk 3 1 117 653 -4,-4
+walk 5 0 116 656 2,-3
+tick
+walk 2 0 123 656 0,2 0,0 4,-1 7,0 8,3
+tick
+walk 7 0 116 654 2,-3 0,-6 -1,-8
+walk 4 0 125 640 0,-2 0,-5 4,-1 3,0
+follow p4 n651 1 1 1
+walk 6 0 117 657 0,4 1,2 -3,5 0,1
+resetall 3 1 0
+tick
+group 2 10
+cache 2 invisible 0
+walk 4 1 117 654 -4,-1
+tick
+region 126 653
+view 135 638
+place 0 123 648
+walk 2 1 129 655 -2,-1 -6,3
+wtam 1 n45 0 0 ATTACKMAGIC
+tick
+tick
+tick
+tick
+walk 2 0 113 640 -1,2 -1,-1
+next p0
+walkent 7 127 657
+follow p7 p6 0 1 0
+walk 3 1 122 651 3,3
+walk 2 1 -95 -1387 -1129,2875
+walk 4 0 126 648 -1,-3 -5,-6
+follow p3 n731 0 1 1
+place 2 129 641
+follow p5 p7 2 1 0
+tick
+walk 5 0 131 646 3,-2 2,-4 1,-7 3,-11 3,-10
+tick
+region 123 642
+view 103 630
+place 7 126 655
+tick
+wtao 2 123 645
+walk 7 1 123 647 3,-2 5,-6 2,-7
+follow p6 n113 2 0 1
+wtam 1 p2 2 1 OTHER
+wtao 0 124 656
+group 4 7
+cache 4 invisible 0
+walk 5 0 130 644 -2,-3 0,1 -4,3
+tick
+tick
+region 123 645
+view 142 640
+wtao 1 118 651
+walk 1 1 123 647
+unfollow p0
+walkent 6 115 643
+follow p0 p6 2 0 1
+unfollow p5
+tick
+wtam 5 p2 1 0 OTHER
+tick
+walk 0 0 131 654 2,-3 -2,-2 -1,-5 3,-6 -1,-6
+follow p1 p6 1 1 1
+place 1 127 654
+busy p7 1
+region 124 650
+view 128 661
+wtap 7 127 654 0
+tick
+walk 2 1 118 649
+follow p1 n612 2 1 1
+unfollow p3
+tick
+tick
+resetall 2 1 1
+tick
+wtam 1 p5 3 0 ATTACKMAGIC
+tick
+follow p2 p3 0 1 0
+wtam 5 n3236 2 0 ATTACK
+tick
+place 3 118 653
+tick
+follow p4 n826 2 1 1
+follow p0 p2 0 0 0
+wtao 4 123 647
+walk 5 1 119 651
+walk 3 0 122 642 4,-2 5,-3 6,1 3,-3
+tick
+walk 2 1 121 653 -4,-4 -5,-2 -8,2
+tick
+tick
+wtam 3 p1 3 1 ATTACKMAGIC
+tick
+follow p2 p0 1 1 0
+tick
+walk 6 0 122 648 4,3 2,1
+tick
+tick
+walk 0 0 126 646 -4,-2 0,0
+walk 2 0 114 645
+region 115 654
+view 129 654
+tick
+tick
+wtam 3 p4 2 0 OTHER
+tick
+walk 0 1 119 639 2,-4 5,0
+tick
+walk 2 0 113 657
+tick
+tick
+walk 7 1 119 653 4,-4 2,-8 6,-9 9,-5 13,-1
+follow p0 n2327 1 0 0
+tick
+walk 6 1 117 641 2,-4 2,0
+tick
+resetall 5 1 1
+tick
+tick
+follow p5 n879 1 0 1
+wtam 0 n2367 1 0 OTHER
+follow p4 n840 2 0 0
+unfollow p4
+tick
+walk 1 1 114 657 -1,-3
+wtam 1 n3475 3 0 ATTACKMAGIC
+walk 7 1 123 640
+walk 6 0 114 656
+catch
+tick
+wtao 2 128 649
+tick
+tick
+unfollow p7
+region 118 655
+view 126 635
+inv 4 1096 0
+walk 2 0 124 646 0,-3 -3,-2
+tick
+wtap 6 125 652 0
+walkent 5 114 641
+walk 3 0 129 644
+busy p5 0
+tick
+walkent 2 122 654
+wtam 1 p0 2 1 ATTACKMAGIC
+inv 2 1096 0
+tick
+tick
+walk 3 1 119 648 1,1 -2,4 -6,0 -4,2 -7,0
+walk 4 0 128 640 0,-1
+tick
+walk 2 0 131 649 3,3 7,-1 6,2 3,2
+wtap 2 125 643 2
+walks 1 117 647
+tick
+walk 7 0 128 642 1,0 -1,3 3,4 2,6
+wtam 4 n3504 2 1 ATTACK
+tick
+walk 4 1 124 657 -4,-2 -8,2 -8,-1 -11,-3
+wtap 6 123 644 1
+wtam 5 p6 3 1 ATTACK
+wtam 1 n663 0 0 ATTACK
+unfollow p7
+follow p4 p2 1 1 1
+group 5 2
+cache 5 invisible 1
+walk 2 1 114 645
+tick
+tick
+walk 6 0 113 652 -2,4 -3,3 -2,4 -3,6
+walk 7 0 122 654 3,4 0,3
+tick
+group 2 6
+cache 2 invisible 1
+follow p3 p6 0 1 1
+tick
+place 1 123 645
+busy p7 0
+walk 5 0 128 644
+tick
+inv 7 1096 0
+tick
+walk 3 0 129 648 -4,-3 -1,-4 1,-7
+walk 6 1 117 653
+follow p5 n749 2 1 1
+tick
+follow p5 p3 2 0 0
+tick
+group 4 3
+cache 4 invisible 1
+wtao 7 119 650
+wtam 4 p5 0 1 ATTACK
+walk 4 0 119 652
+wtap 6 120 645 0
+walk 7 0 117 645 -4,-3 -5,-6 -2,-9 -5,-7
+tick
+wtap 5 119 652 1
+tick
+tick
+tick
+tick
+follow p1 p0 2 0 1
+tick
+catch
+attr 1 blink 0
+follow p3 p6 1 1 1
+resetall 3 1 1
+tick
+tick
+follow p5 p2 1 0 1
+tick
+walk 5 0 124 645 -3,1 -1,4
+wtam 3 n1616 3 0 ATTACKMAGIC
+tick
+wtam 6 n1286 3 0 OTHER
+follow p4 p2 1 0 0
+walk 2 1 121 645 4,3
+wtao 0 121 649
+tick
+walk 4 0 124 651 -2,3 2,-1
+walk 7 0 119 655 -4,2
+follow p5 p4 1 0 0
+tick
+walk 1 0 129 639 -4,-2 -2,2 2,0 2,-4
+walk 7 1 129 645 2,1 1,-2 0,-2 0,-1 3,3
+tick
+tick
+follow p1 n3037 2 1 1
+tick
+tick
+walk 5 1 119 648 1,-2
+follow p1 n3133 1 0 1
+tick
+tick
+walkent 7 119 648
+resetall 4 1 1
+resetall 4 1 0
+tick
+tick
+walk 2 1 125 650
+tick
+tick
+tick
+tick
+tick
+tick
+tick
+place 2 118 649
+tick
+walk 1 1 125 650 2,0 0,4 3,7 -1,5 0,4
+walk 3 1 121 650
+tick
+tick
+tick
+walk 0 0 124 657 -1,-1 0,-3 3,1 3,2
+tick
+follow p5 p6 0 1 1
+wtam 0 p2 1 0 ATTACKMAGIC
+region 124 652
+view 125 643
+walk 7 0 131 643 -3,-2 1,2
+unfollow p0
+follow p6 p2 1 0 1
+walk 2 1 119 642 -1,-4 0,-2
+tick
+wtam 3 n2595 1 0 ATTACK
+tick
+wtam 5 p7 1 0 ATTACKMAGIC
+wtam 2 p7 1 1 ATTACK
+tick
+region 121 648
+view 112 637
+follow p4 p6 0 0 1
+tick
+follow p0 n2961 2 1 1
+tick
+walk 4 1 130 651 2,0 6,1
+wtam 3 p5 1 0 ATTACKMAGIC
+tick
+region 119 643
+view 137 655
+wtam 3 p7 0 0 ATTACKMAGIC
+walk 5 1 117 657 -1,-4 0,-6 -3,-4 -3,-2 -3,-2
+walk 4 0 117 642 -2,0 2,0 3,-1 3,-3
+tick
+walk 4 0 127 644 3,1 3,1 -1,-2 3,-5
+walk 0 1 120 646 0,2
+unfollow p3
+tick
+walk 7 1 118 649 -3,-1
+follow p7 n326 0 1 1
+tick
+walk 6 0 127 646 2,2 6,-2 5,-6 2,-8
+walks 7 121 655
+tick
+follow p6 p0 2 0 1
+walk 4 0 115 657 -3,-3 -1,-5 -5,-3 -8,-3
+walk 6 0 118 656 -4,0 -6,-1 -9,-1 -9,1 -10,-2
+tick
+wtap 4 125 642 2
+wtap 5 124 645 2
+walk 1 0 120 648 1,-3 4,0
+walk 6 0 126 649 -3,0
+wtam 2 p5 1 0 ATTACKMAGIC
+tick
+wtam 0 p1 3 0 ATTACK
+walk 6 0 131 651 4,-1 6,-2 7,-1 4,-2
+tick
+tick
+tick
+follow p5 p4 0 0 1
+walkent 3 121 639
+wtap 0 121 651 1
+tick
+place 5 129 649
+follow p3 p7 1 0 0
+tick
+tick
+tick
+tick
+tick
+walk 6 0 118 581 -37,68
+walk 4 0 113 642 -1,-2 -4,-1 -3,-5
+tick
+region 127 646
+view 118 645
+tick
+busy p4 1
+walk 5 0 131 649
+tick
+walk 1 0 122 652 2,-1 4,-1 2,0 2,0 6,2
+tick
+walk 0 1 113 642 -2,-1 -6,-5
+wtap 6 127 650 0
+tick
+catch
+resetall 0 1 1
+next p1
+walk 0 0 116 640 2,-1
+tick
+walk 0 0 119 639 -2,3 -2,-1 -6,0
+tick
+tick
+walk 5 0 126 645 -2,2
+tick
+walk 0 1 113 639
+resetall 0 0 0
+wtam 5 p6 3 0 OTHER
+walk 3 1 -253 -265 -261,-2057
+resetall 7 1 0
+walk 1 0 120 652 0,-1 -4,2 -7,4 -8,4
+walkent 6 119 647
+tick
+follow p2 n2260 2 0 0
+tick
+tick
+group 6 10
+cache 6 invisible 0
+busy p0 1
+tick
+walk 3 0 -1169 2432 -1640,-1183
+group 0 10
+cache 0 invisible 0
+unfollow p3
+tick
+follow p0 p1 0 0 1
+tick
+walk 1 0 120 656 -4,3 -5,5
+tick
+resetall 7 0 0
+follow p0 n1725 2 0 0
+walk 0 0 114 653 3,0 -1,4 0,4
+walk 3 1 131 648 4,2
+walk 4 1 115 650 -3,-4 -6,-3 -10,-3 -10,1
+tick
+follow p7 p0 0 0 0
+tick
+walk 7 1 121 644 3,4
+tick
+unfollow p5
+follow p4 n492 2 1 1
+tick
+walk 3 0 124 650 3,0 0,1
+wtam 2 p0 1 1 ATTACKMAGIC
+walk 0 0 121 644 3,3 1,0 4,3
+attr 7 blink 0
+walk 5 0 117 641 -1,4 -5,7
+tick
+tick
+tick
+walk 4 1 118 642 2,4
+next p4
+tick
+follow p0 n3050 2 1 0
+catch
+wtao 0 113 648
+walk 5 0 120 646 -3,3 0,2 0,-1
+group 7 6
+cache 7 invisible 1
+unfollow p7
+busy p5 1
+unfollow p6
+wtao 5 120 652
+wtam 0 p4 2 0 OTHER
+tick
+wtam 6 n761 2 0 ATTACKMAGIC
+resetall 7 1 0
+tick
+wtao 2 129 647
+resetall 4 1 0
+tick
+next p1
+tick
+tick
+walk 4 1 121 651 2,-1 1,2 -2,6
+group 5 4
+cache 5 invisible 0
+tick
+wtam 7 n1052 1 0 ATTACK
+wtam 0 p7 0 1 ATTACKMAGIC
+tick
+group 2 10
+cache 2 invisible 0
+follow p5 n77 1 1 1
+walk 1 0 115 656 3,4 2,3 5,3 9,1
+tick
+tick
+tick
+walk 6 0 125 655 4,-3
+tick
+walk 0 1 124 632 63,9
+tick
+resetall 0 0 0
+walk 3 1 122 655 -1,-2 -5,-5 -1,-1 -4,0 -4,-1
+walk 2 0 113 642 4,0 1,-1 0,3 4,2 0,4
+unfollow p2
+tick
+group 0 10
+cache 0 invisible 1
+place 1 123 644
+walk 3 0 124 655
+walks 3 114 652
+tick
+tick
+tick
+walk 5 1 114 648 2,-4 0,-7 2,-7 -1,-9 -2,-12
+tick
+tick
+wtap 0 122 650 0
+tick
+follow p5 p2 1 0 1
+walk 0 0 118 655 4,3 3,2
+region 121 654
+view 120 645
+follow p1 p0 0 1 1
+unfollow p4
+walk 0 1 116 655 -3,1 -6,-1 -9,-4 -9,-5 -10,-5
+walk 0 0 116 641 3,-2
+tick
+tick
+tick
+tick
+walk 3 0 209 572 11,33
+tick
+catch
+wtap 3 118 649 1
+follow p1 p4 1 0 0
+follow p3 p0 1 0 1
+follow p1 p0 2 0 1
+busy p0 0
+walk 0 0 129 642
+follow p3 p1 2 0 0
+tick
+walk 4 1 129 642 1,-3
+walk 2 1 114 647 -4,0 -7,4 -3,8
+tick
+catch
+busy p6 0
+place 3 127 654
+walk 7 0 118 654 -1,1
+next p5
+wtap 5 122 650 2
+wtam 6 p2 2 1 ATTACK
+walk 6 0 116 641 0,-2 -2,0
+unfollow p7
+tick
+tick
+tick
+walk 1 1 123 656 1,1 3,3 2,1
+walk 4 1 123 650 0,-3
+resetall 4 1 0
+follow p7 p1 1 0 1
+resetall 4 0 1
+tick
+walk 4 1 126 657 0,-4 -2,-5 -4,-6 0,-9
+follow p0 p2 1 0 1
+tick
+tick
+tick
+tick
+catch
+wtao 7 114 656
+tick
+place 4 121 642
+place 7 125 650
+follow p7 n1858 2 0 0
+walk 0 1 126 657 2,2 1,2 -2,-1
+wtao 7 129 648
+wtam 0 p4 3 1 OTHER
+tick
+tick
+follow p6 p3 0 1 0
+catch
+tick
+region 120 641
+view 108 628
+tick
+walk 3 0 127 644
+walk 1 1 120 652
+tick
+wtam 2 p3 2 0 ATTACK
+walk 6 1 123 640 1,1 0,-3
+wtam 2 p6 0 1 ATTACK
+tick
+tick
+wtam 3 n1472 0 0 ATTACK
+wtap 0 123 642 1
+resetall 2 1 0
+tick
+walk 2 0 121 647
+tick
+tick
+walkent 7 126 656
+tick
+walk 0 1 119 654 -2,2 1,6 5,3 3,7 2,4
+tick
+follow p0 n2765 1 1 1
+wtam 6 p1 0 0 ATTACK
+tick
+tick
+follow p3 p2 2 0 1
+walkent 7 128 652
+tick
+next p6
+place 5 118 652
+walk 0 0 47 666 -88,28
+tick
+tick
+region 122 648
+world uranium.conf 1 npc_blocking=1
+player 0 583 598
+player 1 577 605
+player 2 577 595
+player 3 584 597
+player 4 585 597
+player 5 580 600
+player 6 585 598
+player 7 586 603
+tick
+tick
+region 581 606
+view 599 617
+region 579 598
+view 594 594
+tick
+walk 0 0 584 607
+tick
+tick
+wtam 7 p4 3 0 OTHER
+tick
+walk 0 1 591 599 2,-1 2,1 3,-1 2,-2 1,2
+walk 3 1 574 605 -2,-3 2,1 4,2 5,4
+tick
+tick
+unfollow p4
+wtam 3 p2 2 1 ATTACKMAGIC
+walk 7 0 575 603 -1,-4 -3,-5 -3,-7
+wtao 4 590 598
+tick
+tick
+walk 0 0 586 609
+wtao 2 582 605
+catch
+walk 0 1 573 607 -3,1 -5,4 -4,5 -6,9
+walk 4 0 589 606
+walk 7 0 584 599
+walk 2 0 582 598 -4,1 -5,4 -8,8 -6,11
+walk 7 1 588 598 -3,4
+walkent 4 576 605
+walk 5 1 574 609 -1,-2 -2,-2 1,-5
+tick
+tick
+walk 5 1 590 606
+follow p2 p1 1 0 1
+tick
+tick
+walk 4 1 588 603 0,4 1,5 5,7
+tick
+busy p6 0
+wtap 3 578 606 0
+wtao 3 582 604
+walk 3 1 583 593 4,-1 8,1 5,0 8,-1
+attr 3 blink 0
+tick
+tick
+walk 5 0 583 595 4,-2 7,0 11,0
+tick
+wtam 7 p6 3 1 OTHER
+walk 3 1 577 591 4,-1 3,-3 4,-5 2,-5 1,-8
+wtao 1 578 606
+place 1 587 596
+place 6 585 594
+wtam 3 n2439 1 1 ATTACK
+resetall 1 0 0
+unfollow p0
+tick
+walk 7 1 590 602 -1,1 -3,3 -1,2
+walk 5 1 583 594
+walk 3 0 587 609 1,0 4,1 8,-1
+walk 7 0 581 593 -3,0 -5,-4 -2,-5 -3,-5 1,-1
+tick
+tick
+tick
+tick
+follow p7 p0 2 1 0
+follow p5 p7 1 0 0
+wtam 7 p6 2 1 ATTACKMAGIC
+tick
+follow p5 n714 1 1 1
+walk 4 1 529 651 -74,63
+wtap 5 578 599 2
+tick
+attr 4 blink 1
+tick
+catch
+inv 5 1096 0
+walk 3 0 588 602 1,2 3,3 0,3 0,4
+walk 7 0 584 598 4,2
+tick
+tick
+wtam 1 p5 1 0 ATTACK
+wtap 6 586 603 2
+wtao 7 585 605
+tick
+walk 2 1 573 604 0,2 1,5 1,7 0,5
+place 6 588 601
+walk 1 0 582 604 -4,-2 -6,0 -9,-1 -13,3 -9,-1
+place 5 586 599
+group 1 10
+cache 1 invisible 0
+wtam 3 p6 2 1 ATTACK
+tick
+unfollow p5
+walk 1 1 573 600 2,0 4,-2
+tick
+follow p4 p7 0 1 0
+tick
+tick
+follow p6 p2 0 0 1
+walk 3 0 590 605 -1,1 1,0 -1,-3 3,-7
+tick
+tick
+follow p7 p4 2 1 1
+catch
+wtam 4 p6 2 1 OTHER
+follow p0 p6 1 0 0
+tick
+tick
+tick
+catch
+walk 0 0 590 597 4,-4 5,-8 8,-7 12,-5
+unfollow p6
+walk 0 0 576 596
+walk 0 1 582 604 4,0 5,-1 6,-4 2,-1
+catch
+catch
+tick
+wtao 5 584 609
+tick
+walk 4 0 577 602 2,2 0,-1 0,0 3,4 2,8
+follow p2 p7 1 1 0
+wtam 3 p0 1 0 OTHER
+walk 2 0 583 591
+tick
+wtam 7 p0 1 1 ATTACK
+tick
+wtap 4 583 599 0
+follow p0 p6 2 1 1
+follow p1 n3060 1 1 0
+tick
+tick
+unfollow p0
+walk 1 1 580 595 0,-3 -3,0 -7,-3 -7,1 -11,0
+region 586 598
+view 591 612
+tick
+tick
+walk 4 1 581 600 -1,4 0,7 0,3 2,-1 5,3
+walk 0 1 590 596 -4,-3 -4,0 -2,0 2,3 6,7
+tick
+tick
+tick
+walk 3 0 576 607 3,-2 1,-6
+tick
+tick
+walk 5 0 590 596 4,1 2,0 0,0 4,0 0,-2
+follow p6 p7 2 0 0
+resetall 3 0 0
+walk 2 0 584 591 2,-1 0,0 3,-1 3,0
+walk 1 0 578 602 4,3 8,-1 10,-1
+unfollow p5
+walk 3 1 591 604 -4,2
+tick
+walk 4 0 514 576 -49,-38
+wtam 1 p6 0 1 ATTACK
+resetall 4 1 0
+tick
+walk 6 1 577 591 -3,1
+walk 7 0 577 603 4,-1 5,1 1,-2 3,-3
+walk 5 0 579 609 1,3
+unfollow p7
+follow p1 p4 2 0 0
+tick
+tick
+tick
+tick
+tick
+follow p0 p1 1 1 0
+wtam 0 p3 1 1 ATTACK
+walks 3 577 605
+follow p3 p7 2 0 1
+tick
+walk 7 1 573 595 1,3
+walk 4 1 582 603 -2,-3 -3,-6 -5,-3
+tick
+next p6
+tick
+walk 1 1 583 594 1,4 -3,5
+walk 2 1 588 607 -1,-1 -4,-5 -1,-8 0,-5
+wtam 0 n1679 3 0 OTHER
+tick
+unfollow p5
+follow p0 p1 2 0 0
+walk 1 0 582 599 -3,-1
+region 578 597
+view 591 587
+tick
+walk 5 1 582 593 3,1 2,1 5,0 1,-3
+busy p3 0
+follow p4 n405 0 0 1
+tick
+busy p7 0
+walk 4 1 588 602 2,-1
+tick
+wtam 5 p1 2 0 ATTACK
+walkent 5 587 604
+tick
+tick
+wtam 2 p1 3 1 OTHER
+walk 6 0 583 600 -2,-2 2,-1 4,0 4,0
+walks 2 590 600
+place 3 589 600
+tick
+wtao 5 589 593
+tick
+tick
+follow p5 p1 2 1 0
+tick
+next p2
+walk 5 0 577 605 0,0 2,-1 2,-3 3,-6 3,-5
+walk 0 1 575 605 -3,-1
+tick
+unfollow p2
+wtam 1 p4 2 0 OTHER
+walk 0 1 579 607 0,4 4,0
+tick
+wtap 6 588 600 0
+busy p4 1
+wtap 0 577 598 2
+tick
+tick
+tick
+walk 4 0 582 602 -2,-3 1,-2 -1,-5 -3,-2 0,2
+tick
+tick
+resetall 7 0 1
+tick
+wtap 1 581 604 2
+walk 0 0 583 598 2,-4
+walk 3 1 582 601 3,2 6,3 9,4
+walk 7 1 591 598 1,-2 3,-1 3,2 6,2
+wtao 4 589 594
+follow p7 n1461 1 0 1
+wtam 4 n1974 2 1 ATTACKMAGIC
+wtam 6 p4 0 1 OTHER
+tick
+wtam 1 n1732 2 0 OTHER
+tick
+wtam 4 n496 2 1 ATTACKMAGIC
+tick
+place 5 582 600
+tick
+tick
+place 0 585 594
+follow p4 p6 1 0 1
+tick
+resetall 3 0 1
+resetall 3 0 0
+walk 1 0 574 598 1,3 -2,-1 -4,-2 -8,1
+wtao 2 578 600
+walk 4 1 578 597 -3,-3 1,-3 2,-3
+tick
+walk 6 1 580 604 -3,0 -7,2 -8,3 -6,-1 -6,1
+place 4 578 597
+tick
+walk 5 0 587 601 -1,1 1,2 -1,4
+walk 3 0 504 568 56,52
+wtam 3 n100 1 0 ATTACK
+tick
+tick
+resetall 2 0 1
+tick
+tick
+walk 2 0 583 606 -1,-4 0,-1 4,-1
+tick
+group 7 1
+cache 7 invisible 0
+wtam 7 n583 3 1 ATTACKMAGIC
+wtam 4 p7 0 1 OTHER
+follow p4 p1 2 0 0
+walk 3 0 -1652 1182 -967,-1570
+walk 1 1 578 600 -3,4 -6,4 -2,4 2,0
+tick
+tick
+walks 1 574 598
+region 588 603
+view 581 580
+tick
+walk 7 1 584 591
+follow p4 p1 2 1 1
+tick
+tick
+tick
+wtao 5 582 601
+walk 6 1 581 597 2,1 1,3 0,5 1,2
+next p5
+tick
+walkent 5 585 597
+unfollow p0
+tick
+unfollow p0
+wtam 7 n1171 3 0 ATTACK
+follow p0 p3 0 1 0
+tick
+place 7 586 604
+walk 7 0 588 592 1,3 5,5 1,3 4,6
+walkent 1 581 609
+follow p5 p3 2 1 1
+unfollow p2
+walk 3 0 573 603 -1,-3
+follow p4 n1838 2 1 0
+tick
+tick
+wtao 3 591 602
+tick
+follow p7 p0 2 0 1
+walk 5 1 584 594 -2,2 -2,0 -3,-2 -4,-5 -5,-7
+tick
+follow p0 p1 1 0 1
+wtam 7 p3 1 0 OTHER
+tick
+walkent 3 579 609
+unfollow p1
+follow p6 p4 0 0 1
+walk 3 0 587 594 -4,-3 -6,-3 -7,0 -9,4
+place 6 581 600
+next p2
+wtam 7 p6 0 0 ATTACKMAGIC
+walk 2 1 587 598 -3,-3 -1,-3
+tick
+tick
+wtap 1 586 601 1
+tick
+walk 4 1 583 601 0,3 -4,0 -7,2 -4,0 0,-4
+wtap 0 579 595 2
+tick
+tick
+tick
+tick
+walk 0 0 1839 31 -316,2277
+follow p2 n3249 2 0 0
+walk 1 1 584 593 0,1 3,-2
+tick
+tick
+walkent 5 576 609
+walk 2 0 578 591 -3,1 -3,-1 -7,-1 -5,1 -5,5
+tick
+tick
+wtao 1 582 594
+tick
+walk 1 1 587 600 -3,1 -1,-1 1,2
+unfollow p1
+follow p1 p3 2 0 0
+walk 1 0 578 603 -1,1
+wtap 7 577 603 1
+tick
+walk 3 0 583 607 -2,4 0,6 -4,10
+tick
+walk 0 0 574 601 3,-3 1,-2 1,-1
+walk 7 0 586 608 4,1 4,-3
+catch
+follow p2 p6 1 0 0
+wtap 0 578 606 1
+tick
+tick
+tick
+follow p5 p2 2 1 1
+tick
+wtam 1 p5 1 0 ATTACKMAGIC
+tick
+tick
+unfollow p3
+attr 4 blink 0
+wtam 4 n2053 2 0 ATTACK
+tick
+walk 5 0 577 604 3,4 0,3 -2,5 1,5 -2,5
+busy p4 0
+tick
+tick
+walk 3 1 577 592 4,2 3,3
+tick
+group 5 8
+cache 5 invisible 0
+unfollow p3
+tick
+walkent 0 588 606
+wtam 2 n359 0 0 ATTACK
+walk 7 0 578 606 -3,-4
+resetall 0 1 1
+follow p0 p1 2 1 0
+tick
+walk 7 1 573 594 -1,0 -1,-2 -3,-5 -5,-4 -3,-2
+walk 3 0 578 604 1,4 1,4 -2,8
+tick
+wtam 4 p7 2 0 OTHER
+follow p1 n1506 1 1 0
+wtap 5 582 606 2
+tick
+tick
+walk 0 0 580 603 -3,0 -6,-2 -5,-5 -8,-2
+tick
+wtam 5 p3 0 1 OTHER
+resetall 3 0 1
+tick
+tick
+tick
+walk 7 1 573 599 -2,0 1,2 0,4 0,1
+tick
+follow p6 p0 1 1 1
+wtap 1 587 596 0
+next p6
+region 579 607
+view 568 602
+unfollow p2
+tick
+walk 7 1 574 609 -1,1 -4,3 0,-1 -1,-5 -3,-9
+follow p0 p1 2 1 0
+tick
+walk 5 0 578 606 2,2 -2,-1 0,-3 0,0 -3,-2
+resetall 1 0 1
+wtao 1 589 604
+wtap 3 583 595 0
+tick
+walk 1 1 588 595
+walk 3 1 589 598 4,1 3,0 -1,-4 -3,-1
+tick
+walks 2 590 594
+tick
+region 576 603
+view 562 601
+tick
+walks 7 586 596
+wtao 0 588 594
+tick
+unfollow p4
+walk 7 0 577 595 0,2 0,-1
+unfollow p1
+inv 5 1096 0
+walk 6 1 575 596 2,2 4,5
+catch
+walks 6 575 592
+resetall 4 1 1
+wtap 7 576 603 0
+wtam 4 p7 0 0 OTHER
+walk 2 1 586 602 -3,-4 -3,-8 -4,-4 -8,-6 -10,-9
+unfollow p4
+walkent 4 573 609
+tick
+wtam 2 p4 1 1 ATTACKMAGIC
+resetall 6 0 0
+tick
+tick
+wtam 1 p7 1 1 OTHER
+group 4 10
+cache 4 invisible 0
+tick
+unfollow p0
+unfollow p7
+tick
+walk 6 0 589 591
+tick
+walk 7 1 579 594 -1,-3 3,-4 -1,-2 -3,1 0,4
+tick
+tick
+follow p0 p7 0 1 1
+tick
+walk 1 0 576 591
+follow p4 p0 0 1 0
+tick
+follow p1 p2 1 0 1
+catch
+walkent 2 577 592
+place 2 581 595
+walkent 1 588 595
+wtap 4 580 596 0
+tick
+follow p0 p6 2 0 1
+tick
+wtap 2 585 597 0
+tick
+wtam 6 p5 0 0 ATTACK
+walk 0 0 574 595 4,-2 6,0 4,-1
+tick
+walk 1 0 590 609 1,1 -1,3 -4,1 -3,0
+walk 0 1 1098 2966 -227,-2775
+wtao 4 577 591
+place 5 584 595
+tick
+tick
+tick
+walk 5 0 586 591 1,4 -1,1
+catch
+wtao 6 588 601
+walk 3 0 577 600 1,3 4,5 1,2 3,-1 0,-1
+walk 1 0 591 600 0,2 3,2 5,1
+catch
+resetall 6 0 1
+tick
+walk 0 0 589 607 1,-1 -1,2
+group 7 4
+cache 7 invisible 1
+follow p1 p3 2 1 1
+walk 0 1 578 595 -1,-2 2,2 0,0 3,-2 6,-6
+tick
+tick
+tick
+wtao 5 573 608
+walk 2 0 575 608 2,3 6,3
+follow p3 p7 1 1 0
+resetall 7 0 0
+catch
+walk 0 0 586 608 3,0 -1,-4 -1,-2 2,2
+walk 4 0 587 609
+catch
+tick
+tick
+tick
+walk 7 0 584 606 1,-3
+tick
+wtap 4 576 606 0
+region 579 601
+view 583 598
+walk 2 1 585 599 1,-4
+walk 6 0 589 598
+tick
+busy p7 0
+walk 3 0 574 606 2,2 3,6 -1,2 0,4 -3,8
+tick
+unfollow p5
+tick
+follow p4 n2587 0 0 0
+wtap 6 577 605 0
+walk 2 1 584 606
+walk 7 1 588 591 0,2 -4,-2 -6,1 -6,-1 -8,-5
+tick
+tick
+walk 4 1 583 593 1,-3 -3,-4 -5,-6 -6,-7 -4,-5
+region 581 594
+view 583 612
+tick
+walk 7 0 586 604
+tick
+walks 4 577 593
+tick
+catch
+place 7 578 604
+tick
+tick
+follow p3 n561 2 1 1
+unfollow p6
+walk 2 0 583 600 -3,-2
+wtam 0 p7 0 0 OTHER
+walk 4 0 580 579 8,-37
+walk 2 1 587 592 3,2 2,-1 6,2 10,0
+tick
+follow p1 p3 1 0 0
+walkent 0 577 606
+walk 5 1 578 605 -4,-2 -6,0
+tick
+wtam 4 p5 1 0 ATTACK
+follow p6 p3 0 0 0
+tick
+wtam 7 p4 0 1 ATTACKMAGIC
+wtap 0 577 596 2
+tick
+walk 4 1 589 600 2,-1 4,1 3,0 3,-2
+wtap 2 579 596 0
+tick
+walk 5 0 580 591 -4,3 -4,-1 -1,-1 2,2
+walk 5 1 1018 -426 626,2111
+tick
+follow p4 p5 2 0 1
+walk 1 0 591 605 1,3 -1,0
+walk 2 0 665 551 15,79
+wtao 5 591 604
+walk 3 0 587 597
+wtap 5 579 601 2
+attr 0 blink 1
+walk 6 1 581 605 1,2 -3,4
+follow p7 n160 0 0 0
+tick
+tick
+unfollow p2
+wtao 0 590 609
+tick
+unfollow p4
+tick
+walk 0 1 574 594 2,-2 5,1 2,-3
+walk 3 1 543 537 79,60
+tick
+unfollow p5
+wtam 6 p3 3 1 ATTACKMAGIC
+wtam 3 p6 3 0 OTHER
+place 3 586 596
+resetall 1 1 1
+tick
+wtam 7 p6 0 0 ATTACKMAGIC
+follow p4 p7 2 1 0
+walk 2 0 591 608
+tick
+walk 2 0 590 609 0,1 3,2 1,2 -3,2
+walk 0 0 591 601 -1,-2
+follow p5 p7 2 1 1
+walk 5 1 586 594
+group 6 8
+cache 6 invisible 1
+region 578 604
+view 579 592
+walk 6 1 585 599 1,-3 1,-5 5,-6
+tick
+tick
+busy p5 1
+unfollow p5
+tick
+tick
+tick
+unfollow p2
+tick
+tick
+walk 3 0 591 593 2,2 -2,6 0,6 3,2 3,6
+attr 3 blink 0
+wtao 5 591 592
+tick
+wtap 0 583 604 0
+tick
+walk 4 0 585 591 -2,-2 -4,-4 -5,-3
+tick
+tick
+follow p2 p1 1 0 0
+tick
+tick
+walk 3 0 589 608 1,3
+walk 3 0 579 597 -2,-4 1,-1 1,-4 0,-8 1,-6
+tick
+region 584 606
+view 562 597
+wtam 3 n654 0 1 ATTACK
+region 581 595
+view 575 606
+wtam 0 p4 3 1 ATTACK
+tick
+walk 0 1 543 647 47,71
+walkent 3 584 593
+walk 4 0 591 599 1,2 1,2 5,4
+walks 7 581 592
+walkent 0 583 594
+walk 5 1 589 609
+wtam 4 p7 0 1 ATTACK
+follow p3 p2 1 1 1
+wtao 7 580 602
+resetall 3 1 0
+region 582 604
+view 579 588
+group 5 8
+cache 5 invisible 1
+walk 2 0 588 601
+tick
+follow p6 n2758 2 0 0
+walk 3 0 575 599 2,3 -1,4 -4,7
+follow p4 n2769 0 1 0
+walk 7 0 560 688 36,-14
+tick
+walk 4 1 573 601 -4,-3 -1,-1
+walks 6 578 606
+walk 2 1 577 597 -3,2
+follow p7 p0 1 1 0
+tick
+wtam 2 p3 1 1 ATTACKMAGIC
+wtam 5 p0 2 1 ATTACKMAGIC
+place 3 580 601
+walk 1 0 590 594 1,-2 5,-1
+walk 3 0 581 600 2,2 3,4
+resetall 7 0 0
+walk 4 1 587 595 -4,1
+walk 3 0 591 599 0,2 -2,3
+group 5 10
+cache 5 invisible 0
+resetall 5 1 1
+tick
+tick
+tick
+tick
+tick
+walk 7 1 -866 81 1239,350
+tick
+tick
+walk 2 1 590 593 -4,-3 -1,1 3,1 5,2 1,6
+next p3
+wtap 4 579 605 1
+walk 2 1 577 604 -1,-3 0,-1 -3,0 -2,1 0,0
+catch
+tick
+tick
+resetall 1 0 0
+region 586 602
+view 593 580
+walk 0 0 585 593 -4,-2 -8,-4 -7,-4 -10,-3 -10,-5
+tick
+walk 4 1 579 598
+tick
+wtap 4 580 597 1
+wtam 5 p1 1 1 ATTACK
+wtap 3 580 597 1
+follow p2 p0 0 1 0
+attr 5 blink 1
+walk 5 1 2004 3008 51,-112
+walk 6 0 575 605 -4,-1 -2,1 -1,3
+wtao 1 585 609
+unfollow p7
+group 4 0
+cache 4 invisible 1
+region 582 602
+view 591 617
+busy p2 0
+busy p3 1
+walk 5 0 589 604 -2,4 1,7
+walkent 0 589 593
+tick
+wtam 0 n350 2 0 OTHER
+tick
+follow p7 p6 0 1 1
+inv 5 1096 0
+follow p1 p4 2 1 0
+wtam 3 n2507 0 1 ATTACKMAGIC
+tick
+group 5 4
+cache 5 invisible 1
+walkent 4 589 606
+catch
+walk 2 1 591 600 4,-1 7,-4 7,0
+wtap 6 587 598 2
+walk 7 1 580 594 -3,-3
+tick
+tick
+place 3 586 593
+walk 4 0 575 601 1,-2 3,2 1,5 4,5 8,8
+tick
+group 1 10
+cache 1 invisible 1
+place 5 584 605
+walk 5 1 588 599 1,0 -1,3 1,6 1,3
+group 0 1
+cache 0 invisible 1
+follow p5 p6 2 0 1
+walk 6 0 591 594 -4,-4 -5,-4
+tick
+wtao 3 588 592
+tick
+tick
+tick
+tick
+tick
+tick
+wtam 6 p5 2 1 ATTACKMAGIC
+tick
+walk 0 1 580 603 0,-3 4,-3
+tick
+tick
+wtam 0 p6 2 1 ATTACKMAGIC
+tick
+walk 2 0 577 597
+tick
+follow p6 p0 1 0 1
+tick
+wtam 7 p2 1 1 ATTACKMAGIC
+follow p3 n1636 0 0 1
+tick
+tick
+wtap 2 588 601 0
+tick
+tick
+region 583 601
+view 566 602
+wtam 3 p5 0 0 ATTACKMAGIC
+tick
+tick
+region 588 596
+view 577 601
+follow p3 p5 2 0 1
+tick
+group 5 10
+cache 5 invisible 0
+tick
+tick
+tick
+follow p0 n2824 0 0 0
+wtam 0 p5 0 0 ATTACK
+walk 4 0 588 597 -3,4 -4,2
+walk 2 1 588 603 0,3 -1,7
+tick
+region 582 600
+world uranium.conf 1 npc_blocking=3 player_blocking=2
+player 0 129 503
+player 1 129 503
+player 2 135 503
+player 3 135 503
+player 4 131 501
+player 5 133 509
+player 6 125 508
+player 7 129 505
+tick
+tick
+walk 6 0 123 497 4,-1 2,-4 4,-6
+group 4 10
+cache 4 invisible 0
+tick
+tick
+walk 7 1 130 503
+follow p4 n2087 0 0 0
+tick
+tick
+follow p7 p4 1 1 0
+walk 0 0 127 514 -2,3 -4,-1
+wtap 0 127 506 1
+tick
+walk 4 1 123 504 -2,-4 -1,-1 -2,3 2,5
+tick
+walk 3 0 137 500 -4,2 -1,4 1,2 0,4
+tick
+walk 1 0 135 497 -1,2 -4,0 -3,-1 -3,-1
+inv 2 1096 0
+follow p7 p2 0 0 0
+tick
+resetall 6 0 1
+walk 1 0 129 503 4,3 1,2 -3,2 1,1
+tick
+tick
+tick
+region 130 499
+view 149 486
+walk 4 1 122 498 2,3 -1,4 -1,2
+tick
+next p4
+tick
+walk 5 0 135 497 1,1 4,5 4,3 4,3
+wtam 3 p1 2 1 OTHER
+tick
+follow p0 p1 2 0 0
+walk 4 0 125 502 -3,0 0,4 1,6
+tick
+walk 6 0 134 514 4,-4
+wtap 3 132 506 1
+walk 7 1 125 508 -1,-3 3,-5 6,-3 3,-2
+tick
+tick
+walk 2 1 136 507 -2,1 -4,4 -4,0 -8,-3 -4,-3
+catch
+tick
+walk 0 0 125 511 2,-3 4,0 2,-2 4,-4
+busy p3 0
+wtao 5 126 510
+tick
+follow p5 n548 2 1 0
+wtam 7 n2065 3 1 OTHER
+tick
+tick
+walk 1 0 133 546 26,55
+tick
+tick
+catch
+tick
+walk 4 0 129 507
+wtao 5 131 512
+inv 1 1096 0
+wtap 6 133 503 1
+tick
+tick
+follow p0 p6 1 0 1
+tick
+tick
+wtap 7 124 509 1
+walk 6 0 122 508 0,3 3,4 5,0 4,0 1,1
+tick
+region 130 507
+view 132 520
+walk 6 0 128 509 -4,-1 -7,-3 -10,1 -9,0
+follow p5 p2 2 0 0
+place 7 133 510
+tick
+walk 0 0 919 -200 2452,-2789
+walk 6 1 121 511 -2,-4 2,-2 4,1 4,2 5,5
+wtap 6 134 509 1
+walk 1 1 128 497 4,-4 3,-3 -1,-3 -3,-7 -4,-8
+region 135 509
+view 143 492
+walk 5 1 127 512 3,-1 6,2 2,4
+catch
+wtam 2 n1017 1 0 ATTACK
+tick
+wtam 0 p4 1 1 ATTACKMAGIC
+walk 7 0 129 503
+walk 0 1 139 503 -1,0
+wtam 0 p1 1 0 OTHER
+tick
+catch
+tick
+attr 7 blink 1
+walk 7 1 124 496 2,0 6,-1 2,-4
+walk 5 1 139 514 4,1 7,1 3,-1 4,-4
+tick
+wtap 5 124 510 0
+tick
+tick
+walk 3 0 134 498 3,3 6,0
+walk 5 1 139 506 -4,4
+region 129 503
+view 125 485
+walk 4 1 138 501 1,2 5,5
+busy p1 0
+tick
+walk 2 0 137 509 0,-3 4,-2 4,2
+tick
+unfollow p0
+tick
+tick
+wtam 6 n2430 0 1 ATTACKMAGIC
+next p4
+place 4 132 510
+walk 2 1 124 513 0,-4 4,-3 8,-3
+attr 7 blink 1
+wtap 3 136 502 2
+place 0 127 501
+walks 3 137 507
+region 123 501
+view 138 493
+walk 0 1 139 504 4,-4 6,-4 6,-6 4,-4 8,-1
+walk 6 1 132 510 -2,-3 2,-2 -2,0
+wtao 3 124 505
+tick
+tick
+tick
+attr 0 blink 1
+tick
+next p7
+tick
+wtao 0 137 501
+region 131 501
+view 125 497
+wtam 7 p2 2 0 OTHER
+tick
+tick
+walk 5 0 130 496 1,1 1,-1 5,-2 8,-5
+walk 4 1 136 504 -1,-2 1,-3
+walk 5 1 132 503 -1,-1 0,-4 -2,-1
+walk 6 1 81 529 12,79
+follow p2 p0 2 1 0
+unfollow p6
+walk 5 0 127 510 -4,4 -8,1 -12,4
+follow p1 p3 1 1 1
+walk 0 0 135 499
+inv 3 1096 0
+tick
+resetall 0 1 0
+walkent 0 139 496
+tick
+walk 4 0 131 508
+unfollow p7
+tick
+tick
+walk 2 0 137 496 -2,0 -1,-1 2,-5
+group 2 1
+cache 2 invisible 1
+tick
+walk 2 0 121 506 -3,-1 -2,1 -1,0
+tick
+tick
+walk 3 0 128 513 -3,-4 -3,-6 -6,-7
+walk 6 0 137 513 -4,0 0,-4 4,-8
+follow p5 p2 2 1 0
+tick
+wtao 3 128 501
+tick
+resetall 4 1 1
+wtao 6 136 501
+walk 0 0 129 513 -2,-2
+attr 6 blink 0
+tick
+region 137 498
+view 132 518
+walk 5 0 121 510
+walk 1 1 125 496 -4,0
+tick
+walkent 2 128 508
+group 6 3
+cache 6 invisible 0
+walk 1 1 123 511 4,-4 6,-6 10,-2 14,0
+tick
+walk 7 0 121 513 -2,-2
+wtao 1 137 513
+wtap 6 133 508 0
+tick
+walk 4 0 107 574 32,-12
+tick
+follow p7 p1 2 0 0
+tick
+walk 0 1 132 512 -3,3 -1,7 -4,9 -3,5
+tick
+walk 1 1 137 504 1,0 -3,4 -3,7 -4,11
+region 128 504
+view 122 518
+tick
+walk 0 0 59 443 -70,29
+tick
+walk 3 1 123 508 -2,1
+catch
+tick
+tick
+walk 2 0 131 508
+follow p1 p4 2 1 1
+walkent 5 122 506
+wtap 4 133 502 0
+next p3
+resetall 7 1 0
+walk 4 1 128 496 -4,-2 0,0 0,-1 -3,2
+follow p2 p5 1 0 0
+walk 3 1 52 514 -77,-18
+busy p6 0
+walk 7 1 131 509
+tick
+wtao 1 137 499
+resetall 3 0 0
+resetall 5 0 0
+tick
+tick
+walk 5 1 135 512 -1,4 0,6
+next p2
+resetall 3 1 0
+walk 5 1 122 507 2,4 -1,4 -1,4 3,6 1,10
+follow p3 p5 1 1 0
+walk 1 0 121 510 -3,0
+walk 0 1 122 514
+tick
+tick
+unfollow p4
+follow p3 n471 1 0 1
+tick
+catch
+wtam 1 p7 2 1 ATTACKMAGIC
+walk 1 1 124 506 1,-1 4,2
+walk 7 0 138 497 -3,1 0,2 3,0 0,3 0,6
+tick
+resetall 5 1 1
+tick
+walk 1 0 136 506 -3,3 1,1 5,-3 6,1
+wtam 4 n11 3 1 ATTACKMAGIC
+walk 2 0 122 509
+tick
+unfollow p1
+tick
+walk 5 1 121 496 -4,-4 -7,-7 -9,-4 -5,-1 -5,2
+resetall 6 1 0
+group 3 3
+cache 3 invisible 0
+wtap 0 135 508 2
+tick
+wtam 6 n657 0 1 ATTACK
+follow p0 n2219 2 0 0
+follow p0 p7 2 0 0
+tick
+tick
+resetall 6 1 1
+walk 2 0 139 513 -3,3 -3,4 0,0 2,2
+tick
+tick
+walk 4 0 136 514 2,-1 -1,-2 0,0 4,1 5,-2
+wtap 1 127 503 1
+walk 3 0 138 497 -1,-1 1,2 1,-1
+wtao 5 136 509
+walks 0 134 513
+tick
+walks 3 132 507
+tick
+tick
+tick
+tick
+tick
+tick
+tick
+follow p0 n3598 0 1 0
+walk 0 0 135 502 3,1
+follow p2 n3144 2 0 0
+tick
+walk 5 0 139 508 1,3 0,3
+walk 1 0 130 498 -1,0 3,4 0,0 -4,-2
+unfollow p4
+tick
+follow p7 p4 1 0 0
+walk 7 1 129 507 0,4 -1,0 1,2 0,4 3,2
+tick
+walk 4 0 137 514
+walk 0 1 201 521 69,73
+follow p3 p7 1 1 0
+tick
+wtam 1 p7 1 0 OTHER
+walk 1 1 104 454 -82,-12
+walk 6 0 133 512 2,-4 4,-4 2,-6 6,-6 10,-2
+inv 0 1096 0
+wtam 5 n176 0 1 OTHER
+walk 2 0 139 500
+follow p0 p1 2 0 0
+tick
+tick
+group 3 10
+cache 3 invisible 0
+region 127 507
+view 120 505
+follow p2 p0 0 0 0
+next p1
+place 4 129 504
+walk 7 0 135 514 -3,3 -1,-1 1,0 5,-4
+tick
+walks 6 125 511
+tick
+tick
+next p2
+tick
+inv 2 1096 0
+wtam 3 p6 1 1 ATTACK
+resetall 2 1 1
+wtam 1 p7 1 0 ATTACK
+attr 1 blink 0
+wtap 0 130 499 2
+wtap 0 127 504 1
+wtap 2 127 503 1
+resetall 1 1 1
+wtao 7 132 501
+tick
+tick
+walk 3 0 133 508 -1,-1 -1,-5 2,-3 -1,0 0,-3
+walk 1 0 132 506 2,4 2,0 1,3 4,2 2,0
+walks 4 121 507
+walk 2 0 134 509 3,4 0,3 -4,3
+tick
+inv 4 1096 0
+tick
+tick
+group 0 10
+cache 0 invisible 1
+walks 0 124 511
+walk 2 1 137 508
+wtam 4 p3 0 0 OTHER
+wtap 3 128 499 2
+walk 3 0 121 507 -4,2 -3,1 -4,1 0,-3 1,-1
+next p1
+walk 0 1 133 506
+busy p0 0
+tick
+group 7 8
+cache 7 invisible 0
+tick
+tick
+walk 5 1 129 512 1,2
+tick
+tick
+tick
+wtam 2 p6 3 0 ATTACKMAGIC
+tick
+tick
+follow p3 n1906 1 1 0
+tick
+wtam 4 n3233 1 0 ATTACK
+walk 6 0 134 500 -1,3 -1,0 -3,0 -1,1
+tick
+tick
+walk 6 1 129 498 0,2
+walk 1 1 121 512 3,-2 4,1
+unfollow p5
+walk 6 0 135 514 3,-3 2,-4 4,-8
+walk 3 1 130 496 3,2 -1,6 -2,7 1,10 3,8
+walk 2 0 122 504
+follow p2 p0 0 0 0
+tick
+wtam 0 p1 3 0 OTHER
+wtam 4 p0 2 1 OTHER
+group 7 10
+cache 7 invisible 0
+tick
+place 4 128 506
+walk 6 0 132 514 0,2 -1,-1 -1,-3 -2,-2 -3,0
+tick
+walk 7 0 137 496 1,2
+follow p1 p5 1 1 0
+wtam 3 p4 1 0 ATTACK
+tick
+tick
+walk 0 0 126 505 -2,3 -1,1 -1,1 2,1
+tick
+wtam 1 n1015 0 0 ATTACKMAGIC
+walk 6 0 122 496 -3,-2 -7,-4
+follow p5 n2808 0 0 0
+unfollow p0
+wtam 0 n3250 2 1 ATTACKMAGIC
+tick
+walk 3 0 136 498 0,4 -4,4 -5,1 -3,0
+attr 2 blink 0
+walk 5 1 139 514
+tick
+busy p3 0
+inv 1 1096 0
+tick
+walk 3 1 126 500 -3,-3 0,0 -2,0 -3,-2 0,2
+walk 7 0 135 509 -2,-4
+walk 0 1 134 501 -4,0 -6,1 -8,3
+tick
+tick
+tick
+walk 0 1 127 510 1,3 -2,5 0,3 -2,1
+walk 1 0 125 507 2,4 2,6 0,10
+resetall 7 1 1
+walk 5 0 130 512
+tick
+tick
+walk 6 1 125 514 -2,-3 -4,0 -5,2
+tick
+unfollow p3
+walk 4 1 132 502 1,-1 4,1 3,1 4,4 2,4
+region 133 498
+view 128 510
+tick
+follow p3 n2605 1 1 1
+tick
+follow p5 n1724 2 0 1
+tick
+wtam 4 p2 2 1 OTHER
+place 6 127 505
+group 6 0
+cache 6 invisible 1
+tick
+walk 4 0 127 509 3,-4 -1,-4 -4,-1 -3,-3
+wtao 7 137 503
+tick
+next p6
+tick
+region 137 511
+view 146 523
+tick
+tick
+tick
+walk 5 0 132 498 -3,-4 0,-1 4,-2 5,-5
+tick
+walk 7 0 123 503 4,-3
+place 4 131 510
+wtap 2 131 511 2
+tick
+walk 1 0 134 514 3,-4
+walk 1 1 131 498 -2,2 -1,2 3,1 1,-1 2,1
+walk 4 1 138 509
+tick
+unfollow p4
+walk 2 0 131 498 0,0 1,-1
+wtao 7 130 501
+tick
+wtao 0 121 505
+group 6 10
+cache 6 invisible 1
+walk 2 0 139 505
+tick
+catch
+tick
+walk 7 1 170 426 -31,-29
+walk 0 1 126 511 -3,1 0,-1
+group 3 10
+cache 3 invisible 1
+tick
+walk 6 1 125 510
+tick
+tick
+inv 1 1096 0
+tick
+tick
+tick
+walk 1 1 134 507 4,-1 3,2 6,0
+unfollow p3
+tick
+walk 0 0 131 507 -4,-4
+tick
+tick
+walk 4 1 130 512
+walk 6 0 123 506 -3,3 -4,2 -1,-2
+follow p6 p2 0 0 1
+tick
+tick
+tick
+follow p3 n1732 1 0 1
+tick
+tick
+wtam 4 n510 0 1 OTHER
+busy p1 0
+resetall 0 0 1
+walk 6 0 124 500 0,-1 0,3 0,2
+tick
+busy p6 0
+walks 4 128 512
+busy p5 1
+walk 2 0 129 506 3,-1 0,-4 4,-4
+walk 4 0 134 500 2,4 -2,7 -4,4 -8,1
+wtam 4 p3 3 1 ATTACKMAGIC
+unfollow p5
+wtao 6 124 496
+tick
+tick
+wtam 5 p3 0 0 ATTACK
+resetall 3 1 0
+tick
+tick
+group 4 10
+cache 4 invisible 0
+walk 5 0 126 497 -4,1 -7,0 -7,2 -11,-2 -12,-5
+follow p5 n1023 0 1 0
+walk 2 0 136 509
+follow p7 p3 1 1 1
+group 5 10
+cache 5 invisible 0
+tick
+follow p0 p7 0 1 0
+wtam 0 p1 3 1 ATTACKMAGIC
+walk 7 0 138 509 -2,-4 -1,-6 3,-10 2,-14
+tick
+tick
+walk 6 1 126 499 0,-4 0,-4 -2,-7
+wtam 5 p7 3 1 OTHER
+tick
+tick
+tick
+wtap 4 133 503 1
+tick
+tick
+walk 2 1 131 497 4,-2
+region 124 509
+view 146 485
+region 132 498
+view 143 521
+walks 7 127 501
+walk 2 0 134 513 1,-2 5,-2 5,-6 7,-9 8,-9
+walk 2 0 125 497 -1,3 2,5 4,9 2,8 4,10
+walkent 4 133 498
+tick
+busy p5 0
+tick
+walks 7 125 502
+tick
+wtap 7 125 509 2
+resetall 0 0 0
+unfollow p3
+wtap 6 132 509 0
+region 129 509
+view 133 511
+busy p2 0
+resetall 1 0 0
+walk 5 0 129 508 -3,-2 -6,-6 -3,-5 -1,-1 -1,2
+place 2 127 502
+tick
+tick
+tick
+wtam 6 n668 0 0 ATTACKMAGIC
+place 6 131 510
+walk 3 1 138 504 3,2 7,5 5,4 1,4 1,4
+tick
+tick
+tick
+tick
+tick
+walk 7 0 134 508 1,0 -3,1 -7,2 -7,5
+group 4 10
+cache 4 invisible 1
+wtap 3 127 509 2
+follow p0 n2519 2 0 1
+tick
+walk 7 0 133 500 3,3 4,1 8,-2
+tick
+tick
+tick
+busy p1 0
+walk 5 0 137 514
+wtap 4 135 501 1
+wtao 4 126 498
+walk 0 1 133 501 3,2 1,3 1,4 -3,0 1,-4
+walk 3 1 125 513
+tick
+tick
+inv 5 1096 0
+tick
+catch
+tick
+tick
+catch
+walk 2 0 138 507
+tick
+tick
+place 6 131 501
+catch
+tick
+tick
+walk 4 0 126 502 -1,0 3,-2 6,-3 2,-5 2,-8
+tick
+wtap 4 134 505 0
+walk 6 1 137 505 2,-4 -2,-6
+wtam 6 p4 3 0 ATTACKMAGIC
+group 7 10
+cache 7 invisible 1
+walk 7 0 137 508 4,2
+walk 3 0 131 496 -2,2 -3,-1 -5,-2 -5,-3 -3,-4
+wtam 7 p4 2 0 ATTACKMAGIC
+walk 0 1 134 508 -2,0 0,-1
+walk 3 0 126 499 2,4
+follow p0 p7 2 1 1
+tick
+walk 5 1 139 507
+tick
+follow p2 p3 0 0 0
+tick
+region 126 505
+view 113 495
+wtam 5 p6 0 1 ATTACKMAGIC
+walk 7 1 139 498
+wtam 7 p5 0 1 ATTACKMAGIC
+tick
+tick
+wtam 1 p6 2 0 OTHER
+walk 5 1 133 504 0,3
+tick
+follow p7 n1701 0 1 1
+tick
+wtao 4 136 500
+next p4
+place 6 128 499
+tick
+tick
+walk 4 1 122 513 1,2 -2,-1 -1,0
+walk 6 1 121 499 -1,-4
+tick
+walk 0 0 139 502 -2,2 1,3
+tick
+group 7 10
+cache 7 invisible 0
+walk 3 1 138 508
+wtam 3 p0 3 1 OTHER
+tick
+walk 4 1 139 513 -4,-4 -8,0 -9,0 -11,-4 -15,0
+tick
+tick
+tick
+unfollow p0
+wtam 2 p4 3 1 ATTACK
+catch
+tick
+resetall 3 0 0
+walk 1 1 126 505 -4,4 -8,5 -12,1 -11,3
+tick
+tick
+tick
+resetall 2 0 0
+follow p4 p2 1 1 0
+walk 1 0 138 505 4,4 3,5 4,7
+wtam 3 n1107 3 0 ATTACKMAGIC
+wtap 1 135 507 2
+wtap 6 125 502 2
+tick
+tick
+wtao 5 134 510
+unfollow p2
+place 5 123 503
+inv 2 1096 0
+walk 4 1 135 504 2,-2 -1,-3
+resetall 2 1 0
+wtam 7 p2 3 1 ATTACK
+tick
+tick
+unfollow p7
+tick
+tick
+walk 2 0 122 509 3,-4
+walk 6 1 200 422 61,45
+wtao 5 123 513
+tick
+wtao 4 123 501
+walk 4 1 128 502
+tick
+walk 7 1 139 503 -2,3 -3,-1 -2,-5 -3,-3 -2,-1
+follow p2 p6 0 1 1
+tick
+walk 7 1 135 509 4,0 8,-2 12,-2
+walk 7 0 133 508
+follow p1 n3253 1 0 1
+resetall 6 0 0
+walk 5 1 138 509
+follow p5 n1698 0 0 1
+walk 1 1 128 514 -1,-2
+tick
+tick
+region 131 506
+view 137 518
+wtao 0 131 510
+walk 7 1 132 501 2,3 6,5 2,6
+walkent 3 127 511
+tick
+wtao 6 121 504
+tick
+follow p0 n3281 1 1 0
+tick
+unfollow p7
+tick
+walk 4 1 125 514 2,-1 4,0 8,0 9,0 11,0
+tick
+walk 1 1 133 502 4,0
+wtap 4 136 501 1
+tick
+walk 2 0 148 511 23,9
+unfollow p5
+tick
+unfollow p1
+tick
+tick
+wtao 3 130 496
+walk 2 1 137 508 0,2 2,0 2,-3 6,-1 4,2
+tick
+walk 7 1 123 498 4,-1 6,3
+inv 0 1096 0
+catch
+tick
+tick
+next p0
+wtap 1 125 510 2
+walk 0 0 126 508 -2,-2
+follow p1 p7 1 0 0
+region 132 500
+view 115 525
+place 7 129 504
+region 130 510
+view 110 500
+tick
+tick
+walk 5 0 138 500
+tick
+tick
+place 2 123 508
+resetall 3 0 0
+tick
+wtam 3 p4 2 0 ATTACKMAGIC
+tick
+wtam 5 n1096 2 0 OTHER
+walks 2 134 500
+walkent 6 129 511
+walk 5 1 129 510 0,1 3,-1
+walk 3 1 122 510 2,0 6,-3 5,-4 5,-2
+follow p2 p6 1 0 1
+region 123 512
+view 111 490
+tick
+tick
+tick
+group 1 3
+cache 1 invisible 0
+region 127 504
+view 150 503
+walk 3 0 130 502 3,2 7,-2 6,-6 6,-10
+walk 6 1 136 501 1,-2 1,2 3,1 1,-3 -2,-4
+follow p1 p6 0 0 1
+inv 0 1096 0
+walks 0 133 511
+walk 5 0 134 498 -3,1 -1,-2 -2,-2
+wtam 1 p3 1 1 OTHER
+follow p2 n1673 1 1 0
+walk 6 1 123 507 -4,0 -2,0
+tick
+wtam 2 p3 3 1 OTHER
+place 3 130 508
+wtap 4 134 509 2
+walk 4 0 132 510 -4,-2 -3,2 -3,6 -4,8 -1,12
+inv 6 1096 0
+tick
+walk 4 0 132 504 4,4 0,5
+tick
+tick
+walk 4 0 135 503 -3,2 -2,6 -5,5 -1,9 2,12
+walk 4 0 136 507 -3,0 0,4 3,3 6,3
+catch
+walk 0 0 124 509 1,4 -3,3
+walk 7 1 123 506 1,-4 1,-2 5,-1 2,2
+tick
+walk 1 1 135 505 3,-1 2,3 0,6
+tick
+walk 4 0 129 510
+tick
+tick
+walks 7 139 511
+walk 6 0 131 503 3,-2 5,-2 2,2 -1,6 2,2
+place 3 136 504
+tick
+region 130 505
+world uranium.conf 1 npc_blocking=4 player_blocking=1
+player 0 131 502
+player 1 125 503
+player 2 129 501
+player 3 134 504
+player 4 133 508
+player 5 132 506
+player 6 126 505
+player 7 131 510
+tick
+walk 6 0 124 501
+tick
+walk 5 1 136 501 4,2 6,-2
+tick
+tick
+walk 4 1 135 502 4,-3 5,-5 6,-9
+tick
+unfollow p1
+catch
+tick
+wtam 1 p2 1 0 ATTACKMAGIC
+wtao 1 137 505
+wtao 4 139 500
+follow p6 p7 0 1 0
+wtam 0 p4 1 1 OTHER
+resetall 4 0 0
+walk 4 1 122 496 -4,-3
+wtam 1 p7 3 0 ATTACK
+tick
+tick
+inv 6 1096 0
+tick
+walks 1 137 509
+walk 0 0 137 511 4,2 7,2 4,0 5,0
+attr 5 blink 1
+place 5 129 503
+place 3 130 509
+walk 7 0 122 503 2,0 5,1 7,3 9,7 5,8
+region 124 499
+view 118 514
+tick
+walk 7 0 2764 -708 1386,2426
+follow p7 n3496 2 1 0
+place 7 136 501
+busy p1 0
+follow p7 p0 2 0 0
+tick
+place 0 124 502
+follow p4 p3 2 0 1
+walk 2 0 139 514 1,0
+resetall 2 0 1
+place 0 134 503
+tick
+resetall 3 0 0
+tick
+place 0 127 509
+group 6 10
+cache 6 invisible 1
+region 124 509
+view 144 503
+wtao 3 136 514
+tick
+resetall 4 0 1
+tick
+region 136 498
+view 131 499
+wtao 3 136 499
+walk 5 1 121 508 -3,-4 -1,0 -1,2 0,5
+region 132 500
+view 140 525
+wtap 3 128 507 2
+tick
+walkent 4 127 511
+tick
+walk 0 1 122 500 2,3 1,2
+follow p1 p5 1 0 0
+tick
+follow p2 p1 1 0 1
+region 129 508
+view 122 501
+wtao 5 127 511
+tick
+follow p7 p4 0 1 1
+walk 2 0 129 500 -3,1 0,0
+walk 2 1 138 496
+follow p7 p5 1 0 1
+wtao 4 133 514
+walk 4 1 -287 2926 -215,2782
+unfollow p2
+tick
+follow p5 p4 2 1 0
+follow p7 n53 0 0 0
+tick
+tick
+follow p1 p6 2 0 0
+tick
+tick
+walk 0 0 129 513 2,-1 5,-5 3,-8 4,-12
+tick
+tick
+walk 4 1 125 502 -4,-3 -2,-1 1,2
+tick
+wtap 4 136 506 1
+tick
+tick
+tick
+attr 4 blink 0
+wtam 4 n3191 2 1 ATTACKMAGIC
+tick
+tick
+tick
+walkent 7 124 512
+catch
+walk 5 0 134 510 0,-1
+wtam 0 p7 3 1 OTHER
+walk 4 0 124 513 -4,-1 -8,1
+follow p3 n410 0 0 0
+tick
+resetall 5 0 0
+tick
+walk 2 1 2902 -1938 -1804,428
+walk 0 1 129 505 2,-1 4,-1 4,-3 8,0
+tick
+walk 2 0 136 498 0,1
+walk 2 0 -2315 2229 551,-2169
+walk 6 1 139 508
+walk 1 1 139 502 0,4 0,5
+walk 0 1 131 510 1,4 2,8 -2,6
+walks 6 135 510
+catch
+wtam 3 p2 3 1 ATTACKMAGIC
+group 0 10
+cache 0 invisible 0
+walks 5 123 499
+tick
+tick
+tick
+wtap 7 134 499 2
+walk 5 1 128 513 -1,4 2,2
+walk 5 1 121 503 -3,-4 -2,-1 -6,0 -8,-1 -4,-4
+tick
+wtam 5 p4 1 1 ATTACKMAGIC
+tick
+walk 7 1 139 505 0,1
+tick
+walk 0 0 125 511
+tick
+follow p0 p3 2 0 1
+tick
+wtao 3 122 502
+tick
+wtam 0 p1 3 0 OTHER
+walk 4 0 123 504 1,0 0,-2 -4,1
+resetall 1 0 1
+tick
+tick
+wtao 0 129 506
+walk 3 0 124 497 2,-4 3,0 -1,-4
+wtap 4 136 504 0
+walk 0 1 137 509 -1,-3
+tick
+tick
+walk 3 0 131 484 42,-89
+wtam 4 p3 2 0 ATTACK
+wtam 4 p0 0 0 OTHER
+tick
+walk 0 0 130 514 0,-2 0,-1 -4,-2
+tick
+unfollow p3
+walk 0 0 139 513 4,1 1,4 5,7 3,5 3,5
+tick
+walk 4 0 139 505 -2,2
+tick
+tick
+walk 0 0 124 511 3,-4 3,-4 0,-3 0,-2
+walk 2 1 132 500 2,-2 -2,-4 -5,-2
+walk 7 0 131 497 -3,2 -5,-1 -5,0 -1,-2
+tick
+resetall 0 0 1
+walk 0 0 130 499 -4,2 -1,4 -5,8
+region 126 500
+view 128 506
+walkent 2 132 504
+walkent 7 125 502
+walk 2 0 121 502 -1,0 -5,1 -7,3
+wtam 5 n3091 3 0 ATTACK
+tick
+follow p7 n1019 0 0 0
+walk 7 1 129 514 -1,-2 0,-5 4,-8 6,-12 6,-16
+walk 2 0 43 532 -58,89
+region 133 509
+view 131 511
+walk 5 0 131 502 3,-1 3,-1
+walk 4 1 134 505
+follow p6 p1 1 1 1
+unfollow p7
+tick
+tick
+wtap 7 124 500 0
+wtam 7 p5 0 0 ATTACKMAGIC
+walk 2 1 133 503 -4,0 -5,4 -4,4 -8,0
+tick
+resetall 6 1 1
+walk 6 1 159 564 -71,2
+tick
+group 0 8
+cache 0 invisible 1
+wtap 7 131 500 2
+tick
+follow p2 p5 1 1 0
+group 7 10
+cache 7 invisible 1
+tick
+busy p1 1
+follow p4 p5 0 1 1
+tick
+resetall 5 1 1
+walk 4 1 130 507 -2,4 -6,1 -4,0 -5,4
+busy p4 1
+unfollow p3
+tick
+tick
+tick
+tick
+tick
+tick
+resetall 4 1 1
+tick
+walk 6 1 135 503 2,-4 4,-3 0,-1 2,3
+tick
+tick
+tick
+wtam 0 n1087 0 0 ATTACK
+tick
+follow p2 p3 2 0 1
+tick
+wtam 0 n2181 3 1 ATTACKMAGIC
+unfollow p1
+tick
+tick
+wtam 4 n146 3 0 ATTACK
+tick
+walkent 4 125 513
+walk 1 1 121 514 -2,1 -4,4
+tick
+tick
+walk 3 1 129 501 -4,2
+walks 0 138 498
+wtap 1 124 500 2
+place 0 133 512
+tick
+unfollow p6
+tick
+tick
+place 3 124 500
+tick
+wtao 1 128 505
+wtap 2 126 501 2
+tick
+follow p1 p2 2 1 0
+walk 7 1 122 509
+tick
+tick
+tick
+wtap 3 135 506 2
+group 6 7
+cache 6 invisible 0
+wtam 2 p3 3 1 OTHER
+place 6 133 507
+tick
+walk 1 0 131 498 1,1
+tick
+walk 3 0 124 502 -4,2 0,4 -4,3 -1,-1 3,-4
+unfollow p2
+walk 1 0 122 508 1,-3 -3,-1
+wtao 1 134 502
+tick
+tick
+walkent 1 136 511
+tick
+tick
+tick
+follow p5 n179 1 1 0
+wtap 6 124 507 2
+walk 1 0 132 510 -3,-2 1,-2 -1,-4 0,-3
+tick
+tick
+tick
+tick
+follow p1 p7 2 0 0
+wtao 3 135 511
+region 135 500
+view 125 506
+busy p3 1
+tick
+walk 5 1 115 475 -57,51
+walk 3 0 133 512 0,-4
+region 125 501
+view 110 498
+busy p3 0
+inv 6 1096 0
+tick
+wtap 4 127 510 2
+tick
+busy p0 0
+tick
+tick
+walk 4 1 124 500 1,2 4,-2
+walk 1 0 132 505 -2,4
+tick
+wtao 1 138 501
+tick
+tick
+wtao 4 136 511
+tick
+walkent 3 136 504
+walk 4 0 125 504 -1,4
+walk 5 0 131 510 3,-3 2,0
+walks 6 133 506
+tick
+tick
+tick
+tick
+wtam 2 p1 0 1 ATTACKMAGIC
+wtao 1 124 498
+tick
+tick
+tick
+tick
+unfollow p5
+tick
+group 6 10
+cache 6 invisible 1
+unfollow p3
+wtam 3 n1705 0 0 ATTACK
+tick
+wtam 6 n1612 2 1 ATTACKMAGIC
+follow p6 p1 0 1 1
+tick
+walk 4 1 134 501
+follow p1 p3 0 1 0
+unfollow p1
+walkent 4 128 511
+tick
+follow p6 p7 2 1 0
+wtap 6 125 499 0
+tick
+tick
+tick
+walk 5 1 128 500 -4,1
+tick
+resetall 7 1 1
+wtao 4 128 514
+wtam 2 p3 2 0 ATTACKMAGIC
+walk 0 1 138 506 0,2 -4,-2 -3,-1
+place 5 137 509
+unfollow p3
+walk 5 0 122 497 -2,0
+wtap 0 134 510 2
+tick
+follow p4 p7 0 0 1
+wtao 1 132 504
+tick
+walks 7 128 505
+tick
+tick
+follow p0 p6 2 0 0
+walk 3 1 139 497 2,0 2,2
+wtam 7 p5 0 1 ATTACKMAGIC
+walk 6 1 125 505 1,-2 1,1
+unfollow p4
+tick
+wtam 5 p4 2 1 ATTACK
+resetall 3 1 0
+tick
+walkent 2 139 507
+walk 6 0 134 503 -1,0 3,-2
+tick
+tick
+wtap 3 131 508 0
+walk 1 0 134 501 -2,-3 0,1 -1,5
+walkent 0 132 503
+tick
+walk 7 0 139 503 4,-3 3,-1 3,-1 1,-5
+resetall 2 0 1
+walk 5 0 130 514 2,1
+tick
+tick
+unfollow p1
+walkent 2 128 504
+wtap 4 128 499 1
+place 0 136 512
+tick
+follow p5 n2404 1 1 1
+group 6 1
+cache 6 invisible 1
+unfollow p3
+wtam 6 p3 1 0 OTHER
+wtao 2 121 511
+walks 4 131 508
+wtam 6 p7 2 0 ATTACK
+wtao 2 126 499
+tick
+tick
+resetall 1 0 1
+wtam 3 n684 1 1 ATTACKMAGIC
+follow p5 p0 1 0 1
+walk 1 1 139 513 2,3
+walk 5 1 138 508 2,-4 6,-8 8,-10
+tick
+next p3
+unfollow p2
+wtao 4 137 505
+tick
+tick
+tick
+tick
+wtam 5 p3 1 1 OTHER
+walk 1 1 136 509 2,-4 1,-4 0,-3
+tick
+resetall 6 1 0
+tick
+wtam 1 p3 1 0 OTHER
+region 123 502
+view 126 514
+walk 6 0 128 497
+follow p2 p3 1 0 0
+tick
+place 3 136 502
+catch
+walk 7 0 121 509 4,-1 0,-2 4,-4
+tick
+walk 6 0 131 510 -1,-3 -4,1 -4,1
+tick
+walk 3 1 133 499 2,2 -1,2
+tick
+wtam 3 p4 1 1 ATTACKMAGIC
+tick
+walk 2 1 139 511 -1,1 -4,-1 -1,-2
+tick
+walk 6 0 121 509 -2,-4 -3,0 -6,2
+follow p4 p2 0 1 1
+tick
+tick
+resetall 4 0 1
+tick
+walk 3 0 131 505 -4,-3 -7,-4 -7,-1 -9,0
+walk 7 1 131 506
+busy p4 1
+wtap 2 126 505 2
+wtam 2 p3 2 1 ATTACK
+tick
+walk 0 1 136 500 -1,0 1,3 4,7 3,11 0,11
+tick
+walk 6 1 128 500 3,2
+tick
+tick
+wtam 5 p2 1 0 ATTACK
+follow p2 n1643 0 1 1
+tick
+walk 6 0 134 514
+tick
+wtam 5 p7 2 1 ATTACK
+walkent 2 124 497
+wtao 7 136 496
+region 137 505
+view 119 505
+tick
+wtam 6 n12 2 0 ATTACK
+tick
+wtam 6 p7 3 1 ATTACKMAGIC
+unfollow p3
+tick
+follow p3 p4 1 1 1
+follow p4 n581 2 0 1
+tick
+tick
+region 130 506
+view 131 525
+walk 0 1 127 500 1,-1 3,-5
+follow p0 n3324 0 0 0
+walk 5 0 129 500 3,3 4,1 0,0
+tick
+walk 3 1 139 514 2,1 1,-3 4,0 6,-3 6,-5
+follow p1 p7 1 0 0
+tick
+walkent 1 122 512
+walk 2 1 139 506 1,0 -3,4
+tick
+walkent 3 139 500
+walk 7 1 129 505 4,3 7,5 5,5 2,4 6,2
+follow p4 n1587 0 1 1
+tick
+walk 4 1 2531 -433 -539,-1080
+tick
+walk 6 0 136 497 4,-2 7,1
+walk 3 1 134 505 -4,0
+tick
+walk 4 0 128 512 4,2 6,4 5,5
+place 0 135 508
+wtam 7 p3 3 1 ATTACK
+walk 4 0 132 501 -3,1
+tick
+tick
+tick
+tick
+follow p6 p7 1 0 0
+resetall 0 0 1
+tick
+walk 4 0 138 498 -1,-1 1,3 2,-1 4,-5
+tick
+follow p3 p7 1 0 0
+tick
+walks 4 131 505
+wtam 4 p7 1 0 ATTACK
+follow p4 p2 1 0 0
+wtao 2 125 510
+tick
+walk 1 1 184 429 72,-86
+tick
+wtap 7 130 501 0
+tick
+walk 3 1 122 511 -1,4
+walk 4 0 172 541 -77,80
+resetall 4 1 0
+tick
+walk 3 0 135 500 -1,-4 -5,-1 -7,-4 -11,-6 -15,-4
+busy p4 0
+wtap 2 129 507 2
+tick
+walk 7 1 135 504 2,3 0,5
+wtap 7 135 501 2
+region 135 508
+view 114 491
+catch
+tick
+tick
+walk 6 1 129 509 -4,1
+group 1 4
+cache 1 invisible 0
+walk 4 1 124 501 1,1 1,5 1,4 5,8
+wtam 7 p5 0 1 ATTACKMAGIC
+walk 5 1 136 498 4,-2 7,1 8,-2 10,-5 13,-2
+tick
+unfollow p2
+tick
+wtam 0 p2 3 0 ATTACKMAGIC
+tick
+tick
+tick
+walk 5 0 134 504
+tick
+walk 2 0 121 498 1,3 4,2 8,-1
+tick
+tick
+tick
+walk 0 0 135 513
+walkent 4 137 514
+wtam 1 p5 1 1 ATTACKMAGIC
+wtap 2 129 505 0
+walk 2 0 139 499
+catch
+tick
+next p6
+wtao 1 130 500
+wtam 6 n2460 1 0 ATTACK
+tick
+walk 5 0 202 561 -50,-17
+region 129 507
+view 148 501
+walk 2 1 132 506 1,3 -2,-1
+wtam 0 p5 3 1 ATTACKMAGIC
+walk 7 1 134 508 1,0
+walk 1 1 122 511 -3,-3 -4,-1 -2,-1 -3,-2 -3,-3
+walk 4 1 126 512 -4,4 -6,3
+resetall 0 1 1
+walk 3 1 133 497 -3,2 -3,4 -3,2
+walks 0 139 502
+tick
+walk 2 1 128 503 1,1 -2,-3 2,0
+wtap 6 129 510 0
+wtam 6 p1 3 0 OTHER
+tick
+wtap 6 125 499 0
+tick
+follow p3 p4 1 0 1
+walk 1 0 127 499 1,-4
+resetall 5 0 1
+follow p2 p4 2 1 0
+tick
+tick
+walkent 6 139 501
+tick
+tick
+tick
+tick
+tick
+tick
+walk 4 0 136 501 1,3 2,2 6,1 3,5
+tick
+wtam 2 p4 2 1 OTHER
+follow p1 n562 0 0 1
+walks 4 139 512
+wtam 7 p5 0 0 ATTACKMAGIC
+walk 2 1 126 499 -4,3 -4,1
+walk 5 1 132 507 3,-1 5,1 1,-3
+tick
+catch
+tick
+follow p5 p6 1 0 1
+walk 4 0 127 497 0,1 -3,-3 -2,-6 -3,-4 -3,-4
+follow p6 p2 2 1 0
+next p5
+unfollow p0
+walk 7 0 132 508 2,1 1,2 0,-2 3,1
+tick
+region 123 498
+view 117 499
+group 5 10
+cache 5 invisible 1
+inv 5 1096 0
+follow p1 n1806 2 1 0
+walkent 2 123 499
+tick
+tick
+walks 7 128 503
+tick
+tick
+tick
+tick
+walk 3 1 139 510 -1,-1 1,2 2,5 -2,8 -1,9
+tick
+wtao 4 123 496
+walk 5 0 138 514 -1,0 -5,-4 -1,-4 1,0 4,-2
+walk 7 1 167 469 -16,-56
+wtao 7 128 502
+follow p3 p1 2 1 0
+tick
+walk 7 1 129 509 0,4 2,8 6,5 3,5
+attr 7 blink 0
+walk 6 1 138 502
+tick
+tick
+tick
+walk 4 0 130 504 3,0 3,0 3,-2 4,0
+tick
+resetall 5 0 1
+follow p1 p3 2 1 0
+wtam 0 p6 0 0 ATTACK
+wtam 4 n887 3 1 ATTACKMAGIC
+walk 2 1 138 512 2,-2 4,1 1,1 2,-3 2,-5
+tick
+wtao 6 127 500
+tick
+follow p0 p6 1 0 1
+wtao 0 135 502
+tick
+tick
+tick
+tick
+follow p1 p5 1 1 1
+tick
+catch
+walk 3 1 135 510 1,-1 -3,2
+walk 0 0 135 507 -3,4 -6,0 -6,2 -3,1
+walk 2 0 138 508 -3,0 -3,3 -5,6
+tick
+wtao 2 124 503
+walk 3 0 129 497 -2,1
+tick
+walk 4 1 128 502 1,-1 4,2 0,4 -4,5 -5,2
+follow p5 p0 0 0 1
+wtam 4 p6 0 0 ATTACKMAGIC
+tick
+walk 2 1 139 512 2,-2 1,-5 -2,-9 -1,-11 -4,-9
+tick
+tick
+follow p7 p3 1 1 0
+wtap 0 133 507 0
+wtao 2 122 514
+tick
+walk 7 1 124 512 -1,-1 -1,3
+resetall 3 1 0
+place 2 137 511
+tick
+resetall 4 0 0
+follow p5 p7 1 1 1
+tick
+wtam 2 p1 3 0 ATTACK
+follow p6 p2 1 0 1
+tick
+resetall 6 1 1
+follow p6 p5 1 1 0
+walk 2 1 131 497 2,3 4,7 4,11 6,14
+follow p2 p4 1 0 0
+tick
+wtao 1 122 513
+walk 7 0 131 499 0,4 4,4 5,4 4,0
+walk 4 1 121 496 -1,0
+walk 1 0 131 496 3,1
+inv 5 1096 0
+tick
+tick
+resetall 2 0 0
+group 0 10
+cache 0 invisible 1
+tick
+walk 0 1 128 506 0,-2 2,1
+walk 3 0 134 502 -4,3 -6,2 -3,6
+walk 3 0 138 501 -4,-3 -6,-1 -3,3 -7,3 -11,4
+follow p0 p7 0 0 1
+attr 7 blink 1
+catch
+unfollow p3
+wtam 4 n1110 3 1 ATTACK
+walk 2 0 136 505 -1,4 0,2 1,-2
+tick
+tick
+wtam 5 p6 0 1 ATTACK
+region 133 503
+view 147 486
+follow p2 p4 0 1 1
+tick
+next p6
+walk 6 1 121 514 2,-3 -1,-2
+tick
+wtam 2 p4 3 0 OTHER
+tick
+walk 3 1 136 511
+follow p6 n1378 1 0 1
+tick
+wtam 3 p4 2 0 OTHER
+walk 6 1 138 503 3,-4 4,-7 1,-7 5,-5 9,-5
+wtam 5 p1 2 1 ATTACK
+unfollow p5
+wtam 4 n2748 3 1 ATTACK
+tick
+wtam 2 p6 0 0 ATTACKMAGIC
+walk 6 0 134 514
+walk 2 1 137 499 -1,4 1,4 5,6 2,4
+tick
+follow p3 p0 0 0 1
+tick
+catch
+follow p3 p0 0 1 1
+follow p1 n972 0 1 0
+tick
+tick
+tick
+walk 6 0 127 509
+walk 1 0 138 506 -4,4 -2,2 -3,6 -4,2 -1,0
+walkent 1 135 505
+tick
+walk 5 1 122 503 -1,4 2,6
+unfollow p1
+walk 7 0 130 497 0,-1 0,-4
+walks 2 130 501
+tick
+follow p5 p1 1 1 1
+group 3 0
+cache 3 invisible 0
+region 134 503
+view 119 485
+tick
+wtam 7 n2210 3 0 ATTACKMAGIC
+busy p7 1
+follow p1 p7 1 0 0
+follow p2 p7 1 0 1
+tick
+walk 2 1 134 503 -3,-2 -1,2 -4,-2 0,-4 3,-6
+wtam 5 n810 1 0 ATTACK
+tick
+walk 6 0 133 509 -3,2 0,-2 1,-1 5,-1
+attr 2 blink 0
+walks 3 138 501
+group 3 5
+cache 3 invisible 1
+place 3 136 500
+walk 2 1 139 512 4,3 1,-1
+tick
+tick
+tick
+tick
+tick
+tick
+wtam 5 n1500 3 0 OTHER
+tick
+tick
+tick
+tick
+region 130 505
+world uranium.conf 1 npc_blocking=0
+player 0 585 597
+player 1 581 602
+player 2 586 605
+player 3 579 602
+player 4 579 602
+player 5 587 596
+player 6 586 600
+player 7 583 600
+tick
+wtam 6 p5 0 0 ATTACK
+tick
+tick
+walk 3 1 575 595 4,3 6,3 8,4
+tick
+walk 7 1 580 593 1,2
+tick
+tick
+tick
+attr 7 blink 1
+walk 6 1 584 597 1,0 -2,4 2,4 2,6 3,7
+tick
+tick
+resetall 2 0 1
+follow p7 p1 2 0 0
+unfollow p2
+walk 3 1 583 602
+tick
+follow p7 p0 0 1 0
+tick
+tick
+tick
+follow p0 p1 0 0 1
+walk 0 0 576 598 3,4 5,6
+catch
+walk 1 1 582 599
+walk 0 1 587 594 4,-1 4,3 2,0
+walk 5 0 586 603 3,2 5,2 1,2
+follow p2 p6 2 0 0
+walk 5 0 534 584 11,-75
+follow p5 p4 1 1 1
+walk 6 0 636 638 49,-78
+tick
+wtam 7 p3 3 1 OTHER
+wtao 3 577 600
+tick
+place 2 589 605
+walk 3 1 586 596 1,-4 5,-3
+walk 2 1 581 608
+walk 0 0 577 605 -2,2 0,-1 -4,0 -6,-4 -9,-3
+tick
+wtap 4 588 606 2
+tick
+tick
+walks 4 587 605
+tick
+follow p3 p4 1 0 0
+walk 1 1 574 601
+walk 0 0 3069 2157 2256,-347
+tick
+follow p6 p1 0 1 0
+group 2 1
+cache 2 invisible 1
+walk 5 0 590 604 2,2
+walk 6 1 591 597 3,4 1,0 4,0 6,-4
+walk 4 1 585 604 -3,0
+tick
+tick
+tick
+tick
+walk 3 1 621 689 61,76
+walk 4 0 579 609
+resetall 5 0 0
+walk 7 0 585 591 -3,-3 -7,-4
+tick
+tick
+resetall 3 0 0
+walk 1 0 574 597 3,4 7,0 10,4 7,8
+tick
+walk 2 0 580 601 3,-3 0,0 2,-2 4,1 0,-1
+wtao 6 585 598
+unfollow p3
+follow p5 p4 1 0 1
+wtap 4 582 605 2
+follow p4 n1372 0 0 1
+walk 5 1 576 604 1,1
+walk 5 0 583 595 -4,1 -3,-2 -4,-3 -5,1
+walk 4 0 588 603 4,-2 0,-6 3,-10 1,-12 -1,-9
+tick
+walk 7 0 591 602
+tick
+wtao 6 579 598
+tick
+follow p1 p4 1 0 0
+walk 1 0 576 591 0,-3 -4,-7 -5,-7 -7,-9
+group 5 10
+cache 5 invisible 0
+walks 2 591 609
+walk 2 0 590 602
+wtap 2 580 603 2
+resetall 3 0 1
+tick
+tick
+walk 1 1 590 601 -3,0 -1,4
+tick
+follow p2 p1 2 1 0
+walk 7 0 578 606 -4,0 -4,0 -4,0 -8,3
+walk 6 1 574 600 3,-2 -1,1 1,2
+follow p5 p0 0 0 0
+walk 7 0 580 607
+tick
+tick
+tick
+tick
+walk 3 0 582 606 2,-2 -2,-5
+tick
+tick
+place 5 581 595
+tick
+walk 3 1 591 606 -4,-4 -6,-3 -3,-3 -6,-3
+walk 2 0 588 596 -4,-2 -1,-1 2,-4 1,-2 4,0
+unfollow p0
+wtao 6 585 595
+tick
+wtap 0 585 599 0
+wtao 3 573 594
+walk 7 1 585 597 2,-2
+tick
+catch
+walk 7 1 578 608 -2,1 -5,-3
+tick
+tick
+wtao 6 573 602
+follow p6 n626 2 1 1
+walk 0 0 586 591 -3,-4
+wtam 4 p5 3 0 ATTACKMAGIC
+walk 3 0 585 601 -3,4
+walks 0 585 592
+tick
+walk 2 1 585 600 4,1 1,-3 0,-5 0,-9 -3,-7
+catch
+next p3
+tick
+tick
+tick
+walkent 7 588 598
+walk 1 0 575 593 -2,-3 -1,-3 0,-4 -3,-4
+tick
+walk 0 0 577 605 -1,1
+tick
+resetall 0 0 1
+wtao 0 583 603
+resetall 3 0 0
+tick
+walk 2 0 579 602 -4,-2
+tick
+walk 3 1 583 601
+next p2
+tick
+walk 0 0 1128 -894 953,1456
+walk 0 0 755 2584 -2337,-2370
+tick
+wtap 6 586 597 0
+walk 1 0 590 600 1,1 4,4 8,7 9,6
+walk 7 1 581 603 -3,-4 -3,-2
+place 6 577 597
+tick
+tick
+follow p1 p2 1 1 0
+tick
+walk 5 1 576 598
+resetall 3 1 0
+tick
+tick
+walk 7 0 589 604 -4,-2 -8,2 -10,1 -12,2
+tick
+tick
+wtam 5 p6 1 0 ATTACK
+attr 1 blink 1
+follow p6 p7 1 0 0
+walk 4 0 587 599
+tick
+wtam 5 p7 0 1 ATTACKMAGIC
+wtam 1 p7 3 1 ATTACKMAGIC
+tick
+follow p1 p7 0 0 1
+tick
+tick
+follow p6 n3195 2 0 0
+follow p2 n2495 1 1 1
+catch
+walk 2 0 581 606 3,2 4,0 2,0
+tick
+walk 5 0 583 606 2,-1 3,2 6,3 5,-1
+walk 2 1 575 600 1,-2 3,-5
+tick
+wtap 4 587 600 2
+walk 3 1 579 604 2,-3 3,-1 6,-3 6,1
+tick
+inv 2 1096 0
+follow p7 p4 0 1 1
+unfollow p3
+resetall 5 0 0
+tick
+wtao 0 573 595
+tick
+wtam 3 n1664 2 0 ATTACKMAGIC
+tick
+group 1 10
+cache 1 invisible 0
+tick
+walkent 1 584 602
+wtam 3 p6 2 0 OTHER
+walk 1 0 580 598 -4,0 -5,1 -4,1 -4,3
+walk 5 1 582 594 -2,4 0,0 -3,-4
+follow p6 p7 0 1 0
+walk 7 1 574 593 4,-2 0,-1 3,-3 -1,-5
+wtap 7 582 606 0
+walk 0 1 575 599 -4,2 -1,6 -4,10 -4,7 -7,4
+walk 1 0 590 606 1,3
+unfollow p0
+inv 3 1096 0
+tick
+tick
+tick
+tick
+walk 4 0 583 594 -4,0 -6,-3 -7,-4 -6,-8
+wtap 4 581 605 2
+tick
+tick
+tick
+walk 6 1 573 608 2,-1 3,-2
+tick
+place 0 580 595
+tick
+unfollow p5
+tick
+wtao 2 574 605
+tick
+wtao 0 579 607
+wtam 2 p4 1 1 ATTACKMAGIC
+walk 7 1 585 607 2,4 -1,4 -1,3 1,0
+follow p5 n2522 0 0 0
+tick
+walk 4 1 575 595
+follow p3 p4 1 0 1
+walk 4 1 589 597
+tick
+walk 7 1 577 601 -3,-3
+tick
+wtam 4 n897 1 1 ATTACKMAGIC
+tick
+tick
+walk 5 1 579 591 -3,0 -2,1
+tick
+wtao 2 582 598
+walk 2 0 591 608 -3,4 -7,2 -3,-1 -1,-4
+resetall 7 1 0
+busy p1 1
+walk 0 1 576 607 2,0 1,3
+walk 5 1 580 602 3,1 4,3
+tick
+place 7 578 603
+wtao 1 586 594
+tick
+tick
+tick
+wtao 2 585 600
+tick
+walk 3 0 657 671 -71,-66
+tick
+wtao 0 579 593
+unfollow p4
+tick
+walk 6 0 573 597 -1,-3 -5,-5 -5,-3 -9,-3
+walk 1 1 573 596 -1,-4 -3,-1 -1,-1 3,-4 2,-7
+follow p6 p7 1 1 0
+wtao 3 591 603
+wtam 5 p7 0 1 ATTACK
+tick
+group 6 4
+cache 6 invisible 1
+tick
+walk 2 0 581 603 -3,-4 -3,-2 -6,-2 -10,-4 -7,-3
+walk 1 0 578 600
+wtao 2 574 593
+follow p7 p6 0 1 0
+tick
+walk 0 1 586 602 2,-2 3,1 6,1
+walk 0 0 591 606 4,2 8,3
+walk 1 1 579 607 -3,4 -1,6 -3,7
+walk 2 0 574 609 -1,1 2,3 1,3 1,4
+walk 5 1 588 602
+walk 7 0 586 607 4,0 6,4 3,3 0,-1 4,0
+tick
+catch
+tick
+place 2 576 603
+unfollow p7
+wtap 5 582 598 0
+walkent 7 576 603
+tick
+unfollow p4
+wtam 2 p3 2 1 ATTACK
+wtao 4 582 606
+tick
+walk 3 0 586 593
+walk 1 0 580 600 1,1 1,-1 3,1
+region 575 600
+view 582 614
+walk 7 0 587 599
+wtao 2 580 602
+walk 4 0 578 596 1,1 0,-3 2,-7 0,-6 4,-3
+catch
+tick
+walk 6 0 585 594 2,-2 1,-3 3,-1 7,2
+tick
+wtap 2 578 600 1
+walk 2 1 589 600
+walkent 6 577 608
+walk 7 0 586 594 2,3
+walk 4 0 575 596
+tick
+unfollow p4
+wtam 5 p6 0 0 ATTACKMAGIC
+catch
+follow p3 p4 0 0 1
+walk 0 1 585 591 -3,1 1,-3 -3,1
+walk 1 1 584 599 -1,-1 0,-1 2,-5 2,-1 0,-2
+walk 4 0 581 592 -2,-4
+inv 3 1096 0
+wtam 0 p6 0 1 ATTACKMAGIC
+next p7
+attr 4 blink 0
+follow p5 p6 0 1 0
+tick
+wtam 5 p6 0 1 ATTACKMAGIC
+wtap 4 580 605 2
+walk 5 0 581 600 2,2 -1,2 -2,2 -3,1 0,1
+walk 3 1 579 600 4,-1 8,0 8,4 11,0
+catch
+tick
+tick
+follow p3 p1 2 0 0
+tick
+wtap 2 580 597 1
+group 0 4
+cache 0 invisible 1
+inv 4 1096 0
+walk 4 1 574 596 -2,4
+tick
+wtap 7 587 599 1
+tick
+tick
+next p5
+walk 6 1 583 594 -4,0 -3,4
+tick
+place 3 585 606
+tick
+tick
+tick
+unfollow p7
+tick
+walk 0 1 585 608 -3,2
+tick
+walk 6 1 584 599
+walk 6 0 589 605 0,2 -2,3 -6,0 -9,3
+wtam 6 p5 1 1 OTHER
+wtap 0 576 606 1
+tick
+catch
+tick
+tick
+walk 5 0 589 607 -2,-1 -2,-2 2,2
+place 4 579 606
+wtam 3 n1495 1 0 OTHER
+place 2 582 605
+tick
+inv 0 1096 0
+tick
+resetall 5 1 0
+tick
+tick
+walk 0 1 589 595 2,0 -2,1 -4,4 -2,3
+walks 0 591 593
+walk 0 0 575 603 -2,4 2,7
+tick
+walk 2 1 590 596 -3,-2 -3,-4 -6,-7 -4,-7
+unfollow p1
+attr 1 blink 0
+walks 0 576 605
+follow p2 p7 0 0 1
+next p0
+walkent 7 574 598
+follow p6 n599 1 1 1
+tick
+walk 4 1 585 607 -1,-1 3,-4
+wtam 6 p5 0 1 ATTACK
+tick
+tick
+walk 6 1 579 602 1,2 5,5 5,1 5,4 5,8
+busy p5 1
+tick
+wtao 4 589 594
+walk 5 1 584 593 2,-3 1,-3 5,-7
+walk 7 0 589 601
+tick
+tick
+tick
+wtam 6 p0 3 1 ATTACK
+busy p3 0
+tick
+wtam 0 p1 1 1 OTHER
+wtam 6 p4 0 0 ATTACK
+wtam 4 n510 3 0 OTHER
+wtam 4 p3 3 0 OTHER
+tick
+tick
+walk 0 0 587 593 1,-3 -3,-4 -1,-4 -4,-5
+catch
+tick
+follow p2 p5 0 1 1
+walk 4 0 575 596 3,-4 2,-7
+tick
+inv 2 1096 0
+walk 1 0 581 597 -1,3 1,4
+tick
+tick
+walk 3 1 588 601 2,-3 -1,-7
+walk 4 1 577 593 -3,-1 -4,0
+tick
+tick
+wtao 4 577 608
+inv 0 1096 0
+walk 6 1 581 608 4,2 4,0 8,-1 10,-3
+walk 7 0 567 546 72,-37
+wtap 4 586 598 0
+tick
+wtao 5 575 599
+tick
+tick
+wtam 0 p7 0 0 ATTACK
+tick
+tick
+wtam 7 n1983 1 0 ATTACKMAGIC
+walkent 6 581 606
+place 4 576 593
+catch
+tick
+follow p0 n2750 1 0 0
+wtam 5 p3 1 0 ATTACK
+tick
+tick
+tick
+follow p6 n1356 0 0 1
+tick
+tick
+tick
+place 4 584 602
+resetall 5 1 0
+walk 6 0 591 596 3,2 0,5
+tick
+unfollow p6
+tick
+wtam 4 p1 0 1 ATTACK
+resetall 5 1 1
+tick
+walk 0 1 586 597 4,-1
+walk 6 1 584 600 -1,-1 0,2
+tick
+walk 0 1 586 599 3,-3
+tick
+walk 5 1 577 595 2,2
+tick
+walk 3 1 585 593 3,-2 1,-6 2,-9 -1,-12
+walk 6 1 589 592 1,0 4,4 4,7 2,10
+region 582 602
+view 566 615
+tick
+attr 0 blink 1
+walk 3 1 589 607 3,-4 0,-3 4,-2 0,1 -2,-1
+tick
+tick
+place 1 585 595
+tick
+busy p4 0
+unfollow p5
+tick
+walk 4 1 582 597 1,1 -2,-1 0,3 3,3 1,3
+tick
+tick
+walk 5 1 581 602 3,-3 -1,1 1,-3 0,-3
+busy p5 0
+wtao 7 589 606
+group 3 4
+cache 3 invisible 1
+tick
+tick
+tick
+walk 3 0 591 598 -4,4 -3,3 -5,1
+walk 2 1 574 593 3,-3 3,1
+tick
+unfollow p7
+walk 6 0 591 595 -1,-1 -1,-4
+next p2
+wtap 7 577 596 1
+follow p7 p2 0 1 1
+tick
+wtao 6 583 601
+follow p3 n405 1 0 1
+walk 3 0 -611 -1714 1896,-1382
+wtap 6 586 603 0
+walk 4 1 582 591 -2,1 -5,1 -4,-1 -7,0 -5,-1
+resetall 0 1 0
+walk 3 0 576 603 1,-1 3,1 5,1 2,5
+follow p1 n3390 2 1 1
+follow p7 p3 0 1 1
+tick
+tick
+tick
+walk 0 1 588 597 -2,1 2,3 -2,2 -2,6 -4,5
+walk 3 1 591 594 -2,0 1,-1
+resetall 5 1 0
+walkent 0 588 591
+place 1 582 599
+place 2 585 596
+walk 5 0 587 592 4,2 8,2 12,3
+wtao 7 591 598
+next p5
+tick
+follow p1 p2 2 1 0
+walk 3 1 621 522 30,29
+walk 7 0 576 606
+wtap 0 587 606 1
+walk 1 0 588 607 -3,2 -7,-1
+next p0
+tick
+tick
+catch
+tick
+wtap 2 579 600 0
+tick
+tick
+region 575 596
+view 597 580
+busy p6 0
+walk 7 1 576 609 0,0 3,-3 3,-7 7,-4
+unfollow p2
+walk 3 0 587 595 -2,1 -5,-1
+tick
+follow p1 n2282 1 0 0
+tick
+wtam 4 p6 3 0 OTHER
+walk 7 1 574 602 -4,3 -1,0 -1,-4 0,-8
+walk 5 0 589 608 2,-3 3,0 0,-1 4,-1 5,-1
+wtam 1 p5 1 1 ATTACKMAGIC
+wtap 4 579 599 2
+walk 0 1 591 609 -3,2 -7,3 -10,7
+tick
+walk 1 0 575 603
+wtao 0 581 605
+wtam 7 p1 2 1 ATTACK
+attr 1 blink 0
+tick
+tick
+walk 3 0 591 606 4,3 0,1 -4,-3
+tick
+place 1 582 596
+wtap 6 585 605 2
+follow p1 p7 1 0 0
+tick
+walk 5 0 587 601
+follow p0 p6 2 1 1
+tick
+tick
+tick
+wtap 4 588 597 2
+attr 6 blink 0
+walkent 6 582 603
+tick
+wtam 6 n1219 2 0 ATTACKMAGIC
+follow p4 p5 2 0 1
+follow p2 p3 0 0 1
+tick
+tick
+tick
+inv 5 1096 0
+wtap 3 578 602 2
+busy p6 1
+tick
+walk 3 0 588 599 4,2 7,0
+tick
+walk 6 0 586 591 2,2 4,5 6,3 10,7
+tick
+unfollow p2
+tick
+tick
+tick
+place 3 585 605
+next p2
+group 3 10
+cache 3 invisible 0
+follow p7 n117 2 1 1
+resetall 1 1 1
+wtam 1 p5 1 0 ATTACKMAGIC
+catch
+walk 2 0 574 599 -3,3
+follow p5 p6 1 0 1
+wtap 6 580 602 1
+tick
+tick
+tick
+place 2 582 598
+inv 6 1096 0
+tick
+tick
+walk 2 0 580 607 -3,3 -6,2
+tick
+tick
+follow p3 p6 1 1 1
+walk 5 0 574 606 -4,4 -8,1 -9,4 -12,0
+tick
+unfollow p7
+wtap 7 578 595 0
+follow p7 n954 2 1 1
+tick
+tick
+walk 7 0 575 595 4,3 6,7
+tick
+place 1 587 607
+walk 2 1 583 609 0,-2 2,0
+walk 3 1 590 598 4,2 2,2 2,1
+tick
+tick
+tick
+walk 4 0 573 600 -3,-1
+tick
+walk 0 0 577 596 -1,0 3,-4 0,-5 2,-4
+resetall 0 0 0
+tick
+walk 2 0 591 597 -3,1 0,0 -3,1 -1,-2 -3,-4
+wtao 4 582 591
+walk 5 1 580 607 -1,0
+walk 3 0 591 609
+wtao 1 587 593
+wtam 2 p4 0 0 ATTACKMAGIC
+wtao 1 574 592
+resetall 0 0 1
+tick
+tick
+walk 7 0 575 591 1,2 -1,4 -1,2 -2,3
+walk 7 0 591 605 1,4
+wtap 3 581 599 1
+tick
+tick
+region 582 606
+view 591 584
+unfollow p1
+walk 7 0 582 599 1,2 3,5 5,4 8,6 5,9
+walk 3 0 584 591 -4,4 -4,5
+tick
+tick
+region 589 607
+view 566 590
+tick
+busy p6 0
+tick
+catch
+walkent 5 584 604
+tick
+walk 7 0 1951 80 -367,2230
+unfollow p5
+walks 0 574 603
+wtap 0 577 601 2
+attr 4 blink 0
+walk 7 0 590 602
+tick
+walk 2 1 580 604
+tick
+tick
+tick
+tick
+walk 7 1 576 601 2,-1 3,2 6,6 5,3
+tick
+tick
+wtam 6 p3 2 0 OTHER
+group 4 7
+cache 4 invisible 1
+tick
+walk 2 0 579 598
+walk 1 1 588 596 0,4 3,3 1,0
+wtam 1 n2003 3 0 OTHER
+walk 0 0 589 607 -3,-2 -4,2 0,2 -1,4
+wtao 3 589 594
+walk 0 1 590 595
+tick
+wtam 2 p4 2 1 ATTACKMAGIC
+walk 0 1 590 594
+wtao 3 585 605
+next p6
+tick
+walk 3 0 663 590 59,4
+walk 7 1 575 591 -2,0 -1,-3 -5,-7 -6,-11
+walk 2 1 582 606 2,-4 4,-4 2,-5 5,-4
+resetall 4 1 0
+tick
+tick
+resetall 7 1 0
+walk 2 1 581 596 -4,0 -3,-2 -5,-1 -2,-1
+tick
+tick
+wtao 2 575 596
+wtam 3 p1 1 0 ATTACKMAGIC
+walk 6 1 532 612 -46,80
+tick
+follow p5 p1 0 0 0
+walkent 1 577 601
+tick
+tick
+tick
+group 4 10
+cache 4 invisible 1
+tick
+tick
+tick
+unfollow p2
+wtam 1 n2032 1 0 OTHER
+walk 5 0 585 609 -1,4 1,1 -3,3 -7,5
+follow p3 p2 2 0 0
+place 5 587 605
+walks 6 583 591
+tick
+walk 5 0 573 604 0,2 3,-2 7,2 10,5
+unfollow p5
+tick
+tick
+tick
+tick
+tick
+busy p2 0
+walk 4 0 586 593 3,-3 3,-7 5,-8 5,-12
+walk 6 1 581 591
+walk 4 1 672 684 -67,59
+tick
+walk 2 0 584 600 -2,-4 1,-6 3,-4 2,-1 -2,-4
+walk 3 0 583 592
+follow p6 p7 1 0 0
+wtam 3 p6 3 1 OTHER
+tick
+wtap 7 584 605 2
+wtao 4 591 603
+tick
+place 0 584 598
+tick
+follow p3 p2 1 1 1
+follow p4 p7 1 0 1
+walk 6 1 580 591 -4,1 -6,-2
+tick
+tick
+busy p7 1
+busy p7 1
+walk 4 0 578 603 -4,4 -1,5
+tick
+wtap 6 582 602 1
+walk 0 0 590 604 -4,2 -6,3 -3,-1 0,1 1,1
+follow p7 p4 2 1 0
+unfollow p4
+follow p5 p2 0 1 1
+tick
+walk 6 0 582 682 -27,-72
+walk 3 1 576 601 -1,-1
+tick
+wtam 1 p2 0 0 ATTACK
+wtap 7 586 599 0
+tick
+region 582 600

@@ -216,7 +216,7 @@ abstract class SiteTourBrowserTest {
     }
 
     private void map(String w, String who) throws Exception {
-        viewportOnly(w, who + "-map", "/map", "document.querySelectorAll('.r-top .hm-nav a').length === 5"
+        viewportOnly(w, who + "-map", "/map", "document.querySelectorAll('.r-top .hm-nav a').length === 6"
                 + " && document.querySelector('.r-top [data-control=world-button]') != null");
         browser.eval("document.querySelector('[data-control=world-button]').click()");
         browser.waitFor("document.querySelector('[data-control=worlds] .wl-row.on') != null");

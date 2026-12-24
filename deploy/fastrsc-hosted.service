@@ -1,0 +1,51 @@
+# The hosted engine of both realms, one process on each realm's JVM engine link (docs/hosted-engine.md), in
+# fastrsc-hosted.slice.
+#   install -m 644 fastrsc-hosted.service /etc/systemd/system/
+#   systemctl enable --now fastrsc-hosted
+# /etc/fastrsc/hosted.env sets FASTRSC_HOSTED_RADIUM_SOCKET and FASTRSC_HOSTED_KIMCHI_SOCKET, each realm's
+# hosted_engine_socket, which are outside /tmp (the units' PrivateTmp), and may add flags in FASTRSC_HOSTED_EXTRA
+# (--threads, --burst, --sleepwords).
+
+[Unit]
+Description=fastrsc hosted engine
+After=fastrsc@radium.service fastrsc@kimchi.service
+
+[Service]
+Type=simple
+# The JVMs' own user: their sockets take no other.
+User=fastrsc
+Group=fastrsc
+Slice=fastrsc-hosted.slice
+EnvironmentFile=/etc/fastrsc/hosted.env
+# Each realm's walker files (walk, cut, edges, sites) and placement from its map bake (api/nav/), and the item and NPC
+# defs. The bots plan on each realm's table, which the engine bakes from the walker files into its state directory where
+# missing (about 4 minutes on one core and 3.5 GB at its peak, once a map) and keeps for its next start. Each realm's
+# link is connected again on its own while its JVM restarts; the other's bots run on.
+ExecStart=/opt/fastrsc/bin/fastrsc-hosted run --reconnect 3600 --defs /srv/fastrsc/nav/defs.ts \
+    --tables /var/lib/fastrsc-hosted/tables \
+    --realm radium:socket=${FASTRSC_HOSTED_RADIUM_SOCKET},nav=/srv/fastrsc/nav/radium,placement=/srv/fastrsc/nav/radium/realm.tsv \
+    --realm kimchi:socket=${FASTRSC_HOSTED_KIMCHI_SOCKET},nav=/srv/fastrsc/nav/kimchi,placement=/srv/fastrsc/nav/kimchi/realm.tsv,kimchi \
+    $FASTRSC_HOSTED_EXTRA
+SyslogIdentifier=fastrsc-hosted
+StateDirectory=fastrsc-hosted
+# Both realms take 1.9 GB loaded and a bot 76 KB more (12,000: 0.9 GB; docs/hosted-engine.md §15).
+MemoryMax=5G
+# The tiles' ends are read where mapped and locked in memory, so that no plan waits on the disk.
+LimitMEMLOCK=infinity
+# SIGTERM lets each world's bots go at its next tick, their characters held with their memory.
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=10
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

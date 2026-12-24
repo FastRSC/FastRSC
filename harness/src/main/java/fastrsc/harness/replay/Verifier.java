@@ -24,7 +24,9 @@ import tools.jackson.databind.node.ObjectNode;
  * Replays recordings into a target jar, each into a fresh server in a class loader no other replay
  * uses meanwhile, so several can run at once (record/replay design §6, determinism pass). A loader
  * hosts one replay after another, as the bot's ITs run one server after another in theirs, unless
- * {@code freshLoaders}: then each replay gets a new one, dropped after it.
+ * {@code freshLoaders}: then each replay gets a new one, dropped after it. A target that is a process
+ * ({@link TargetSpec.Process}) takes a loader's place one for one: a process hosts one replay after
+ * another, or one alone with {@code freshLoaders}.
  *
  * <p>A load keeps what its first server decided for the loader's life (the skill set of each, Skill.java:85-91 and
  * the target's own table), so only replays that load alike share one: the same jar, data root and boot
@@ -33,7 +35,35 @@ import tools.jackson.databind.node.ObjectNode;
  */
 public final class Verifier implements AutoCloseable {
 
+    /** What the replays run against. */
+    public sealed interface TargetSpec {
+
+        /** A contract jar, loaded into this JVM. */
+        record Jar(Path jar) implements TargetSpec {
+            @Override
+            public String toString() {
+                return jar.toString();
+            }
+        }
+
+        /** A command that speaks the control protocol on its standard streams ({@link ControlProtocol}). */
+        record Process(List<String> command) implements TargetSpec {
+            public Process {
+                command = List.copyOf(command);
+            }
+
+            @Override
+            public String toString() {
+                return PREFIX + String.join(" ", command);
+            }
+        }
+
+        /** What {@code rrec verify --target} puts before an executable's path to name a process. */
+        String PREFIX = "process:";
+    }
+
     /**
+     * @param target the jar, or the process's command
      * @param dataRoots candidates beside each recording's own (META {@code dataRoot.path}); a recording
      *     takes the one whose digest its META names
      * @param outDir where each replay's {@code .rrec} and report go, or null
@@ -43,7 +73,7 @@ public final class Verifier implements AutoCloseable {
      * @param relabel the players each replay plays as hosted seats ({@link Relabel}), or null for plain replays
      */
     public record Config(
-            Path targetJar,
+            TargetSpec target,
             List<Path> dataRoots,
             Path outDir,
             Path logDir,
@@ -55,9 +85,16 @@ public final class Verifier implements AutoCloseable {
             boolean freshLoaders,
             Relabel.Config relabel) {
 
-        public Config(Path targetJar, List<Path> dataRoots, Path outDir, Path logDir, Path referenceJar, boolean dataCheck, boolean dumps,
-                ReplayDriver.Options options, Map<String, String> systemProperties, boolean freshLoaders) {
-            this(targetJar, dataRoots, outDir, logDir, referenceJar, dataCheck, dumps, options, systemProperties, freshLoaders, null);
+        public Config(Path targetJar, List<Path> dataRoots, Path outDir, Path logDir, Path referenceJar, boolean dataCheck,
+                boolean dumps, ReplayDriver.Options options, Map<String, String> systemProperties, boolean freshLoaders) {
+            this(new TargetSpec.Jar(targetJar), dataRoots, outDir, logDir, referenceJar, dataCheck, dumps, options,
+                    systemProperties, freshLoaders, null);
+        }
+
+        public Config(TargetSpec target, List<Path> dataRoots, Path outDir, Path logDir, Path referenceJar, boolean dataCheck,
+                boolean dumps, ReplayDriver.Options options, Map<String, String> systemProperties, boolean freshLoaders) {
+            this(target, dataRoots, outDir, logDir, referenceJar, dataCheck, dumps, options, systemProperties, freshLoaders,
+                    null);
         }
     }
 
@@ -97,16 +134,41 @@ public final class Verifier implements AutoCloseable {
     private final Map<String, Integer> leftovers = new TreeMap<>();
     /** The Postgres server the replays' worlds keep their rows on, when a jar asks for one; else null. */
     private final StoreServer store;
+    /** Whether the target's processes are told of {@link #store}. */
+    private final boolean processStore;
 
     public Verifier(Config config) throws IOException {
         this.config = config;
-        this.targetSha = DataRoots.sha256(config.targetJar());
         config.systemProperties().forEach(System::setProperty);
-        List<Path> jars = new ArrayList<>(List.of(config.targetJar()));
+        List<Path> jars = new ArrayList<>();
+        boolean processStore = false;
+        String sha;
+        switch (config.target()) {
+            case TargetSpec.Jar j -> {
+                sha = DataRoots.sha256(j.jar());
+                jars.add(j.jar());
+            }
+            case TargetSpec.Process p -> {
+                // Asked of a process of its own, which is closed again: a replay's process is given its recording's place.
+                try (ProcessTarget probe = launch(p)) {
+                    ProcessTarget.Description d = probe.describe();
+                    sha = d.identity();
+                    processStore = d.needsPostgres();
+                }
+            }
+        }
+        this.targetSha = sha;
         if (config.referenceJar() != null) {
             jars.add(config.referenceJar());
         }
-        this.store = StoreServer.forJars(jars);
+        StoreServer s = StoreServer.forJars(jars);
+        this.store = s == null && processStore ? StoreServer.forProcesses() : s;
+        this.processStore = processStore;
+    }
+
+    private ProcessTarget launch(TargetSpec.Process p) throws IOException {
+        Path log = Files.createDirectories(config.logDir()).resolve("target-" + loaders.incrementAndGet() + ".stderr.log");
+        return ProcessTarget.launch(p.command(), log, ProcessTarget.Timeouts.defaults());
     }
 
     /** The Postgres server the replays' worlds keep their rows on, or null when no jar asks for one. */
@@ -201,7 +263,8 @@ public final class Verifier implements AutoCloseable {
         String stem = stem(file);
         // The server keeps its log directory in a JVM-wide property (EmbeddedServer.init): one for every replay.
         Path logDir = Files.createDirectories(config.logDir());
-        Boot boot = Boot.plan(expected.meta(), dataRoot, logDir.resolve("confs").resolve(stem), config.dataCheck(), Boot.Place.here());
+        Boot.Place place = place(expected.meta());
+        Boot boot = Boot.plan(expected.meta(), dataRoot, logDir.resolve("confs").resolve(stem), config.dataCheck(), place);
         if (boot.refusal() != null) {
             return new FileResult(file, Status.REFUSED, 0, boot.refusal(), null, millis(start), false);
         }
@@ -216,7 +279,7 @@ public final class Verifier implements AutoCloseable {
         }
         ObjectNode info = Meta.JSON.createObjectNode();
         info.put("source", file.toString());
-        info.put("targetJar", config.targetJar().toString());
+        info.put("targetJar", config.target().toString());
         info.put("targetJarSha256", targetSha);
         info.put("mode", determinism ? "determinism" : "differential");
         info.put("conf", boot.conf());
@@ -226,9 +289,17 @@ public final class Verifier implements AutoCloseable {
                         expected.header().flags(), RrecWriter.Options.recording());
         ReplayDriver driver;
         ReplayDriver.Outcome outcome;
-        String load = loadKey(config.targetJar(), dataRoot, boot);
+        String load = loadKey(config.target(), dataRoot, boot, place);
         long acquiring = System.nanoTime();
-        TargetServer target = acquire(load, config.targetJar(), dataRoot);
+        Target target;
+        try {
+            target = acquire(load, config.target(), dataRoot, place);
+        } catch (Target.Refusal e) {
+            if (writer != null) {
+                writer.close();
+            }
+            return new FileResult(file, Status.REFUSED, 0, e.getMessage(), null, millis(start), boot.covered());
+        }
         long acquired = System.nanoTime();
         boolean reusable = false;
         long releasing = 0;
@@ -265,9 +336,9 @@ public final class Verifier implements AutoCloseable {
             Path dataRoot, Boot boot, boolean determinism, List<String> notes, long start) throws IOException {
         List<DumpDiff.Entry> dump = null;
         if (d.actualDump() != null && config.dumps()) {
-            dump = dumpDiff(expected, d.tick(), d.actualDump(), dataRoot, boot, determinism, notes);
+            dump = dumpDiff(expected, d.tick(), d.actualDump(), dataRoot, boot, determinism, notes, place(expected.meta()));
         }
-        DivergenceReport report = new DivergenceReport(file + " → " + config.targetJar(), driver.expected(), driver.actual(),
+        DivergenceReport report = new DivergenceReport(file + " → " + config.target(), driver.expected(), driver.actual(),
                 d.tick(), d.findings(), d.rngAgreedThrough(), dump, notes);
         if (config.outDir() != null) {
             String stem = stem(file);
@@ -293,23 +364,24 @@ public final class Verifier implements AutoCloseable {
 
     /** The expected side's dump at {@code tick}, from a second replay into the reference, diffed. */
     private List<DumpDiff.Entry> dumpDiff(Recording expected, long tick, String actualDump, Path dataRoot, Boot boot,
-            boolean determinism, List<String> notes) {
-        Path reference = config.referenceJar() != null ? config.referenceJar() : determinism ? config.targetJar() : null;
+            boolean determinism, List<String> notes, Boot.Place place) {
+        TargetSpec reference = config.referenceJar() != null ? new TargetSpec.Jar(config.referenceJar())
+                : determinism ? config.target() : null;
         if (reference == null) {
             notes.add("no expected dump: the target is not the recorded jar, and no --reference was given");
             return null;
         }
-        TargetServer t = null;
+        Target t = null;
         boolean reusable = false;
-        String load = loadKey(reference, dataRoot, boot);
+        String load = loadKey(reference, dataRoot, boot, place);
         try {
-            t = acquire(load, reference, dataRoot);
+            t = acquire(load, reference, dataRoot, place);
             ObjectNode info = Meta.JSON.createObjectNode();
             info.put("purpose", "expected dump at tick " + tick);
             String expectedDump = new ReplayDriver(expected, t, boot, config.options(), null, info).driveToAndDump(tick);
             reusable = true;
             List<DumpDiff.Entry> diff = DumpDiff.diff(Meta.JSON.readTree(expectedDump), Meta.JSON.readTree(actualDump), 50);
-            boolean sameJar = DataRoots.sha256(reference).equals(targetSha);
+            boolean sameJar = reference instanceof TargetSpec.Jar j ? DataRoots.sha256(j.jar()).equals(targetSha) : true;
             if (sameJar) {
                 notes.add(diff.isEmpty()
                         ? "a second replay of the same jar gives the same dump at tick " + tick
@@ -357,15 +429,46 @@ public final class Verifier implements AutoCloseable {
         }
     }
 
-    private record Idle(String load, TargetServer target) {}
+    private record Idle(String load, Target target) {}
 
-    /** What decides a load of {@code jar}: the jar, the data root, and the boot's confs and overrides. */
-    private static String loadKey(Path jar, Path dataRoot, Boot boot) {
-        return jar + "|" + dataRoot + "|" + boot.loadKey();
+    /**
+     * The zone and locale a replay of {@code meta} runs in: this JVM's for a jar, which {@link Boot#plan} refuses when
+     * they are not the recording's; the recording's for a process, which is told them, and this JVM's where the
+     * recording names none.
+     */
+    private Boot.Place place(Meta meta) {
+        Boot.Place here = Boot.Place.here();
+        if (!(config.target() instanceof TargetSpec.Process)) {
+            return here;
+        }
+        return new Boot.Place(meta.zone() != null ? meta.zone() : here.zone(), meta.locale() != null ? meta.locale() : here.locale());
     }
 
-    /** An idle loader of the same load, or a new one. */
-    private TargetServer acquire(String load, Path jar, Path dataRoot) throws IOException {
+    /**
+     * What decides a load of {@code target}: the jar, the data root, and the boot's confs and overrides; for a process,
+     * the place it was given too.
+     */
+    private static String loadKey(TargetSpec target, Path dataRoot, Boot boot, Boot.Place place) {
+        return target + "|" + dataRoot + "|" + boot.loadKey() + (target instanceof TargetSpec.Process ? "|" + place : "");
+    }
+
+    /** What a process is given before its first server ({@link ControlProtocol#INIT}). */
+    private Map<String, String> environment(Path dataRoot, Boot.Place place) {
+        Map<String, String> e = new TreeMap<>();
+        e.put("data_root", dataRoot.toAbsolutePath().toString());
+        e.put("log_dir", config.logDir().toAbsolutePath().toString());
+        e.put("zone", place.zone());
+        e.put("locale", place.locale());
+        if (processStore) {
+            e.put("store_host", store.host());
+            e.put("store_user", store.user());
+        }
+        config.systemProperties().forEach((k, v) -> e.put("property." + k, v));
+        return e;
+    }
+
+    /** An idle loader or process of the same load, or a new one. */
+    private Target acquire(String load, TargetSpec spec, Path dataRoot, Boot.Place place) throws IOException {
         if (!config.freshLoaders()) {
             synchronized (idle) {
                 for (java.util.Iterator<Idle> i = idle.iterator(); i.hasNext();) {
@@ -377,14 +480,31 @@ public final class Verifier implements AutoCloseable {
                 }
             }
         }
-        return TargetServer.load(jar, dataRoot, Files.createDirectories(config.logDir()), "rrec-" + loaders.incrementAndGet());
+        return switch (spec) {
+            case TargetSpec.Jar j ->
+                    TargetServer.load(j.jar(), dataRoot, Files.createDirectories(config.logDir()), "rrec-" + loaders.incrementAndGet());
+            case TargetSpec.Process p -> {
+                ProcessTarget t = launch(p);
+                try {
+                    t.init(environment(dataRoot, place));
+                } catch (RuntimeException e) {
+                    try {
+                        t.close();
+                    } catch (RuntimeException closing) {
+                        e.addSuppressed(closing);
+                    }
+                    throw e;
+                }
+                yield t;
+            }
+        };
     }
 
     /**
      * Stops the replay's server; keeps the loader for the next replay of its load unless the run went wrong in it, and
      * closes the least lately used idle loaders past the most replays seen at once.
      */
-    private void release(String load, TargetServer t, boolean reusable) {
+    private void release(String load, Target t, boolean reusable) {
         try {
             t.stop();
         } catch (RuntimeException e) {
@@ -394,7 +514,7 @@ public final class Verifier implements AutoCloseable {
             closeTarget(t);
             return;
         }
-        List<TargetServer> evicted = new ArrayList<>();
+        List<Target> evicted = new ArrayList<>();
         synchronized (idle) {
             idle.push(new Idle(load, t));
             while (idle.size() > Math.max(1, mostRunning)) {
@@ -404,7 +524,7 @@ public final class Verifier implements AutoCloseable {
         evicted.forEach(this::closeTarget);
     }
 
-    private void closeTarget(TargetServer t) {
+    private void closeTarget(Target t) {
         try {
             t.close();
         } finally {

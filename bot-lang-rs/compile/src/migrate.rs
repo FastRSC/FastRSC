@@ -18,8 +18,8 @@ use std::collections::{HashMap, HashSet};
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
     BinaryExpression, BindingIdentifier, CallExpression, ComputedMemberExpression, Expression, ExpressionStatement,
-    IdentifierReference, Program, Statement, StaticMemberExpression, TSQualifiedName, TSTypeName, TSTypeReference,
-    UnaryOperator,
+    IdentifierReference, ImportDeclarationSpecifier, Program, Statement, StaticMemberExpression, TSQualifiedName,
+    TSTypeName, TSTypeReference, UnaryOperator,
 };
 use oxc_ast_visit::{Visit, walk};
 use oxc_span::GetSpan;
@@ -105,6 +105,40 @@ pub const MIGRATIONS: &[Migration] = &[
         covers: &["Bot.cpu"],
         rescales: true,
         edits: cpu_per_bucket,
+    },
+    Migration {
+        note: "banking is bot.ensureLoadout(loadout): packed(items) → bot.count(items, {worn: false}), openBank(…) → \
+               bot.openBank(…); a route step's arrives is gone",
+        covers: &[
+            "RouteStepOf.arrives",
+            "type OneOrMany",
+            "library.bagFromBank",
+            "library.bankDeposit",
+            "library.bankWithdraw",
+            "library.have",
+            "library.openBank",
+            "library.packed",
+        ],
+        rescales: false,
+        edits: library_banking,
+    },
+    Migration {
+        note: "the library's haveCoins is gone: buyOne gets the coins it needs",
+        covers: &["library.haveCoins"],
+        rescales: false,
+        edits: library_coins,
+    },
+    Migration {
+        note: "openShop(…) → bot.openShop(…), walkTo(…) → bot.walkTo(…)",
+        covers: &["library.openShop", "library.walkTo"],
+        rescales: false,
+        edits: library_trips,
+    },
+    Migration {
+        note: "bot.botMemory(name) is gone: bots share through bot.worldMemory",
+        covers: &["Bot.botMemory"],
+        rescales: false,
+        edits: bot_memory_gone,
     },
 ];
 
@@ -368,6 +402,198 @@ fn cpu_in_units(program: &Program, edits: &mut Edits) {
 /// 1,000,000 / 336,000, a number written as one rounded up to a whole one, as `rescale_cpu` rewrites them.
 fn cpu_per_bucket(program: &Program, edits: &mut Edits) {
     rescale_cpu(program, edits, BUCKET_SCALE);
+}
+
+/// The library's banking steps that a loadout (`bot.ensureLoadout`) replaced, which no rewrite means the same by: a
+/// script that imports one is stuck.
+const RETIRED: &[&str] = &["bagFromBank", "bankDeposit", "bankWithdraw", "have"];
+
+/// 7: banking is a loadout's (`bot.ensureLoadout`). `packed(items)`, the unworn count, is `bot.count(items, {worn:
+/// false})`, and `openBank(…)` is `bot.openBank(…)`, which goes to the nearest bank, the banker's where one is in view;
+/// their imports go. A script that imports one of `RETIRED`, or reads a route step's `arrives`, which is gone, is stuck.
+fn library_banking(program: &Program, edits: &mut Edits) {
+    let src = program.source_text;
+    let mut packed: Vec<&str> = Vec::new();
+    let mut open: Vec<&str> = Vec::new();
+    for s in &program.body {
+        let Statement::ImportDeclaration(d) = s else { continue };
+        if d.source.value != crate::modules::LIBRARY {
+            continue;
+        }
+        let Some(specs) = &d.specifiers else { continue };
+        let mut gone = Vec::new();
+        for (i, sp) in specs.iter().enumerate() {
+            let ImportDeclarationSpecifier::ImportSpecifier(sp) = sp else { continue };
+            let name = sp.imported.name();
+            if RETIRED.contains(&name.as_str()) {
+                return edits.stuck(
+                    sp.span.start,
+                    sp.span.end,
+                    format!("{name}: banking is bot.ensureLoadout(loadout) now"),
+                );
+            }
+            if name == "openBank" {
+                open.push(sp.local.name.as_str());
+                gone.push(i);
+            }
+            if name == "packed" {
+                packed.push(sp.local.name.as_str());
+                gone.push(i);
+            }
+        }
+        drop_specifiers(src, d, &gone, edits);
+    }
+    LibraryCalls { packed: &packed, open: &open, edits }.visit_program(program);
+}
+
+/// Takes the specifiers at `gone` out of import `d`, and the whole import with its line's end when it is all of them.
+fn drop_specifiers(src: &str, d: &oxc_ast::ast::ImportDeclaration, gone: &[usize], edits: &mut Edits) {
+    let Some(specs) = &d.specifiers else { return };
+    if gone.is_empty() {
+        return;
+    }
+    if gone.len() == specs.len() {
+        let end = if src[d.span.end as usize..].starts_with('\n') { d.span.end + 1 } else { d.span.end };
+        edits.place([(d.span.start, end, String::new())]);
+        return;
+    }
+    // Each from its start to the next one's, or the last from the end of the one before it.
+    for &i in gone {
+        let span = specs[i].span();
+        let (at, end) = match specs.get(i + 1) {
+            Some(next) if !gone.contains(&(i + 1)) => (span.start, next.span().start),
+            Some(_) => (span.start, specs[i + 1].span().start),
+            None => (specs[i - 1].span().end, span.end),
+        };
+        edits.place([(at, end, String::new())]);
+    }
+}
+
+/// The library's functions that are the bot's own now, by the bot's names.
+const BOT_OWN: &[(&str, &str)] = &[("openShop", "bot.openShop"), ("walkTo", "bot.walkTo")];
+
+/// 9: the library's `openShop` and `walkTo` are `bot.openShop` and `bot.walkTo`, which take the same arguments and
+/// do the same: their imports go and their calls are the bot's. One read other than called is stuck.
+fn library_trips(program: &Program, edits: &mut Edits) {
+    let src = program.source_text;
+    let mut own: Vec<(&str, &str)> = Vec::new();
+    for s in &program.body {
+        let Statement::ImportDeclaration(d) = s else { continue };
+        if d.source.value != crate::modules::LIBRARY {
+            continue;
+        }
+        let mut gone = Vec::new();
+        for (i, sp) in d.specifiers.iter().flatten().enumerate() {
+            let ImportDeclarationSpecifier::ImportSpecifier(sp) = sp else { continue };
+            if let Some(&(_, to)) = BOT_OWN.iter().find(|(from, _)| sp.imported.name() == *from) {
+                own.push((sp.local.name.as_str(), to));
+                gone.push(i);
+            }
+        }
+        drop_specifiers(src, d, &gone, edits);
+    }
+    BotOwnCalls { own: &own, edits }.visit_program(program);
+}
+
+/// The calls of the library's functions that are the bot's own, by the names they are imported as.
+struct BotOwnCalls<'n, 'e> {
+    own: &'n [(&'n str, &'n str)],
+    edits: &'e mut Edits,
+}
+
+impl<'a> Visit<'a> for BotOwnCalls<'_, '_> {
+    fn visit_call_expression(&mut self, c: &CallExpression<'a>) {
+        if let Expression::Identifier(id) = &c.callee
+            && let Some(&(_, to)) = self.own.iter().find(|(local, _)| id.name == *local)
+        {
+            self.edits.place([(id.span.start, id.span.end, to.to_owned())]);
+            for arg in &c.arguments {
+                self.visit_argument(arg);
+            }
+            return;
+        }
+        walk::walk_call_expression(self, c);
+    }
+
+    fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        if let Some(&(local, _)) = self.own.iter().find(|(local, _)| id.name == *local) {
+            self.edits.stuck(id.span.start, id.span.end, format!("{local} not called"));
+        }
+    }
+}
+
+/// 8: the library's `haveCoins`, which fought goblins for coins, is its `buyOne`'s alone: a script that imports it is
+/// stuck.
+fn library_coins(program: &Program, edits: &mut Edits) {
+    for s in &program.body {
+        let Statement::ImportDeclaration(d) = s else { continue };
+        if d.source.value != crate::modules::LIBRARY {
+            continue;
+        }
+        for sp in d.specifiers.iter().flatten() {
+            let ImportDeclarationSpecifier::ImportSpecifier(sp) = sp else { continue };
+            if sp.imported.name() == "haveCoins" {
+                return edits.stuck(sp.span.start, sp.span.end, "haveCoins is gone: buyOne gets its coins".to_owned());
+            }
+        }
+    }
+}
+
+/// 10: `bot.botMemory(name)`, another running bot's `bot.memory`, is gone: what bots share is `bot.worldMemory`, which no
+/// rewrite of one bot's memory into can keep the meaning of.
+fn bot_memory_gone(program: &Program, edits: &mut Edits) {
+    bot_members(program, edits, &["botMemory"], |edits, m| {
+        edits.stuck(m.at, m.end, "bot.botMemory is gone: share through bot.worldMemory".to_owned())
+    });
+}
+
+/// The calls of `packed` and `openBank`, by the names they are imported as, and the reads of `arrives`.
+struct LibraryCalls<'n, 'e> {
+    packed: &'n [&'n str],
+    open: &'n [&'n str],
+    edits: &'e mut Edits,
+}
+
+impl<'a> Visit<'a> for LibraryCalls<'_, '_> {
+    fn visit_call_expression(&mut self, c: &CallExpression<'a>) {
+        if let Expression::Identifier(id) = &c.callee
+            && self.open.contains(&id.name.as_str())
+        {
+            self.edits.place([(id.span.start, id.span.end, "bot.openBank".to_owned())]);
+        }
+        if let Expression::Identifier(id) = &c.callee
+            && self.packed.contains(&id.name.as_str())
+        {
+            match c.arguments.as_slice() {
+                [arg] if arg.as_expression().is_some() => {
+                    let end = arg.span().end;
+                    self.edits.place([
+                        (id.span.start, id.span.end, "bot.count".to_owned()),
+                        (end, end, ", {worn: false}".to_owned()),
+                    ]);
+                }
+                _ => self.edits.stuck(c.span.start, c.span.end, "packed(…) of other than one list".to_owned()),
+            }
+            for arg in &c.arguments {
+                self.visit_argument(arg);
+            }
+            return;
+        }
+        walk::walk_call_expression(self, c);
+    }
+
+    fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        if self.packed.contains(&id.name.as_str()) {
+            self.edits.stuck(id.span.start, id.span.end, "packed not called".to_owned());
+        }
+    }
+
+    fn visit_static_member_expression(&mut self, s: &StaticMemberExpression<'a>) {
+        if s.property.name == "arrives" {
+            self.edits.stuck(s.span.start, s.span.end, "a route step's arrives is gone".to_owned());
+        }
+        walk::walk_static_member_expression(self, s);
+    }
 }
 
 /// `bot.cpu`'s numbers × `k`, a fraction `num / den`. `bot.cpu.remaining(n)` asks for `n` × `k`: a number written as

@@ -79,7 +79,7 @@ function act(k: number): Action {
         case 31:
             return [bot.interact(bot.nearestWall(WallId.DOOR), "Open"), bot.interact(bot.wallsAt(bot.x, bot.y - 1)[0])];
         case 32:
-            return [bot.setCombatStyle("Sideways"), bot.use(5, tree)];
+            return [bot.setCombatStyle(either("Sideways")), bot.use(5, tree)];
         case 33:
             return [bot.cast(SpellId.WIND_STRIKE, bot.nearestWall(WallId.WALL)), bot.interact(bot.sceneryAt(bot.x + 1, bot.y))];
         default:

@@ -3,14 +3,14 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    border: 1px solid var(--ov-line);
-    border-radius: var(--ov-r-panel);
     overflow: hidden;
-    background: #12161c;
 }
+/* The tabs over the code: the one shown of the code's own ground, joined to it. */
 .bl-files {
     display: flex;
+    align-items: flex-end;
     gap: 2px;
+    min-height: 36px;
     padding: 4px 6px 0;
     border-bottom: 1px solid var(--ov-line);
     overflow: hidden;
@@ -20,7 +20,7 @@
     white-space: nowrap;
 }
 .bl .bl-files button {
-    height: 26px;
+    height: 30px;
     border: 0;
     border-radius: var(--ov-r-ctl) var(--ov-r-ctl) 0 0;
     background: transparent;
@@ -28,9 +28,12 @@
     color: var(--ov-text-3);
 }
 .bl .bl-files button.bl-format {
+    align-self: center;
+    margin-bottom: 4px;
     border-radius: var(--ov-r-ctl);
-    height: 22px;
+    height: 24px;
     color: var(--ov-text-2);
+    font: 500 var(--ov-fs-meta) var(--ov-font);
 }
 .bl .bl-files button.bl-format:hover {
     background: var(--ov-raised);
@@ -38,15 +41,16 @@
 }
 .bl .bl-files button.bl-step {
     width: 24px;
-    height: 22px;
+    height: 24px;
     padding: 0;
     border-radius: var(--ov-r-ctl);
     color: var(--ov-text-2);
 }
 .bl-steps {
+    align-self: center;
     display: flex;
     gap: 2px;
-    margin: 0 4px 0 auto;
+    margin: 0 4px 4px auto;
 }
 .bl .bl-files button.bl-step:hover:enabled {
     background: var(--ov-raised);
@@ -55,6 +59,23 @@
 .bl .bl-files button.bl-step:disabled {
     color: var(--ov-text-3);
     opacity: 0.4;
+}
+/* The files' tree shown or hidden, as an editor's sidebar is. */
+.bl .bl-files button.bl-tree-toggle {
+    align-self: center;
+    width: 28px;
+    height: 26px;
+    margin: 0 4px 4px 0;
+    padding: 0;
+    border-radius: var(--ov-r-ctl);
+    color: var(--ov-text-3);
+}
+.bl .bl-files button.bl-tree-toggle:hover {
+    background: var(--ov-hover);
+    color: var(--ov-text);
+}
+.bl .bl-files button.bl-tree-toggle.on {
+    color: var(--ov-accent-text);
 }
 /* The tabs: as many as fit, the rest scrolled to; a tab's × shown on the one picked and the one under the mouse. */
 .bl-files > .bl-tabstrip {
@@ -76,7 +97,11 @@
     background: var(--ov-hover);
 }
 .bl-tab.on {
-    background: var(--ov-raised);
+    position: relative;
+    margin-bottom: -1px;
+    border: 1px solid var(--ov-line);
+    border-bottom-color: #12161c;
+    background: #12161c;
 }
 /* The tab's background is its buttons': the bar's hover on a button is not theirs. */
 .bl .bl-files .bl-tab button:is(*, :hover) {
@@ -90,6 +115,17 @@
 }
 .bl-tab.on .bl-tab-name {
     color: var(--ov-text);
+}
+/* The run's script: a dot as the tree's. */
+.bl-tab.running .bl-tab-name::after {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 0 1px 6px;
+    border-radius: 50%;
+    background: var(--ov-live);
+    vertical-align: middle;
 }
 .bl .bl-files .bl-tab .bl-tab-close {
     width: 18px;
@@ -105,6 +141,21 @@
 .bl-monaco {
     flex: 1 1 0;
     min-height: 0;
+    background: #12161c;
+}
+.bl-code {
+    position: relative;
+}
+.bl-code-empty {
+    position: absolute;
+    inset: 36px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    background: #12161c;
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-title);
 }
 /* The trace: faded = did not run; a condition green or red as it held or not; gold = the action's calls; a called
    function's name coloured by what it came to (green done, gold sent or idle, orange a warning); grey line-end notes
@@ -271,6 +322,46 @@
     white-space: nowrap;
 }
 .bl .bl-conflict button.on {
+    background: var(--ov-selected);
+}
+/* A script shown that is not the run's: which is, and a run of this one instead. */
+.bl-notrun {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    padding: 3px 6px 3px 12px;
+    border-bottom: 1px solid var(--ov-line);
+    background: color-mix(in srgb, var(--ov-accent) 10%, #12161c);
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-meta);
+}
+.bl-notrun span {
+    min-width: 0;
+    margin-right: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.bl-notrun b {
+    font: 12px var(--ov-mono);
+    color: var(--ov-text);
+}
+.bl .bl-notrun .bl-run-this {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 10px;
+    border: 1px solid color-mix(in srgb, var(--ov-accent) 55%, transparent);
+    border-radius: var(--ov-r-ctl);
+    background: transparent;
+    color: var(--ov-accent-text);
+    font: 600 var(--ov-fs-meta) var(--ov-font);
+    white-space: nowrap;
+}
+.bl .bl-notrun .bl-run-this:hover {
     background: var(--ov-selected);
 }
 /* The files rewritten for the current bot API as the page loaded, and those that could not be. */

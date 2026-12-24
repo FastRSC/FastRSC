@@ -3,7 +3,7 @@
 #
 #   gh-replays run [--tier full|quick] [--ref REF | --branch [REF] | --source src/ID] [--reference JAR]
 #                  [--files LIST|CORPUS|PATH]... [--shards N] [--phases] [--fresh-loaders] [--coverage | --probes]
-#                  [--no-authentic] [--strict] [--no-watch] [--out DIR]
+#                  [--no-authentic] [--strict] [--rust] [--rust-shards N] [--no-watch] [--out DIR]
 #       Starts a run on main, waits for it (unless --no-watch), then fetches it as `fetch` does (into DIR). Exits 1
 #       when a recording's verdict is not the expected one.
 #       --ref       a commit, branch or tag of the GitHub repository, built there.
@@ -32,6 +32,13 @@
 #                   verdicts and failed authentic tests, as a dispatched run otherwise does only when its machinery
 #                   fails. Only where GitHub's main has the workflow's `strict` input; else the run is an ordinary one,
 #                   and says so.
+#       --rust      with --branch or --source: also the Rust target (docs/replay-checks.md §6), the branch's Rust daemon
+#                   (rust/daemon's fastrsc-server) over the recordings its tools/replays/rust-expected.txt names, each
+#                   beside that file's verdict; the branch is sent with the walker, which the cargo workspace needs.
+#                   Reported apart, every line `rust: `, and never in the exit status. Not with --files, --coverage,
+#                   --probes or --reference. Only where GitHub's main has the workflow's `rust` input; else no Rust
+#                   replay, and it says so (`rust: not run: ...`).
+#       --rust-shards with --rust: the Rust target's shards (default 2).
 #       Each run also cleans as `clean` does.
 #   gh-replays rerun [RUN] (--moved | --not-clean | LIST|CORPUS|PATH...) [run's options]
 #       Replays again, on the source of RUN (default: the run `run` last started from this checkout, else the latest
@@ -49,7 +56,10 @@
 #       (default $FASTRSC_DATA/gh-replays/<run>): shard-<n>.log, each shard's whole log; report.txt, the run's rrec
 #       report as one (compare-verdicts.py reads it); corpora.tsv, each corpus's counts; moved.list and not-clean.list
 #       (rerun's); phases.tsv with --phases; a lab branch's build.log and authentic.log; a coverage run's runs/,
-#       classes/, src/, commit.txt, confs.json and split.log; and a probes run's runs/. Prints the run's verdicts: the
+#       classes/, src/, commit.txt, confs.json and split.log; a probes run's runs/; and a run with the Rust target's
+#       rust/ (its shards' logs, build.log, report.txt, corpora.tsv, moved.list, not-clean.list). Prints the run's
+#       verdicts, then the Rust target's apart, each line `rust: ` (the counts, the not yet measured, what moved from
+#       rust-expected.txt), which the exit status leaves out. The Java verdicts: the
 #       counts, then what moved from the expected verdicts, by recording path: newly DIVERGED, newly CLEAN, changed. Exits 1 when any moved,
 #       when the authentic tests failed (authentic.rc), or when the run failed, which a dispatched run does only when its
 #       machinery did (replays.yml), never for a verdict, unless it is a strict one. A run into a reference jar expects every recording CLEAN, and is sorted as docs/upstream-tracking.md §3.3 sorts
@@ -134,20 +144,31 @@ fetch() {
   mkdir -p "$out"
   local enc
   enc=$(mktemp -d -p "$SCRATCH")
-  gh run download "$run" -R "$REPO" -p 'replays-shard-*' -p replays-build -p replays-authentic -D "$enc" ||
-    die "run $run has no logs to download"
+  gh run download "$run" -R "$REPO" -p 'replays-shard-*' -p replays-build -p replays-authentic -p 'replays-rust-*' \
+    -D "$enc" || die "run $run has no logs to download"
   local shards=0 f title
+  rm -rf -- "$out/rust"
   while IFS= read -r -d '' f; do
-    age -d -i "$KEY" -o "$out/$(basename "${f%.age}")" "$f"
-    [[ $f == */shard-*.log.age ]] && shards=$((shards + 1))
+    case $f in
+      "$enc"/replays-rust-*)
+        mkdir -p "$out/rust"
+        age -d -i "$KEY" -o "$out/rust/$(basename "${f%.age}")" "$f" ;;
+      *)
+        age -d -i "$KEY" -o "$out/$(basename "${f%.age}")" "$f"
+        [[ $f == */shard-*.log.age ]] && shards=$((shards + 1)) ;;
+    esac
   done < <(find "$enc" -name '*.log.age' -print0)
-  local said conclusion event jobs authentic line
+  local said conclusion event jobs authentic rust line
   said=$(gh run view "$run" -R "$REPO" --json conclusion,headSha,event,displayTitle,jobs --jq '[.conclusion, .event,
     ([.jobs[] | select(.name | startswith("Replays "))] | length | tostring),
     ([.jobs[] | select((.name | startswith("Authentic")) and .conclusion != "skipped")] | length | tostring),
+    ([.jobs[] | select((.name | startswith("Rust replays ")) and .conclusion != "skipped")] | length | tostring),
     .displayTitle, "\(.displayTitle): \(.event), \(.conclusion), at \(.headSha[0:12])"] | join("\t")')
-  IFS=$'\t' read -r conclusion event jobs authentic title line <<< "$said"
+  IFS=$'\t' read -r conclusion event jobs authentic rust title line <<< "$said"
   echo "run $run: $line"
+  # The Rust target's verdicts come last, apart from the rest, whatever became of it.
+  local with_rust=''
+  [[ " $title " != *" · rust · "* ]] || with_rust=1
   [ -f "$out/authentic.log" ] && echo "the lab branch's authentic tests: $out/authentic.log"
   if [ "$shards" = 0 ]; then
     if [ -f "$out/build.log" ]; then
@@ -158,6 +179,7 @@ fetch() {
       echo "the build's split ($out/split.log) ends:"
       tail -n 20 "$out/split.log"
     fi
+    [ -z "$with_rust" ] || rust_verdicts "$out" "$rust"
     die "run $run: no shard logs"
   fi
   local rc=0 reference=()
@@ -189,7 +211,28 @@ fetch() {
     echo "gh-replays: run $run $conclusion: a step outside the verdicts and tests failed (GitHub's log names it)"
     rc=1
   fi
+  [ -z "$with_rust" ] || rust_verdicts "$out" "$rust"
   return $rc
+}
+
+# rust_verdicts <out> <shard jobs>: the Rust target's verdicts from <out>/rust/, each line `rust: `: its counts, the not
+# yet measured, and what moved from the tree's rust-expected.txt (gh-shard.py combine --rust), or why it came to no
+# verdict. Never fails: the Rust target is no part of the exit status.
+rust_verdicts() {
+  local out=$1/rust jobs=$2 n=0
+  [ ! -d "$out" ] || n=$(find "$out" -maxdepth 1 -name 'shard-*.log' | wc -l)
+  if [ "$n" = 0 ]; then
+    if [ -f "$out/build.log" ] && ! grep -q 'Finished `release` profile' "$out/build.log"; then
+      echo "rust: no verdict: the Rust daemon did not build ($out/build.log), which ends:"
+      tail -n 20 "$out/build.log" | sed 's/^/rust:   /'
+    else
+      echo "rust: no verdict: no shard's log came back (the run's Rust jobs name the step that failed)"
+    fi
+    return 0
+  fi
+  python3 "$here/gh-shard.py" combine "$out" "$out" --rust 2>&1 | sed 's/^/rust: /' || true
+  [ "$n" = "$jobs" ] || echo "rust: no verdict: the logs of $n of the $jobs shards came back"
+  return 0
 }
 
 # coverage <downloads> <out> <shards>: a coverage run's tars decrypted into tools/fcov's layout in <out>: the build's
@@ -246,7 +289,7 @@ probes() {
 
 run() {
   local args=() watch=1 tier=full ref='' branch='' source='' reference='' files=() selection='' coverage='' probes=''
-  local strict=''
+  local strict='' rust='' rust_shards=''
   local out=()
   while [ $# -gt 0 ]; do
     case $1 in
@@ -264,6 +307,8 @@ run() {
       --probes) probes=1; args+=(-f probes=true); shift ;;
       --no-authentic) args+=(-f authentic=false); shift ;;
       --strict) strict=1; shift ;;
+      --rust) rust=1; shift ;;
+      --rust-shards) rust_shards=$2; shift 2 ;;
       --no-watch) watch=0; shift ;;
       --out) out=(--out "$2"); shift 2 ;;
       *) usage ;;
@@ -273,6 +318,25 @@ run() {
   for x in "$ref" "$branch" "$source"; do [ -z "$x" ] || given=$((given + 1)); done
   [ "$given" -le 1 ] || die "one of --ref, --branch and --source"
   [ -z "$probes" ] || { [ -z "$coverage" ] && [ -z "$reference" ]; } || die "--probes, not with --coverage or --reference"
+  [ -z "$rust_shards" ] || [ -n "$rust" ] || die "--rust-shards, with --rust"
+  [ -z "$rust_shards" ] || [[ $rust_shards =~ ^[1-9][0-9]?$ ]] || die "--rust-shards: 1 to 99"
+  if [ -n "$rust" ]; then
+    [ -n "$branch$source" ] || die "--rust, with --branch or --source"
+    [ ${#files[@]} -eq 0 ] && [ -z "$coverage$probes$reference" ] ||
+      die "--rust, not with --files, --coverage, --probes or --reference"
+    if has_input rust; then
+      args+=(-f rust=true)
+      if [ -n "$rust_shards" ]; then
+        has_input rust-shards || die "GitHub's $WF has no rust-shards input yet"
+        args+=(-f "rust-shards=$rust_shards")
+      fi
+      # The daemon's cargo workspace has the walker among its members.
+      SEND_EXCLUDE=(hbj)
+    else
+      rust=''
+      echo "rust: not run: GitHub's $WF has no rust input yet"
+    fi
+  fi
   if [ -n "$branch" ]; then
     source=$(send_branch "$branch")
   elif [ -n "$source" ]; then
@@ -305,7 +369,7 @@ run() {
   local tag title run
   tag=$(new_tag)
   title="Replays · $tier · $who${sha:+ · $sha}${selection:+ · files}${coverage:+ · coverage}${probes:+ · probes}"
-  title+="${reference:+ · against $reference}${strict:+ · strict} · $tag"
+  title+="${reference:+ · against $reference}${strict:+ · strict}${rust:+ · rust} · $tag"
   run=$(dispatch "$title" "${args[@]}" -f "tag=$tag")
   echo "run $run ($title): $(gh run view "$run" -R "$REPO" --json url --jq .url)"
   [ "$watch" = 1 ] || return 0

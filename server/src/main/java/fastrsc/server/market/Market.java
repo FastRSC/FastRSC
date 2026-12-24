@@ -329,8 +329,8 @@ public final class Market {
                 all.addAll(e.own);
             }
             // One joint: the players an operation writes are written afterwards only together, should it meet an outage.
-            // A hosted bot's memory with it, as a save's (docs/hosted-engine.md §10):
-            // a deliberate deviation (design §2, D-hosted-engine).
+            // A hosted bot's seat told of the save, a durable one, which writes none of its memory (docs/hosted-engine.md
+            // §10): a deliberate deviation (design §2, D-hosted-engine).
             HostedMemory.Saved hosted = m.hostedMemory == null ? null : m.hostedMemory.take(HostedMemory.DURABLE);
             saves.add(new CharacterStore.ToSave(t.row(), t.release(), t.periodic(), t.group(), all, 1, t.staffEdits(), hosted));
             world.audit.text('T', world.savePass, m.databaseId + "\t" + m.username + "\tauction\t" + e.cluster + "\t" + members + "\t");

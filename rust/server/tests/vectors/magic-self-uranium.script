@@ -1,0 +1,2534 @@
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 228 130 10009
+stat 0 3 30 99
+player 1 229 130 10009
+stat 1 3 30 99
+player 2 228 129 235
+stat 2 3 99 99
+player 3 230 131 10009
+stat 3 3 99 99
+player 4 227 131 203
+stat 4 3 10 99
+watch 228 130
+watch 229 130
+watch 228 129
+watch 230 131
+watch 227 131
+watch 231 130
+watch 229 132
+watch 226 129
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+inv 0 1039 1 0 0
+inv 0 28 1 0 0
+inv 0 1311 1 0 0
+cache 0 watchtower_scroll b 1
+cache 0 Flames+of+Zamorak_casts i 100
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+inv 1 400 1 0 0
+cache 1 ardougne_scroll b 1
+cache 1 watchtower_scroll b 1
+cache 1 Claws+of+Guthix_casts i 100
+stat 2 6 60 60
+inv 2 33 9 0 0
+inv 2 33 5 0 0
+inv 2 619 1 0 0
+inv 2 33 3 0 0
+inv 2 619 1 0 0
+inv 2 31 1 0 0
+inv 2 32 6 0 0
+inv 2 33 2 0 0
+inv 2 304 1 0 0
+inv 2 1505 1 0 0
+inv 2 401 1 0 0
+cache 2 watchtower_scroll b 1
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+cache 3 ardougne_scroll b 1
+cache 3 watchtower_scroll b 1
+cache 3 Claws+of+Guthix_casts i 1
+stat 4 6 99 99
+inv 4 31 1000 0 0
+inv 4 32 1000 0 0
+inv 4 33 1000 0 0
+inv 4 34 1000 0 0
+inv 4 35 1000 0 0
+inv 4 36 1000 0 0
+inv 4 38 1000 0 0
+inv 4 40 1000 0 0
+inv 4 41 1000 0 0
+inv 4 42 1000 0 0
+inv 4 46 1000 0 0
+inv 4 619 1000 0 0
+inv 4 825 1000 0 0
+inv 4 1213 1 0 1
+inv 4 305 1 0 0
+inv 4 190 5 0 0
+inv 4 401 1 0 0
+cache 4 ardougne_scroll b 1
+cache 4 Claws+of+Guthix_casts i 50
+cache 4 Saradomin+strike_casts i 150
+cache 4 Flames+of+Zamorak_casts i 99
+dump
+set 4 lastcast -100000
+inv 4 33 12 0 0
+inv 4 619 9 0 0
+inv 4 31 9 0 0
+in 4 Spell CAST_ON_SELF 47 0 - -
+tick 3
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 8 0 0
+inv 2 40 3 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 1 0
+in 2 Spell CAST_ON_LAND 7 0 - -
+tick
+set 3 lastcast -100000
+in 3 Spell CAST_ON_SELF 26 0 - -
+tick 2
+set 0 lastcast -100000
+place 0 229 130
+tick
+in 0 Spell CAST_ON_SELF 26 0 - -
+tick 4
+inv 3 33 6 0 0
+inv 3 619 12 0 0
+inv 3 31 3 0 0
+in 3 Spell CAST_ON_SELF 47 0 - -
+tick 2
+set 3 lastcast -100000
+inv 3 33 3 0 0
+inv 3 42 1 0 0
+inv 3 31 2 0 0
+in 3 Spell CAST_ON_SELF 12 0 - -
+tick 3
+set 3 lastcast -100000
+place 3 371 702
+tick 2
+set 4 lastcast -100000
+duel 4 2 1 0100
+tick 2
+set 0 lastcast -100000
+inv 0 33 6 0 0
+inv 0 42 2 0 0
+inv 0 31 4 0 0
+in 0 Spell CAST_ON_SELF 12 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 40 2 0 0
+inv 2 31 8 0 0
+in 2 Spell CAST_ON_LAND 21 0 - -
+tick 2
+set 0 lastcast -100000
+place 0 120 250
+tick
+set 1 lastcast -100000
+inv 1 34 8 0 0
+inv 1 35 4 0 0
+inv 1 33 4 0 0
+in 1 Spell CAST_ON_LAND 4 0 - -
+tick 4
+set 0 lastcast -100000
+inv 0 20 1 1 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+inv 0 20 1 1 0
+in 0 Spell CAST_ON_SELF 7 0 - -
+tick 2
+inv 3 34 20 0 0
+inv 3 32 10 0 0
+inv 3 825 1 0 0
+in 3 Spell CAST_ON_SELF 41 0 - -
+tick 3
+set 2 lastcast -100000
+set 2 busy 0
+tick 4
+place 4 118 249
+tick 3
+set 4 lastcast -100000
+place 4 215 745
+tick 4
+set 3 lastcast -100000
+inv 3 33 3 0 0
+inv 3 619 3 0 0
+inv 3 31 9 0 0
+in 3 Spell CAST_ON_LAND 47 0 - -
+tick 4
+set 3 lastcast -100000
+in 3 Spell CAST_ON_LAND 47 0 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_SELF 65537 0 - -
+tick 3
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 4 0 0
+inv 2 40 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 1 0
+inv 2 20 1 0 0
+in 2 Spell CAST_ON_LAND 7 0 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_LAND 7 0 - -
+tick 2
+set 0 lastcast -100000
+duel 0 4 0 0100
+tick 3
+inv 4 33 6 0 0
+inv 4 619 12 0 0
+inv 4 31 6 0 0
+in 4 Spell CAST_ON_SELF 47 0 - -
+tick
+set 4 lastcast -100000
+in 4 Spell CAST_ON_SELF 12 0 - -
+tick 3
+set 4 lastcast -100000
+duel 4 3 1 1111
+tick 3
+set 1 lastcast -100000
+inv 1 34 2 0 0
+inv 1 32 6 0 0
+inv 1 40 4 0 0
+inv 1 20 1 1 0
+inv 1 20 1 0 0
+in 1 Spell CAST_ON_LAND 7 0 - -
+tick 3
+set 3 lastcast -100000
+inv 3 32 2 0 0
+inv 3 42 2 0 0
+in 3 Spell CAST_ON_SELF 26 0 - -
+tick 3
+set 4 lastcast -100000
+inv 4 34 6 0 0
+inv 4 32 4 0 0
+inv 4 40 3 0 0
+in 4 Spell CAST_ON_SELF 7 0 - -
+tick 3
+set 4 lastcast -100000
+inv 4 33 12 0 0
+inv 4 619 3 0 0
+inv 4 31 3 0 0
+in 4 Spell CAST_ON_LAND 47 0 - -
+tick 3
+set 2 lastcast -100000
+inv 2 33 12 0 0
+inv 2 619 6 0 0
+inv 2 31 6 0 0
+in 2 Spell CAST_ON_SELF 47 0 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_SCENERY 65537 1 - -
+tick 4
+set 2 lastcast -100000
+inv 2 34 2 0 0
+inv 2 33 6 0 0
+inv 2 42 1 0 0
+in 2 Spell CAST_ON_SELF 15 0 - -
+tick 4
+set 3 lastcast -100000
+set 3 busy 1
+tick 3
+set 0 lastcast -100000
+inv 0 33 3 0 0
+inv 0 619 6 0 0
+inv 0 31 12 0 0
+in 0 Spell CAST_ON_SELF 47 0 - -
+tick 2
+set 3 lastcast -100000
+inv 3 33 12 0 0
+inv 3 619 6 0 0
+inv 3 31 12 0 0
+in 3 Spell CAST_ON_SELF 47 0 - -
+tick 2
+set 0 lastcast -100000
+duel 0 3 0 1111
+tick 3
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_PLAYER OP_INV SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 30 99
+player 1 121 420 10009
+stat 1 3 99 99
+player 2 120 419 235
+stat 2 3 30 99
+player 3 122 418 10009
+stat 3 3 10 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+stat 0 6 60 60
+inv 0 33 6 0 0
+inv 0 41 3 0 0
+inv 0 1216 1 0 1
+inv 0 812 1 0 0
+inv 0 400 1 0 0
+cache 0 ardougne_scroll b 1
+cache 0 watchtower_scroll b 1
+cache 0 Saradomin+strike_casts i 50
+cache 0 Flames+of+Zamorak_casts i 150
+stat 1 6 1 1
+inv 1 102 1 0 1
+inv 1 1510 1 0 1
+cache 1 Saradomin+strike_casts i 99
+stat 2 6 99 99
+inv 2 32 1 0 0
+inv 2 33 3 0 0
+inv 2 42 1 0 0
+inv 2 611 3 0 0
+inv 2 33 90 0 0
+inv 2 46 3 0 0
+inv 2 152 1 0 0
+cache 2 ardougne_scroll b 1
+cache 2 watchtower_scroll b 1
+cache 2 Saradomin+strike_casts i 100
+cache 2 Flames+of+Zamorak_casts i 1
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+inv 3 1000 1 0 1
+inv 3 284 1 0 0
+inv 3 75 1 0 0
+inv 3 153 1 0 0
+inv 3 409 1 0 0
+cache 3 ardougne_scroll b 1
+cache 3 Flames+of+Zamorak_casts i 100
+dump
+set 3 lastcast -100000
+inv 3 32 1 0 0
+inv 3 33 6 0 0
+inv 3 42 4 0 0
+in 3 Spell CAST_ON_SELF 18 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 32 4 0 0
+inv 0 42 4 0 0
+in 0 Spell CAST_ON_SELF 26 0 - -
+tick
+set 1 lastcast -100000
+inv 1 33 3 0 0
+inv 1 619 3 0 0
+inv 1 31 9 0 0
+in 1 Spell CAST_ON_SELF 47 0 - -
+tick 3
+set 3 lastcast -100000
+inv 3 33 9 0 0
+inv 3 619 3 0 0
+inv 3 31 9 0 0
+in 3 Spell CAST_ON_SELF 47 0 - -
+tick
+set 3 lastcast -100000
+inv 3 33 3 0 0
+inv 3 42 3 0 0
+inv 3 31 4 0 0
+inv 3 812 1 0 0
+in 3 Spell CAST_ON_SELF 12 0 - -
+tick
+set 3 lastcast -100000
+inv 3 34 6 0 0
+inv 3 32 2 0 0
+inv 3 40 1 0 0
+inv 3 20 1 0 0
+inv 3 20 1 0 0
+inv 3 20 1 0 0
+inv 3 20 1 1 0
+in 3 Spell CAST_ON_LAND 7 0 - -
+tick 2
+inv 2 35 3 0 0
+inv 2 33 4 0 0
+inv 2 31 6 0 0
+in 2 Spell CAST_ON_LAND 6 0 - -
+tick 4
+set 0 lastcast -100000
+duel 0 3 1 1111
+tick
+set 2 lastcast -100000
+in 2 Spell CAST_ON_NPC -1 0 120 420
+tick
+set 3 lastcast -100000
+set 3 busy 1
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 65537 -1 - -
+tick 2
+set 1 lastcast -100000
+set 1 busy 1
+tick 3
+set 2 lastcast -100000
+inv 2 33 9 0 0
+inv 2 41 1 0 0
+inv 2 31 4 0 0
+in 2 Spell CAST_ON_SELF 17 0 - -
+tick 4
+set 2 lastcast -100000
+inv 2 33 9 0 0
+inv 2 619 9 0 0
+inv 2 31 12 0 0
+in 2 Spell CAST_ON_SELF 47 0 - -
+tick
+set 3 lastcast -100000
+inv 3 33 12 0 0
+inv 3 619 12 0 0
+inv 3 31 12 0 0
+in 3 Spell CAST_ON_LAND 47 0 - -
+tick 2
+inv 2 33 12 0 0
+inv 2 619 3 0 0
+inv 2 31 12 0 0
+in 2 Spell CAST_ON_SELF 47 0 - -
+tick 3
+set 0 lastcast -100000
+stat 0 6 99 99
+tick 3
+set 0 lastcast -100000
+inv 0 34 6 0 0
+inv 0 32 6 0 0
+inv 0 40 4 0 0
+inv 0 20 1 1 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+in 0 Spell CAST_ON_LAND 7 0 - -
+tick 4
+in 0 Spell CAST_ON_LAND 7 0 - -
+tick 4
+set 2 lastcast -100000
+inv 2 32 6 0 0
+inv 2 42 8 0 0
+in 2 Spell CAST_ON_SELF 26 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 32 6 0 0
+inv 0 40 3 0 0
+in 0 Spell CAST_ON_SELF 7 0 - -
+tick
+in 0 Spell CAST_ON_LAND 7 0 - -
+tick 3
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 2 0 0
+inv 2 40 1 0 0
+in 2 Spell CAST_ON_LAND 7 0 - -
+tick 3
+set 3 lastcast -100000
+inv 3 34 8 0 0
+inv 3 32 4 0 0
+inv 3 40 3 0 0
+inv 3 20 1 0 0
+in 3 Spell CAST_ON_LAND 7 0 - -
+tick 3
+set 1 lastcast -100000
+stat 1 6 99 99
+tick 2
+set 0 lastcast -100000
+inv 0 33 9 0 0
+inv 0 619 12 0 0
+inv 0 31 6 0 0
+in 0 Spell CAST_ON_LAND 47 0 - -
+tick 4
+set 3 lastcast -100000
+inv 3 34 2 0 0
+inv 3 33 9 0 0
+inv 3 42 1 0 0
+inv 3 812 1 0 0
+in 3 Spell CAST_ON_SELF 15 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 9 0 0
+inv 2 42 4 0 0
+inv 2 31 3 0 0
+inv 2 1039 1 0 0
+in 2 Spell CAST_ON_SELF 12 0 - -
+tick 3
+set 3 lastcast -100000
+inv 3 32 4 0 0
+inv 3 42 6 0 0
+in 3 Spell CAST_ON_SELF 26 0 - -
+tick 3
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 228 130 10009
+stat 0 3 30 99
+player 1 229 130 10009
+stat 1 3 10 99
+player 2 228 129 235
+stat 2 3 10 99
+watch 228 130
+watch 229 130
+watch 228 129
+watch 230 131
+watch 227 131
+watch 231 130
+watch 229 132
+watch 226 129
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+inv 0 154 1 0 0
+inv 0 154 1 0 0
+inv 0 152 1 0 0
+inv 0 284 1 0 0
+cache 0 watchtower_scroll b 1
+cache 0 Claws+of+Guthix_casts i 150
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+inv 1 1217 1 0 1
+inv 1 170 1 0 0
+inv 1 302 1 0 0
+inv 1 1039 1 0 0
+inv 1 1504 1 0 0
+inv 1 400 1 0 0
+cache 1 ardougne_scroll b 1
+cache 1 watchtower_scroll b 1
+cache 1 Saradomin+strike_casts i 99
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+inv 2 701 1 0 1
+inv 2 302 1 0 0
+inv 2 154 1 0 0
+cache 2 Flames+of+Zamorak_casts i 100
+dump
+set 1 lastcast -100000
+in 1 Spell CAST_ON_LAND 30 0 - -
+tick 2
+set 1 lastcast -100000
+inv 1 33 12 0 0
+inv 1 619 3 0 0
+inv 1 31 6 0 0
+in 1 Spell CAST_ON_SELF 47 0 - -
+tick 2
+inv 1 35 3 0 0
+inv 1 33 4 0 0
+inv 1 31 6 0 0
+in 1 Spell CAST_ON_LAND 6 0 - -
+tick
+set 1 lastcast -100000
+inv 1 33 6 0 0
+inv 1 619 3 0 0
+inv 1 31 3 0 0
+in 1 Spell CAST_ON_SELF 47 0 - -
+tick 4
+set 1 lastcast -100000
+inv 1 34 2 0 0
+inv 1 33 9 0 0
+inv 1 42 3 0 0
+in 1 Spell CAST_ON_SELF 15 0 - -
+tick 4
+set 1 lastcast -100000
+inv 1 34 2 0 0
+inv 1 32 12 0 0
+inv 1 36 4 0 0
+in 1 Spell CAST_ON_LAND 1 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 33 3 0 0
+inv 0 41 4 0 0
+inv 0 31 12 0 0
+in 0 Spell CAST_ON_LAND 17 0 - -
+tick
+set 1 lastcast -100000
+inv 1 33 10 0 0
+inv 1 42 4 0 0
+in 1 Spell CAST_ON_SELF 22 0 - -
+tick
+inv 2 34 1 0 0
+inv 2 33 12 0 0
+inv 2 42 2 0 0
+inv 2 318 1 0 0
+in 2 Spell CAST_ON_SELF 15 0 - -
+tick 3
+set 1 lastcast -100000
+place 1 123 250
+tick 4
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 65546 1 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 8 0 0
+inv 2 32 6 0 0
+inv 2 40 2 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+in 2 Spell CAST_ON_SELF 7 0 - -
+tick
+set 2 lastcast -100000
+in 2 Spell CAST_ON_SELF 22 0 - -
+tick
+set 1 lastcast -100000
+inv 1 34 8 0 0
+inv 1 32 4 0 0
+inv 1 40 2 0 0
+inv 1 20 1 0 0
+inv 1 20 1 0 0
+inv 1 20 1 0 0
+in 1 Spell CAST_ON_SELF 7 0 - -
+tick
+set 1 lastcast -100000
+stat 1 6 1 1
+tick 4
+set 0 lastcast -100000
+set 0 busy 0
+tick 3
+set 0 lastcast -100000
+inv 0 33 9 0 0
+inv 0 619 12 0 0
+inv 0 31 9 0 0
+in 0 Spell CAST_ON_LAND 47 0 - -
+tick 4
+set 0 lastcast -100000
+inv 0 33 12 0 0
+inv 0 619 3 0 0
+inv 0 31 6 0 0
+in 0 Spell CAST_ON_SELF 47 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 8 0 0
+inv 2 32 8 0 0
+inv 2 40 3 0 0
+inv 2 20 1 0 0
+in 2 Spell CAST_ON_LAND 7 0 - -
+tick
+set 0 lastcast -100000
+inv 0 34 48 0 0
+inv 0 32 12 0 0
+inv 0 825 3 0 0
+in 0 Spell CAST_ON_SELF 46 0 - -
+tick 3
+set 1 lastcast -100000
+inv 1 34 2 0 0
+inv 1 42 4 0 0
+in 1 Spell CAST_ON_SELF 31 0 - -
+tick 4
+set 0 lastcast -100000
+inv 0 33 15 0 0
+inv 0 619 1 0 0
+in 0 Spell CAST_ON_SELF 37 0 - -
+tick 3
+place 0 217 746
+tick 3
+stat 0 6 80 80
+tick
+set 2 lastcast -100000
+inv 2 33 12 0 0
+inv 2 38 1 0 0
+inv 2 31 5 0 0
+in 2 Spell CAST_ON_LAND 32 0 - -
+tick
+set 2 lastcast -100000
+inv 2 33 3 0 0
+inv 2 619 9 0 0
+inv 2 31 3 0 0
+in 2 Spell CAST_ON_SELF 47 0 - -
+tick
+set 1 lastcast -100000
+inv 1 33 12 0 0
+inv 1 619 3 0 0
+inv 1 31 6 0 0
+in 1 Spell CAST_ON_LAND 47 0 - -
+tick 4
+set 0 lastcast -100000
+inv 0 34 2 0 0
+inv 0 32 4 0 0
+inv 0 40 4 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+in 0 Spell CAST_ON_LAND 7 0 - -
+tick 4
+set 1 lastcast -100000
+inv 1 34 2 0 0
+inv 1 42 6 0 0
+in 1 Spell CAST_ON_SELF 31 0 - -
+tick
+set 0 lastcast -100000
+place 0 118 419
+tick
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 99 99
+player 1 123 652 10009
+stat 1 3 30 99
+player 2 125 653 235
+stat 2 3 99 99
+player 3 121 654 10009
+stat 3 3 10 99
+player 4 126 651 203
+stat 4 3 10 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+inv 0 618 1 0 1
+cache 0 ardougne_scroll b 1
+cache 0 Claws+of+Guthix_casts i 1
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+inv 1 1217 1 0 1
+inv 1 1301 1 0 0
+inv 1 1300 1 0 0
+inv 1 401 1 0 0
+cache 1 Saradomin+strike_casts i 50
+stat 2 6 59 59
+inv 2 33 4 0 0
+inv 2 42 1 0 0
+inv 2 170 1 0 0
+inv 2 150 1 0 0
+inv 2 1300 1 0 0
+inv 2 149 1 0 0
+inv 2 1505 1 0 0
+cache 2 ardougne_scroll b 1
+cache 2 watchtower_scroll b 1
+cache 2 Flames+of+Zamorak_casts i 150
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+inv 3 618 1 0 1
+inv 3 304 1 0 0
+inv 3 1301 1 0 0
+inv 3 409 1 0 0
+inv 3 286 1 0 0
+inv 3 1 1 0 0
+cache 3 ardougne_scroll b 1
+cache 3 watchtower_scroll b 1
+stat 4 6 99 99
+inv 4 31 1000 0 0
+inv 4 32 1000 0 0
+inv 4 33 1000 0 0
+inv 4 34 1000 0 0
+inv 4 35 1000 0 0
+inv 4 36 1000 0 0
+inv 4 38 1000 0 0
+inv 4 40 1000 0 0
+inv 4 41 1000 0 0
+inv 4 42 1000 0 0
+inv 4 46 1000 0 0
+inv 4 619 1000 0 0
+inv 4 825 1000 0 0
+inv 4 1214 1 0 1
+inv 4 287 1 0 0
+inv 4 10 2 0 0
+inv 4 77 1 0 0
+inv 4 1504 1 0 0
+inv 4 812 1 0 0
+cache 4 ardougne_scroll b 1
+cache 4 watchtower_scroll b 1
+cache 4 Saradomin+strike_casts i 50
+dump
+inv 0 33 6 0 0
+inv 0 42 3 0 0
+inv 0 31 2 0 0
+in 0 Spell CAST_ON_SELF 12 0 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_SELF 15 0 - -
+tick
+set 2 lastcast -100000
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+in 2 Spell CAST_ON_LAND 7 0 - -
+tick 4
+set 0 lastcast -100000
+place 0 122 648
+tick 4
+set 3 lastcast -100000
+inv 3 34 6 0 0
+inv 3 42 6 0 0
+in 3 Spell CAST_ON_SELF 31 0 - -
+tick 2
+set 1 lastcast -100000
+inv 1 32 6 0 0
+inv 1 42 8 0 0
+in 1 Spell CAST_ON_SELF 26 0 - -
+tick 3
+place 4 413 510
+tick
+in 1 Spell CAST_ON_SELF 7 0 - -
+tick 2
+set 1 lastcast -100000
+inv 1 33 12 0 0
+inv 1 619 9 0 0
+inv 1 31 3 0 0
+in 1 Spell CAST_ON_SELF 47 0 - -
+tick 3
+set 1 lastcast -100000
+duel 1 3 0 0100
+tick
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 33 4 0 0
+inv 2 41 4 0 0
+in 2 Spell CAST_ON_LAND 14 0 - -
+tick 3
+set 3 lastcast -100000
+inv 3 34 6 0 0
+inv 3 42 8 0 0
+in 3 Spell CAST_ON_SELF 31 0 - -
+tick
+set 2 lastcast -100000
+stat 2 6 99 99
+tick 3
+set 3 lastcast -100000
+inv 3 34 4 0 0
+inv 3 33 3 0 0
+inv 3 42 4 0 0
+in 3 Spell CAST_ON_SELF 15 0 - -
+tick 4
+place 2 214 743
+tick
+set 0 lastcast -100000
+in 0 Spell CAST_ON_SCENERY 48 0 - -
+tick 2
+set 4 lastcast -100000
+in 4 Spell CAST_ON_SELF 31 0 - -
+tick 2
+set 0 lastcast -100000
+place 0 120 250
+tick 4
+set 1 lastcast -100000
+inv 1 34 2 0 0
+inv 1 33 9 0 0
+inv 1 42 3 0 0
+in 1 Spell CAST_ON_SELF 15 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_SELF 22 0 - -
+tick 3
+inv 4 33 15 0 0
+inv 4 619 4 0 0
+in 4 Spell CAST_ON_LAND 37 0 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell CAST_ON_SELF 26 0 - -
+tick 3
+set 2 lastcast -100000
+place 2 217 746
+tick
+set 4 lastcast -100000
+inv 4 34 1 0 0
+inv 4 33 12 0 0
+inv 4 42 4 0 0
+in 4 Spell CAST_ON_SELF 15 0 - -
+tick 2
+set 2 lastcast -100000
+stat 2 6 99 99
+tick
+inv 0 34 2 0 0
+inv 0 32 2 0 0
+inv 0 40 3 0 0
+inv 0 20 1 0 0
+in 0 Spell CAST_ON_LAND 7 0 - -
+tick
+set 3 lastcast -100000
+inv 3 34 6 0 0
+inv 3 32 8 0 0
+inv 3 40 4 0 0
+inv 3 20 1 1 0
+inv 3 20 1 0 0
+inv 3 20 1 0 0
+inv 3 20 1 0 0
+in 3 Spell CAST_ON_SELF 7 0 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_SELF 47 0 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_SCENERY -1 1 - -
+tick 4
+set 4 lastcast -100000
+in 4 Spell CAST_ON_SELF 65537 0 - -
+tick 2
+inv 4 32 2 0 0
+inv 4 33 3 0 0
+inv 4 42 4 0 0
+in 4 Spell CAST_ON_SELF 18 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 6 0 0
+inv 2 40 1 0 0
+in 2 Spell CAST_ON_LAND 7 0 - -
+tick
+set 1 lastcast -100000
+inv 1 33 9 0 0
+inv 1 619 6 0 0
+inv 1 31 3 0 0
+in 1 Spell CAST_ON_LAND 47 0 - -
+tick
+set 1 lastcast -100000
+stat 1 6 1 1
+tick
+set 4 lastcast -100000
+inv 4 33 12 0 0
+inv 4 619 6 0 0
+inv 4 31 6 0 0
+in 4 Spell CAST_ON_SELF 47 0 - -
+tick 3
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT SPELL_NPC OP_INV SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 99 99
+player 1 123 652 10009
+stat 1 3 30 99
+player 2 125 653 235
+stat 2 3 30 99
+player 3 121 654 10009
+stat 3 3 10 99
+player 4 126 651 203
+stat 4 3 10 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 32 3 0 0
+inv 0 46 4 0 0
+inv 0 1524 1 0 1
+inv 0 1507 1 0 0
+cache 0 ardougne_scroll b 1
+cache 0 watchtower_scroll b 1
+stat 1 6 99 99
+inv 1 611 1 0 0
+inv 1 32 90 0 0
+inv 1 46 12 0 0
+inv 1 34 8 0 0
+inv 1 32 3 0 0
+inv 1 36 3 0 0
+inv 1 31 2 0 0
+inv 1 35 2 0 0
+inv 1 33 4 0 0
+inv 1 31 3 0 0
+inv 1 616 1 0 1
+inv 1 1311 1 0 0
+inv 1 285 1 0 0
+inv 1 304 1 0 0
+cache 1 watchtower_scroll b 1
+stat 2 6 99 99
+inv 2 1214 1 0 1
+inv 2 812 1 0 0
+inv 2 151 1 0 0
+inv 2 152 1 0 0
+inv 2 28 1 0 0
+inv 2 4 1 0 0
+cache 2 ardougne_scroll b 1
+cache 2 watchtower_scroll b 1
+cache 2 Claws+of+Guthix_casts i 50
+stat 3 6 99 99
+inv 3 34 2 0 0
+inv 3 35 1 0 0
+inv 3 33 2 0 0
+inv 3 34 2 0 0
+inv 3 42 1 0 0
+inv 3 33 4 0 0
+inv 3 41 2 0 0
+inv 3 611 2 0 0
+inv 3 33 120 0 0
+inv 3 46 9 0 0
+inv 3 1218 1 0 1
+inv 3 1510 1 0 1
+inv 3 305 1 0 0
+inv 3 1504 1 0 0
+inv 3 1300 1 0 0
+inv 3 812 1 0 0
+cache 3 Saradomin+strike_casts i 150
+stat 4 6 99 99
+inv 4 31 1000 0 0
+inv 4 32 1000 0 0
+inv 4 33 1000 0 0
+inv 4 34 1000 0 0
+inv 4 35 1000 0 0
+inv 4 36 1000 0 0
+inv 4 38 1000 0 0
+inv 4 40 1000 0 0
+inv 4 41 1000 0 0
+inv 4 42 1000 0 0
+inv 4 46 1000 0 0
+inv 4 619 1000 0 0
+inv 4 825 1000 0 0
+inv 4 409 1 0 0
+inv 4 305 1 0 0
+inv 4 400 1 0 0
+inv 4 1301 1 0 0
+inv 4 285 1 0 0
+cache 4 Claws+of+Guthix_casts i 99
+cache 4 Saradomin+strike_casts i 1
+dump
+set 2 lastcast -100000
+inv 2 34 4 0 0
+inv 2 33 12 0 0
+inv 2 42 2 0 0
+in 2 Spell CAST_ON_SELF 15 0 - -
+tick
+set 2 lastcast -100000
+inv 2 1039 1 0 0
+in 2 Spell CAST_ON_SELF 18 0 - -
+tick 3
+set 1 lastcast -100000
+inv 1 33 6 0 0
+inv 1 619 12 0 0
+inv 1 31 6 0 0
+in 1 Spell CAST_ON_LAND 47 0 - -
+tick 3
+set 4 lastcast -100000
+in 4 Spell CAST_ON_LAND 7 0 - -
+tick 2
+set 4 lastcast -100000
+inv 4 34 3 0 0
+inv 4 33 6 0 0
+inv 4 42 4 0 0
+in 4 Spell CAST_ON_SELF 15 0 - -
+tick
+set 2 lastcast -100000
+inv 2 33 12 0 0
+inv 2 42 1 0 0
+inv 2 31 2 0 0
+in 2 Spell CAST_ON_SELF 12 0 - -
+tick
+set 0 lastcast -100000
+duel 0 3 1 1111
+tick 4
+set 1 lastcast -100000
+duel 1 4 1 0100
+tick 2
+set 0 lastcast -100000
+inv 0 33 12 0 0
+inv 0 619 12 0 0
+inv 0 31 3 0 0
+in 0 Spell CAST_ON_LAND 47 0 - -
+tick 4
+set 4 lastcast -100000
+inv 4 34 6 0 0
+inv 4 32 8 0 0
+inv 4 40 4 0 0
+inv 4 20 1 0 0
+inv 4 20 1 0 0
+inv 4 20 1 1 0
+inv 4 20 1 0 0
+in 4 Spell CAST_ON_SELF 7 0 - -
+tick 2
+set 2 lastcast -100000
+place 2 226 129
+tick 4
+set 1 lastcast -100000
+inv 1 34 8 0 0
+inv 1 32 8 0 0
+inv 1 40 3 0 0
+inv 1 20 1 0 0
+inv 1 20 1 0 0
+inv 1 20 1 0 0
+inv 1 20 1 0 0
+in 1 Spell CAST_ON_LAND 7 0 - -
+tick
+set 4 lastcast -100000
+inv 4 34 6 0 0
+inv 4 32 4 0 0
+inv 4 40 1 0 0
+inv 4 20 1 0 0
+inv 4 20 1 0 0
+inv 4 20 1 0 0
+inv 4 20 1 0 0
+in 4 Spell CAST_ON_SELF 7 0 - -
+tick 4
+in 0 Spell CAST_ON_SELF 18 0 - -
+tick
+set 1 lastcast -100000
+in 1 Spell CAST_ON_SELF 7 0 - -
+tick
+set 1 lastcast -100000
+in 1 Spell CAST_ON_SELF 47 0 - -
+tick 4
+set 1 lastcast -100000
+in 1 Spell CAST_ON_LAND 47 0 - -
+tick 2
+set 1 lastcast -100000
+inv 1 32 1 0 0
+inv 1 33 9 0 0
+inv 1 42 2 0 0
+in 1 Spell CAST_ON_SELF 18 0 - -
+tick 2
+set 3 lastcast -100000
+duel 3 0 0 0000
+tick 2
+place 0 215 745
+tick
+set 1 lastcast -100000
+inv 1 33 9 0 0
+inv 1 619 6 0 0
+inv 1 31 12 0 0
+in 1 Spell CAST_ON_SELF 47 0 - -
+tick 3
+inv 0 33 12 0 0
+inv 0 619 12 0 0
+inv 0 31 6 0 0
+in 0 Spell CAST_ON_SELF 47 0 - -
+tick
+stat 2 6 60 60
+tick 2
+set 4 lastcast -100000
+in 4 Spell CAST_ON_SELF 26 0 - -
+tick 3
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 2 0 0
+inv 2 40 2 0 0
+inv 2 20 1 0 0
+inv 2 20 1 1 0
+inv 2 20 1 1 0
+inv 2 20 1 1 0
+in 2 Spell CAST_ON_SELF 7 0 - -
+tick 3
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 228 130 10009
+stat 0 3 30 99
+player 1 229 130 10009
+stat 1 3 10 99
+player 2 228 129 235
+stat 2 3 30 99
+player 3 230 131 10009
+stat 3 3 99 99
+player 4 227 131 203
+stat 4 3 99 99
+watch 228 130
+watch 229 130
+watch 228 129
+watch 230 131
+watch 227 131
+watch 231 130
+watch 229 132
+watch 226 129
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+inv 0 197 1 0 1
+inv 0 1215 1 0 1
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+inv 1 617 1 0 1
+inv 1 1524 1 0 1
+inv 1 1321 1 0 0
+cache 1 watchtower_scroll b 1
+cache 1 Claws+of+Guthix_casts i 99
+cache 1 Saradomin+strike_casts i 99
+cache 1 Flames+of+Zamorak_casts i 99
+stat 2 6 99 99
+inv 2 33 8 0 0
+inv 2 619 8 0 0
+inv 2 31 2 0 0
+inv 2 32 3 0 0
+inv 2 33 9 0 0
+inv 2 42 2 0 0
+inv 2 38 4 0 0
+inv 2 31 5 0 0
+inv 2 33 8 0 0
+inv 2 38 1 0 0
+inv 2 31 5 0 0
+inv 2 1216 1 0 1
+inv 2 1510 1 0 1
+cache 2 watchtower_scroll b 1
+cache 2 Claws+of+Guthix_casts i 99
+cache 2 Saradomin+strike_casts i 50
+stat 3 6 1 1
+inv 3 34 4 0 0
+inv 3 35 3 0 0
+inv 3 33 1 0 0
+inv 3 1216 1 0 1
+inv 3 1215 1 0 1
+inv 3 1301 1 0 0
+inv 3 1300 1 0 0
+cache 3 ardougne_scroll b 1
+cache 3 Claws+of+Guthix_casts i 100
+cache 3 Saradomin+strike_casts i 100
+stat 4 6 99 99
+inv 4 33 9 0 0
+inv 4 38 1 0 0
+inv 4 32 4 0 0
+inv 4 46 3 0 0
+inv 4 34 4 0 0
+inv 4 32 12 0 0
+inv 4 36 1 0 0
+inv 4 32 6 0 0
+inv 4 33 12 0 0
+inv 4 38 3 0 0
+inv 4 197 1 0 1
+inv 4 701 1 0 1
+inv 4 287 1 0 0
+inv 4 166 1 0 0
+inv 4 302 1 0 0
+inv 4 812 1 0 0
+inv 4 152 1 0 0
+cache 4 watchtower_scroll b 1
+cache 4 Flames+of+Zamorak_casts i 99
+dump
+set 2 lastcast -100000
+in 2 Spell CAST_ON_SELF 49 0 - -
+tick 2
+set 3 lastcast -100000
+in 3 Spell CAST_ON_SELF 18 0 - -
+tick 4
+set 2 lastcast -100000
+inv 2 33 9 0 0
+inv 2 619 6 0 0
+inv 2 31 3 0 0
+in 2 Spell CAST_ON_LAND 47 0 - -
+tick 2
+set 4 lastcast -100000
+stat 4 6 99 99
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_SELF 33 0 - -
+tick 4
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 49 4 - -
+tick 2
+set 4 lastcast -100000
+stat 4 6 99 99
+tick 3
+set 4 lastcast -100000
+inv 4 32 8 0 0
+inv 4 42 2 0 0
+inv 4 1039 1 0 0
+in 4 Spell CAST_ON_SELF 26 0 - -
+tick
+set 2 lastcast -100000
+in 2 Spell PLAYER_CAST_PVP 200 2 - -
+tick 4
+set 3 lastcast -100000
+inv 3 33 4 0 0
+inv 3 619 2 0 0
+inv 3 31 3 0 0
+in 3 Spell CAST_ON_LAND 33 0 - -
+tick 2
+stat 1 6 99 99
+tick 4
+set 4 lastcast -100000
+in 4 Spell PLAYER_CAST_PVP 65536 0 - -
+tick
+set 0 lastcast -100000
+inv 0 32 8 0 0
+inv 0 42 2 0 0
+in 0 Spell CAST_ON_SELF 26 0 - -
+tick
+set 4 lastcast -100000
+inv 4 34 3 0 0
+inv 4 33 9 0 0
+inv 4 42 3 0 0
+in 4 Spell CAST_ON_SELF 15 0 - -
+tick
+set 1 lastcast -100000
+inv 1 34 6 0 0
+inv 1 32 4 0 0
+inv 1 40 3 0 0
+inv 1 20 1 0 0
+inv 1 20 1 0 0
+inv 1 20 1 0 0
+inv 1 20 1 0 0
+in 1 Spell CAST_ON_SELF 7 0 - -
+tick
+set 4 lastcast -100000
+inv 4 20 1 0 0
+inv 4 20 1 0 0
+in 4 Spell CAST_ON_SELF 7 0 - -
+tick 4
+set 3 lastcast -100000
+inv 3 33 12 0 0
+inv 3 42 1 0 0
+inv 3 31 1 0 0
+in 3 Spell CAST_ON_SELF 12 0 - -
+tick 3
+set 4 lastcast -100000
+inv 4 32 1 0 0
+inv 4 33 6 0 0
+inv 4 42 4 0 0
+in 4 Spell CAST_ON_SELF 18 0 - -
+tick 3
+in 1 Spell CAST_ON_GROUND_ITEM 65546 1 - -
+tick 3
+set 0 lastcast -100000
+inv 0 33 12 0 0
+inv 0 42 1 0 0
+inv 0 31 3 0 0
+in 0 Spell CAST_ON_SELF 12 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 30 0 0
+inv 2 46 1 0 0
+in 2 Spell CAST_ON_LAND 30 0 - -
+tick 4
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 32 6 0 0
+inv 0 40 3 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+in 0 Spell CAST_ON_SELF 7 0 - -
+tick
+inv 2 34 8 0 0
+inv 2 32 2 0 0
+inv 2 40 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+in 2 Spell CAST_ON_LAND 7 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_SELF 47 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_GROUND_ITEM -1 4 228 130
+tick 2
+set 2 lastcast -100000
+inv 2 33 12 0 0
+inv 2 619 6 0 0
+inv 2 31 12 0 0
+in 2 Spell CAST_ON_LAND 47 0 - -
+tick
+set 4 lastcast -100000
+inv 4 34 4 0 0
+inv 4 32 2 0 0
+inv 4 40 4 0 0
+inv 4 20 1 0 0
+inv 4 20 1 0 0
+inv 4 20 1 1 0
+in 4 Spell CAST_ON_LAND 7 0 - -
+tick 2
+set 3 lastcast -100000
+inv 3 33 12 0 0
+inv 3 619 3 0 0
+inv 3 31 12 0 0
+in 3 Spell CAST_ON_SELF 47 0 - -
+tick 2
+set 0 lastcast -100000
+inv 0 34 2 0 0
+inv 0 32 8 0 0
+inv 0 40 1 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+in 0 Spell CAST_ON_LAND 7 0 - -
+tick
+set 2 lastcast -100000
+inv 2 33 15 0 0
+inv 2 42 4 0 0
+in 2 Spell CAST_ON_SELF 22 0 - -
+tick 3
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 228 130 10009
+stat 0 3 30 99
+player 1 229 130 10009
+stat 1 3 99 99
+player 2 228 129 235
+stat 2 3 30 99
+player 3 230 131 10009
+stat 3 3 30 99
+player 4 227 131 203
+stat 4 3 30 99
+watch 228 130
+watch 229 130
+watch 228 129
+watch 230 131
+watch 227 131
+watch 231 130
+watch 229 132
+watch 226 129
+watch 120 648
+dump
+stat 0 6 59 59
+inv 0 40 2 0 0
+inv 0 31 12 0 0
+inv 0 33 3 0 0
+inv 0 42 4 0 0
+inv 0 31 2 0 0
+inv 0 40 4 0 0
+inv 0 31 3 0 0
+inv 0 34 8 0 0
+inv 0 35 3 0 0
+inv 0 33 4 0 0
+inv 0 197 1 0 1
+inv 0 701 1 0 1
+inv 0 305 1 0 0
+inv 0 1 1 0 0
+inv 0 285 1 0 0
+inv 0 1504 1 0 0
+cache 0 Saradomin+strike_casts i 99
+stat 1 6 99 99
+inv 1 684 1 0 1
+inv 1 155 1 0 0
+inv 1 170 1 0 0
+inv 1 409 1 0 0
+cache 1 ardougne_scroll b 1
+cache 1 watchtower_scroll b 1
+cache 1 Claws+of+Guthix_casts i 99
+cache 1 Flames+of+Zamorak_casts i 99
+stat 2 6 99 99
+inv 2 1215 1 0 1
+inv 2 286 1 0 0
+inv 2 152 1 0 0
+inv 2 151 1 0 0
+inv 2 150 1 0 0
+inv 2 149 1 0 0
+cache 2 ardougne_scroll b 1
+cache 2 watchtower_scroll b 1
+stat 3 6 99 99
+inv 3 1510 1 0 1
+inv 3 302 1 0 0
+inv 3 304 1 0 0
+inv 3 152 1 0 0
+inv 3 1 1 0 0
+cache 3 ardougne_scroll b 1
+stat 4 6 99 99
+inv 4 31 1000 0 0
+inv 4 32 1000 0 0
+inv 4 33 1000 0 0
+inv 4 34 1000 0 0
+inv 4 35 1000 0 0
+inv 4 36 1000 0 0
+inv 4 38 1000 0 0
+inv 4 40 1000 0 0
+inv 4 41 1000 0 0
+inv 4 42 1000 0 0
+inv 4 46 1000 0 0
+inv 4 619 1000 0 0
+inv 4 825 1000 0 0
+inv 4 303 1 0 0
+inv 4 11 5 0 0
+cache 4 ardougne_scroll b 1
+cache 4 Claws+of+Guthix_casts i 99
+cache 4 Flames+of+Zamorak_casts i 1
+dump
+set 1 lastcast -100000
+inv 1 34 120 0 0
+inv 1 611 3 0 0
+inv 1 46 12 0 0
+in 1 Spell CAST_ON_LAND 36 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 6 0 0
+inv 2 32 2 0 0
+inv 2 40 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+in 2 Spell CAST_ON_SELF 7 0 - -
+tick 3
+set 4 lastcast -100000
+place 4 121 422
+tick
+set 2 lastcast -100000
+in 2 Spell CAST_ON_SELF 15 0 - -
+tick
+set 1 lastcast -100000
+set 1 busy 1
+tick 2
+set 4 lastcast -100000
+inv 4 32 8 0 0
+inv 4 42 6 0 0
+in 4 Spell CAST_ON_LAND 26 0 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_SELF 30 0 - -
+tick 2
+set 0 lastcast -100000
+stat 0 6 80 80
+tick 2
+stat 3 6 99 99
+tick 3
+set 4 lastcast -100000
+inv 4 32 3 0 0
+inv 4 33 3 0 0
+inv 4 42 4 0 0
+in 4 Spell CAST_ON_SELF 18 0 - -
+tick 4
+inv 0 32 4 0 0
+inv 0 33 6 0 0
+inv 0 42 4 0 0
+in 0 Spell CAST_ON_SELF 18 0 - -
+tick 2
+set 1 lastcast -100000
+inv 1 33 3 0 0
+inv 1 42 1 0 0
+inv 1 31 3 0 0
+in 1 Spell CAST_ON_SELF 12 0 - -
+tick
+set 3 lastcast -100000
+inv 3 33 9 0 0
+inv 3 619 12 0 0
+inv 3 31 3 0 0
+in 3 Spell CAST_ON_SELF 47 0 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_LAND 65536 4 - -
+tick
+set 4 lastcast -100000
+inv 4 34 4 0 0
+inv 4 32 6 0 0
+inv 4 40 3 0 0
+in 4 Spell CAST_ON_LAND 7 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_BOUNDARY 65546 2 - -
+tick 4
+set 1 lastcast -100000
+inv 1 33 3 0 0
+inv 1 619 9 0 0
+inv 1 31 3 0 0
+in 1 Spell CAST_ON_SELF 47 0 - -
+tick
+set 0 lastcast -100000
+in 0 Spell CAST_ON_LAND 38 0 - -
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_SELF -1 4 - -
+tick 2
+in 3 Spell CAST_ON_LAND 65540 3 - -
+tick 3
+set 3 lastcast -100000
+inv 3 33 3 0 0
+inv 3 619 9 0 0
+inv 3 31 12 0 0
+in 3 Spell CAST_ON_SELF 47 0 - -
+tick 4
+set 3 lastcast -100000
+stat 3 6 99 99
+tick 2
+set 3 lastcast -100000
+inv 3 34 6 0 0
+inv 3 32 6 0 0
+inv 3 40 2 0 0
+inv 3 20 1 1 0
+inv 3 20 1 1 0
+inv 3 20 1 0 0
+inv 3 20 1 1 0
+in 3 Spell CAST_ON_SELF 7 0 - -
+tick 4
+set 2 lastcast -100000
+inv 2 34 8 0 0
+inv 2 32 6 0 0
+inv 2 40 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+in 2 Spell CAST_ON_LAND 7 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 32 4 0 0
+inv 0 40 2 0 0
+inv 0 20 1 0 0
+in 0 Spell CAST_ON_LAND 7 0 - -
+tick 2
+set 1 lastcast -100000
+set 1 busy 1
+tick 4
+set 3 lastcast -100000
+inv 3 34 2 0 0
+inv 3 32 8 0 0
+inv 3 40 3 0 0
+inv 3 20 1 0 0
+in 3 Spell CAST_ON_LAND 7 0 - -
+tick 4
+set 0 lastcast -100000
+inv 0 33 9 0 0
+inv 0 619 9 0 0
+inv 0 31 9 0 0
+in 0 Spell CAST_ON_SELF 47 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_LAND 9 0 - -
+tick 4
+set 1 lastcast -100000
+stat 1 6 60 60
+tick
+place 1 230 395
+tick 4
+set 2 lastcast -100000
+place 2 229 3249
+tick 2
+set 4 lastcast -100000
+in 4 Spell CAST_ON_SCENERY 65545 3 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_LAND 47 0 - -
+tick 3
+in 0 Spell CAST_ON_SCENERY 48 4 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 3 0 0
+inv 2 619 6 0 0
+inv 2 31 3 0 0
+in 2 Spell CAST_ON_LAND 47 0 - -
+tick 4
+set 4 lastcast -100000
+stat 4 6 99 99
+tick 3
+set 3 lastcast -100000
+inv 3 33 12 0 0
+inv 3 619 6 0 0
+inv 3 31 3 0 0
+in 3 Spell CAST_ON_LAND 47 0 - -
+tick 2
+set 3 lastcast -100000
+inv 3 34 3 0 0
+inv 3 33 9 0 0
+inv 3 42 1 0 0
+in 3 Spell CAST_ON_SELF 15 0 - -
+tick 4
+set 3 lastcast -100000
+inv 3 34 2 0 0
+inv 3 32 6 0 0
+inv 3 40 4 0 0
+inv 3 20 1 0 0
+inv 3 20 1 0 0
+inv 3 20 1 1 0
+inv 3 20 1 0 0
+in 3 Spell CAST_ON_SELF 7 0 - -
+tick
+world uranium.conf 0 member_world=false
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 10 99
+player 1 123 652 10009
+stat 1 3 30 99
+player 2 125 653 235
+stat 2 3 30 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 1000 0 0
+inv 0 32 1000 0 0
+inv 0 33 1000 0 0
+inv 0 34 1000 0 0
+inv 0 35 1000 0 0
+inv 0 36 1000 0 0
+inv 0 38 1000 0 0
+inv 0 40 1000 0 0
+inv 0 41 1000 0 0
+inv 0 42 1000 0 0
+inv 0 46 1000 0 0
+inv 0 619 1000 0 0
+inv 0 825 1000 0 0
+inv 0 103 1 0 1
+inv 0 1214 1 0 1
+inv 0 318 1 0 0
+cache 0 watchtower_scroll b 1
+cache 0 Flames+of+Zamorak_casts i 1
+stat 1 6 99 99
+inv 1 31 1000 0 0
+inv 1 32 1000 0 0
+inv 1 33 1000 0 0
+inv 1 34 1000 0 0
+inv 1 35 1000 0 0
+inv 1 36 1000 0 0
+inv 1 38 1000 0 0
+inv 1 40 1000 0 0
+inv 1 41 1000 0 0
+inv 1 42 1000 0 0
+inv 1 46 1000 0 0
+inv 1 619 1000 0 0
+inv 1 825 1000 0 0
+inv 1 1505 1 0 0
+inv 1 190 1000 0 0
+cache 1 ardougne_scroll b 1
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+inv 2 617 1 0 1
+cache 2 watchtower_scroll b 1
+cache 2 Claws+of+Guthix_casts i 150
+dump
+set 2 lastcast -100000
+inv 2 34 2 0 0
+inv 2 32 6 0 0
+inv 2 40 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 1 0
+inv 2 20 1 0 0
+in 2 Spell CAST_ON_LAND 7 0 - -
+tick
+set 0 lastcast -100000
+place 0 122 648
+tick 3
+set 0 lastcast -100000
+inv 0 33 9 0 0
+inv 0 42 2 0 0
+inv 0 31 4 0 0
+in 0 Spell CAST_ON_SELF 12 0 - -
+tick 3
+set 2 lastcast -100000
+in 2 Spell CAST_ON_SELF 15 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 34 48 0 0
+inv 0 32 12 0 0
+inv 0 825 4 0 0
+in 0 Spell CAST_ON_LAND 46 0 - -
+tick 3
+set 2 lastcast -100000
+inv 2 32 8 0 0
+inv 2 42 8 0 0
+in 2 Spell CAST_ON_SELF 26 0 - -
+tick 3
+set 1 lastcast -100000
+inv 1 33 3 0 0
+inv 1 619 12 0 0
+inv 1 31 9 0 0
+in 1 Spell CAST_ON_SELF 47 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 34 15 0 0
+inv 0 32 45 0 0
+inv 0 46 2 0 0
+in 0 Spell CAST_ON_LAND 42 0 - -
+tick
+place 1 122 648
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_SELF 15 0 - -
+tick 3
+set 2 lastcast -100000
+duel 2 0 0 0100
+tick 2
+set 0 lastcast -100000
+inv 0 34 2 0 0
+inv 0 32 4 0 0
+inv 0 40 3 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+in 0 Spell CAST_ON_SELF 7 0 - -
+tick 2
+set 0 lastcast -100000
+inv 0 33 10 0 0
+inv 0 42 4 0 0
+in 0 Spell CAST_ON_SELF 22 0 - -
+tick 2
+set 0 lastcast -100000
+place 0 229 3249
+tick 3
+inv 2 38 1 0 0
+inv 2 31 10 0 0
+in 2 Spell CAST_ON_LAND 25 0 - -
+tick
+set 1 lastcast -100000
+inv 1 34 2 0 0
+inv 1 42 8 0 0
+in 1 Spell CAST_ON_SELF 31 0 - -
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_SELF 18 0 - -
+tick 3
+set 2 lastcast -100000
+inv 2 33 3 0 0
+inv 2 619 6 0 0
+inv 2 31 12 0 0
+in 2 Spell CAST_ON_SELF 47 0 - -
+tick
+set 1 lastcast -100000
+stat 1 6 1 1
+tick 3
+set 2 lastcast -100000
+inv 2 34 1 0 0
+inv 2 33 12 0 0
+inv 2 42 1 0 0
+in 2 Spell CAST_ON_SELF 15 0 - -
+tick
+set 2 lastcast -100000
+set 2 busy 0
+tick 2
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 33 12 0 0
+inv 0 42 3 0 0
+inv 0 318 1 0 0
+in 0 Spell CAST_ON_SELF 15 0 - -
+tick
+set 1 lastcast -100000
+stat 1 6 99 99
+tick
+set 2 lastcast -100000
+place 2 118 419
+tick
+set 2 lastcast -100000
+inv 2 34 4 0 0
+inv 2 42 8 0 0
+in 2 Spell CAST_ON_SELF 31 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 2 0 0
+inv 2 42 3 0 0
+in 2 Spell CAST_ON_SELF 16 0 - -
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_LAND 47 0 - -
+tick 3
+set 0 lastcast -100000
+stat 0 6 45 45
+tick 2
+inv 0 33 4 0 0
+inv 0 619 6 0 0
+inv 0 31 1 0 0
+in 0 Spell CAST_ON_LAND 33 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_INVENTORY_ITEM 65540 2 - -
+tick
+set 1 lastcast -100000
+inv 1 33 9 0 0
+inv 1 42 1 0 0
+inv 1 31 1 0 0
+in 1 Spell CAST_ON_SELF 12 0 - -
+tick
+set 2 lastcast -100000
+inv 2 32 6 0 0
+inv 2 42 8 0 0
+in 2 Spell CAST_ON_SELF 26 0 - -
+tick 3
+set 1 lastcast -100000
+inv 1 34 2 0 0
+inv 1 33 6 0 0
+inv 1 42 2 0 0
+in 1 Spell CAST_ON_SELF 15 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 33 3 0 0
+inv 2 619 6 0 0
+inv 2 31 3 0 0
+in 2 Spell CAST_ON_SELF 47 0 - -
+tick 2
+set 2 lastcast -100000
+stat 2 6 99 99
+tick
+set 2 lastcast -100000
+set 2 busy 0
+tick
+set 0 lastcast -100000
+inv 0 34 2 0 0
+inv 0 32 2 0 0
+inv 0 40 4 0 0
+inv 0 20 1 1 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+in 0 Spell CAST_ON_LAND 7 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 32 4 0 0
+inv 0 33 3 0 0
+inv 0 42 3 0 0
+in 0 Spell CAST_ON_LAND 18 0 - -
+tick
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 228 130 10009
+stat 0 3 30 99
+player 1 229 130 10009
+stat 1 3 99 99
+player 2 228 129 235
+stat 2 3 99 99
+player 3 230 131 10009
+stat 3 3 30 99
+watch 228 130
+watch 229 130
+watch 228 129
+watch 230 131
+watch 227 131
+watch 231 130
+watch 229 132
+watch 226 129
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 33 16 0 0
+inv 0 38 2 0 0
+inv 0 31 15 0 0
+inv 0 33 8 0 0
+inv 0 41 3 0 0
+inv 0 611 1 0 0
+inv 0 33 60 0 0
+inv 0 46 3 0 0
+inv 0 1524 1 0 1
+inv 0 303 1 0 0
+inv 0 154 1 0 0
+cache 0 ardougne_scroll b 1
+cache 0 Saradomin+strike_casts i 50
+cache 0 Flames+of+Zamorak_casts i 1
+stat 1 6 80 80
+inv 1 33 16 0 0
+inv 1 619 2 0 0
+inv 1 31 4 0 0
+inv 1 35 2 0 0
+inv 1 32 2 0 0
+inv 1 33 2 0 0
+inv 1 34 8 0 0
+inv 1 35 1 0 0
+inv 1 33 4 0 0
+inv 1 33 10 0 0
+inv 1 42 4 0 0
+inv 1 1524 1 0 1
+inv 1 1505 1 0 0
+inv 1 75 1 0 0
+inv 1 151 1 0 0
+inv 1 190 1000 0 0
+cache 1 Flames+of+Zamorak_casts i 100
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+cache 2 Claws+of+Guthix_casts i 99
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+inv 3 1215 1 0 1
+inv 3 543 1 0 0
+inv 3 151 1 0 0
+inv 3 305 1 0 0
+inv 3 150 1 0 0
+cache 3 ardougne_scroll b 1
+cache 3 watchtower_scroll b 1
+cache 3 Claws+of+Guthix_casts i 99
+dump
+set 2 lastcast -100000
+inv 2 33 5 0 0
+inv 2 619 2 0 0
+inv 2 31 7 0 0
+in 2 Spell CAST_ON_SELF 45 0 - -
+tick 2
+set 0 lastcast -100000
+inv 0 33 3 0 0
+inv 0 41 2 0 0
+inv 0 31 8 0 0
+in 0 Spell CAST_ON_SELF 17 0 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_SCENERY 65545 3 - -
+tick 4
+set 3 lastcast -100000
+inv 3 34 4 0 0
+inv 3 33 9 0 0
+inv 3 42 4 0 0
+in 3 Spell CAST_ON_SELF 15 0 - -
+tick 2
+set 0 lastcast -100000
+in 0 Spell CAST_ON_LAND 47 0 - -
+tick
+set 1 lastcast -100000
+set 1 busy 1
+tick 3
+set 0 lastcast -100000
+inv 0 33 4 0 0
+inv 0 619 8 0 0
+inv 0 31 2 0 0
+in 0 Spell CAST_ON_SELF 34 0 - -
+tick 2
+in 3 Spell CAST_ON_SELF 22 0 - -
+tick 3
+set 3 lastcast -100000
+stat 3 6 99 99
+tick 3
+inv 2 40 4 0 0
+inv 2 31 5 0 0
+in 2 Spell CAST_ON_LAND 28 0 - -
+tick 3
+set 2 lastcast -100000
+inv 2 32 4 0 0
+inv 2 33 3 0 0
+inv 2 42 4 0 0
+in 2 Spell CAST_ON_SELF 18 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 34 2 0 0
+inv 0 32 8 0 0
+inv 0 40 3 0 0
+inv 0 20 1 0 0
+in 0 Spell CAST_ON_SELF 7 0 - -
+tick
+set 0 lastcast -100000
+inv 0 46 2 0 0
+inv 0 31 5 0 0
+in 0 Spell CAST_ON_LAND 24 0 - -
+tick
+set 3 lastcast -100000
+inv 3 32 8 0 0
+inv 3 42 2 0 0
+inv 3 1039 1 0 0
+in 3 Spell CAST_ON_SELF 26 0 - -
+tick
+set 3 lastcast -100000
+inv 3 34 2 0 0
+inv 3 32 8 0 0
+inv 3 40 3 0 0
+inv 3 20 1 0 0
+in 3 Spell CAST_ON_LAND 7 0 - -
+tick 2
+set 3 lastcast -100000
+inv 3 33 9 0 0
+inv 3 619 9 0 0
+inv 3 31 12 0 0
+in 3 Spell CAST_ON_LAND 47 0 - -
+tick
+set 0 lastcast -100000
+stat 0 6 99 99
+tick 2
+set 1 lastcast -100000
+in 1 Spell CAST_ON_SCENERY 65545 1 228 130
+tick 4
+set 3 lastcast -100000
+inv 3 33 16 0 0
+inv 3 38 1 0 0
+inv 3 31 15 0 0
+in 3 Spell CAST_ON_LAND 32 0 - -
+tick 3
+set 0 lastcast -100000
+in 0 Spell CAST_ON_LAND 47 0 - -
+tick 4
+inv 3 34 6 0 0
+inv 3 32 6 0 0
+inv 3 40 2 0 0
+inv 3 20 1 0 0
+inv 3 20 1 1 0
+inv 3 20 1 0 0
+inv 3 20 1 0 0
+in 3 Spell CAST_ON_LAND 7 0 - -
+tick 3
+set 3 lastcast -100000
+inv 3 33 12 0 0
+inv 3 619 3 0 0
+inv 3 31 12 0 0
+in 3 Spell CAST_ON_SELF 47 0 - -
+tick 2
+set 0 lastcast -100000
+stat 0 6 99 99
+tick 3
+set 3 lastcast -100000
+set 3 busy 1
+tick 3
+set 1 lastcast -100000
+inv 1 33 9 0 0
+inv 1 619 3 0 0
+inv 1 31 9 0 0
+in 1 Spell CAST_ON_SELF 47 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 3 0 0
+inv 2 33 9 0 0
+inv 2 42 1 0 0
+in 2 Spell CAST_ON_SELF 15 0 - -
+tick
+set 0 lastcast -100000
+inv 0 33 6 0 0
+inv 0 619 9 0 0
+inv 0 31 6 0 0
+in 0 Spell CAST_ON_SELF 47 0 - -
+tick 2
+inv 2 32 6 0 0
+inv 2 42 8 0 0
+in 2 Spell CAST_ON_SELF 26 0 - -
+tick
+set 2 lastcast -100000
+inv 2 33 9 0 0
+inv 2 619 6 0 0
+inv 2 31 3 0 0
+in 2 Spell CAST_ON_SELF 47 0 - -
+tick 3
+set 0 lastcast -100000
+inv 0 33 3 0 0
+inv 0 619 12 0 0
+inv 0 31 12 0 0
+in 0 Spell CAST_ON_SELF 47 0 - -
+tick 4
+set 0 lastcast -100000
+set 0 busy 0
+tick 2
+set 2 lastcast -100000
+in 2 Spell CAST_ON_LAND 40 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 34 120 0 0
+inv 2 611 4 0 0
+inv 2 46 9 0 0
+in 2 Spell CAST_ON_SELF 36 0 - -
+tick 2
+set 2 lastcast -100000
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+in 2 Spell CAST_ON_SELF 7 0 - -
+tick 4
+set 1 lastcast -100000
+inv 1 33 5 0 0
+inv 1 42 4 0 0
+in 1 Spell CAST_ON_SELF 22 0 - -
+tick 4
+in 0 Spell CAST_ON_SELF 26 0 - -
+tick
+set 0 lastcast -100000
+place 0 230 131
+tick 4
+set 0 lastcast -100000
+in 0 Spell CAST_ON_INVENTORY_ITEM 49 2 228 130
+tick 4
+set 3 lastcast -100000
+stat 3 6 60 60
+tick 4
+set 1 lastcast -100000
+inv 1 34 4 0 0
+inv 1 33 9 0 0
+inv 1 42 1 0 0
+in 1 Spell CAST_ON_SELF 15 0 - -
+tick 2
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ESCAPE_NPC COMMAND TIMED_EVENT SPELL_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 30 99
+player 1 123 652 10009
+stat 1 3 99 99
+player 2 125 653 235
+stat 2 3 10 99
+player 3 121 654 10009
+stat 3 3 10 99
+player 4 126 651 203
+stat 4 3 30 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+stat 0 6 99 99
+inv 0 31 12 0 0
+inv 0 701 1 0 1
+inv 0 285 1 0 0
+inv 0 166 1 0 0
+inv 0 149 1 0 0
+inv 0 169 1 0 0
+cache 0 ardougne_scroll b 1
+stat 1 6 59 59
+inv 1 1000 1 0 1
+inv 1 1319 1 0 1
+inv 1 202 1 0 0
+cache 1 Flames+of+Zamorak_casts i 150
+stat 2 6 99 99
+inv 2 31 1000 0 0
+inv 2 32 1000 0 0
+inv 2 33 1000 0 0
+inv 2 34 1000 0 0
+inv 2 35 1000 0 0
+inv 2 36 1000 0 0
+inv 2 38 1000 0 0
+inv 2 40 1000 0 0
+inv 2 41 1000 0 0
+inv 2 42 1000 0 0
+inv 2 46 1000 0 0
+inv 2 619 1000 0 0
+inv 2 825 1000 0 0
+inv 2 616 1 0 1
+inv 2 1319 1 0 1
+cache 2 ardougne_scroll b 1
+cache 2 watchtower_scroll b 1
+stat 3 6 99 99
+inv 3 31 1000 0 0
+inv 3 32 1000 0 0
+inv 3 33 1000 0 0
+inv 3 34 1000 0 0
+inv 3 35 1000 0 0
+inv 3 36 1000 0 0
+inv 3 38 1000 0 0
+inv 3 40 1000 0 0
+inv 3 41 1000 0 0
+inv 3 42 1000 0 0
+inv 3 46 1000 0 0
+inv 3 619 1000 0 0
+inv 3 825 1000 0 0
+inv 3 684 1 0 1
+inv 3 190 1 0 0
+inv 3 812 1 0 0
+inv 3 151 1 0 0
+inv 3 318 1 0 0
+inv 3 28 1 0 0
+cache 3 ardougne_scroll b 1
+cache 3 watchtower_scroll b 1
+stat 4 6 99 99
+inv 4 31 1000 0 0
+inv 4 32 1000 0 0
+inv 4 33 1000 0 0
+inv 4 34 1000 0 0
+inv 4 35 1000 0 0
+inv 4 36 1000 0 0
+inv 4 38 1000 0 0
+inv 4 40 1000 0 0
+inv 4 41 1000 0 0
+inv 4 42 1000 0 0
+inv 4 46 1000 0 0
+inv 4 619 1000 0 0
+inv 4 825 1000 0 0
+inv 4 197 1 0 1
+inv 4 1214 1 0 1
+inv 4 284 1 0 0
+inv 4 149 1 0 0
+inv 4 166 1 0 0
+inv 4 1506 1 0 0
+inv 4 812 1 0 0
+cache 4 watchtower_scroll b 1
+cache 4 Flames+of+Zamorak_casts i 99
+dump
+set 4 lastcast -100000
+inv 4 34 2 0 0
+inv 4 32 6 0 0
+inv 4 40 4 0 0
+inv 4 20 1 0 0
+inv 4 20 1 0 0
+inv 4 20 1 0 0
+inv 4 20 1 0 0
+in 4 Spell CAST_ON_SELF 7 0 - -
+tick 4
+set 3 lastcast -100000
+set 3 busy 1
+tick 4
+set 2 lastcast -100000
+inv 2 34 8 0 0
+inv 2 32 4 0 0
+inv 2 40 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+in 2 Spell CAST_ON_SELF 7 0 - -
+tick
+set 0 lastcast -100000
+inv 0 33 6 0 0
+inv 0 619 12 0 0
+inv 0 31 9 0 0
+in 0 Spell CAST_ON_LAND 47 0 - -
+tick 4
+inv 1 33 20 0 0
+inv 1 42 3 0 0
+in 1 Spell CAST_ON_SELF 22 0 - -
+tick 3
+set 3 lastcast -100000
+inv 3 33 3 0 0
+inv 3 619 9 0 0
+inv 3 31 9 0 0
+in 3 Spell CAST_ON_LAND 47 0 - -
+tick 3
+set 4 lastcast -100000
+inv 4 34 6 0 0
+inv 4 32 8 0 0
+inv 4 40 4 0 0
+inv 4 20 1 0 0
+inv 4 20 1 0 0
+in 4 Spell CAST_ON_LAND 7 0 - -
+tick 3
+set 1 lastcast -100000
+inv 1 34 8 0 0
+inv 1 42 6 0 0
+inv 1 318 1 0 0
+in 1 Spell CAST_ON_SELF 31 0 - -
+tick 4
+set 4 lastcast -100000
+inv 4 34 2 0 0
+inv 4 32 8 0 0
+inv 4 40 4 0 0
+inv 4 20 1 0 0
+in 4 Spell CAST_ON_LAND 7 0 - -
+tick 2
+inv 2 34 6 0 0
+inv 2 32 4 0 0
+inv 2 40 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+inv 2 20 1 0 0
+in 2 Spell CAST_ON_SELF 7 0 - -
+tick 3
+set 0 busy 0
+tick 4
+duel 2 1 0 1111
+tick 4
+set 0 lastcast -100000
+inv 0 34 6 0 0
+inv 0 42 4 0 0
+in 0 Spell CAST_ON_SELF 31 0 - -
+tick 3
+set 1 lastcast -100000
+in 1 Spell CAST_ON_SELF 27 0 - -
+tick 4
+set 0 lastcast -100000
+inv 0 34 4 0 0
+inv 0 32 8 0 0
+inv 0 40 2 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+inv 0 20 1 0 0
+in 0 Spell CAST_ON_LAND 7 0 - -
+tick 3
+set 3 lastcast -100000
+set 3 busy 1
+tick 4
+in 2 Spell CAST_ON_NPC 65536 3 - -
+tick
+set 1 lastcast -100000
+inv 1 33 12 0 0
+inv 1 619 9 0 0
+inv 1 31 3 0 0
+in 1 Spell CAST_ON_LAND 47 0 - -
+tick 4
+in 2 Spell CAST_ON_SELF 65545 3 122 650
+tick 3
+place 2 373 700
+tick
+set 2 lastcast -100000
+in 2 Spell CAST_ON_BOUNDARY 48 4 - -
+tick
+set 3 lastcast -100000
+in 3 Spell CAST_ON_SELF 18 0 - -
+tick 4
+set 1 lastcast -100000
+inv 1 33 12 0 0
+inv 1 619 12 0 0
+inv 1 31 9 0 0
+in 1 Spell CAST_ON_LAND 47 0 - -
+tick 2
+set 1 lastcast -100000
+set 1 busy 0
+tick
+set 3 lastcast -100000
+inv 3 33 12 0 0
+inv 3 42 2 0 0
+inv 3 31 1 0 0
+in 3 Spell CAST_ON_SELF 12 0 - -
+tick 2
+set 1 lastcast -100000
+inv 1 34 3 0 0
+inv 1 33 6 0 0
+inv 1 42 3 0 0
+in 1 Spell CAST_ON_LAND 15 0 - -
+tick 2
+inv 3 33 3 0 0
+inv 3 619 6 0 0
+inv 3 31 3 0 0
+in 3 Spell CAST_ON_SELF 47 0 - -
+tick 2

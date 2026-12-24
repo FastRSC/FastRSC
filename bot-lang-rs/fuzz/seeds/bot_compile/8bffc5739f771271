@@ -1,8 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-function f(n: number): Action {
-return 0.000001;
-}
-
-export function onTick(): Action {
-return done();
-}

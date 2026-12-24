@@ -110,7 +110,7 @@ class EngineLinkTest {
         assertEquals(7, s.ordinal());
         assertTrue(s.hosted());
         assertTrue(s.botChannel());
-        assertEquals("127.0.0.1", s.hostAddress());
+        assertEquals("0.0.0.0", s.hostAddress(), "no address given nor wanted: one that names no host");
         NetEvent.Read login = assertInstanceOf(NetEvent.Read.class, events.get(1));
         assertEquals(0, login.frame().opcode());
         assertFalse(login.frame().joined());
@@ -316,8 +316,33 @@ class EngineLinkTest {
         }
     }
 
+    @Test
+    void a_status_is_worded_for_its_bots_owner() {
+        java.util.function.Function<EngineLinks.Status, String> r = EngineLinks.Status::reason;
+        assertEquals("", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_RUNNING, EngineFrames.END_NONE, 0, "")));
+        assertEquals("Login refused: character in use", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
+                EngineFrames.END_REFUSED, 4, "refused: answer 4")));
+        assertEquals("Login refused: banned", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
+                EngineFrames.END_REFUSED, 12, "refused: answer 12")));
+        assertEquals("Login refused: online limit reached", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
+                EngineFrames.END_REFUSED, 6, "refused: answer 6")));
+        assertEquals("Logged out: idle", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED, EngineFrames.END_CLOSED, 2,
+                "logged out: idle")));
+        assertEquals("Banned", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED, EngineFrames.END_CLOSED, 6,
+                "logged out: banned")));
+        assertEquals("Script error: x is undefined", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_FAULTED,
+                EngineFrames.END_NONE, 0, "tick 41: x is undefined")));
+        assertEquals("Out of CPU: a loop that never ends?", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_FAULTED,
+                EngineFrames.END_CLOSED, 1, "tick 9: " + EngineLinks.Status.RUNAWAY)));
+        assertEquals("Engine error", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_FAULTED, EngineFrames.END_NONE, 0,
+                "tick 3: engine error: index out of bounds")));
+        assertEquals("Stuck at bot API version 0: bot.wallAt not called", r.apply(new EngineLinks.Status(1, 1,
+                EngineFrames.STATE_FAULTED, EngineFrames.END_NONE, 0, "Stuck at bot API version 0: bot.wallAt not called")),
+                "a fault of no tick as it was said");
+    }
+
     private static EngineLinks.Wanted wanted(long id, String ir) {
-        return new EngineLinks.Wanted(id, "u7", "alice", "Token", sha256(ir), ir);
+        return new EngineLinks.Wanted(id, "u7", "alice", "Token", sha256(ir), ir, new long[] {0x11, 0x22}, "");
     }
 
     @Test
@@ -351,46 +376,6 @@ class EngineLinkTest {
         assertEquals(EngineFrames.STOP, in.u8());
         assertEquals(0x1234, in.u64());
         assertEquals(EngineFrames.FORGET, in.u8());
-    }
-
-    @Test
-    void a_bot_parked_is_stopped_only_once_parked_no_more_run_again_by_its_next_run_and_never_sent_to_a_new_link() {
-        EngineLinks.Wanted alice = wanted(0x1234, "{\"v\":1}");
-        hub.want(3, List.of(alice));
-        feed(vector("hello"));
-        int had = sent.size();
-        hub.want(3, List.of(), java.util.Set.of(0x1234L, 0x99L));
-        assertEquals(had, sent.size(), "parked: no STOP, and a bot never wanted is not parked");
-        hub.want(3, List.of(), java.util.Set.of(0x1234L));
-        assertEquals(had, sent.size(), "parked still");
-        EngineLinks.Wanted again = new EngineLinks.Wanted(0x1234, "u7", "alice", "Token2", alice.program(), alice.ir());
-        hub.want(3, List.of(again));
-        EngineFrames.In run = new EngineFrames.In(sent.getLast().body());
-        assertEquals(3, run.u16());
-        assertEquals(1, run.u16());
-        assertEquals(EngineFrames.RUN, run.u8(), "started again: a RUN, its program the link had");
-        hub.want(3, List.of(), java.util.Set.of(0x1234L));
-        int parked = sent.size();
-        List<EngineFrames.Frame> toLater = new ArrayList<>();
-        EngineFrames.Reader laterReader = new EngineFrames.Reader();
-        EngineLink later = hub.open(new EngineLink.Peer() {
-            public void write(byte[] frame) {
-                laterReader.feed(frame, 0, frame.length, toLater::add);
-            }
-
-            public void close() {}
-        }, -1, -1);
-        byte[] hello = vector("hello");
-        later.feed(hello, 0, hello.length);
-        assertEquals(List.of(EngineFrames.WELCOME), toLater.stream().map(EngineFrames.Frame::type).toList(),
-                "a new link is sent no bot parked");
-        hub.want(3, List.of(), java.util.Set.of());
-        EngineFrames.In stop = new EngineFrames.In(sent.getLast().body());
-        assertEquals(parked + 1, sent.size());
-        assertEquals(3, stop.u16());
-        stop.u16();
-        assertEquals(EngineFrames.STOP, stop.u8(), "parked no more: stopped");
-        assertEquals(0x1234, stop.u64());
     }
 
     @Test
@@ -466,7 +451,8 @@ class EngineLinkTest {
         HostedSeat s = open(5);
         s.write(new byte[] {(byte) 0x40});
         feed(vector("status"));
-        assertEquals(List.of(new EngineLinks.Status(3, 0x1234, EngineFrames.STATE_FAULTED, EngineFrames.END_NONE, 0, "fault: x is undefined"),
+        assertEquals(List.of(new EngineLinks.Status(3, 0x1234, EngineFrames.STATE_FAULTED, EngineFrames.END_NONE, 0, "fault: x is undefined",
+                        "{\"md\":true,\"lines\":[{\"parts\":[\"\",\"\"],\"v\":[3]}]}"),
                 new EngineLinks.Status(3, 0x99, EngineFrames.STATE_STOPPED, EngineFrames.END_CLOSED, 10, "its program does not load")), statuses);
     }
 
@@ -526,7 +512,7 @@ class EngineLinkTest {
         assertEquals("alice", first.get("name").asString());
         assertTrue(first.get("full").asBoolean());
         entries(5, b -> {
-            byte[] st = new EngineFrames.Out().u64(0x1234).u8(EngineFrames.STATE_RUNNING).u8(0).u8(0).str("").toByteArray();
+            byte[] st = new EngineFrames.Out().u64(0x1234).u8(EngineFrames.STATE_RUNNING).u8(0).u8(0).str("").u16(0).toByteArray();
             b.u8(EngineFrames.STATUS).u32(5).u16(st.length).bytes(st, 0, st.length);
             byte[] cpu = new EngineFrames.Out().u8(EngineFrames.TURN_RAN).u32(9000).u32(300000).toByteArray();
             b.u8(EngineFrames.CPU).u32(5).u16(cpu.length).bytes(cpu, 0, cpu.length);
@@ -582,8 +568,30 @@ class EngineLinkTest {
         assertEquals(BotWatch.LINE_MOST, lines.get(BotWatch.LINES_A_TICK - 1).get("text").asString().length());
         world.tickEnd(10, null);
         assertTrue(seen.events.isEmpty(), "the chat heard goes once: " + seen.events);
-        hub.watch().unwatch(w);
+        // A status of template 0, its value 3, and a log entry of tick 42 written whole: as the page reads them.
+        byte[] status = {1, 1, 0, 0, 0, 0, 1, 4, 0x40, 8, 0, 0, 0, 0, 0, 0};
+        byte[] entry = {0, 0, 0, 42, 0, -1, -1, -1, -1, 1, 5, 0, 2, 'h', 'i'};
+        entries(5, b -> {
+            byte[] n = new EngineFrames.Out().u8(EngineFrames.NOTES_STATUS | EngineFrames.NOTES_WHOLE).u16(status.length)
+                    .bytes(status, 0, status.length).u8(1).u16(entry.length).bytes(entry, 0, entry.length).toByteArray();
+            b.u8(EngineFrames.NOTES).u32(5).u16(n.length).bytes(n, 0, n.length);
+        }, 1);
         world.tickEnd(11, null);
+        tools.jackson.databind.JsonNode noted = seen.next();
+        assertEquals("{\"md\":true,\"lines\":[{\"t\":0,\"v\":[3]}]}", noted.get("status").toString());
+        assertTrue(noted.get("log").get("whole").asBoolean());
+        assertEquals("{\"tick\":42,\"md\":false,\"line\":{\"text\":\"hi\"}}", noted.get("log").get("entries").get(0).toString());
+        entries(5, b -> {
+            byte[] n = new EngineFrames.Out().u8(0).u8(1).u16(entry.length).bytes(entry, 0, entry.length).toByteArray();
+            b.u8(EngineFrames.NOTES).u32(5).u16(n.length).bytes(n, 0, n.length);
+        }, 1);
+        world.tickEnd(12, null);
+        tools.jackson.databind.JsonNode added = seen.next();
+        assertFalse(added.has("status"), "a status unchanged is not sent again");
+        assertFalse(added.get("log").get("whole").asBoolean());
+        assertEquals(1, added.get("log").get("entries").size(), "only the entry added");
+        hub.watch().unwatch(w);
+        world.tickEnd(13, null);
         assertTrue(lastControls().contains(EngineFrames.WATCH + " 5 0"), "the engine is told no one watches");
         byte[] none = new EngineFrames.Out().u8(0).toByteArray();
         entries(5, b -> b.u8(EngineFrames.HEARD).u32(5).u16(none.length).bytes(none, 0, none.length), 1);
@@ -617,7 +625,7 @@ class EngineLinkTest {
     void the_memory_entries_and_records_are_the_vectors() {
         HostedSeat s = held(7, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY);
         feed(vector("memory"));
-        HostedMemory.Saved saved = s.take(HostedMemory.DURABLE);
+        HostedMemory.Saved saved = s.take(HostedMemory.PERIODIC);
         assertArrayEquals(new byte[0], saved.bot().base());
         assertArrayEquals(new byte[] {1, 2, 3}, saved.bot().log());
         assertArrayEquals(new byte[0], saved.worldMemory().base());
@@ -631,6 +639,24 @@ class EngineLinkTest {
         EngineWorld.memoryRecords(records, EngineFrames.STORE_END, EngineFrames.PART_BASE, new byte[0]);
         out.bytes(records.getFirst(), 0, records.getFirst().length);
         assertArrayEquals(vector("memory-records"), out.toByteArray());
+    }
+
+    @Test
+    void the_memory_asks_and_answers_are_the_vectors() {
+        assertArrayEquals(vector("memory-ask"), EngineFrames.memoryAsk(7, EngineFrames.EDIT, EngineFrames.STORE_WORLD, 3, 9, "u42", "",
+                new byte[] {1, 2}, new byte[0], "[{\"clear\":true}]".getBytes(StandardCharsets.UTF_8)));
+        byte[] f = vector("memory-answer");
+        assertEquals(EngineFrames.MEMORY_ANSWER, f[4]);
+        EngineFrames.MemoryAnswer a = EngineFrames.memoryAnswer(new EngineFrames.In(f, 5, f.length - 5));
+        assertEquals(7, a.ask());
+        assertEquals(EngineFrames.MEMORY_DONE, a.outcome());
+        assertEquals(0x1122334455667788L, a.version());
+        assertEquals(100, a.kept());
+        assertEquals(65536, a.cap());
+        assertEquals("", a.why());
+        assertEquals("{\"t\":\"obj\",\"id\":1,\"items\":[]}", new String(a.tree(), StandardCharsets.UTF_8));
+        assertEquals(EngineFrames.MEMORY_LIVE, a.part());
+        assertArrayEquals(new byte[] {0}, a.bytes());
     }
 
     /** Seat {@code seat} opened, its login answered, and its bot's memory read as {@code bot} and its user's as {@code mine}. */
@@ -714,7 +740,8 @@ class EngineLinkTest {
         entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_LOG).u8(0).u8(1));
         assertNull(s.take(HostedMemory.PERIODIC), "a part stands once its last chunk came");
         entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_LOG).u8(1).u8(2));
-        HostedMemory.Saved first = s.take(HostedMemory.DURABLE);
+        assertNull(s.take(HostedMemory.DURABLE), "a durable save writes the character alone");
+        HostedMemory.Saved first = s.take(HostedMemory.PERIODIC);
         assertArrayEquals(new byte[] {5}, first.bot().base());
         assertArrayEquals(new byte[] {1, 2}, first.bot().log());
         assertNull(first.worldMemory());
@@ -736,7 +763,7 @@ class EngineLinkTest {
                 saves.add(Integer.toString(r[1]));
             }
         }
-        assertEquals(List.of("1", "1", "2", "1", "1", "3", "1"), saves, "each save told, of its kind");
+        assertEquals(List.of("1", "1", "2", "1", "1", "1", "3", "1"), saves, "each save told, of its kind");
     }
 
     @Test

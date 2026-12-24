@@ -1,0 +1,13 @@
+negative-place-then-unheld-patch	java.lang.IllegalArgumentException: a negative varint: -5
+negative-flags-then-bad-worn	java.lang.IllegalArgumentException: a negative varint: -1
+negative-id-then-unknown-chat-kind	java.lang.IllegalArgumentException: a negative varint: -1
+negative-time-then-unheld-gone	java.lang.IllegalArgumentException: a negative varint: -3
+negative-patch-then-row-without-place	java.lang.IllegalArgumentException: a negative varint: -9
+bad-worn	java.lang.IllegalArgumentException: worn of junk
+worn-not-a-number	java.lang.NumberFormatException: For input string: "x"
+row-without-place	java.lang.IllegalArgumentException: a row without a place: [2, 0, null, 650, Bo, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+unheld-gone	java.lang.IllegalArgumentException: a key the reader does not hold: 5
+chat-read-apart	java.lang.IllegalArgumentException: chat lines numbered out of order or read apart: [Chat[kind=public, from=Al, index=1, to=null, text=a, seq=3, at=100, distant=false, heard=[]], Chat[kind=public, from=Al, index=1, to=null, text=b, seq=4, at=101, distant=false, heard=[]]]
+chat-heard-out-of-order	java.lang.IllegalArgumentException: the players a line was sent to out of order: [5, 4]
+negative-interval-hello	java.lang.IllegalArgumentException: a negative varint: -3
+fine	-

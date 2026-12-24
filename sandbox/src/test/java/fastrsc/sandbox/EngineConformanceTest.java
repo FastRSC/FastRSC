@@ -30,11 +30,13 @@ import org.junit.jupiter.api.io.TempDir;
  * the same seed, gives the same commands each tick in the lab, the engine's module and the world's on Node
  * ({@code web/frontend/src/lab/bots/game/conformance.ts}, which prints its), as through {@code fastrsc-hosted} on the
  * same world on this JVM, the engine's process stepped over its standard input and output. Each side prints, a step a
- * line, the bytes the engine answered the world's TICK frame with; the test holds them the same, line by line.
+ * line, the bytes the engine answered the world's TICK frame with; the test holds them the same, line by line. The lab
+ * plans on the realm's labels, the engine on its table: the same routes and prices.
  *
  * <p>Gradle's {@code engineConformanceTest} names its inputs: Node ({@code sandbox.node}), the lab's side
  * ({@code sandbox.labConformance}), the engine's process ({@code sandbox.hostedEngine}), the realm's walker files and
- * placement ({@code sandbox.labNav}, {@code sandbox.labPlace}), the lab's defs and scripts ({@code sandbox.labDefs},
+ * placement ({@code sandbox.labNav}, {@code sandbox.labPlace}), the folder the engine keeps its table planner's files in
+ * ({@code sandbox.hostedTables}), the lab's defs and scripts ({@code sandbox.labDefs},
  * {@code sandbox.labScripts}), and the data root the lab's radium bundle is made from.
  */
 @Tag("engine-conformance")
@@ -116,10 +118,11 @@ class EngineConformanceTest {
             Path listFile = dir.resolve("bots.tsv");
             Files.writeString(listFile, list);
             Path log = dir.resolve("hosted.log");
-            Path nav = Path.of(property("sandbox.labNav")).resolve("radium");
+            String realm = "radium:nav=" + Path.of(property("sandbox.labNav")).resolve("radium") + ",placement="
+                    + Path.of(property("sandbox.labPlace")).resolve("radium.tsv");
             ProcessBuilder pb = new ProcessBuilder(property("sandbox.hostedEngine"), "run", "--stdio", "--bots",
-                    listFile.toString(), "--ticks", Integer.toString(STEPS * 2), "--nav", nav.toString(), "--placement",
-                    Path.of(property("sandbox.labPlace")).resolve("radium.tsv").toString(), "--defs",
+                    listFile.toString(), "--ticks", Integer.toString(STEPS * 2), "--realm", realm, "--tables",
+                    property("sandbox.hostedTables"), "--defs",
                     property("sandbox.labDefs")).redirectError(log.toFile());
             Process p = pb.start();
             ScheduledExecutorService watch = Executors.newSingleThreadScheduledExecutor();

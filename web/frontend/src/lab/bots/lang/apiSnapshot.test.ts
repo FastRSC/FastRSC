@@ -84,7 +84,18 @@ function entries(): Entry[] {
     }
     const library = program.getSourceFile(`${SCRIPTS}library.ts`) ?? assert.fail("library.ts");
     const exports = checker.getExportsOfModule(checker.getSymbolAtLocation(library) ?? assert.fail("its module"));
+    const printLib = (n: ts.Node) => flat(printer.printNode(ts.EmitHint.Unspecified, n, library));
     for (const e of exports) {
+        // An interface by its members, as the declarations' are; a name that is a value too is that value besides.
+        for (const d of e.declarations ?? [])
+            if (ts.isInterfaceDeclaration(d))
+                for (const m of d.members)
+                    out.push({
+                        key: `library.${e.name}.${m.name?.getText(library) ?? "[]"}`,
+                        text: printLib(m),
+                        required: false,
+                    });
+        if (!(e.flags & ts.SymbolFlags.Value)) continue;
         const type = checker.getTypeOfSymbol(e);
         const signatures = type.getCallSignatures();
         const texts = signatures.length

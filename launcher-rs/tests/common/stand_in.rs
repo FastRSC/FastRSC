@@ -233,21 +233,21 @@ impl World {
                         let _ = out.send(welcome);
                     }
                     wire::OPEN => {
-                        let id = i.uv_int()?;
+                        let id = i.uv_int(i32::MAX)?;
                         let _world = i.uv()?;
                         let _version = i.uv()?;
-                        let name = i.str()?;
+                        let name = i.str(i32::MAX)?;
                         let _uid = i.i64()?;
-                        let _limits = i.bytes()?;
+                        let _limits = i.bytes(i32::MAX)?;
                         let reattach = i.remaining() > 0 && i.uv()? & wire::REATTACH_ONLY != 0;
                         links.lock().unwrap()[n].1.insert(id, name.clone());
                         let _ = seen.send(Seen::Open { link: n, user: name, reattach });
                         let _ = out.send(Out::new().uv(id as u64).u8(0).u8(0).uv(0).control(wire::OPENED));
                     }
                     wire::CLOSE => {
-                        let id = i.uv_int()?;
+                        let id = i.uv_int(i32::MAX)?;
                         let _ = seen.send(Seen::Close { link: n, user: user(id) });
-                        let _ = out.send(Out::new().uv(id as u64).u8(wire::CLOSED_ANSWER).control(wire::CLOSED));
+                        let _ = out.send(Out::new().uv(id as u64).u8(wire::ANSWER).control(wire::CLOSED));
                     }
                     wire::PING => {
                         let nonce = i.uv()?;

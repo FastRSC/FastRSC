@@ -1,0 +1,506 @@
+> world default.conf
+> player 0 alice
+> player 1 bob
+> player 2 carol
+> player 3 dave
+> save 0
+alice joint=- hand=0 saving durable committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 0 draws 0
+> fail 0 unreachable
+alice joint=- hand=0 saving durable committed=-1 x=120 cache=[]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 0 draws 0
+saveAll 1
+  alice group=0 joint=0 x=120 cache=[last_spell_cast] rides=-> unreachable
+log the database is out of reach: saves wait for it and are written again once it answers (
+> run
+alice joint=- hand=0 saving committed=-1 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 1 draws 0
+> run
+alice joint=- hand=0 saving committed=-1 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 2 draws 0
+> ticks 10
+alice joint=- hand=0 saving committed=-1 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 2 draws 0
+saveAll 1
+  alice group=0 joint=0 x=120 cache=[last_spell_cast] rides=-> written
+log the database answers again: the saves that waited for it for 6 s are written
+> run
+alice joint=- hand=0 committed=2 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 3 draws 0
+> run
+alice joint=- hand=0 committed=2 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 4 draws 0
+> pass 0 1 10 5
+alice joint=- hand=0 committed=2 x=120 cache=[last_spell_cast]
+bob joint=- hand=1 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 4 draws 0
+> link 0 1
+alice joint=alice+bob hand=0 committed=2 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=1 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 4 draws 0
+> fail 0 unreachable
+alice joint=alice+bob hand=0 committed=2 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=1 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 4 draws 0
+> fail 1 unreachable
+alice joint=alice+bob hand=0 committed=2 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=1 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 4 draws 0
+saveAll 2
+  alice periodic group=1 joint=1 x=120 cache=[last_spell_cast] rides=-> unreachable
+  bob periodic group=1 joint=1 x=121 cache=[last_spell_cast] rides=4/1/100>101/10*5/test -> unreachable
+log the database is out of reach: saves wait for it and are written again once it answers (
+> run
+alice joint=alice+bob hand=0 saving committed=2 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=1 saving committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 5 draws 0
+> run
+alice joint=alice+bob hand=0 saving committed=2 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=1 saving committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 6 draws 0
+> ticks 10
+alice joint=alice+bob hand=0 saving committed=2 x=120 cache=[last_spell_cast]
+bob joint=alice+bob hand=1 saving committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 6 draws 0
+saveAll 2
+  alice periodic group=2 joint=1 x=120 cache=[last_spell_cast] rides=-> written
+  bob periodic group=2 joint=1 x=121 cache=[last_spell_cast] rides=4/1/100>101/10*5/test -> written
+log the database answers again: the saves that waited for it for 6 s are written
+> run
+alice joint=- hand=0 committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 7 draws 0
+> run
+alice joint=- hand=0 committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+pass 8 draws 0
+> together 2 3
+alice joint=- hand=0 committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=0 committed=-1 x=123 cache=[]
+pass 8 draws 0
+> save 2
+alice joint=- hand=0 committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving durable committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=0 committed=-1 x=123 cache=[]
+pass 8 draws 0
+> save 3
+alice joint=- hand=0 committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving durable committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=0 saving durable committed=-1 x=123 cache=[]
+pass 8 draws 0
+> fail 2 unreachable
+alice joint=- hand=0 committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving durable committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=0 saving durable committed=-1 x=123 cache=[]
+pass 8 draws 0
+> fail 3 unreachable
+alice joint=- hand=0 committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving durable committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=0 saving durable committed=-1 x=123 cache=[]
+pass 8 draws 0
+saveAll 2
+  dave group=3 joint=1 x=123 cache=[last_spell_cast] rides=-> unreachable
+  carol group=3 joint=1 x=122 cache=[last_spell_cast] rides=-> unreachable
+log the database is out of reach: saves wait for it and are written again once it answers (
+> run
+alice joint=- hand=0 committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 9 draws 1
+> ticks 10
+alice joint=- hand=0 committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 9 draws 1
+> fail 2 unreachable
+alice joint=- hand=0 committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 9 draws 1
+> fail 3 unreachable
+alice joint=- hand=0 committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 9 draws 1
+> save 0
+alice joint=- hand=0 saving durable committed=6 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 9 draws 1
+saveAll 3
+  carol group=4 joint=1 x=122 cache=[last_spell_cast] rides=-> unreachable
+  alice group=0 joint=0 x=120 cache=[last_spell_cast] rides=-> written
+  dave group=4 joint=1 x=123 cache=[last_spell_cast] rides=-> unreachable
+> run
+alice joint=- hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 10 draws 3
+> ticks 10
+alice joint=- hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 10 draws 3
+> fail 2 unreachable
+alice joint=- hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 10 draws 3
+> fail 3 unreachable
+alice joint=- hand=0 committed=9 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 10 draws 3
+> save 0
+alice joint=- hand=0 saving durable committed=9 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 10 draws 3
+saveAll 3
+  carol group=5 joint=1 x=122 cache=[last_spell_cast] rides=-> unreachable
+  alice group=0 joint=0 x=120 cache=[last_spell_cast] rides=-> written
+  dave group=5 joint=1 x=123 cache=[last_spell_cast] rides=-> unreachable
+> run
+alice joint=- hand=0 committed=10 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 11 draws 5
+> ticks 10
+alice joint=- hand=0 committed=10 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 11 draws 5
+> fail 2 unreachable
+alice joint=- hand=0 committed=10 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 11 draws 5
+> fail 3 unreachable
+alice joint=- hand=0 committed=10 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 11 draws 5
+> save 0
+alice joint=- hand=0 saving durable committed=10 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 11 draws 5
+saveAll 3
+  alice group=0 joint=0 x=120 cache=[last_spell_cast] rides=-> written
+  carol group=6 joint=1 x=122 cache=[last_spell_cast] rides=-> unreachable
+  dave group=6 joint=1 x=123 cache=[last_spell_cast] rides=-> unreachable
+log the database answers again: the saves that waited for it for 19 s are written
+log the database is out of reach: saves wait for it and are written again once it answers (
+> run
+alice joint=- hand=0 committed=11 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 12 draws 7
+> ticks 10
+alice joint=- hand=0 committed=11 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 12 draws 7
+> fail 2 unreachable
+alice joint=- hand=0 committed=11 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 12 draws 7
+> fail 3 unreachable
+alice joint=- hand=0 committed=11 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 12 draws 7
+> save 0
+alice joint=- hand=0 saving durable committed=11 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 12 draws 7
+saveAll 3
+  carol group=7 joint=1 x=122 cache=[last_spell_cast] rides=-> unreachable
+  alice group=0 joint=0 x=120 cache=[last_spell_cast] rides=-> written
+  dave group=7 joint=1 x=123 cache=[last_spell_cast] rides=-> unreachable
+> run
+alice joint=- hand=0 committed=12 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 13 draws 9
+> ticks 10
+alice joint=- hand=0 committed=12 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 13 draws 9
+> fail 2 unreachable
+alice joint=- hand=0 committed=12 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 13 draws 9
+> fail 3 unreachable
+alice joint=- hand=0 committed=12 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 13 draws 9
+> save 0
+alice joint=- hand=0 saving durable committed=12 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 13 draws 9
+saveAll 3
+  alice group=0 joint=0 x=120 cache=[last_spell_cast] rides=-> written
+  dave group=8 joint=1 x=123 cache=[last_spell_cast] rides=-> unreachable
+  carol group=8 joint=1 x=122 cache=[last_spell_cast] rides=-> unreachable
+log the database answers again: the saves that waited for it for 12 s are written
+log the database is out of reach: saves wait for it and are written again once it answers (
+> run
+alice joint=- hand=0 committed=13 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 14 draws 11
+> ticks 10
+alice joint=- hand=0 committed=13 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 14 draws 11
+> fail 2 unreachable
+alice joint=- hand=0 committed=13 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 14 draws 11
+> fail 3 unreachable
+alice joint=- hand=0 committed=13 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 14 draws 11
+> save 0
+alice joint=- hand=0 saving durable committed=13 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 14 draws 11
+saveAll 3
+  alice group=0 joint=0 x=120 cache=[last_spell_cast] rides=-> written
+  dave group=9 joint=1 x=123 cache=[last_spell_cast] rides=-> unreachable
+  carol group=9 joint=1 x=122 cache=[last_spell_cast] rides=-> unreachable
+log the database answers again: the saves that waited for it for 6 s are written
+log the database is out of reach: saves wait for it and are written again once it answers (
+> run
+alice joint=- hand=0 committed=14 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 15 draws 13
+> ticks 10
+alice joint=- hand=0 committed=14 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 15 draws 13
+> fail 2 unreachable
+alice joint=- hand=0 committed=14 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 15 draws 13
+> fail 3 unreachable
+alice joint=- hand=0 committed=14 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 15 draws 13
+> save 0
+alice joint=- hand=0 saving durable committed=14 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 15 draws 13
+saveAll 3
+  dave group=10 joint=1 x=123 cache=[last_spell_cast] rides=-> unreachable
+  carol group=10 joint=1 x=122 cache=[last_spell_cast] rides=-> unreachable
+  alice group=0 joint=0 x=120 cache=[last_spell_cast] rides=-> written
+> run
+alice joint=- hand=0 committed=15 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 16 draws 15
+> ticks 10
+alice joint=- hand=0 committed=15 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 16 draws 15
+> fail 2 unreachable
+alice joint=- hand=0 committed=15 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 16 draws 15
+> fail 3 unreachable
+alice joint=- hand=0 committed=15 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 16 draws 15
+> save 0
+alice joint=- hand=0 saving durable committed=15 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 16 draws 15
+saveAll 3
+  carol group=11 joint=1 x=122 cache=[last_spell_cast] rides=-> unreachable
+  dave group=11 joint=1 x=123 cache=[last_spell_cast] rides=-> unreachable
+  alice group=0 joint=0 x=120 cache=[last_spell_cast] rides=-> written
+> run
+alice joint=- hand=0 committed=16 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 17 draws 17
+> ticks 10
+alice joint=- hand=0 committed=16 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=carol+dave hand=0 saving committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving committed=-1 x=123 cache=[last_spell_cast]
+pass 17 draws 17
+saveAll 2
+  dave group=12 joint=1 x=123 cache=[last_spell_cast] rides=-> written
+  carol group=12 joint=1 x=122 cache=[last_spell_cast] rides=-> written
+log the database answers again: the saves that waited for it for 19 s are written
+> run
+alice joint=- hand=0 committed=16 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=- hand=0 committed=17 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=17 x=123 cache=[last_spell_cast]
+pass 18 draws 18
+> run
+alice joint=- hand=0 committed=16 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=- hand=0 committed=17 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=17 x=123 cache=[last_spell_cast]
+pass 19 draws 18
+> pass 1 2 10 5
+alice joint=- hand=0 committed=16 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=6 x=121 cache=[]
+carol joint=- hand=1 committed=17 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=17 x=123 cache=[last_spell_cast]
+pass 19 draws 18
+> link 1 2
+alice joint=- hand=0 committed=16 x=120 cache=[last_spell_cast]
+bob joint=bob+carol hand=0 committed=6 x=121 cache=[]
+carol joint=bob+carol hand=1 committed=17 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=17 x=123 cache=[last_spell_cast]
+pass 19 draws 18
+> fail 2 unreachable
+alice joint=- hand=0 committed=16 x=120 cache=[last_spell_cast]
+bob joint=bob+carol hand=0 committed=6 x=121 cache=[]
+carol joint=bob+carol hand=1 committed=17 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=17 x=123 cache=[last_spell_cast]
+pass 19 draws 18
+saveAll 2
+  bob periodic group=13 joint=1 x=121 cache=[last_spell_cast] rides=-> written
+  carol periodic group=13 joint=1 x=122 cache=[last_spell_cast] rides=19/14/101>102/10*5/test -> unreachable
+log the database is out of reach: saves wait for it and are written again once it answers (
+> run
+alice joint=- hand=0 committed=16 x=120 cache=[last_spell_cast]
+bob joint=bob+carol hand=0 committed=19 x=121 cache=[]
+carol joint=bob+carol hand=1 saving committed=17 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=17 x=123 cache=[last_spell_cast]
+pass 20 draws 18
+> ticks 10
+alice joint=- hand=0 committed=16 x=120 cache=[last_spell_cast]
+bob joint=bob+carol hand=0 committed=19 x=121 cache=[]
+carol joint=bob+carol hand=1 saving committed=17 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=17 x=123 cache=[last_spell_cast]
+pass 20 draws 18
+saveAll 0
+> run
+alice joint=- hand=0 committed=16 x=120 cache=[last_spell_cast]
+bob joint=bob+carol hand=0 saving durable committed=19 x=121 cache=[]
+carol joint=bob+carol hand=1 saving committed=17 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=17 x=123 cache=[last_spell_cast]
+pass 21 draws 18
+saveAll 2
+  bob group=14 joint=1 x=121 cache=[last_spell_cast] rides=-> written
+  carol periodic group=14 joint=1 x=122 cache=[last_spell_cast] rides=19/14/101>102/10*5/test -> written
+log the database answers again: the saves that waited for it for 6 s are written
+> run
+alice joint=- hand=0 committed=16 x=120 cache=[last_spell_cast]
+bob joint=- hand=0 committed=21 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=21 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=17 x=123 cache=[last_spell_cast]
+pass 22 draws 19

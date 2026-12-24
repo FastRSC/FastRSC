@@ -1,0 +1,2911 @@
+> world uranium.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 3 7 60
+> stat 0 6 12 40
+> inv 0 6 1 0 0
+> inv 0 2 1 0 0
+> inv 0 20 1 0 0
+> inv 0 9 1 0 0
+> inv 0 8 1 0 0
+> inv 0 17 1 0 0
+> inv 0 77 1 0 0
+> inv 0 11 1 0 0
+> inv 0 2 1 0 0
+> player 1 123 652 235
+> stat 1 2 0 1
+> stat 1 3 26 60
+> stat 1 4 8 40
+> stat 1 5 5 5
+> inv 1 15 1 0 0
+> inv 1 4 1 0 0
+> inv 1 14 1 0 0
+> inv 1 28 1 0 0
+> player 2 125 653 10009
+> stat 2 0 4 5
+> stat 2 1 0 1
+> stat 2 2 4 20
+> stat 2 4 60 60
+> stat 2 5 12 20
+> stat 2 6 1 1
+> inv 2 64 1 0 0
+> inv 2 45 1 0 0
+> inv 2 13 1 0 0
+> inv 2 0 1 1 0
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.2*1.20*1.9*1.8*1.17*1.77*1.11*1.2*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.7/60.1/1.1/1.12/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.4*1.14*1.28*1. eq= bank= pray=00000000000000 lv=1/1.1/1.0/1.26/60.8/40.5/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 
+ground 123,652 
+ground 125,653 
+> drop 24 1 0 125 653 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 24
+in ok
+ground 125,653 24*1/501.
+> tick 5
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 9
+in ok
+> tick 2
+> set 1 iron 0
+> tick 5
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 24
+in ok
+> tick 3
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 24
+in ok
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.4*1.14*1.28*1. eq= bank= pray=00000000000000 lv=1/1.1/1.0/1.26/60.8/40.5/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 3
+> cache 0 cert_optout b 1
+> tick 1
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.2*1.20*1.9*1.8*1.17*1.77*1.11*1.2*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.7/60.1/1.1/1.12/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 0 TargetPosition GROUND_ITEM_TAKE 9000 9000 2
+in ok
+> tick 5
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 24
+in ok
+> tick 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 308
+in ok
+> drop 981 1 0 125 653 -
+> set 2 busy 1
+> drop 14 1 0 123 652 -
+> tick 2
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 123,652 14*1/0.
+ground 125,653 24*1/501.981*1/0.
+> drop 11 1 0 122 650 0
+> tick 1
+ground 122,650 11*1/500.
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 1 11
+in ok
+> tick 1
+> set 2 iron 1
+> drop 981 1 0 122 650 1
+> tick 3
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 11*1/500.981*1/501.
+> drop 5 1 0 125 653 1
+> drop 77 1 0 122 650 2
+> tick 2
+ground 122,650 11*1/500.981*1/501.77*1/502.
+ground 125,653 24*1/501.981*1/0.5*1/501.
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 14
+in ok
+> tick 1
+native block TAKE_OBJ p1 [g14*1@123,652 ] false
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.4*1.14*1.28*1.14*1. eq= bank= pray=00000000000000 lv=1/1.1/1.0/1.26/60.8/40.5/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 0d005f0074616b656f626a656374040ed50400
+ground 123,652 
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 77
+in ok
+> tick 2
+> drop 75 1 0 123 652 2
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 75
+in ok
+ground 123,652 75*1/502.
+> set 2 busy 0
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 5
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 75
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 -2 75
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 20
+in ok
+> tick 6
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 77
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 2
+> set 2 busy 0
+> drop 28 1 0 125 653 2
+> tick 3
+ground 125,653 24*1/501.981*1/0.5*1/501.28*1/502.
+> set 2 iron 1
+> tick 3
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 4 11
+in ok
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.4*1.14*1.28*1.14*1. eq= bank= pray=00000000000000 lv=1/1.1/1.0/1.26/60.8/40.5/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 11
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.2*1.20*1.9*1.8*1.17*1.77*1.11*1.2*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.7/60.1/1.1/1.12/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+native block TAKE_OBJ p0 [g11*1@122,650 ] true
+native run TAKE_OBJ p0 [g11*1@122,650 ]
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.2*1.20*1.9*1.8*1.17*1.77*1.11*1.2*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.7/60.1/1.1/1.12/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 981
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 5
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 17
+in ok
+> tick 2
+> drop 312 1 0 123 652 0
+> tick 4
+ground 123,652 75*1/502.312*1/500.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 -2 75
+in ok
+> tick 2
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 28
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 3
+native block TAKE_OBJ p2 [g28*1@125,653 ] true
+native run TAKE_OBJ p2 [g28*1@125,653 ]
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> cache 1 cert_optout b 1
+> tick 4
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.4*1.14*1.28*1.14*1. eq= bank= pray=00000000000000 lv=1/1.1/1.0/1.26/60.8/40.5/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 30 75
+in ok
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 75
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.4*1.14*1.28*1.14*1. eq= bank= pray=00000000000000 lv=1/1.1/1.0/1.26/60.8/40.5/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+> drop 5 1 0 125 653 1
+> drop 981 1 0 122 650 0
+> tick 6
+ground 122,650 11*1/500.981*1/501.77*1/502.981*1/500.
+ground 125,653 24*1/501.981*1/0.5*1/501.28*1/502.5*1/501.
+> drop 75 1 0 123 652 1
+> tick 3
+ground 123,652 75*1/502.312*1/500.75*1/501.
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 5
+in ok
+> tick 6
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 3 75
+in ok
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.4*1.14*1.28*1.14*1. eq= bank= pray=00000000000000 lv=1/1.1/1.0/1.26/60.8/40.5/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> cache 0 cert_optout b 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 981
+in ok
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 312
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.2*1.20*1.9*1.8*1.17*1.77*1.11*1.2*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.7/60.1/1.1/1.12/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 6
+native block USE_OBJ p1 [g75*1@123,652 i28*1 ] true
+native run USE_OBJ p1 [g75*1@123,652 i28*1 ]
+ground 125,653 981*1/0.5*1/501.28*1/502.5*1/501.
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 18
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.4*1.14*1.28*1.14*1. eq= bank= pray=00000000000000 lv=1/1.1/1.0/1.26/60.8/40.5/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 2 9
+log player p1 suspicious for item use on ground item null item
+in ok
+> tick 3
+> in 2 TargetPosition GROUND_ITEM_TAKE 9000 9000 5
+in ok
+> tick 5
+> drop 75 1 0 123 652 -
+> tick 6
+ground 123,652 75*1/502.312*1/500.75*1/501.75*1/0.
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 5 75
+in ok
+> tick 2
+> drop 1 1 1 123 652 2
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 75
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 123,652 75*1/502.312*1/500.75*1/501.75*1/0.1*1n/502.
+> tick 6
+> set 2 iron 0
+> tick 5
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 125,653 5*1/501.28*1/502.5*1/501.
+ground 122,650 981*1/501.77*1/502.981*1/500.
+ground 122,650 77*1/502.981*1/500.
+> set 2 busy 1
+> drop 77 1 1 123 652 -
+> tick 3
+p2 at=125,653 sprite=0 busy=true wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 123,652 75*1/502.312*1/500.75*1/501.75*1/0.1*1n/502.77*1n/0.
+ground 122,650 981*1/500.
+ground 125,653 28*1/502.5*1/501.
+> drop 5 1 0 123 652 2
+> tick 5
+ground 123,652 75*1/502.312*1/500.75*1/501.75*1/0.1*1n/502.77*1n/0.5*1/502.
+ground 123,652 312*1/500.75*1/501.75*1/0.1*1n/502.77*1n/0.5*1/502.
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 7 77
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.2*1.20*1.9*1.8*1.17*1.77*1.11*1.2*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.7/60.1/1.1/1.12/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+out p0 0025830000000000004e6f7468696e6720696e746572657374696e672068617070656e730a
+> tick 4
+> cache 2 cert_optout b 1
+> tick 5
+p2 at=125,653 sprite=0 busy=true wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 125,653 5*1/501.
+> cache 2 cert_optout b 1
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 6 15
+log player p0 suspicious for item use on ground item null item
+in ok
+> tick 5
+> set 0 iron 0
+> tick 4
+> cache 0 cert_optout b 1
+> tick 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 75
+in ok
+> tick 6
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 75
+in ok
+> drop 10 500 0 122 650 1
+> tick 3
+ground 122,650 981*1/500.10*500/501.
+ground 123,652 75*1/501.75*1/0.1*1n/502.77*1n/0.5*1/502.
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 13
+in ok
+> tick 2
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 2 75
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.2*1.20*1.9*1.8*1.17*1.77*1.11*1.2*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.7/60.1/1.1/1.12/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+> drop 7 1 0 125 653 2
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 1
+in ok
+ground 125,653 5*1/501.7*1/502.
+> tick 4
+> drop 28 1 0 123 652 2
+> tick 1
+ground 123,652 75*1/501.75*1/0.1*1n/502.77*1n/0.5*1/502.28*1/502.
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 2
+in ok
+> tick 6
+ground 122,650 10*500/501.
+ground 125,653 7*1/502.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 0 5
+in ok
+> tick 1
+> drop 16 1 0 123 652 2
+> drop 31 1 0 122 650 2
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 2 7
+in ok
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.4*1.14*1.28*1.14*1. eq= bank= pray=00000000000000 lv=1/1.1/1.0/1.26/60.8/40.5/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 122,650 10*500/501.31*1/502.
+ground 123,652 75*1/501.75*1/0.1*1n/502.77*1n/0.5*1/502.28*1/502.16*1/502.
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 9
+in ok
+> tick 1
+> drop 1 1 0 125 653 1
+> tick 4
+ground 125,653 7*1/502.1*1/501.
+ground 123,652 75*1/0.1*1n/502.77*1n/0.5*1/502.28*1/502.16*1/502.
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 4
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.4*1.14*1.28*1.14*1. eq= bank= pray=00000000000000 lv=1/1.1/1.0/1.26/60.8/40.5/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 16
+in ok
+> tick 6
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 -1 10
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.2*1.20*1.9*1.8*1.17*1.77*1.11*1.2*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.7/60.1/1.1/1.12/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+> set 1 busy 1
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 5 11
+log player p0 suspicious for item use on ground item null item
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.4*1.14*1.28*1.14*1. eq= bank= pray=00000000000000 lv=1/1.1/1.0/1.26/60.8/40.5/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 4
+> drop 308 1 0 122 650 2
+> tick 4
+ground 122,650 10*500/501.31*1/502.308*1/502.
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> drop 7 1 0 122 650 0
+> tick 5
+ground 122,650 10*500/501.31*1/502.308*1/502.7*1/500.
+ground 123,652 1*1n/502.77*1n/0.5*1/502.28*1/502.16*1/502.
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 7
+in ok
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 9
+in ok
+> cache 0 cert_optout b 1
+> tick 3
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 64
+in ok
+> tick 5
+ground 123,652 77*1n/0.5*1/502.28*1/502.16*1/502.
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 4
+in ok
+> drop 166 1 0 122 650 2
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 308
+in ok
+ground 122,650 10*500/501.31*1/502.308*1/502.7*1/500.166*1/502.
+> tick 3
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 31
+in ok
+> tick 3
+> set 2 busy 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 10
+in ok
+> tick 2
+ground 123,652 5*1/502.28*1/502.16*1/502.
+> drop 16 1 0 125 653 -
+> tick 3
+ground 125,653 7*1/502.1*1/501.16*1/0.
+ground 123,652 28*1/502.16*1/502.
+> cache 0 cert_optout b 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 13
+in ok
+> tick 6
+> set 0 busy 0
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 4
+in ok
+> tick 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 16
+in ok
+> tick 3
+> cache 0 cert_optout b 1
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 1 1
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.2*1.20*1.9*1.8*1.17*1.77*1.11*1.2*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.7/60.1/1.1/1.12/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 9
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.2*1.20*1.9*1.8*1.17*1.77*1.11*1.2*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.7/60.1/1.1/1.12/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> set 2 busy 0
+> drop 1 1 0 122 650 1
+> tick 6
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 122,650 10*500/501.31*1/502.308*1/502.7*1/500.166*1/502.1*1/501.
+> drop 31 3 1 125 653 2
+> tick 5
+ground 125,653 7*1/502.1*1/501.16*1/0.31*3n/502.
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 1 308
+in ok
+> tick 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 31
+in ok
+> in 0 TargetPosition GROUND_ITEM_TAKE 9000 9000 5
+in ok
+> drop 18 1 0 122 650 0
+> tick 1
+native block TAKE_OBJ p2 [g31*3@125,653 ] false
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n.31*3n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+out p2 000ecc74616b656f626a6563740a000b5a04001f0100000003
+ground 122,650 10*500/501.31*1/502.308*1/502.7*1/500.166*1/502.1*1/501.18*1/500.
+ground 125,653 7*1/502.1*1/501.16*1/0.
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 1
+in ok
+> tick 2
+ground 122,650 31*1/502.308*1/502.7*1/500.166*1/502.1*1/501.18*1/500.
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 166
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n.31*3n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 16
+in ok
+> tick 4
+native block TAKE_OBJ p2 [g16*1@125,653 ] true
+native run TAKE_OBJ p2 [g16*1@125,653 ]
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n.31*3n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> drop 11 500 0 123 652 2
+> tick 1
+ground 123,652 28*1/502.16*1/502.11*500/502.
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 11
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n.31*3n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> cache 0 cert_optout b 1
+> drop 9 1 0 123 652 0
+> tick 1
+ground 123,652 28*1/502.16*1/502.11*500/502.9*1/500.
+> drop 77 1 1 125 653 -
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 11
+in ok
+ground 125,653 7*1/502.1*1/501.16*1/0.77*1n/0.
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 31
+in ok
+> tick 3
+ground 125,653 1*1/501.16*1/0.77*1n/0.
+> drop 6 1 0 125 653 0
+> drop 64 1 0 122 650 2
+> set 0 busy 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 9
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.2*1.20*1.9*1.8*1.17*1.77*1.11*1.2*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.7/60.1/1.1/1.12/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n.31*3n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 122,650 31*1/502.308*1/502.7*1/500.166*1/502.1*1/501.18*1/500.64*1/502.
+ground 125,653 1*1/501.16*1/0.77*1n/0.6*1/500.
+> tick 1
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 9
+in ok
+> tick 6
+ground 123,652 16*1/502.11*500/502.9*1/500.
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 9
+in ok
+> tick 5
+ground 122,650 308*1/502.7*1/500.166*1/502.1*1/501.18*1/500.64*1/502.
+ground 123,652 11*500/502.9*1/500.
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 11
+in ok
+> tick 3
+ground 125,653 16*1/0.77*1n/0.6*1/500.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 3 77
+in ok
+out p2 0025830000000000004e6f7468696e6720696e746572657374696e672068617070656e730a
+> tick 6
+> set 2 busy 0
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 2 9
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n.31*3n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 3
+> drop 24 1 0 123 652 -
+> tick 4
+ground 123,652 11*500/502.9*1/500.24*1/0.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 29 77
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n.31*3n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 1
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 1 64
+in ok
+> tick 6
+ground 122,650 7*1/500.166*1/502.1*1/501.18*1/500.64*1/502.
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 24
+in ok
+> tick 4
+ground 122,650 166*1/502.1*1/501.18*1/500.64*1/502.
+> set 0 iron 0
+> in 1 TargetPosition GROUND_ITEM_TAKE 9000 9000 75
+in ok
+> drop 75 1 0 125 653 1
+> tick 6
+ground 125,653 16*1/0.77*1n/0.6*1/500.75*1/501.
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 0 77
+in ok
+> set 0 busy 1
+> drop 8 1 0 122 650 0
+> tick 4
+ground 122,650 166*1/502.1*1/501.18*1/500.64*1/502.8*1/500.
+> drop 1 1 0 122 650 1
+> tick 6
+ground 122,650 1*1/501.18*1/500.64*1/502.8*1/500.1*1/501.
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 8
+in ok
+> tick 2
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 3 8
+in ok
+> tick 1
+ground 125,653 77*1n/0.6*1/500.75*1/501.
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 8
+in ok
+> tick 4
+> drop 0 1 0 123 652 -
+> tick 5
+ground 123,652 11*500/502.9*1/500.24*1/0.0*1/0.
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 4
+in ok
+> tick 3
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 1
+in ok
+> tick 3
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 7 8
+in ok
+> tick 5
+ground 122,650 18*1/500.64*1/502.8*1/500.1*1/501.
+> in 2 TargetPosition GROUND_ITEM_TAKE 9000 9000 10
+in ok
+> tick 2
+> drop 7 1 1 123 652 1
+> tick 6
+ground 123,652 11*500/502.9*1/500.24*1/0.0*1/0.7*1n/501.
+> drop 31 3 0 122 650 1
+> tick 6
+ground 122,650 18*1/500.64*1/502.8*1/500.1*1/501.31*3/501.
+ground 122,650 64*1/502.8*1/500.1*1/501.31*3/501.
+> drop 981 1 0 122 650 1
+> drop 2 1 0 125 653 1
+> tick 2
+ground 122,650 64*1/502.8*1/500.1*1/501.31*3/501.981*1/501.
+ground 125,653 77*1n/0.6*1/500.75*1/501.2*1/501.
+> drop 16 1 0 125 653 2
+> tick 6
+ground 123,652 9*1/500.24*1/0.0*1/0.7*1n/501.
+ground 125,653 77*1n/0.6*1/500.75*1/501.2*1/501.16*1/502.
+ground 123,652 24*1/0.0*1/0.7*1n/501.
+ground 125,653 6*1/500.75*1/501.2*1/501.16*1/502.
+ground 122,650 8*1/500.1*1/501.31*3/501.981*1/501.
+ground 125,653 75*1/501.2*1/501.16*1/502.
+> set 1 iron 0
+> tick 5
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 16
+in ok
+> tick 5
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 7
+in ok
+> drop 2 1 0 125 653 2
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 31
+in ok
+ground 125,653 75*1/501.2*1/501.16*1/502.2*1/502.
+> tick 6
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 7
+in ok
+> tick 1
+> drop 15 1 0 122 650 -
+> tick 2
+ground 122,650 8*1/500.1*1/501.31*3/501.981*1/501.15*1/0.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 0 15
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n.31*3n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 2
+> drop 14 1 0 125 653 1
+> tick 6
+ground 125,653 75*1/501.2*1/501.16*1/502.2*1/502.14*1/501.
+ground 123,652 0*1/0.7*1n/501.
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 15
+in ok
+> tick 5
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 981
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.45*1.13*1.0*1n.31*3n. eq= bank= pray=00000000000000 lv=4/5.0/1.4/20.1/1.60/60.12/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 2
+> drop 18 1 0 122 650 0
+> tick 2
+ground 122,650 8*1/500.1*1/501.31*3/501.981*1/501.15*1/0.18*1/500.
+> tick 4
+ground 125,653 2*1/501.16*1/502.2*1/502.14*1/501.
+> world uranium.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 0 20 20
+> stat 0 2 24 40
+> stat 0 3 3 5
+> stat 0 6 59 60
+> inv 0 6 1 0 0
+> player 1 123 652 235
+> stat 1 0 2 5
+> stat 1 2 46 60
+> stat 1 3 12 60
+> stat 1 4 33 40
+> inv 1 15 1 0 0
+> inv 1 5 1 0 0
+> inv 1 981 1 0 0
+> inv 1 0 1 0 0
+> inv 1 8 1 0 0
+> inv 1 77 1 0 0
+> inv 1 4 1 0 0
+> inv 1 77 1 0 0
+> player 2 125 653 10009
+> stat 2 0 4 5
+> stat 2 1 15 20
+> stat 2 3 1 1
+> stat 2 4 49 60
+> stat 2 5 3 5
+> inv 2 312 1 0 0
+> inv 2 13 1 0 0
+> inv 2 24 1 0 0
+> inv 2 45 1 0 0
+> inv 2 75 1 0 0
+> inv 2 14 1 0 0
+> inv 2 9 1 0 0
+> inv 2 0 1 0 0
+> inv 2 10 1000 0 0
+> player 3 121 654 203
+> stat 3 0 0 1
+> stat 3 1 1 1
+> stat 3 2 2 5
+> stat 3 3 2 5
+> inv 3 11 2 0 0
+> inv 3 31 1 0 0
+> inv 3 7 1 0 0
+> inv 3 15 1 0 0
+> inv 3 308 1 0 0
+> inv 3 6 1 0 0
+> inv 3 17 1 0 0
+> inv 3 28 1 0 0
+> player 4 126 651 10009
+> stat 4 1 12 40
+> stat 4 2 13 20
+> stat 4 3 23 40
+> stat 4 6 0 5
+> inv 4 17 1 0 0
+> inv 4 17 1 0 0
+> inv 4 11 1 0 0
+> inv 4 17 1 0 0
+> inv 4 6 1 0 0
+> inv 4 312 1 0 0
+> inv 4 15 1 0 0
+> inv 4 308 1 0 0
+> inv 4 5 1 1 0
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> watch 121 654
+> watch 126 651
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1. eq= bank= pray=00000000000000 lv=20/20.1/1.24/40.3/5.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.5*1.981*1.0*1.8*1.77*1.4*1.77*1. eq= bank= pray=00000000000000 lv=2/5.1/1.46/60.12/60.33/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*2.31*1.7*1.15*1.308*1.6*1.17*1.28*1. eq= bank= pray=00000000000000 lv=0/1.1/1.2/5.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p4 at=126,651 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.17*1.11*1.17*1.6*1.312*1.15*1.308*1.5*1n. eq= bank= pray=00000000000000 lv=1/1.12/40.13/20.23/40.1/1.1/1.0/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 
+ground 123,652 
+ground 125,653 
+ground 121,654 
+ground 126,651 
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 0 17
+log player p1 suspicious for item use on ground item null item
+in ok
+> tick 6
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 6
+in ok
+> tick 4
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 14
+in ok
+> in 3 TargetPosition GROUND_ITEM_TAKE 126 651 9
+in ok
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 126 651 0 10
+log player p1 suspicious for item use on ground item null item
+in ok
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 45
+in ok
+> tick 1
+> set 2 iron 2
+> tick 3
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 4 TargetPosition GROUND_ITEM_TAKE 126 651 17
+in ok
+> tick 6
+> in 2 TargetPosition GROUND_ITEM_TAKE 9000 9000 8
+in ok
+> drop 8 1 0 121 654 0
+> tick 2
+ground 121,654 8*1/500.
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 29 8
+in ok
+> tick 4
+> cache 2 cert_optout b 1
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 8
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 1
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 24
+in ok
+> tick 1
+> set 2 iron 0
+> tick 2
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 4 8
+in ok
+> tick 6
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 3 8
+in ok
+> tick 1
+> set 4 iron 1
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 0 45
+log player p3 suspicious for item use on ground item null item
+in ok
+p4 at=126,651 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.17*1.11*1.17*1.6*1.312*1.15*1.308*1.5*1n. eq= bank= pray=00000000000000 lv=1/1.12/40.13/20.23/40.1/1.1/1.0/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 4 TargetPosition GROUND_ITEM_TAKE 121 654 8
+in ok
+> set 1 iron 1
+> tick 6
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.5*1.981*1.0*1.8*1.77*1.4*1.77*1. eq= bank= pray=00000000000000 lv=2/5.1/1.46/60.12/60.33/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 5
+in ok
+> set 4 busy 1
+> drop 64 1 0 122 650 1
+> tick 2
+p4 at=126,651 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.17*1.11*1.17*1.6*1.312*1.15*1.308*1.5*1n. eq= bank= pray=00000000000000 lv=1/1.12/40.13/20.23/40.1/1.1/1.0/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 64*1/501.
+> set 3 busy 1
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 7 8
+in ok
+p3 at=121,654 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*2.31*1.7*1.15*1.308*1.6*1.17*1.28*1. eq= bank= pray=00000000000000 lv=0/1.1/1.2/5.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 4
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> drop 9 1 0 122 650 2
+> tick 6
+ground 122,650 64*1/501.9*1/502.
+> in 4 TargetPosition GROUND_ITEM_TAKE 121 654 8
+in ok
+> tick 6
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 6 9
+in ok
+> drop 6 1 0 122 650 1
+> tick 6
+ground 122,650 64*1/501.9*1/502.6*1/501.
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 2 6
+in ok
+> tick 4
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 35 6
+in ok
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 6
+in ok
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.5*1.981*1.0*1.8*1.77*1.4*1.77*1. eq= bank= pray=00000000000000 lv=2/5.1/1.46/60.12/60.33/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 2
+> drop 18 1 0 122 650 2
+> tick 4
+ground 122,650 64*1/501.9*1/502.6*1/501.18*1/502.
+> drop 0 1 0 122 650 4
+> in 4 TargetPosition GROUND_ITEM_TAKE 122 650 6
+in ok
+ground 122,650 64*1/501.9*1/502.6*1/501.18*1/502.0*1/504.
+> tick 4
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 2 8
+in ok
+> tick 3
+> in 0 TargetPosition GROUND_ITEM_TAKE 121 654 166
+in ok
+> tick 3
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 64
+in ok
+> tick 2
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 0 6
+in ok
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 9
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.5*1.981*1.0*1.8*1.77*1.4*1.77*1. eq= bank= pray=00000000000000 lv=2/5.1/1.46/60.12/60.33/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 5
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 0 64
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1. eq= bank= pray=00000000000000 lv=20/20.1/1.24/40.3/5.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 3
+native block USE_OBJ p0 [g64*1@122,650 i6*1 ] true
+native run USE_OBJ p0 [g64*1@122,650 i6*1 ]
+> drop 77 1 0 122 650 2
+> tick 1
+ground 122,650 64*1/501.9*1/502.6*1/501.18*1/502.0*1/504.77*1/502.
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 18
+in ok
+> tick 1
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 8 64
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> drop 13 1 0 126 651 -
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 9
+in ok
+ground 126,651 13*1/0.
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 9
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1. eq= bank= pray=00000000000000 lv=20/20.1/1.24/40.3/5.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 4
+> drop 14 1 0 125 653 -
+> tick 1
+ground 125,653 14*1/0.
+> set 0 iron 0
+> in 1 TargetPosition GROUND_ITEM_TAKE 126 651 13
+in ok
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.5*1.981*1.0*1.8*1.77*1.4*1.77*1. eq= bank= pray=00000000000000 lv=2/5.1/1.46/60.12/60.33/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> set 3 busy 0
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 77
+in ok
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*2.31*1.7*1.15*1.308*1.6*1.17*1.28*1. eq= bank= pray=00000000000000 lv=0/1.1/1.2/5.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 5
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 18
+in ok
+> tick 5
+> drop 7 1 0 121 654 -
+> tick 2
+ground 121,654 8*1/500.7*1/0.
+> in 4 TargetPosition GROUND_ITEM_TAKE 121 654 7
+in ok
+> tick 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> drop 13 1 0 123 652 -
+> tick 3
+ground 123,652 13*1/0.
+ground 121,654 7*1/0.
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 4 13
+in ok
+> drop 2 1 0 126 651 2
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 126 651 0 13
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1. eq= bank= pray=00000000000000 lv=20/20.1/1.24/40.3/5.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 126,651 13*1/0.2*1/502.
+> tick 4
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 7
+in ok
+> tick 5
+> drop 24 1 0 121 654 -
+> tick 2
+ground 121,654 7*1/0.24*1/0.
+> drop 24 1 0 121 654 1
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 24
+in ok
+ground 121,654 7*1/0.24*1/0.24*1/501.
+> tick 1
+> drop 166 1 0 122 650 -
+> tick 4
+ground 122,650 64*1/501.9*1/502.6*1/501.18*1/502.0*1/504.77*1/502.166*1/0.
+> set 4 iron 2
+> tick 1
+p4 at=126,651 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.17*1.11*1.17*1.6*1.312*1.15*1.308*1.5*1n. eq= bank= pray=00000000000000 lv=1/1.12/40.13/20.23/40.1/1.1/1.0/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 TargetPosition GROUND_ITEM_TAKE 121 654 24
+in ok
+> tick 6
+ground 122,650 9*1/502.6*1/501.18*1/502.0*1/504.77*1/502.166*1/0.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 3 7
+in ok
+> tick 1
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 5 166
+in ok
+> in 3 TargetPosition GROUND_ITEM_TAKE 121 654 24
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*2.31*1.7*1.15*1.308*1.6*1.17*1.28*1. eq= bank= pray=00000000000000 lv=0/1.1/1.2/5.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 1
+native block TAKE_OBJ p3 [g24*1@121,654 ] false
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*2.31*1.7*1.15*1.308*1.6*1.17*1.28*1.24*1. eq= bank= pray=00000000000000 lv=0/1.1/1.2/5.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p3 0b74df74616b656f626a65630418730800
+ground 121,654 7*1/0.24*1/501.
+> in 3 TargetPosition GROUND_ITEM_TAKE 121 654 24
+in ok
+> tick 6
+ground 122,650 6*1/501.18*1/502.0*1/504.77*1/502.166*1/0.
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 126 651 3 2
+in ok
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 3 24
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1. eq= bank= pray=00000000000000 lv=20/20.1/1.24/40.3/5.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> set 0 busy 0
+> in 4 TargetPosition GROUND_ITEM_TAKE 126 651 2
+in ok
+> tick 6
+> drop 10 3 0 121 654 3
+> tick 1
+ground 121,654 7*1/0.24*1/501.10*3/503.
+> drop 24 1 0 123 652 4
+> drop 28 1 0 126 651 1
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 3 166
+in ok
+ground 123,652 13*1/0.24*1/504.
+ground 126,651 13*1/0.2*1/502.28*1/501.
+> tick 2
+> drop 1 1 0 121 654 0
+> tick 1
+ground 122,650 18*1/502.0*1/504.77*1/502.166*1/0.
+ground 121,654 7*1/0.24*1/501.10*3/503.1*1/500.
+> drop 9 1 1 121 654 1
+> tick 4
+ground 121,654 7*1/0.24*1/501.10*3/503.1*1/500.9*1n/501.
+> drop 2 1 0 123 652 2
+> tick 5
+ground 123,652 13*1/0.24*1/504.2*1/502.
+> set 1 busy 1
+> set 4 iron 0
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 24
+in ok
+p1 at=123,652 sprite=0 busy=true wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.5*1.981*1.0*1.8*1.77*1.4*1.77*1. eq= bank= pray=00000000000000 lv=2/5.1/1.46/60.12/60.33/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p4 at=126,651 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.17*1.11*1.17*1.6*1.312*1.15*1.308*1.5*1n. eq= bank= pray=00000000000000 lv=1/1.12/40.13/20.23/40.1/1.1/1.0/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> drop 1 1 0 125 653 4
+> tick 1
+ground 125,653 14*1/0.1*1/504.
+> drop 28 1 0 121 654 2
+> set 1 iron 1
+> tick 4
+ground 121,654 7*1/0.24*1/501.10*3/503.1*1/500.9*1n/501.28*1/502.
+ground 122,650 0*1/504.77*1/502.166*1/0.
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 9
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 1
+> in 4 TargetPosition GROUND_ITEM_TAKE 123 652 17
+in ok
+> tick 5
+ground 122,650 77*1/502.166*1/0.
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 126 651 3 28
+in ok
+> tick 6
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 5 28
+in ok
+> tick 5
+> drop 64 1 0 122 650 2
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 1
+in ok
+ground 122,650 77*1/502.166*1/0.64*1/502.
+> tick 6
+ground 122,650 166*1/0.64*1/502.
+> drop 31 500 0 126 651 -
+> tick 1
+ground 126,651 2*1/502.28*1/501.31*500/0.
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 77
+in ok
+> tick 3
+> drop 166 1 0 125 653 -
+> tick 4
+ground 125,653 1*1/504.166*1/0.
+> set 0 iron 1
+> tick 3
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1. eq= bank= pray=00000000000000 lv=20/20.1/1.24/40.3/5.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 1
+in ok
+> tick 6
+ground 121,654 24*1/501.10*3/503.1*1/500.9*1n/501.28*1/502.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 1 1
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+native block USE_OBJ p2 [g1*1@125,653 i13*1 ] true
+native run USE_OBJ p2 [g1*1@125,653 i13*1 ]
+ground 123,652 24*1/504.2*1/502.
+ground 126,651 28*1/501.31*500/0.
+> cache 0 cert_optout b 1
+> tick 5
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1. eq= bank= pray=00000000000000 lv=20/20.1/1.24/40.3/5.1/1.1/1.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 14 28
+in ok
+> drop 11 500 0 125 653 3
+> tick 6
+ground 125,653 1*1/504.166*1/0.11*500/503.
+ground 121,654 10*3/503.1*1/500.9*1n/501.28*1/502.
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 -1 28
+in ok
+> tick 4
+ground 122,650 64*1/502.
+> drop 75 1 1 126 651 2
+> tick 4
+ground 126,651 28*1/501.31*500/0.75*1n/502.
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 3 28
+in ok
+> tick 4
+> drop 308 1 0 123 652 3
+> in 2 TargetPosition GROUND_ITEM_TAKE 126 651 75
+in ok
+ground 123,652 24*1/504.2*1/502.308*1/503.
+> tick 3
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 64
+in ok
+> set 1 busy 0
+> drop 7 1 0 125 653 3
+> tick 6
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.5*1.981*1.0*1.8*1.77*1.4*1.77*1. eq= bank= pray=00000000000000 lv=2/5.1/1.46/60.12/60.33/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 125,653 1*1/504.166*1/0.11*500/503.7*1/503.
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 3 166
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*2.31*1.7*1.15*1.308*1.6*1.17*1.28*1.24*1. eq= bank= pray=00000000000000 lv=0/1.1/1.2/5.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 10
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> cache 0 cert_optout b 1
+> cache 2 cert_optout b 1
+> tick 4
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 308
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.5*1.981*1.0*1.8*1.77*1.4*1.77*1. eq= bank= pray=00000000000000 lv=2/5.1/1.46/60.12/60.33/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 1
+ground 121,654 1*1/500.9*1n/501.28*1/502.
+> in 3 TargetPosition GROUND_ITEM_TAKE 9000 9000 24
+in ok
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*2.31*1.7*1.15*1.308*1.6*1.17*1.28*1.24*1. eq= bank= pray=00000000000000 lv=0/1.1/1.2/5.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> drop 24 1 0 126 651 1
+> drop 312 1 1 125 653 -
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 126 651 -2 75
+in ok
+ground 125,653 1*1/504.166*1/0.11*500/503.7*1/503.312*1n/0.
+ground 126,651 28*1/501.31*500/0.75*1n/502.24*1/501.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 126 651 0 24
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> set 3 busy 1
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 9000 9000 -1 2
+in ok
+p3 at=121,654 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*2.31*1.7*1.15*1.308*1.6*1.17*1.28*1.24*1. eq= bank= pray=00000000000000 lv=0/1.1/1.2/5.2/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> set 3 busy 1
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 11
+in ok
+> tick 3
+ground 123,652 2*1/502.308*1/503.
+ground 126,651 31*500/0.75*1n/502.24*1/501.
+ground 121,654 9*1n/501.28*1/502.
+> drop 981 1 0 125 653 2
+> drop 15 1 0 122 650 -
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 308
+in ok
+ground 122,650 64*1/502.15*1/0.
+ground 125,653 1*1/504.166*1/0.11*500/503.7*1/503.312*1n/0.981*1/502.
+> drop 5 1 0 126 651 -
+> cache 2 cert_optout b 1
+> drop 20 1 0 121 654 -
+> tick 5
+ground 121,654 28*1/502.20*1/0.
+ground 126,651 31*500/0.75*1n/502.24*1/501.5*1/0.
+ground 123,652 308*1/503.
+> drop 312 1 0 121 654 3
+> tick 6
+ground 121,654 28*1/502.20*1/0.312*1/503.
+ground 125,653 166*1/0.11*500/503.7*1/503.312*1n/0.981*1/502.
+ground 121,654 20*1/0.312*1/503.
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 30 4
+in ok
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 2 5
+log player p1 suspicious for item use on ground item null item
+in ok
+> tick 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 126 651 5
+in ok
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 6 20
+in ok
+> tick 1
+> drop 0 1 0 123 652 3
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 20
+in ok
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.5*1.981*1.0*1.8*1.77*1.4*1.77*1. eq= bank= pray=00000000000000 lv=2/5.1/1.46/60.12/60.33/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 123,652 308*1/503.0*1/503.
+> tick 3
+> set 3 busy 1
+> drop 17 1 0 125 653 2
+> tick 2
+ground 125,653 166*1/0.11*500/503.7*1/503.312*1n/0.981*1/502.17*1/502.
+> drop 1 1 0 121 654 2
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 3 TargetPosition GROUND_ITEM_TAKE 125 653 17
+in ok
+ground 121,654 20*1/0.312*1/503.1*1/502.
+> tick 1
+> in 4 TargetPosition GROUND_ITEM_TAKE 126 651 5
+in ok
+> tick 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 1
+in ok
+> tick 5
+> drop 45 1 0 122 650 1
+> tick 2
+ground 122,650 64*1/502.15*1/0.45*1/501.
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 17
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.5*1.981*1.0*1.8*1.77*1.4*1.77*1. eq= bank= pray=00000000000000 lv=2/5.1/1.46/60.12/60.33/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 5
+ground 122,650 15*1/0.45*1/501.
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 20
+in ok
+> tick 3
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 312
+in ok
+> tick 4
+ground 126,651 75*1n/502.24*1/501.5*1/0.
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 0 14
+in ok
+> tick 6
+ground 125,653 11*500/503.7*1/503.312*1n/0.981*1/502.17*1/502.
+> in 4 TargetPosition GROUND_ITEM_TAKE 125 653 17
+in ok
+> drop 15 1 0 125 653 -
+> tick 4
+ground 125,653 11*500/503.7*1/503.312*1n/0.981*1/502.17*1/502.15*1/0.
+> drop 75 1 0 126 651 0
+> tick 4
+ground 126,651 75*1n/502.24*1/501.5*1/0.75*1/500.
+> in 4 TargetPosition GROUND_ITEM_TAKE 124 652 11
+in ok
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 126 651 3 75
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+out p2 0025830000000000004e6f7468696e6720696e746572657374696e672068617070656e730a
+> drop 28 1 0 123 652 3
+> tick 2
+ground 123,652 308*1/503.0*1/503.28*1/503.
+> drop 77 1 0 126 651 3
+> tick 5
+ground 126,651 75*1n/502.24*1/501.5*1/0.75*1/500.77*1/503.
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 1
+in ok
+> tick 5
+ground 125,653 7*1/503.312*1n/0.981*1/502.17*1/502.15*1/0.
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 4 45
+in ok
+> tick 4
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 126 651 7 77
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 4
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 4 45
+in ok
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=15*1.5*1.981*1.0*1.8*1.77*1.4*1.77*1. eq= bank= pray=00000000000000 lv=2/5.1/1.46/60.12/60.33/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> cache 0 cert_optout b 1
+> tick 3
+ground 126,651 24*1/501.5*1/0.75*1/500.77*1/503.
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 45
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.13*1.24*1.45*1.75*1.14*1.9*1.0*1.10*1000. eq= bank= pray=00000000000000 lv=4/5.15/20.1/1.1/1.49/60.3/5.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 6
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 28
+in ok
+> tick 1
+ground 123,652 0*1/503.28*1/503.
+> drop 1 1 0 125 653 1
+> tick 3
+ground 125,653 7*1/503.312*1n/0.981*1/502.17*1/502.15*1/0.1*1/501.
+ground 125,653 312*1n/0.981*1/502.17*1/502.15*1/0.1*1/501.
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 31 28
+in ok
+> tick 2
+> in 4 TargetPosition GROUND_ITEM_TAKE 125 653 1
+in ok
+> drop 312 1 0 123 652 0
+> tick 2
+ground 123,652 0*1/503.28*1/503.312*1/500.
+> drop 28 1 0 125 653 1
+> tick 6
+ground 125,653 312*1n/0.981*1/502.17*1/502.15*1/0.1*1/501.28*1/501.
+> set 3 iron 0
+> tick 4
+ground 125,653 981*1/502.17*1/502.15*1/0.1*1/501.28*1/501.
+ground 126,651 5*1/0.75*1/500.77*1/503.
+ground 122,650 45*1/501.
+ground 125,653 17*1/502.15*1/0.1*1/501.28*1/501.
+ground 121,654 312*1/503.1*1/502.
+ground 126,651 75*1/500.77*1/503.
+> tick 4
+> world uranium.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 0 8 60
+> stat 0 1 40 60
+> stat 0 2 19 20
+> stat 0 3 5 60
+> stat 0 4 0 1
+> stat 0 5 24 60
+> stat 0 6 1 40
+> inv 0 64 1 0 0
+> inv 0 166 1 0 0
+> inv 0 981 1 1 0
+> inv 0 14 1 1 0
+> player 1 123 652 235
+> stat 1 0 1 1
+> stat 1 1 13 40
+> stat 1 3 0 5
+> stat 1 4 0 1
+> stat 1 5 5 40
+> inv 1 10 1 0 0
+> inv 1 24 1 0 0
+> inv 1 16 1 0 0
+> inv 1 11 5 0 0
+> inv 1 4 1 0 0
+> inv 1 5 1 0 0
+> inv 1 6 1 0 0
+> player 2 125 653 10009
+> stat 2 0 0 1
+> stat 2 2 17 20
+> stat 2 3 5 5
+> stat 2 4 2 5
+> stat 2 5 37 40
+> inv 2 28 1 0 0
+> inv 2 16 1 0 0
+> inv 2 10 2 0 0
+> inv 2 20 1 0 0
+> player 3 121 654 203
+> stat 3 0 52 60
+> stat 3 4 0 1
+> inv 3 6 1 0 0
+> inv 3 13 1 0 0
+> inv 3 10 1000 0 0
+> inv 3 6 1 0 0
+> inv 3 5 1 0 0
+> inv 3 14 1 0 0
+> inv 3 24 1 0 0
+> inv 3 17 1 0 0
+> inv 3 4 1 0 0
+> inv 3 28 1 0 0
+> inv 3 11 1000 0 0
+> inv 3 45 1 0 0
+> player 4 126 651 10009
+> stat 4 0 0 1
+> stat 4 2 30 40
+> stat 4 4 3 40
+> inv 4 1 1 0 0
+> inv 4 5 1 0 0
+> inv 4 31 5 0 0
+> inv 4 981 1 0 0
+> inv 4 13 1 0 0
+> inv 4 9 1 0 0
+> inv 4 4 1 0 0
+> inv 4 17 1 0 0
+> inv 4 312 1 1 0
+> inv 4 17 1 0 0
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> watch 121 654
+> watch 126 651
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.166*1.981*1n.14*1n. eq= bank= pray=00000000000000 lv=8/60.40/60.19/20.5/60.0/1.24/60.1/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.24*1.16*1.11*5.4*1.5*1.6*1. eq= bank= pray=00000000000000 lv=1/1.13/40.1/1.0/5.0/1.5/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=28*1.16*1.10*2.20*1. eq= bank= pray=00000000000000 lv=0/1.1/1.17/20.5/5.2/5.37/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.13*1.10*1000.6*1.5*1.14*1.24*1.17*1.4*1.28*1.11*1000.45*1. eq= bank= pray=00000000000000 lv=52/60.1/1.1/1.1/1.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p4 at=126,651 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1*1.5*1.31*5.981*1.13*1.9*1.4*1.17*1.312*1n.17*1. eq= bank= pray=00000000000000 lv=0/1.1/1.30/40.1/1.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 
+ground 123,652 
+ground 125,653 
+ground 121,654 
+ground 126,651 
+> drop 20 1 0 121 654 3
+> set 1 iron 2
+> tick 1
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.24*1.16*1.11*5.4*1.5*1.6*1. eq= bank= pray=00000000000000 lv=1/1.13/40.1/1.0/5.0/1.5/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 121,654 20*1/503.
+> cache 1 cert_optout b 1
+> tick 1
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.24*1.16*1.11*5.4*1.5*1.6*1. eq= bank= pray=00000000000000 lv=1/1.13/40.1/1.0/5.0/1.5/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 4 TargetPosition GROUND_ITEM_TAKE 121 654 20
+in ok
+> tick 4
+> drop 31 500 0 123 652 3
+> tick 4
+ground 123,652 31*500/503.
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 31
+in ok
+> drop 981 1 0 122 650 1
+> set 3 busy 0
+> drop 5 1 0 121 654 3
+> in 3 TargetPosition GROUND_ITEM_TAKE 124 652 2
+in ok
+ground 122,650 981*1/501.
+ground 121,654 20*1/503.5*1/503.
+> drop 8 1 0 123 652 3
+> tick 4
+ground 123,652 31*500/503.8*1/503.
+> in 1 TargetPosition GROUND_ITEM_TAKE -1 5 16
+in ok
+> tick 3
+> in 4 TargetPosition GROUND_ITEM_TAKE 122 650 981
+in ok
+> tick 5
+> in 0 TargetPosition GROUND_ITEM_TAKE 121 654 20
+in ok
+> tick 1
+> in 4 TargetPosition GROUND_ITEM_TAKE 121 654 5
+in ok
+> tick 3
+> in 4 TargetPosition GROUND_ITEM_TAKE 123 652 31
+in ok
+> tick 5
+> drop 308 1 0 122 650 3
+> tick 2
+ground 122,650 981*1/501.308*1/503.
+> drop 64 1 1 121 654 3
+> set 3 iron 0
+> tick 1
+ground 121,654 20*1/503.5*1/503.64*1n/503.
+> drop 13 1 0 121 654 4
+> tick 6
+ground 121,654 20*1/503.5*1/503.64*1n/503.13*1/504.
+> drop 312 1 0 125 653 4
+> tick 5
+ground 125,653 312*1/504.
+> set 0 busy 1
+> drop 75 1 0 123 652 1
+> tick 2
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.166*1.981*1n.14*1n. eq= bank= pray=00000000000000 lv=8/60.40/60.19/20.5/60.0/1.24/60.1/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 123,652 31*500/503.8*1/503.75*1/501.
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 308
+in ok
+> tick 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> set 1 busy 1
+> drop 14 1 0 126 651 1
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 7 308
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*1.24*1.16*1.11*5.4*1.5*1.6*1. eq= bank= pray=00000000000000 lv=1/1.13/40.1/1.0/5.0/1.5/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 126,651 14*1/501.
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 75
+in ok
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 8
+in ok
+> tick 3
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 -2 312
+in ok
+> tick 5
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 7 75
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.13*1.10*1000.6*1.5*1.14*1.24*1.17*1.4*1.28*1.11*1000.45*1. eq= bank= pray=00000000000000 lv=52/60.1/1.1/1.1/1.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 2
+> in 4 TargetPosition GROUND_ITEM_TAKE 121 654 64
+in ok
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 4 TargetPosition GROUND_ITEM_TAKE 125 653 17
+in ok
+> in 4 TargetPosition GROUND_ITEM_TAKE 126 651 14
+in ok
+> tick 6
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 64
+in ok
+> tick 6
+> drop 64 1 0 121 654 4
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 75
+in ok
+ground 121,654 20*1/503.5*1/503.64*1n/503.13*1/504.64*1/504.
+> set 0 iron 2
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 312
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.166*1.981*1n.14*1n. eq= bank= pray=00000000000000 lv=8/60.40/60.19/20.5/60.0/1.24/60.1/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 4
+> set 4 busy 1
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 5 75
+in ok
+p4 at=126,651 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1*1.5*1.31*5.981*1.13*1.9*1.4*1.17*1.312*1n.17*1. eq= bank= pray=00000000000000 lv=0/1.1/1.30/40.1/1.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 5 11
+in ok
+> tick 3
+> in 1 TargetPosition GROUND_ITEM_TAKE 126 651 14
+in ok
+> set 0 iron 1
+> tick 1
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.166*1.981*1n.14*1n. eq= bank= pray=00000000000000 lv=8/60.40/60.19/20.5/60.0/1.24/60.1/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> set 0 iron 0
+> tick 5
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.166*1.981*1n.14*1n. eq= bank= pray=00000000000000 lv=8/60.40/60.19/20.5/60.0/1.24/60.1/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 5 64
+in ok
+> tick 5
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 -2 75
+in ok
+> tick 1
+> in 1 TargetPosition GROUND_ITEM_TAKE -1 5 13
+in ok
+> tick 2
+> in 4 TargetPosition GROUND_ITEM_TAKE 125 653 312
+in ok
+> tick 3
+> drop 45 1 0 122 650 3
+> tick 2
+ground 122,650 981*1/501.308*1/503.45*1/503.
+> drop 1 1 1 121 654 0
+> tick 3
+ground 121,654 20*1/503.5*1/503.64*1n/503.13*1/504.64*1/504.1*1n/500.
+> drop 75 1 1 123 652 3
+> drop 14 1 0 122 650 0
+> tick 4
+ground 122,650 981*1/501.308*1/503.45*1/503.14*1/500.
+ground 123,652 31*500/503.8*1/503.75*1/501.75*1n/503.
+ground 121,654 5*1/503.64*1n/503.13*1/504.64*1/504.1*1n/500.
+> drop 15 1 0 122 650 2
+> tick 2
+ground 122,650 981*1/501.308*1/503.45*1/503.14*1/500.15*1/502.
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 75
+in ok
+> tick 2
+ground 123,652 8*1/503.75*1/501.75*1n/503.
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 0 64
+in ok
+> tick 2
+> drop 7 1 0 126 651 3
+> tick 4
+ground 122,650 308*1/503.45*1/503.14*1/500.15*1/502.
+ground 123,652 75*1/501.75*1n/503.
+ground 121,654 64*1n/503.13*1/504.64*1/504.1*1n/500.
+ground 126,651 14*1/501.7*1/503.
+> set 1 busy 1
+> drop 4 1 1 122 650 4
+> drop 20 1 0 122 650 -
+> tick 2
+ground 122,650 308*1/503.45*1/503.14*1/500.15*1/502.4*1n/504.20*1/0.
+> drop 24 1 1 121 654 0
+> tick 6
+ground 121,654 64*1n/503.13*1/504.64*1/504.1*1n/500.24*1n/500.
+> drop 10 1 0 123 652 2
+> cache 0 cert_optout b 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 9000 9000 5
+in ok
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1.166*1.981*1n.14*1n. eq= bank= pray=00000000000000 lv=8/60.40/60.19/20.5/60.0/1.24/60.1/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 123,652 75*1/501.75*1n/503.10*1/502.
+> drop 11 500 0 126 651 -
+> cache 0 cert_optout b 1
+> tick 2
+ground 126,651 14*1/501.7*1/503.11*500/0.
+> drop 11 1 0 125 653 1
+> tick 5
+ground 125,653 312*1/504.11*1/501.
+> cache 2 cert_optout b 1
+> tick 5
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=28*1.16*1.10*2.20*1. eq= bank= pray=00000000000000 lv=0/1.1/1.17/20.5/5.2/5.37/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 122,650 45*1/503.14*1/500.15*1/502.4*1n/504.20*1/0.
+ground 121,654 13*1/504.64*1/504.1*1n/500.24*1n/500.
+> drop 17 1 0 121 654 1
+> tick 4
+ground 121,654 64*1/504.1*1n/500.24*1n/500.17*1/501.
+> set 3 iron 1
+> cache 3 cert_optout b 1
+> tick 4
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.13*1.10*1000.6*1.5*1.14*1.24*1.17*1.4*1.28*1.11*1000.45*1. eq= bank= pray=00000000000000 lv=52/60.1/1.1/1.1/1.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 125,653 11*1/501.
+> in 1 TargetPosition GROUND_ITEM_TAKE 126 651 11
+in ok
+> cache 0 cert_optout b 1
+> tick 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 10
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=28*1.16*1.10*2.20*1. eq= bank= pray=00000000000000 lv=0/1.1/1.17/20.5/5.2/5.37/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 1
+> in 4 TargetPosition GROUND_ITEM_TAKE 121 654 17
+in ok
+> drop 2 1 0 122 650 2
+> tick 1
+ground 122,650 45*1/503.14*1/500.15*1/502.4*1n/504.20*1/0.2*1/502.
+> cache 4 cert_optout b 1
+> tick 5
+p4 at=126,651 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1*1.5*1.31*5.981*1.13*1.9*1.4*1.17*1.312*1n.17*1. eq= bank= pray=00000000000000 lv=0/1.1/1.30/40.1/1.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 123,652 75*1n/503.10*1/502.
+ground 126,651 7*1/503.11*500/0.
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 TargetPosition GROUND_ITEM_TAKE 9000 9000 0
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=28*1.16*1.10*2.20*1. eq= bank= pray=00000000000000 lv=0/1.1/1.17/20.5/5.2/5.37/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 -1 2
+in ok
+> tick 1
+> drop 1 1 0 122 650 2
+> in 0 TargetPosition GROUND_ITEM_TAKE 121 654 17
+in ok
+ground 122,650 45*1/503.14*1/500.15*1/502.4*1n/504.20*1/0.2*1/502.1*1/502.
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> set 3 busy 1
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 126 651 31 11
+in ok
+p3 at=121,654 sprite=0 busy=true wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.13*1.10*1000.6*1.5*1.14*1.24*1.17*1.4*1.28*1.11*1000.45*1. eq= bank= pray=00000000000000 lv=52/60.1/1.1/1.1/1.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 11
+in ok
+> tick 3
+> set 4 busy 1
+> drop 981 1 0 126 651 -
+> tick 3
+ground 126,651 7*1/503.11*500/0.981*1/0.
+> in 2 TargetPosition GROUND_ITEM_TAKE 126 651 981
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=28*1.16*1.10*2.20*1. eq= bank= pray=00000000000000 lv=0/1.1/1.17/20.5/5.2/5.37/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+> drop 8 1 1 123 652 4
+> tick 5
+ground 123,652 75*1n/503.10*1/502.8*1n/504.
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 2
+in ok
+> tick 5
+ground 121,654 1*1n/500.24*1n/500.17*1/501.
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> cache 2 cert_optout b 1
+> set 3 iron 2
+> tick 5
+p3 at=121,654 sprite=0 busy=true wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.13*1.10*1000.6*1.5*1.14*1.24*1.17*1.4*1.28*1.11*1000.45*1. eq= bank= pray=00000000000000 lv=52/60.1/1.1/1.1/1.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 3 TargetPosition GROUND_ITEM_TAKE 126 651 981
+in ok
+> tick 2
+> in 4 TargetPosition GROUND_ITEM_TAKE 124 652 312
+in ok
+> in 4 TargetPosition GROUND_ITEM_TAKE 121 654 17
+in ok
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 9000 9000 0 77
+in threw java.lang.IndexOutOfBoundsException
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=28*1.16*1.10*2.20*1. eq= bank= pray=00000000000000 lv=0/1.1/1.17/20.5/5.2/5.37/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 4
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 126 651 5 981
+in ok
+> tick 5
+> drop 24 1 0 121 654 -
+> tick 1
+ground 121,654 1*1n/500.24*1n/500.17*1/501.24*1/0.
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> drop 7 1 0 123 652 0
+> tick 2
+ground 123,652 75*1n/503.10*1/502.8*1n/504.7*1/500.
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 7 18
+in ok
+> tick 2
+> drop 18 1 0 126 651 2
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 3 24
+in ok
+ground 126,651 7*1/503.11*500/0.981*1/0.18*1/502.
+> tick 4
+ground 122,650 14*1/500.15*1/502.4*1n/504.20*1/0.2*1/502.1*1/502.
+ground 121,654 24*1n/500.17*1/501.24*1/0.
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 4 7
+in ok
+> tick 5
+ground 122,650 15*1/502.4*1n/504.20*1/0.2*1/502.1*1/502.
+ground 123,652 10*1/502.8*1n/504.7*1/500.
+> in 4 TargetPosition GROUND_ITEM_TAKE 123 652 8
+in ok
+> tick 2
+ground 122,650 4*1n/504.20*1/0.2*1/502.1*1/502.
+> in 3 TargetPosition GROUND_ITEM_TAKE 121 654 24
+in ok
+> tick 4
+> in 3 TargetPosition GROUND_ITEM_TAKE 126 651 981
+in ok
+> drop 0 1 0 123 652 2
+> tick 6
+ground 123,652 10*1/502.8*1n/504.7*1/500.0*1/502.
+ground 126,651 11*500/0.981*1/0.18*1/502.
+ground 122,650 2*1/502.1*1/502.
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 6 24
+in ok
+> tick 3
+ground 121,654 17*1/501.24*1/0.
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 7 77
+in ok
+> tick 4
+> set 3 busy 1
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 7
+in ok
+> cache 1 cert_optout b 1
+> tick 2
+ground 123,652 8*1n/504.7*1/500.0*1/502.
+ground 126,651 981*1/0.18*1/502.
+> in 0 TargetPosition GROUND_ITEM_TAKE 126 651 18
+in ok
+> tick 5
+ground 125,653 
+> in 4 TargetPosition GROUND_ITEM_TAKE 126 651 18
+in ok
+> tick 1
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 15
+in ok
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 3 0
+in ok
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 24
+in ok
+> tick 5
+ground 121,654 24*1/0.
+> in 4 TargetPosition GROUND_ITEM_TAKE 121 654 24
+in ok
+> tick 2
+> set 3 busy 0
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 45
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.13*1.10*1000.6*1.5*1.14*1.24*1.17*1.4*1.28*1.11*1000.45*1. eq= bank= pray=00000000000000 lv=52/60.1/1.1/1.1/1.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+> in 2 TargetPosition GROUND_ITEM_TAKE 126 651 18
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=28*1.16*1.10*2.20*1. eq= bank= pray=00000000000000 lv=0/1.1/1.17/20.5/5.2/5.37/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+ground 122,650 1*1/502.
+> cache 0 cert_optout b 1
+> drop 13 1 0 121 654 1
+> tick 5
+ground 121,654 24*1/0.13*1/501.
+ground 122,650 
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 0
+in ok
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 18
+in ok
+> tick 4
+ground 126,651 18*1/502.
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> drop 16 1 0 123 652 -
+> drop 166 1 0 126 651 4
+> tick 3
+ground 123,652 8*1n/504.7*1/500.0*1/502.16*1/0.
+ground 126,651 18*1/502.166*1/504.
+> drop 5 1 0 122 650 -
+> tick 3
+ground 122,650 5*1/0.
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 16
+in ok
+> tick 4
+ground 123,652 7*1/500.0*1/502.16*1/0.
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 7 16
+in ok
+> tick 6
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 77
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=28*1.16*1.10*2.20*1. eq= bank= pray=00000000000000 lv=0/1.1/1.17/20.5/5.2/5.37/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 4 TargetPosition GROUND_ITEM_TAKE 126 651 18
+in ok
+> in 2 TargetPosition GROUND_ITEM_TAKE 126 651 18
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=28*1.16*1.10*2.20*1. eq= bank= pray=00000000000000 lv=0/1.1/1.17/20.5/5.2/5.37/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 3 13
+in ok
+> tick 4
+native block USE_OBJ p3 [g13*1@121,654 i6*1 ] true
+native run USE_OBJ p3 [g13*1@121,654 i6*1 ]
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 13
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=28*1.16*1.10*2.20*1. eq= bank= pray=00000000000000 lv=0/1.1/1.17/20.5/5.2/5.37/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 35 0
+in ok
+> tick 6
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 126 651 2 166
+in ok
+> in 4 TargetPosition GROUND_ITEM_TAKE 123 652 0
+in ok
+> tick 2
+ground 121,654 13*1/501.
+> set 4 busy 0
+> in 1 TargetPosition GROUND_ITEM_TAKE 126 651 166
+in ok
+p4 at=126,651 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1*1.5*1.31*5.981*1.13*1.9*1.4*1.17*1.312*1n.17*1. eq= bank= pray=00000000000000 lv=0/1.1/1.30/40.1/1.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 3
+ground 123,652 0*1/502.16*1/0.
+> drop 77 1 0 126 651 4
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 17
+in ok
+ground 126,651 18*1/502.166*1/504.77*1/504.
+> tick 2
+ground 126,651 166*1/504.77*1/504.
+> cache 2 cert_optout b 1
+> tick 4
+> set 2 busy 1
+> drop 312 1 1 121 654 4
+> tick 5
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=28*1.16*1.10*2.20*1. eq= bank= pray=00000000000000 lv=0/1.1/1.17/20.5/5.2/5.37/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 121,654 13*1/501.312*1n/504.
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 5 16
+in ok
+p4 at=126,651 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1*1.5*1.31*5.981*1.13*1.9*1.4*1.17*1.312*1n.17*1. eq= bank= pray=00000000000000 lv=0/1.1/1.30/40.1/1.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 3
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 5 16
+in ok
+> tick 3
+ground 123,652 16*1/0.
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 16
+in ok
+> tick 3
+> set 4 iron 0
+> tick 3
+> in 3 TargetPosition GROUND_ITEM_TAKE 121 654 13
+in ok
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.13*1.10*1000.6*1.5*1.14*1.24*1.17*1.4*1.28*1.11*1000.45*1. eq= bank= pray=00000000000000 lv=52/60.1/1.1/1.1/1.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 3
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 5 13
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.13*1.10*1000.6*1.5*1.14*1.24*1.17*1.4*1.28*1.11*1000.45*1. eq= bank= pray=00000000000000 lv=52/60.1/1.1/1.1/1.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+native block USE_OBJ p3 [g13*1@121,654 i14*1 ] true
+native run USE_OBJ p3 [g13*1@121,654 i14*1 ]
+> drop 24 1 0 123 652 2
+> tick 3
+ground 123,652 16*1/0.24*1/502.
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 16
+in ok
+> tick 5
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 3 5
+in ok
+> tick 3
+> in 4 TargetPosition GROUND_ITEM_TAKE 123 652 24
+in ok
+p4 at=126,651 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1*1.5*1.31*5.981*1.13*1.9*1.4*1.17*1.312*1n.17*1. eq= bank= pray=00000000000000 lv=0/1.1/1.30/40.1/1.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> cache 1 cert_optout b 1
+> tick 2
+> in 4 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 35 5
+in ok
+> tick 3
+> in 0 TargetPosition GROUND_ITEM_TAKE 126 651 77
+in ok
+> in 4 TargetPosition GROUND_ITEM_TAKE 121 654 312
+in ok
+p4 at=126,651 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1*1.5*1.31*5.981*1.13*1.9*1.4*1.17*1.312*1n.17*1. eq= bank= pray=00000000000000 lv=0/1.1/1.30/40.1/1.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 4
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 4 TargetPosition GROUND_ITEM_TAKE 121 654 312
+in ok
+> tick 1
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 5
+in ok
+> tick 2
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 5
+in ok
+> drop 8 1 0 126 651 1
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 29 5
+in ok
+ground 126,651 166*1/504.77*1/504.8*1/501.
+> tick 3
+ground 121,654 312*1n/504.
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 4 TargetPosition GROUND_ITEM_TAKE 123 652 8
+in ok
+p4 at=126,651 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1*1.5*1.31*5.981*1.13*1.9*1.4*1.17*1.312*1n.17*1. eq= bank= pray=00000000000000 lv=0/1.1/1.30/40.1/1.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 2
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 5
+in ok
+> tick 5
+ground 123,652 24*1/502.
+ground 126,651 77*1/504.8*1/501.
+> set 1 busy 1
+> drop 24 1 0 121 654 2
+> tick 2
+ground 121,654 312*1n/504.24*1/502.
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 312
+in ok
+> in 1 TargetPosition GROUND_ITEM_TAKE 126 651 8
+in ok
+> tick 4
+ground 122,650 
+> in 1 TargetPosition GROUND_ITEM_TAKE 126 651 77
+in ok
+> tick 1
+> drop 6 1 0 123 652 3
+> tick 4
+ground 123,652 24*1/502.6*1/503.
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 312
+in ok
+> tick 4
+> world uranium.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 0 1 20
+> stat 0 2 4 5
+> stat 0 3 3 20
+> stat 0 4 11 40
+> inv 0 9 1 0 0
+> inv 0 17 1 0 0
+> inv 0 16 1 0 0
+> inv 0 8 1 0 0
+> inv 0 24 1 0 0
+> inv 0 312 1 0 0
+> inv 0 9 1 1 0
+> inv 0 1 1 0 0
+> inv 0 312 1 0 0
+> inv 0 1 1 0 0
+> player 1 123 652 235
+> stat 1 1 3 5
+> stat 1 2 1 40
+> stat 1 3 20 40
+> stat 1 5 44 60
+> stat 1 6 18 40
+> inv 1 0 1 0 0
+> inv 1 308 1 0 0
+> player 2 125 653 10009
+> stat 2 2 1 1
+> stat 2 3 51 60
+> inv 2 17 1 0 0
+> inv 2 166 1 0 0
+> inv 2 7 1 0 0
+> inv 2 10 2 0 0
+> inv 2 9 1 0 0
+> inv 2 16 1 0 0
+> inv 2 77 1 0 0
+> inv 2 10 1 0 0
+> inv 2 2 1 0 0
+> inv 2 8 1 0 0
+> inv 2 7 1 0 0
+> player 3 121 654 203
+> stat 3 0 17 20
+> stat 3 1 13 20
+> stat 3 2 5 5
+> stat 3 3 0 1
+> stat 3 4 1 1
+> inv 3 10 5 0 0
+> inv 3 8 1 0 0
+> inv 3 9 1 0 0
+> inv 3 6 1 0 0
+> inv 3 308 1 0 0
+> inv 3 8 1 0 0
+> inv 3 9 1 0 0
+> inv 3 11 1 0 0
+> inv 3 166 1 0 0
+> inv 3 5 1 1 0
+> inv 3 2 1 0 0
+> inv 3 45 1 0 0
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> watch 121 654
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=0*1.308*1. eq= bank= pray=00000000000000 lv=1/1.3/5.1/40.20/40.1/1.44/60.18/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.166*1.7*1.10*2.9*1.16*1.77*1.10*1.2*1.8*1.7*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.51/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*5.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 
+ground 123,652 
+ground 125,653 
+ground 121,654 
+> in 1 TargetPosition GROUND_ITEM_TAKE -1 5 13
+in ok
+> tick 2
+> drop 16 1 0 123 652 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 16
+in ok
+ground 123,652 16*1/501.
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 16
+in ok
+> tick 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 16
+in ok
+> tick 6
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 16
+in ok
+> tick 6
+> drop 31 3 1 125 653 -
+> tick 2
+ground 125,653 31*3n/0.
+> drop 64 1 1 121 654 1
+> set 0 iron 0
+> tick 2
+ground 121,654 64*1n/501.
+> set 2 busy 0
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 64
+in ok
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 5 16
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 4
+> drop 0 1 0 122 650 0
+> tick 1
+ground 122,650 0*1/500.
+> drop 7 1 0 123 652 3
+> tick 1
+ground 123,652 16*1/501.7*1/503.
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 16
+in ok
+> tick 3
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 64
+in ok
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM -1 5 11 45
+in ok
+> cache 1 cert_optout b 1
+> tick 6
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=0*1.308*1. eq= bank= pray=00000000000000 lv=1/1.3/5.1/40.20/40.1/1.44/60.18/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 0
+in ok
+> tick 4
+native block TAKE_OBJ p0 [g0*1@122,650 ] true
+native run TAKE_OBJ p0 [g0*1@122,650 ]
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 0
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 TargetPosition GROUND_ITEM_TAKE 121 654 64
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> drop 15 1 0 125 653 -
+> tick 3
+ground 125,653 31*3n/0.15*1/0.
+> set 2 busy 1
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 20
+in ok
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.166*1.7*1.10*2.9*1.16*1.77*1.10*1.2*1.8*1.7*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.51/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 3
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 31
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 1
+> drop 312 1 0 123 652 1
+> tick 1
+ground 123,652 16*1/501.7*1/503.312*1/501.
+> set 3 iron 0
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 312
+in ok
+> tick 3
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 5 64
+in ok
+> tick 3
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 31 0
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> drop 11 500 0 121 654 0
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 0
+in ok
+ground 121,654 64*1n/501.11*500/500.
+> tick 4
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 7
+in ok
+> tick 6
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 11
+in ok
+> tick 3
+> drop 0 1 1 122 650 1
+> tick 4
+ground 122,650 0*1/500.0*1n/501.
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 0
+in ok
+> tick 3
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 3 7
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 1
+> drop 8 1 0 125 653 0
+> tick 3
+ground 125,653 31*3n/0.15*1/0.8*1/500.
+> drop 64 1 0 121 654 1
+> tick 1
+ground 121,654 64*1n/501.11*500/500.64*1/501.
+> drop 15 1 0 123 652 -
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 15
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*5.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 123,652 16*1/501.7*1/503.312*1/501.15*1/0.
+> tick 6
+> drop 28 1 1 123 652 2
+> tick 6
+ground 123,652 16*1/501.7*1/503.312*1/501.15*1/0.28*1n/502.
+> drop 10 500 1 122 650 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 10
+in ok
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*5.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 0*1/500.0*1n/501.10*500n/501.
+> tick 2
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 -1 10
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 7 10
+in ok
+> drop 18 1 0 122 650 3
+> tick 4
+ground 122,650 0*1/500.0*1n/501.10*500n/501.18*1/503.
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 4
+in ok
+> drop 64 1 0 125 653 1
+> tick 5
+ground 125,653 31*3n/0.15*1/0.8*1/500.64*1/501.
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 18
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*5.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 TargetPosition GROUND_ITEM_TAKE 121 654 64
+in ok
+> tick 3
+ground 123,652 7*1/503.312*1/501.15*1/0.28*1n/502.
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 10
+in ok
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*5.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 2
+> drop 17 1 0 125 653 1
+> tick 5
+ground 125,653 31*3n/0.15*1/0.8*1/500.64*1/501.17*1/501.
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 3 15
+in ok
+> tick 5
+ground 125,653 15*1/0.8*1/500.64*1/501.17*1/501.
+> drop 31 500 0 122 650 3
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 6
+in ok
+ground 122,650 0*1/500.0*1n/501.10*500n/501.18*1/503.31*500/503.
+> tick 4
+ground 121,654 11*500/500.64*1/501.
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 31
+in ok
+> drop 9 1 0 122 650 -
+> tick 3
+ground 122,650 0*1/500.0*1n/501.10*500n/501.18*1/503.31*500/503.9*1/0.
+> set 2 iron 0
+> tick 5
+ground 122,650 0*1n/501.10*500n/501.18*1/503.31*500/503.9*1/0.
+ground 123,652 312*1/501.15*1/0.28*1n/502.
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 10
+in ok
+> tick 1
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 9
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 3
+native block TAKE_OBJ p0 [g9*1@122,650 ] false
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1.9*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 000ecc74616b656f626a6563740a00075a0a000900
+ground 122,650 0*1n/501.10*500n/501.18*1/503.31*500/503.
+> set 0 busy 0
+> drop 10 3 1 125 653 3
+> tick 5
+ground 125,653 15*1/0.8*1/500.64*1/501.17*1/501.10*3n/503.
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 6 17
+in ok
+> tick 3
+ground 125,653 8*1/500.64*1/501.17*1/501.10*3n/503.
+> drop 17 1 0 122 650 1
+> tick 5
+ground 122,650 0*1n/501.10*500n/501.18*1/503.31*500/503.17*1/501.
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM -1 5 31 64
+in ok
+> tick 2
+ground 123,652 15*1/0.28*1n/502.
+> drop 10 3 0 121 654 -
+> tick 1
+ground 121,654 11*500/500.64*1/501.10*3/0.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 7 31
+in ok
+> tick 3
+> in 3 TargetPosition GROUND_ITEM_TAKE 125 653 10
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*5.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> drop 6 1 1 125 653 2
+> tick 2
+ground 125,653 8*1/500.64*1/501.17*1/501.10*3n/503.6*1n/502.
+ground 121,654 64*1/501.10*3/0.
+> drop 75 1 0 123 652 3
+> tick 2
+ground 123,652 15*1/0.28*1n/502.75*1/503.
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 20
+in ok
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*5.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 4
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 2
+in ok
+> tick 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 10
+in ok
+> tick 2
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 8 10
+in ok
+> tick 6
+ground 122,650 10*500n/501.18*1/503.31*500/503.17*1/501.
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 9
+in ok
+> tick 6
+ground 125,653 64*1/501.17*1/501.10*3n/503.6*1n/502.
+> drop 308 1 0 122 650 -
+> tick 6
+ground 122,650 10*500n/501.18*1/503.31*500/503.17*1/501.308*1/0.
+ground 121,654 10*3/0.
+ground 123,652 28*1n/502.75*1/503.
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 31 308
+in ok
+> tick 3
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 7 308
+in ok
+> tick 5
+ground 123,652 75*1/503.
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 75
+in ok
+> tick 3
+ground 122,650 18*1/503.31*500/503.17*1/501.308*1/0.
+> drop 11 1 0 122 650 -
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 6
+in ok
+ground 122,650 18*1/503.31*500/503.17*1/501.308*1/0.11*1/0.
+> tick 2
+ground 122,650 31*500/503.17*1/501.308*1/0.11*1/0.
+> in 3 TargetPosition GROUND_ITEM_TAKE 121 654 10
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*5.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> cache 3 cert_optout b 1
+> tick 2
+native block TAKE_OBJ p3 [g10*3@121,654 ] false
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*8.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+out p3 0b74df74616b656f626a656305087300000a
+ground 121,654 
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 6
+in ok
+> in 3 TargetPosition GROUND_ITEM_TAKE 125 653 6
+in ok
+> drop 0 1 0 121 654 1
+> drop 8 1 0 121 654 3
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 75
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*8.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 121,654 0*1/501.8*1/503.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 5 11
+in ok
+> tick 5
+ground 125,653 17*1/501.10*3n/503.6*1n/502.
+> cache 2 cert_optout b 1
+> drop 14 1 0 125 653 -
+> tick 4
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.166*1.7*1.10*2.9*1.16*1.77*1.10*1.2*1.8*1.7*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.51/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 125,653 17*1/501.10*3n/503.6*1n/502.14*1/0.
+> in 3 TargetPosition GROUND_ITEM_TAKE 125 653 14
+in ok
+> tick 2
+ground 125,653 10*3n/503.6*1n/502.14*1/0.
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 8
+in ok
+> tick 3
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 1 11
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1.9*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 2
+native block USE_OBJ p0 [g11*1@122,650 i17*1 ] true
+native run USE_OBJ p0 [g11*1@122,650 i17*1 ]
+> drop 28 1 1 122 650 0
+> tick 2
+ground 122,650 31*500/503.17*1/501.308*1/0.11*1/0.28*1n/500.
+> set 0 busy 0
+> set 0 iron 2
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 11
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1.9*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 1
+native block TAKE_OBJ p0 [g11*1@122,650 ] false
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1.9*1.11*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 000ecc74616b656f626a6563740a000b5a0b000b0000000001
+ground 122,650 31*500/503.17*1/501.308*1/0.28*1n/500.
+> drop 8 1 1 122 650 2
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 8
+in ok
+ground 122,650 31*500/503.17*1/501.308*1/0.28*1n/500.8*1n/502.
+> tick 5
+ground 122,650 17*1/501.308*1/0.28*1n/500.8*1n/502.
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 8
+in ok
+> tick 4
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 8
+in ok
+> tick 5
+> cache 2 cert_optout b 1
+> tick 1
+> drop 0 1 0 125 653 3
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 14
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1.9*1.11*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 125,653 10*3n/503.6*1n/502.14*1/0.0*1/503.
+> tick 5
+ground 125,653 6*1n/502.14*1/0.0*1/503.
+> cache 0 cert_optout b 1
+> tick 2
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1.9*1.11*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 1 166
+log player p1 suspicious for item use on ground item null item
+in ok
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 0
+in ok
+> tick 2
+> set 2 busy 0
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 -1 14
+in ok
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1.9*1.11*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.166*1.7*1.10*2.9*1.16*1.77*1.10*1.2*1.8*1.7*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.51/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 5
+ground 122,650 308*1/0.28*1n/500.8*1n/502.
+> in 0 TargetPosition GROUND_ITEM_TAKE 121 654 8
+in ok
+> tick 3
+> in 0 TargetPosition GROUND_ITEM_TAKE 121 654 8
+in ok
+> drop 75 1 0 122 650 2
+> tick 2
+ground 122,650 308*1/0.28*1n/500.8*1n/502.75*1/502.
+> set 0 busy 0
+> cache 1 cert_optout b 1
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 75
+in ok
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*8.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 4
+ground 125,653 14*1/0.0*1/503.
+> set 3 iron 0
+> tick 4
+ground 123,652 
+> drop 13 1 0 122 650 3
+> tick 4
+ground 122,650 308*1/0.28*1n/500.8*1n/502.75*1/502.13*1/503.
+> drop 2 1 0 125 653 1
+> tick 5
+ground 125,653 14*1/0.0*1/503.2*1/501.
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 4 75
+in ok
+> set 0 busy 1
+> drop 31 500 0 121 654 0
+> tick 4
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1.9*1.11*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 121,654 0*1/501.8*1/503.31*500/500.
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 8
+in ok
+> tick 2
+> drop 312 1 0 121 654 -
+> tick 2
+ground 121,654 0*1/501.8*1/503.31*500/500.312*1/0.
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 3 6
+in ok
+> tick 3
+ground 122,650 28*1n/500.8*1n/502.75*1/502.13*1/503.
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 0
+in ok
+> tick 4
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 0
+in ok
+> tick 3
+> in 3 TargetPosition GROUND_ITEM_TAKE 125 653 0
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*8.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 1
+> drop 75 1 0 123 652 0
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 13
+in ok
+ground 123,652 75*1/500.
+> tick 3
+> in 3 TargetPosition GROUND_ITEM_TAKE 121 654 312
+in ok
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 -1 75
+in ok
+> tick 2
+native block TAKE_OBJ p3 [g312*1@121,654 ] false
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*8.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1.312*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+out p3 0b741874616b656f626a65630438c40c01
+ground 121,654 0*1/501.8*1/503.31*500/500.
+> drop 17 1 0 121 654 0
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 13
+in ok
+ground 121,654 0*1/501.8*1/503.31*500/500.17*1/500.
+> tick 6
+ground 121,654 31*500/500.17*1/500.
+> drop 5 1 0 122 650 1
+> tick 3
+ground 122,650 28*1n/500.8*1n/502.75*1/502.13*1/503.5*1/501.
+> drop 7 1 0 121 654 0
+> in 3 TargetPosition GROUND_ITEM_TAKE 124 652 77
+in ok
+ground 121,654 31*500/500.17*1/500.7*1/500.
+> tick 6
+ground 125,653 0*1/503.2*1/501.
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 7
+in ok
+> tick 2
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 31
+in ok
+> tick 1
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 20
+in ok
+> drop 11 1 0 123 652 2
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 0 7
+in ok
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=0*1.308*1. eq= bank= pray=00000000000000 lv=1/1.3/5.1/40.20/40.1/1.44/60.18/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 123,652 75*1/500.11*1/502.
+> tick 3
+> set 2 iron 1
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 5
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.166*1.7*1.10*2.9*1.16*1.77*1.10*1.2*1.8*1.7*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.51/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> set 3 busy 1
+> set 0 iron 2
+> drop 11 3 1 123 652 -
+> set 2 iron 1
+> tick 2
+p3 at=121,654 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*8.8*1.9*1.6*1.308*1.8*1.9*1.11*1.166*1.5*1n.2*1.45*1.312*1. eq= bank= pray=00000000000000 lv=17/20.13/20.5/5.0/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 122,650 8*1n/502.75*1/502.13*1/503.5*1/501.
+ground 123,652 75*1/500.11*1/502.11*3n/0.
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> drop 75 1 0 125 653 3
+> tick 2
+ground 125,653 0*1/503.2*1/501.75*1/503.
+ground 122,650 75*1/502.13*1/503.5*1/501.
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 75
+in ok
+> tick 3
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> drop 8 1 0 125 653 3
+> tick 1
+ground 125,653 0*1/503.2*1/501.75*1/503.8*1/503.
+> drop 16 1 0 122 650 2
+> tick 6
+ground 122,650 75*1/502.13*1/503.5*1/501.16*1/502.
+> set 2 busy 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 16
+in ok
+p2 at=125,653 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.166*1.7*1.10*2.9*1.16*1.77*1.10*1.2*1.8*1.7*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.51/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 4
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 2 11
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=0*1.308*1. eq= bank= pray=00000000000000 lv=1/1.3/5.1/40.20/40.1/1.44/60.18/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 4
+ground 125,653 2*1/501.75*1/503.8*1/503.
+> drop 308 1 0 123 652 2
+> tick 4
+ground 123,652 75*1/500.11*1/502.11*3n/0.308*1/502.
+> drop 13 1 0 122 650 -
+> tick 2
+ground 122,650 75*1/502.13*1/503.5*1/501.16*1/502.13*1/0.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 6 308
+in ok
+> drop 11 1 0 125 653 3
+> tick 5
+ground 125,653 2*1/501.75*1/503.8*1/503.11*1/503.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 8 11
+in ok
+> tick 2
+> drop 13 1 0 123 652 -
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 24
+in ok
+ground 123,652 75*1/500.11*1/502.11*3n/0.308*1/502.13*1/0.
+> tick 1
+ground 122,650 13*1/503.5*1/501.16*1/502.13*1/0.
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 6 13
+in ok
+> tick 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 16
+in ok
+> tick 5
+> in 2 TargetPosition GROUND_ITEM_TAKE 9000 9000 9
+in ok
+> drop 166 1 0 121 654 2
+> tick 3
+ground 121,654 31*500/500.17*1/500.7*1/500.166*1/502.
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 13
+in ok
+> set 0 iron 1
+> tick 6
+p0 at=122,650 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.17*1.16*1.8*1.24*1.312*1.9*1n.1*1.312*1.1*1.9*1.11*1. eq= bank= pray=00000000000000 lv=1/20.1/1.4/5.3/20.11/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 122,650 5*1/501.16*1/502.13*1/0.
+ground 125,653 75*1/503.8*1/503.11*1/503.
+> tick 4
+ground 121,654 17*1/500.7*1/500.166*1/502.
+> world uranium.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 0 50 60
+> stat 0 1 0 1
+> stat 0 2 0 5
+> stat 0 3 30 60
+> stat 0 4 3 5
+> stat 0 5 3 40
+> inv 0 6 1 0 0
+> inv 0 15 1 0 0
+> inv 0 77 1 0 0
+> inv 0 0 1 1 0
+> inv 0 166 1 0 0
+> inv 0 166 1 0 0
+> inv 0 64 1 0 0
+> inv 0 10 1000 0 0
+> inv 0 10 1 0 0
+> inv 0 14 1 0 0
+> inv 0 17 1 0 0
+> inv 0 4 1 0 0
+> player 1 123 652 235
+> stat 1 0 37 60
+> stat 1 1 20 20
+> stat 1 3 17 20
+> stat 1 4 15 20
+> stat 1 5 59 60
+> stat 1 6 1 1
+> inv 1 31 5 0 0
+> player 2 125 653 10009
+> stat 2 0 3 5
+> stat 2 1 3 5
+> stat 2 3 5 20
+> stat 2 4 1 1
+> inv 2 20 1 0 0
+> inv 2 14 1 1 0
+> inv 2 20 1 0 0
+> inv 2 77 1 0 0
+> inv 2 13 1 0 0
+> inv 2 16 1 0 0
+> player 3 121 654 203
+> stat 3 0 5 5
+> stat 3 2 0 1
+> stat 3 3 0 20
+> stat 3 5 1 1
+> stat 3 6 47 60
+> inv 3 16 1 0 0
+> inv 3 45 1 0 0
+> inv 3 16 1 0 0
+> inv 3 17 1 0 0
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> watch 121 654
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.15*1.77*1.0*1n.166*1.166*1.64*1.10*1000.10*1.14*1.17*1.4*1. eq= bank= pray=00000000000000 lv=50/60.0/1.0/5.30/60.3/5.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=31*5. eq= bank= pray=00000000000000 lv=37/60.20/20.1/1.17/20.15/20.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 
+ground 123,652 
+ground 125,653 
+ground 121,654 
+> drop 9 1 0 121 654 1
+> tick 3
+ground 121,654 9*1/501.
+> in 0 TargetPosition GROUND_ITEM_TAKE 121 654 9
+in ok
+> tick 5
+> drop 14 1 0 122 650 1
+> tick 5
+ground 122,650 14*1/501.
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 166
+in ok
+> in 3 TargetPosition GROUND_ITEM_TAKE 121 654 9
+in ok
+> tick 6
+> drop 0 1 0 122 650 3
+> tick 3
+ground 122,650 14*1/501.0*1/503.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 3 9
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> drop 1 1 0 122 650 0
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 1 0
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 0025830000000000004e6f7468696e6720696e746572657374696e672068617070656e730a
+ground 122,650 14*1/501.0*1/503.1*1/500.
+> tick 3
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 1
+in ok
+> tick 2
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 14 1
+in ok
+> tick 3
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 1
+in ok
+> tick 6
+> drop 28 1 0 123 652 0
+> tick 6
+ground 123,652 28*1/500.
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 28
+in ok
+> tick 4
+> cache 1 cert_optout b 1
+> tick 3
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=31*5. eq= bank= pray=00000000000000 lv=37/60.20/20.1/1.17/20.15/20.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> drop 308 1 0 122 650 0
+> drop 16 1 0 122 650 -
+> tick 6
+ground 122,650 14*1/501.0*1/503.1*1/500.308*1/500.16*1/0.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 4 16
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 1
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 0
+in ok
+> set 0 busy 0
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 6 308
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 0
+in ok
+> tick 4
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 308
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.15*1.77*1.0*1n.166*1.166*1.64*1.10*1000.10*1.14*1.17*1.4*1. eq= bank= pray=00000000000000 lv=50/60.0/1.0/5.30/60.3/5.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 16
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 5
+native block TAKE_OBJ p0 [g308*1@122,650 ] false
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.15*1.77*1.0*1n.166*1.166*1.64*1.10*1000.10*1.14*1.17*1.4*1.308*1. eq= bank= pray=00000000000000 lv=50/60.0/1.0/5.30/60.3/5.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 000ecc74616b656f626a6563740a00075a0c013400
+ground 122,650 14*1/501.0*1/503.1*1/500.16*1/0.
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 16
+in ok
+p1 at=123,652 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=31*5. eq= bank= pray=00000000000000 lv=37/60.20/20.1/1.17/20.15/20.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 6
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 0
+in ok
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 308
+in ok
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 1 TargetPosition GROUND_ITEM_TAKE 124 652 15
+in ok
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=31*5. eq= bank= pray=00000000000000 lv=37/60.20/20.1/1.17/20.15/20.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 308
+in ok
+> tick 3
+> drop 4 1 0 125 653 -
+> tick 4
+ground 125,653 4*1/0.
+> drop 18 1 1 125 653 0
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 308
+in ok
+ground 125,653 4*1/0.18*1n/500.
+> tick 5
+> in 3 TargetPosition GROUND_ITEM_TAKE 125 653 4
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 5
+> set 1 iron 0
+> tick 4
+> in 3 TargetPosition GROUND_ITEM_TAKE 125 653 18
+in ok
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 -2 5
+in ok
+> tick 5
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 308
+in ok
+> tick 3
+ground 121,654 
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 75
+in ok
+> tick 4
+> cache 0 cert_optout b 1
+> tick 2
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.15*1.77*1.0*1n.166*1.166*1.64*1.10*1000.10*1.14*1.17*1.4*1.308*1. eq= bank= pray=00000000000000 lv=50/60.0/1.0/5.30/60.3/5.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 35 16
+in ok
+> tick 5
+ground 122,650 0*1/503.1*1/500.16*1/0.
+> drop 166 1 0 125 653 0
+> tick 5
+ground 125,653 4*1/0.18*1n/500.166*1/500.
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 18
+in ok
+> tick 3
+ground 122,650 1*1/500.16*1/0.
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 1 18
+in ok
+> tick 1
+> drop 0 1 1 122 650 0
+> in 1 TargetPosition GROUND_ITEM_TAKE 9000 9000 31
+in ok
+ground 122,650 1*1/500.16*1/0.0*1n/500.
+> tick 6
+ground 122,650 16*1/0.0*1n/500.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 1 308
+log player p2 suspicious for item use on ground item null item
+in ok
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 4
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 5
+native block TAKE_OBJ p2 [g4*1@125,653 ] false
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1.4*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 000ecc74616b656f626a6563740a00075a06000400
+ground 125,653 18*1n/500.166*1/500.
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 4
+in ok
+> tick 3
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 166
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.15*1.77*1.0*1n.166*1.166*1.64*1.10*1000.10*1.14*1.17*1.4*1.308*1. eq= bank= pray=00000000000000 lv=50/60.0/1.0/5.30/60.3/5.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 2
+ground 123,652 
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 35 4
+in ok
+> tick 3
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 7 16
+in ok
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 16
+in ok
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 8 18
+in ok
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 166
+in ok
+> tick 6
+native block TAKE_OBJ p0 [g16*1@122,650 ] false
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.15*1.77*1.0*1n.166*1.166*1.64*1.10*1000.10*1.14*1.17*1.4*1.308*1.16*1. eq= bank= pray=00000000000000 lv=50/60.0/1.0/5.30/60.3/5.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+out p0 000ecc74616b656f626a6563740a00075a0d001000
+ground 122,650 0*1n/500.
+> set 1 busy 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 308
+in ok
+p1 at=123,652 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=31*5. eq= bank= pray=00000000000000 lv=37/60.20/20.1/1.17/20.15/20.59/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 2
+> drop 20 1 0 122 650 2
+> tick 2
+ground 122,650 0*1n/500.20*1/502.
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 20
+in ok
+> tick 3
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 4
+in ok
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 0
+in ok
+> cache 1 cert_optout b 1
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 166
+in ok
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 0
+in ok
+> tick 2
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 18
+in ok
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> drop 77 1 0 121 654 0
+> tick 5
+ground 121,654 77*1/500.
+> in 3 TargetPosition GROUND_ITEM_TAKE 125 653 18
+in ok
+> tick 3
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 17
+in ok
+> tick 4
+> drop 981 1 0 121 654 1
+> tick 4
+ground 121,654 77*1/500.981*1/501.
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 0
+in ok
+> tick 4
+> drop 31 3 0 122 650 3
+> tick 2
+ground 122,650 0*1n/500.20*1/502.31*3/503.
+> drop 18 1 0 123 652 3
+> tick 5
+ground 123,652 18*1/503.
+ground 125,653 166*1/500.
+> set 0 busy 0
+> in 2 TargetPosition GROUND_ITEM_TAKE 122 650 0
+in ok
+> tick 6
+> drop 75 1 0 121 654 1
+> tick 5
+ground 121,654 77*1/500.981*1/501.75*1/501.
+> drop 77 1 0 121 654 -
+> set 2 busy 0
+> drop 1 1 0 121 654 2
+> set 3 iron 0
+> tick 3
+ground 121,654 77*1/500.981*1/501.75*1/501.77*1/0.1*1/502.
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 981
+in ok
+> tick 6
+> in 1 TargetPosition GROUND_ITEM_TAKE 121 654 75
+in ok
+> tick 4
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 31
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 3
+> drop 312 1 0 125 653 -
+> drop 9 1 0 122 650 1
+> tick 6
+ground 122,650 0*1n/500.20*1/502.31*3/503.9*1/501.
+ground 125,653 166*1/500.312*1/0.
+ground 125,653 312*1/0.
+> cache 3 cert_optout b 1
+> drop 11 500 0 121 654 2
+> tick 3
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 121,654 77*1/500.981*1/501.75*1/501.77*1/0.1*1/502.11*500/502.
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 9
+in ok
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 0 1
+in ok
+> tick 2
+native block USE_OBJ p3 [g1*1@121,654 i16*1 ] true
+native run USE_OBJ p3 [g1*1@121,654 i16*1 ]
+> in 3 TargetPosition GROUND_ITEM_TAKE 121 654 77
+in ok
+> tick 1
+native block TAKE_OBJ p3 [g77*1@121,654 ] true
+native run TAKE_OBJ p3 [g77*1@121,654 ]
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 122,650 20*1/502.31*3/503.9*1/501.
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 4 981
+in ok
+> tick 6
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 7 9
+in ok
+p0 at=122,650 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.15*1.77*1.0*1n.166*1.166*1.64*1.10*1000.10*1.14*1.17*1.4*1.308*1.16*1. eq= bank= pray=00000000000000 lv=50/60.0/1.0/5.30/60.3/5.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 11 1
+in ok
+> tick 1
+native block USE_OBJ p0 [g9*1@122,650 i10*1000 ] true
+native run USE_OBJ p0 [g9*1@122,650 i10*1000 ]
+> in 2 TargetPosition GROUND_ITEM_TAKE 121 654 75
+in ok
+> tick 3
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 0 5
+log player p2 suspicious for item use on ground item null item
+in ok
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 0 312
+in ok
+p3 at=121,654 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> drop 1 1 0 121 654 -
+> tick 5
+ground 121,654 77*1/500.981*1/501.75*1/501.77*1/0.1*1/502.11*500/502.1*1/0.
+> drop 31 3 0 122 650 2
+> tick 2
+ground 122,650 20*1/502.31*3/503.9*1/501.31*3/502.
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 1 312
+in ok
+out p2 0025830000000000004e6f7468696e6720696e746572657374696e672068617070656e730a
+> tick 4
+> cache 3 cert_optout b 1
+> set 2 busy 0
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 2 1
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1.4*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 3
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 30 1
+in ok
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1.4*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 5
+ground 122,650 31*3/503.9*1/501.31*3/502.
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 9
+in ok
+> tick 4
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 2 1
+in ok
+p2 at=125,653 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1.4*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 3
+ground 121,654 981*1/501.75*1/501.77*1/0.1*1/502.11*500/502.1*1/0.
+> set 2 busy 1
+> drop 75 1 0 122 650 -
+> tick 3
+p2 at=125,653 sprite=0 busy=true wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1.4*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+ground 122,650 31*3/503.9*1/501.31*3/502.75*1/0.
+> cache 0 cert_optout b 1
+> tick 4
+> set 2 iron 2
+> in 0 TargetPosition GROUND_ITEM_TAKE 121 654 1
+in ok
+p2 at=125,653 sprite=0 busy=true wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1.4*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> set 0 busy 1
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 312
+in ok
+p0 at=122,650 sprite=0 busy=true wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.15*1.77*1.0*1n.166*1.166*1.64*1.10*1000.10*1.14*1.17*1.4*1.308*1.16*1. eq= bank= pray=00000000000000 lv=50/60.0/1.0/5.30/60.3/5.3/40.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> tick 1
+> drop 308 1 0 125 653 0
+> tick 1
+ground 125,653 312*1/0.308*1/500.
+> drop 166 1 1 125 653 2
+> tick 1
+ground 125,653 312*1/0.308*1/500.166*1n/502.
+ground 121,654 75*1/501.77*1/0.1*1/502.11*500/502.1*1/0.
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 31
+in ok
+> tick 4
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 5 11
+in ok
+> set 1 iron 0
+> tick 6
+ground 122,650 9*1/501.31*3/502.75*1/0.
+ground 123,652 
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 75
+in ok
+> tick 4
+> cache 3 cert_optout b 1
+> tick 4
+> drop 45 1 0 123 652 -
+> tick 4
+ground 123,652 45*1/0.
+ground 121,654 77*1/0.1*1/502.11*500/502.1*1/0.
+> cache 0 cert_optout b 1
+> tick 1
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 0 11
+in ok
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 308
+in ok
+> tick 3
+ground 121,654 11*500/502.1*1/0.
+> cache 1 cert_optout b 1
+> in 3 TargetPosition GROUND_ITEM_TAKE 121 654 1
+in ok
+> tick 1
+native block TAKE_OBJ p3 [g1*1@121,654 ] false
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1.1*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+out p3 0b74df74616b656f626a65630401730400
+ground 121,654 11*500/502.
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 6 1
+in ok
+> tick 6
+> in 0 TargetPosition GROUND_ITEM_TAKE 123 652 13
+in ok
+> tick 2
+> in 2 ItemOnGroundItem GROUND_ITEM_USE_ITEM 122 650 1 18
+in ok
+> in 2 TargetPosition GROUND_ITEM_TAKE 123 652 45
+in ok
+> tick 5
+> set 3 busy 1
+> cache 1 cert_optout b 1
+> tick 5
+p3 at=121,654 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1.1*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 122,650 31*3/502.75*1/0.
+ground 125,653 308*1/500.166*1n/502.
+> drop 4 1 0 123 652 1
+> tick 5
+ground 123,652 45*1/0.4*1/501.
+ground 121,654 
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 31
+in ok
+> tick 1
+> in 3 TargetPosition GROUND_ITEM_TAKE 123 652 45
+in ok
+> tick 1
+> set 2 busy 1
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 75
+in ok
+> drop 5 1 0 122 650 2
+> tick 5
+ground 122,650 31*3/502.75*1/0.5*1/502.
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 2 45
+in ok
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 6 166
+in ok
+> cache 1 cert_optout b 1
+> tick 1
+> drop 981 1 1 123 652 2
+> drop 64 1 0 125 653 3
+> tick 3
+ground 123,652 45*1/0.4*1/501.981*1n/502.
+ground 125,653 308*1/500.166*1n/502.64*1/503.
+> in 3 TargetPosition GROUND_ITEM_TAKE 125 653 166
+in ok
+> in 0 TargetPosition GROUND_ITEM_TAKE 125 653 64
+in ok
+> in 3 TargetPosition GROUND_ITEM_TAKE 122 650 5
+in ok
+> tick 5
+> drop 4 1 0 123 652 -
+> tick 1
+ground 123,652 45*1/0.4*1/501.981*1n/502.4*1/0.
+> in 2 TargetPosition GROUND_ITEM_TAKE 125 653 64
+in ok
+> drop 9 1 0 122 650 2
+> tick 5
+ground 122,650 31*3/502.75*1/0.5*1/502.9*1/502.
+ground 122,650 75*1/0.5*1/502.9*1/502.
+> cache 2 cert_optout b 1
+> tick 4
+p2 at=125,653 sprite=0 busy=true wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=2 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=20*1.14*1n.20*1.77*1.13*1.16*1.4*1. eq= bank= pray=00000000000000 lv=3/5.3/5.1/1.5/20.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+> set 2 busy 1
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 5 0
+in ok
+> tick 3
+> in 0 ItemOnGroundItem GROUND_ITEM_USE_ITEM 121 654 2 6
+in ok
+> tick 1
+> in 0 TargetPosition GROUND_ITEM_TAKE 122 650 6
+in ok
+> tick 4
+> in 1 ItemOnGroundItem GROUND_ITEM_USE_ITEM 125 653 6 64
+in ok
+> tick 6
+ground 122,650 5*1/502.9*1/502.
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 4
+in ok
+> tick 3
+> drop 308 1 0 125 653 2
+> tick 1
+ground 125,653 308*1/500.166*1n/502.64*1/503.308*1/502.
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 5
+in ok
+> tick 1
+> in 3 TargetPosition GROUND_ITEM_TAKE 125 653 308
+in ok
+> tick 1
+> in 3 TargetPosition GROUND_ITEM_TAKE 125 653 308
+in ok
+> tick 6
+ground 125,653 166*1n/502.64*1/503.308*1/502.
+ground 125,653 64*1/503.308*1/502.
+> in 1 TargetPosition GROUND_ITEM_TAKE 123 652 981
+in ok
+> tick 4
+> in 3 ItemOnGroundItem GROUND_ITEM_USE_ITEM 123 652 29 981
+in ok
+> tick 2
+> drop 28 1 0 125 653 -
+> drop 16 1 0 122 650 3
+> tick 6
+ground 122,650 5*1/502.9*1/502.16*1/503.
+ground 125,653 64*1/503.308*1/502.28*1/0.
+> set 3 iron 1
+> tick 4
+p3 at=121,654 sprite=0 busy=true wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=1 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1.45*1.16*1.17*1.1*1. eq= bank= pray=00000000000000 lv=5/5.1/1.0/1.0/20.1/1.1/1.47/60.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=cert_optout=true; ev=
+ground 123,652 4*1/501.981*1n/502.4*1/0.
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 64
+in ok
+> tick 2
+> drop 6 1 0 123 652 1
+> tick 6
+ground 123,652 4*1/501.981*1n/502.4*1/0.6*1/501.
+> drop 20 1 0 125 653 2
+> tick 6
+ground 125,653 64*1/503.308*1/502.28*1/0.20*1/502.
+> drop 1 1 0 122 650 2
+> tick 6
+ground 122,650 5*1/502.9*1/502.16*1/503.1*1/502.
+> in 1 TargetPosition GROUND_ITEM_TAKE 125 653 20
+in ok
+> tick 4
+> in 1 TargetPosition GROUND_ITEM_TAKE 122 650 16
+in ok
+> drop 28 1 0 125 653 -
+> tick 5
+ground 125,653 64*1/503.308*1/502.28*1/0.20*1/502.28*1/0.
+ground 123,652 981*1n/502.4*1/0.6*1/501.
+> drop 77 1 0 125 653 0
+> tick 6
+ground 125,653 64*1/503.308*1/502.28*1/0.20*1/502.28*1/0.77*1/500.
+ground 122,650 9*1/502.16*1/503.1*1/502.
+> tick 4

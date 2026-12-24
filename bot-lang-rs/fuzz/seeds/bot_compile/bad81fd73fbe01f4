@@ -1,7 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-let n = 1;
-const r = bot.route(1, 2); if (r?.arrives?.isBefore(bot.now.after(5))) n = `${bot.now}`.length;
-return done();
-}

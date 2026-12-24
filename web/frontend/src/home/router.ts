@@ -21,6 +21,9 @@ export type Route =
     | {page: "welcome"}
     | {page: "link"}
     | {page: "info"; path: "/faq" | "/rules"}
+    | {page: "bots"; realm: string | null}
+    | {page: "bot"; realm: string; name: string}
+    | {page: "memory"; realm: string | null}
     | {page: "staff"; staff: StaffRoute};
 
 /**
@@ -57,6 +60,13 @@ export function parse(path: string): Route {
         return staff ? {page: "staff", staff} : {page: "home"};
     }
     if (path === "/link") return {page: "link"};
+    if (path === "/bots" || path === "/bots/") return {page: "bots", realm: null};
+    const memory = /^\/bots\/memory(?:\/([^/]+))?\/?$/.exec(path);
+    if (memory) return {page: "memory", realm: memory[1] ? decodeURIComponent(memory[1]) : null};
+    const botsOf = /^\/bots\/([^/]+)\/?$/.exec(path);
+    if (botsOf) return {page: "bots", realm: decodeURIComponent(botsOf[1])};
+    const bot = /^\/bots\/([^/]+)\/([^/]+)\/?$/.exec(path);
+    if (bot) return {page: "bot", realm: decodeURIComponent(bot[1]), name: decodeURIComponent(bot[2])};
     const named = /^\/characters\/([^/]+)\/([^/]+)\/?$/.exec(path);
     if (named) return {page: "characters", realm: decodeURIComponent(named[1]), name: decodeURIComponent(named[2])};
     const player = /^\/hiscores\/([^/]+)\/([^/]+)\/?$/.exec(path);

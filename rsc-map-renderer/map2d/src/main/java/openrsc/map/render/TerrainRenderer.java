@@ -17,7 +17,13 @@ import org.slf4j.LoggerFactory;
  * {@code mult} px. Rows run north to south and x is mirrored, so east is on the right and tile
  * x = 0 is the rightmost column. A ground-floor tile in no landscape sector is drawn as the stock
  * client draws one, as water edged here and there with grey rock; on the other floors such a tile
- * is transparent, as the client draws nothing there. Every other tile is opaque.
+ * is transparent, as the client draws nothing there. On the first and second floors a tile with no
+ * overlay is black: the client leaves its ground out of the scene and the minimap, and shows the
+ * black it clears each frame to, the floor below unloaded. Every other tile is opaque.
+ *
+ * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/Client_Base/src/orsc/graphics/three/World.java#L559">World.generateLandscapeModel</a>
+ * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/Client_Base/src/orsc/mudclient.java#L5178">mudclient's frame, cleared black</a>
+ * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/Client_Base/src/orsc/mudclient.java#L14463">mudclient's region, its floor's sections alone</a>
  */
 public final class TerrainRenderer {
 
@@ -37,6 +43,13 @@ public final class TerrainRenderer {
 
     /** Overlay 9, the grey rock the client edges a missing sector with, as a 1-based tile def id. */
     private static final int GREY_ROCK_OVERLAY = 9;
+
+    /**
+     * What the client's minimap draws for a tile of the first or second floor with no overlay.
+     *
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/df86308af/Client_Base/src/orsc/graphics/three/Scene.java#L396">Scene.resourceToColor</a>
+     */
+    private static final int BARE_UPPER_FLOOR = 0x000000;
 
     /**
      * Renders {@code floor} at {@code mult} times {@link #SCALE} px per tile; a {@code mult} below 1
@@ -71,6 +84,8 @@ public final class TerrainRenderer {
                 if (overlay > 0) {
                     rgb = overlayColor(overlay - 1, tileDefs);
                     overlayCount++;
+                } else if (floor == 1 || floor == 2) {
+                    rgb = BARE_UPPER_FLOOR;
                 } else {
                     rgb = BIOME[cm.groundTexture(x, absZ) & 0xFF];
                 }

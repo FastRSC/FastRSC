@@ -71,6 +71,8 @@ export type Packet =
     | {k: "acceptTrade"}
     | {k: "declineTrade"}
     | {k: "privateMessage"; name: string; text: string}
+    /** A `bot.packet` call's command, sent as the script made it. */
+    | {k: "packet"}
     | {k: "idle"}
     | {k: "stop"; why: string};
 

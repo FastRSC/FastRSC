@@ -1,0 +1,10 @@
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+function f(n: number): Action {
+const a = [n];
+const f = (x: number, y: number) => x - y;
+a.sort(f);
+}
+
+export function onTick(): Action {
+return done();
+}

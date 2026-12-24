@@ -1,0 +1,12 @@
+[package]
+name = "fastrsc-botlink"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "fastrsc_botlink"
+path = "src/lib.rs"
+
+[dependencies]

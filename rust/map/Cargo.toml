@@ -1,0 +1,22 @@
+[package]
+name = "fastrsc-map"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# The world map's audiences (docs/2026-11-24-world-map.md §7), `:map`'s port: a world's rows as each audience is sent
+# them, encoded once for all its viewers, and the map renderer's `WorldWire`, the frames' codec. No socket, thread or
+# clock of its own: the bot transport's map links and the world's feed drive it.
+[lib]
+name = "fastrsc_map"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-java = { path = "../java" }
+fastrsc-world = { path = "../world" }
+sha2 = { version = "0.10", default-features = false }
+base64 = "0.22"
+
+[dev-dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

@@ -74,7 +74,7 @@ public final class ReplayDriver {
     }
 
     private final Recording recording;
-    private final TargetServer target;
+    private final Target target;
     private final Options options;
     private Recording expected;
     private final Recording actual;
@@ -110,7 +110,7 @@ public final class ReplayDriver {
      * @param writer where the target's side goes as a {@code .rrec}, or null
      * @param replayInfo what META's {@code replay} says about this run
      */
-    public ReplayDriver(Recording recording, TargetServer target, Boot boot, Options options, RrecWriter writer, ObjectNode replayInfo) {
+    public ReplayDriver(Recording recording, Target target, Boot boot, Options options, RrecWriter writer, ObjectNode replayInfo) {
         this.recording = recording;
         this.target = target;
         this.boot = boot;
@@ -200,11 +200,22 @@ public final class ReplayDriver {
     }
 
     /**
+     * The target as a server in this JVM, for what a replay reaches in its memory (a hosted engine's link, a hosted
+     * token, the engine feed, a relabel replay's seats); a process target refuses the replay.
+     */
+    private TargetServer inJvm(String what) {
+        if (target instanceof TargetServer s) {
+            return s;
+        }
+        throw new Target.Refusal(what + " needs the target in this JVM, not " + target);
+    }
+
+    /**
      * Why a replay of {@code r} into {@code target} cannot compare SAVED, or null: the target has no
      * {@code saved()}, or the recording did not end where its recorder writes them ({@code recordTo(null)},
      * END reason {@code finished}).
      */
-    public static String savedRefusal(Recording r, TargetServer target) {
+    public static String savedRefusal(Recording r, Target target) {
         if (!target.hasSaved()) {
             return "the target has no saved() returning byte[]";
         }
@@ -269,7 +280,8 @@ public final class ReplayDriver {
             long t0 = System.nanoTime();
             boot();
             bootNs = System.nanoTime() - t0;
-            feed = EngineFeedSink.open(recording.path(), target);
+            feed = System.getProperty(EngineFeedSink.PROPERTY) == null ? null
+                    : EngineFeedSink.open(recording.path(), inJvm("the engine feed's dump"));
             savedNotCompared = compare ? savedRefusal(recording, target) : "the replay only drives to a tick";
             replayInfo.put("saved", savedNotCompared == null);
             emit(new Rec.Meta(recording.meta().withReplay(replayInfo).text()));
@@ -278,7 +290,7 @@ public final class ReplayDriver {
             emit(new Rec.Init(digestFrame()));
             comparator = new TickComparator(expected, actual, options.normalisers(), false);
             if (relabelConfig != null) {
-                relabel = new Relabel(relabelConfig, recording, target, comparator::ignorePurpose);
+                relabel = new Relabel(relabelConfig, recording, inJvm("a relabel replay"), comparator::ignorePurpose);
                 relabel.start();
             }
             if (compare) {
@@ -339,6 +351,8 @@ public final class ReplayDriver {
                 return finish(new Outcome.Diverged(last, tail, comparator.rngAgreedThrough(), null), last);
             }
             return finish(new Outcome.Clean(expected.tickCount()), last);
+        } catch (Target.Refusal e) {
+            return finish(new Outcome.Refused(e.getMessage()), tick);
         } catch (IOException | RuntimeException e) {
             return finish(new Outcome.Failed(tick, Failures.describe(e)), tick);
         } finally {
@@ -364,7 +378,7 @@ public final class ReplayDriver {
      * The same replay one step at a time, for a host stepping several worlds together (§10.11): {@link Stepped#open},
      * then per tick {@link Stepped#next}, {@link Stepped#between}, {@link Stepped#tick} and {@link Stepped#after}, then
      * {@link Stepped#end}. Each returns the outcome once the replay is over (a divergence, a failure, the end), else
-     * null. The target may run already ({@link TargetServer#attached}): then it is not booted here.
+     * null. The target may run already ({@link Target#attached}): then it is not booted here.
      */
     public Stepped stepped() {
         return new Stepped();
@@ -404,7 +418,7 @@ public final class ReplayDriver {
                 emit(new Rec.Init(digestFrame()));
                 comparator = new TickComparator(expected, actual, options.normalisers(), false);
                 if (relabelConfig != null) {
-                    relabel = new Relabel(relabelConfig, recording, target, comparator::ignorePurpose);
+                    relabel = new Relabel(relabelConfig, recording, inJvm("a relabel replay"), comparator::ignorePurpose);
                     relabel.start();
                 }
                 List<Finding> f = comparator.compareInit();
@@ -501,6 +515,9 @@ public final class ReplayDriver {
         }
 
         private Outcome failed(Exception e) {
+            if (e instanceof Target.Refusal r) {
+                return outcome = finish(new Outcome.Refused(r.getMessage()), k);
+            }
             return outcome = finish(new Outcome.Failed(k, Failures.describe(e)), k);
         }
 
@@ -610,7 +627,7 @@ public final class ReplayDriver {
             // A hosted bot's token the host kept, as the website mints one
             if (r instanceof Rec.Host h && h.call().equals("hostedToken") && h.args().size() == 2
                     && h.args().get(0) instanceof String username && h.args().get(1) instanceof String token) {
-                if (!target.hostedToken(username, token)) {
+                if (!inJvm("a hosted token").hostedToken(username, token)) {
                     throw new IllegalStateException("the target has no account " + username + " to keep a hosted token for");
                 }
                 emit(h);
@@ -632,8 +649,9 @@ public final class ReplayDriver {
             }
             if (open.engine()) {
                 // A hosted engine's link, which the target opens in memory
-                ordinal = target.engineOpen();
-                rc = ReplayConnection.engine(open.conn(), target, ordinal);
+                TargetServer server = inJvm("a hosted engine's link");
+                ordinal = server.engineOpen();
+                rc = ReplayConnection.engine(open.conn(), server, ordinal);
             } else {
                 rc = ReplayConnection.socket(open.conn(), target.port(), (int) options.acceptTimeoutMs());
                 ordinal = target.awaitAccepted(rc.localPort(), options.acceptTimeoutMs());

@@ -53,7 +53,7 @@ class LabPageRunBrowserTest extends LabPageBrowserTest {
         await(variable("walking") + " === 'true'");
         // Paused, so the bot stands still under the menu; killed, then run on.
         browser.click(RUN + ".click()");
-        await(RUN + ".textContent === 'Run'");
+        await(RUN + ".textContent === 'Resume'");
         botMenuWith("Kill ");
         choose("Kill");
         browser.click(RUN + ".click()");
@@ -65,7 +65,7 @@ class LabPageRunBrowserTest extends LabPageBrowserTest {
     }
 
     @Test
-    void aStoppedScriptIsPausedARunResumesItAndAResetRunsAtOnce() throws Exception {
+    void aStoppedScriptIsPausedAResumeRunsItOnAndARestartRunsAtOnce() throws Exception {
         f = WebFixture.labBakes(dir);
         f.start();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));
@@ -78,19 +78,19 @@ class LabPageRunBrowserTest extends LabPageBrowserTest {
                 + " localStorage.setItem('fastrsc.lab.open', 'stopper.ts');");
         browser.navigate(page);
         await(TABS + ".length > 0 && document.querySelector('.bl-map canvas') != null && !" + RUN + ".disabled");
-        browser.eval("if (" + RUN + ".textContent === 'Run') " + RUN + ".click()");
+        browser.eval("if (" + RUN + ".textContent !== 'Pause') " + RUN + ".click()");
 
-        // Stopped: paused, saying why; Run and Step on.
-        await(STATUS + " === 'Stopped: Counted' && " + RUN + ".textContent === 'Run'");
+        // Stopped: paused, saying why; Resume and Step on.
+        await(STATUS + " === 'Stopped: Counted' && " + RUN + ".textContent === 'Resume'");
         assertEquals("3", browser.eval(variable("ticks")).asString());
-        assertEquals(false, browser.eval(RUN + ".disabled || " + STEP + ".disabled").asBoolean(), "Run and Step, on");
+        assertEquals(false, browser.eval(RUN + ".disabled || " + STEP + ".disabled").asBoolean(), "Resume and Step, on");
         browser.screenshot(SHOTS.resolve("resume-stopped.png"));
 
         // A step runs it again, from its count: the same cause, the same stop.
         browser.click(STEP + ".click()");
         await(variable("ticks") + " === '4' && " + STATUS + " === 'Stopped: Counted'");
 
-        // Its cause gone, Run resumes it from where it was: the count goes on, the stop no longer said.
+        // Its cause gone, Resume runs it on from where it was: the count goes on, the stop no longer said.
         typeLibrary("export function limit(): number { return 1000000; }");
         browser.click(tab("stopper.ts") + ".querySelector('.bl-tab-name').click()");
         await(SHOWN + " === 'stopper.ts' && !" + RUN + ".disabled");
@@ -99,11 +99,11 @@ class LabPageRunBrowserTest extends LabPageBrowserTest {
                 + " && !" + STATUS + ".startsWith('Stopped')");
         browser.screenshot(SHOTS.resolve("resume-running.png"));
 
-        // Reset: a fresh run, running at once.
+        // Restart: a fresh run, running at once.
         browser.click(RUN + ".click()");
-        await(RUN + ".textContent === 'Run'");
+        await(RUN + ".textContent === 'Resume'");
         int counted = Integer.parseInt(browser.eval(variable("ticks")).asString());
-        browser.click("[...document.querySelectorAll('.bl-bar button')].find(b => b.textContent === 'Reset').click()");
+        browser.click("[...document.querySelectorAll('.bl-bar button')].find(b => b.textContent === 'Restart').click()");
         await(RUN + ".textContent === 'Pause' && Number(" + variable("ticks") + ") < " + counted
                 + " && Number(" + variable("ticks") + ") > 0");
         browser.screenshot(SHOTS.resolve("resume-reset.png"));
@@ -129,10 +129,9 @@ class LabPageRunBrowserTest extends LabPageBrowserTest {
         browser.screenshot(SHOTS.resolve("realm-only.png"));
 
         // On Kimchi: Run on, and it runs.
-        browser.eval("(() => { const s = document.querySelector('select[aria-label=Realm]');"
-                + " Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'kimchi');"
-                + " s.dispatchEvent(new Event('change', {bubbles: true})); })()");
-        await("document.querySelector('select[aria-label=Realm]').value === 'kimchi' && " + TABS + ".length > 0 && !"
+        browser.eval("document.querySelector('[aria-label=Realm] a[href=\"?realm=kimchi\"]').click()");
+        await("document.querySelector('[aria-label=Realm] [aria-checked=true]').getAttribute('href') === '?realm=kimchi' && "
+                + TABS + ".length > 0 && !"
                 + RUN + ".disabled");
         browser.click(RUN + ".click()");
         await(row("kimchi.ts") + ".classList.contains('running') && " + RUN + ".textContent === 'Pause'");

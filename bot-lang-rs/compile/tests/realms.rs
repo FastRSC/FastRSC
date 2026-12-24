@@ -235,3 +235,15 @@ fn script_config_realms_is_a_list_of_realms_written_out() {
     .ir_json();
     assert!(config.contains(r#""config":"{\"realms\":[\"kimchi\"]}""#), "{config}");
 }
+
+#[test]
+fn a_packet_only_kimchis_client_sends_is_an_error_at_its_call_on_radium() {
+    let call = "bot.packet.bankDepositInventory()";
+    assert_eq!(
+        alone("", &format!("    return {call};")),
+        one("main.ts", call, "bot.packet.bankDepositInventory is Kimchi only; this runs on Radium.")
+    );
+    assert_eq!(alone("", "    return bot.packet.bankDeposit(ItemId.COINS, 5);"), Vec::new());
+    let kimchi = "export const scriptConfig: ScriptConfig = {realms: [\"kimchi\"]};";
+    assert_eq!(alone(kimchi, &format!("    return {call};")), Vec::new());
+}

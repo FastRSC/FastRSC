@@ -1,8 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-let n = 1;
-let u: number | undefined;
-return u == undefined ? done() : u === undefined ? idle() : done();
-return done();
-}

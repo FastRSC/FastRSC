@@ -1,0 +1,27 @@
+# World.unregisterPlayer from content: a staff member's ::kick of a player (by the name its hash is, "mt" for p1,
+# "mu" for p2), whose "Manual Unregister Player" event a second on finds the player still in the world (the script runs no logout phase) and unregisters it at once through
+# the world's hook, as the server sets it; the same player kicked again, its end the first kick's; a second player
+# kicked in the same tick as the first's event; and a name that is not online, which queues no event.
+world rsccabbage.conf 0
+content
+unregisterhook
+player 0 220 446 10009
+player 1 220 447 10009
+player 2 221 446 10009
+set 0 group 0
+set 0 ip 10.0.0.1
+set 1 ip 10.0.0.2
+set 2 ip 10.0.0.3
+watch 220 446
+watch 220 447
+tick 1
+in 0 Command COMMAND 6b69636b206d74
+tick 1
+tick 1
+tick 1
+in 0 Command COMMAND 6b69636b206d74
+tick 2
+in 0 Command COMMAND 6b69636b206d75
+tick 3
+in 0 Command COMMAND 6b69636b206e6f626f6479
+tick 3

@@ -146,7 +146,7 @@ void worldTest("on Kimchi the woodcutter chops and banks with its axe in the equ
         await s.step();
         for (const x of b.run?.sent ?? []) sent.push(x.packet);
     };
-    const banked = () => b.state["script.ts#trips"] === "1" && b.state["script.ts#banking"] === "false";
+    const banked = () => b.state["script.ts#trips"] === "1";
     for (let i = 0; i < 600 && !banked(); i++) await step();
     assert.ok(banked(), `banked a pack: ${b.state["script.ts#trips"] ?? "no"} trips`);
     const chopping = () => b.log.slice(-40).some((l) => l.server && l.text.includes("You get some wood"));
@@ -179,7 +179,7 @@ void worldTest(
                 body,
                 BANK,
                 "{item: ItemId.RING_OF_RECOIL, amount: 1, worn: true}, {item: ItemId.BRONZE_SHORT_SWORD, amount: 1, worn: true}",
-                `import {openBank} from "@fastrsc/library";`,
+                `import {Bank} from "@fastrsc/library";`,
                 true,
             );
         const {s, b} = await started("kimchi", "Labtab", kimchi("return idle();"));
@@ -227,7 +227,7 @@ void worldTest(
             (await s.character("Labtab"))?.bank.find((i) => i.item === id)?.amount ?? 0;
         assert.ok(
             await run(
-                `if (!bot.bankOpen) return openBank(); const r = ${ring}; return r ? bot.depositWorn(r) : done();`,
+                `if (!bot.bankOpen) return bot.openBank(Bank.SEERS_VILLAGE); const r = ${ring}; return r ? bot.depositWorn(r) : done();`,
                 () => !tabbed(b).includes(RING),
                 80,
             ),
@@ -259,9 +259,9 @@ const SWORDS = "{item: ItemId.BRONZE_SHORT_SWORD, amount: 1}, {item: ItemId.BRON
 
 for (const realm of REALMS) {
     void worldTest(
-        `bot.item finds and bot.count counts a worn or a carried one, and bankDeposit banks only the carried, on ${realm}`,
+        `bot.item finds and bot.count counts a worn or a carried one, and a loadout of one worn banks only the carried, on ${realm}`,
         async () => {
-            const head = `import {bankDeposit} from "@fastrsc/library";`;
+            const head = `const one: Loadout = {items: [{item: ItemId.BRONZE_SHORT_SWORD, max: 1, equip: true}]};`;
             const {s, b} = await started(realm, "Labpick", script("return idle();", BANK, SWORDS, head));
             await s.step();
             assert.equal(b.state["script.ts#item"], "carried", "any: the inventory's first");
@@ -272,7 +272,7 @@ for (const realm of REALMS) {
             assert.ok(
                 await ran(
                     s,
-                    script("return bankDeposit(ItemId.BRONZE_SHORT_SWORD);", BANK, SWORDS, head),
+                    script("return bot.ensureLoadout(one);", BANK, SWORDS, head),
                     () => b.state["script.ts#count"] === "1",
                     80,
                 ),
@@ -287,17 +287,19 @@ for (const realm of REALMS) {
 }
 
 void worldTest("on Radium the bank's deposit of an item worn last takes the worn one", async () => {
-    const head = `import {openBank} from "@fastrsc/library";`;
-    const {s, b} = await started("radium", "Labbank", script("return idle();", BANK, SWORDS, head));
+    const {s, b} = await started("radium", "Labbank", script("return idle();", BANK, SWORDS));
     assert.ok(
         await ran(
             s,
             script(
-                `if (!bot.bankOpen) return openBank();
+                `if (!bot.bankOpen) {
+        if (bot.menu.length > 0) return bot.answer("access my bank");
+        const banker = bot.nearestNpc(NpcId.BANKER);
+        return banker ? bot.talkTo(banker) : done();
+    }
     return bot.count(ItemId.BRONZE_SHORT_SWORD) == 2 ? bot.deposit(ItemId.BRONZE_SHORT_SWORD, 1) : done();`,
                 BANK,
                 SWORDS,
-                head,
             ),
             () => b.state["script.ts#count"] === "1",
             80,

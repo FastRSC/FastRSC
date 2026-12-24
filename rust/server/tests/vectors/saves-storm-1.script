@@ -1,0 +1,798 @@
+world default.conf
+player 0 alice
+player 1 bob
+player 2 carol
+player 3 dave
+player 4 erin
+player 5 frank
+player 6 grace
+player 7 heidi
+run
+save 1
+logout 7
+save 6
+pass 0 3 10 8
+link 0 3
+fail 6 refused
+save 2
+save 5
+periodic 3
+save 3
+run
+together 4 1
+ticks 10
+run
+save 4
+run
+together 0 5
+hand 5 6 10 7
+periodic 4
+run
+pass 3 4 10 8
+link 3 4
+pass 6 3 10 6
+link 6 3
+ticks 1
+hand 3 5 10 3
+pass 4 3 20 1
+link 4 3
+run
+fail 4 unreachable
+hand 1 6 10 1
+hand 6 1 10 4
+together 3 4
+together 6 4
+link 2 5
+pass 5 0 20 3
+link 5 0
+pass 4 1 10 8
+periodic 4
+pass 4 3 11 7
+link 4 3
+fail 4 unreachable
+fail 2 refused
+link 5 1
+ticks 10
+save 0
+pass 6 0 11 4
+link 6 0
+periodic 6
+periodic 2
+run
+fail 5 refused
+together 3 5
+save 3
+pass 3 2 10 5
+link 3 2
+run
+run
+save 0
+move 1 182
+hand 3 5 10 7
+run
+hand 5 6 10 4
+save 4
+run
+pass 5 6 20 5
+link 5 6
+together 1 0
+together 6 0
+save 2
+save 4
+fail 4 refused
+periodic 4
+fail 6 refused
+together 3 1
+move 1 321
+pass 4 1 20 7
+link 4 1
+together 3 0
+run
+periodic 0
+ticks 10
+together 3 1
+run
+hand 2 5 10 4
+save 0
+periodic 1
+together 4 1
+hand 2 4 10 5
+together 2 6
+run
+run
+link 1 4
+save 0
+run
+run
+fail 2 refused
+link 0 4
+run
+link 2 6
+run
+run
+move 0 146
+run
+periodic 6
+pass 6 4 10 8
+link 6 4
+ticks 1
+run
+link 4 2
+together 5 3
+together 1 5
+ticks 10
+together 5 4
+pass 3 2 10 6
+periodic 3
+ticks 20
+periodic 5
+together 4 1
+save 1
+run
+logout 3
+run
+save 4
+ticks 10
+save 1
+run
+periodic 0
+save 1
+ticks 1
+together 6 0
+pass 2 4 10 2
+link 2 4
+hand 2 0 10 3
+run
+save 2
+together 5 6
+link 1 6
+ticks 5
+pass 1 2 10 1
+link 1 2
+periodic 6
+run
+link 5 2
+save 5
+periodic 2
+run
+move 0 396
+save 1
+pass 2 6 11 3
+link 2 6
+save 1
+hand 5 2 10 8
+periodic 6
+run
+together 6 4
+run
+run
+save 5
+together 1 2
+pass 2 5 20 8
+link 2 5
+run
+periodic 5
+periodic 2
+pass 5 0 11 6
+link 5 0
+ticks 1
+run
+together 6 0
+run
+pass 5 0 10 7
+periodic 4
+save 2
+save 4
+pass 5 6 10 5
+link 5 6
+save 4
+pass 1 5 10 1
+link 1 5
+run
+together 1 6
+together 5 1
+run
+link 4 1
+run
+run
+run
+link 0 6
+together 0 5
+save 6
+run
+move 4 488
+save 5
+together 4 6
+together 5 4
+pass 6 5 20 7
+link 6 5
+run
+ticks 5
+run
+move 4 330
+periodic 5
+move 5 396
+together 4 6
+run
+pass 6 0 20 4
+link 6 0
+fail 6 refused
+fail 6 refused
+ticks 1
+ticks 20
+together 6 5
+pass 4 2 11 1
+link 4 2
+pass 0 5 11 2
+link 0 5
+hand 0 1 10 3
+pass 6 0 20 5
+link 6 0
+periodic 1
+save 2
+logout 6
+periodic 4
+together 5 2
+link 1 4
+ticks 10
+run
+run
+together 5 4
+ticks 5
+run
+fail 5 unreachable
+pass 1 2 10 3
+link 1 2
+together 4 2
+save 4
+save 1
+together 1 4
+save 0
+run
+pass 1 0 20 8
+link 1 0
+fail 2 refused
+pass 0 1 11 8
+link 0 1
+periodic 1
+link 2 4
+pass 4 1 11 6
+link 4 1
+run
+ticks 20
+run
+pass 2 1 20 3
+link 2 1
+pass 0 5 20 1
+link 0 5
+save 2
+save 2
+save 0
+pass 2 0 10 1
+link 2 0
+move 1 532
+pass 1 4 20 5
+save 1
+together 5 1
+run
+hand 5 4 10 7
+ticks 1
+run
+run
+save 4
+hand 0 4 10 2
+save 2
+logout 0
+run
+ticks 10
+run
+save 1
+ticks 10
+ticks 1
+pass 4 1 10 4
+link 4 1
+ticks 20
+logout 1
+run
+periodic 4
+save 4
+fail 4 refused
+pass 4 5 11 6
+link 4 5
+hand 5 2 10 3
+ticks 1
+pass 4 5 11 7
+save 2
+fail 5 refused
+pass 2 4 20 6
+link 2 4
+hand 4 5 10 3
+periodic 2
+run
+run
+run
+move 5 204
+fail 4 unreachable
+run
+hand 2 5 10 7
+run
+periodic 4
+run
+pass 2 4 11 4
+link 2 4
+run
+periodic 4
+hand 5 4 10 8
+fail 2 unreachable
+save 5
+periodic 4
+link 4 2
+run
+hand 5 4 10 7
+pass 5 4 10 8
+link 5 4
+periodic 5
+ticks 1
+pass 4 5 20 1
+pass 2 5 11 5
+link 2 5
+ticks 20
+pass 4 2 10 7
+link 4 2
+pass 2 4 10 5
+run
+move 4 321
+periodic 4
+move 4 146
+periodic 2
+ticks 1
+pass 4 2 10 7
+link 4 2
+save 2
+link 5 2
+together 5 4
+ticks 20
+run
+periodic 5
+ticks 1
+move 4 250
+run
+save 2
+periodic 4
+ticks 10
+ticks 10
+save 4
+run
+save 5
+together 5 4
+hand 2 5 10 5
+pass 5 2 10 5
+link 5 2
+hand 5 2 10 3
+together 4 5
+together 5 4
+pass 2 4 11 4
+link 2 4
+ticks 20
+save 5
+fail 4 refused
+pass 4 5 10 3
+periodic 5
+link 5 2
+periodic 5
+pass 2 4 10 1
+save 5
+move 2 540
+fail 4 unreachable
+save 4
+save 4
+together 2 5
+together 2 5
+hand 2 4 10 6
+save 2
+run
+save 5
+save 4
+together 4 2
+fail 5 refused
+move 4 417
+link 5 4
+together 5 4
+link 2 4
+periodic 2
+together 2 4
+hand 2 4 10 5
+pass 4 2 10 6
+link 4 2
+link 5 4
+fail 5 refused
+save 5
+move 5 523
+run
+run
+run
+pass 4 5 20 3
+link 4 5
+hand 5 2 10 1
+pass 5 2 20 2
+link 5 2
+together 4 5
+pass 4 5 11 1
+link 4 5
+run
+hand 2 5 10 6
+ticks 10
+run
+save 5
+save 4
+pass 2 4 20 6
+link 2 4
+fail 5 refused
+together 4 5
+ticks 5
+save 5
+run
+run
+run
+run
+pass 4 2 10 2
+link 4 2
+ticks 20
+pass 5 4 20 4
+link 5 4
+fail 4 refused
+save 2
+ticks 1
+ticks 10
+run
+save 2
+hand 4 2 10 7
+run
+together 2 5
+ticks 5
+fail 2 unreachable
+periodic 2
+move 2 453
+periodic 5
+link 4 2
+save 2
+save 2
+ticks 1
+together 4 5
+fail 4 unreachable
+ticks 20
+link 5 4
+move 5 513
+run
+periodic 4
+ticks 1
+together 5 4
+periodic 2
+together 4 5
+save 4
+periodic 2
+link 2 5
+fail 5 unreachable
+move 4 142
+save 5
+save 5
+pass 4 5 10 3
+link 4 5
+run
+together 4 2
+together 5 4
+together 2 5
+pass 2 4 11 2
+link 2 4
+move 4 111
+fail 4 refused
+save 4
+run
+save 5
+ticks 20
+run
+run
+ticks 1
+move 2 379
+together 5 2
+move 5 571
+run
+pass 4 5 11 2
+link 4 5
+link 2 5
+pass 4 2 11 6
+move 2 121
+periodic 4
+run
+periodic 4
+together 4 2
+save 2
+run
+save 4
+run
+save 5
+pass 4 5 11 8
+save 2
+ticks 10
+pass 2 4 20 1
+link 2 4
+fail 2 refused
+together 2 4
+fail 4 unreachable
+run
+together 2 4
+run
+periodic 4
+fail 5 refused
+run
+fail 4 refused
+ticks 5
+link 4 5
+save 5
+pass 2 4 10 5
+link 2 4
+periodic 5
+ticks 1
+ticks 5
+link 5 2
+run
+pass 2 5 11 1
+link 2 5
+ticks 1
+periodic 5
+save 2
+ticks 20
+pass 2 5 11 6
+periodic 5
+save 5
+periodic 4
+save 5
+save 2
+periodic 5
+pass 4 2 11 6
+link 4 2
+periodic 5
+move 2 252
+fail 5 refused
+save 2
+run
+together 5 4
+periodic 5
+run
+fail 5 unreachable
+fail 5 refused
+link 4 5
+periodic 4
+ticks 20
+hand 4 2 10 4
+run
+pass 5 2 11 1
+link 5 2
+periodic 4
+together 5 2
+together 2 4
+periodic 5
+save 2
+save 5
+run
+periodic 5
+ticks 10
+pass 4 5 20 8
+pass 2 5 10 1
+link 2 5
+periodic 5
+periodic 4
+ticks 10
+pass 2 4 10 3
+link 2 4
+link 4 5
+together 5 4
+fail 5 refused
+pass 5 4 11 2
+link 5 4
+run
+pass 5 4 10 1
+link 5 4
+save 5
+periodic 2
+pass 5 2 20 1
+link 5 2
+hand 2 5 10 6
+link 2 5
+together 4 2
+run
+pass 2 5 10 4
+save 5
+save 4
+hand 5 2 10 2
+periodic 2
+save 4
+save 4
+periodic 4
+run
+pass 2 5 10 3
+link 2 5
+ticks 1
+run
+hand 5 4 10 4
+ticks 5
+together 4 5
+run
+pass 4 2 10 8
+periodic 2
+hand 4 5 10 6
+pass 4 5 11 6
+link 4 5
+pass 4 2 11 3
+link 4 2
+periodic 2
+save 5
+periodic 2
+periodic 5
+save 4
+run
+move 2 135
+pass 5 2 10 1
+link 5 2
+ticks 10
+run
+together 5 4
+run
+run
+save 5
+link 4 5
+ticks 5
+periodic 4
+pass 2 5 11 3
+link 2 5
+fail 2 unreachable
+run
+periodic 4
+pass 4 2 10 5
+link 4 2
+ticks 1
+pass 2 4 10 6
+link 2 4
+save 2
+fail 5 refused
+periodic 5
+run
+link 4 5
+save 2
+fail 4 unreachable
+together 2 4
+save 2
+save 5
+periodic 2
+run
+run
+fail 4 refused
+pass 2 4 20 4
+link 2 4
+fail 5 unreachable
+together 4 2
+pass 4 2 20 4
+link 4 2
+run
+save 5
+save 5
+hand 2 5 10 8
+move 5 569
+link 5 2
+save 4
+periodic 5
+save 5
+run
+move 4 439
+run
+periodic 4
+run
+link 2 4
+pass 2 4 20 4
+pass 5 2 10 4
+together 4 2
+together 2 5
+periodic 2
+pass 5 4 20 5
+link 5 4
+fail 5 refused
+move 4 516
+pass 4 2 20 3
+link 4 2
+run
+run
+ticks 1
+save 5
+pass 4 2 20 1
+link 4 2
+pass 5 4 11 6
+link 5 4
+periodic 2
+ticks 1
+pass 5 2 11 8
+link 5 2
+pass 5 2 20 8
+link 5 2
+together 4 5
+pass 2 5 11 8
+link 2 5
+together 4 2
+periodic 2
+fail 2 refused
+pass 2 5 11 3
+run
+pass 4 2 20 8
+link 4 2
+fail 5 refused
+periodic 4
+pass 4 2 11 2
+link 4 2
+together 5 4
+ticks 10
+together 5 4
+run
+periodic 2
+save 2
+together 4 2
+together 2 4
+periodic 5
+together 4 2
+move 5 189
+move 2 595
+periodic 4
+pass 5 4 20 5
+link 5 4
+save 2
+save 4
+ticks 5
+together 4 5
+run
+save 2
+run
+pass 2 5 20 3
+link 2 5
+fail 4 refused
+periodic 4
+fail 5 refused
+save 5
+periodic 4
+together 5 2
+run
+save 4
+move 4 205
+ticks 10
+run
+ticks 1
+save 4
+move 5 173
+fail 4 refused
+pass 4 5 20 4
+link 4 5
+periodic 2
+pass 2 4 20 8
+link 2 4
+run
+save 5
+save 4
+run
+hand 4 2 10 3
+fail 5 refused
+fail 2 refused
+run
+save 4
+fail 2 refused
+save 2
+save 5
+fail 5 unreachable
+run
+pass 5 4 20 6
+link 5 4
+fail 2 unreachable
+save 4
+save 2
+ticks 20
+run
+ticks 20
+run
+run
+savenow all 2 4 5

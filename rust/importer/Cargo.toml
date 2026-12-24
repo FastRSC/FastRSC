@@ -1,0 +1,40 @@
+[package]
+name = "fastrsc-importer"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# `fastrsc.backbone.importer`: upstream's characters, from its database or the website's export, into the
+# deployment's Postgres (fastrsc-backbone).
+[lib]
+name = "fastrsc_importer"
+path = "src/lib.rs"
+
+# `ImportCli`: the importer from a shell.
+[[bin]]
+name = "fastrsc-import"
+path = "src/bin/import_cli.rs"
+
+[dependencies]
+fastrsc-backbone = { path = "../backbone" }
+fastrsc-server = { path = "../server", default-features = false }
+fastrsc-java = { path = "../java" }
+fastrsc-prelogin = { path = "../prelogin" }
+# A realm's shape, as one of its worlds boots it: its conf and its item definitions.
+fastrsc-world = { path = "../world" }
+# Upstream's SQLite databases, SQLite compiled in.
+rusqlite = { version = "0.44", features = ["bundled"] }
+# Upstream's MySQL and MariaDB databases, without TLS, as upstream's servers connect (MySQLDatabaseConnection.java:40-41).
+mysql = { version = "28", default-features = false, features = ["minimal-rust"] }
+# The website export's signature, without a C library.
+pgp = { version = "0.23", default-features = false }
+# The export's zips, read entry by entry as java.util.zip.ZipInputStream reads them.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+
+[dev-dependencies]
+# The tests' reads of the deployment's rows, by their columns' types.
+tokio-postgres = { version = "0.7", default-features = false, features = ["runtime"] }
+rustix = { version = "1", default-features = false, features = ["std", "fs"] }
+# The tests' signing key and signatures, as the Java tests make theirs with Bouncy Castle's.
+rand = "0.10"

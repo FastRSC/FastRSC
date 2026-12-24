@@ -1,0 +1,1 @@
+haveCoins: haveCoins is gone: buyOne gets its coins

@@ -1,14 +1,27 @@
-version 6
+version 10
+Array	Array: ArrayConstructor
 Array.[Symbol.iterator]	[Symbol.iterator](): IterableIterator<T>;
 Array.[]	[n: number]: T;
 Array.at	at(index: number): T | undefined;
 Array.includes	includes(item: T): boolean;
 Array.indexOf	indexOf(item: T): number;
-Array.length	readonly length: number;
+Array.length	length: number;
 Array.pop	pop(): T | undefined;
 Array.push	push(...items: T[]): number;
+Array.reverse	reverse(): this;
 Array.shift	shift(): T | undefined;
+Array.sort	sort(this: (string | undefined)[]): this;
+Array.sort	sort(this: (number | undefined)[], compare: (a: number, b: number) => number): this;
+Array.splice	splice(start: number, deleteCount?: number, ...items: T[]): T[];
 Array.unshift	unshift(...items: T[]): number;
+ArrayConstructor.isArray	isArray(arg: unknown): arg is unknown[];
+Bank.name	readonly name: string;
+Bank.x	readonly x: number;
+Bank.x0	readonly x0: number;
+Bank.x1	readonly x1: number;
+Bank.y	readonly y: number;
+Bank.y0	readonly y0: number;
+Bank.y1	readonly y1: number;
 Bot.acceptTrade	acceptTrade(): Action;
 Bot.answer	answer(option: number | string): Action;
 Bot.answerSleep	answerSleep(): Action;
@@ -17,8 +30,7 @@ Bot.bankOpen	readonly bankOpen: boolean;
 Bot.banked	banked(items: Items): number;
 Bot.batching	readonly batching: boolean;
 Bot.blocked	blocked(x: number, y: number): boolean;
-Bot.botMemory	botMemory(name: string): Memory | undefined;
-Bot.buy	buy(item: ItemDef): Action;
+Bot.buy	buy(item: ItemDef, amount?: number): Action;
 Bot.cast	cast(spell: SpellDef, on?: Npc | Player | InventoryItem | GroundItem | Scenery): Action;
 Bot.closeBank	closeBank(): Action;
 Bot.closeShop	closeShop(): Action;
@@ -32,11 +44,13 @@ Bot.declineTrade	declineTrade(): Action;
 Bot.deposit	deposit(item: ItemDef, amount: number): Action;
 Bot.depositWorn	depositWorn(item?: InventoryItem): Action;
 Bot.drop	drop(item: InventoryItem): Action;
+Bot.ensureLoadout	ensureLoadout(loadout: Loadout): Action;
 Bot.equip	equip(item: InventoryItem): Action;
 Bot.equipFromBank	equipFromBank(item: ItemDef): Action;
 Bot.equipmentStat	equipmentStat(stat: EquipmentStat): number;
 Bot.fatigue	readonly fatigue: number;
 Bot.freeSlots	readonly freeSlots: number;
+Bot.freeTileBeside	readonly freeTileBeside: Tile | undefined;
 Bot.groundItems	groundItems<D extends ItemDef = ItemDef>(items?: OneOrMany<D>): readonly GroundItem<D>[];
 Bot.groundItemsAt	groundItemsAt<D extends ItemDef = ItemDef>(x: number, y: number, items?: OneOrMany<D>): readonly GroundItem<D>[];
 Bot.heardAt	heardAt(text: string): Tick | undefined;
@@ -50,13 +64,14 @@ Bot.item	item<D extends ItemDef>(items: OneOrMany<D>, options?: { worn?: boolean
 Bot.itemCommand	itemCommand<T extends InventoryItem>(item: T, command?: CommandOf<T["def"]>): Action;
 Bot.kills	readonly kills: number;
 Bot.level	level(skill: Skill): number;
+Bot.log	log(line: string, options?: { markdown?: boolean; }): void;
 Bot.logout	logout(): Action;
 Bot.maxLevel	maxLevel(skill: Skill): number;
 Bot.memory	readonly memory: Memory;
 Bot.menu	readonly menu: readonly string[];
 Bot.messages	readonly messages: readonly string[];
 Bot.movedAt	readonly movedAt: Tick;
-Bot.nearestGroundItem	nearestGroundItem<D extends ItemDef>(items: OneOrMany<D>): GroundItem<D> | undefined;
+Bot.nearestGroundItem	nearestGroundItem<D extends ItemDef>(items: OneOrMany<D>, options?: { within?: { x: number; y: number; r: number; }; fits?: boolean; }): GroundItem<D> | undefined;
 Bot.nearestNpc	nearestNpc<D extends NpcDef>(defs: OneOrMany<D>, options?: { command?: CommandOf<D>; inCombat?: boolean; index?: readonly number[]; }): Npc<D> | undefined;
 Bot.nearestPlayer	readonly nearestPlayer: Player | undefined;
 Bot.nearestScenery	nearestScenery<D extends SceneryDef>(defs: OneOrMany<D>, options?: { command?: CommandOf<D>; }): Scenery<D> | undefined;
@@ -67,11 +82,16 @@ Bot.npcs	npcs<D extends NpcDef = NpcDef>(defs?: OneOrMany<D>): readonly Npc<D>[]
 Bot.npcs	npcs(indices: readonly number[]): readonly Npc[];
 Bot.npcsAt	npcsAt<D extends NpcDef = NpcDef>(x: number, y: number, defs?: OneOrMany<D>): readonly Npc<D>[];
 Bot.offer	offer(item: ItemDef, amount: number): Action;
+Bot.openBank	openBank(bank?: Bank | readonly Bank[]): Action;
+Bot.openShop	openShop(keepers: NpcDefs): Action;
 Bot.opponent	readonly opponent: Npc | undefined;
+Bot.packet	readonly packet: BotPacket;
 Bot.player	player(name: string): Player | undefined;
 Bot.playerOpponent	readonly playerOpponent: Player | undefined;
 Bot.players	players(): readonly Player[];
 Bot.players	players(names: readonly string[]): readonly Player[];
+Bot.players	players(filters: PlayerFilters): readonly Player[];
+Bot.players	players(names: readonly string[], filters: PlayerFilters): readonly Player[];
 Bot.playersAt	playersAt(x: number, y: number): readonly Player[];
 Bot.prayer	prayer(prayer: PrayerDef): boolean;
 Bot.prayerOff	prayerOff(prayer: PrayerDef): Action;
@@ -87,8 +107,9 @@ Bot.scenery	scenery<D extends SceneryDef = SceneryDef>(defs?: OneOrMany<D>): rea
 Bot.sceneryAt	sceneryAt<D extends SceneryDef = SceneryDef>(x: number, y: number, defs?: OneOrMany<D>): Scenery<D> | undefined;
 Bot.seenBy	seenBy(x: number, y: number, options?: SeenByOptions | readonly SeenByOptions[]): boolean;
 Bot.seenBy	seenBy(tiles: readonly (readonly [ number, number ])[], options?: SeenByOptions | readonly SeenByOptions[]): readonly boolean[];
-Bot.sell	sell(item: ItemDef): Action;
+Bot.sell	sell(item: ItemDef, amount?: number): Action;
 Bot.setCombatStyle	setCombatStyle(style: CombatStyle): Action;
+Bot.setStatus	setStatus(status: string | string[], options?: { markdown?: boolean; }): void;
 Bot.shopOpen	readonly shopOpen: boolean;
 Bot.shopPrice	shopPrice(item: ItemDef): number;
 Bot.shopStock	shopStock(item: ItemDef): number;
@@ -105,6 +126,7 @@ Bot.use	use(item: InventoryItem, on: InventoryItem | GroundItem | Scenery | Wall
 Bot.userMemory	readonly userMemory: UserMemory;
 Bot.walk	walk(tiles: readonly Tile[]): Action;
 Bot.walk	walk(x: number, y: number): Action;
+Bot.walkTo	walkTo(x: number, y: number): Action;
 Bot.walking	readonly walking: boolean;
 Bot.walls	walls<D extends WallDef = WallDef>(defs?: OneOrMany<D>): readonly Wall<D>[];
 Bot.wallsAt	wallsAt<D extends WallDef = WallDef>(x: number, y: number, defs?: OneOrMany<D>): readonly Wall<D>[];
@@ -115,6 +137,90 @@ Bot.worn	readonly worn: readonly InventoryItem[];
 Bot.x	readonly x: number;
 Bot.xp	xp(skill: Skill): number;
 Bot.y	readonly y: number;
+BotPacket.answer	answer(option: number): Command;
+BotPacket.appearance	appearance(parts: readonly number[]): Command;
+BotPacket.auctionBuy	auctionBuy(auction: number, amount: number): Command;
+BotPacket.auctionCancel	auctionCancel(auction: number): Command;
+BotPacket.auctionClose	auctionClose(): Command;
+BotPacket.auctionCreate	auctionCreate(item: ItemDef, amount: number, price: number): Command;
+BotPacket.auctionRefresh	auctionRefresh(): Command;
+BotPacket.bankCertMode	bankCertMode(on: boolean): Command;
+BotPacket.bankClose	bankClose(): Command;
+BotPacket.bankDeposit	bankDeposit(item: ItemDef, amount: number): Command;
+BotPacket.bankDepositInventory	bankDepositInventory(): Command;
+BotPacket.bankDepositWorn	bankDepositWorn(): Command;
+BotPacket.bankDepositWornItem	bankDepositWornItem(item: InventoryItem): Command;
+BotPacket.bankLoadPreset	bankLoadPreset(preset: number): Command;
+BotPacket.bankNoteMode	bankNoteMode(on: boolean): Command;
+BotPacket.bankPin	bankPin(pin?: string): Command;
+BotPacket.bankSavePreset	bankSavePreset(preset: number): Command;
+BotPacket.bankWear	bankWear(index: number): Command;
+BotPacket.bankWithdraw	bankWithdraw(item: ItemDef, amount: number, noted?: boolean): Command;
+BotPacket.boundaryCommand	boundaryCommand(x: number, y: number, dir: number): Command;
+BotPacket.boundaryCommand2	boundaryCommand2(x: number, y: number, dir: number): Command;
+BotPacket.boundaryUseItem	boundaryUseItem(x: number, y: number, dir: number, item: InventoryItem): Command;
+BotPacket.cancelBatch	cancelBatch(): Command;
+BotPacket.chat	chat(line: string): Command;
+BotPacket.combatStyle	combatStyle(style: number): Command;
+BotPacket.command	command(line: string): Command;
+BotPacket.confirmLogout	confirmLogout(): Command;
+BotPacket.duelAccept	duelAccept(): Command;
+BotPacket.duelConfirm	duelConfirm(): Command;
+BotPacket.duelDecline	duelDecline(): Command;
+BotPacket.duelOffer	duelOffer(items: readonly (readonly [ ItemDef, number, boolean? ])[]): Command;
+BotPacket.duelRequest	duelRequest(player: Player): Command;
+BotPacket.duelRules	duelRules(noRetreat: boolean, noMagic: boolean, noPrayer: boolean, noWeapons: boolean): Command;
+BotPacket.equip	equip(item: InventoryItem): Command;
+BotPacket.friendAdd	friendAdd(name: string): Command;
+BotPacket.friendRemove	friendRemove(name: string): Command;
+BotPacket.gameSetting	gameSetting(index: number, value: number): Command;
+BotPacket.groundCast	groundCast(spell: SpellDef, x: number, y: number, item: ItemDef): Command;
+BotPacket.groundUseItem	groundUseItem(x: number, y: number, item: InventoryItem, groundItem: ItemDef): Command;
+BotPacket.ignoreAdd	ignoreAdd(name: string): Command;
+BotPacket.ignoreAddDelayed	ignoreAddDelayed(name: string): Command;
+BotPacket.ignoreRemove	ignoreRemove(name: string): Command;
+BotPacket.itemCast	itemCast(spell: SpellDef, item: InventoryItem): Command;
+BotPacket.itemCommand	itemCommand(item: InventoryItem, amount: number, command: number): Command;
+BotPacket.itemDrop	itemDrop(item: InventoryItem, amount: number): Command;
+BotPacket.itemMove	itemMove(how: "bankSwap" | "bankInsert" | "inventorySwap" | "inventoryInsert", from: number, to: number): Command;
+BotPacket.itemUseItem	itemUseItem(item: InventoryItem, on: InventoryItem): Command;
+BotPacket.landCast	landCast(spell: SpellDef, x: number, y: number): Command;
+BotPacket.leaveBlackHole	leaveBlackHole(): Command;
+BotPacket.logout	logout(): Command;
+BotPacket.npcAttack	npcAttack(npc: Npc): Command;
+BotPacket.npcCast	npcCast(spell: SpellDef, npc: Npc): Command;
+BotPacket.npcCommand	npcCommand(npc: Npc): Command;
+BotPacket.npcCommand2	npcCommand2(npc: Npc): Command;
+BotPacket.npcTalk	npcTalk(npc: Npc): Command;
+BotPacket.npcUseItem	npcUseItem(npc: Npc, item: InventoryItem): Command;
+BotPacket.objectCast	objectCast(spell: SpellDef, x: number, y: number): Command;
+BotPacket.objectCommand	objectCommand(x: number, y: number): Command;
+BotPacket.objectCommand2	objectCommand2(x: number, y: number): Command;
+BotPacket.objectUseItem	objectUseItem(x: number, y: number, item: InventoryItem): Command;
+BotPacket.playerAttack	playerAttack(player: Player): Command;
+BotPacket.playerCast	playerCast(spell: SpellDef, player: Player): Command;
+BotPacket.playerFollow	playerFollow(player: Player): Command;
+BotPacket.playerUseItem	playerUseItem(player: Player, item: InventoryItem): Command;
+BotPacket.prayerOff	prayerOff(prayer: PrayerDef): Command;
+BotPacket.prayerOn	prayerOn(prayer: PrayerDef): Command;
+BotPacket.privacy	privacy(chat: number, privateMessages: number, trade: number, duel: number): Command;
+BotPacket.privateMessage	privateMessage(name: string, line: string): Command;
+BotPacket.removeWorn	removeWorn(item: InventoryItem): Command;
+BotPacket.selfCast	selfCast(spell: SpellDef): Command;
+BotPacket.shopBuy	shopBuy(item: ItemDef, stock: number, amount: number): Command;
+BotPacket.shopClose	shopClose(): Command;
+BotPacket.shopSell	shopSell(item: ItemDef, stock: number, amount: number): Command;
+BotPacket.skipTutorial	skipTutorial(): Command;
+BotPacket.sleepWord	sleepWord(word: string): Command;
+BotPacket.take	take(x: number, y: number, item: ItemDef): Command;
+BotPacket.tradeAccept	tradeAccept(): Command;
+BotPacket.tradeConfirm	tradeConfirm(): Command;
+BotPacket.tradeDecline	tradeDecline(): Command;
+BotPacket.tradeOffer	tradeOffer(items: readonly (readonly [ ItemDef, number, boolean? ])[]): Command;
+BotPacket.tradeRequest	tradeRequest(player: Player): Command;
+BotPacket.unequip	unequip(item: InventoryItem): Command;
+BotPacket.walk	walk(x: number, y: number, steps?: readonly (readonly [ number, number ])[]): Command;
+BotPacket.walkToEntity	walkToEntity(x: number, y: number, steps?: readonly (readonly [ number, number ])[]): Command;
 Command.command	readonly command: string;
 Defs.byId	byId(id: number): D | undefined;
 Defs.byName	byName(name: N): D;
@@ -122,15 +228,18 @@ Defs.byName	byName(name: string): D | undefined;
 DoneType.[doneType]	readonly [doneType]: "warning";
 GroundItem.amount	readonly amount: number;
 GroundItem.def	readonly def: D;
+GroundItem.kind	readonly kind: "groundItem";
 Infinity	Infinity: number
 InventoryItem.amount	readonly amount: number;
 InventoryItem.def	readonly def: D;
+InventoryItem.kind	readonly kind: "inventoryItem";
 InventoryItem.worn	readonly worn: boolean;
 ItemDef	ItemDef: Defs<ItemDef, ItemName>
 ItemDef.[defKind]	readonly [defKind]: "item";
 ItemDef.commands	readonly commands: readonly C[];
 ItemDef.heals	readonly heals: number;
 ItemDef.id	readonly id: number;
+ItemDef.kind	readonly kind: "itemDef";
 ItemDef.members	readonly members: boolean;
 ItemDef.name	readonly name: string;
 ItemDef.stackable	readonly stackable: boolean;
@@ -153,6 +262,10 @@ LabFields.stats	readonly stats?: { readonly [S in Skill]?: number; };
 LabStart.kimchi	readonly kimchi?: LabFields;
 LabStart.radium	readonly radium?: LabFields;
 LabStart.start	readonly start: { readonly x: number; readonly y: number; };
+Loadout.bank	readonly bank?: Bank | readonly Bank[];
+Loadout.bankWhenFull	readonly bankWhenFull?: boolean;
+Loadout.fill	readonly fill?: { readonly item: ItemRef; readonly min?: number; readonly equip?: boolean; };
+Loadout.items	readonly items: readonly Band[];
 Map	Map: MapConstructor
 Map.clear	clear(): void;
 Map.delete	delete(key: K): boolean;
@@ -174,6 +287,7 @@ Npc.def	readonly def: D;
 Npc.hitsPercent	readonly hitsPercent: number;
 Npc.inCombat	readonly inCombat: boolean;
 Npc.index	readonly index: number;
+Npc.kind	readonly kind: "npc";
 Npc.sees	sees(x: number, y: number): boolean;
 Npc.shopPrice	shopPrice(item: ItemDef): number;
 NpcDef	NpcDef: Defs<NpcDef, NpcName>
@@ -184,6 +298,7 @@ NpcDef.commands	readonly commands: readonly C[];
 NpcDef.defense	readonly defense: number;
 NpcDef.hits	readonly hits: number;
 NpcDef.id	readonly id: number;
+NpcDef.kind	readonly kind: "npcDef";
 NpcDef.maxHit	readonly maxHit: number;
 NpcDef.name	readonly name: string;
 NpcDef.strength	readonly strength: number;
@@ -193,12 +308,39 @@ ObjectConstructor.entries	entries<T>(o: { readonly [field: string]: T; }): [ str
 ObjectConstructor.keys	keys(o: object): string[];
 ObjectConstructor.values	values<T>(o: { readonly [field: string]: T; }): T[];
 Player.combatLevel	readonly combatLevel: number;
+Player.kind	readonly kind: "player";
 Player.name	readonly name: string;
+PlayerFilters.attackable	attackable?: boolean;
+PlayerFilters.canMage	canMage?: boolean;
+PlayerFilters.canMageMe	canMageMe?: boolean;
+PlayerFilters.canRange	canRange?: boolean;
+PlayerFilters.canRangeMe	canRangeMe?: boolean;
+PlayerFilters.canReach	canReach?: boolean;
+PlayerFilters.inCombat	inCombat?: boolean;
+PlayerFilters.limit	limit?: number;
+PlayerFilters.maxCombatLevel	maxCombatLevel?: number;
+PlayerFilters.maxDistance	maxDistance?: number;
+PlayerFilters.maxHitsPercent	maxHitsPercent?: number;
+PlayerFilters.maxSteps	maxSteps?: number;
+PlayerFilters.maxWildLevel	maxWildLevel?: number;
+PlayerFilters.minCombatLevel	minCombatLevel?: number;
+PlayerFilters.minDistance	minDistance?: number;
+PlayerFilters.minWildLevel	minWildLevel?: number;
+PlayerFilters.myUser	myUser?: boolean;
+PlayerFilters.nameIn	nameIn?: readonly string[];
+PlayerFilters.nameNotIn	nameNotIn?: readonly string[];
+PlayerFilters.notFriends	notFriends?: boolean;
+PlayerFilters.rangeRadius	rangeRadius?: number;
+PlayerFilters.sameMapComponent	sameMapComponent?: boolean;
+PlayerFilters.skulled	skulled?: boolean;
+PlayerFilters.sort	sort?: "distance" | "steps";
 PrayerDef	PrayerDef: Defs<PrayerDef, PrayerName>
 PrayerDef.[defKind]	readonly [defKind]: "prayer";
 PrayerDef.id	readonly id: number;
+PrayerDef.kind	readonly kind: "prayerDef";
 PrayerDef.level	readonly level: number;
 PrayerDef.name	readonly name: string;
+PrivateMessage.kind	readonly kind: "privateMessage";
 PrivateMessage.name	readonly name: string;
 PrivateMessage.text	readonly text: string;
 Promise	Promise: PromiseConstructor
@@ -224,6 +366,8 @@ ReadonlySet.keys	keys(): IterableIterator<T>;
 ReadonlySet.size	readonly size: number;
 ReadonlySet.values	values(): IterableIterator<T>;
 RouteAnswer.option	readonly option: number;
+RouteBuy.amount	readonly amount: number;
+RouteBuy.item	readonly item: ItemDef;
 RouteCast.on	readonly on: Scenery | undefined;
 RouteCast.spell	readonly spell: SpellDef;
 RouteEquip.item	readonly item: InventoryItem;
@@ -233,18 +377,20 @@ RouteItemCommand.command	readonly command: string;
 RouteItemCommand.item	readonly item: InventoryItem;
 RouteNpcBlocking.def	readonly def: NpcDef;
 RouteNpcBlocking.npc	readonly npc: Npc;
-RouteStepOf.arrives	readonly arrives: Tick | undefined;
 RouteStepOf.kind	readonly kind: K;
 RouteTalk.npc	readonly npc: Npc;
 RouteUnequip.item	readonly item: InventoryItem;
 RouteUse.item	readonly item: InventoryItem;
 RouteUse.on	readonly on: Scenery | Wall | Npc;
+RouteUseOnItem.item	readonly item: InventoryItem;
+RouteUseOnItem.on	readonly on: InventoryItem;
 RouteWalk.command	readonly command: string;
 RouteWalk.door	readonly door: Scenery | Wall | undefined;
 RouteWalk.tiles	readonly tiles: readonly Tile[];
 RouteWalk.x	readonly x: number;
 RouteWalk.y	readonly y: number;
 Scenery.def	readonly def: D;
+Scenery.kind	readonly kind: "scenery";
 SceneryDef	SceneryDef: Defs<SceneryDef, SceneryName>
 SceneryDef.[defKind]	readonly [defKind]: "scenery";
 SceneryDef.commands	readonly commands: readonly C[];
@@ -252,6 +398,7 @@ SceneryDef.gives	readonly gives: readonly ItemDef[];
 SceneryDef.gives2	readonly gives2: readonly ItemDef[];
 SceneryDef.height	readonly height: number;
 SceneryDef.id	readonly id: number;
+SceneryDef.kind	readonly kind: "sceneryDef";
 SceneryDef.level	readonly level: number;
 SceneryDef.level2	readonly level2: number;
 SceneryDef.name	readonly name: string;
@@ -290,6 +437,7 @@ Skills.Woodcut	readonly Woodcut: true;
 SpellDef	SpellDef: Defs<SpellDef, SpellName>
 SpellDef.[defKind]	readonly [defKind]: "spell";
 SpellDef.id	readonly id: number;
+SpellDef.kind	readonly kind: "spellDef";
 SpellDef.level	readonly level: number;
 SpellDef.name	readonly name: string;
 String.includes	includes(text: string): boolean;
@@ -306,9 +454,12 @@ Tile.x	readonly x: number;
 Tile.y	readonly y: number;
 TradeItem.amount	readonly amount: number;
 TradeItem.def	readonly def: D;
+TradeItem.kind	readonly kind: "tradeItem";
 TradeRequest.askedAt	readonly askedAt: Tick | undefined;
+TradeRequest.kind	readonly kind: "tradeRequest";
 TradeRequest.name	readonly name: string;
 TradeWindow.accepted	readonly accepted: boolean;
+TradeWindow.kind	readonly kind: "tradeWindow";
 TradeWindow.name	readonly name: string;
 TradeWindow.ours	readonly ours: readonly TradeItem[];
 TradeWindow.screen	readonly screen: "offer" | "confirm" | "";
@@ -329,10 +480,12 @@ UserMemory.setIfAbsent	setIfAbsent(key: string, value: Storable): MemoryRequest<
 UserMemory.size	readonly size: number;
 WARNING	WARNING: DoneType
 Wall.def	readonly def: D;
+Wall.kind	readonly kind: "wall";
 WallDef	WallDef: Defs<WallDef, WallName>
 WallDef.[defKind]	readonly [defKind]: "wall";
 WallDef.commands	readonly commands: readonly C[];
 WallDef.id	readonly id: number;
+WallDef.kind	readonly kind: "wallDef";
 WallDef.name	readonly name: string;
 bot	bot: Bot
 defKind	defKind: unique symbol
@@ -341,8 +494,11 @@ done	declare function done(type: DoneType, why?: string): null;
 doneType	doneType: unique symbol
 idle	declare function idle(): Command;
 interface Array	interface Array<T> { }
+interface ArrayConstructor	interface ArrayConstructor { }
+interface Bank	interface Bank { }
 interface Boolean	interface Boolean { }
 interface Bot	interface Bot { }
+interface BotPacket	interface BotPacket { }
 interface CallableFunction	interface CallableFunction extends Function { }
 interface Command	interface Command { }
 interface Defs	interface Defs<D, N extends string> { }
@@ -358,6 +514,7 @@ interface Iterator	interface Iterator<T, TReturn = unknown, TNext = unknown> { }
 interface IteratorResult	interface IteratorResult<T> { }
 interface LabFields	interface LabFields { }
 interface LabStart	interface LabStart extends LabFields { }
+interface Loadout	interface Loadout { }
 interface Map	interface Map<K, V> extends ReadonlyMap<K, V> { }
 interface MapConstructor	interface MapConstructor { }
 interface Math	interface Math { }
@@ -370,6 +527,7 @@ interface Number	interface Number { }
 interface Object	interface Object { }
 interface ObjectConstructor	interface ObjectConstructor { }
 interface Player	interface Player extends Seen { }
+interface PlayerFilters	interface PlayerFilters { }
 interface PrayerDef	interface PrayerDef { }
 interface PrivateMessage	interface PrivateMessage { }
 interface Promise	interface Promise<T> { }
@@ -380,6 +538,7 @@ interface ReadonlyMap	interface ReadonlyMap<K, V> { }
 interface ReadonlySet	interface ReadonlySet<T> { }
 interface RegExp	interface RegExp { }
 interface RouteAnswer	interface RouteAnswer extends RouteStepOf<"answer"> { }
+interface RouteBuy	interface RouteBuy extends RouteStepOf<"buy"> { }
 interface RouteCast	interface RouteCast extends RouteStepOf<"cast"> { }
 interface RouteEquip	interface RouteEquip extends RouteStepOf<"equip"> { }
 interface RouteInteract	interface RouteInteract extends RouteStepOf<"interact"> { }
@@ -389,6 +548,7 @@ interface RouteStepOf	interface RouteStepOf<K extends string> { }
 interface RouteTalk	interface RouteTalk extends RouteStepOf<"talk"> { }
 interface RouteUnequip	interface RouteUnequip extends RouteStepOf<"unequip"> { }
 interface RouteUse	interface RouteUse extends RouteStepOf<"use"> { }
+interface RouteUseOnItem	interface RouteUseOnItem extends RouteStepOf<"useOnItem"> { }
 interface RouteWalk	interface RouteWalk extends RouteStepOf<"walk"> { }
 interface Scenery	interface Scenery<D extends SceneryDef = SceneryDef> extends Seen { }
 interface SceneryDef	interface SceneryDef<C extends string = string> { }
@@ -410,42 +570,57 @@ interface TradeWindow	interface TradeWindow { }
 interface UserMemory	interface UserMemory { }
 interface Wall	interface Wall<D extends WallDef = WallDef> extends Seen { }
 interface WallDef	interface WallDef<C extends string = string> { }
-library.bagFromBank	(): Action
-library.bankDeposit	(items: Items): Action
-library.bankWithdraw	(n: number, items: Items): Action
+library.Bank	Banks
+library.Banks.AL_KHARID	readonly AL_KHARID: Bank;
+library.Banks.ARDOUGNE_NORTH	readonly ARDOUGNE_NORTH: Bank;
+library.Banks.ARDOUGNE_SOUTH	readonly ARDOUGNE_SOUTH: Bank;
+library.Banks.CATHERBY	readonly CATHERBY: Bank;
+library.Banks.CRAFTING_GUILD	readonly CRAFTING_GUILD: Bank;
+library.Banks.DRAYNOR	readonly DRAYNOR: Bank;
+library.Banks.EDGEVILLE	readonly EDGEVILLE: Bank;
+library.Banks.FALADOR_EAST	readonly FALADOR_EAST: Bank;
+library.Banks.FALADOR_WEST	readonly FALADOR_WEST: Bank;
+library.Banks.FISHING_GUILD	readonly FISHING_GUILD: Bank;
+library.Banks.GRAND_TREE	readonly GRAND_TREE: Bank;
+library.Banks.LEGENDS_GUILD	readonly LEGENDS_GUILD: Bank;
+library.Banks.MAGE_ARENA	readonly MAGE_ARENA: Bank;
+library.Banks.SEERS_VILLAGE	readonly SEERS_VILLAGE: Bank;
+library.Banks.SHANTAY_PASS	readonly SHANTAY_PASS: Bank;
+library.Banks.SHILO_VILLAGE	readonly SHILO_VILLAGE: Bank;
+library.Banks.TREE_GNOME_STRONGHOLD	readonly TREE_GNOME_STRONGHOLD: Bank;
+library.Banks.VARROCK_EAST	readonly VARROCK_EAST: Bank;
+library.Banks.VARROCK_WEST	readonly VARROCK_WEST: Bank;
+library.Banks.YANILLE	readonly YANILLE: Bank;
+library.Banks.ZANARIS	readonly ZANARIS: Bank;
 library.buyOne	(items: Items, keeper: NpcDefs, x: number, y: number): Action
 library.eat	(food: Items): Action
 library.fish	<D extends SceneryDef>(spots: OneOrMany<D>, command: CommandOf<D>): Action
 library.gather	(scenery: SceneryDefs): Action
-library.have	(n: number, items: Items, worn: boolean): Action
-library.haveCoins	(amount: number): Action
 library.inventoryFull	(): boolean
 library.lowHP	(): boolean
 library.moveOn	(): Action
 library.noRetreat	(npc: Npc<NpcDef<string>>): boolean
-library.openBank	(): Action
-library.openShop	(keepers: NpcDefs): Action
-library.packed	(items: Items): number
 library.pickUp	(items: Items, x: number, y: number, r: number): Action
 library.poisoned	(): boolean
 library.shopBuy	(n: number, items: Items, keepers: NpcDefs): Action
 library.sleep	(): Action
 library.toldToMove	(): boolean
 library.walkNear	(npcs: NpcDefs, x: number, y: number): Action
-library.walkTo	(x: number, y: number): Action
 list	declare function list<D extends Def>(defs: OneOrMany<D>): readonly D[];
 type Action	type Action = Command | readonly Action[] | null;
+type Band	type Band = { readonly item: OneOrMany<ItemRef>; readonly equip?: boolean; } & ({ readonly min: number; readonly target?: number; readonly max?: number; } | { readonly max: number; readonly target?: number; readonly min?: number; } | { readonly target: number; });
 type CombatStyle	type CombatStyle = "Controlled" | "Aggressive" | "Accurate" | "Defensive";
 type CommandOf	type CommandOf<D> = D extends { readonly commands: readonly (infer C)[]; } ? C : never;
 type Def	type Def = ItemDef | NpcDef | SceneryDef | WallDef | PrayerDef | SpellDef;
 type EquipmentStat	type EquipmentStat = "Armour" | "WeaponAim" | "WeaponPower" | "Magic" | "Prayer";
+type ItemRef	type ItemRef = InventoryItem | ItemDef | ItemName;
 type Items	type Items = OneOrMany<ItemDef>;
 type NpcDefs	type NpcDefs = OneOrMany<NpcDef>;
-type OneOrMany	type OneOrMany<D extends Def> = D | readonly D[];
+type OneOrMany	type OneOrMany<D> = D | readonly D[];
 type QuestStage	type QuestStage = number;
 type QuestStages	type QuestStages = { readonly all?: "done"; } & { readonly [Q in keyof QuestNames]?: QuestStage; };
 type Realm	type Realm = "radium" | "kimchi";
-type RouteStep	type RouteStep = RouteWalk | RouteNpcBlocking | RouteInteract | RouteTalk | RouteUse | RouteEquip | RouteUnequip | RouteAnswer | RouteCast | RouteItemCommand | RouteWait;
+type RouteStep	type RouteStep = RouteWalk | RouteNpcBlocking | RouteInteract | RouteTalk | RouteUse | RouteUseOnItem | RouteEquip | RouteUnequip | RouteAnswer | RouteCast | RouteItemCommand | RouteBuy | RouteWait;
 type RouteWait	type RouteWait = RouteStepOf<"wait">;
 type SceneryDefs	type SceneryDefs = OneOrMany<SceneryDef>;
 type Skill	type Skill = keyof Skills & string;

@@ -1,0 +1,693 @@
+//! `fastrsc.backbone.bus.PgBus`: the bus in the deployment's Postgres (design §8): an outbox table read by id,
+//! `NOTIFY` only as a doorbell.
+//!
+//! - A write bumps `bus_head` in its transaction, so ids commit in id order: a reader that has seen id n has seen
+//!   everything below it, and reads from its last position never skip a late commit.
+//! - A reader keeps its position in memory. A lost listener connection loses only doorbells: it reconnects and reads
+//!   on from its position. Messages pruned while it was away make it start over from a snapshot.
+//! - The world applies what arrived at its tick boundaries only, so a live reader reads once a tick, shortly before
+//!   the boundary it expects, and only when a doorbell rang or its poll ran out since its last read. One that slept
+//!   through that window reads at once after the boundary, for the next.
+//! - Each write checks the sender's world instance is still up, under the same row lock the reaper takes, so a world
+//!   declared down can never write again.
+
+use super::endpoint::{Bus, Delivery, Endpoint, Log, Mode, Snapshot};
+use super::message::{EVERY_WORLD, Key, Message, WORLD_DOWN};
+use crate::database::Database;
+use crate::outage::Outage;
+use crate::sql::{Conn, P, SqlError, get};
+use fastrsc_server::persist::{Completion, StoreError};
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+pub const CHANNEL: &str = "fastrsc_bus";
+const FETCH: usize = 1000;
+
+/// A reader's batch after its position, with the bus head's prune mark in the same statement: one row with no
+/// message when nothing is there.
+fn read_statement() -> String {
+    format!(
+        "SELECT h.pruned_below, m.id, m.from_world, m.instance, m.to_world, m.kind, m.body, m.state_key, m.epoch, m.retire, m.state_scope FROM bus_head h LEFT JOIN LATERAL (SELECT id, from_world, instance, to_world, kind, body, state_key, epoch, retire, state_scope FROM bus_messages WHERE id > ? AND (to_world = -1 OR (to_world = 0 OR to_world = ?) AND from_world <> ?) ORDER BY id LIMIT {FETCH}) m ON true ORDER BY m.id"
+    )
+}
+
+/// How long before the boundary it expects a live reader reads: its read's round trip and the reader's wake-up.
+const LEAD_NANOS: i64 = 30_000_000;
+
+/// The clock a live reader paces its reads on and a boundary is timed by: monotonic nanoseconds.
+pub type Nanos = Arc<dyn Fn() -> i64 + Send + Sync>;
+
+fn system_nanos() -> Nanos {
+    let start = Instant::now();
+    // Never 0: 0 is "none yet" for a boundary and a read.
+    Arc::new(move || start.elapsed().as_nanos() as i64 + 1)
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+pub struct PgBus {
+    db: Database,
+    mode: Mode,
+    poll: Duration,
+    nanos: Nanos,
+}
+
+impl PgBus {
+    /// `poll`: how long a live reader waits for a doorbell before it reads anyway.
+    pub fn new(db: Database, mode: Mode, poll: Duration) -> PgBus {
+        PgBus::with_clock(db, mode, poll, system_nanos())
+    }
+
+    /// A bus whose live readers pace their reads on `nanos`, a test's clock.
+    pub fn with_clock(db: Database, mode: Mode, poll: Duration, nanos: Nanos) -> PgBus {
+        PgBus { db, mode, poll, nanos }
+    }
+}
+
+/// The head and every kept message, in one snapshot.
+pub fn snapshot(c: &mut Conn) -> Result<Snapshot, SqlError> {
+    let head = get::long(&c.query("SELECT last_id FROM bus_head", &[])?[0], 1)?;
+    let mut state = Vec::new();
+    for row in c.query(
+        "SELECT kind, key, from_world, instance, epoch, message_id, body, scope FROM bus_state ORDER BY kind, key, scope",
+        &[],
+    )? {
+        state.push(Message {
+            id: get::long(&row, 6)?,
+            from: get::int(&row, 3)?,
+            instance: get::long(&row, 4)?,
+            to: EVERY_WORLD,
+            kind: get::int(&row, 1)?,
+            body: get::bytes(&row, 7)?.unwrap_or_default(),
+            key: Some(Key { key: get::long(&row, 2)?, scope: get::int(&row, 8)?, epoch: get::long(&row, 5)?, retire: false }),
+        });
+    }
+    Ok(Snapshot { head, state })
+}
+
+/// Writes `batch` as `from`'s, inside `c`'s open transaction, and rings the doorbell.
+pub fn write(c: &mut Conn, from: i32, instance: i64, batch: &[Message]) -> Result<(), SqlError> {
+    if batch.is_empty() {
+        return Ok(());
+    }
+    let last = get::long(
+        &c.query("UPDATE bus_head SET last_id = last_id + ? RETURNING last_id", &[P::Int(batch.len() as i32)])?[0],
+        1,
+    )?;
+    let mut id = last - batch.len() as i64;
+    let mut rows = Vec::with_capacity(batch.len());
+    for m in batch {
+        id += 1;
+        let keyed = match m.key {
+            Some(k) => [P::Long(k.key), P::Long(k.epoch), P::Bool(k.retire), P::Short(k.scope as i16)],
+            None => [P::NullLong, P::NullLong, P::NullBool, P::NullShort],
+        };
+        let mut row = vec![
+            P::Long(id),
+            P::Int(from),
+            P::Long(instance),
+            P::Int(m.to),
+            P::Int(m.kind),
+            P::Bytes(Some(m.body.clone())),
+        ];
+        row.extend(keyed);
+        rows.push(row);
+    }
+    c.insert_batch(
+        "INSERT INTO bus_messages (id, from_world, instance, to_world, kind, body, state_key, epoch, retire, state_scope) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        &rows,
+    )?;
+    let mut id = last - batch.len() as i64;
+    for m in batch {
+        id += 1;
+        if m.key.is_some() {
+            keep(c, &m.sent(id, from, instance))?;
+        }
+    }
+    c.update(&format!("NOTIFY {CHANNEL}"), &[])?;
+    Ok(())
+}
+
+fn keep(c: &mut Conn, m: &Message) -> Result<(), SqlError> {
+    let k = m.key.expect("a keyed message");
+    if k.retire {
+        c.update(
+            "DELETE FROM bus_state WHERE kind = ? AND key = ? AND scope = ? AND epoch <= ?",
+            &[P::Int(m.kind), P::Long(k.key), P::Short(k.scope as i16), P::Long(k.epoch)],
+        )?;
+        return Ok(());
+    }
+    c.update(
+        "INSERT INTO bus_state (kind, key, from_world, instance, epoch, message_id, body, scope) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (kind, key, scope) DO UPDATE SET from_world = EXCLUDED.from_world, instance = EXCLUDED.instance, epoch = EXCLUDED.epoch, message_id = EXCLUDED.message_id, body = EXCLUDED.body WHERE bus_state.epoch <= EXCLUDED.epoch",
+        &[
+            P::Int(m.kind),
+            P::Long(k.key),
+            P::Int(m.from),
+            P::Long(m.instance),
+            P::Long(k.epoch),
+            P::Long(m.id),
+            P::Bytes(Some(m.body.clone())),
+            P::Short(k.scope as i16),
+        ],
+    )?;
+    Ok(())
+}
+
+/// Prunes every message posted longer than `keep` ago. A reader still behind them starts over from a snapshot. The
+/// messages pruned.
+pub fn prune(c: &mut Conn, keep: Duration) -> Result<u64, SqlError> {
+    let cut = get::long(
+        &c.query(
+            "SELECT coalesce(max(id), 0) FROM bus_messages WHERE posted_at < now() - make_interval(secs => ?)",
+            &[P::Double(keep.as_millis() as f64 / 1000.0)],
+        )?[0],
+        1,
+    )?;
+    if cut == 0 {
+        return Ok(0);
+    }
+    let n = c.update("DELETE FROM bus_messages WHERE id <= ?", &[P::Long(cut)])?;
+    c.update("UPDATE bus_head SET pruned_below = greatest(pruned_below, ?)", &[P::Long(cut + 1)])?;
+    Ok(n)
+}
+
+/// Inside `c`'s transaction: every world told that `world`'s instance `instance` is down, and what the bus kept for
+/// it gone. The message goes as the dead instance's own, so it reaches every other world, the reaper among them.
+pub fn world_down(c: &mut Conn, world: i32, instance: i64) -> Result<(), SqlError> {
+    let mut body = Vec::with_capacity(12);
+    body.extend_from_slice(&world.to_be_bytes());
+    body.extend_from_slice(&instance.to_be_bytes());
+    let m = Message { id: 0, from: 0, instance: 0, to: EVERY_WORLD, kind: WORLD_DOWN, body, key: None };
+    write(c, world, instance, &[m])?;
+    c.update("DELETE FROM bus_state WHERE from_world = ? AND instance = ?", &[P::Int(world), P::Long(instance)])?;
+    Ok(())
+}
+
+impl Bus for PgBus {
+    fn join(&self, world: i32, instance: i64) -> Result<Arc<dyn Endpoint>, StoreError> {
+        let joined = self.db.snapshot(|c| Ok(snapshot(c)?))?;
+        let e = Arc::new(PgEndpoint::new(self, world, instance, joined));
+        if self.mode == Mode::Live {
+            e.start_reader();
+        }
+        Ok(e)
+    }
+
+    fn announce_within(&self, c: &mut Conn, m: &Message) -> Result<bool, SqlError> {
+        write(c, 0, 0, std::slice::from_ref(m))?;
+        Ok(true)
+    }
+
+    fn announce(&self, m: Message) -> Result<(), StoreError> {
+        self.db.tx(|c| Ok(write(c, 0, 0, std::slice::from_ref(&m))?))
+    }
+
+    fn in_database(&self) -> bool {
+        true
+    }
+
+    fn world_down_within(&self, c: &mut Conn, world: i32, instance: i64) -> Result<(), SqlError> {
+        world_down(c, world, instance)
+    }
+
+    fn close(&self) {}
+}
+
+/// How many reads of the bus a Postgres endpoint has made; -1 for another bus's (`PgBus.reads`).
+pub fn reads(e: &dyn Endpoint) -> i64 {
+    e.reads()
+}
+
+/// When a live reader's last read ended, on the bus's clock; 0 before its first, -1 for another bus's endpoint
+/// (`PgBus.lastRead`).
+pub fn last_read(e: &dyn Endpoint) -> i64 {
+    e.last_read()
+}
+
+/// The writer's batches: the one that failed to write, written again before anything after it, its number, and the
+/// last number given (from 1). The writer's thread only.
+struct Writes {
+    unwritten: Vec<Message>,
+    unwritten_number: i64,
+    batches: i64,
+}
+
+/// The reader's place: the last id read, and after a resync the snapshot's head, up to which keyed messages are in
+/// the snapshot (`fetchLock`).
+struct Place {
+    position: i64,
+    keyed_through: i64,
+}
+
+struct Inner {
+    db: Database,
+    mode: Mode,
+    poll: Duration,
+    nanos: Nanos,
+    world: i32,
+    instance: i64,
+    pending: Mutex<VecDeque<Message>>,
+    writes: Mutex<Writes>,
+    arrived: Mutex<VecDeque<Delivery>>,
+    scheduled: AtomicBool,
+    place: Mutex<Place>,
+    /// `position` as the last fetch left it, for the heartbeat's measure of the lag.
+    read_through: AtomicI64,
+    fenced: AtomicBool,
+    closed: AtomicBool,
+    /// When the game thread last took what arrived (on the bus's clock), 0 before it first did, and the interval
+    /// between.
+    last_boundary: AtomicI64,
+    boundary_interval: AtomicI64,
+    /// When the live reader's last read ended, on the bus's clock.
+    last_read: AtomicI64,
+    /// When the window before `last_boundary` opened, as the two boundaries before it foretold; 0 if they could not.
+    window: AtomicI64,
+    read_count: AtomicI64,
+    write_outage: Outage,
+    read_outage: Outage,
+}
+
+type Job = Box<dyn FnOnce() + Send>;
+
+/// A single-thread executor: its jobs run in the order given.
+struct Worker {
+    jobs: Mutex<Option<Sender<Job>>>,
+}
+
+impl Worker {
+    fn start(name: String) -> Worker {
+        let (send, receive) = channel::<Job>();
+        std::thread::Builder::new()
+            .name(name)
+            .spawn(move || {
+                while let Ok(job) = receive.recv() {
+                    job();
+                }
+            })
+            .expect("a bus writer's thread");
+        Worker { jobs: Mutex::new(Some(send)) }
+    }
+
+    /// Runs `job` after every job before it; false when the worker is shut down.
+    fn execute(&self, job: Job) -> bool {
+        lock(&self.jobs).as_ref().is_some_and(|s| s.send(job).is_ok())
+    }
+
+    fn shutdown(&self) {
+        lock(&self.jobs).take();
+    }
+}
+
+pub struct PgEndpoint {
+    inner: Arc<Inner>,
+    joined: Snapshot,
+    writer: Worker,
+}
+
+impl PgEndpoint {
+    fn new(bus: &PgBus, world: i32, instance: i64, joined: Snapshot) -> PgEndpoint {
+        let inner = Arc::new(Inner {
+            db: bus.db.clone(),
+            mode: bus.mode,
+            poll: bus.poll,
+            nanos: bus.nanos.clone(),
+            world,
+            instance,
+            pending: Mutex::new(VecDeque::new()),
+            writes: Mutex::new(Writes { unwritten: Vec::new(), unwritten_number: 0, batches: 0 }),
+            arrived: Mutex::new(VecDeque::new()),
+            scheduled: AtomicBool::new(false),
+            place: Mutex::new(Place { position: joined.head, keyed_through: 0 }),
+            read_through: AtomicI64::new(joined.head),
+            fenced: AtomicBool::new(false),
+            closed: AtomicBool::new(false),
+            last_boundary: AtomicI64::new(0),
+            boundary_interval: AtomicI64::new(0),
+            last_read: AtomicI64::new(0),
+            window: AtomicI64::new(0),
+            read_count: AtomicI64::new(0),
+            write_outage: Outage::stderr(&format!("bus writer of world {world}")),
+            read_outage: Outage::stderr(&format!("bus reader of world {world}")),
+        });
+        PgEndpoint { inner, joined, writer: Worker::start(format!("bus writer {world}")) }
+    }
+
+    fn start_reader(&self) {
+        let inner = self.inner.clone();
+        std::thread::Builder::new()
+            .name(format!("bus reader {}", inner.world))
+            .spawn(move || inner.read_loop())
+            .expect("a bus reader's thread");
+    }
+}
+
+fn describe(batch: &[Message]) -> String {
+    let mut b = format!("a batch of {} (kind to world:", batch.len());
+    for m in batch {
+        b.push_str(&format!(" {}>{}", m.kind, m.to));
+    }
+    b.push(')');
+    b
+}
+
+impl Inner {
+    /// Live: writes until everything pending is on the bus, waiting out an outage. A batch the database refuses for
+    /// any other reason would be refused again: it is dropped, and the drop logged with what it held.
+    fn write_live(&self) {
+        let mut backoff = 50u64;
+        while !self.closed.load(Ordering::SeqCst) && !self.fenced.load(Ordering::SeqCst) {
+            match self.write_once() {
+                Ok(false) => return,
+                Ok(true) => {
+                    self.write_outage.reached();
+                    backoff = 50;
+                }
+                Err(e) => {
+                    if !self.write_outage.wait_out(&e) {
+                        let mut w = lock(&self.writes);
+                        self.write_outage
+                            .line(&format!("the database refused {}, dropped: {e}", describe(&w.unwritten)));
+                        w.unwritten = Vec::new();
+                        continue;
+                    }
+                    std::thread::sleep(Duration::from_millis(backoff));
+                    backoff = (backoff * 2).min(2_000);
+                }
+            }
+        }
+    }
+
+    /// Writes the failed batch, or else everything pending, in one transaction; false when there was nothing. The
+    /// batch's number goes to the sender's row in the same transaction, under the row lock the reaper takes: asked
+    /// again after a commit whose answer was lost, a batch whose number is there landed, and is not written twice.
+    fn write_once(&self) -> Result<bool, StoreError> {
+        let (batch, number) = {
+            let mut w = lock(&self.writes);
+            if w.unwritten.is_empty() {
+                let batch: Vec<Message> = lock(&self.pending).drain(..).collect();
+                w.unwritten = batch;
+                if !w.unwritten.is_empty() {
+                    w.batches += 1;
+                    w.unwritten_number = w.batches;
+                }
+            }
+            if w.unwritten.is_empty() {
+                return Ok(false);
+            }
+            (w.unwritten.clone(), w.unwritten_number)
+        };
+        let (world, instance) = (self.world, self.instance);
+        let up = self.db.tx(|c| {
+            if c.update(
+                "UPDATE worlds SET bus_batch = ? WHERE number = ? AND instance = ? AND up AND bus_batch < ?",
+                &[P::Long(number), P::Int(world), P::Long(instance), P::Long(number)],
+            )? == 1
+            {
+                write(c, world, instance, &batch)?;
+                return Ok(true);
+            }
+            // Not written: this instance is down, or the batch landed already.
+            let rows = c.query(
+                "SELECT up AND instance = ? FROM worlds WHERE number = ?",
+                &[P::Long(instance), P::Int(world)],
+            )?;
+            Ok(match rows.first() {
+                Some(r) => get::bool(r, 1)?,
+                None => false,
+            })
+        })?;
+        lock(&self.writes).unwritten = Vec::new();
+        if !up {
+            self.fenced.store(true, Ordering::SeqCst);
+            lock(&self.pending).clear();
+        }
+        Ok(true)
+    }
+
+    /// Reads everything after the position, in batches, resyncing first when what it needs was pruned, as the first
+    /// batch's prune mark shows.
+    fn fetch(&self, c: &mut Conn) -> Result<(), StoreError> {
+        self.read_count.fetch_add(1, Ordering::SeqCst);
+        let read = read_statement();
+        let mut place = lock(&self.place);
+        let mut first = true;
+        loop {
+            let mut batch = Vec::new();
+            let mut pruned_below = 0;
+            for row in c.query(&read, &[P::Long(place.position), P::Int(self.world), P::Int(self.world)])? {
+                pruned_below = get::long(&row, 1)?;
+                let Some(id) = get::opt_long(&row, 2)? else { continue };
+                let key = match get::opt_long(&row, 8)? {
+                    None => None,
+                    Some(key) => Some(Key {
+                        key,
+                        scope: get::opt_int(&row, 11)?.unwrap_or(0),
+                        epoch: get::opt_long(&row, 9)?.unwrap_or(0),
+                        retire: get::opt_bool(&row, 10)?.unwrap_or(false),
+                    }),
+                };
+                batch.push(Message {
+                    id,
+                    from: get::int(&row, 3)?,
+                    instance: get::long(&row, 4)?,
+                    to: get::int(&row, 5)?,
+                    kind: get::int(&row, 6)?,
+                    body: get::bytes(&row, 7)?.unwrap_or_default(),
+                    key,
+                });
+            }
+            if first && place.position + 1 < pruned_below {
+                // What was pruned is lost: start over from what is kept, then read on from the oldest message still
+                // there, past the keyed ones the snapshot already holds.
+                let s = self.db.snapshot(|c| Ok(snapshot(c)?))?;
+                place.keyed_through = s.head;
+                lock(&self.arrived).push_back(Delivery::Resync(s));
+                place.position = pruned_below - 1;
+                first = false;
+                continue;
+            }
+            first = false;
+            let full = batch.len() >= FETCH;
+            let mut arrived = lock(&self.arrived);
+            for m in batch {
+                place.position = m.id;
+                if m.key.is_some() && m.id <= place.keyed_through {
+                    continue;
+                }
+                if m.kind == WORLD_DOWN {
+                    let world = i32::from_be_bytes(m.body[0..4].try_into().expect("a world-down's world"));
+                    let instance = i64::from_be_bytes(m.body[4..12].try_into().expect("a world-down's instance"));
+                    arrived.push_back(Delivery::WorldDown { world, instance });
+                } else {
+                    arrived.push_back(Delivery::Received(m));
+                }
+            }
+            if !full {
+                break;
+            }
+        }
+        self.read_through.store(place.position, Ordering::SeqCst);
+        Ok(())
+    }
+
+    /// Live: listens for the doorbell and reads once a tick, reconnecting whenever the connection goes: shortly
+    /// before the boundary it expects from the game thread's last two, once a doorbell rang or the poll ran out since
+    /// its last read; before the game thread's first boundaries, on each ring or poll. A read has nothing to give up,
+    /// so it is tried again whatever failed: an outage is logged as it starts and ends, and any other failure each
+    /// time it recurs.
+    fn read_loop(&self) {
+        let mut backoff = 50u64;
+        let poll_nanos = self.poll.as_nanos() as i64;
+        while !self.closed.load(Ordering::SeqCst) {
+            let ran = (|| -> Result<(), StoreError> {
+                let mut c = self.db.dedicated(&format!("bus listener {}", self.world))?;
+                c.update(&format!("LISTEN {CHANNEL}"), &[])?;
+                backoff = 50;
+                while !self.closed.load(Ordering::SeqCst) {
+                    self.fetch(&mut c)?;
+                    self.read_outage.reached();
+                    let read_at = (self.nanos)();
+                    self.last_read.store(read_at, Ordering::SeqCst);
+                    let mut rang = false;
+                    while !self.closed.load(Ordering::SeqCst) {
+                        let now = (self.nanos)();
+                        let due = self.next_read(read_at);
+                        let polled = read_at + poll_nanos;
+                        if now >= due && (rang || now >= polled) {
+                            break;
+                        }
+                        let wait = (if now >= due { polled } else { due }) - now;
+                        let rung = c.notifications(Duration::from_millis((wait / 1_000_000).max(1) as u64))?;
+                        rang |= !rung.is_empty();
+                    }
+                }
+                Ok(())
+            })();
+            let Err(e) = ran else { continue };
+            if self.closed.load(Ordering::SeqCst) {
+                return;
+            }
+            if !self.read_outage.wait_out(&e) {
+                self.read_outage.line(&format!("could not read the bus, reading again: {e}"));
+            }
+            std::thread::sleep(Duration::from_millis(backoff));
+            backoff = (backoff * 2).min(2_000);
+        }
+    }
+
+    /// The soonest to read again after a read at `read_at`: shortly before the first boundary expected after it; at
+    /// once while the boundaries are not yet known, or when the reader slept through the window before the last
+    /// boundary, for the next one.
+    fn next_read(&self, read_at: i64) -> i64 {
+        let at = self.last_boundary.load(Ordering::SeqCst);
+        let interval = self.boundary_interval.load(Ordering::SeqCst);
+        if at == 0 || interval == 0 {
+            return read_at;
+        }
+        // Each boundary moves the boundary expected next, so a reader woken after one would otherwise aim at the
+        // next window, and the next, and never read.
+        let opened = self.window.load(Ordering::SeqCst);
+        if opened != 0 && opened <= at && read_at < opened {
+            return opened;
+        }
+        let mut boundary = at + interval;
+        while boundary - LEAD_NANOS <= read_at {
+            boundary += interval;
+        }
+        boundary - LEAD_NANOS
+    }
+}
+
+impl Endpoint for PgEndpoint {
+    fn world(&self) -> i32 {
+        self.inner.world
+    }
+
+    fn instance(&self) -> i64 {
+        self.inner.instance
+    }
+
+    fn mode(&self) -> Mode {
+        self.inner.mode
+    }
+
+    fn joined(&self) -> &Snapshot {
+        &self.joined
+    }
+
+    fn post(&self, m: Message) {
+        let i = &self.inner;
+        if i.fenced.load(Ordering::SeqCst) || i.closed.load(Ordering::SeqCst) {
+            return;
+        }
+        lock(&i.pending).push_back(m);
+        if i.mode == Mode::Live && !i.scheduled.swap(true, Ordering::SeqCst) {
+            let inner = i.clone();
+            self.writer.execute(Box::new(move || {
+                inner.scheduled.store(false, Ordering::SeqCst);
+                inner.write_live();
+            }));
+        }
+    }
+
+    fn post_within(&self, c: &mut Conn, m: &Message) -> Result<bool, SqlError> {
+        write(c, self.inner.world, self.inner.instance, std::slice::from_ref(m))?;
+        Ok(true)
+    }
+
+    fn log(&self, log: Log) {
+        self.inner.write_outage.log(log.clone());
+        self.inner.read_outage.log(log);
+    }
+
+    fn arrived(&self) -> Vec<Delivery> {
+        let i = &self.inner;
+        let now = (i.nanos)();
+        let last = i.last_boundary.load(Ordering::SeqCst);
+        let interval = i.boundary_interval.load(Ordering::SeqCst);
+        // Written before the boundary: a reader that sees the boundary sees its window.
+        i.window.store(if last != 0 && interval != 0 { last + interval - LEAD_NANOS } else { 0 }, Ordering::SeqCst);
+        if last != 0 {
+            // A tick's length, kept within bounds against a stall or boundaries run back to back.
+            i.boundary_interval.store((now - last).clamp(50_000_000, 2_000_000_000), Ordering::SeqCst);
+        }
+        i.last_boundary.store(now, Ordering::SeqCst);
+        lock(&i.arrived).drain(..).collect()
+    }
+
+    fn flush(&self) -> Completion<()> {
+        let (done, out) = Completion::pair();
+        let inner = self.inner.clone();
+        let job: Job = Box::new(move || {
+            if inner.mode == Mode::Live {
+                inner.write_live();
+                done.complete(Ok(()));
+                return;
+            }
+            loop {
+                if inner.fenced.load(Ordering::SeqCst) {
+                    break;
+                }
+                match inner.write_once() {
+                    Ok(true) => {}
+                    Ok(false) => break,
+                    Err(e) => {
+                        done.complete(Err(e));
+                        return;
+                    }
+                }
+            }
+            done.complete(Ok(()));
+        });
+        if !self.writer.execute(job) {
+            return Completion::failed(StoreError::Rejected("the bus writer is shut down".to_string()));
+        }
+        out
+    }
+
+    fn catch_up(&self) -> Completion<()> {
+        let (done, out) = Completion::pair();
+        let inner = self.inner.clone();
+        std::thread::Builder::new()
+            .name(format!("bus catch-up {}", inner.world))
+            .spawn(move || {
+                let read = (|| -> Result<(), StoreError> {
+                    let mut c = inner.db.connection()?;
+                    c.set_auto_commit(true)?;
+                    let fetched = inner.fetch(&mut c);
+                    c.set_auto_commit(false)?;
+                    fetched
+                })();
+                done.complete(read);
+            })
+            .expect("a bus catch-up's thread");
+        out
+    }
+
+    fn fenced(&self) -> bool {
+        self.inner.fenced.load(Ordering::SeqCst)
+    }
+
+    fn read_through(&self) -> i64 {
+        self.inner.read_through.load(Ordering::SeqCst)
+    }
+
+    fn reads(&self) -> i64 {
+        self.inner.read_count.load(Ordering::SeqCst)
+    }
+
+    fn last_read(&self) -> i64 {
+        self.inner.last_read.load(Ordering::SeqCst)
+    }
+
+    fn close(&self) {
+        self.inner.closed.store(true, Ordering::SeqCst);
+        self.writer.shutdown();
+    }
+}

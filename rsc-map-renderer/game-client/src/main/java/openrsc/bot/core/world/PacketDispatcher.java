@@ -69,6 +69,8 @@ public final class PacketDispatcher {
 
     private final String accountName;
     private final MutableGameState state;
+
+    private int lastTotalKills = -1;
     private final ItemDefs itemDefs;
     private final ObjectDefs objectDefs;
     private final DoorDefs doorDefs;
@@ -892,11 +894,19 @@ public final class PacketDispatcher {
         return items;
     }
 
+    /**
+     * A kill credit whenever the total climbs. The packet's NPC is the one the player last landed a killing blow
+     * on, while a kill goes to its top damager, so a kill another player finishes carries an older NPC, or none.
+     *
+     * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/model/entity/npc/Npc.java#L341-L366">Npc.killedBy</a>
+     */
     private void handleNpcKills(ByteBuf body) {
         int totalKills = body.readInt();
         int npcId = body.readInt();
         int perTypeKills = body.readInt();
-        if (npcId == -1) {
+        int before = lastTotalKills;
+        lastTotalKills = totalKills;
+        if (before < 0 ? npcId == -1 : totalKills <= before) {
             log.info("[{}] NPC kill counter baseline: totalKills={}", accountName, totalKills);
             return;
         }

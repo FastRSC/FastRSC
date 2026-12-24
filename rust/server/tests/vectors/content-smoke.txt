@@ -1,0 +1,31 @@
+> world rsccabbage.conf 0
+> content
+> player 0 220 446 10009
+> npc 95 221 446 0
+npc 0
+> watch 220 446
+> tick 1
+p0 at=220,446 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p0 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+ground 220,446 
+script n0 id=95 at=221,446 busy=false with=- wants=false menu=-1 said=-
+rng plugin-order 0 453
+> in 0 TargetMob NPC_TALK_TO 0
+in ok
+p0 at=220,446 sprite=0 busy=false wta=true follow=n0/1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Mob$FollowEvent;
+> tick 8
+p0 at=221,446 sprite=2 busy=true wta=false follow=-/-1 inter=n0/NPC_TALK_TO click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Bankers.onTalkNpc;
+script n0 id=95 at=221,446 busy=true with=p0 wants=false menu=-1 said=476f6f64206461792c20686f77206d617920492068656c7020796f753f>p0
+script n0 id=95 at=221,446 busy=true with=p0 wants=false menu=-1 said=-
+script p0 menu=true opt=-1 cancel=false early=false shop=- batch=false said=-
+out p0 0003fc0090f504492764206c696b6520746f20616363657373206d792062616e6b206163636f756e7420706c656173650a57686174206973207468697320706c6163653f0a492764206c696b6520746f20696e71756972652061626f75742062616e6b2070696e730a492764206c696b6520746f20636f6c6c656374206d79206974656d732066726f6d2061756374696f6e0a
+script n0 id=95 at=221,446 busy=true with=p0 wants=false menu=1000000000002580 said=-
+> in 0 MenuOption QUESTION_DIALOG_ANSWER 0
+in ok
+script p0 menu=false opt=0 cancel=false early=false shop=- batch=false said=-
+out p0 0003fc
+> tick 8
+script p0 menu=false opt=0 cancel=false early=false shop=- batch=false said=492764206c696b6520746f20616363657373206d792062616e6b206163636f756e7420706c65617365>n0
+script p0 menu=false opt=0 cancel=false early=false shop=- batch=false said=-
+p0 at=221,446 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script n0 id=95 at=221,446 busy=false with=- wants=false menu=1000000000002580 said=-

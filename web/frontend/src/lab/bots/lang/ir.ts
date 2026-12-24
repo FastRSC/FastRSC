@@ -13,17 +13,25 @@ export type AssignOp = "=" | "+=" | "-=" | "*=" | "/=" | "%=";
 
 export type Expr = Span &
     (
-        | {k: "lit"; v: number | string | boolean}
+        | {
+              k: "lit";
+              v: number | string | boolean;
+              /** The fixed set of names a string is one of, where its place declares one (bot-lang-rs's sets.rs). */
+              set?: string;
+          }
         | {k: "undef"}
         /** A list; a `spread` item's list is spread into it. */
         | {k: "list"; items: Expr[]}
         | {k: "spread"; e: Expr}
-        | {k: "tmpl"; head: string; parts: {e: Expr; text: string}[]}
+        /** A template; `t` its index in `templates`, where a note keeps it. */
+        | {k: "tmpl"; head: string; parts: {e: Expr; text: string}[]; t?: number}
+        /** A template's value a note keeps (bot-lang-rs's compile/src/notes.rs): a list or an object made text. */
+        | {k: "hole"; e: Expr}
         | {k: "local"; slot: number; name: string}
         /** A top-level variable or constant of any file of the program: its index in `globals`, and its name. */
         | {k: "global"; g: number; name: string}
         /** `delete e`, of an object's field: `e` a `member` or an `index`. */
-        | {k: "un"; op: "!" | "-" | "+" | "delete"; e: Expr}
+        | {k: "un"; op: "!" | "-" | "+" | "typeof" | "delete"; e: Expr}
         | {k: "bin"; op: BinOp; l: Expr; r: Expr}
         | {k: "cond"; c: Expr; t: Expr; f: Expr}
         /** A call of a function of the program: its index in `fns`, and its name. */
@@ -39,16 +47,17 @@ export type Expr = Span &
         | {k: "bot"; name: string; args: Expr[] | null}
         /**
          * `e.name`, or `e.name(args)`: of a character, a thing, a def or a list. `opt` for `e?.name`: undefined when `e`
-         * is, and so is the rest of its chain.
+         * is, and so is the rest of its chain. `known`, a literal, for a fact of a def the script names that the
+         * compiler knows (`ItemId.SHARK.heals`), the same on every realm: what it is, without asking the host.
          */
-        | {k: "member"; e: Expr; name: string; args: Expr[] | null; opt?: true}
+        | {k: "member"; e: Expr; name: string; args: Expr[] | null; opt?: true; known?: Expr}
         /** A chain with a `?.` in it: where a `?.` on undefined ends it, undefined. */
         | {k: "chain"; e: Expr}
         /** A def the script names, `ItemId.COINS` or `ItemDef.byName("Coins")`, settled as it compiled; `text` its name. */
         | {k: "def"; kind: DefKind; id: number; text: string}
         /** A def looked up by a value: `ItemDef.byId(n)`, by "id", or `ItemDef.byName(name)`, by "name". */
         | {k: "defOf"; kind: DefKind; by: "id" | "name"; e: Expr}
-        /** A function of the language's own: one of Math's or Object's (`Object.keys`), or `list`. */
+        /** A function of the language's own: one of Math's or Object's (`Object.keys`), `Array.isArray`, or `list`. */
         | {k: "math"; name: string; args: Expr[]}
         | {k: "index"; e: Expr; i: Expr; opt?: true}
         /** An object literal: its properties in order, each a field by its name, a field by a computed key, or a spread. */
@@ -111,6 +120,8 @@ export interface Compiled {
     main: number;
     /** The entry's scriptConfig's value, where it exports one: its ticks never read it. */
     config?: ConfigValue;
+    /** The templates its notes keep (`bot.setStatus`, `bot.log`), by index: each one's fixed parts, around its values. */
+    templates?: string[][];
 }
 
 /** A value of scriptConfig, a def as its kind and id. */

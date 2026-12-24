@@ -1,0 +1,169 @@
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 99 99
+player 1 121 420 10009
+stat 1 3 30 99
+player 2 120 419 235
+stat 2 3 10 99
+player 3 122 418 10009
+stat 3 3 99 99
+player 4 119 421 203
+stat 4 3 30 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 11 119 421 0
+npcset 0 level 3 30000
+stat 4 3 99 99
+stat 4 4 99 99
+stat 0 4 99 99
+inv 0 188 1 0 1
+inv 0 11 500 0 0
+stat 1 4 99 99
+inv 1 60 1 0 1
+inv 1 190 500 0 0
+stat 2 4 99 99
+inv 2 1454 1 0 1
+inv 2 1450 500 0 0
+stat 3 4 99 99
+inv 3 1453 1 0 1
+inv 3 1452 500 0 0
+inv 0 1524 1 0 1
+inv 1 1319 1 0 1
+inv 2 1319 1 0 1
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 2 1 1 0 0
+inv 3 1524 1 0 1
+dump
+tick 3
+in 0 TargetMob NPC_ATTACK 0
+in 1 TargetMob NPC_ATTACK 0
+in 2 TargetMob NPC_ATTACK 0
+in 3 TargetMob NPC_ATTACK 0
+tick 150
+in 0 TargetMob PLAYER_ATTACK 4
+in 1 TargetMob PLAYER_ATTACK 4
+in 2 TargetMob PLAYER_ATTACK 4
+in 3 TargetMob PLAYER_ATTACK 4
+tick 60
+world uranium.conf 0 member_world=false
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 30 99
+player 1 121 420 10009
+stat 1 3 99 99
+player 2 120 419 235
+stat 2 3 10 99
+player 3 122 418 10009
+stat 3 3 30 99
+player 4 119 421 203
+stat 4 3 30 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 11 119 421 0
+npcset 0 level 3 30000
+stat 4 3 99 99
+stat 4 4 99 99
+stat 0 4 99 99
+inv 0 1122 400 0 1
+stat 1 4 99 99
+inv 1 1135 400 0 1
+stat 2 4 99 99
+inv 2 1075 400 0 1
+stat 3 4 99 99
+inv 3 1013 400 0 1
+inv 1 1319 1 0 1
+inv 2 1319 1 0 1
+dump
+tick 3
+in 0 TargetMob NPC_ATTACK 0
+in 1 TargetMob NPC_ATTACK 0
+in 2 TargetMob NPC_ATTACK 0
+in 3 TargetMob NPC_ATTACK 0
+tick 200
+in 0 TargetMob PLAYER_ATTACK 4
+in 1 TargetMob PLAYER_ATTACK 4
+in 2 TargetMob PLAYER_ATTACK 4
+in 3 TargetMob PLAYER_ATTACK 4
+tick 40
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 10 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 10 99
+player 3 122 418 10009
+stat 3 3 30 99
+player 4 119 421 203
+stat 4 3 30 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 11 119 421 0
+inv 0 60 1 0 1
+inv 0 11 5 0 0
+inv 1 188 1 0 1
+inv 1 190 5 0 0
+inv 2 188 1 0 1
+inv 2 1450 5 0 0
+inv 3 60 1 0 1
+inv 3 1451 5 0 0
+dump
+tick 3
+in 0 TargetMob NPC_ATTACK 0
+in 1 TargetMob NPC_ATTACK 0
+in 2 TargetMob NPC_ATTACK 0
+in 3 TargetMob NPC_ATTACK 0
+tick 8

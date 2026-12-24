@@ -1,6 +1,6 @@
-// What woke the script in a tick (game/wake.ts): a badge for each read of its last run the skip gate watched, those that
-// changed lit; one hovered or picked shows its line and its answer then and now. Beside them, how many reads the run
-// made of the most a tick is skipped by, and the reasons the recent ticks ran for, counted.
+// What woke the script in a tick (game/wake.ts): a row for each read of its last run the skip gate watched, those that
+// changed lit, with its line and its answer then and now; how many reads the run made of the most a tick is skipped by;
+// and the reasons the recent ticks ran for, counted.
 
 import {Tooltip} from "@rsc-map-renderer/world3d";
 import {useMemo, useState, type ReactNode} from "react";
@@ -62,7 +62,7 @@ export function handleName(h: ReadHandle): string {
     }
 }
 
-/** A badge's read in words: "bot.x", "Guard #412.x", "attack Guard #412". */
+/** A read in words: "bot.x", "Guard #412.x", "attack Guard #412". */
 function badgeLabel(b: Badge): string {
     const r = b.read;
     if (r.k === "command") return r.of ? `${r.name} ${handleName(r.of)}` : r.name;
@@ -166,51 +166,49 @@ function where(program: Compiled | null, p: Place | null): string {
     return `${path.slice(path.lastIndexOf("/") + 1)}:${String(p.line + 1)}`;
 }
 
+/**
+ * What woke the tick, on demand: each read of the run in a row of its own, those that changed this tick lit, with its
+ * line and what changed; or the reasons the ticks kept ran for, counted.
+ */
 export function WakeView({
     wake,
     why,
     slots,
     evals,
     program,
-    open,
-    onOpen,
     onGo,
 }: {
     wake: TickWake | null;
     why: string | null;
-    /** The badges the run has shown so far, each in its place (wake.ts `WakeSlot`). */
+    /** The reads the run has shown so far, each in its place (wake.ts `WakeSlot`). */
     slots: readonly WakeSlot[];
     evals: readonly Eval[];
     program: Compiled | null;
-    /** The badges, their detail and the totals shown; else what woke the tick alone. */
-    open: boolean;
-    onOpen: (open: boolean) => void;
     onGo: (p: Place) => void;
 }) {
+    const [view, setView] = useState<"tick" | "counts">("tick");
     const reads = wake?.checked ?? null;
     return (
         <div className="bl-wake">
             <div className="bl-wake-top">
-                {open ? (
-                    <Badges wake={wake} why={why} slots={slots} program={program} onGo={onGo} />
-                ) : (
-                    <span className="bl-wake-status">{status(why, wake)}</span>
-                )}
-                <span className="bl-wake-n">
-                    <span>
-                        Reads <b>{reads ? reads.count : "–"}</b>/{reads?.most ?? MAX_READS}
-                    </span>
-                    <button
-                        type="button"
-                        className={open ? "on" : ""}
-                        aria-expanded={open}
-                        onClick={() => onOpen(!open)}
-                    >
-                        Woken by
+                <span className="seg bl-wake-views" role="group" aria-label="Woken by">
+                    <button type="button" aria-pressed={view === "tick"} onClick={() => setView("tick")}>
+                        This tick
+                    </button>
+                    <button type="button" aria-pressed={view === "counts"} onClick={() => setView("counts")}>
+                        All ticks
                     </button>
                 </span>
+                <span className="bl-wake-status">{status(why, wake)}</span>
+                <span className="bl-wake-n">
+                    Reads <b>{reads ? reads.count : "–"}</b>/{reads?.most ?? MAX_READS}
+                </span>
             </div>
-            {open && <Totals evals={evals} most={reads?.most ?? wake?.then?.most ?? 0} program={program} onGo={onGo} />}
+            {view === "tick" ? (
+                <Reads wake={wake} why={why} slots={slots} program={program} onGo={onGo} />
+            ) : (
+                <Totals evals={evals} most={reads?.most ?? wake?.then?.most ?? 0} program={program} onGo={onGo} />
+            )}
         </div>
     );
 }
@@ -224,10 +222,10 @@ function status(why: string | null, wake: TickWake | null): string {
 }
 
 /**
- * The run's badges, each where it came first, lit when it changed this tick, and under them the one hovered, picked
- * or else the first lit, in a line.
+ * The run's reads, each in the row where it came first, lit when it changed this tick: its line, how often the run
+ * made it, and its answer, or what changed in it. A row clicked goes to its line.
  */
-function Badges({
+function Reads({
     wake,
     why,
     slots,
@@ -242,7 +240,7 @@ function Badges({
 }) {
     const shown = useMemo(() => (wake ? badges(wake) : []), [wake]);
     const reason = tickReason(why, wake);
-    // A tick looked back on may show what the run no longer does: its badges after the run's.
+    // A tick looked back on may show what the run no longer does: its reads after the run's.
     const order = useMemo(() => withSlots(slots, tickSlots(why, wake)), [slots, why, wake]);
     const of = useMemo(() => {
         const m = new Map<string, Badge[]>();
@@ -254,84 +252,71 @@ function Badges({
         }
         return m;
     }, [shown]);
-    const [hover, setHover] = useState<string | null>(null);
-    const [picked, setPicked] = useState<string | null>(null);
     const isReason = (x: WakeSlot) => x.key === reasonSlot(x.label).key;
     const lit = (l: readonly Badge[] | undefined) => l?.find((x) => x.changed) ?? l?.[0] ?? null;
-    const slot =
-        order.find((x) => x.key === (hover ?? picked)) ??
-        order.find((x) => (isReason(x) ? x.label === reason : of.get(x.key)?.some((b) => b.changed))) ??
-        null;
-    const group = slot ? of.get(slot.key) : undefined;
-    const b = lit(group);
-    const n = group?.reduce((t, x) => t + x.n, 0) ?? 0;
-    const place = b ? placeOf(program, b.read.site) : null;
-    const hovers = (x: WakeSlot) => ({
-        onMouseEnter: () => setHover(x.key),
-        onMouseLeave: () => setHover(null),
-    });
-    let detail: ReactNode = null;
-    if (b) {
-        detail = (
-            <>
-                <button type="button" className="at" onClick={() => place && onGo(place)}>
-                    {where(program, place)}
-                </button>
-                <span className="what">
-                    {badgeLabel(b)}
-                    {n > 1 && <span className="bl-wake-x">×{n}</span>}
-                </span>
-                <Change b={b} />
-            </>
-        );
-    } else if (slot) {
-        const now = isReason(slot) && slot.label === reason;
-        const vars = now && slot.label === "variables" && wake?.vars ? diffText(wake.vars) : null;
-        detail = (
-            <>
-                <span className="at" />
-                <span className="what">{slot.label}</span>
-                {vars ? (
-                    <Tooltip content={vars.all} wide>
-                        <span className="change now">{vars.line}</span>
-                    </Tooltip>
-                ) : (
-                    !now && <span className="change was">not this tick</span>
-                )}
-            </>
-        );
-    }
     return (
-        <div className="bl-wake-open">
-            <div className="bl-wake-row" role="group" aria-label="Reads">
-                {order.map((x) => {
-                    const l = of.get(x.key);
-                    let state: string;
-                    if (isReason(x)) state = x.label !== reason ? " off" : why === null ? " same" : " on";
-                    else {
-                        const changed = l?.filter((y) => y.changed) ?? [];
-                        const same = changed.length > 0 && changed.every((y) => y.same);
-                        state = l === undefined ? " off" : same ? " same" : changed.length > 0 ? " on" : "";
-                    }
-                    return (
-                        <button
-                            type="button"
-                            key={x.key}
-                            className={`bl-wake-b${state}${x.key === picked ? " picked" : ""}`}
-                            {...hovers(x)}
-                            onClick={() => {
-                                setPicked(x.key === picked ? null : x.key);
-                                const at = lit(l);
-                                const p = at ? placeOf(program, at.read.site) : null;
-                                if (p) onGo(p);
-                            }}
-                        >
-                            {x.label}
-                        </button>
-                    );
-                })}
-            </div>
-            <div className="bl-wake-detail">{detail}</div>
+        <div className="bl-wake-list">
+            <table className="bl-quota-nums" aria-label="Reads">
+                <colgroup>
+                    <col className="state" />
+                    <col className="what" />
+                    <col className="x" />
+                    <col className="at" />
+                    <col className="change" />
+                </colgroup>
+                <tbody>
+                    {order.length === 0 && (
+                        <tr>
+                            <td />
+                            <td className="what" colSpan={4}>
+                                No reads yet
+                            </td>
+                        </tr>
+                    )}
+                    {order.map((x) => {
+                        const l = of.get(x.key);
+                        let state: string;
+                        if (isReason(x)) state = x.label !== reason ? "off" : why === null ? "same" : "on";
+                        else {
+                            const changed = l?.filter((y) => y.changed) ?? [];
+                            const same = changed.length > 0 && changed.every((y) => y.same);
+                            state = l === undefined ? "off" : same ? "same" : changed.length > 0 ? "on" : "";
+                        }
+                        const b = lit(l);
+                        const place = b ? placeOf(program, b.read.site) : null;
+                        const n = l?.reduce((t, y) => t + y.n, 0) ?? 0;
+                        const vars =
+                            isReason(x) && x.label === reason && x.label === "variables" && wake?.vars
+                                ? diffText(wake.vars)
+                                : null;
+                        return (
+                            <tr
+                                key={x.key}
+                                className={`${state}${place ? " go" : ""}`}
+                                onClick={() => place && onGo(place)}
+                            >
+                                <td className="state">
+                                    <i />
+                                </td>
+                                <td className="what">{b ? badgeLabel(b) : x.label}</td>
+                                <td className="x">{n > 1 ? `×${String(n)}` : ""}</td>
+                                <td className="at">{where(program, place)}</td>
+                                <td className="change">
+                                    {b ? (
+                                        <Change b={b} />
+                                    ) : vars ? (
+                                        <Tooltip content={vars.all} wide>
+                                            <span className="change now">{vars.line}</span>
+                                        </Tooltip>
+                                    ) : (
+                                        state === "off" && <span className="change was">not this tick</span>
+                                    )}
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
         </div>
     );
 }
@@ -359,50 +344,48 @@ function Totals({
     const skipped = evals.filter((e) => e.why === null && !e.out && !e.same).length;
     const same = evals.filter((e) => e.same).length;
     return (
-        <>
+        <div className="bl-wake-totals">
             <div className="bl-wake-most">
                 Most reads a run <b>{read}</b>/{most}
             </div>
-            <div className="bl-wake-totals">
-                <table className="bl-quota-nums bl-prof-rows">
-                    <thead>
-                        <tr>
-                            <th scope="col" className="num">
-                                Ticks
-                            </th>
-                            <th scope="col">Woken by</th>
-                            <th scope="col">Line</th>
-                        </tr>
-                    </thead>
-                    <colgroup>
-                        <col className="runs" />
-                        <col className="what" />
-                        <col className="at" />
-                    </colgroup>
-                    <tbody>
-                        <tr className="sum">
-                            <td className="runs">{skipped}</td>
-                            <td className="what">skipped</td>
-                            <td />
-                        </tr>
-                        <tr className="sum">
-                            <td className="runs">{same}</td>
-                            <td className="what">skipped, {ASKED_SAME}</td>
-                            <td />
-                        </tr>
-                        {rows.map((r) => {
-                            const p = r.site ? placeOf(program, r.site) : null;
-                            return (
-                                <tr key={wokeKey(r)} className={p ? "go" : ""} onClick={() => p && onGo(p)}>
-                                    <td className="runs">{r.ticks}</td>
-                                    <td className="what">{r.label}</td>
-                                    <td className="at">{where(program, p)}</td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
-            </div>
-        </>
+            <table className="bl-quota-nums bl-prof-rows">
+                <thead>
+                    <tr>
+                        <th scope="col" className="num">
+                            Ticks
+                        </th>
+                        <th scope="col">Woken by</th>
+                        <th scope="col">Line</th>
+                    </tr>
+                </thead>
+                <colgroup>
+                    <col className="runs" />
+                    <col className="what" />
+                    <col className="at" />
+                </colgroup>
+                <tbody>
+                    <tr className="sum">
+                        <td className="runs">{skipped}</td>
+                        <td className="what">skipped</td>
+                        <td />
+                    </tr>
+                    <tr className="sum">
+                        <td className="runs">{same}</td>
+                        <td className="what">skipped, {ASKED_SAME}</td>
+                        <td />
+                    </tr>
+                    {rows.map((r) => {
+                        const p = r.site ? placeOf(program, r.site) : null;
+                        return (
+                            <tr key={wokeKey(r)} className={p ? "go" : ""} onClick={() => p && onGo(p)}>
+                                <td className="runs">{r.ticks}</td>
+                                <td className="what">{r.label}</td>
+                                <td className="at">{where(program, p)}</td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
     );
 }

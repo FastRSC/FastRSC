@@ -1,0 +1,118 @@
+[package]
+name = "fastrsc-admin"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# `fastrsc.backbone.admin`: the internal admin API the website calls, the account tools and their CLIs, over the
+# deployment's Postgres (fastrsc-backbone).
+[lib]
+name = "fastrsc_admin"
+path = "src/lib.rs"
+
+[features]
+# `staff_actor::test_actors`: a staff member made as a website session makes one, for the tests.
+testing = []
+# The `fastrsc-admin-api` command: a host process, its log stamped by the host's clock, its stop handled.
+api-bin = ["fastrsc-server/host", "dep:signal-hook"]
+# The `fastrsc-accounts` and `fastrsc-users` commands: `Instant.toString` (the host's server log writes it), and a
+# password asked on the console without echo.
+cli = ["fastrsc-server/host", "dep:rustix"]
+
+[dependencies]
+fastrsc-backbone = { path = "../backbone" }
+fastrsc-server = { path = "../server", default-features = false }
+fastrsc-java = { path = "../java" }
+# The importer's name rules, group names and website exports (`Accounts`).
+fastrsc-importer = { path = "../importer" }
+# A result's rows, as `fastrsc_backbone::sql` reads them (Order's cursor keys).
+tokio-postgres = { version = "0.7", default-features = false, features = ["runtime"] }
+# StaffAuctions' listing handles: an HMAC-SHA256 under a key drawn at start, base64url.
+hmac = "0.13"
+sha2 = "0.11"
+base64 = "0.22"
+getrandom = "0.3"
+# `ClientAddresses.canonical`: a staff search's address as the worlds write it (`StaffReads`).
+fastrsc-addresses = { path = "../addresses" }
+# `Operator`: each realm's conf and definitions, as its first world boots them.
+fastrsc-world = { path = "../world" }
+# `AdminApi.main`'s shutdown hook: the API and the deployment closed on a stop of the process.
+signal-hook = { version = "0.4", default-features = false, features = ["iterator"], optional = true }
+# `AccountsCli`'s console password: the terminal's echo off while it is typed.
+rustix = { version = "1", default-features = false, features = ["std", "termios"], optional = true }
+
+[[bin]]
+# `AdminApi.main`: the admin API on the deployment a config file names.
+name = "fastrsc-admin-api"
+path = "src/bin/admin_api.rs"
+required-features = ["api-bin"]
+
+[[bin]]
+# `UsersCli.main`: the operator's user tools on the deployment a config file names.
+name = "fastrsc-users"
+path = "src/bin/users_cli.rs"
+required-features = ["cli"]
+
+[[test]]
+# FilterWordsTest's staff members, made as a website session makes them (`staff_actor::test_actors`).
+name = "filter_words"
+required-features = ["testing"]
+
+[[test]]
+# IpBansTest's staff members, signed in at the test's clock (`staff_actor::test_actors`).
+name = "ip_bans"
+required-features = ["testing"]
+
+[[test]]
+# IpBans' parity with Java's: its staff members signed in at the script's clock (`staff_actor::test_actors`).
+name = "ip_bans_parity"
+required-features = ["testing"]
+
+[[test]]
+# UsersTest's staff members, signed in at the test's clock (`staff_actor::test_actors`).
+name = "users"
+required-features = ["testing"]
+
+[[test]]
+# UserSanctionsTest's staff members, signed in at the test's clock (`staff_actor::test_actors`).
+name = "user_sanctions"
+required-features = ["testing"]
+
+[[test]]
+# ViewAsTest's admin, stepped up (`staff_actor::test_actors`).
+name = "view_as"
+required-features = ["testing"]
+
+[[test]]
+# StaffReadsTest's staff members, stepped up and signed in again (`staff_actor::test_actors`).
+name = "staff_reads"
+required-features = ["testing"]
+
+[dev-dependencies]
+# AccountsTest's website export, made by the importer's test support (`Exports`): upstream's SQLite database, the
+# MySQL client its support module holds, the signature and the zips.
+rusqlite = { version = "0.44", features = ["bundled"] }
+mysql = { version = "28", default-features = false, features = ["minimal-rust"] }
+pgp = { version = "0.23", default-features = false }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+rand = "0.10"
+fastrsc-prelogin = { path = "../prelogin" }
+# The backbone's Postgres harness (tests/common), whose port lock a JVM's FileLock sees: fcntl's.
+rustix = { version = "1", default-features = false, features = ["std", "fs"] }
+
+[[bin]]
+# `AccountsCli.main`: the operator's account tools on the deployment a config file names.
+name = "fastrsc-accounts"
+path = "src/bin/accounts_cli.rs"
+required-features = ["cli"]
+
+[[test]]
+# AccountsCliTest: the account and user tools' commands, run as their mains run them.
+name = "accounts_cli"
+required-features = ["cli"]
+
+[[test]]
+# AccountsCli and UsersCli against Java's mains: the same command lines on each, their answers compared.
+name = "accounts_cli_parity"
+required-features = ["cli"]

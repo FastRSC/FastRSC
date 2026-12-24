@@ -3,6 +3,8 @@
 # The walker (bot-lang-rs/walk), and the hosted bot engine (bot-lang-rs/engine) and the script ruler (bot-lang-rs/ruler)
 # on it, are private: a fastrsc snapshot has none of them, and tools/publish-fastrsc drops their lines here and their
 # packages from Cargo.lock.
+# rust/ is the game server in Rust (rust/build.gradle.kts); rust/content/crates/* are its translated plugins, dealt out
+# to crates by tools/content-tools (RustPort), and rust/content the table of them all.
 [workspace]
 resolver = "3"
 members = [
@@ -10,8 +12,37 @@ members = [
     "bot-lang-rs/compile",
     "launcher-rs",
     "launcher-gui-rs",
+    "rust/addresses",
+    "rust/admin",
+    "rust/backbone",
+    "rust/bot-transport",
+    "rust/botlink",
+    "rust/content",
+    "rust/content-api",
+    "rust/content/crates/*",
+    "rust/daemon",
+    "rust/importer",
+    "rust/java",
+    "rust/load",
+    "rust/map",
+    "rust/net",
+    "rust/prelogin",
+    "rust/replay-control",
+    "rust/server",
+    "rust/world",
 ]
-exclude = ["bot-lang-rs/fuzz", "launcher-rs/fuzz"]
+exclude = ["bot-lang-rs/fuzz", "launcher-rs/fuzz", "rust/vendor/tokio-postgres"]
+
+# tokio-postgres with a portal bound and read on the client (rust/vendor/README.md).
+[patch.crates-io]
+tokio-postgres = { path = "rust/vendor/tokio-postgres" }
+
+# What the game server's crates (rust/) take from the workspace.
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
 
 [profile.release]
 debug = 1
@@ -48,6 +79,75 @@ opt-level = 3
 [profile.bench]
 debug = 1
 
+# Line numbers in a backtrace and no more: full debug information multiplies the size of a build.
+[profile.dev]
+debug = "line-tables-only"
+
+# The game server's world image tests load whole data roots, a hundred times over: unoptimized they take minutes. A
+# golden run is thousands of ticks of every NPC's turn.
+[profile.dev.package.fastrsc-world]
+opt-level = 2
+
+[profile.dev.package.fastrsc-java]
+opt-level = 2
+
+[profile.dev.package.fastrsc-server]
+opt-level = 2
+
 # The bot language's tests read a large corpus: its parser optimised.
 [profile.dev.package.serde_json]
 opt-level = 3
+
+# Java's int arithmetic wraps, and the translated plugins write it with the plain operators: each of their crates is
+# built with the checks off in every profile (the test profile takes dev's), and its tests/wrap.rs fails where one is
+# not.
+# The plugin crates' profiles, written by tools/content-tools (RustPort).
+[profile.dev.package.fastrsc-content-authentic-commands]
+overflow-checks = false
+[profile.release.package.fastrsc-content-authentic-commands]
+overflow-checks = false
+[profile.dev.package.fastrsc-content-authentic-defaults]
+overflow-checks = false
+[profile.release.package.fastrsc-content-authentic-defaults]
+overflow-checks = false
+[profile.dev.package.fastrsc-content-authentic-itemactions]
+overflow-checks = false
+[profile.release.package.fastrsc-content-authentic-itemactions]
+overflow-checks = false
+[profile.dev.package.fastrsc-content-authentic-minigames]
+overflow-checks = false
+[profile.release.package.fastrsc-content-authentic-minigames]
+overflow-checks = false
+[profile.dev.package.fastrsc-content-authentic-misc]
+overflow-checks = false
+[profile.release.package.fastrsc-content-authentic-misc]
+overflow-checks = false
+[profile.dev.package.fastrsc-content-authentic-npcs]
+overflow-checks = false
+[profile.release.package.fastrsc-content-authentic-npcs]
+overflow-checks = false
+[profile.dev.package.fastrsc-content-authentic-quests-free]
+overflow-checks = false
+[profile.release.package.fastrsc-content-authentic-quests-free]
+overflow-checks = false
+[profile.dev.package.fastrsc-content-authentic-quests-members]
+overflow-checks = false
+[profile.release.package.fastrsc-content-authentic-quests-members]
+overflow-checks = false
+[profile.dev.package.fastrsc-content-authentic-skills]
+overflow-checks = false
+[profile.release.package.fastrsc-content-authentic-skills]
+overflow-checks = false
+[profile.dev.package.fastrsc-content-common]
+overflow-checks = false
+[profile.release.package.fastrsc-content-common]
+overflow-checks = false
+[profile.dev.package.fastrsc-content-custom]
+overflow-checks = false
+[profile.release.package.fastrsc-content-custom]
+overflow-checks = false
+[profile.dev.package.fastrsc-content-retro]
+overflow-checks = false
+[profile.release.package.fastrsc-content-retro]
+overflow-checks = false
+# The end of the plugin crates' profiles.

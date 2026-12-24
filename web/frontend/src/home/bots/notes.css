@@ -1,0 +1,50 @@
+/* A script's notes (NoteViews.tsx): its status's lines, and its log, the newest first; the bot's page's and the lab's. */
+.nt-status {
+    margin: 0;
+    padding: 10px 14px;
+    overflow-wrap: anywhere;
+}
+.nt-lines {
+    padding-left: 30px;
+}
+.nt-none {
+    padding: 10px 14px;
+}
+.nt-status code,
+.nt-first code,
+.nt-entry-text code {
+    font-family: var(--ov-mono);
+    font-size: 0.92em;
+}
+.nt-ul {
+    margin: 2px 0;
+    padding-left: 18px;
+}
+.nt-log {
+    max-height: 260px;
+    margin: 0;
+    padding: 6px 0;
+    overflow: auto;
+    list-style: none;
+    scrollbar-width: thin;
+    font-size: var(--ov-fs-meta);
+}
+.nt-entry {
+    display: flex;
+    gap: 10px;
+    padding: 1px 14px;
+}
+.nt-tick {
+    flex: none;
+    min-width: 7ch;
+    color: var(--ov-text-3);
+    text-align: right;
+}
+.nt-entry-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.nt-first .nt-ul,
+.nt-first br {
+    display: none;
+}

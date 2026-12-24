@@ -61,7 +61,7 @@ class LabPageWindowsBrowserTest extends LabPageBrowserTest {
         browser.navigate(page);
         await(TABS + ".length > 0 && document.querySelector('.bl-map canvas') != null && !" + RUN + ".disabled");
         browser.eval("[...document.querySelectorAll('.bl-speed button')].find(b => b.textContent === '4×').click()");
-        browser.eval("if (" + RUN + ".textContent === 'Run') " + RUN + ".click()");
+        browser.eval("if (" + RUN + ".textContent !== 'Pause') " + RUN + ".click()");
         await(COLUMNS + ".length >= 30");
         assertEquals(true, browser.eval("/^\\d{1,3}(,\\d{3})*CPUof 1,000,000$/"
                 + ".test(document.querySelector('.bl-bucket .bl-quota-nums').textContent)"
@@ -70,7 +70,7 @@ class LabPageWindowsBrowserTest extends LabPageBrowserTest {
 
         // Paused, a column hovered: its tick and what it took; clicked, the script as that tick left it.
         browser.click(RUN + ".click()");
-        await(RUN + ".textContent === 'Run'");
+        await(RUN + ".textContent === 'Resume'");
         int tick = browser.eval(COLUMNS + "[10].dataset.tick").asInt();
         String vars = browser.eval("document.querySelector('.bl-vars').textContent").asString();
         pointAt(10, "mouseMoved");

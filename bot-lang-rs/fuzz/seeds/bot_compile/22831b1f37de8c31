@@ -1,0 +1,2 @@
+import {walkNear} from "@fastrsc/library";
+export function f() { return walkNear(NpcId.BOB, 1, 2); }

@@ -1,5 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-return bot.interact(bot.nearestScenery(list([SceneryId.TREE_WILLOW])), 'Smash');
-}

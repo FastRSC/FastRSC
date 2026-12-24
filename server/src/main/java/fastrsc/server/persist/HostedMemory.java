@@ -3,7 +3,8 @@ package fastrsc.server.persist;
 /**
  * A hosted bot's memory as the world keeps it (docs/hosted-engine.md §10): its {@code bot.memory} by character, its
  * user's {@code bot.worldMemory} by world and {@code bot.userMemory}, each as bytes the engine alone reads. The engine
- * sends each change as it is made; the world holds them and writes them in the transaction of the character's saves.
+ * sends each change as it is made; the world holds them and writes them in the transaction of the character's periodic
+ * and final saves.
  * A deliberate deviation (design §2, D-hosted-engine).
  */
 public final class HostedMemory {
@@ -51,7 +52,7 @@ public final class HostedMemory {
 
         /**
          * A save of the player is taken, of {@code kind} ({@link #PERIODIC}, {@link #DURABLE}, {@link #FINAL}): what of its
-         * memory changed since last written, null for nothing. Game thread.
+         * memory changed since last written, null for nothing, and always for a durable save. Game thread.
          */
         Saved take(int kind);
 

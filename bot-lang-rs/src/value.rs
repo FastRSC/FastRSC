@@ -10,6 +10,7 @@
 use crate::api::{BUDGET, Command, STEP, TEXT_SHIFT};
 use crate::obj::{Data, Obj};
 use crate::program::{ConstVal, Program};
+use crate::sets::Set;
 use crate::text::utf16_len;
 use std::rc::Rc;
 
@@ -20,6 +21,11 @@ pub enum Value<P> {
     Num(f64),
     /// The program's text: a literal.
     Lit(u32),
+    /// A name of a fixed set (sets.rs): text to the script, its id to the host and to another of its set.
+    Sym {
+        set: Set,
+        id: u16,
+    },
     /// Text made this tick, in the heap.
     Text {
         off: u32,
@@ -75,6 +81,7 @@ impl<P> Clone for Value<P> {
             Value::Num(n) => Value::Num(*n),
             Value::Tick(t, run) => Value::Tick(*t, *run),
             Value::Lit(s) => Value::Lit(*s),
+            Value::Sym { set, id } => Value::Sym { set: *set, id: *id },
             Value::Text { off, len } => Value::Text { off: *off, len: *len },
             Value::Kept(s) => Value::Kept(s.clone()),
             Value::List(i) => Value::List(*i),
@@ -97,6 +104,7 @@ impl<P> std::fmt::Debug for Value<P> {
             Value::Bool(b) => write!(f, "{b}"),
             Value::Num(n) => write!(f, "{n}"),
             Value::Lit(s) => write!(f, "lit#{s}"),
+            Value::Sym { set, id } => write!(f, "{}#{id}", set.name()),
             Value::Text { off, len } => write!(f, "text@{off}+{len}"),
             Value::Kept(s) => write!(f, "{s:?}"),
             Value::List(i) => write!(f, "list@{i}"),
@@ -298,6 +306,19 @@ impl<'a, P: Clone> Vals<'a, P> {
         str_of(self.prog, self.heap, v)
     }
 
+    /// A script's object's field by its name; None for a value that is no object, or has no such field.
+    pub fn field(&self, v: &Value<P>, name: &str) -> Option<Value<P>> {
+        let Value::Obj(o) = v else { return None };
+        let data = o.data.borrow();
+        let Data::Coll(c) = &*data else { return None };
+        if !c.obj {
+            return None;
+        }
+        (0..c.keys.len())
+            .find(|&i| !c.dead[i] && str_of(self.prog, self.heap, &c.keys[i]) == Some(name))
+            .map(|i| c.vals[i].clone())
+    }
+
     /// A list's length; None for a value that is not a list.
     pub fn len(&self, v: &Value<P>) -> Option<usize> {
         list_len(self.heap, v)
@@ -442,6 +463,7 @@ impl<'a, P: Clone> Cx<'a, P> {
 pub(crate) fn str_of<'v, P>(prog: &'v Program, heap: &'v Heap<P>, v: &'v Value<P>) -> Option<&'v str> {
     match v {
         Value::Lit(s) => Some(prog.str(*s)),
+        Value::Sym { set, id } => Some(set.text(*id)),
         Value::Text { off, len } => Some(&heap.text[*off as usize..(*off + *len) as usize]),
         Value::Kept(s) => Some(s.as_str()),
         _ => None,
@@ -550,6 +572,7 @@ pub(crate) fn const_value<P>(c: ConstVal) -> Value<P> {
     match c {
         ConstVal::Num(n) => Value::Num(n),
         ConstVal::Str(s) => Value::Lit(s),
+        ConstVal::Sym(set, id) => Value::Sym { set, id },
         ConstVal::Bool(b) => Value::Bool(b),
     }
 }
@@ -599,6 +622,10 @@ fn find<P>(prog: &Program, heap: &Heap<P>, items: &[Value<P>], x: &Value<P>, zer
         Value::Def { kind, id } => {
             items.iter().position(|v| matches!(*v, Value::Def { kind: k, id: i } if k == kind && i == id))
         }
+        Value::Sym { set, id } => items.iter().position(|v| match *v {
+            Value::Sym { set: s, id: i } if s == set => i == id,
+            _ => str_of(prog, heap, v) == Some(set.text(id)),
+        }),
         Value::Lit(_) | Value::Text { .. } | Value::Kept(_) => {
             let s = str_of(prog, heap, x).expect("text");
             items.iter().position(|v| str_of(prog, heap, v) == Some(s))
@@ -638,6 +665,7 @@ pub(crate) fn same<P>(prog: &Program, heap: &Heap<P>, a: &Value<P>, b: &Value<P>
         (Value::Bool(x), Value::Bool(y)) => x == y,
         (Value::Undef, Value::Undef) | (Value::Null, Value::Null) => true,
         (Value::Lit(x), Value::Lit(y)) => x == y || prog.str(*x) == prog.str(*y),
+        (Value::Sym { set: s, id: i }, Value::Sym { set: t, id: j }) if s == t => i == j,
         (Value::Def { kind: k, id: i }, Value::Def { kind: l, id: j }) => k == l && i == j,
         (Value::Mem { kind: k, run: r, id: i }, Value::Mem { kind: l, run: s, id: j }) => k == l && r == s && i == j,
         (Value::Req(x), Value::Req(y)) => Rc::ptr_eq(x, y),
@@ -672,6 +700,7 @@ pub(crate) fn truthy<P>(prog: &Program, v: &Value<P>) -> bool {
         Value::Bool(b) => *b,
         Value::Num(n) => *n != 0.0 && !n.is_nan(),
         Value::Lit(s) => !prog.str(*s).is_empty(),
+        Value::Sym { set, id } => !set.text(*id).is_empty(),
         Value::Text { len, .. } => *len > 0,
         Value::Kept(s) => !s.is_empty(),
         _ => true,

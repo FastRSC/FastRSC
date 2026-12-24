@@ -1,0 +1,4695 @@
+> world rsccabbage.conf 0 want_experience_cap=false
+> player 0 133 657
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> ip p0 10.0.0.0
+> wear p0 1511
+> player 1 141 654
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> iron p1 2
+> player 2 120 664
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> player 3 135 313
+> ip p3 10.0.0.3
+> stat p3 0 98 98 384160
+> stat p3 1 98 98 384160
+> stat p3 2 98 98 384160
+> stat p3 3 98 98 384160
+> stat p3 4 98 98 384160
+> stat p3 5 98 98 384160
+> stat p3 6 98 98 384160
+> cache p3 freezexp 1
+> player 4 136 661
+> ip p4 10.0.0.4
+> stat p4 0 1 1 40
+> stat p4 1 1 1 40
+> stat p4 2 1 1 40
+> stat p4 3 10 10 4000
+> stat p4 4 1 1 40
+> stat p4 5 1 1 40
+> stat p4 6 1 1 40
+> skull p0 p1
+skull ok
+> xp p0 17 30000000 0 0
+sent p0 ExperienceChange[skill=17, current=1, max=1, xp=150000000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 thieving level!]
+sent p0 Stat[skill=17, current=99, max=99, xp=150000000]
+xp ok
+> rng
+> setxp p3 7 83
+sent p3 Stat[skill=7, current=1, max=1, xp=83]
+setxp ok
+> rng
+> stat p3 2 99 98 -294967396
+> rng
+> stat p0 13 99 98 0
+> rng
+> setxp p3 3 2147483647
+sent p3 Stat[skill=3, current=99, max=99, xp=2147483647]
+setxp ok
+> rng
+> setxp p0 10 83
+sent p0 Stat[skill=10, current=1, max=1, xp=83]
+setxp ok
+> rng
+> stat p1 6 1 1 0
+> rng
+> xp p0 2 400 0 0
+sent p0 ExperienceChange[skill=2, current=30, max=30, xp=38000]
+xp ok
+> rng
+> stat p1 3 50 1 13034400
+> rng
+> setlevel p0 4 55 1
+sent p0 Stat[skill=4, current=55, max=30, xp=36000]
+setlevel ok
+> rng
+> xp p0 7 30000000 1 0
+sent p0 ExperienceChange[skill=7, current=1, max=1, xp=150000000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 cooking level!]
+sent p0 Stat[skill=7, current=99, max=99, xp=150000000]
+xp ok
+> rng
+rng crown-artisan 500 2
+> stat p2 0 50 99 2147483600
+> rng
+> xp p2 1 25 0 0
+sent p2 ExperienceChange[skill=1, current=30, max=30, xp=36125]
+xp ok
+> rng
+> setxp p3 4 83
+sent p3 Stat[skill=4, current=1, max=1, xp=83]
+setxp ok
+> rng
+> state
+p0 at=133,657 lv=30,30,30,30,55,30,30,99,1,1,1,1,1,99,1,1,1,99 max=30,30,30,30,30,30,30,99,1,1,1,1,1,98,1,1,1,99 xp=36000,36000,38000,36000,36000,36000,36000,150000000,0,0,83,0,0,0,0,0,0,150000000 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=true kills=0/-1 pk=0 app=true range=0 cache=skull_remaining=1200000;last_skull=1750000000000; ev=Player Add Skull;
+p1 at=141,654 lv=98,98,98,50,98,98,1,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,1,98,98,1,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,13034400,384160,384160,0,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=120,664 lv=50,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=99,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=2147483600,36125,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=135,313 lv=98,98,99,99,1,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,99,1,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,-294967396,2147483647,83,384160,384160,83,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p4 at=136,661 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events Player_Add_Skull:2791
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=exponential party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0
+> player 0 131 671
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> cache p0 onexp_mode 1
+> wear p0 1511
+> player 1 123 652
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> wear p1 1511
+> player 2 144 670
+> ip p2 10.0.0.2
+> stat p2 0 98 98 384160
+> stat p2 1 98 98 384160
+> stat p2 2 98 98 384160
+> stat p2 3 98 98 384160
+> stat p2 4 98 98 384160
+> stat p2 5 98 98 384160
+> stat p2 6 98 98 384160
+> ip p2 10.0.0.0
+> fatigue p2 149000
+> wear p2 1511
+> party p0 p1 p2
+> xp p1 6 1 0 0
+sent p0 ExperienceChange[skill=6, current=30, max=30, xp=36000]
+sent p2 ExperienceChange[skill=6, current=98, max=98, xp=384160]
+sent p1 ExperienceChange[skill=6, current=30, max=30, xp=36005]
+xp ok
+> rng
+> xpd p1 0 1 1 1 1 0
+xpd ok
+> rng
+> xp p1 12 -40 0 0
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p2 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=-294967296]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 crafting level!]
+sent p1 Stat[skill=12, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> xp p0 13 0 1 0
+sent p1 ExperienceChange[skill=13, current=1, max=1, xp=0]
+sent p0 ExperienceChange[skill=13, current=1, max=1, xp=0]
+xp ok
+> rng
+rng crown-artisan 500 2
+> xpd p0 600000000 0 0 0 1 1
+sent p1 ExperienceChange[skill=3, current=30, max=30, xp=4111045]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 43 hitpoints level!]
+sent p1 Stat[skill=3, current=73, max=73, xp=4111045]
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=600036000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 hitpoints level!]
+sent p0 Stat[skill=3, current=99, max=99, xp=600036000]
+xpd ok
+> rng
+> stat p2 12 50 99 83
+> rng
+> xp p2 5 3 1 0
+sent p1 ExperienceChange[skill=5, current=30, max=30, xp=36000]
+sent p2 ExperienceChange[skill=5, current=98, max=98, xp=384175]
+xp ok
+> rng
+> setlevel p2 1 0 0
+setlevel ok
+> rng
+> xp p0 15 400 0 0
+sent p1 ExperienceChange[skill=15, current=1, max=1, xp=0]
+sent p0 ExperienceChange[skill=15, current=1, max=1, xp=400]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 herblaw level!]
+sent p0 Stat[skill=15, current=2, max=2, xp=400]
+xp ok
+> rng
+> stat p0 2 1 50 83
+> rng
+> xpd p1 4000 1 1 1 1 0
+sent p0 ExperienceChange[skill=0, current=30, max=30, xp=36003]
+sent p2 ExperienceChange[skill=0, current=98, max=98, xp=384160]
+sent p1 ExperienceChange[skill=0, current=30, max=30, xp=56000]
+sent p0 ExperienceChange[skill=1, current=30, max=30, xp=36003]
+sent p2 ExperienceChange[skill=1, current=0, max=98, xp=384160]
+sent p1 ExperienceChange[skill=1, current=30, max=30, xp=56000]
+sent p0 ExperienceChange[skill=2, current=1, max=50, xp=86]
+sent p2 ExperienceChange[skill=2, current=98, max=98, xp=384160]
+sent p1 ExperienceChange[skill=2, current=30, max=30, xp=56000]
+sent p0 ExperienceChange[skill=3, current=99, max=99, xp=600036003]
+sent p2 ExperienceChange[skill=3, current=98, max=98, xp=384160]
+sent p1 ExperienceChange[skill=3, current=73, max=73, xp=4131045]
+xpd ok
+> rng
+> xp p0 1 0 0 0
+sent p1 ExperienceChange[skill=1, current=30, max=30, xp=56000]
+sent p0 ExperienceChange[skill=1, current=30, max=30, xp=36003]
+xp ok
+> rng
+> setlevel p0 16 0 1
+sent p0 Stat[skill=16, current=0, max=1, xp=0]
+setlevel ok
+> rng
+> xp p0 1 250000 1 0
+sent p1 ExperienceChange[skill=1, current=30, max=30, xp=57695]
+sent p0 ExperienceChange[skill=1, current=30, max=30, xp=286003]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 16 defence level!]
+sent p0 Stat[skill=1, current=46, max=46, xp=286003]
+xp ok
+> rng
+> state
+p0 at=131,671 lv=30,46,1,99,30,30,30,1,1,1,1,1,1,1,1,2,0,1 max=30,46,50,99,30,30,30,1,1,1,1,1,1,1,1,2,1,1 xp=36003,286003,86,600036003,36000,36000,36000,0,0,0,0,0,0,0,0,400,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=123,652 lv=30,30,30,73,30,30,30,1,1,1,1,1,99,1,1,1,1,1 max=30,30,30,73,30,30,30,1,1,1,1,1,99,1,1,1,1,1 xp=56000,57695,56000,4131045,36000,36000,36005,0,0,0,0,0,-294967296,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=144,670 lv=98,0,98,98,98,98,98,1,1,1,1,1,50,1,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,99,1,1,1,1,1 xp=384160,384160,384160,384160,384160,384175,384160,0,0,0,0,0,83,0,0,0,0,0 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 132 319
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> wear p0 1511
+> player 1 145 651
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> player 2 124 313
+> ip p2 10.0.0.2
+> stat p2 0 1 1 40
+> stat p2 1 1 1 40
+> stat p2 2 1 1 40
+> stat p2 3 10 10 4000
+> stat p2 4 1 1 40
+> stat p2 5 1 1 40
+> stat p2 6 1 1 40
+> iron p2 1
+> player 3 121 654
+> ip p3 10.0.0.3
+> stat p3 0 1 1 40
+> stat p3 1 1 1 40
+> stat p3 2 1 1 40
+> stat p3 3 10 10 4000
+> stat p3 4 1 1 40
+> stat p3 5 1 1 40
+> stat p3 6 1 1 40
+> ip p3 10.0.0.0
+> stat p3 0 1 50 2147483647
+> rng
+> setxp p2 12 9000000000
+sent p2 Stat[skill=12, current=99, max=99, xp=410065408]
+setxp ok
+> rng
+> xp p2 2 -40 1 0
+sent p2 ExperienceChange[skill=2, current=1, max=1, xp=-294967296]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 strength level!]
+sent p2 Stat[skill=2, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> xp p2 10 1 0 0
+sent p2 ExperienceChange[skill=10, current=1, max=1, xp=5]
+xp ok
+> rng
+> xp p0 4 400 1 1
+sent p0 ExperienceChange[skill=4, current=1, max=1, xp=2040]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 ranged level!]
+sent p0 Stat[skill=4, current=5, max=5, xp=2040]
+xp ok
+> rng
+> xp p0 6 400 1 0
+sent p0 ExperienceChange[skill=6, current=1, max=1, xp=2040]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 magic level!]
+sent p0 Stat[skill=6, current=5, max=5, xp=2040]
+xp ok
+> rng
+> setxp p0 5 4294967295
+sent p0 Stat[skill=5, current=99, max=99, xp=-1]
+setxp ok
+> rng
+> xp p2 4 25 1 0
+sent p2 ExperienceChange[skill=4, current=1, max=1, xp=165]
+xp ok
+> rng
+> xp p0 15 0 0 0
+sent p0 ExperienceChange[skill=15, current=1, max=1, xp=0]
+xp ok
+> rng
+> xp p0 2 -40 0 0
+sent p0 ExperienceChange[skill=2, current=1, max=1, xp=-294967296]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 strength level!]
+sent p0 Stat[skill=2, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> xp p2 12 1 1 0
+sent p2 ExperienceChange[skill=12, current=99, max=99, xp=410065413]
+xp ok
+> rng
+> xp p0 2 9000 1 0
+sent p0 ExperienceChange[skill=2, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> xp p2 16 25 0 0
+sent p2 ExperienceChange[skill=16, current=1, max=1, xp=125]
+xp ok
+> rng
+> stat p1 10 98 1 2147483647
+> rng
+> state
+p0 at=132,319 lv=1,1,99,10,5,99,5,1,1,1,1,1,1,1,1,1,1,1 max=1,1,99,10,5,99,5,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,-294967296,4000,2040,-1,2040,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=145,651 lv=98,98,98,98,98,98,98,1,1,1,98,1,1,1,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,384160,384160,384160,384160,0,0,0,2147483647,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=124,313 lv=1,1,99,10,1,1,1,1,1,1,1,1,99,1,1,1,1,1 max=1,1,99,10,1,1,1,1,1,1,1,1,99,1,1,1,1,1 xp=40,40,-294967296,4000,165,40,40,0,0,0,5,0,410065413,0,0,0,125,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=121,654 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=50,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=2147483647,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0 want_fatigue=false
+> player 0 122 322
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> wear p0 1511
+> player 1 125 657
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> ip p1 10.0.0.0
+> party p0
+> setxp p1 15 56000000
+sent p1 Stat[skill=15, current=99, max=99, xp=56000000]
+setxp ok
+> rng
+> xp p1 5 9000 1 0
+sent p1 ExperienceChange[skill=5, current=98, max=98, xp=429160]
+xp ok
+> rng
+> xp p0 3 30000000 0 0
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=150036000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 hitpoints level!]
+sent p0 Stat[skill=3, current=99, max=99, xp=150036000]
+xp ok
+> rng
+> xp p0 0 30000000 1 0
+sent p0 ExperienceChange[skill=0, current=30, max=30, xp=150036000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 attack level!]
+sent p0 Stat[skill=0, current=99, max=99, xp=150036000]
+xp ok
+> rng
+> setxp p1 10 400
+sent p1 Stat[skill=10, current=2, max=2, xp=400]
+setxp ok
+> rng
+> xpd p0 7 1 1 1 1 0
+sent p0 ExperienceChange[skill=0, current=99, max=99, xp=150036035]
+sent p0 ExperienceChange[skill=1, current=30, max=30, xp=36035]
+sent p0 ExperienceChange[skill=2, current=30, max=30, xp=36035]
+sent p0 ExperienceChange[skill=3, current=99, max=99, xp=150036035]
+xpd ok
+> rng
+> xpd p1 4000 1 1 1 1 1
+sent p1 ExperienceChange[skill=0, current=98, max=98, xp=404160]
+sent p1 ExperienceChange[skill=1, current=98, max=98, xp=404160]
+sent p1 ExperienceChange[skill=2, current=98, max=98, xp=404160]
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=404160]
+xpd ok
+> rng
+> xpd p0 4000 0 3 0 1 1
+sent p0 ExperienceChange[skill=1, current=30, max=30, xp=96035]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 5 defence level!]
+sent p0 Stat[skill=1, current=35, max=35, xp=96035]
+sent p0 ExperienceChange[skill=3, current=99, max=99, xp=150056035]
+xpd ok
+> rng
+> xpd p1 4000 1 1 1 1 1
+sent p1 ExperienceChange[skill=0, current=98, max=98, xp=424160]
+sent p1 ExperienceChange[skill=1, current=98, max=98, xp=424160]
+sent p1 ExperienceChange[skill=2, current=98, max=98, xp=424160]
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=424160]
+xpd ok
+> rng
+> xpd p0 4000 0 0 3 1 0
+sent p0 ExperienceChange[skill=2, current=30, max=30, xp=96035]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 5 strength level!]
+sent p0 Stat[skill=2, current=35, max=35, xp=96035]
+sent p0 ExperienceChange[skill=3, current=99, max=99, xp=150076035]
+xpd ok
+> rng
+> setlevel p0 0 120 0
+setlevel ok
+> rng
+> xpd p0 150 1 1 1 1 1
+sent p0 ExperienceChange[skill=0, current=120, max=99, xp=150036785]
+sent p0 ExperienceChange[skill=1, current=35, max=35, xp=96785]
+sent p0 ExperienceChange[skill=2, current=35, max=35, xp=96785]
+sent p0 ExperienceChange[skill=3, current=99, max=99, xp=150076785]
+xpd ok
+> rng
+> xp p0 15 400 1 0
+sent p0 ExperienceChange[skill=15, current=1, max=1, xp=2000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 herblaw level!]
+sent p0 Stat[skill=15, current=5, max=5, xp=2000]
+xp ok
+> rng
+rng crown-artisan 500 2
+> xpd p1 0 0 0 0 1 1
+xpd ok
+> rng
+> state
+p0 at=122,322 lv=120,35,35,99,30,30,30,1,1,1,1,1,1,1,1,5,1,1 max=99,35,35,99,30,30,30,1,1,1,1,1,1,1,1,5,1,1 xp=150036785,96785,96785,150076785,36000,36000,36000,0,0,0,0,0,0,0,0,2000,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=125,657 lv=98,98,98,98,98,98,98,1,1,1,2,1,1,1,1,99,1,1 max=98,98,98,98,98,98,98,1,1,1,2,1,1,1,1,99,1,1 xp=424160,424160,424160,424160,384160,429160,384160,0,0,0,400,0,0,0,0,56000000,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 130 661
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> wear p0 1511
+> player 1 129 316
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> cache p1 freezexp 1
+> wear p1 1511
+> player 2 127 669
+> ip p2 10.0.0.2
+> stat p2 0 1 1 40
+> stat p2 1 1 1 40
+> stat p2 2 1 1 40
+> stat p2 3 10 10 4000
+> stat p2 4 1 1 40
+> stat p2 5 1 1 40
+> stat p2 6 1 1 40
+> cache p2 onexp_mode 1
+> wear p2 1511
+> setlevel p1 15 120 0
+setlevel ok
+> rng
+> setlevel p0 16 0 1
+sent p0 Stat[skill=16, current=0, max=1, xp=0]
+setlevel ok
+> rng
+> xpd p2 7 0 3 0 1 1
+sent p2 ExperienceChange[skill=1, current=1, max=1, xp=61]
+sent p2 ExperienceChange[skill=3, current=10, max=10, xp=4007]
+xpd ok
+> rng
+> setxp p0 3 2147483647
+sent p0 Stat[skill=3, current=99, max=99, xp=2147483647]
+setxp ok
+> rng
+> xp p2 3 0 0 0
+sent p2 ExperienceChange[skill=3, current=10, max=10, xp=4007]
+xp ok
+> rng
+> setxp p0 2 400
+sent p0 Stat[skill=2, current=2, max=2, xp=400]
+setxp ok
+> rng
+> xp p0 6 9000 1 0
+sent p0 ExperienceChange[skill=6, current=1, max=1, xp=45040]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 27 magic level!]
+sent p0 Stat[skill=6, current=28, max=28, xp=45040]
+xp ok
+> rng
+> setlevel p0 2 1 1
+sent p0 Stat[skill=2, current=1, max=2, xp=400]
+setlevel ok
+> rng
+> xp p2 16 -40 1 0
+sent p2 ExperienceChange[skill=16, current=1, max=1, xp=-294967296]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 agility level!]
+sent p2 Stat[skill=16, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> xpd p2 150 0 3 0 1 0
+sent p2 ExperienceChange[skill=1, current=1, max=1, xp=511]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 defence level!]
+sent p2 Stat[skill=1, current=2, max=2, xp=511]
+sent p2 ExperienceChange[skill=3, current=10, max=10, xp=4157]
+xpd ok
+> rng
+> setxp p1 6 4294967295
+sent p1 Stat[skill=6, current=99, max=99, xp=-1]
+setxp ok
+> rng
+> xp p1 2 250000 0 0
+sent p1 ServerMessage[icon=0, type=0, message=You have disabled experience gain.Use a sleeping bag or bed to re-enable,]
+xp ok
+> rng
+> xp p1 12 3 0 0
+xp ok
+> rng
+> setxp p1 16 4294967295
+sent p1 Stat[skill=16, current=99, max=99, xp=-1]
+setxp ok
+> rng
+> state
+p0 at=130,661 lv=1,1,1,99,1,1,28,1,1,1,1,1,1,1,1,1,0,1 max=1,1,2,99,1,1,28,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,400,2147483647,40,40,45040,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=129,316 lv=1,1,1,10,1,1,99,1,1,1,1,1,1,1,1,120,99,1 max=1,1,1,10,1,1,99,1,1,1,1,1,1,1,1,1,99,1 xp=40,40,40,4000,40,40,-1,0,0,0,0,0,0,0,0,0,-1,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=127,669 lv=1,2,1,10,1,1,1,1,1,1,1,1,1,1,1,1,99,1 max=1,2,1,10,1,1,1,1,1,1,1,1,1,1,1,1,99,1 xp=40,511,40,4157,40,40,40,0,0,0,0,0,0,0,0,0,-294967296,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=exponential party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=true party_max_size_for_additional_xp=4 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0 want_experience_cap=false want_openpk_points=true
+> player 0 144 667
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> fatigue p0 150000
+> player 1 121 674
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> party p0 p1
+> xp p1 5 2000000000 1 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=6189700]
+sent p1 OpenPkPoints[amount=2147483647]
+xp ok
+> rng
+> xpd p0 150 1 1 1 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2147483647]
+sent p0 OpenPkPoints[amount=6190450]
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2147483647]
+sent p0 OpenPkPoints[amount=6191200]
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2147483647]
+sent p0 OpenPkPoints[amount=6191950]
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2147483647]
+sent p0 OpenPkPoints[amount=6192700]
+xpd ok
+> rng
+> xp p0 4 2000000000 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2153673347]
+sent p0 OpenPkPoints[amount=2153676347]
+xp ok
+> rng
+> xp p0 13 -40 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2153673347]
+sent p0 OpenPkPoints[amount=2153676147]
+xp ok
+> rng
+> xp p1 13 -40 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=2153676147]
+sent p1 OpenPkPoints[amount=2153673147]
+xp ok
+> rng
+> setlevel p0 13 -3 1
+sent p0 Stat[skill=13, current=0, max=1, xp=0]
+setlevel ok
+> rng
+> xp p1 12 25 0 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=2153676147]
+sent p1 OpenPkPoints[amount=2153673272]
+xp ok
+> rng
+> xp p1 2 9000 1 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=2153676172]
+sent p1 OpenPkPoints[amount=2153718247]
+xp ok
+> rng
+> xp p0 6 250000 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2153719017]
+sent p0 OpenPkPoints[amount=2154925402]
+xp ok
+> rng
+> xp p1 17 400 1 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=2154925402]
+sent p1 OpenPkPoints[amount=2153721017]
+xp ok
+> rng
+> xp p1 10 9000 1 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=2154925427]
+sent p1 OpenPkPoints[amount=2153765992]
+xp ok
+> rng
+> xp p0 2 30000000 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2153858837]
+sent p0 OpenPkPoints[amount=2304832582]
+xp ok
+> rng
+> xpd p1 0 3 0 0 1 1
+xpd ok
+> rng
+> xp p0 0 30000000 1 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2153951682]
+sent p0 OpenPkPoints[amount=2454739737]
+xp ok
+> rng
+> state
+p0 at=144,667 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,0,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,0 fat=150000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=2454739737 app=true range=0 cache= ev=
+p1 at=121,674 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=2153951682 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 129 670
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> player 1 129 655
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> iron p1 4
+> wear p1 1511
+> player 2 142 655
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> iron p2 4
+> wear p2 1511
+> player 3 127 664
+> ip p3 10.0.0.3
+> stat p3 0 1 1 40
+> stat p3 1 1 1 40
+> stat p3 2 1 1 40
+> stat p3 3 10 10 4000
+> stat p3 4 1 1 40
+> stat p3 5 1 1 40
+> stat p3 6 1 1 40
+> fatigue p3 149000
+> cache p3 onexp_mode 1
+> wear p3 1511
+> player 4 134 674
+> ip p4 10.0.0.4
+> stat p4 0 30 30 36000
+> stat p4 1 30 30 36000
+> stat p4 2 30 30 36000
+> stat p4 3 30 30 36000
+> stat p4 4 30 30 36000
+> stat p4 5 30 30 36000
+> stat p4 6 30 30 36000
+> ip p4 10.0.0.0
+> fatigue p4 140000
+> cache p4 freezexp 1
+> wear p4 1511
+> skull p0 p1
+skull ok
+> xp p0 4 1 0 0
+sent p0 ExperienceChange[skill=4, current=30, max=30, xp=36005]
+xp ok
+> rng
+> xpd p3 4000 1 1 1 1 0
+sent p3 ExperienceChange[skill=0, current=1, max=1, xp=4040]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 8 attack level!]
+sent p3 Stat[skill=0, current=9, max=9, xp=4040]
+sent p3 ExperienceChange[skill=1, current=1, max=1, xp=4040]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 8 defence level!]
+sent p3 Stat[skill=1, current=9, max=9, xp=4040]
+sent p3 ExperienceChange[skill=2, current=1, max=1, xp=4040]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 8 strength level!]
+sent p3 Stat[skill=2, current=9, max=9, xp=4040]
+sent p3 ExperienceChange[skill=3, current=10, max=10, xp=8000]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 3 hitpoints level!]
+sent p3 Stat[skill=3, current=13, max=13, xp=8000]
+xpd ok
+> rng
+> stat p2 2 50 1 2147483600
+> rng
+> xp p1 6 3 1 0
+sent p1 ExperienceChange[skill=6, current=1, max=1, xp=55]
+xp ok
+> rng
+> setlevel p0 1 -3 0
+setlevel ok
+> rng
+> stat p0 0 99 1 9223372036854775000
+> rng
+> xp p3 0 30000000 0 0
+sent p3 ExperienceChange[skill=0, current=9, max=9, xp=30004040]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 84 attack level!]
+sent p3 Stat[skill=0, current=93, max=93, xp=30004040]
+xp ok
+> rng
+> setxp p0 10 13034431
+sent p0 Stat[skill=10, current=85, max=85, xp=13034431]
+setxp ok
+> rng
+> xp p0 16 400 0 0
+sent p0 ExperienceChange[skill=16, current=1, max=1, xp=2000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 agility level!]
+sent p0 Stat[skill=16, current=5, max=5, xp=2000]
+xp ok
+> rng
+> stat p1 12 98 1 4294967000
+> rng
+> xp p4 0 0 0 0
+sent p4 ServerMessage[icon=0, type=0, message=You have disabled experience gain.Use a sleeping bag or bed to re-enable,]
+xp ok
+> rng
+> xpd p4 7 0 0 0 1 0
+xpd ok
+> rng
+> xp p3 4 2000000000 1 0
+sent p3 ExperienceChange[skill=4, current=1, max=1, xp=2000000040]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 ranged level!]
+sent p3 Stat[skill=4, current=99, max=99, xp=2000000040]
+xp ok
+> rng
+> xp p3 7 400 0 0
+sent p3 ExperienceChange[skill=7, current=1, max=1, xp=400]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 cooking level!]
+sent p3 Stat[skill=7, current=2, max=2, xp=400]
+xp ok
+> rng
+> state
+p0 at=129,670 lv=99,0,30,30,30,30,30,1,1,1,85,1,1,1,1,1,5,1 max=1,30,30,30,30,30,30,1,1,1,85,1,1,1,1,1,5,1 xp=9223372036854775000,36000,36000,36000,36005,36000,36000,0,0,0,13034431,0,0,0,0,0,2000,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=true kills=0/-1 pk=0 app=true range=0 cache=skull_remaining=1200000;last_skull=1750000000000; ev=Player Add Skull;
+p1 at=129,655 lv=1,1,1,10,1,1,1,1,1,1,1,1,98,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,55,0,0,0,0,0,4294967000,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=142,655 lv=30,30,50,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,1,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,2147483600,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=127,664 lv=93,9,9,13,99,1,1,2,1,1,1,1,1,1,1,1,1,1 max=93,9,9,13,99,1,1,2,1,1,1,1,1,1,1,1,1,1 xp=30004040,4040,4040,8000,2000000040,40,40,400,0,0,0,0,0,0,0,0,0,0 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p4 at=134,674 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=140000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events Player_Add_Skull:2791
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=other party_share_infinite_range=false party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.95
+> player 0 123 653
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> wear p0 1511
+> player 1 125 673
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> iron p1 3
+> player 2 121 674
+> ip p2 10.0.0.2
+> stat p2 0 1 1 40
+> stat p2 1 1 1 40
+> stat p2 2 1 1 40
+> stat p2 3 10 10 4000
+> stat p2 4 1 1 40
+> stat p2 5 1 1 40
+> stat p2 6 1 1 40
+> fatigue p2 150000
+> wear p2 1511
+> party p0 p1 p2
+> xp p2 13 0 1 0
+sent p2 ExperienceChange[skill=13, current=1, max=1, xp=0]
+xp ok
+> rng
+rng crown-artisan 502 2
+> setlevel p1 12 1 0
+setlevel ok
+> rng
+> xpd p0 4000 0 3 0 1 0
+sent p0 ExperienceChange[skill=1, current=30, max=30, xp=96000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 5 defence level!]
+sent p0 Stat[skill=1, current=35, max=35, xp=96000]
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=56000]
+xpd ok
+> rng
+> stat p1 2 98 1 2147483647
+> rng
+> xp p1 0 9000 1 1
+sent p1 ExperienceChange[skill=0, current=30, max=30, xp=81000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 attack level!]
+sent p1 Stat[skill=0, current=34, max=34, xp=81000]
+xp ok
+> rng
+> xpd p0 150 1 1 1 1 1
+sent p0 ExperienceChange[skill=0, current=30, max=30, xp=36750]
+sent p0 ExperienceChange[skill=1, current=35, max=35, xp=96750]
+sent p0 ExperienceChange[skill=2, current=30, max=30, xp=36750]
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=56750]
+xpd ok
+> rng
+> stat p0 15 50 1 -294967396
+> rng
+> xp p2 13 400 0 0
+sent p2 ExperienceChange[skill=13, current=1, max=1, xp=2000]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 smithing level!]
+sent p2 Stat[skill=13, current=5, max=5, xp=2000]
+xp ok
+> rng
+> xpd p0 600000000 3 0 0 1 1
+sent p0 ExperienceChange[skill=0, current=30, max=30, xp=-2147446899]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 attack level!]
+sent p0 Stat[skill=0, current=99, max=99, xp=-2147446899]
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=-2147426899]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 hitpoints level!]
+sent p0 Stat[skill=3, current=99, max=99, xp=-2147426899]
+xpd ok
+> rng
+> xpd p0 600000000 0 0 3 1 0
+sent p0 ExperienceChange[skill=2, current=30, max=30, xp=-2147446899]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 strength level!]
+sent p0 Stat[skill=2, current=99, max=99, xp=-2147446899]
+sent p0 ExperienceChange[skill=3, current=99, max=99, xp=-294967296]
+xpd ok
+> rng
+> xp p1 2 -40 0 0
+sent p1 ExperienceChange[skill=2, current=98, max=1, xp=2147483447]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 strength level!]
+sent p1 Stat[skill=2, current=196, max=99, xp=2147483447]
+xp ok
+> rng
+> setxp p2 10 4294967295
+sent p2 Stat[skill=10, current=99, max=99, xp=-1]
+setxp ok
+> rng
+> xp p2 7 9000 1 0
+sent p2 ExperienceChange[skill=7, current=1, max=1, xp=45000]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 27 cooking level!]
+sent p2 Stat[skill=7, current=28, max=28, xp=45000]
+xp ok
+> rng
+rng crown-artisan 502 4
+> xp p1 17 9000 0 0
+sent p1 ExperienceChange[skill=17, current=1, max=1, xp=45000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 27 thieving level!]
+sent p1 Stat[skill=17, current=28, max=28, xp=45000]
+xp ok
+> rng
+> state
+p0 at=123,653 lv=99,35,99,99,30,30,30,1,1,1,1,1,1,1,1,50,1,1 max=99,35,99,99,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=-2147446899,96750,-2147446899,-294967296,36000,36000,36000,0,0,0,0,0,0,0,0,-294967396,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=125,673 lv=34,30,196,30,30,30,30,1,1,1,1,1,1,1,1,1,1,28 max=34,30,99,30,30,30,30,1,1,1,1,1,1,1,1,1,1,28 xp=81000,36000,2147483447,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,45000 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=121,674 lv=1,1,1,10,1,1,1,28,1,1,99,1,1,5,1,1,1,1 max=1,1,1,10,1,1,1,28,1,1,99,1,1,5,1,1,1,1 xp=40,40,40,4000,40,40,40,45000,0,0,-1,0,0,2000,0,0,0,0 fat=150000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 134 665
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> ip p0 10.0.0.0
+> wear p0 1511
+> player 1 134 651
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> fatigue p1 140000
+> wear p1 1511
+> player 2 139 653
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> wear p2 1511
+> player 3 129 652
+> ip p3 10.0.0.3
+> stat p3 0 30 30 36000
+> stat p3 1 30 30 36000
+> stat p3 2 30 30 36000
+> stat p3 3 30 30 36000
+> stat p3 4 30 30 36000
+> stat p3 5 30 30 36000
+> stat p3 6 30 30 36000
+> ip p3 10.0.0.0
+> wear p3 1511
+> player 4 130 668
+> ip p4 10.0.0.4
+> stat p4 0 30 30 36000
+> stat p4 1 30 30 36000
+> stat p4 2 30 30 36000
+> stat p4 3 30 30 36000
+> stat p4 4 30 30 36000
+> stat p4 5 30 30 36000
+> stat p4 6 30 30 36000
+> xp p1 16 -40 0 1
+sent p1 ExperienceChange[skill=16, current=1, max=1, xp=-294967296]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 agility level!]
+sent p1 Stat[skill=16, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> xpd p1 600000000 3 0 0 1 1
+sent p1 ExperienceChange[skill=0, current=1, max=1, xp=-2147483609]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 attack level!]
+sent p1 Stat[skill=0, current=99, max=99, xp=-2147483609]
+sent p1 ExperienceChange[skill=3, current=10, max=10, xp=-2147479649]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 89 hitpoints level!]
+sent p1 Stat[skill=3, current=99, max=99, xp=-2147479649]
+xpd ok
+> rng
+> xp p3 15 1 1 0
+sent p3 ExperienceChange[skill=15, current=1, max=1, xp=5]
+xp ok
+> rng
+rng crown-artisan 503 2
+> xp p1 4 -40 1 0
+sent p1 ExperienceChange[skill=4, current=1, max=1, xp=-294967296]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 ranged level!]
+sent p1 Stat[skill=4, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> xp p3 5 30000000 0 1
+sent p3 ExperienceChange[skill=5, current=30, max=30, xp=150036000]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 prayer level!]
+sent p3 Stat[skill=5, current=99, max=99, xp=150036000]
+xp ok
+> rng
+> xp p3 12 250000 0 0
+sent p3 ExperienceChange[skill=12, current=1, max=1, xp=1250000]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 60 crafting level!]
+sent p3 Stat[skill=12, current=61, max=61, xp=1250000]
+xp ok
+> rng
+> setlevel p4 10 55 0
+setlevel ok
+> rng
+> xp p0 3 -40 1 0
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=383960]
+xp ok
+> rng
+> setxp p1 10 0
+sent p1 Stat[skill=10, current=1, max=1, xp=0]
+setxp ok
+> rng
+> setlevel p1 2 55 1
+sent p1 Stat[skill=2, current=55, max=1, xp=40]
+setlevel ok
+> rng
+> xp p2 0 1 0 0
+sent p2 ExperienceChange[skill=0, current=30, max=30, xp=36005]
+xp ok
+> rng
+> stat p0 5 50 1 0
+> rng
+> setlevel p3 13 55 0
+setlevel ok
+> rng
+> setxp p2 0 0
+sent p2 Stat[skill=0, current=1, max=1, xp=0]
+setxp ok
+> rng
+> state
+p0 at=134,665 lv=98,98,98,98,98,50,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,1,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,383960,384160,0,384160,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=134,651 lv=99,1,55,99,99,1,1,1,1,1,1,1,1,1,1,1,99,1 max=99,1,1,99,99,1,1,1,1,1,1,1,1,1,1,1,99,1 xp=-2147483609,40,40,-2147479649,-294967296,40,40,0,0,0,0,0,0,0,0,0,-294967296,0 fat=140000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=139,653 lv=1,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=1,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=0,36000,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=129,652 lv=30,30,30,30,30,99,30,1,1,1,1,1,61,55,1,1,1,1 max=30,30,30,30,30,99,30,1,1,1,1,1,61,1,1,1,1,1 xp=36000,36000,36000,36000,36000,150036000,36000,0,0,0,0,0,1250000,0,0,5,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p4 at=130,668 lv=30,30,30,30,30,30,30,1,1,1,55,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=exponential party_share_infinite_range=false party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.95
+> player 0 120 312
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> player 1 120 675
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> ip p1 10.0.0.0
+> cache p1 freezexp 1
+> wear p1 1511
+> player 2 128 307
+> ip p2 10.0.0.2
+> stat p2 0 1 1 40
+> stat p2 1 1 1 40
+> stat p2 2 1 1 40
+> stat p2 3 10 10 4000
+> stat p2 4 1 1 40
+> stat p2 5 1 1 40
+> stat p2 6 1 1 40
+> player 3 137 663
+> ip p3 10.0.0.3
+> stat p3 0 30 30 36000
+> stat p3 1 30 30 36000
+> stat p3 2 30 30 36000
+> stat p3 3 30 30 36000
+> stat p3 4 30 30 36000
+> stat p3 5 30 30 36000
+> stat p3 6 30 30 36000
+> iron p3 1
+> fatigue p3 140000
+> player 4 121 661
+> ip p4 10.0.0.4
+> stat p4 0 98 98 384160
+> stat p4 1 98 98 384160
+> stat p4 2 98 98 384160
+> stat p4 3 98 98 384160
+> stat p4 4 98 98 384160
+> stat p4 5 98 98 384160
+> stat p4 6 98 98 384160
+> iron p4 4
+> fatigue p4 149000
+> party p0 p1 p2 p3 p4
+> setxp p0 6 56000000
+sent p0 Stat[skill=6, current=99, max=99, xp=56000000]
+setxp ok
+> rng
+> xp p3 0 25 0 0
+sent p3 ExperienceChange[skill=0, current=30, max=30, xp=36125]
+xp ok
+> rng
+> setxp p4 6 13034431
+sent p4 Stat[skill=6, current=85, max=85, xp=13034431]
+setxp ok
+> rng
+> xp p4 3 25 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=3, current=10, max=10, xp=4000]
+sent p4 ExperienceChange[skill=3, current=98, max=98, xp=384285]
+xp ok
+> rng
+> xpd p2 0 0 0 3 1 0
+xpd ok
+> rng
+> xpd p4 150 3 0 0 1 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=0, current=1, max=1, xp=40]
+sent p4 ExperienceChange[skill=0, current=98, max=98, xp=386410]
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=3, current=10, max=10, xp=4000]
+sent p4 ExperienceChange[skill=3, current=98, max=98, xp=385035]
+xpd ok
+> rng
+> xpd p1 600000000 0 3 0 1 1
+sent p1 ServerMessage[icon=0, type=0, message=You have disabled experience gain.Use a sleeping bag or bed to re-enable,]
+xpd ok
+> rng
+> xp p0 7 2000000000 1 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=7, current=1, max=1, xp=13743895]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 84 cooking level!]
+sent p2 Stat[skill=7, current=85, max=85, xp=13743895]
+sent p0 ExperienceChange[skill=7, current=1, max=1, xp=2147483647]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 cooking level!]
+sent p0 Stat[skill=7, current=99, max=99, xp=2147483647]
+xp ok
+> rng
+> xp p3 13 3 1 0
+sent p3 ExperienceChange[skill=13, current=1, max=1, xp=15]
+xp ok
+> rng
+> xp p4 7 25 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=7, current=1, max=1, xp=0]
+sent p4 ExperienceChange[skill=7, current=1, max=1, xp=125]
+xp ok
+> rng
+> xp p3 12 0 1 0
+sent p3 ExperienceChange[skill=12, current=1, max=1, xp=0]
+xp ok
+> rng
+> xp p2 13 3 0 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=13, current=1, max=1, xp=0]
+sent p2 ExperienceChange[skill=13, current=1, max=1, xp=15]
+xp ok
+> rng
+> xpd p0 150 0 3 0 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=1, current=1, max=1, xp=40]
+sent p0 ExperienceChange[skill=1, current=1, max=1, xp=2290]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 5 defence level!]
+sent p0 Stat[skill=1, current=6, max=6, xp=2290]
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=3, current=10, max=10, xp=4000]
+sent p0 ExperienceChange[skill=3, current=10, max=10, xp=4750]
+xpd ok
+> rng
+> stat p3 5 1 99 -100
+> rng
+> state
+p0 at=120,312 lv=1,6,1,10,1,1,99,99,1,1,1,1,1,1,1,1,1,1 max=1,6,1,10,1,1,99,99,1,1,1,1,1,1,1,1,1,1 xp=40,2290,40,4750,40,40,56000000,2147483647,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=120,675 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=128,307 lv=1,1,1,10,1,1,1,85,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,85,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,13743895,0,0,0,0,0,15,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=137,663 lv=30,30,30,30,30,1,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,99,30,1,1,1,1,1,1,1,1,1,1,1 xp=36125,36000,36000,36000,36000,-100,36000,0,0,0,0,0,0,15,0,0,0,0 fat=140000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p4 at=121,661 lv=98,98,98,98,98,98,85,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,98,85,1,1,1,1,1,1,1,1,1,1,1 xp=386410,384160,384160,385035,384160,384160,13034431,125,0,0,0,0,0,0,0,0,0,0 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_experience_cap=true want_fatigue=false
+> player 0 131 655
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> ip p0 10.0.0.0
+> player 1 134 673
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> ip p1 10.0.0.0
+> iron p1 1
+> fatigue p1 140000
+> wear p1 1511
+> xp p0 1 400 0 0
+sent p0 ExperienceChange[skill=1, current=98, max=98, xp=386160]
+xp ok
+> rng
+> setlevel p1 10 120 0
+setlevel ok
+> rng
+> stat p1 4 50 99 -294967396
+> rng
+> xp p0 13 250000 0 0
+sent p0 ExperienceChange[skill=13, current=1, max=1, xp=1250000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 60 smithing level!]
+sent p0 Stat[skill=13, current=61, max=61, xp=1250000]
+xp ok
+> rng
+> setlevel p0 12 120 0
+setlevel ok
+> rng
+> xp p1 10 25 0 0
+sent p1 ExperienceChange[skill=10, current=120, max=1, xp=125]
+xp ok
+> rng
+> setxp p0 10 13034431
+sent p0 Stat[skill=10, current=85, max=85, xp=13034431]
+setxp ok
+> rng
+> xpd p1 150 0 0 3 1 1
+sent p1 ExperienceChange[skill=2, current=30, max=30, xp=38250]
+sent p1 ExperienceChange[skill=3, current=30, max=30, xp=36750]
+xpd ok
+> rng
+> xp p1 10 25 1 0
+sent p1 ExperienceChange[skill=10, current=120, max=1, xp=250]
+xp ok
+> rng
+> xp p1 17 1 1 0
+sent p1 ExperienceChange[skill=17, current=1, max=1, xp=5]
+xp ok
+> rng
+> xpd p0 150 1 1 1 1 1
+sent p0 ExperienceChange[skill=0, current=98, max=98, xp=384910]
+sent p0 ExperienceChange[skill=1, current=98, max=98, xp=386910]
+sent p0 ExperienceChange[skill=2, current=98, max=98, xp=384910]
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=384910]
+xpd ok
+> rng
+> setlevel p0 1 1 0
+setlevel ok
+> rng
+> setxp p0 16 0
+sent p0 Stat[skill=16, current=1, max=1, xp=0]
+setxp ok
+> rng
+> xp p0 0 250000 1 0
+sent p0 ExperienceChange[skill=0, current=98, max=98, xp=1634910]
+xp ok
+> rng
+> state
+p0 at=131,655 lv=98,1,98,98,98,98,98,1,1,1,85,1,120,61,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,85,1,1,61,1,1,1,1 xp=1634910,386910,384910,384910,384160,384160,384160,0,0,0,13034431,0,0,1250000,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=134,673 lv=30,30,30,30,50,30,30,1,1,1,120,1,1,1,1,1,1,1 max=30,30,30,30,99,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,38250,36750,-294967396,36000,36000,0,0,0,250,0,0,0,0,0,0,5 fat=140000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=other party_share_infinite_range=false party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.4
+> player 0 143 319
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> iron p0 3
+> player 1 130 323
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> party p0
+> xp p1 13 30000000 1 0
+sent p1 ExperienceChange[skill=13, current=1, max=1, xp=150000000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 smithing level!]
+sent p1 Stat[skill=13, current=99, max=99, xp=150000000]
+xp ok
+> rng
+> xp p1 0 0 0 0
+sent p1 ExperienceChange[skill=0, current=98, max=98, xp=384160]
+xp ok
+> rng
+> xp p1 5 9000 0 0
+sent p1 ExperienceChange[skill=5, current=98, max=98, xp=429160]
+xp ok
+> rng
+> xp p0 6 30000000 0 0
+sent p0 ExperienceChange[skill=6, current=1, max=1, xp=150000040]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 magic level!]
+sent p0 Stat[skill=6, current=99, max=99, xp=150000040]
+xp ok
+> rng
+> xp p0 2 30000000 1 0
+sent p0 ExperienceChange[skill=2, current=1, max=1, xp=150000040]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 strength level!]
+sent p0 Stat[skill=2, current=99, max=99, xp=150000040]
+xp ok
+> rng
+> xpd p1 150 0 3 0 1 1
+sent p1 ExperienceChange[skill=1, current=98, max=98, xp=386410]
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=384910]
+xpd ok
+> rng
+> xp p0 16 30000000 1 0
+sent p0 ExperienceChange[skill=16, current=1, max=1, xp=150000000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 agility level!]
+sent p0 Stat[skill=16, current=99, max=99, xp=150000000]
+xp ok
+> rng
+> setxp p1 6 0
+sent p1 Stat[skill=6, current=1, max=1, xp=0]
+setxp ok
+> rng
+> xp p1 3 3 1 0
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=384925]
+xp ok
+> rng
+> xpd p1 150 0 0 3 1 1
+sent p1 ExperienceChange[skill=2, current=98, max=98, xp=386410]
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=385675]
+xpd ok
+> rng
+> stat p0 4 1 99 0
+> rng
+> setlevel p1 7 0 1
+sent p1 Stat[skill=7, current=0, max=1, xp=0]
+setlevel ok
+> rng
+> xp p1 5 30000000 1 0
+sent p1 ExperienceChange[skill=5, current=98, max=98, xp=150429160]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 prayer level!]
+sent p1 Stat[skill=5, current=99, max=99, xp=150429160]
+xp ok
+> rng
+> setlevel p0 6 -3 0
+setlevel ok
+> rng
+> state
+p0 at=143,319 lv=1,1,99,10,1,1,0,1,1,1,1,1,1,1,1,1,99,1 max=1,1,99,10,99,1,99,1,1,1,1,1,1,1,1,1,99,1 xp=40,40,150000040,4000,0,40,150000040,0,0,0,0,0,0,0,0,0,150000000,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=130,323 lv=98,98,98,98,98,99,1,0,1,1,1,1,1,99,1,1,1,1 max=98,98,98,98,98,99,1,1,1,1,1,1,1,99,1,1,1,1 xp=384160,386410,386410,385675,384160,150429160,0,0,0,0,0,0,0,150000000,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 121 673
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> fatigue p0 140000
+> wear p0 1511
+> player 1 137 655
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> skull p0 p1
+skull ok
+> xp p1 12 2000000000 0 0
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=2147483647]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 crafting level!]
+sent p1 Stat[skill=12, current=99, max=99, xp=2147483647]
+xp ok
+> rng
+> setlevel p1 3 55 1
+sent p1 Stat[skill=3, current=55, max=30, xp=36000]
+setlevel ok
+> rng
+> stat p1 6 98 1 0
+> rng
+> xpd p0 600000000 0 0 0 1 1
+sent p0 ExperienceChange[skill=3, current=10, max=10, xp=-2147479649]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 89 hitpoints level!]
+sent p0 Stat[skill=3, current=99, max=99, xp=-2147479649]
+xpd ok
+> rng
+> xp p0 0 0 0 0
+sent p0 ExperienceChange[skill=0, current=1, max=1, xp=40]
+xp ok
+> rng
+> setxp p1 7 -5
+sent p1 Stat[skill=7, current=99, max=99, xp=-5]
+setxp ok
+> rng
+> stat p1 6 98 98 2147483647
+> rng
+> xp p0 16 1 1 0
+sent p0 ExperienceChange[skill=16, current=1, max=1, xp=5]
+xp ok
+> rng
+> xpd p1 150 0 0 3 1 1
+sent p1 ExperienceChange[skill=2, current=30, max=30, xp=38250]
+sent p1 ExperienceChange[skill=3, current=55, max=30, xp=36750]
+xpd ok
+> rng
+> stat p0 16 98 99 83
+> rng
+> setxp p1 5 13034431
+sent p1 Stat[skill=5, current=85, max=85, xp=13034431]
+setxp ok
+> rng
+> xpd p0 0 0 3 0 1 0
+xpd ok
+> rng
+> stat p0 1 99 1 83
+> rng
+> xpd p1 150 0 0 0 1 1
+sent p1 ExperienceChange[skill=3, current=55, max=30, xp=37500]
+xpd ok
+> rng
+> state
+p0 at=121,673 lv=1,99,1,99,1,1,1,1,1,1,1,1,1,1,1,1,98,1 max=1,1,1,99,1,1,1,1,1,1,1,1,1,1,1,1,99,1 xp=40,83,40,-2147479649,40,40,40,0,0,0,0,0,0,0,0,0,83,0 fat=140000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=true kills=0/-1 pk=0 app=true range=0 cache=skull_remaining=1200000;last_skull=1750000000000; ev=Player Add Skull;
+p1 at=137,655 lv=30,30,30,55,30,85,98,99,1,1,1,1,99,1,1,1,1,1 max=30,30,30,30,30,85,98,99,1,1,1,1,99,1,1,1,1,1 xp=36000,36000,38250,37500,36000,13034431,2147483647,-5,0,0,0,0,2147483647,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events Player_Add_Skull:2791
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.95
+> player 0 121 325
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> wear p0 1511
+> player 1 125 655
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> party
+> setlevel p1 0 55 1
+sent p1 Stat[skill=0, current=55, max=98, xp=384160]
+setlevel ok
+> rng
+> xp p1 0 25 1 0
+sent p1 ExperienceChange[skill=0, current=55, max=98, xp=384285]
+xp ok
+> rng
+> stat p0 17 98 1 -100
+> rng
+> xp p0 16 1 1 0
+sent p0 ExperienceChange[skill=16, current=1, max=1, xp=5]
+xp ok
+> rng
+> xpd p0 4000 0 0 0 1 0
+sent p0 ExperienceChange[skill=3, current=10, max=10, xp=24000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 12 hitpoints level!]
+sent p0 Stat[skill=3, current=22, max=22, xp=24000]
+xpd ok
+> rng
+> setxp p0 13 13034431
+sent p0 Stat[skill=13, current=85, max=85, xp=13034431]
+setxp ok
+> rng
+> xp p1 17 9000 1 0
+sent p1 ExperienceChange[skill=17, current=1, max=1, xp=45000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 27 thieving level!]
+sent p1 Stat[skill=17, current=28, max=28, xp=45000]
+xp ok
+> rng
+> xp p0 1 3 1 1
+sent p0 ExperienceChange[skill=1, current=1, max=1, xp=55]
+xp ok
+> rng
+> xp p0 6 1 1 0
+sent p0 ExperienceChange[skill=6, current=1, max=1, xp=45]
+xp ok
+> rng
+> xp p0 16 1 1 0
+sent p0 ExperienceChange[skill=16, current=1, max=1, xp=10]
+xp ok
+> rng
+> setxp p1 3 2147483647
+sent p1 Stat[skill=3, current=99, max=99, xp=2147483647]
+setxp ok
+> rng
+> stat p0 6 98 1 0
+> rng
+> stat p0 4 50 98 0
+> rng
+> xpd p1 4000 1 1 1 1 0
+sent p1 ExperienceChange[skill=0, current=55, max=98, xp=404285]
+sent p1 ExperienceChange[skill=1, current=98, max=98, xp=404160]
+sent p1 ExperienceChange[skill=2, current=98, max=98, xp=404160]
+sent p1 ExperienceChange[skill=3, current=99, max=99, xp=-2147463649]
+xpd ok
+> rng
+> state
+p0 at=121,325 lv=1,1,1,22,50,1,98,1,1,1,1,1,1,85,1,1,1,98 max=1,1,1,22,98,1,1,1,1,1,1,1,1,85,1,1,1,1 xp=40,55,40,24000,0,40,0,0,0,0,0,0,0,13034431,0,0,10,-100 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=125,655 lv=55,98,98,99,98,98,98,1,1,1,1,1,1,1,1,1,1,28 max=98,98,98,99,98,98,98,1,1,1,1,1,1,1,1,1,1,28 xp=404285,404160,404160,-2147463649,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,45000 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 126 663
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> player 1 135 659
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> iron p1 4
+> player 2 125 660
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> ip p2 10.0.0.0
+> wear p2 1511
+> player 3 121 666
+> ip p3 10.0.0.3
+> stat p3 0 98 98 384160
+> stat p3 1 98 98 384160
+> stat p3 2 98 98 384160
+> stat p3 3 98 98 384160
+> stat p3 4 98 98 384160
+> stat p3 5 98 98 384160
+> stat p3 6 98 98 384160
+> player 4 138 670
+> ip p4 10.0.0.4
+> stat p4 0 30 30 36000
+> stat p4 1 30 30 36000
+> stat p4 2 30 30 36000
+> stat p4 3 30 30 36000
+> stat p4 4 30 30 36000
+> stat p4 5 30 30 36000
+> stat p4 6 30 30 36000
+> xp p0 12 3 1 0
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=15]
+xp ok
+> rng
+> xpd p4 150 1 1 1 1 0
+sent p4 ExperienceChange[skill=0, current=30, max=30, xp=36750]
+sent p4 ExperienceChange[skill=1, current=30, max=30, xp=36750]
+sent p4 ExperienceChange[skill=2, current=30, max=30, xp=36750]
+sent p4 ExperienceChange[skill=3, current=30, max=30, xp=36750]
+xpd ok
+> rng
+> xp p1 12 400 1 0
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=2000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 crafting level!]
+sent p1 Stat[skill=12, current=5, max=5, xp=2000]
+xp ok
+> rng
+> setxp p1 17 56000000
+sent p1 Stat[skill=17, current=99, max=99, xp=56000000]
+setxp ok
+> rng
+> setxp p0 1 400
+sent p0 Stat[skill=1, current=2, max=2, xp=400]
+setxp ok
+> rng
+> setlevel p0 17 1 0
+setlevel ok
+> rng
+> xp p4 17 25 0 0
+sent p4 ExperienceChange[skill=17, current=1, max=1, xp=125]
+xp ok
+> rng
+> xp p2 10 400 0 0
+sent p2 ExperienceChange[skill=10, current=1, max=1, xp=2000]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 fishing level!]
+sent p2 Stat[skill=10, current=5, max=5, xp=2000]
+xp ok
+> rng
+> xpd p1 600000000 1 1 1 1 1
+sent p1 ExperienceChange[skill=0, current=1, max=1, xp=-2147483609]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 attack level!]
+sent p1 Stat[skill=0, current=99, max=99, xp=-2147483609]
+sent p1 ExperienceChange[skill=1, current=1, max=1, xp=-2147483609]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 defence level!]
+sent p1 Stat[skill=1, current=99, max=99, xp=-2147483609]
+sent p1 ExperienceChange[skill=2, current=1, max=1, xp=-2147483609]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 strength level!]
+sent p1 Stat[skill=2, current=99, max=99, xp=-2147483609]
+sent p1 ExperienceChange[skill=3, current=10, max=10, xp=-2147479649]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 89 hitpoints level!]
+sent p1 Stat[skill=3, current=99, max=99, xp=-2147479649]
+xpd ok
+> rng
+> setlevel p0 13 1 0
+setlevel ok
+> rng
+> setxp p4 16 400
+sent p4 Stat[skill=16, current=2, max=2, xp=400]
+setxp ok
+> rng
+> xp p0 13 30000000 1 0
+sent p0 ExperienceChange[skill=13, current=1, max=1, xp=150000000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 smithing level!]
+sent p0 Stat[skill=13, current=99, max=99, xp=150000000]
+xp ok
+> rng
+> xpd p1 600000000 0 0 3 1 1
+sent p1 ExperienceChange[skill=2, current=99, max=99, xp=-294967296]
+sent p1 ExperienceChange[skill=3, current=99, max=99, xp=-294967296]
+xpd ok
+> rng
+> xp p4 2 3 1 0
+sent p4 ExperienceChange[skill=2, current=30, max=30, xp=36765]
+xp ok
+> rng
+> state
+p0 at=126,663 lv=98,2,98,98,98,98,98,1,1,1,1,1,1,99,1,1,1,1 max=98,2,98,98,98,98,98,1,1,1,1,1,1,99,1,1,1,1 xp=384160,400,384160,384160,384160,384160,384160,0,0,0,0,0,15,150000000,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=135,659 lv=99,99,99,99,1,1,1,1,1,1,1,1,5,1,1,1,1,99 max=99,99,99,99,1,1,1,1,1,1,1,1,5,1,1,1,1,99 xp=-2147483609,-2147483609,-294967296,-294967296,40,40,40,0,0,0,0,0,2000,0,0,0,0,56000000 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=125,660 lv=30,30,30,30,30,30,30,1,1,1,5,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,5,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,2000,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=121,666 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p4 at=138,670 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,2,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,2,1 xp=36750,36750,36765,36750,36000,36000,36000,0,0,0,0,0,0,0,0,0,400,125 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.4 want_experience_cap=false
+> player 0 126 650
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> fatigue p0 149000
+> player 1 142 661
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> wear p1 1511
+> party p0 p1
+> stat p1 2 98 50 2147483647
+> rng
+> stat p0 1 1 98 13034400
+> rng
+> stat p0 1 1 1 2147483647
+> rng
+> xp p1 5 9000 0 0
+sent p0 ExperienceChange[skill=5, current=98, max=98, xp=321200]
+sent p1 ExperienceChange[skill=5, current=98, max=98, xp=429160]
+xp ok
+> rng
+> xp p1 15 400 0 0
+sent p0 ExperienceChange[skill=15, current=1, max=1, xp=0]
+sent p1 ExperienceChange[skill=15, current=1, max=1, xp=2000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 herblaw level!]
+sent p1 Stat[skill=15, current=5, max=5, xp=2000]
+xp ok
+> rng
+> stat p0 7 50 1 2147483647
+> rng
+> xp p0 5 25 1 0
+sent p1 ExperienceChange[skill=5, current=98, max=98, xp=429010]
+sent p0 ExperienceChange[skill=5, current=98, max=98, xp=321325]
+xp ok
+> rng
+> xp p1 3 1 1 0
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=384160]
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=384165]
+xp ok
+> rng
+> setlevel p1 13 0 0
+setlevel ok
+> rng
+> xpd p1 4000 1 1 1 1 1
+sent p0 ExperienceChange[skill=0, current=98, max=98, xp=356180]
+sent p1 ExperienceChange[skill=0, current=98, max=98, xp=404160]
+sent p0 ExperienceChange[skill=1, current=1, max=1, xp=2147455667]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 defence level!]
+sent p0 Stat[skill=1, current=99, max=99, xp=2147455667]
+sent p1 ExperienceChange[skill=1, current=98, max=98, xp=404160]
+sent p0 ExperienceChange[skill=2, current=98, max=98, xp=356180]
+sent p1 ExperienceChange[skill=2, current=98, max=50, xp=2147503647]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 49 strength level!]
+sent p1 Stat[skill=2, current=147, max=99, xp=2147503647]
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=356180]
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=404165]
+xpd ok
+> rng
+> xp p0 1 2000000000 0 0
+sent p1 ExperienceChange[skill=1, current=98, max=98, xp=0]
+sent p0 ExperienceChange[skill=1, current=99, max=99, xp=2010037427]
+xp ok
+> rng
+> xp p1 16 250000 1 0
+sent p0 ExperienceChange[skill=16, current=1, max=1, xp=0]
+sent p1 ExperienceChange[skill=16, current=1, max=1, xp=1250000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 60 agility level!]
+sent p1 Stat[skill=16, current=61, max=61, xp=1250000]
+xp ok
+> rng
+> xp p1 15 2000000000 0 0
+sent p0 ExperienceChange[skill=15, current=1, max=1, xp=0]
+sent p1 ExperienceChange[skill=15, current=5, max=5, xp=0]
+xp ok
+> rng
+> xp p1 5 1 0 0
+sent p0 ExperienceChange[skill=5, current=98, max=98, xp=321325]
+sent p1 ExperienceChange[skill=5, current=98, max=98, xp=429015]
+xp ok
+> rng
+> state
+p0 at=126,650 lv=98,99,98,98,98,98,98,50,1,1,1,1,1,1,1,1,1,1 max=98,99,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=356180,2010037427,356180,356180,384160,321325,384160,2147483647,0,0,0,0,0,0,0,0,0,0 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=142,661 lv=98,98,147,98,98,98,98,1,1,1,1,1,1,0,1,5,61,1 max=98,98,99,98,98,98,98,1,1,1,1,1,1,1,1,5,61,1 xp=404160,0,2147503647,404165,384160,429015,384160,0,0,0,0,0,0,0,0,0,1250000,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_openpk_points=true
+> player 0 144 671
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> wear p0 1511
+> player 1 124 660
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> ip p1 10.0.0.0
+> iron p1 3
+> cache p1 onexp_mode 1
+> wear p1 1511
+> player 2 139 669
+> ip p2 10.0.0.2
+> stat p2 0 1 1 40
+> stat p2 1 1 1 40
+> stat p2 2 1 1 40
+> stat p2 3 10 10 4000
+> stat p2 4 1 1 40
+> stat p2 5 1 1 40
+> stat p2 6 1 1 40
+> stat p2 12 1 1 0
+> rng
+> xpd p0 0 0 3 0 1 0
+xpd ok
+> rng
+> xp p2 0 250000 0 0
+sent p2 OpenPkPoints[amount=1250000]
+xp ok
+> rng
+> xp p2 0 250000 0 0
+sent p2 OpenPkPoints[amount=2500000]
+xp ok
+> rng
+> xp p2 4 30000000 0 0
+sent p2 OpenPkPoints[amount=152500000]
+xp ok
+> rng
+> xp p0 1 1 1 0
+sent p0 OpenPkPoints[amount=5]
+xp ok
+> rng
+> setlevel p1 6 0 0
+setlevel ok
+> rng
+> xp p1 15 25 1 0
+sent p1 ServerMessage[icon=0, type=3, message=Your crown shines and you become more experienced]
+sent p1 ServerMessage[icon=0, type=0, message=@or1@You start a new crown of the artisan]
+sent p1 OpenPkPoints[amount=50]
+xp ok
+> rng
+rng crown-artisan 501 2
+> setxp p2 17 13034431
+sent p2 Stat[skill=17, current=85, max=85, xp=13034431]
+setxp ok
+> rng
+> setlevel p0 17 -3 0
+setlevel ok
+> rng
+> stat p1 16 98 50 2147483647
+> rng
+> xp p0 4 0 0 0
+sent p0 OpenPkPoints[amount=5]
+xp ok
+> rng
+> xpd p2 4000 0 0 3 1 0
+sent p2 OpenPkPoints[amount=152560000]
+sent p2 OpenPkPoints[amount=152580000]
+xpd ok
+> rng
+> xpd p2 600000000 3 0 0 1 0
+sent p2 OpenPkPoints[amount=2300063647]
+sent p2 OpenPkPoints[amount=4447547294]
+xpd ok
+> rng
+> state
+p0 at=144,671 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,0 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=5 app=true range=0 cache= ev=
+p1 at=124,660 lv=98,98,98,98,98,98,0,1,1,1,1,1,1,1,1,1,98,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,50,1 xp=384160,384160,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,2147483647,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=50 app=true range=0 cache= ev=
+p2 at=139,669 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,85 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,85 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,13034431 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=4447547294 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=exponential party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.4 want_fatigue=false
+> player 0 133 311
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> cache p0 onexp_mode 1
+> wear p0 1511
+> player 1 145 321
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> wear p1 1511
+> player 2 141 316
+> ip p2 10.0.0.2
+> stat p2 0 1 1 40
+> stat p2 1 1 1 40
+> stat p2 2 1 1 40
+> stat p2 3 10 10 4000
+> stat p2 4 1 1 40
+> stat p2 5 1 1 40
+> stat p2 6 1 1 40
+> fatigue p2 150000
+> player 3 131 665
+> ip p3 10.0.0.3
+> stat p3 0 1 1 40
+> stat p3 1 1 1 40
+> stat p3 2 1 1 40
+> stat p3 3 10 10 4000
+> stat p3 4 1 1 40
+> stat p3 5 1 1 40
+> stat p3 6 1 1 40
+> ip p3 10.0.0.0
+> iron p3 4
+> party p1 p2 p3
+> setlevel p3 13 1 0
+setlevel ok
+> rng
+> xp p0 6 400 1 0
+sent p0 ExperienceChange[skill=6, current=30, max=30, xp=36400]
+xp ok
+> rng
+> xp p0 2 0 0 0
+sent p0 ExperienceChange[skill=2, current=30, max=30, xp=36000]
+xp ok
+> rng
+> xp p0 13 1 0 1
+sent p0 ExperienceChange[skill=13, current=1, max=1, xp=1]
+xp ok
+> rng
+> xp p0 5 250000 1 0
+sent p0 ExperienceChange[skill=5, current=30, max=30, xp=286000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 16 prayer level!]
+sent p0 Stat[skill=5, current=46, max=46, xp=286000]
+xp ok
+> rng
+> xp p2 7 -40 1 1
+sent p1 ExperienceChange[skill=7, current=1, max=1, xp=-294967296]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 cooking level!]
+sent p1 Stat[skill=7, current=99, max=99, xp=-294967296]
+sent p3 ExperienceChange[skill=7, current=1, max=1, xp=0]
+sent p2 ExperienceChange[skill=7, current=1, max=1, xp=-294967296]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 cooking level!]
+sent p2 Stat[skill=7, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> xp p3 4 9000 1 0
+sent p1 ExperienceChange[skill=4, current=98, max=98, xp=384160]
+sent p2 ExperienceChange[skill=4, current=1, max=1, xp=40]
+sent p3 ExperienceChange[skill=4, current=1, max=1, xp=45040]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 27 ranged level!]
+sent p3 Stat[skill=4, current=28, max=28, xp=45040]
+xp ok
+> rng
+> setlevel p2 4 120 1
+sent p2 Stat[skill=4, current=120, max=1, xp=40]
+setlevel ok
+> rng
+> xpd p1 600000000 0 0 3 1 0
+sent p2 ExperienceChange[skill=2, current=1, max=1, xp=948917605]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 strength level!]
+sent p2 Stat[skill=2, current=99, max=99, xp=948917605]
+sent p3 ExperienceChange[skill=2, current=1, max=1, xp=40]
+sent p1 ExperienceChange[skill=2, current=98, max=98, xp=-2147099489]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 strength level!]
+sent p1 Stat[skill=2, current=99, max=99, xp=-2147099489]
+sent p2 ExperienceChange[skill=3, current=10, max=10, xp=316309850]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 89 hitpoints level!]
+sent p2 Stat[skill=3, current=99, max=99, xp=316309850]
+sent p3 ExperienceChange[skill=3, current=10, max=10, xp=4000]
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=-2147099489]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 hitpoints level!]
+sent p1 Stat[skill=3, current=99, max=99, xp=-2147099489]
+xpd ok
+> rng
+> setlevel p0 1 1 1
+sent p0 Stat[skill=1, current=1, max=30, xp=36000]
+setlevel ok
+> rng
+> setxp p0 12 9000000000
+sent p0 Stat[skill=12, current=99, max=99, xp=410065408]
+setxp ok
+> rng
+> setxp p1 10 -5
+sent p1 Stat[skill=10, current=99, max=99, xp=-5]
+setxp ok
+> rng
+> xp p0 16 1 1 0
+sent p0 ExperienceChange[skill=16, current=1, max=1, xp=1]
+xp ok
+> rng
+> setxp p3 1 400
+sent p3 Stat[skill=1, current=2, max=2, xp=400]
+setxp ok
+> rng
+> state
+p0 at=133,311 lv=30,1,30,30,30,46,30,1,1,1,1,1,99,1,1,1,1,1 max=30,30,30,30,30,46,30,1,1,1,1,1,99,1,1,1,1,1 xp=36000,36000,36000,36000,36000,286000,36400,0,0,0,0,0,410065408,1,0,0,1,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=145,321 lv=98,98,99,99,98,98,98,99,1,1,99,1,1,1,1,1,1,1 max=98,98,99,99,98,98,98,99,1,1,99,1,1,1,1,1,1,1 xp=384160,384160,-2147099489,-2147099489,384160,384160,384160,-294967296,0,0,-5,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=141,316 lv=1,1,99,99,120,1,1,99,1,1,1,1,1,1,1,1,1,1 max=1,1,99,99,1,1,1,99,1,1,1,1,1,1,1,1,1,1 xp=40,40,948917605,316309850,40,40,40,-294967296,0,0,0,0,0,0,0,0,0,0 fat=150000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=131,665 lv=1,2,1,10,28,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,2,1,10,28,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,400,40,4000,45040,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 126 651
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> player 1 125 315
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> skull p0 p1
+skull ok
+> setxp p0 16 0
+sent p0 Stat[skill=16, current=1, max=1, xp=0]
+setxp ok
+> rng
+> stat p0 7 50 1 4294967295
+> rng
+> xp p0 16 30000000 0 0
+sent p0 ExperienceChange[skill=16, current=1, max=1, xp=150000000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 agility level!]
+sent p0 Stat[skill=16, current=99, max=99, xp=150000000]
+xp ok
+> rng
+> xp p0 2 400 1 0
+sent p0 ExperienceChange[skill=2, current=98, max=98, xp=386160]
+xp ok
+> rng
+> setxp p0 16 56000000
+sent p0 Stat[skill=16, current=99, max=99, xp=56000000]
+setxp ok
+> rng
+> stat p0 16 99 99 4294967000
+> rng
+> setxp p1 15 0
+sent p1 Stat[skill=15, current=1, max=1, xp=0]
+setxp ok
+> rng
+> xpd p1 0 1 1 1 1 0
+xpd ok
+> rng
+> xp p1 16 2000000000 1 0
+sent p1 ExperienceChange[skill=16, current=1, max=1, xp=2147483647]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 agility level!]
+sent p1 Stat[skill=16, current=99, max=99, xp=2147483647]
+xp ok
+> rng
+> stat p1 3 98 98 9223372036854775000
+> rng
+> xpd p1 600000000 3 0 0 1 0
+sent p1 ExperienceChange[skill=0, current=30, max=30, xp=-2147447649]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 attack level!]
+sent p1 Stat[skill=0, current=99, max=99, xp=-2147447649]
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=2147482839]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 hitpoints level!]
+sent p1 Stat[skill=3, current=99, max=99, xp=2147482839]
+xpd ok
+> rng
+> xp p1 13 400 1 0
+sent p1 ExperienceChange[skill=13, current=1, max=1, xp=2000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 smithing level!]
+sent p1 Stat[skill=13, current=5, max=5, xp=2000]
+xp ok
+> rng
+> xpd p1 0 0 0 3 1 1
+xpd ok
+> rng
+> xp p0 5 30000000 1 0
+sent p0 ExperienceChange[skill=5, current=98, max=98, xp=150384160]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 prayer level!]
+sent p0 Stat[skill=5, current=99, max=99, xp=150384160]
+xp ok
+> rng
+> state
+p0 at=126,651 lv=98,98,98,98,98,99,98,50,1,1,1,1,1,1,1,1,99,1 max=98,98,98,98,98,99,98,1,1,1,1,1,1,1,1,1,99,1 xp=384160,384160,386160,384160,384160,150384160,384160,4294967295,0,0,0,0,0,0,0,0,4294967000,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=true kills=0/-1 pk=0 app=true range=0 cache=skull_remaining=1200000;last_skull=1750000000000; ev=Player Add Skull;
+p1 at=125,315 lv=99,30,30,99,30,30,30,1,1,1,1,1,1,5,1,1,99,1 max=99,30,30,99,30,30,30,1,1,1,1,1,1,5,1,1,99,1 xp=-2147447649,36000,36000,2147482839,36000,36000,36000,0,0,0,0,0,0,2000,0,0,2147483647,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events Player_Add_Skull:2791
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=exponential party_share_infinite_range=false party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.4
+> player 0 139 316
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> iron p0 3
+> player 1 141 651
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> player 2 135 668
+> ip p2 10.0.0.2
+> stat p2 0 98 98 384160
+> stat p2 1 98 98 384160
+> stat p2 2 98 98 384160
+> stat p2 3 98 98 384160
+> stat p2 4 98 98 384160
+> stat p2 5 98 98 384160
+> stat p2 6 98 98 384160
+> ip p2 10.0.0.0
+> iron p2 3
+> wear p2 1511
+> party p1
+> setlevel p1 4 120 0
+setlevel ok
+> rng
+> xpd p1 600000000 0 0 3 1 1
+sent p1 ExperienceChange[skill=2, current=30, max=30, xp=-2147447649]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 strength level!]
+sent p1 Stat[skill=2, current=99, max=99, xp=-2147447649]
+sent p1 ExperienceChange[skill=3, current=30, max=30, xp=-2147447649]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 hitpoints level!]
+sent p1 Stat[skill=3, current=99, max=99, xp=-2147447649]
+xpd ok
+> rng
+> setxp p0 4 9000000000
+sent p0 Stat[skill=4, current=99, max=99, xp=410065408]
+setxp ok
+> rng
+> xp p2 4 -40 1 0
+sent p2 ExperienceChange[skill=4, current=98, max=98, xp=383960]
+xp ok
+> rng
+> setlevel p2 7 55 1
+sent p2 Stat[skill=7, current=55, max=1, xp=0]
+setlevel ok
+> rng
+> xp p2 17 25 0 0
+sent p2 ExperienceChange[skill=17, current=1, max=1, xp=125]
+xp ok
+> rng
+> setxp p2 15 9000000000
+sent p2 Stat[skill=15, current=99, max=99, xp=410065408]
+setxp ok
+> rng
+> stat p0 15 50 50 9223372036854775000
+> rng
+> xp p0 4 250000 0 0
+sent p0 ExperienceChange[skill=4, current=99, max=99, xp=411315408]
+xp ok
+> rng
+> xp p0 5 400 1 1
+sent p0 ExperienceChange[skill=5, current=30, max=30, xp=38000]
+xp ok
+> rng
+> xp p0 3 25 0 0
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=36125]
+xp ok
+> rng
+> setxp p2 3 -5
+sent p2 Stat[skill=3, current=99, max=99, xp=-5]
+setxp ok
+> rng
+> setlevel p1 15 55 0
+setlevel ok
+> rng
+> setxp p1 5 83
+sent p1 Stat[skill=5, current=1, max=1, xp=83]
+setxp ok
+> rng
+> state
+p0 at=139,316 lv=30,30,30,30,99,30,30,1,1,1,1,1,1,1,1,50,1,1 max=30,30,30,30,99,30,30,1,1,1,1,1,1,1,1,50,1,1 xp=36000,36000,36000,36125,411315408,38000,36000,0,0,0,0,0,0,0,0,9223372036854775000,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=141,651 lv=30,30,99,99,120,1,30,1,1,1,1,1,1,1,1,55,1,1 max=30,30,99,99,30,1,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,-2147447649,-2147447649,36000,83,36000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=135,668 lv=98,98,98,99,98,98,98,55,1,1,1,1,1,1,1,99,1,1 max=98,98,98,99,98,98,98,1,1,1,1,1,1,1,1,99,1,1 xp=384160,384160,384160,-5,383960,384160,384160,0,0,0,0,0,0,0,0,410065408,0,125 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_experience_cap=true
+> player 0 129 669
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> wear p0 1511
+> player 1 141 671
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> wear p1 1511
+> xpd p0 7 1 1 1 1 0
+sent p0 ExperienceChange[skill=0, current=1, max=1, xp=75]
+sent p0 ExperienceChange[skill=1, current=1, max=1, xp=75]
+sent p0 ExperienceChange[skill=2, current=1, max=1, xp=75]
+sent p0 ExperienceChange[skill=3, current=10, max=10, xp=4035]
+xpd ok
+> rng
+> xp p0 1 2000000000 1 0
+sent p0 ExperienceChange[skill=1, current=1, max=1, xp=-2147483574]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 defence level!]
+sent p0 Stat[skill=1, current=99, max=99, xp=-2147483574]
+xp ok
+> rng
+> xp p0 1 9000 1 0
+sent p0 ExperienceChange[skill=1, current=99, max=99, xp=-2147438574]
+xp ok
+> rng
+> setlevel p0 4 55 0
+setlevel ok
+> rng
+> stat p0 6 99 98 9223372036854775000
+> rng
+> xp p0 15 400 0 0
+sent p0 ExperienceChange[skill=15, current=1, max=1, xp=2000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 herblaw level!]
+sent p0 Stat[skill=15, current=5, max=5, xp=2000]
+xp ok
+> rng
+> stat p1 5 50 99 2147483600
+> rng
+> xp p0 2 2000000000 0 0
+sent p0 ExperienceChange[skill=2, current=1, max=1, xp=-2147483574]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 strength level!]
+sent p0 Stat[skill=2, current=99, max=99, xp=-2147483574]
+xp ok
+> rng
+> xpd p0 4000 0 0 0 1 0
+sent p0 ExperienceChange[skill=3, current=10, max=10, xp=24035]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 12 hitpoints level!]
+sent p0 Stat[skill=3, current=22, max=22, xp=24035]
+xpd ok
+> rng
+> stat p0 16 98 99 -294967396
+> rng
+> setlevel p0 3 1 1
+sent p0 Stat[skill=3, current=1, max=22, xp=24035]
+setlevel ok
+> rng
+> setlevel p0 2 1 1
+sent p0 Stat[skill=2, current=1, max=99, xp=-2147483574]
+setlevel ok
+> rng
+> xp p1 7 2000000000 0 0
+sent p1 ExperienceChange[skill=7, current=1, max=1, xp=2147483647]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 cooking level!]
+sent p1 Stat[skill=7, current=99, max=99, xp=2147483647]
+xp ok
+> rng
+> xp p0 3 1 1 0
+sent p0 ExperienceChange[skill=3, current=1, max=22, xp=24040]
+xp ok
+> rng
+> state
+p0 at=129,669 lv=1,99,1,1,55,1,99,1,1,1,1,1,1,1,1,5,98,1 max=1,99,99,22,1,1,98,1,1,1,1,1,1,1,1,5,99,1 xp=75,-2147438574,-2147483574,24040,40,40,9223372036854775000,0,0,0,0,0,0,0,0,2000,-294967396,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=141,671 lv=1,1,1,10,1,50,1,99,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,99,1,99,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,2147483600,40,2147483647,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.95
+> player 0 145 666
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> iron p0 2
+> player 1 134 672
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> player 2 120 657
+> ip p2 10.0.0.2
+> stat p2 0 1 1 40
+> stat p2 1 1 1 40
+> stat p2 2 1 1 40
+> stat p2 3 10 10 4000
+> stat p2 4 1 1 40
+> stat p2 5 1 1 40
+> stat p2 6 1 1 40
+> player 3 134 667
+> ip p3 10.0.0.3
+> stat p3 0 1 1 40
+> stat p3 1 1 1 40
+> stat p3 2 1 1 40
+> stat p3 3 10 10 4000
+> stat p3 4 1 1 40
+> stat p3 5 1 1 40
+> stat p3 6 1 1 40
+> ip p3 10.0.0.0
+> iron p3 3
+> wear p3 1511
+> party p0 p1 p2 p3
+> xp p1 12 25 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=0]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=12, current=1, max=1, xp=0]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p3 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=125]
+xp ok
+> rng
+> xpd p0 600000000 0 0 0 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=3, current=30, max=30, xp=50036000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 68 hitpoints level!]
+sent p1 Stat[skill=3, current=98, max=98, xp=50036000]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=3, current=10, max=10, xp=50004000]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 88 hitpoints level!]
+sent p2 Stat[skill=3, current=98, max=98, xp=50004000]
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=-2147447649]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 hitpoints level!]
+sent p0 Stat[skill=3, current=99, max=99, xp=-2147447649]
+xpd ok
+> rng
+> stat p0 1 98 98 13034400
+> rng
+> xp p0 15 250000 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=15, current=1, max=1, xp=20830]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 20 herblaw level!]
+sent p1 Stat[skill=15, current=21, max=21, xp=20830]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=15, current=1, max=1, xp=20830]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 20 herblaw level!]
+sent p2 Stat[skill=15, current=21, max=21, xp=20830]
+sent p0 ExperienceChange[skill=15, current=1, max=1, xp=1208340]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 59 herblaw level!]
+sent p0 Stat[skill=15, current=60, max=60, xp=1208340]
+xp ok
+> rng
+> xpd p2 4000 0 0 0 1 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=3, current=99, max=99, xp=-2147447399]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=50036250]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p3 ExperienceChange[skill=3, current=10, max=10, xp=4250]
+sent p2 ExperienceChange[skill=3, current=98, max=98, xp=50023250]
+xpd ok
+> rng
+> setxp p2 1 0
+sent p2 Stat[skill=1, current=1, max=1, xp=0]
+setxp ok
+> rng
+> setlevel p0 15 -3 1
+sent p0 Stat[skill=15, current=0, max=60, xp=1208340]
+setlevel ok
+> rng
+> xp p0 10 -40 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=10, current=1, max=1, xp=0]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=10, current=1, max=1, xp=0]
+sent p0 ExperienceChange[skill=10, current=1, max=1, xp=-294967296]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 fishing level!]
+sent p0 Stat[skill=10, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> setxp p2 1 13034431
+sent p2 Stat[skill=1, current=85, max=85, xp=13034431]
+setxp ok
+> rng
+> xp p3 7 400 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=7, current=1, max=1, xp=30]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=7, current=1, max=1, xp=30]
+sent p3 ExperienceChange[skill=7, current=1, max=1, xp=1940]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 cooking level!]
+sent p3 Stat[skill=7, current=5, max=5, xp=1940]
+xp ok
+> rng
+rng crown-artisan 503 2
+> xp p0 15 9000 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=15, current=21, max=21, xp=21580]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=15, current=21, max=21, xp=21580]
+sent p0 ExperienceChange[skill=15, current=0, max=60, xp=1251840]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 herblaw level!]
+sent p0 Stat[skill=15, current=1, max=61, xp=1251840]
+xp ok
+> rng
+> stat p2 7 98 1 83
+> rng
+> stat p1 4 98 50 4294967000
+> rng
+> xpd p2 7 0 0 0 1 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=3, current=99, max=99, xp=-2147447399]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=50036250]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p3 ExperienceChange[skill=3, current=10, max=10, xp=4250]
+sent p2 ExperienceChange[skill=3, current=98, max=98, xp=50023285]
+xpd ok
+> rng
+> state
+p0 at=145,666 lv=30,98,30,99,30,30,30,1,1,1,99,1,1,1,1,1,1,1 max=30,98,30,99,30,30,30,1,1,1,99,1,1,1,1,61,1,1 xp=36000,13034400,36000,-2147447399,36000,36000,36000,0,0,0,-294967296,0,0,0,0,1251840,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=134,672 lv=30,30,30,98,98,30,30,1,1,1,1,1,1,1,1,21,1,1 max=30,30,30,98,50,30,30,1,1,1,1,1,1,1,1,21,1,1 xp=36000,36000,36000,50036250,4294967000,36000,36000,30,0,0,0,0,125,0,0,21580,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=120,657 lv=1,85,1,98,1,1,1,98,1,1,1,1,1,1,1,21,1,1 max=1,85,1,98,1,1,1,1,1,1,1,1,1,1,1,21,1,1 xp=40,13034431,40,50023285,40,40,40,83,0,0,0,0,0,0,0,21580,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=134,667 lv=1,1,1,10,1,1,1,5,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,5,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4250,40,40,40,1940,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 124 651
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> wear p0 1511
+> player 1 135 655
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> setlevel p0 0 0 0
+setlevel ok
+> rng
+> setlevel p0 0 120 0
+setlevel ok
+> rng
+> setxp p0 12 56000000
+sent p0 Stat[skill=12, current=99, max=99, xp=56000000]
+setxp ok
+> rng
+> xp p1 4 0 0 0
+sent p1 ExperienceChange[skill=4, current=1, max=1, xp=40]
+xp ok
+> rng
+> xp p0 12 1 1 0
+sent p0 ExperienceChange[skill=12, current=99, max=99, xp=56000005]
+xp ok
+> rng
+rng crown-artisan 500 2
+> xp p1 10 1 0 0
+sent p1 ExperienceChange[skill=10, current=1, max=1, xp=5]
+xp ok
+> rng
+> xpd p1 0 1 1 1 1 0
+xpd ok
+> rng
+> setlevel p0 6 120 0
+setlevel ok
+> rng
+> xp p1 6 -40 0 1
+sent p1 ExperienceChange[skill=6, current=1, max=1, xp=-294967296]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 magic level!]
+sent p1 Stat[skill=6, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> setxp p0 16 83
+sent p0 Stat[skill=16, current=1, max=1, xp=83]
+setxp ok
+> rng
+> setlevel p1 13 55 1
+sent p1 Stat[skill=13, current=55, max=1, xp=0]
+setlevel ok
+> rng
+> xp p0 5 2000000000 1 0
+sent p0 ExperienceChange[skill=5, current=1, max=1, xp=-2147483609]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 prayer level!]
+sent p0 Stat[skill=5, current=99, max=99, xp=-2147483609]
+xp ok
+> rng
+> xp p0 10 400 1 0
+sent p0 ExperienceChange[skill=10, current=1, max=1, xp=2000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 fishing level!]
+sent p0 Stat[skill=10, current=5, max=5, xp=2000]
+xp ok
+> rng
+> setxp p0 10 56000000
+sent p0 Stat[skill=10, current=99, max=99, xp=56000000]
+setxp ok
+> rng
+> state
+p0 at=124,651 lv=120,1,1,10,1,99,120,1,1,1,99,1,99,1,1,1,1,1 max=1,1,1,10,1,99,1,1,1,1,99,1,99,1,1,1,1,1 xp=40,40,40,4000,40,-2147483609,40,0,0,0,56000000,0,56000005,0,0,0,83,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=135,655 lv=1,1,1,10,1,1,99,1,1,1,1,1,1,55,1,1,1,1 max=1,1,1,10,1,1,99,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,-294967296,0,0,0,5,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0
+> player 0 143 668
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> iron p0 1
+> wear p0 1511
+> player 1 130 674
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> ip p1 10.0.0.0
+> player 2 124 663
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> fatigue p2 140000
+> player 3 133 312
+> ip p3 10.0.0.3
+> stat p3 0 98 98 384160
+> stat p3 1 98 98 384160
+> stat p3 2 98 98 384160
+> stat p3 3 98 98 384160
+> stat p3 4 98 98 384160
+> stat p3 5 98 98 384160
+> stat p3 6 98 98 384160
+> cache p3 freezexp 1
+> cache p3 onexp_mode 1
+> player 4 135 652
+> ip p4 10.0.0.4
+> stat p4 0 98 98 384160
+> stat p4 1 98 98 384160
+> stat p4 2 98 98 384160
+> stat p4 3 98 98 384160
+> stat p4 4 98 98 384160
+> stat p4 5 98 98 384160
+> stat p4 6 98 98 384160
+> ip p4 10.0.0.0
+> party p0 p1 p2 p3 p4
+> xp p0 15 1 0 0
+sent p0 ExperienceChange[skill=15, current=1, max=1, xp=5]
+xp ok
+> rng
+> stat p1 7 50 1 2147483647
+> rng
+> xp p0 17 30000000 1 0
+sent p0 ExperienceChange[skill=17, current=1, max=1, xp=150000000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 thieving level!]
+sent p0 Stat[skill=17, current=99, max=99, xp=150000000]
+xp ok
+> rng
+> xpd p3 0 1 1 1 1 0
+xpd ok
+> rng
+> xp p1 17 30000000 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=17, current=1, max=1, xp=75000000]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 thieving level!]
+sent p2 Stat[skill=17, current=99, max=99, xp=75000000]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p3 ExperienceChange[skill=17, current=1, max=1, xp=15000000]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 85 thieving level!]
+sent p3 Stat[skill=17, current=86, max=86, xp=15000000]
+sent p1 ExperienceChange[skill=17, current=1, max=1, xp=75000000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 thieving level!]
+sent p1 Stat[skill=17, current=99, max=99, xp=75000000]
+xp ok
+> rng
+> xp p1 17 2000000000 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=17, current=99, max=99, xp=-2072483649]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p3 ExperienceChange[skill=17, current=86, max=86, xp=730827882]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 13 thieving level!]
+sent p3 Stat[skill=17, current=99, max=99, xp=730827882]
+sent p1 ExperienceChange[skill=17, current=99, max=99, xp=-2072483649]
+xp ok
+> rng
+> xp p4 1 1 0 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=1, current=30, max=30, xp=36000]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p3 ExperienceChange[skill=1, current=98, max=98, xp=384160]
+sent p4 ExperienceChange[skill=1, current=98, max=98, xp=384165]
+xp ok
+> rng
+> xp p2 1 30000000 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=1, current=98, max=98, xp=56634160]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 defence level!]
+sent p1 Stat[skill=1, current=99, max=99, xp=56634160]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p3 ExperienceChange[skill=1, current=98, max=98, xp=11634160]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p4 ExperienceChange[skill=1, current=98, max=98, xp=56634165]
+sent p4 PlaySound[name=advance]
+sent p4 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 defence level!]
+sent p4 Stat[skill=1, current=99, max=99, xp=56634165]
+sent p2 ExperienceChange[skill=1, current=30, max=30, xp=56286000]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 defence level!]
+sent p2 Stat[skill=1, current=99, max=99, xp=56286000]
+xp ok
+> rng
+> xpd p2 0 1 1 1 1 1
+xpd ok
+> rng
+> xp p2 17 9000 0 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=17, current=99, max=99, xp=-2072466774]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p3 ExperienceChange[skill=17, current=99, max=99, xp=730831257]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p4 ExperienceChange[skill=17, current=1, max=1, xp=16875]
+sent p4 PlaySound[name=advance]
+sent p4 ServerMessage[icon=0, type=0, message=@gre@You just advanced 18 thieving level!]
+sent p4 Stat[skill=17, current=19, max=19, xp=16875]
+sent p2 ExperienceChange[skill=17, current=99, max=99, xp=-2072466774]
+xp ok
+> rng
+> xp p0 12 25 1 0
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=125]
+xp ok
+> rng
+rng crown-artisan 500 2
+> setlevel p2 13 55 1
+sent p2 Stat[skill=13, current=55, max=1, xp=0]
+setlevel ok
+> rng
+> xp p0 1 -40 1 0
+sent p0 ExperienceChange[skill=1, current=30, max=30, xp=35800]
+xp ok
+> rng
+> stat p4 17 1 50 2147483600
+> rng
+> state
+p0 at=143,668 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,99 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,99 xp=36000,35800,36000,36000,36000,36000,36000,0,0,0,0,0,125,0,0,5,0,150000000 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=130,674 lv=98,99,98,98,98,98,98,50,1,1,1,1,1,1,1,1,1,99 max=98,99,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,99 xp=384160,56634160,384160,384160,384160,384160,384160,2147483647,0,0,0,0,0,0,0,0,0,-2072466774 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=124,663 lv=30,99,30,30,30,30,30,1,1,1,1,1,1,55,1,1,1,99 max=30,99,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,99 xp=36000,56286000,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,-2072466774 fat=140000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=133,312 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,99 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,99 xp=384160,11634160,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,730831257 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p4 at=135,652 lv=98,99,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,99,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,50 xp=384160,56634165,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,2147483600 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_fatigue=false
+> player 0 134 665
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> fatigue p0 149000
+> player 1 121 304
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> ip p1 10.0.0.0
+> fatigue p1 150000
+> player 2 142 653
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> cache p2 onexp_mode 1
+> player 3 121 305
+> ip p3 10.0.0.3
+> stat p3 0 30 30 36000
+> stat p3 1 30 30 36000
+> stat p3 2 30 30 36000
+> stat p3 3 30 30 36000
+> stat p3 4 30 30 36000
+> stat p3 5 30 30 36000
+> stat p3 6 30 30 36000
+> cache p3 onexp_mode 1
+> skull p0 p1
+skull ok
+> xp p3 1 3 1 0
+sent p3 ExperienceChange[skill=1, current=30, max=30, xp=36003]
+xp ok
+> rng
+> setxp p1 2 -5
+sent p1 Stat[skill=2, current=99, max=99, xp=-5]
+setxp ok
+> rng
+> setlevel p0 2 0 1
+sent p0 Stat[skill=2, current=0, max=1, xp=40]
+setlevel ok
+> rng
+> setlevel p0 3 1 0
+setlevel ok
+> rng
+> xp p0 4 1 0 0
+sent p0 ExperienceChange[skill=4, current=1, max=1, xp=45]
+xp ok
+> rng
+> xpd p0 7 3 0 0 1 1
+sent p0 ExperienceChange[skill=0, current=1, max=1, xp=145]
+sent p0 ExperienceChange[skill=3, current=1, max=10, xp=4035]
+xpd ok
+> rng
+> xp p1 13 1 1 1
+sent p1 ExperienceChange[skill=13, current=1, max=1, xp=5]
+xp ok
+> rng
+> xp p0 4 2000000000 1 0
+sent p0 ExperienceChange[skill=4, current=1, max=1, xp=-2147483604]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 ranged level!]
+sent p0 Stat[skill=4, current=99, max=99, xp=-2147483604]
+xp ok
+> rng
+> setxp p2 1 2147483647
+sent p2 Stat[skill=1, current=99, max=99, xp=2147483647]
+setxp ok
+> rng
+> xp p0 17 2000000000 0 1
+sent p0 ExperienceChange[skill=17, current=1, max=1, xp=2147483647]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 thieving level!]
+sent p0 Stat[skill=17, current=99, max=99, xp=2147483647]
+xp ok
+> rng
+> xp p0 12 25 1 0
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=125]
+xp ok
+> rng
+> xp p0 1 9000 1 0
+sent p0 ExperienceChange[skill=1, current=1, max=1, xp=45040]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 27 defence level!]
+sent p0 Stat[skill=1, current=28, max=28, xp=45040]
+xp ok
+> rng
+> xp p2 12 2000000000 0 1
+sent p2 ExperienceChange[skill=12, current=1, max=1, xp=2000000000]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 crafting level!]
+sent p2 Stat[skill=12, current=99, max=99, xp=2000000000]
+xp ok
+> rng
+> stat p1 7 50 1 4294967295
+> rng
+> state
+p0 at=134,665 lv=1,28,0,1,99,1,1,1,1,1,1,1,1,1,1,1,1,99 max=1,28,1,10,99,1,1,1,1,1,1,1,1,1,1,1,1,99 xp=145,45040,40,4035,-2147483604,40,40,0,0,0,0,0,125,0,0,0,0,2147483647 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=true kills=0/-1 pk=0 app=true range=0 cache=skull_remaining=1200000;last_skull=1750000000000; ev=Player Add Skull;
+p1 at=121,304 lv=1,1,99,10,1,1,1,50,1,1,1,1,1,1,1,1,1,1 max=1,1,99,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,-5,4000,40,40,40,4294967295,0,0,0,0,0,5,0,0,0,0 fat=150000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=142,653 lv=30,99,30,30,30,30,30,1,1,1,1,1,99,1,1,1,1,1 max=30,99,30,30,30,30,30,1,1,1,1,1,99,1,1,1,1,1 xp=36000,2147483647,36000,36000,36000,36000,36000,0,0,0,0,0,2000000000,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=121,305 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36003,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events Player_Add_Skull:2791
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0 want_experience_cap=false
+> player 0 136 672
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> ip p0 10.0.0.0
+> player 1 131 651
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> fatigue p1 149000
+> cache p1 freezexp 1
+> player 2 124 667
+> ip p2 10.0.0.2
+> stat p2 0 98 98 384160
+> stat p2 1 98 98 384160
+> stat p2 2 98 98 384160
+> stat p2 3 98 98 384160
+> stat p2 4 98 98 384160
+> stat p2 5 98 98 384160
+> stat p2 6 98 98 384160
+> player 3 145 664
+> ip p3 10.0.0.3
+> stat p3 0 30 30 36000
+> stat p3 1 30 30 36000
+> stat p3 2 30 30 36000
+> stat p3 3 30 30 36000
+> stat p3 4 30 30 36000
+> stat p3 5 30 30 36000
+> stat p3 6 30 30 36000
+> player 4 120 659
+> ip p4 10.0.0.4
+> stat p4 0 1 1 40
+> stat p4 1 1 1 40
+> stat p4 2 1 1 40
+> stat p4 3 10 10 4000
+> stat p4 4 1 1 40
+> stat p4 5 1 1 40
+> stat p4 6 1 1 40
+> ip p4 10.0.0.0
+> wear p4 1511
+> party p0 p1 p2 p3 p4
+> xp p3 12 0 0 0
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p2 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p4 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p3 ExperienceChange[skill=12, current=1, max=1, xp=0]
+xp ok
+> rng
+> xp p1 6 30000000 1 0
+sent p1 ServerMessage[icon=0, type=0, message=You have disabled experience gain.Use a sleeping bag or bed to re-enable,]
+xp ok
+> rng
+> stat p2 0 1 98 -294967396
+> rng
+> setxp p3 1 4294967295
+sent p3 Stat[skill=1, current=99, max=99, xp=4294967295]
+setxp ok
+> rng
+> xp p0 17 9000 1 0
+sent p1 ExperienceChange[skill=17, current=1, max=1, xp=0]
+sent p2 ExperienceChange[skill=17, current=1, max=1, xp=0]
+sent p3 ExperienceChange[skill=17, current=1, max=1, xp=0]
+sent p0 ExperienceChange[skill=17, current=1, max=1, xp=45000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 27 thieving level!]
+sent p0 Stat[skill=17, current=28, max=28, xp=45000]
+xp ok
+> rng
+> setxp p2 6 400
+sent p2 Stat[skill=6, current=2, max=2, xp=400]
+setxp ok
+> rng
+> stat p4 1 98 50 -294967396
+> rng
+> setlevel p0 3 0 1
+sent p0 Stat[skill=3, current=0, max=30, xp=36000]
+setlevel ok
+> rng
+> setxp p0 13 4294967295
+sent p0 Stat[skill=13, current=99, max=99, xp=4294967295]
+setxp ok
+> rng
+> setlevel p3 5 1 0
+setlevel ok
+> rng
+> setxp p4 16 4294967295
+sent p4 Stat[skill=16, current=99, max=99, xp=4294967295]
+setxp ok
+> rng
+> setlevel p2 13 120 0
+setlevel ok
+> rng
+> setlevel p3 13 -3 1
+sent p3 Stat[skill=13, current=0, max=1, xp=0]
+setlevel ok
+> rng
+> xp p3 12 3 0 1
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p2 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p4 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p3 ExperienceChange[skill=12, current=1, max=1, xp=15]
+xp ok
+> rng
+> state
+p0 at=136,672 lv=30,30,30,0,30,30,30,1,1,1,1,1,1,99,1,1,1,28 max=30,30,30,30,30,30,30,1,1,1,1,1,1,99,1,1,1,28 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,0,0,0,4294967295,0,0,0,45000 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=131,651 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=124,667 lv=1,98,98,98,98,98,2,1,1,1,1,1,1,120,1,1,1,1 max=98,98,98,98,98,98,2,1,1,1,1,1,1,1,1,1,1,1 xp=-294967396,384160,384160,384160,384160,384160,400,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=145,664 lv=30,99,30,30,30,1,30,1,1,1,1,1,1,0,1,1,1,1 max=30,99,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,4294967295,36000,36000,36000,36000,36000,0,0,0,0,0,15,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p4 at=120,659 lv=1,98,1,10,1,1,1,1,1,1,1,1,1,1,1,1,99,1 max=1,50,1,10,1,1,1,1,1,1,1,1,1,1,1,1,99,1 xp=40,-294967396,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,4294967295,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 133 320
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> player 1 138 317
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> cache p1 freezexp 1
+> player 2 129 325
+> ip p2 10.0.0.2
+> stat p2 0 98 98 384160
+> stat p2 1 98 98 384160
+> stat p2 2 98 98 384160
+> stat p2 3 98 98 384160
+> stat p2 4 98 98 384160
+> stat p2 5 98 98 384160
+> stat p2 6 98 98 384160
+> ip p2 10.0.0.0
+> wear p2 1511
+> player 3 139 654
+> ip p3 10.0.0.3
+> stat p3 0 1 1 40
+> stat p3 1 1 1 40
+> stat p3 2 1 1 40
+> stat p3 3 10 10 4000
+> stat p3 4 1 1 40
+> stat p3 5 1 1 40
+> stat p3 6 1 1 40
+> ip p3 10.0.0.0
+> fatigue p3 140000
+> wear p3 1511
+> setlevel p1 17 55 1
+sent p1 Stat[skill=17, current=55, max=1, xp=0]
+setlevel ok
+> rng
+> xp p2 1 400 0 0
+sent p2 ExperienceChange[skill=1, current=98, max=98, xp=386160]
+xp ok
+> rng
+> stat p2 12 50 1 -100
+> rng
+> xpd p1 0 1 1 1 1 1
+xpd ok
+> rng
+> xp p2 5 25 0 0
+sent p2 ExperienceChange[skill=5, current=98, max=98, xp=384285]
+xp ok
+> rng
+> xp p2 7 30000000 1 0
+sent p2 ExperienceChange[skill=7, current=1, max=1, xp=150000000]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 cooking level!]
+sent p2 Stat[skill=7, current=99, max=99, xp=150000000]
+xp ok
+> rng
+rng crown-artisan 502 2
+> setlevel p1 16 0 0
+setlevel ok
+> rng
+> xpd p0 600000000 0 0 3 1 0
+sent p0 ExperienceChange[skill=2, current=30, max=30, xp=-2147447649]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 strength level!]
+sent p0 Stat[skill=2, current=99, max=99, xp=-2147447649]
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=-2147447649]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 hitpoints level!]
+sent p0 Stat[skill=3, current=99, max=99, xp=-2147447649]
+xpd ok
+> rng
+> stat p1 5 99 50 9223372036854775000
+> rng
+> xp p2 16 3 1 0
+sent p2 ExperienceChange[skill=16, current=1, max=1, xp=15]
+xp ok
+> rng
+> xp p3 7 250000 1 0
+sent p3 ExperienceChange[skill=7, current=1, max=1, xp=1250000]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 60 cooking level!]
+sent p3 Stat[skill=7, current=61, max=61, xp=1250000]
+xp ok
+> rng
+rng crown-artisan 503 2
+> xp p2 3 0 1 0
+sent p2 ExperienceChange[skill=3, current=98, max=98, xp=384160]
+xp ok
+> rng
+> xp p1 6 2000000000 0 0
+sent p1 ServerMessage[icon=0, type=0, message=You have disabled experience gain.Use a sleeping bag or bed to re-enable,]
+xp ok
+> rng
+> setlevel p0 2 0 1
+sent p0 Stat[skill=2, current=0, max=99, xp=-2147447649]
+setlevel ok
+> rng
+> state
+p0 at=133,320 lv=30,30,0,99,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,99,99,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,-2147447649,-2147447649,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=138,317 lv=98,98,98,98,98,99,98,1,1,1,1,1,1,1,1,1,0,55 max=98,98,98,98,98,50,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,384160,384160,9223372036854775000,384160,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=129,325 lv=98,98,98,98,98,98,98,99,1,1,1,1,50,1,1,1,1,1 max=98,98,98,98,98,98,98,99,1,1,1,1,1,1,1,1,1,1 xp=384160,386160,384160,384160,384160,384285,384160,150000000,0,0,0,0,-100,0,0,0,15,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=139,654 lv=1,1,1,10,1,1,1,61,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,61,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,1250000,0,0,0,0,0,0,0,0,0,0 fat=140000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.95 want_openpk_points=true
+> player 0 121 316
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> player 1 137 662
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> wear p1 1511
+> player 2 145 667
+> ip p2 10.0.0.2
+> stat p2 0 98 98 384160
+> stat p2 1 98 98 384160
+> stat p2 2 98 98 384160
+> stat p2 3 98 98 384160
+> stat p2 4 98 98 384160
+> stat p2 5 98 98 384160
+> stat p2 6 98 98 384160
+> ip p2 10.0.0.0
+> fatigue p2 140000
+> wear p2 1511
+> party p0 p1
+> xp p1 4 1 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=0]
+sent p1 OpenPkPoints[amount=5]
+xp ok
+> rng
+> xp p2 7 250000 0 1
+sent p2 OpenPkPoints[amount=1250000]
+xp ok
+> rng
+> xp p1 0 400 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=50]
+sent p1 OpenPkPoints[amount=2005]
+xp ok
+> rng
+> xpd p1 0 0 3 0 1 0
+xpd ok
+> rng
+> xpd p2 600000000 1 1 1 1 0
+sent p2 OpenPkPoints[amount=2148733647]
+sent p2 OpenPkPoints[amount=4296217294]
+sent p2 OpenPkPoints[amount=6443700941]
+sent p2 OpenPkPoints[amount=8591184588]
+xpd ok
+> rng
+> stat p2 2 50 1 -100
+> rng
+> stat p2 5 50 98 -294967396
+> rng
+> xp p1 4 2000000000 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=256542295]
+sent p1 OpenPkPoints[amount=2147485652]
+xp ok
+> rng
+> xp p1 6 250000 0 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=256574360]
+sent p1 OpenPkPoints[amount=2148735652]
+xp ok
+> rng
+> xp p0 5 1 0 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2148735652]
+sent p0 OpenPkPoints[amount=256574365]
+xp ok
+> rng
+> stat p1 12 1 1 -100
+> rng
+> xpd p1 150 0 0 3 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=256574420]
+sent p1 OpenPkPoints[amount=2148737902]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=256574435]
+sent p1 OpenPkPoints[amount=2148738652]
+xpd ok
+> rng
+> xpd p1 4000 3 0 0 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=256575970]
+sent p1 OpenPkPoints[amount=2148798652]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 OpenPkPoints[amount=256576480]
+sent p1 OpenPkPoints[amount=2148818652]
+xpd ok
+> rng
+> xpd p0 150 0 0 3 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2148818707]
+sent p0 OpenPkPoints[amount=256578730]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 OpenPkPoints[amount=2148818722]
+sent p0 OpenPkPoints[amount=256579480]
+xpd ok
+> rng
+> state
+p0 at=121,316 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=256579480 app=true range=0 cache= ev=
+p1 at=137,662 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,0,0,-100,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=2148818722 app=true range=0 cache= ev=
+p2 at=145,667 lv=98,98,50,98,98,50,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,1,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,-100,384160,384160,-294967396,384160,0,0,0,0,0,0,0,0,0,0,0 fat=140000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=8591184588 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 123 657
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> ip p0 10.0.0.0
+> player 1 126 657
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> cache p1 freezexp 1
+> player 2 138 311
+> ip p2 10.0.0.2
+> stat p2 0 98 98 384160
+> stat p2 1 98 98 384160
+> stat p2 2 98 98 384160
+> stat p2 3 98 98 384160
+> stat p2 4 98 98 384160
+> stat p2 5 98 98 384160
+> stat p2 6 98 98 384160
+> player 3 136 666
+> ip p3 10.0.0.3
+> stat p3 0 1 1 40
+> stat p3 1 1 1 40
+> stat p3 2 1 1 40
+> stat p3 3 10 10 4000
+> stat p3 4 1 1 40
+> stat p3 5 1 1 40
+> stat p3 6 1 1 40
+> iron p3 1
+> wear p3 1511
+> player 4 133 310
+> ip p4 10.0.0.4
+> stat p4 0 30 30 36000
+> stat p4 1 30 30 36000
+> stat p4 2 30 30 36000
+> stat p4 3 30 30 36000
+> stat p4 4 30 30 36000
+> stat p4 5 30 30 36000
+> stat p4 6 30 30 36000
+> setlevel p2 13 0 0
+setlevel ok
+> rng
+> setlevel p2 4 120 0
+setlevel ok
+> rng
+> xp p1 1 30000000 0 0
+sent p1 ServerMessage[icon=0, type=0, message=You have disabled experience gain.Use a sleeping bag or bed to re-enable,]
+xp ok
+> rng
+> xp p4 17 2000000000 1 0
+sent p4 ExperienceChange[skill=17, current=1, max=1, xp=2147483647]
+sent p4 PlaySound[name=advance]
+sent p4 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 thieving level!]
+sent p4 Stat[skill=17, current=99, max=99, xp=2147483647]
+xp ok
+> rng
+> xp p3 5 250000 1 0
+sent p3 ExperienceChange[skill=5, current=1, max=1, xp=1250040]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 60 prayer level!]
+sent p3 Stat[skill=5, current=61, max=61, xp=1250040]
+xp ok
+> rng
+> xp p1 1 400 0 0
+xp ok
+> rng
+> setxp p4 2 13034431
+sent p4 Stat[skill=2, current=85, max=85, xp=13034431]
+setxp ok
+> rng
+> stat p2 5 50 50 -100
+> rng
+> setxp p0 17 13034431
+sent p0 Stat[skill=17, current=85, max=85, xp=13034431]
+setxp ok
+> rng
+> xp p2 0 3 1 0
+sent p2 ExperienceChange[skill=0, current=98, max=98, xp=384175]
+xp ok
+> rng
+> xp p3 3 9000 1 0
+sent p3 ExperienceChange[skill=3, current=10, max=10, xp=49000]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 19 hitpoints level!]
+sent p3 Stat[skill=3, current=29, max=29, xp=49000]
+xp ok
+> rng
+> xpd p1 150 1 1 1 1 0
+xpd ok
+> rng
+> xpd p4 600000000 3 0 0 1 1
+sent p4 ExperienceChange[skill=0, current=30, max=30, xp=-2147447649]
+sent p4 PlaySound[name=advance]
+sent p4 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 attack level!]
+sent p4 Stat[skill=0, current=99, max=99, xp=-2147447649]
+sent p4 ExperienceChange[skill=3, current=30, max=30, xp=-2147447649]
+sent p4 PlaySound[name=advance]
+sent p4 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 hitpoints level!]
+sent p4 Stat[skill=3, current=99, max=99, xp=-2147447649]
+xpd ok
+> rng
+> xpd p1 4000 3 0 0 1 1
+xpd ok
+> rng
+> state
+p0 at=123,657 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,85 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,85 xp=384160,384160,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,13034431 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=126,657 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=138,311 lv=98,98,98,98,120,50,98,1,1,1,1,1,1,0,1,1,1,1 max=98,98,98,98,98,50,98,1,1,1,1,1,1,1,1,1,1,1 xp=384175,384160,384160,384160,384160,-100,384160,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=136,666 lv=1,1,1,29,1,61,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,29,1,61,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,49000,40,1250040,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p4 at=133,310 lv=99,30,85,99,30,30,30,1,1,1,1,1,1,1,1,1,1,99 max=99,30,85,99,30,30,30,1,1,1,1,1,1,1,1,1,1,99 xp=-2147447649,36000,13034431,-2147447649,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,2147483647 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=exponential party_share_infinite_range=false party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.4
+> player 0 130 661
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> wear p0 1511
+> player 1 142 654
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> player 2 144 312
+> ip p2 10.0.0.2
+> stat p2 0 1 1 40
+> stat p2 1 1 1 40
+> stat p2 2 1 1 40
+> stat p2 3 10 10 4000
+> stat p2 4 1 1 40
+> stat p2 5 1 1 40
+> stat p2 6 1 1 40
+> cache p2 freezexp 1
+> wear p2 1511
+> player 3 134 667
+> ip p3 10.0.0.3
+> stat p3 0 1 1 40
+> stat p3 1 1 1 40
+> stat p3 2 1 1 40
+> stat p3 3 10 10 4000
+> stat p3 4 1 1 40
+> stat p3 5 1 1 40
+> stat p3 6 1 1 40
+> wear p3 1511
+> player 4 137 651
+> ip p4 10.0.0.4
+> stat p4 0 98 98 384160
+> stat p4 1 98 98 384160
+> stat p4 2 98 98 384160
+> stat p4 3 98 98 384160
+> stat p4 4 98 98 384160
+> stat p4 5 98 98 384160
+> stat p4 6 98 98 384160
+> wear p4 1511
+> party p0 p1 p3 p4
+> xp p3 4 2000000000 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=4, current=98, max=98, xp=384160]
+sent p1 ExperienceChange[skill=4, current=30, max=30, xp=36000]
+sent p4 ExperienceChange[skill=4, current=98, max=98, xp=384160]
+sent p3 ExperienceChange[skill=4, current=1, max=1, xp=-2147483609]
+sent p3 PlaySound[name=advance]
+sent p3 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 ranged level!]
+sent p3 Stat[skill=4, current=99, max=99, xp=-2147483609]
+xp ok
+> rng
+> xp p4 12 250000 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p3 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p4 ExperienceChange[skill=12, current=1, max=1, xp=1250000]
+sent p4 PlaySound[name=advance]
+sent p4 ServerMessage[icon=0, type=0, message=@gre@You just advanced 60 crafting level!]
+sent p4 Stat[skill=12, current=61, max=61, xp=1250000]
+xp ok
+> rng
+> xpd p2 4000 3 0 0 1 0
+sent p2 ServerMessage[icon=0, type=0, message=You have disabled experience gain.Use a sleeping bag or bed to re-enable,]
+xpd ok
+> rng
+> setlevel p0 6 55 1
+sent p0 Stat[skill=6, current=55, max=98, xp=384160]
+setlevel ok
+> rng
+> xp p4 0 30000000 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=0, current=98, max=98, xp=384160]
+sent p1 ExperienceChange[skill=0, current=30, max=30, xp=36000]
+sent p3 ExperienceChange[skill=0, current=1, max=1, xp=40]
+sent p4 ExperienceChange[skill=0, current=98, max=98, xp=150384160]
+sent p4 PlaySound[name=advance]
+sent p4 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 attack level!]
+sent p4 Stat[skill=0, current=99, max=99, xp=150384160]
+xp ok
+> rng
+> setxp p4 1 9000000000
+sent p4 Stat[skill=1, current=99, max=99, xp=410065408]
+setxp ok
+> rng
+> stat p1 16 1 1 -294967396
+> rng
+> xp p1 6 2000000000 1 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=6, current=55, max=98, xp=384160]
+sent p3 ExperienceChange[skill=6, current=1, max=1, xp=40]
+sent p4 ExperienceChange[skill=6, current=98, max=98, xp=384170]
+sent p1 ExperienceChange[skill=6, current=30, max=30, xp=-2147447649]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 magic level!]
+sent p1 Stat[skill=6, current=99, max=99, xp=-2147447649]
+xp ok
+> rng
+> xp p1 3 25 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=384160]
+sent p3 ExperienceChange[skill=3, current=10, max=10, xp=4000]
+sent p4 ExperienceChange[skill=3, current=98, max=98, xp=384160]
+sent p1 ExperienceChange[skill=3, current=30, max=30, xp=36125]
+xp ok
+> rng
+> xp p1 16 3 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=16, current=1, max=1, xp=0]
+sent p3 ExperienceChange[skill=16, current=1, max=1, xp=0]
+sent p4 ExperienceChange[skill=16, current=1, max=1, xp=0]
+sent p1 ExperienceChange[skill=16, current=1, max=1, xp=-294967381]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 agility level!]
+sent p1 Stat[skill=16, current=99, max=99, xp=-294967381]
+xp ok
+> rng
+> xp p0 0 3 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=0, current=30, max=30, xp=36000]
+sent p3 ExperienceChange[skill=0, current=1, max=1, xp=40]
+sent p4 ExperienceChange[skill=0, current=99, max=99, xp=150384160]
+sent p0 ExperienceChange[skill=0, current=98, max=98, xp=384175]
+xp ok
+> rng
+> stat p0 2 99 1 0
+> rng
+> xp p2 13 25 0 0
+xp ok
+> rng
+> stat p4 17 50 98 4294967295
+> rng
+> state
+p0 at=130,661 lv=98,98,99,98,98,98,55,1,1,1,1,1,1,1,1,1,1,1 max=98,98,1,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384175,384160,0,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=142,654 lv=30,30,30,30,30,30,99,1,1,1,1,1,1,1,1,1,99,1 max=30,30,30,30,30,30,99,1,1,1,1,1,1,1,1,1,99,1 xp=36000,36000,36000,36125,36000,36000,-2147447649,0,0,0,0,0,0,0,0,0,-294967381,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=144,312 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=134,667 lv=1,1,1,10,99,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,99,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,-2147483609,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p4 at=137,651 lv=99,99,98,98,98,98,98,1,1,1,1,1,61,1,1,1,1,50 max=99,99,98,98,98,98,98,1,1,1,1,1,61,1,1,1,1,98 xp=150384160,410065408,384160,384160,384160,384160,384170,0,0,0,0,0,1250000,0,0,0,0,4294967295 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_experience_cap=true
+> player 0 129 316
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> iron p0 2
+> fatigue p0 149000
+> player 1 122 670
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> wear p1 1511
+> player 2 141 672
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> iron p2 3
+> wear p2 1511
+> skull p0 p1
+skull ok
+> xp p0 5 9000 1 0
+sent p0 ExperienceChange[skill=5, current=30, max=30, xp=81000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 prayer level!]
+sent p0 Stat[skill=5, current=34, max=34, xp=81000]
+xp ok
+> rng
+> xpd p1 150 0 0 0 1 1
+sent p1 ExperienceChange[skill=3, current=10, max=10, xp=4750]
+xpd ok
+> rng
+> setlevel p2 1 55 1
+sent p2 Stat[skill=1, current=55, max=30, xp=36000]
+setlevel ok
+> rng
+> setxp p1 5 83
+sent p1 Stat[skill=5, current=1, max=1, xp=83]
+setxp ok
+> rng
+> xp p0 5 2000000000 1 0
+sent p0 ExperienceChange[skill=5, current=34, max=34, xp=-2147402649]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 65 prayer level!]
+sent p0 Stat[skill=5, current=99, max=99, xp=-2147402649]
+xp ok
+> rng
+> stat p0 13 50 98 4294967295
+> rng
+> xpd p1 4000 0 0 0 1 0
+sent p1 ExperienceChange[skill=3, current=10, max=10, xp=24750]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 12 hitpoints level!]
+sent p1 Stat[skill=3, current=22, max=22, xp=24750]
+xpd ok
+> rng
+> xp p2 2 3 0 0
+sent p2 ExperienceChange[skill=2, current=30, max=30, xp=36015]
+xp ok
+> rng
+> xp p0 15 1 1 0
+sent p0 ExperienceChange[skill=15, current=1, max=1, xp=5]
+xp ok
+> rng
+> setxp p0 5 400
+sent p0 Stat[skill=5, current=2, max=2, xp=400]
+setxp ok
+> rng
+> stat p0 5 99 1 83
+> rng
+> setlevel p2 16 120 1
+sent p2 Stat[skill=16, current=120, max=1, xp=0]
+setlevel ok
+> rng
+> setlevel p0 13 1 1
+sent p0 Stat[skill=13, current=1, max=98, xp=4294967295]
+setlevel ok
+> rng
+> xpd p0 600000000 3 0 0 1 0
+sent p0 ExperienceChange[skill=0, current=30, max=30, xp=-2147447649]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 attack level!]
+sent p0 Stat[skill=0, current=99, max=99, xp=-2147447649]
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=-2147447649]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 hitpoints level!]
+sent p0 Stat[skill=3, current=99, max=99, xp=-2147447649]
+xpd ok
+> rng
+> state
+p0 at=129,316 lv=99,30,30,99,30,99,30,1,1,1,1,1,1,1,1,1,1,1 max=99,30,30,99,30,1,30,1,1,1,1,1,1,98,1,1,1,1 xp=-2147447649,36000,36000,-2147447649,36000,83,36000,0,0,0,0,0,0,4294967295,0,5,0,0 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=true kills=0/-1 pk=0 app=true range=0 cache=skull_remaining=1200000;last_skull=1750000000000; ev=Player Add Skull;
+p1 at=122,670 lv=1,1,1,22,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,22,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,24750,40,83,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=141,672 lv=30,55,30,30,30,30,30,1,1,1,1,1,1,1,1,1,120,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36015,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events Player_Add_Skull:2791
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=other party_share_infinite_range=false party_share_with_same_ip=true party_iron_man_can_share=true party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.4 want_fatigue=false
+> player 0 120 665
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> player 1 126 665
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> ip p1 10.0.0.0
+> player 2 121 654
+> ip p2 10.0.0.2
+> stat p2 0 1 1 40
+> stat p2 1 1 1 40
+> stat p2 2 1 1 40
+> stat p2 3 10 10 4000
+> stat p2 4 1 1 40
+> stat p2 5 1 1 40
+> stat p2 6 1 1 40
+> ip p2 10.0.0.0
+> iron p2 2
+> fatigue p2 140000
+> cache p2 freezexp 1
+> wear p2 1511
+> party p0 p1 p2
+> xp p1 5 1 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=5, current=1, max=1, xp=40]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=5, current=1, max=1, xp=40]
+sent p1 ExperienceChange[skill=5, current=1, max=1, xp=45]
+xp ok
+> rng
+> setlevel p2 1 0 1
+sent p2 Stat[skill=1, current=0, max=1, xp=40]
+setlevel ok
+> rng
+> xp p0 17 9000 0 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=17, current=1, max=1, xp=10620]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 14 thieving level!]
+sent p1 Stat[skill=17, current=15, max=15, xp=10620]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=17, current=1, max=1, xp=10620]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 14 thieving level!]
+sent p2 Stat[skill=17, current=15, max=15, xp=10620]
+sent p0 ExperienceChange[skill=17, current=1, max=1, xp=31860]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 24 thieving level!]
+sent p0 Stat[skill=17, current=25, max=25, xp=31860]
+xp ok
+> rng
+> xp p2 7 25 1 0
+sent p2 ServerMessage[icon=0, type=0, message=You have disabled experience gain.Use a sleeping bag or bed to re-enable,]
+xp ok
+> rng
+> xp p2 7 250000 0 0
+xp ok
+> rng
+> xp p1 17 400 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=17, current=25, max=25, xp=32330]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=17, current=15, max=15, xp=11090]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 thieving level!]
+sent p2 Stat[skill=17, current=16, max=16, xp=11090]
+sent p1 ExperienceChange[skill=17, current=15, max=15, xp=12040]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 thieving level!]
+sent p1 Stat[skill=17, current=16, max=16, xp=12040]
+xp ok
+> rng
+> setxp p2 1 13034431
+sent p2 Stat[skill=1, current=84, max=85, xp=13034431]
+setxp ok
+> rng
+> xp p0 1 25 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=1, current=1, max=1, xp=65]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=1, current=84, max=85, xp=13034456]
+sent p0 ExperienceChange[skill=1, current=1, max=1, xp=135]
+xp ok
+> rng
+> xp p2 0 400 1 0
+xp ok
+> rng
+> setxp p1 3 400
+sent p1 Stat[skill=3, current=2, max=2, xp=400]
+setxp ok
+> rng
+> xp p1 3 250000 0 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=3, current=10, max=10, xp=298995]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 36 hitpoints level!]
+sent p0 Stat[skill=3, current=46, max=46, xp=298995]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=3, current=10, max=10, xp=298995]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 36 hitpoints level!]
+sent p2 Stat[skill=3, current=46, max=46, xp=298995]
+sent p1 ExperienceChange[skill=3, current=2, max=2, xp=885410]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 55 hitpoints level!]
+sent p1 Stat[skill=3, current=57, max=57, xp=885410]
+xp ok
+> rng
+> xp p2 17 3 1 0
+xp ok
+> rng
+> stat p0 13 98 50 9223372036854775000
+> rng
+> xp p0 15 400 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=15, current=1, max=1, xp=470]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 herblaw level!]
+sent p1 Stat[skill=15, current=2, max=2, xp=470]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=15, current=1, max=1, xp=470]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 herblaw level!]
+sent p2 Stat[skill=15, current=2, max=2, xp=470]
+sent p0 ExperienceChange[skill=15, current=1, max=1, xp=1420]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 3 herblaw level!]
+sent p0 Stat[skill=15, current=4, max=4, xp=1420]
+xp ok
+> rng
+> state
+p0 at=120,665 lv=1,1,1,46,1,1,1,1,1,1,1,1,1,98,1,4,1,25 max=1,1,1,46,1,1,1,1,1,1,1,1,1,50,1,4,1,25 xp=40,135,40,298995,40,40,40,0,0,0,0,0,0,9223372036854775000,0,1420,0,32330 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=126,665 lv=1,1,1,57,1,1,1,1,1,1,1,1,1,1,1,2,1,16 max=1,1,1,57,1,1,1,1,1,1,1,1,1,1,1,2,1,16 xp=40,65,40,885410,40,45,40,0,0,0,0,0,0,0,0,470,0,12040 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=121,654 lv=1,84,1,46,1,1,1,1,1,1,1,1,1,1,1,2,1,16 max=1,85,1,46,1,1,1,1,1,1,1,1,1,1,1,2,1,16 xp=40,13034456,40,298995,40,40,40,0,0,0,0,0,0,0,0,470,0,11090 fat=140000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 131 660
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> iron p0 1
+> wear p0 1511
+> player 1 133 670
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> cache p1 onexp_mode 1
+> wear p1 1511
+> player 2 121 672
+> ip p2 10.0.0.2
+> stat p2 0 98 98 384160
+> stat p2 1 98 98 384160
+> stat p2 2 98 98 384160
+> stat p2 3 98 98 384160
+> stat p2 4 98 98 384160
+> stat p2 5 98 98 384160
+> stat p2 6 98 98 384160
+> wear p2 1511
+> xp p1 7 250000 1 0
+sent p1 ServerMessage[icon=0, type=3, message=Your crown shines and you become more experienced]
+sent p1 ServerMessage[icon=0, type=0, message=@or1@You start a new crown of the artisan]
+sent p1 ExperienceChange[skill=7, current=1, max=1, xp=500000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 51 cooking level!]
+sent p1 Stat[skill=7, current=52, max=52, xp=500000]
+xp ok
+> rng
+rng crown-artisan 501 2
+> xp p2 10 25 0 0
+sent p2 ExperienceChange[skill=10, current=1, max=1, xp=125]
+xp ok
+> rng
+> xpd p1 0 0 3 0 1 1
+xpd ok
+> rng
+> setlevel p2 3 0 1
+sent p2 Stat[skill=3, current=0, max=98, xp=384160]
+setlevel ok
+> rng
+> xp p1 3 30000000 0 0
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=30384160]
+xp ok
+> rng
+> xp p0 6 1 1 0
+sent p0 ExperienceChange[skill=6, current=98, max=98, xp=384165]
+xp ok
+> rng
+> xp p1 0 2000000000 0 0
+sent p1 ExperienceChange[skill=0, current=98, max=98, xp=2000384160]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 attack level!]
+sent p1 Stat[skill=0, current=99, max=99, xp=2000384160]
+xp ok
+> rng
+> xp p0 5 1 1 0
+sent p0 ExperienceChange[skill=5, current=98, max=98, xp=384165]
+xp ok
+> rng
+> xp p1 12 9000 1 0
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=9000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 13 crafting level!]
+sent p1 Stat[skill=12, current=14, max=14, xp=9000]
+xp ok
+> rng
+rng crown-artisan 501 4
+> xpd p1 150 3 0 0 1 0
+sent p1 ExperienceChange[skill=0, current=99, max=99, xp=2000384610]
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=30384310]
+xpd ok
+> rng
+> setxp p0 4 2147483647
+sent p0 Stat[skill=4, current=99, max=99, xp=2147483647]
+setxp ok
+> rng
+> stat p0 16 1 98 4294967000
+> rng
+> xp p0 16 2000000000 1 0
+sent p0 ExperienceChange[skill=16, current=1, max=98, xp=2147483351]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 agility level!]
+sent p0 Stat[skill=16, current=2, max=99, xp=2147483351]
+xp ok
+> rng
+> xpd p0 7 0 0 3 1 1
+sent p0 ExperienceChange[skill=2, current=98, max=98, xp=384265]
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=384195]
+xpd ok
+> rng
+> state
+p0 at=131,660 lv=98,98,98,98,99,98,98,1,1,1,1,1,1,1,1,1,2,1 max=98,98,98,98,99,98,98,1,1,1,1,1,1,1,1,1,99,1 xp=384160,384160,384265,384195,2147483647,384165,384165,0,0,0,0,0,0,0,0,0,2147483351,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=133,670 lv=99,98,98,98,98,98,98,52,1,1,1,1,14,1,1,1,1,1 max=99,98,98,98,98,98,98,52,1,1,1,1,14,1,1,1,1,1 xp=2000384610,384160,384160,30384310,384160,384160,384160,500000,0,0,0,0,9000,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=121,672 lv=98,98,98,0,98,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,384160,384160,384160,384160,0,0,0,125,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=linear party_share_infinite_range=false party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.95
+> player 0 139 671
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> wear p0 1511
+> player 1 139 674
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> player 2 120 656
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> wear p2 1511
+> player 3 123 662
+> ip p3 10.0.0.3
+> stat p3 0 98 98 384160
+> stat p3 1 98 98 384160
+> stat p3 2 98 98 384160
+> stat p3 3 98 98 384160
+> stat p3 4 98 98 384160
+> stat p3 5 98 98 384160
+> stat p3 6 98 98 384160
+> party p0 p1 p2 p3
+> xp p0 12 25 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p2 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p3 ExperienceChange[skill=12, current=1, max=1, xp=0]
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=125]
+xp ok
+> rng
+rng crown-artisan 500 2
+> xp p3 5 -40 0 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=5, current=98, max=98, xp=384160]
+sent p1 ExperienceChange[skill=5, current=30, max=30, xp=36000]
+sent p2 ExperienceChange[skill=5, current=30, max=30, xp=36000]
+sent p3 ExperienceChange[skill=5, current=98, max=98, xp=383960]
+xp ok
+> rng
+> stat p0 16 99 99 9223372036854775000
+> rng
+> xp p2 7 1 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=7, current=1, max=1, xp=0]
+sent p1 ExperienceChange[skill=7, current=1, max=1, xp=0]
+sent p3 ExperienceChange[skill=7, current=1, max=1, xp=0]
+sent p2 ExperienceChange[skill=7, current=1, max=1, xp=5]
+xp ok
+> rng
+> setxp p2 12 2147483647
+sent p2 Stat[skill=12, current=99, max=99, xp=2147483647]
+setxp ok
+> rng
+> xpd p1 150 0 0 3 1 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=2, current=98, max=98, xp=384120]
+sent p2 ExperienceChange[skill=2, current=30, max=30, xp=35195]
+sent p3 ExperienceChange[skill=2, current=98, max=98, xp=383555]
+sent p1 ExperienceChange[skill=2, current=30, max=30, xp=38250]
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=384155]
+sent p2 ExperienceChange[skill=3, current=30, max=30, xp=35840]
+sent p3 ExperienceChange[skill=3, current=98, max=98, xp=384040]
+sent p1 ExperienceChange[skill=3, current=30, max=30, xp=36750]
+xpd ok
+> rng
+> xpd p1 0 3 0 0 1 1
+xpd ok
+> rng
+> setxp p3 4 83
+sent p3 Stat[skill=4, current=1, max=1, xp=83]
+setxp ok
+> rng
+> xpd p0 150 0 0 3 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=2, current=30, max=30, xp=38210]
+sent p2 ExperienceChange[skill=2, current=30, max=30, xp=34455]
+sent p3 ExperienceChange[skill=2, current=98, max=98, xp=383020]
+sent p0 ExperienceChange[skill=2, current=98, max=98, xp=386370]
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=3, current=30, max=30, xp=36745]
+sent p2 ExperienceChange[skill=3, current=30, max=30, xp=35695]
+sent p3 ExperienceChange[skill=3, current=98, max=98, xp=383935]
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=384905]
+xpd ok
+> rng
+> xpd p3 0 1 1 1 1 1
+xpd ok
+> rng
+> xp p1 0 -40 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=0, current=98, max=98, xp=384160]
+sent p2 ExperienceChange[skill=0, current=30, max=30, xp=36000]
+sent p3 ExperienceChange[skill=0, current=98, max=98, xp=384160]
+sent p1 ExperienceChange[skill=0, current=30, max=30, xp=35800]
+xp ok
+> rng
+> xpd p1 4000 0 0 0 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=384480]
+sent p2 ExperienceChange[skill=3, current=30, max=30, xp=27620]
+sent p3 ExperienceChange[skill=3, current=98, max=98, xp=377885]
+sent p1 ExperienceChange[skill=3, current=30, max=30, xp=56745]
+xpd ok
+> rng
+> xp p1 13 -40 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=13, current=1, max=1, xp=0]
+sent p2 ExperienceChange[skill=13, current=1, max=1, xp=0]
+sent p3 ExperienceChange[skill=13, current=1, max=1, xp=0]
+sent p1 ExperienceChange[skill=13, current=1, max=1, xp=-294967296]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 smithing level!]
+sent p1 Stat[skill=13, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> stat p2 13 99 98 -100
+> rng
+> state
+p0 at=139,671 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,99,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,99,1 xp=384160,384160,386370,384480,384160,384160,384160,0,0,0,0,0,125,0,0,0,9223372036854775000,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=139,674 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,99,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,99,1,1,1,1 xp=35800,36000,38210,56745,36000,36000,36000,0,0,0,0,0,0,-294967296,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=120,656 lv=30,30,30,30,30,30,30,1,1,1,1,1,99,99,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,99,98,1,1,1,1 xp=36000,36000,34455,27620,36000,36000,36000,5,0,0,0,0,2147483647,-100,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p3 at=123,662 lv=98,98,98,98,1,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,1,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,383020,377885,83,383960,384160,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 122 309
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> ip p0 10.0.0.0
+> player 1 124 307
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> wear p1 1511
+> player 2 145 669
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> cache p2 freezexp 1
+> wear p2 1511
+> stat p0 5 98 98 2147483600
+> rng
+> xp p2 17 25 1 0
+sent p2 ServerMessage[icon=0, type=0, message=You have disabled experience gain.Use a sleeping bag or bed to re-enable,]
+xp ok
+> rng
+> xp p0 7 9000 0 0
+sent p0 ExperienceChange[skill=7, current=1, max=1, xp=45000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 27 cooking level!]
+sent p0 Stat[skill=7, current=28, max=28, xp=45000]
+xp ok
+> rng
+> setlevel p1 5 -3 1
+sent p1 Stat[skill=5, current=0, max=30, xp=36000]
+setlevel ok
+> rng
+> xpd p1 0 3 0 0 1 1
+xpd ok
+> rng
+> xpd p1 600000000 0 0 0 1 1
+sent p1 ExperienceChange[skill=3, current=30, max=30, xp=-2147447649]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 hitpoints level!]
+sent p1 Stat[skill=3, current=99, max=99, xp=-2147447649]
+xpd ok
+> rng
+> xp p2 2 30000000 1 0
+xp ok
+> rng
+> xpd p1 600000000 0 0 3 1 1
+sent p1 ExperienceChange[skill=2, current=30, max=30, xp=-2147447649]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 strength level!]
+sent p1 Stat[skill=2, current=99, max=99, xp=-2147447649]
+sent p1 ExperienceChange[skill=3, current=99, max=99, xp=-294967296]
+xpd ok
+> rng
+> xp p0 2 30000000 0 0
+sent p0 ExperienceChange[skill=2, current=30, max=30, xp=150036000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 strength level!]
+sent p0 Stat[skill=2, current=99, max=99, xp=150036000]
+xp ok
+> rng
+> xp p0 6 30000000 0 0
+sent p0 ExperienceChange[skill=6, current=30, max=30, xp=150036000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 magic level!]
+sent p0 Stat[skill=6, current=99, max=99, xp=150036000]
+xp ok
+> rng
+> stat p1 6 50 99 4294967295
+> rng
+> stat p2 13 50 1 4294967000
+> rng
+> stat p0 17 98 99 4294967295
+> rng
+> setxp p0 7 56000000
+sent p0 Stat[skill=7, current=99, max=99, xp=56000000]
+setxp ok
+> rng
+> state
+p0 at=122,309 lv=30,30,99,30,30,98,99,99,1,1,1,1,1,1,1,1,1,98 max=30,30,99,30,30,98,99,99,1,1,1,1,1,1,1,1,1,99 xp=36000,36000,150036000,36000,36000,2147483600,150036000,56000000,0,0,0,0,0,0,0,0,0,4294967295 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=124,307 lv=30,30,99,99,30,0,50,1,1,1,1,1,1,1,1,1,1,1 max=30,30,99,99,30,30,99,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,-2147447649,-294967296,36000,36000,4294967295,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=145,669 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,50,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,0,0,0,4294967000,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.95 want_experience_cap=true
+> player 0 142 650
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> player 1 124 661
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> ip p1 10.0.0.0
+> player 2 121 672
+> ip p2 10.0.0.2
+> stat p2 0 98 98 384160
+> stat p2 1 98 98 384160
+> stat p2 2 98 98 384160
+> stat p2 3 98 98 384160
+> stat p2 4 98 98 384160
+> stat p2 5 98 98 384160
+> stat p2 6 98 98 384160
+> cache p2 freezexp 1
+> wear p2 1511
+> party p0 p1 p2
+> setlevel p2 0 1 1
+sent p2 Stat[skill=0, current=1, max=98, xp=384160]
+setlevel ok
+> rng
+> xp p1 17 400 0 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=17, current=1, max=1, xp=80]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=17, current=1, max=1, xp=80]
+sent p1 ExperienceChange[skill=17, current=1, max=1, xp=2000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 thieving level!]
+sent p1 Stat[skill=17, current=5, max=5, xp=2000]
+xp ok
+> rng
+> xp p0 17 400 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=17, current=5, max=5, xp=2080]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 thieving level!]
+sent p1 Stat[skill=17, current=6, max=6, xp=2080]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=17, current=1, max=1, xp=160]
+sent p0 ExperienceChange[skill=17, current=1, max=1, xp=2080]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 5 thieving level!]
+sent p0 Stat[skill=17, current=6, max=6, xp=2080]
+xp ok
+> rng
+> stat p2 7 1 99 2147483600
+> rng
+> xp p2 6 30000000 0 0
+sent p2 ServerMessage[icon=0, type=0, message=You have disabled experience gain.Use a sleeping bag or bed to re-enable,]
+xp ok
+> rng
+> xp p2 0 1 1 0
+xp ok
+> rng
+> xp p2 3 400 1 1
+xp ok
+> rng
+> xp p1 1 2000000000 1 1
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=1, current=98, max=98, xp=179341130]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 defence level!]
+sent p0 Stat[skill=1, current=99, max=99, xp=179341130]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=1, current=98, max=98, xp=179341130]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 defence level!]
+sent p2 Stat[skill=1, current=99, max=99, xp=179341130]
+sent p1 ExperienceChange[skill=1, current=1, max=1, xp=-2147483609]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 defence level!]
+sent p1 Stat[skill=1, current=99, max=99, xp=-2147483609]
+xp ok
+> rng
+> xp p0 12 400 1 0
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=80]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=12, current=1, max=1, xp=80]
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=2000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 crafting level!]
+sent p0 Stat[skill=12, current=5, max=5, xp=2000]
+xp ok
+> rng
+> setlevel p2 3 1 1
+sent p2 Stat[skill=3, current=1, max=98, xp=384160]
+setlevel ok
+> rng
+> xp p2 7 250000 1 0
+xp ok
+> rng
+> stat p2 12 50 99 13034400
+> rng
+> xpd p1 600000000 0 0 0 1 1
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=125384160]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 hitpoints level!]
+sent p0 Stat[skill=3, current=99, max=99, xp=125384160]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=3, current=1, max=98, xp=125384160]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 hitpoints level!]
+sent p2 Stat[skill=3, current=2, max=99, xp=125384160]
+sent p1 ExperienceChange[skill=3, current=10, max=10, xp=-2147479649]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 89 hitpoints level!]
+sent p1 Stat[skill=3, current=99, max=99, xp=-2147479649]
+xpd ok
+> rng
+> xpd p0 4000 0 3 0 1 1
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=1, current=99, max=99, xp=-2147481109]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=1, current=99, max=99, xp=179343630]
+sent p0 ExperienceChange[skill=1, current=99, max=99, xp=179401130]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=3, current=99, max=99, xp=-2147478819]
+log Unrecognized PARTY_SHARE_DISTANCE_ALGORITHM provided in config
+sent p2 ExperienceChange[skill=3, current=2, max=99, xp=125384990]
+sent p0 ExperienceChange[skill=3, current=99, max=99, xp=125404160]
+xpd ok
+> rng
+> state
+p0 at=142,650 lv=98,99,98,99,98,98,98,1,1,1,1,1,5,1,1,1,1,6 max=98,99,98,99,98,98,98,1,1,1,1,1,5,1,1,1,1,6 xp=384160,179401130,384160,125404160,384160,384160,384160,0,0,0,0,0,2000,0,0,0,0,2080 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=124,661 lv=1,99,1,99,1,1,1,1,1,1,1,1,1,1,1,1,1,6 max=1,99,1,99,1,1,1,1,1,1,1,1,1,1,1,1,1,6 xp=40,-2147481109,40,-2147478819,40,40,40,0,0,0,0,0,80,0,0,0,0,2080 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=121,672 lv=1,99,98,2,98,98,98,1,1,1,1,1,50,1,1,1,1,1 max=98,99,98,99,98,98,98,99,1,1,1,1,99,1,1,1,1,1 xp=384160,179343630,384160,125384990,384160,384160,384160,2147483600,0,0,0,0,13034400,0,0,0,0,160 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0
+> player 0 138 650
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> player 1 123 656
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> wear p1 1511
+> player 2 136 659
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> ip p2 10.0.0.0
+> skull p0 p1
+skull ok
+> stat p0 16 98 98 83
+> rng
+> stat p0 5 99 99 83
+> rng
+> xp p2 13 3 1 1
+sent p2 ExperienceChange[skill=13, current=1, max=1, xp=15]
+xp ok
+> rng
+> xp p1 4 250000 1 0
+sent p1 ExperienceChange[skill=4, current=1, max=1, xp=1250040]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 60 ranged level!]
+sent p1 Stat[skill=4, current=61, max=61, xp=1250040]
+xp ok
+> rng
+> xp p1 7 30000000 0 0
+sent p1 ExperienceChange[skill=7, current=1, max=1, xp=150000000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 cooking level!]
+sent p1 Stat[skill=7, current=99, max=99, xp=150000000]
+xp ok
+> rng
+> xp p0 7 250000 1 0
+sent p0 ExperienceChange[skill=7, current=1, max=1, xp=1250000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 60 cooking level!]
+sent p0 Stat[skill=7, current=61, max=61, xp=1250000]
+xp ok
+> rng
+> stat p2 6 98 98 2147483600
+> rng
+> xp p1 12 0 0 0
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=0]
+xp ok
+> rng
+> xp p2 3 25 1 0
+sent p2 ExperienceChange[skill=3, current=30, max=30, xp=36125]
+xp ok
+> rng
+> xp p2 10 25 0 0
+sent p2 ExperienceChange[skill=10, current=1, max=1, xp=125]
+xp ok
+> rng
+> xp p2 3 25 1 1
+sent p2 ExperienceChange[skill=3, current=30, max=30, xp=36250]
+xp ok
+> rng
+> xp p2 4 30000000 0 0
+sent p2 ExperienceChange[skill=4, current=30, max=30, xp=150036000]
+sent p2 PlaySound[name=advance]
+sent p2 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 ranged level!]
+sent p2 Stat[skill=4, current=99, max=99, xp=150036000]
+xp ok
+> rng
+> xp p0 10 9000 1 0
+sent p0 ExperienceChange[skill=10, current=1, max=1, xp=45000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 27 fishing level!]
+sent p0 Stat[skill=10, current=28, max=28, xp=45000]
+xp ok
+> rng
+> setxp p1 7 -5
+sent p1 Stat[skill=7, current=99, max=99, xp=-5]
+setxp ok
+> rng
+> state
+p0 at=138,650 lv=1,1,1,10,1,99,1,61,1,1,28,1,1,1,1,1,98,1 max=1,1,1,10,1,99,1,61,1,1,28,1,1,1,1,1,98,1 xp=40,40,40,4000,40,83,40,1250000,0,0,45000,0,0,0,0,0,83,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=true kills=0/-1 pk=0 app=true range=0 cache=skull_remaining=1200000;last_skull=1750000000000; ev=Player Add Skull;
+p1 at=123,656 lv=1,1,1,10,61,1,1,99,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,61,1,1,99,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,1250040,40,40,-5,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=136,659 lv=30,30,30,30,99,30,98,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,99,30,98,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36250,150036000,36000,2147483600,0,0,0,125,0,0,15,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events Player_Add_Skull:2791
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=linear party_share_infinite_range=false party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.95
+> player 0 144 663
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> wear p0 1511
+> player 1 124 675
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> player 2 126 656
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> cache p2 freezexp 1
+> wear p2 1511
+> party p0 p1
+> setxp p0 2 -5
+sent p0 Stat[skill=2, current=99, max=99, xp=-5]
+setxp ok
+> rng
+> setxp p0 16 13034431
+sent p0 Stat[skill=16, current=85, max=85, xp=13034431]
+setxp ok
+> rng
+> xpd p1 4000 1 1 1 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=0, current=30, max=30, xp=33300]
+sent p1 ExperienceChange[skill=0, current=98, max=98, xp=404160]
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=1, current=30, max=30, xp=33300]
+sent p1 ExperienceChange[skill=1, current=98, max=98, xp=404160]
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=2, current=99, max=99, xp=-294967296]
+sent p1 ExperienceChange[skill=2, current=98, max=98, xp=404160]
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=33300]
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=404160]
+xpd ok
+> rng
+> xp p2 5 9000 0 0
+sent p2 ServerMessage[icon=0, type=0, message=You have disabled experience gain.Use a sleeping bag or bed to re-enable,]
+xp ok
+> rng
+> xp p1 12 400 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=-294967296]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 crafting level!]
+sent p0 Stat[skill=12, current=99, max=99, xp=-294967296]
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=2000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 crafting level!]
+sent p1 Stat[skill=12, current=5, max=5, xp=2000]
+xp ok
+> rng
+> xp p0 6 2000000000 0 1
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=6, current=98, max=98, xp=-1349615840]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 magic level!]
+sent p1 Stat[skill=6, current=99, max=99, xp=-1349615840]
+sent p0 ExperienceChange[skill=6, current=30, max=30, xp=-2147447648]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 magic level!]
+sent p0 Stat[skill=6, current=99, max=99, xp=-2147447648]
+xp ok
+> rng
+> xp p1 16 400 0 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=16, current=85, max=85, xp=13034161]
+sent p1 ExperienceChange[skill=16, current=1, max=1, xp=2000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 4 agility level!]
+sent p1 Stat[skill=16, current=5, max=5, xp=2000]
+xp ok
+> rng
+> xp p1 16 250000 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=16, current=85, max=85, xp=12865411]
+sent p1 ExperienceChange[skill=16, current=5, max=5, xp=1252000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 56 agility level!]
+sent p1 Stat[skill=16, current=61, max=61, xp=1252000]
+xp ok
+> rng
+> xpd p0 150 0 0 3 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=2, current=98, max=98, xp=403865]
+sent p0 ExperienceChange[skill=2, current=99, max=99, xp=-294967296]
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=404080]
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=34050]
+xpd ok
+> rng
+> xpd p2 150 3 0 0 1 1
+xpd ok
+> rng
+> stat p0 17 98 50 0
+> rng
+> xp p2 7 0 0 0
+xp ok
+> rng
+> setxp p1 2 13034431
+sent p1 Stat[skill=2, current=85, max=85, xp=13034431]
+setxp ok
+> rng
+> xp p1 6 -40 1 0
+log Unrecognized PARTY_SHARE_SIZE_ALGORITHM provided in config
+sent p0 ExperienceChange[skill=6, current=99, max=99, xp=-2147447623]
+sent p1 ExperienceChange[skill=6, current=99, max=99, xp=-1349616065]
+xp ok
+> rng
+> state
+p0 at=144,663 lv=30,30,99,30,30,30,99,1,1,1,1,1,99,1,1,1,85,98 max=30,30,99,30,30,30,99,1,1,1,1,1,99,1,1,1,85,50 xp=33300,33300,-294967296,34050,36000,36000,-2147447623,0,0,0,0,0,-294967296,0,0,0,12865411,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=124,675 lv=98,98,85,98,98,98,99,1,1,1,1,1,5,1,1,1,61,1 max=98,98,85,98,98,98,99,1,1,1,1,1,5,1,1,1,61,1 xp=404160,404160,13034431,404080,384160,384160,-1349616065,0,0,0,0,0,2000,0,0,0,1252000,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=126,656 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_fatigue=true want_openpk_points=true
+> player 0 145 303
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> wear p0 1511
+> player 1 145 656
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> player 2 136 660
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> iron p2 3
+> wear p2 1511
+> player 3 131 658
+> ip p3 10.0.0.3
+> stat p3 0 1 1 40
+> stat p3 1 1 1 40
+> stat p3 2 1 1 40
+> stat p3 3 10 10 4000
+> stat p3 4 1 1 40
+> stat p3 5 1 1 40
+> stat p3 6 1 1 40
+> setlevel p0 1 55 1
+sent p0 Stat[skill=1, current=55, max=30, xp=36000]
+setlevel ok
+> rng
+> setxp p0 1 -5
+sent p0 Stat[skill=1, current=124, max=99, xp=-5]
+setxp ok
+> rng
+> xp p2 7 250000 0 0
+sent p2 OpenPkPoints[amount=1250000]
+xp ok
+> rng
+> setlevel p2 3 1 0
+setlevel ok
+> rng
+> setxp p1 15 0
+sent p1 Stat[skill=15, current=1, max=1, xp=0]
+setxp ok
+> rng
+> xp p2 10 30000000 1 0
+sent p2 OpenPkPoints[amount=151250000]
+sent p2 Fatigue[serverFatigue=150000]
+xp ok
+> rng
+> xp p1 3 2000000000 1 0
+sent p1 OpenPkPoints[amount=2147483647]
+sent p1 Fatigue[serverFatigue=150000]
+xp ok
+> rng
+> xp p2 17 1 0 0
+sent p2 OpenPkPoints[amount=151250005]
+xp ok
+> rng
+> xpd p2 4000 0 0 3 1 0
+sent p2 OpenPkPoints[amount=151310005]
+sent p2 OpenPkPoints[amount=151330005]
+xpd ok
+> rng
+> xp p1 6 0 1 0
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You are too tired to gain experience, get some rest!]
+xp ok
+> rng
+> xp p0 2 25 1 0
+sent p0 OpenPkPoints[amount=125]
+sent p0 Fatigue[serverFatigue=125]
+xp ok
+> rng
+> setxp p1 12 83
+sent p1 Stat[skill=12, current=1, max=1, xp=83]
+setxp ok
+> rng
+> xp p1 10 3 1 0
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You are too tired to gain experience, get some rest!]
+xp ok
+> rng
+> xp p3 16 400 0 1
+sent p3 OpenPkPoints[amount=2000]
+xp ok
+> rng
+> state
+p0 at=145,303 lv=30,124,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,99,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,-5,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=125 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=125 app=true range=0 cache= ev=
+p1 at=145,656 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,83,0,0,0,0,0 fat=150000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=2147483647 app=true range=0 cache= ev=
+p2 at=136,660 lv=30,30,30,1,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=150000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=151330005 app=true range=0 cache= ev=
+p3 at=131,658 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=2000 app=true range=0 cache= ev=
+> events
+events
+> world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0
+> player 0 120 660
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> ip p0 10.0.0.0
+> iron p0 3
+> wear p0 1511
+> player 1 141 302
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> ip p1 10.0.0.0
+> iron p1 4
+> fatigue p1 149000
+> wear p1 1511
+> party p0 p1
+> xp p0 2 250000 0 0
+sent p0 ExperienceChange[skill=2, current=30, max=30, xp=1286000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 31 strength level!]
+sent p0 Stat[skill=2, current=61, max=61, xp=1286000]
+xp ok
+> rng
+> setxp p1 10 4294967295
+sent p1 Stat[skill=10, current=99, max=99, xp=-1]
+setxp ok
+> rng
+> setlevel p1 3 1 0
+setlevel ok
+> rng
+> setlevel p1 6 1 1
+sent p1 Stat[skill=6, current=1, max=30, xp=36000]
+setlevel ok
+> rng
+> stat p1 1 98 99 4294967295
+> rng
+> xp p1 16 -40 0 0
+sent p1 ExperienceChange[skill=16, current=1, max=1, xp=-294967296]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 agility level!]
+sent p1 Stat[skill=16, current=99, max=99, xp=-294967296]
+xp ok
+> rng
+> setlevel p1 12 1 1
+sent p1 Stat[skill=12, current=1, max=1, xp=0]
+setlevel ok
+> rng
+> setxp p1 4 9000000000
+sent p1 Stat[skill=4, current=99, max=99, xp=410065408]
+setxp ok
+> rng
+> stat p1 6 50 50 13034400
+> rng
+> xp p1 12 3 0 0
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=15]
+xp ok
+> rng
+> xp p0 1 -40 0 0
+sent p0 ExperienceChange[skill=1, current=30, max=30, xp=35800]
+xp ok
+> rng
+> setxp p0 4 56000000
+sent p0 Stat[skill=4, current=99, max=99, xp=56000000]
+setxp ok
+> rng
+> xp p0 6 30000000 0 0
+sent p0 ExperienceChange[skill=6, current=30, max=30, xp=150036000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 magic level!]
+sent p0 Stat[skill=6, current=99, max=99, xp=150036000]
+xp ok
+> rng
+> xp p1 6 3 1 0
+sent p1 ExperienceChange[skill=6, current=50, max=50, xp=13034415]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 35 magic level!]
+sent p1 Stat[skill=6, current=85, max=85, xp=13034415]
+xp ok
+> rng
+> state
+p0 at=120,660 lv=30,30,61,30,99,30,99,1,1,1,1,1,1,1,1,1,1,1 max=30,30,61,30,99,30,99,1,1,1,1,1,1,1,1,1,1,1 xp=36000,35800,1286000,36000,56000000,36000,150036000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=141,302 lv=30,98,30,1,99,30,85,1,1,1,99,1,1,1,1,1,99,1 max=30,99,30,30,99,30,85,1,1,1,99,1,1,1,1,1,99,1 xp=36000,4294967295,36000,36000,410065408,36000,13034415,0,0,0,-1,0,15,0,0,0,-294967296,0 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events

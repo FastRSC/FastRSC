@@ -117,16 +117,16 @@ async fn world(seen: Arc<Mutex<Seen>>) -> u16 {
                             let _ = tx.send(w);
                         }
                         wire::OPEN => {
-                            let id = i.uv_int()?;
-                            let world = i.uv_int()?;
+                            let id = i.uv_int(i32::MAX)?;
+                            let world = i.uv_int(i32::MAX)?;
                             s.world_of.insert(id, world);
                             let _ = tx.send(Out::new().uv(id as u64).u8(0).u8(0).uv(0).control(wire::OPENED));
                         }
                         wire::CLOSE => {
-                            let id = i.uv_int()?;
+                            let id = i.uv_int(i32::MAX)?;
                             let at = s.streams.get(&id).map(|v| v.len()).unwrap_or(0);
                             s.closed_after.insert(id, at);
-                            let _ = tx.send(Out::new().uv(id as u64).u8(wire::CLOSED_ANSWER).control(wire::CLOSED));
+                            let _ = tx.send(Out::new().uv(id as u64).u8(wire::ANSWER).control(wire::CLOSED));
                         }
                         wire::BATCH => {
                             s.client_batches += 1;

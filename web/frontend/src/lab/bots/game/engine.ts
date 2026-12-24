@@ -6,7 +6,18 @@
 
 import type {Realm} from "../lang/api.ts";
 import type {WorldExports} from "./module.ts";
+import type {RouteHint} from "../../planner/answer.ts";
+import type {NoteEntry, NoteStatus} from "../../../home/bots/notes.ts";
 import type {AccountState} from "../../planner/walker.ts";
+
+/** A bot's notes as the engine gives them ({@link Engine.notes}). */
+export interface EngineNotes {
+    run: number;
+    seq: number;
+    logged: number;
+    status?: NoteStatus | null;
+    log: NoteEntry[];
+}
 
 const WASM = new URL("../../../../target/engine/lab.wasm", import.meta.url);
 
@@ -24,6 +35,7 @@ interface Exports {
     hold(seat: number, on: number): void;
     commands(): number;
     account(seat: number): number;
+    hint(n: number): number;
     program(): number;
     program_free(program: number): void;
     add(seat: number, program: number): void;
@@ -35,6 +47,7 @@ interface Exports {
     profiled(seat: number): number;
     wake(seat: number): number;
     state(seat: number): number;
+    notes(seat: number, seq: number, since: number): number;
     world(): number;
     memory_load(kind: number): number;
     memory_clear(kind: number): void;
@@ -137,6 +150,8 @@ export interface Report {
         /** x, y, id, amount, flags */
         ground: [number, number, number, number, number][];
     } | null;
+    /** The route hints its tick made (`Engine.hint`): each its number, then the bot's tile and the tile asked. */
+    hints: [number, number, number, number, number][];
 }
 
 const KINDS: Record<MemoryKind, number> = {bot: 0, world: 1, user: 2};
@@ -235,6 +250,14 @@ export class Engine {
         return JSON.parse(this.text(this.call(() => this.x.account(seat)))) as AccountState | null;
     }
 
+    /**
+     * Route hint `n`, of any bot of the run: what a "no route" of `bot.route`'s was answered for. Null once it is no
+     * longer kept: a bot keeps its latest 64.
+     */
+    hint(n: number): RouteHint | null {
+        return JSON.parse(this.text(this.call(() => this.x.hint(n)))) as RouteHint | null;
+    }
+
     /** A program, the compiler's IR JSON (export.ts's irJson): its number. */
     program(ir: string): number {
         this.put(encoder.encode(ir));
@@ -287,6 +310,14 @@ export class Engine {
     /** The bot's variables as its script's templates show them, by `file#name`. */
     state(seat: number): Record<string, string> {
         return JSON.parse(this.text(this.call(() => this.x.state(seat)))) as Record<string, string>;
+    }
+
+    /**
+     * The bot's notes (bot_lang's notes.rs): the start they are of, its status's count and its log's; its status where
+     * its count is not `seq`, and its log's entries after the first `since`.
+     */
+    notes(seat: number, seq: number, since: number): EngineNotes | null {
+        return JSON.parse(this.text(this.call(() => this.x.notes(seat, seq, since)))) as EngineNotes | null;
     }
 
     /** The world's tick, the engine's time on it, and the places changed from the boot. */

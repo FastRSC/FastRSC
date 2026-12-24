@@ -72,7 +72,7 @@ impl<H: Host, const T: bool> Run<'_, H, T> {
                 self.make(units as u64 * 2, self.xspan(e))?;
                 self.m.heap.text_from(off)
             }
-            Value::Lit(_) | Value::Text { .. } | Value::Kept(_) => kv,
+            Value::Lit(_) | Value::Sym { .. } | Value::Text { .. } | Value::Kept(_) => kv,
             _ => return Err(self.fault(self.xspan(e), "An object's key is a text or a number.".into())),
         };
         let s = str_of(self.p, &self.m.heap, &key).expect("text");
@@ -135,6 +135,7 @@ impl<H: Host, const T: bool> Run<'_, H, T> {
         };
         self.charge(FIELD_ADD + key_cost(self.p, &self.m.heap, &key), |r| r.xspan(e))?;
         self.change(e, o)?;
+        self.save_bytes(e, o, self.slot_bytes(&key) + self.slot_bytes(&v))?;
         let key = self.taken(e, o, key)?;
         let v = self.taken(e, o, v)?;
         let add = 2 * ITEM_BYTES as i64 + self.extra(&key) + self.extra(&v);
@@ -193,6 +194,13 @@ impl<H: Host, const T: bool> Run<'_, H, T> {
     /// Its field `i` given value `v`.
     pub(super) fn set_val(&mut self, e: u32, o: &Rc<Obj<H::Packet>>, i: usize, v: Value<H::Packet>) -> R<()> {
         self.change(e, o)?;
+        if o.home.get() != NOWHERE {
+            let key = match &*o.data.borrow() {
+                Data::Coll(c) => self.slot_bytes(&c.keys[i]),
+                Data::List(_) => unreachable!("an object"),
+            };
+            self.save_bytes(e, o, key + self.slot_bytes(&v))?;
+        }
         let v = self.taken(e, o, v)?;
         let add = self.extra(&v);
         let stored = o.home.get() != NOWHERE;
@@ -360,6 +368,18 @@ impl<H: Host, const T: bool> Run<'_, H, T> {
     /// `o.key op= e` or `o.key = e` (`S::SetField`).
     pub(super) fn set_field(&mut self, s: u32, on: u32, key: u32, op: AssignOp, e: u32) -> R<()> {
         let ov = self.expr(on)?;
+        if let Some(len) = list_len(&self.m.heap, &ov)
+            && self.p.str(key) == "length"
+        {
+            let next = match op {
+                AssignOp::Set => self.expr(e)?,
+                AssignOp::Arith(op) => {
+                    let v = self.expr(e)?;
+                    self.arith(self.p.sspan[s as usize], op, &Value::Num(len as f64), &v)?
+                }
+            };
+            return self.set_length(on, &ov, &next);
+        }
         let o = self.object_of(on, &ov, "field", key)?;
         let (k, h) = (Value::Lit(key), self.p.str_hash(key));
         let next = match op {

@@ -1,5 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-return bot.inventory?.[0] ? done() : idle();
-}

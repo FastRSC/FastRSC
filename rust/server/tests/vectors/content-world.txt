@@ -1,0 +1,83 @@
+> world rsccabbage.conf 0
+> content
+> shops
+shops 92
+> player 0 220 446 10009
+> player 1 220 456 235
+> player 2 220 466 203
+> npc 55 221 446 0
+npc 0
+> scenery 2 220 457 0 1
+> scenery 5 221 466 0 0
+> inv 0 10 100 0 0
+> watch 220 446
+> watch 220 456
+> watch 220 466
+> tick 1
+p0 at=220,446 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*100. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p0 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+p1 at=220,456 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p1 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+p2 at=220,466 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p2 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+ground 220,446 
+ground 220,456 
+ground 220,466 
+script n0 id=55 at=221,446 busy=false with=- wants=false menu=-1 said=-
+rng plugin-order 0 453
+> in 0 TargetMob NPC_TALK_TO 0
+in ok
+p0 at=220,446 sprite=0 busy=false wta=true follow=n0/1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*100. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Mob$FollowEvent;
+> in 1 TargetObject INTERACT_WITH_BOUNDARY 220 457 0
+in ok
+p1 at=220,456 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> in 2 TargetObject OBJECT_COMMAND 221 466 0
+in ok
+p2 at=220,466 sprite=0 busy=false wta=true follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+> tick 8
+p0 at=221,446 sprite=2 busy=true wta=false follow=-/-1 inter=n0/NPC_TALK_TO click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*100. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=GeneralStore.onTalkNpc;
+p1 at=220,456 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p1 19001600000054686520646f6f72207377696e6773206f70656e0b0047006f70656e646f6f72
+p2 at=220,1410 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p2 0bb01c0002090006f000010318725c596f7520636c696d6220757020746865206c61646465
+script n0 id=55 at=221,446 busy=true with=p0 wants=false menu=-1 said=43616e20492068656c7020796f7520617420616c6c3f>p0
+script n0 id=55 at=221,446 busy=true with=p0 wants=false menu=-1 said=-
+script p0 menu=true opt=-1 cancel=false early=false shop=- batch=false said=-
+out p0 0003fc0030f50259657320706c656173652c20776861742061726520796f752073656c6c696e673f0a4e6f207468616e6b730a
+script n0 id=55 at=221,446 busy=true with=p0 wants=false menu=1000000000002580 said=-
+> in 0 MenuOption QUESTION_DIALOG_ANSWER 0
+in ok
+script p0 menu=false opt=0 cancel=false early=false shop=- batch=false said=-
+out p0 0003fc
+> tick 12
+script p0 menu=false opt=0 cancel=false early=false shop=- batch=false said=59657320706c656173652c20776861742061726520796f752073656c6c696e673f>n0
+script p0 menu=false opt=0 cancel=false early=false shop=- batch=false said=-
+script n0 id=55 at=221,446 busy=true with=p0 wants=false menu=1000000000002580 said=54616b652061206c6f6f6b>p0
+script n0 id=55 at=221,446 busy=true with=p0 wants=false menu=1000000000002580 said=-
+p0 at=221,446 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*100. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p0 menu=false opt=0 cancel=false early=false shop=7 batch=false said=-
+out p0 0038650801288203008700030003008c0002000200900002000200150002000200a60002000200a70002000200a80005000504ef000a000a
+script n0 id=55 at=221,446 busy=false with=- wants=false menu=1000000000002580 said=-
+> shop 7
+shop 7 cycle=true stock=135*3.140*2.144*2.21*2.166*2.167*2.168*5.1263*10.
+> in 0 Shop SHOP_BUY 167 2 0 1
+in ok
+p0 at=221,446 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*99.167*1. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 00075a0100a7000038650801288203008700030003008c0002000200900002000200150002000200a60002000200a70001000200a80005000504ef000a000a000b5a00000a00000000630009cc636f696e730a
+> tick 2
+> shop 7
+shop 7 cycle=true stock=135*3.140*2.144*2.21*2.166*2.167*1.168*5.1263*10.
+> in 0 Shop SHOP_SELL 167 1 0 1
+in ok
+p0 at=221,446 sprite=2 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=10*99. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 00047b010038650801288203008700030003008c0002000200900002000200150002000200a60002000200a70002000200a80005000504ef000a000a0009cc636f696e730a
+> tick 2
+> shop 7
+shop 7 cycle=true stock=135*3.140*2.144*2.21*2.166*2.167*2.168*5.1263*10.
+> in 0 Shop SHOP_CLOSE 0 0 0 0
+in ok
+script p0 menu=false opt=0 cancel=false early=false shop=- batch=false said=-
+out p0 000389
+> tick 12
+> shop 7
+shop 7 cycle=true stock=135*3.140*2.144*2.21*2.166*2.167*2.168*5.1263*10.

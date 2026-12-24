@@ -1,0 +1,146 @@
+import {useState} from "react";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
+import {fetchRealms, type Me, type Realm} from "../api";
+import {PageIcon} from "../icons";
+import {Picker} from "../Picker";
+import {assign, refusal} from "./Actions";
+import {compileErrors, fetchHosted, type HostedBot} from "./api";
+import {botHref, botRows, type BotRow} from "./logic";
+import {StatePill} from "./StatePill";
+
+type Step =
+    | {k: "idle"}
+    | {k: "asking"; row: BotRow}
+    | {k: "busy"; row: BotRow}
+    | {k: "done"; bot: HostedBot}
+    | {k: "refused"; why: string};
+
+/**
+ * The lab's "Use on a bot": the user's characters by realm, each with its bot's state, in a picker with a search; the one
+ * picked asked once in place, then assigned `entry` on the world its bot runs on (else the one it is online on, else
+ * its realm's first), a link to the bot's page after. Signed out, a sign-in.
+ */
+export function UseOnBot({
+    entry,
+    me,
+    signIn,
+    ready,
+}: {
+    /** The script to assign, its path as the bots know it; null for none. */
+    entry: string | null;
+    /** The user; null signed out, undefined until known. */
+    me: Me | null | undefined;
+    signIn: string;
+    /** Whether `entry` is on the account as the lab shows it. */
+    ready: boolean;
+}) {
+    const [rows, setRows] = useState<BotRow[] | null>(null);
+    const [realms, setRealms] = useState<readonly Realm[]>([]);
+    const [step, setStep] = useState<Step>({k: "idle"});
+    if (me === undefined) {
+        return (
+            <button type="button" className="btn bl-use" disabled>
+                <PageIcon name="bot" />
+                Use on a bot
+            </button>
+        );
+    }
+    if (me === null) {
+        return (
+            <a className="btn bl-use" href={signIn}>
+                <PageIcon name="bot" />
+                Use on a bot
+            </a>
+        );
+    }
+    const load = () => {
+        void Promise.all([fetchHosted(), fetchRealms()]).then(
+            ([hosted, known]) => {
+                setRows(botRows(me.user.accounts, hosted.bots));
+                setRealms(known);
+            },
+            (e: unknown) => setStep({k: "refused", why: refusal(e)}),
+        );
+    };
+    const groups = realms.map((realm) => ({
+        label: realm.name,
+        items: (rows ?? []).filter((r) => r.realm === realm.key),
+    }));
+    const confirm = (row: BotRow) => {
+        if (entry == null) return;
+        const world = row.bot?.world ?? row.online ?? realms.find((r) => r.key === row.realm)?.worlds.at(0);
+        if (world == null) return;
+        setStep({k: "busy", row});
+        assign(row.realm, row.name, entry, world).then(
+            (bot) => setStep({k: "done", bot}),
+            (e: unknown) => {
+                const first = compileErrors(e).at(0);
+                setStep({k: "refused", why: first ? `${first.file}: ${first.message}` : refusal(e)});
+            },
+        );
+    };
+    return (
+        <span className="bl-use-at">
+            {(step.k === "asking" || step.k === "busy") && (
+                <span className="bl-use-ask" role="group" aria-label="Use on a bot">
+                    <button
+                        type="button"
+                        className="btn primary sm"
+                        disabled={step.k === "busy"}
+                        onClick={() => confirm(step.row)}
+                    >
+                        {step.k === "busy" ? <span className="bt-spin" aria-hidden /> : null}
+                        Assign to {step.row.name}
+                    </button>
+                    <button
+                        type="button"
+                        className="btn ghost sm icon"
+                        aria-label="Cancel"
+                        disabled={step.k === "busy"}
+                        onClick={() => setStep({k: "idle"})}
+                    >
+                        <Icon name="x" />
+                    </button>
+                </span>
+            )}
+            {step.k === "done" && (
+                <a className="bt-link bl-use-done" href={botHref(step.bot.realm, step.bot.character)}>
+                    {step.bot.character}
+                    <PageIcon name="external" size={12} />
+                </a>
+            )}
+            {step.k === "refused" && (
+                <span className="bt-refused bad" role="alert">
+                    {step.why}
+                </span>
+            )}
+            <Picker<BotRow>
+                groups={groups}
+                value={null}
+                onPick={(row) => setStep({k: "asking", row})}
+                onOpen={(open) => {
+                    if (open) load();
+                }}
+                keyOf={(r) => r.key}
+                text={(r) => r.name}
+                row={(r) => (
+                    <>
+                        <span className="grow">{r.name}</span>
+                        {r.bot && <span className="meta bt-path">{r.bot.entry}</span>}
+                        <StatePill row={r} />
+                    </>
+                )}
+                trigger={
+                    <>
+                        <PageIcon name="bot" />
+                        Use on a bot
+                    </>
+                }
+                label="Use on a bot"
+                search="Character"
+                className="bl-use"
+                disabled={entry == null || !ready}
+            />
+        </span>
+    );
+}

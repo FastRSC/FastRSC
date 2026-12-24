@@ -15,6 +15,8 @@ Wants=network-online.target postgresql.service
 Type=simple
 User=fastrsc
 Group=fastrsc
+# Above the realms' hosted engine, in fastrsc-hosted.slice (docs/hosted-engine.md §15).
+Slice=fastrsc.slice
 # The data root: upstream's working directory, which the worlds also write (ipbans.txt, ipmutes.txt).
 WorkingDirectory=/srv/fastrsc/server
 Environment=FASTRSC_HEAP=4g

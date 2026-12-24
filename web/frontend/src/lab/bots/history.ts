@@ -3,6 +3,8 @@ export interface Place {
     file: string;
     line: number;
     column: number;
+    /** The editor's scroll there, which going back or forward to it restores. */
+    top?: number;
 }
 
 /** A cursor move of this many lines or more within a file is a jump, as in VS Code. */

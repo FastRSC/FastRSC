@@ -1,0 +1,2 @@
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+let x = 1, x = 2;

@@ -1,0 +1,48 @@
+# The listing bounds, the staff delete switched off, the website's delete, another world's news, the chunks of an open.
+world rsccabbage.conf
+player 0 alice 10009 10000 10
+player 1 bob 10009 10000 10
+player 2 carol 10009 10000 2
+fill 0 81 1 6
+inv 0 11 1000
+inv 1 10 1000000
+listed 500 81 1 1 77 1 1749000000 4
+market max=4 peritem=2 nostaff
+sell 0 81 1 10
+sell 0 81 1 10
+sell 0 81 1 10
+sell 0 11 10 10
+sell 0 11 10 10
+sell 0 11 10 10
+process
+moddelete 2 501
+staffdelete r1 2 carol 501 -1
+process
+open 0
+process
+market max=0 peritem=1
+sell 0 81 1 10
+sell 0 11 10 10
+sell 0 11 10 10
+process
+moddelete 2 501
+staffdelete r2 0 bob 501 -1
+staffdelete r3 2 carol 9999 -1
+staffdelete r4 2 carol 502 7
+staffdelete r5 2 carol 502 -1
+process
+# Another world sold part of a listing: its rows come as news, and a purchase decided on the old ones is decided again.
+news 503 4 4 tell
+buy 1 503 2
+process
+news 503 1 1
+buy 1 503 2
+process
+news 503 0 0
+buy 1 503 1
+process
+news 500 0 0
+cancel 1 500
+process
+open 1
+process

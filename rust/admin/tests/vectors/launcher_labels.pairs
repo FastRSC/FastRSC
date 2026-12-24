@@ -1,0 +1,102 @@
+hidden 0 8
+hidden E 1B
+hidden 7F 9F
+hidden AD AD
+hidden 600 605
+hidden 61C 61C
+hidden 6DD 6DD
+hidden 70F 70F
+hidden 890 891
+hidden 8E2 8E2
+hidden 180E 180E
+hidden 200B 200F
+hidden 202A 202E
+hidden 2060 2064
+hidden 2066 206F
+hidden FEFF FEFF
+hidden FFF9 FFFB
+hidden 110BD 110BD
+hidden 110CD 110CD
+hidden 13430 1343F
+hidden 1BCA0 1BCA3
+hidden 1D173 1D17A
+hidden E0001 E0001
+hidden E0020 E007F
+label ? null
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ? 
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ?  
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ?   home pc  
+= home pc
+label ? a
+= a
+label ? xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+= xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+label ? xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ?  yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\x09
+= yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+label ? 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀
+= 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀
+label ? 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀z
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ? 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀z
+= 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀z
+label ? laptop‮evil
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ? tab\x09here
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ? line two
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ? para two
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ? nbsp inside
+= nbsp inside
+label ?  lead
+=  lead
+label ? 　ideo　
+= ideo
+label ? zero​width
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ? soft­hyphen
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ? Ünïcödé machine
+= Ünïcödé machine
+label ? ab
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ? a\x7fb
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ?  em space 
+= em space
+label ? ﻿bom
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+label ? tag󠀁
+! a machine's name is 1 to 64 characters, with no control or invisible formatting character
+typed ? null
+= 
+typed ? 
+= 
+typed ? abcd-efgh
+= ABCDEFGH
+typed ?  ab cd\x09ef\ngh 
+= ABCDEFGH
+typed ? abcd\x0befgh
+= ABCDEFGH
+typed ? abcd efgh
+= ABCD EFGH
+typed ? ßbcd
+= SSBCD
+typed ? ıjkl
+= IJKL
+typed ? ﬁxyz
+= FIXYZ
+typed ? abcd efgh
+= ABCD EFGH
+typed ? --a-b--
+= AB
+typed ? ǆ
+= Ǆ
+typed ? ŉ
+= ʼN

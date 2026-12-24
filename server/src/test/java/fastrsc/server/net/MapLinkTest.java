@@ -286,6 +286,78 @@ class MapLinkTest {
     }
 
     /**
+     * A staff member's page watches the bots of the staff member's own characters, as an owner's does, with no follow
+     * named; another character's bot, one its token neither names as its own nor may follow, is denied.
+     * A deliberate deviation (design §2, D-hosted-engine).
+     */
+    @Test
+    void aStaffMembersPageWatchesItsOwnCharactersBots() throws Exception {
+        BotWatch watch = new BotWatch(line -> {});
+        endpoint.maps().bots(watch);
+        TestMapLink p = page();
+        p.hello(signed(token(MapToken.Audience.STAFF, "kestrel", List.of("Alpha"), List.of(), now() + 60)));
+        assertEquals(BotWire.WELCOME, p.next().type());
+        p.msg("{\"op\":\"bot\",\"name\":\"Alpha\"}");
+        JsonNode own = p.event("character");
+        assertEquals("Alpha", own.path("name").asString());
+        assertFalse(own.path("denied").asBoolean(), own.toString());
+        String alpha = BotWatch.fold("Alpha");
+        assertTrue(watch.watched(alpha));
+        watch.post(List.of(new BotWatch.Part(alpha, 1, 42, true, EngineFrames.STATE_RUNNING, "", EngineFrames.TURN_RAN, 1_234,
+                180_000, List.of(), null)));
+        JsonNode part = p.event("bot");
+        assertEquals(42, part.path("tick").asInt(), part.toString());
+        assertEquals("running", part.path("state").asString());
+        assertEquals("ran", part.path("cpu").path("turn").asString());
+        assertEquals(1_234, part.path("cpu").path("taken").asLong());
+        assertEquals(180_000, part.path("cpu").path("bucket").asLong());
+
+        TestMapLink q = page();
+        q.hello(signed(token(MapToken.Audience.STAFF, "kestrel", List.of("Alpha"), List.of(), now() + 60)));
+        assertEquals(BotWire.WELCOME, q.next().type());
+        q.msg("{\"op\":\"bot\",\"name\":\"Bravo\"}");
+        assertTrue(q.event("character").path("denied").asBoolean(), "another's bot, not followed, is denied");
+    }
+
+    /**
+     * An owner's page watches its login's hosted bots ({@code hosted}): what the owners' watch gives for the token's
+     * characters comes to it as {@code hosted} events, the first at once and each after as it is given, until the link
+     * goes. A public page watches none.
+     * A deliberate deviation (design §2, D-hosted-engine).
+     */
+    @Test
+    void anOwnersPageIsSentItsLoginsHostedBotsAsTheyChange() throws Exception {
+        List<List<String>> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.concurrent.atomic.AtomicReference<java.util.function.Consumer<Object>> to = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.CountDownLatch stopped = new java.util.concurrent.CountDownLatch(1);
+        endpoint.maps().owners(() -> (characters, sink) -> {
+            asked.add(characters);
+            to.set(sink);
+            sink.accept(java.util.Map.of("bots", List.of(java.util.Map.of("character", "Alpha", "state", "starting")), "running", 1));
+            return stopped::countDown;
+        });
+        TestMapLink p = page();
+        p.hello(signed(token(MapToken.Audience.OWNER, "wren", List.of("Alpha"), List.of(), now() + 60)));
+        assertEquals(BotWire.WELCOME, p.next().type());
+        p.msg("{\"op\":\"hosted\"}");
+        JsonNode first = p.event("hosted");
+        assertEquals("starting", first.path("bots").path(0).path("state").asString(), first.toString());
+        assertEquals(List.of(List.of("Alpha")), asked, "the token's characters");
+        to.get().accept(java.util.Map.of("bots", List.of(java.util.Map.of("character", "Alpha", "state", "running")), "running", 1));
+        assertEquals("running", p.event("hosted").path("bots").path(0).path("state").asString());
+        p.close();
+        assertTrue(stopped.await(10, java.util.concurrent.TimeUnit.SECONDS), "the watch stopped with the link");
+
+        TestMapLink q = page();
+        q.hello(publicToken());
+        assertEquals(BotWire.WELCOME, q.next().type());
+        q.msg("{\"op\":\"hosted\"}");
+        q.msg("{\"op\":\"bot\",\"name\":\"Alpha\"}");
+        q.event("character");
+        assertEquals(1, asked.size(), "a public page watches no one's bots");
+    }
+
+    /**
      * A page's link over a raw socket that reads only when the test does, its receive buffer small: signed in and
      * watching world 1. Its stream is the WebSocket messages' payloads.
      */

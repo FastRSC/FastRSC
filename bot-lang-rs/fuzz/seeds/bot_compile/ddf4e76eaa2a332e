@@ -1,0 +1,6 @@
+let x = 1, y;
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+
+export function onTick(): Action {
+return done();
+}

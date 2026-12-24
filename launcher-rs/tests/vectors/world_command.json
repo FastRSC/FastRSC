@@ -1,0 +1,52 @@
+{
+  "isWorld": [
+    {
+      "line": "world",
+      "is": true
+    },
+    {
+      "line": "World 3",
+      "is": true
+    },
+    {
+      "line": "WORLD",
+      "is": true
+    },
+    {
+      "line": "worlds",
+      "is": false
+    },
+    {
+      "line": "world default",
+      "is": true
+    },
+    {
+      "line": " world",
+      "is": false
+    },
+    {
+      "line": "world\t3",
+      "is": false
+    },
+    {
+      "line": "wörld",
+      "is": false
+    },
+    {
+      "line": "",
+      "is": false
+    },
+    {
+      "line": "world  ",
+      "is": true
+    },
+    {
+      "line": "the world",
+      "is": false
+    },
+    {
+      "line": "w",
+      "is": false
+    }
+  ]
+}

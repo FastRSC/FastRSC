@@ -1,0 +1,8 @@
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+function f(n: number): Action {
+n = ItemId.COINS.value + ItemId.SHARK.heals + NpcId.MAN.hits + (ItemId.COINS.stackable ? 1 : 0);
+}
+
+export function onTick(): Action {
+return done();
+}

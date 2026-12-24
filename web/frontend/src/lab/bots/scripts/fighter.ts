@@ -1,7 +1,7 @@
 // Fights goblins, takes their coins and buries their bones, after
 // CombatTrainerV2.
 
-import {eat, have, lowHP, pickUp, walkNear, walkTo} from "@fastrsc/library";
+import {Bank, eat, lowHP, pickUp} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -22,12 +22,29 @@ const food: Items = [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
 const campX = 114;
 const campY = 632;
 const campRadius = 5;
+// Food from Draynor's bank once none is left, while it has some; the loot
+// kept.
+const loadout: Loadout = {
+    items: [
+        {item: food, min: 1, target: 5},
+        {item: loot, min: 0},
+    ],
+    bank: Bank.DRAYNOR,
+};
 
 // The fight is tested by `bot.opponent`, not `bot.inCombat`: the tick its
 // opponent dies the bot still shows the fight, which the game ends before it
 // reads the bot's next clicks.
 
+let killsLogged = -1;
+
 export function onTick(): Action {
+    const kills = bot.kills;
+    if (kills !== killsLogged) {
+        if (killsLogged >= 0) bot.log(`Killed a goblin, *${kills}* in all`);
+        killsLogged = kills;
+    }
+    bot.setStatus(`Killed *${kills}* goblins`);
     return (
         lootFirst() ??
         ambushed() ??
@@ -35,7 +52,7 @@ export function onTick(): Action {
         heal() ??
         bury() ??
         hunt() ??
-        walkTo(campX, campY)
+        bot.walkTo(campX, campY)
     );
 }
 
@@ -54,7 +71,7 @@ function lootFirst(): Action {
 function ambushed(): Action {
     const foe = bot.opponent;
     if (!foe || list(targets).includes(foe.def)) return done();
-    return [inDanger() ? eat(food) : done(), walkTo(campX, campY)];
+    return [inDanger() ? eat(food) : done(), bot.walkTo(campX, campY)];
 }
 
 /**
@@ -66,7 +83,7 @@ function fighting(): Action {
     if (inDanger())
         return (
             eat(food) ??
-            walkTo(219, 637)
+            bot.walkTo(Bank.DRAYNOR.x, Bank.DRAYNOR.y)
         );
     return idle();
 }
@@ -76,12 +93,7 @@ function fighting(): Action {
  * have some.
  */
 function heal(): Action {
-    if (bot.count(food) == 0 && bot.banked(food) != 0)
-        return (
-            walkNear(NpcId.BANKER, 219, 637) ??
-            have(5, food, false)
-        );
-    return lowHP() ? eat(food) : done();
+    return bot.ensureLoadout(loadout) ?? (lowHP() ? eat(food) : done());
 }
 
 /** Buries a bone carried. */

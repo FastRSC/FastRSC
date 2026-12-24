@@ -1,6 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-export const scriptConfig: ScriptConfig = {lab: {start: {x: 1, y: -2}, stats: {Woodcut: 30}}};
-
-export function onTick(): Action {
-return done();
-}

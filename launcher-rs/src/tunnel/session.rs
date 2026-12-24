@@ -3,7 +3,7 @@
 //! frames carried on a channel of its world's link and back.
 
 use super::Tunnel;
-use super::conn::Conn;
+use super::conn::{self, Conn};
 use super::directory::{Directory, World};
 use super::world_command;
 use crate::botlink::link::{Channel, End, LinkErr, OpenRequest};
@@ -18,6 +18,7 @@ use crate::prelogin::isaac::Isaac;
 use crate::prelogin::login::{self, PreLogin};
 use crate::prelogin::usernames;
 use crate::sync::Locked;
+use fastrsc_net::gate::{Decided, Gate};
 use std::collections::VecDeque;
 use std::future::Future;
 use std::sync::{Arc, Mutex};
@@ -28,8 +29,7 @@ use std::time::{Duration, Instant};
 pub const FREE_CHANNEL: Duration = Duration::from_millis(2500);
 /// The most of the client's frames kept while its channel is between links.
 pub const BETWEEN_LINKS_MAX: usize = 64 * 1024;
-/// `session_id_sender_timer`'s default (ServerConfiguration.java:437).
-pub const SESSION_ID: Duration = Duration::from_millis(640);
+pub const SESSION_ID: Duration = Duration::from_millis(fastrsc_net::gate::SESSION_ID_MS);
 pub const NOT_SET: &str = "Your world could not be set";
 
 /// For the tests alone (`tests/unwind.rs`): a session panics on a frame of its client's after the login, or bytes of its
@@ -54,60 +54,6 @@ struct Login {
     keys: Option<[i32; 4]>,
 }
 
-/// What a connection with no player has read, and its session id's timer (`PreLoginGate`).
-#[derive(Default)]
-struct Gate {
-    read: bool,
-    session_request: bool,
-    timer: Option<tokio::task::JoinHandle<()>>,
-    due: bool,
-    given: bool,
-    id: i32,
-    done: bool,
-    session_id: i32,
-}
-
-impl Gate {
-    fn passes(&mut self, f: &Frame) {
-        if !self.read {
-            self.read = true;
-            self.session_request = session_request(f);
-            return;
-        }
-        if (f.opcode == 19 && f.length < 2) || f.length > 10 || f.opcode == 4 {
-            return;
-        }
-        if !self.session_request && session_request(f) {
-            self.session_request = true;
-        }
-    }
-
-    fn send(&mut self, conn: &Conn) {
-        if self.done {
-            return;
-        }
-        self.done = true;
-        self.session_id = self.id;
-        let b = self.id.to_be_bytes();
-        if self.session_request {
-            conn.write(vec![0, 0, 0, 0, b[0], b[1], b[2], b[3]]);
-        } else if !self.read {
-            conn.write(b.to_vec());
-        }
-    }
-
-    fn cancel(&mut self) {
-        self.done = true;
-        if let Some(t) = self.timer.take() {
-            t.abort();
-        }
-    }
-}
-
-fn session_request(f: &Frame) -> bool {
-    f.length == 2 && f.opcode == 32 && !f.payload.is_empty() && (f.payload[0] as i8) >= 0 && f.payload[0] <= 31
-}
-
 /// A login's channel: its OPENED's code, and the channel the pool keeps open.
 pub struct Carried {
     pub code: i32,
@@ -116,7 +62,9 @@ pub struct Carried {
 
 struct St {
     reader: FrameReader,
+    /// What the connection has read with no player, and its session id (the world's own `PreLoginGate` state).
     gate: Gate,
+    session_id_timer: Option<tokio::task::JoinHandle<()>>,
     login: Option<Login>,
     ended: bool,
     after_login: Vec<Vec<u8>>,
@@ -161,7 +109,8 @@ impl Session {
             chosen: chosen.clone(),
             st: Mutex::new(St {
                 reader: FrameReader::new(),
-                gate: Gate { session_id: -1, ..Gate::default() },
+                gate: Gate::new(),
+                session_id_timer: None,
                 login: None,
                 ended: false,
                 after_login: Vec::new(),
@@ -207,18 +156,25 @@ impl Session {
         let me = self.clone();
         let at = self.accepted + SESSION_ID;
         let mut st = self.st.locked();
-        st.gate.timer = Some(self.spawn(async move {
+        st.session_id_timer = Some(self.spawn(async move {
             tokio::time::sleep_until(at.into()).await;
-            let mut st = me.st.locked();
-            st.gate.due = true;
-            if st.gate.given {
-                st.gate.send(&me.conn);
-            }
+            let decided = me.st.locked().gate.timer_ran();
+            me.tell(decided);
         }));
-        st.gate.given = true;
-        st.gate.id = (crate::files::random_u64() % i32::MAX as u64) as i32;
-        if st.gate.due {
-            st.gate.send(&self.conn);
+        let decided = st.gate.id((crate::files::random_u64() % i32::MAX as u64) as i32);
+        self.tell(decided);
+    }
+
+    fn tell(&self, decided: Option<Decided>) {
+        if let Some(d) = decided {
+            self.conn.write(d.bytes);
+        }
+    }
+
+    fn cancel_session_id(st: &mut St) {
+        st.gate.cancel();
+        if let Some(t) = st.session_id_timer.take() {
+            t.abort();
         }
     }
 
@@ -237,7 +193,7 @@ impl Session {
             return;
         }
         let Some(login) = st.login.clone() else {
-            st.gate.passes(&f);
+            st.gate.passes(false, f.opcode, f.length, &f.payload);
             self.frame(st, rd, f.opcode, &f.payload, f.length);
             return;
         };
@@ -461,7 +417,7 @@ impl Session {
                     keys: Some(m.keys),
                 }));
             }
-            if let Some(m) = login::rev177(payload, length, &decrypt, st.gate.session_id)? {
+            if let Some(m) = login::rev177(payload, length, &decrypt, st.gate.session_id().unwrap_or(-1))? {
                 self.conn.write(vec![0]);
                 if m.errored {
                     self.conn.write(vec![codes::REGISTER_UNSUCCESSFUL as u8]);
@@ -517,7 +473,7 @@ impl Session {
     /// Ended before the login: what was written goes out, then the connection closes.
     fn close(&self, st: &mut St) {
         st.ended = true;
-        st.gate.cancel();
+        Self::cancel_session_id(st);
         self.conn.close_after_writes();
     }
 
@@ -726,7 +682,7 @@ impl Session {
     }
 
     fn close_released(&self, st: &mut St) {
-        st.free_channel = Some(self.conn.close_after_writes_within(FREE_CHANNEL));
+        st.free_channel = Some(conn::close_after_writes_within(&self.conn, FREE_CHANNEL));
     }
 
     /// The client let go: its channel closed, as its leaving would close it, and its connection at once.
@@ -734,7 +690,7 @@ impl Session {
         let c = {
             let mut st = self.st.locked();
             st.ended = true;
-            st.gate.cancel();
+            Self::cancel_session_id(&mut st);
             st.carried.take()
         };
         if let Some(c) = c {

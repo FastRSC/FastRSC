@@ -1,0 +1,229 @@
+# A world's audit log over five runs, for AuditTool's reading of it (tests/audit.rs, AuditVectors.java write).
+# Run 1: movements, the hours 09 and 10; it dies with no Z.
+clock 1798102801000
+boot test_world Test\sWorld 2 1
+player a 100 alice
+player b 101 bob
+player c 102 Carol\sAnn
+player z 103 Zo\x{eb}
+inv a 10 1000 0
+inv b 10 50 0
+bank b 546 20 0
+inv c 81 1 0
+pass 1
+text T 1 100\talice\tsave\t0\t\t{sum:a}
+text T 1 101\tbob\tsave\t0\t\t{sum:b}
+text T 1 102\tCarol\sAnn\tsave\t0\t\t{sum:c}
+flush
+clock 1798102802000
+text A 1 100\talice\tcommitted\t0\t
+text A 1 101\tbob\tcommitted\t0\t
+text A 1 102\tCarol\sAnn\tcommitted\t0\t
+flush
+pass 2
+scope fastrsc.server.net.TradePacket
+side a I 10 0 -100 trade 1
+moved a I 10 0 -100
+inv a 10 -100 0
+side b I 10 0 100 trade 1
+moved b I 10 0 100
+inv b 10 100 0
+side b I 10 0 -30 drop 2
+moved b I 10 0 -30
+inv b 10 -30 0
+side c I 10 0 30 take 2
+moved c I 10 0 30
+inv c 10 30 0
+side a I 10 0 -5 drop 3
+moved a I 10 0 -5
+inv a 10 -5 0
+inv b 10 7 0
+running fastrsc.content.plugins.skills.Fishing.onOpLoc
+moved c I 546 0 1
+inv c 546 1 0
+running -
+scope -
+side a I 546 0 -1 drop 77
+moved a I 546 0 -1
+inv a 546 1 0
+inv a 546 -1 0
+flush
+pass 3
+clock 1798102900000
+text T 3 100\talice\tsave\t500\t100,101\t{sum:a}
+text T 3 101\tbob\tsave\t500\t100,101\t{sum:b}
+text T 3 102\tCarol\sAnn\tautosave\t0\t\t{sum:c}
+flush
+text A 3 100\talice\tcommitted\t500\t
+text A 3 101\tbob\trefused\t500\tconflict
+text C 3 500\tsplit\t100\t101
+flagged a 2 1 100 101 10 0 100 trade 500
+flagged b 2 1 100 101 10 0 100 trade 500
+text A 3 102\tCarol\sAnn\tcommitted\t0\t
+flush
+clock 1798106405000
+pass 4
+side c I 546 0 -1 auction 77
+moved c I 546 0 -1
+inv c 546 -1 0
+text T 4 102\tCarol\sAnn\tauction\t501\t102,103\t
+side z I 546 0 1 auction-collect 77
+moved z I 546 0 1
+inv z 546 1 0
+text T 4 103\tZo\x{eb}\tauction\t501\t102,103\t
+flush
+text A 4 102\tCarol\sAnn\tcommitted\t501\tauction\skey1\s77
+text A 4 103\tZo\x{eb}\tunknown\t501\tauction\skey1\s77
+flush
+compress 1000000
+inv b 81 1 0
+inv b 546 2 1
+pass 5
+text T 5 101\tbob\tlogout\t0\t\t{sum:b}
+text T 5 100\talice\tsave\t0\t\t{sum:a}
+text T 5 102\tCarol\sAnn\tsave\t0\t\t{sum:c}
+flush
+text A 5 101\tbob\tcommitted\t0\t
+text A 5 100\talice\tsession-lost\t0\tsession\sgone
+text A 5 102\tCarol\sAnn\tunreachable\t0\tstore\sdown
+flush
+pass 6
+side a I 10 0 -10 trade 4
+moved a I 10 0 -10
+inv a 10 -10 0
+side c I 10 0 10 trade 4
+moved c I 10 0 10
+inv c 10 10 0
+text T 6 100\talice\tsave\t502\t100,102\t{sum:a}
+text T 6 102\tCarol\sAnn\tsave\t502\t100,102\t{sum:c}
+die
+# Run 2: on the hour 10's file again, into the hour 11; a death between the compressed hour's rename and its delete.
+clock 1798108200000
+boot test_world Test\sWorld 2 1
+pass 1
+text T 1 100\talice\tsave\t0\t\t{sum:a}
+text T 1 101\tbob\tsave\t0\t\t{sum:b}
+flush
+text A 1 100\talice\tcommitted\t0\t
+text A 1 101\tbob\tcommitted\t0\t
+flush
+pass 2
+side a I 10 0 -50 trade 5
+moved a I 10 0 -50
+inv a 10 -50 0
+side b I 10 0 50 trade 5
+moved b I 10 0 50
+inv b 10 50 0
+moved b I 10 0 -9223372036854775808
+moved b I 10 0 -9223372036854775808
+side a I 10 0 -9223372036854775808 stake 6
+side a I 10 0 -9223372036854775808 stake 6
+side b I 10 0 9223372036854775807 stake 6
+side b I 10 0 9223372036854775807 stake 6
+flush
+pass 3
+text T 3 100\talice\tsave\t0\t\t{sum:a}
+text T 3 101\tbob\tsave\t0\t\t{sum:b}
+flush
+text A 3 100\talice\tcommitted\t0\t
+text A 3 101\tbob\tcommitted\t0\t
+flush
+clock 1798110001000
+pass 4
+side b I 10 0 -20 shop-sale 600
+moved b I 10 0 -20
+inv b 10 -20 0
+side z I 10 0 20 shop-buy 600
+moved z I 10 0 20
+inv z 10 20 0
+text T 4 101\tbob\tsave\t503\t101,103\t{sum:b}
+text T 4 103\tZo\x{eb}\tsave\t503\t101,103\t{sum:z}
+flush
+text A 4 101\tbob\tcommitted\t503\t
+text A 4 103\tZo\x{eb}\trefused\t503\tconflict
+text C 4 503\tsplit\t101\t103
+flagged b 4 600 101 103 10 0 20 shop-sale 503
+flagged z 4 600 101 103 10 0 20 shop-buy 503
+flush
+keep test_world-20261224-10.audit
+compress 1000000
+putback test_world-20261224-10.audit
+held test_world-20261224-10.audit
+die
+# Run 3: the clock back in the hour 10, onto the file put back; then the hour 12, and a clean stop.
+clock 1798109400000
+boot test_world Test\sWorld 2 1
+pass 1
+moved c I 10 0 3
+inv c 10 3 0
+text T 1 102\tCarol\sAnn\tsave\t0\t\t{sum:c}
+flush
+text A 1 102\tCarol\sAnn\tcommitted\t0\t
+flush
+clock 1798113600500
+pass 2
+side c I 81 0 -1 trade 8
+moved c I 81 0 -1
+side z I 81 0 1 trade 8
+moved z I 81 0 1
+side z I 81 0 -1 trade 9
+moved z I 81 0 -1
+side a I 81 0 1 trade 9
+moved a I 81 0 1
+flush
+keep test_world-20261224-10.audit
+compress 1000000
+putback test_world-20261224-10.audit
+held test_world-20261224-10.audit
+close
+# Run 4: hand-overs only, in the hour 12; the hours 10 and 11 compressed, the hour 11's put back.
+clock 1798115400000
+boot test_world Test\sWorld 2 0
+keep test_world-20261224-11.audit
+compress 1000000
+putback test_world-20261224-11.audit
+held test_world-20261224-11.audit
+pass 1
+side a I 81 0 -1 drop 10
+moved a I 81 0 -1
+side b I 81 0 1 take 10
+text T 1 100\talice\tsave\t0\t\t
+text T 1 101\tbob\tsave\t0\t\t
+flush
+text A 1 100\talice\tcommitted\t0\t
+text A 1 101\tbob\tsession-lost\t0\t
+flush
+halt
+# Run 5: the clock back in the hour 11, past what its .gz holds; still going.
+clock 1798113500000
+boot test_world Test\sWorld 2 1
+pass 1
+moved z I 10 0 -20
+side z I 10 0 -20 auction 78
+text T 1 103\tZo\x{eb}\tauction\t504\t103\t
+text T 1 103\tZo\x{eb}\tsave\t0\t\t{sum:z}
+flush
+text A 1 103\tZo\x{eb}\tcommitted\t504\tauction\skey2\s78
+text A 1 103\tZo\x{eb}\tcommitted\t0\t
+flush
+text T 1 104\tmallory\tsave\t505\t104,,+103,0104,-7\t
+text T 1 104\tmallory\tsave\t506\t104,x1\t
+pass 2
+side c I 10 0 -3 trade 11
+text T 2 102\tCarol\sAnn\tsave\t0\t\t{sum:c}
+flush
+# Another world's log in the same directory, one of whose saves' sums is not a number.
+boot bad Bad 9 1
+pass 3
+moved b I 10 0 1
+text T 3 104\tmallory\tsave\t0\t\t1
+text A 3 104\tmallory\tcommitted\t0\t
+text T 4 104\tmallory\tsave\t0\t\t5
+text A 4 104\tmallory\tcommitted\t0\t
+text T 5 104\tmallory\tsave\t0\t\txyz
+text A 5 104\tmallory\tcommitted\t0\t
+flush
+breakgz test_world-20261224-09.audit.gz again
+breakgz test_world-20261224-09.audit.gz trailer
+breakgz test_world-20261224-10.audit.gz cut
+breakgz test_world-20261224-11.audit.gz junk

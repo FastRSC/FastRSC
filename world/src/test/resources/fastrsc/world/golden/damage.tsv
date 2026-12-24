@@ -1,0 +1,289 @@
+# The damaged data roots ImageDump dumps beside the realms: each case is a copy of the data root (root) or of
+# upstream's server directory (upstream), edited, and the conf it boots. A copy holds the directory's .conf and .txt
+# files and conf/server's defs and data. Fields are tab-separated; in a text field \n is a line feed, \r a carriage
+# return, \t a tab and \\ a backslash.
+#   case <name> <root|upstream> <conf>
+#   cut <file> <bytes>              keeps the file's first bytes
+#   replace <file> <n> <from> <to>  replaces the n-th <from> in the file, counted from 1
+#   write <file> <text>             the file's whole contents
+#   delete <file>
+#   copy <file> <to>
+#   zero <file> <offset> <bytes>    writes zero bytes over the file's from the offset, which counts from the
+#                                   file's end when negative
+#   gzip <file>                     replaces the file with its gzip, <file>.gz
+case	items-cut	root	uranium.conf
+cut	conf/server/defs/ItemDefs.json	400000
+case	npcs-cut	root	uranium.conf
+cut	conf/server/defs/NpcDefs.json	300000
+case	custom-defs-cut	root	rsccabbage.conf
+cut	conf/server/defs/ItemDefsCustom.json	100000
+cut	conf/server/defs/NpcDefsCustom.json	20000
+case	item-commands	root	uranium.conf
+replace	conf/server/defs/ItemDefs.json	1	"command": ""	"command": ","
+replace	conf/server/defs/ItemDefs.json	1	"command": ""	"command": "a,,b,,"
+replace	conf/server/defs/ItemDefs.json	1	"command": ""	"command": ",Bury"
+replace	conf/server/defs/ItemDefs.json	1	"command": ""	"command": " "
+case	item-numbers	root	uranium.conf
+replace	conf/server/defs/ItemDefs.json	1	"isWearable": 1	"isWearable": "1"
+replace	conf/server/defs/ItemDefs.json	1	"armourBonus": 0	"armourBonus": 3000000000
+replace	conf/server/defs/ItemDefs.json	1	"basePrice": 63	"basePrice": 63.9
+replace	conf/server/defs/ItemDefs.json	1	"weaponAimBonus": 8	"weaponAimBonus": "8.5e0"
+replace	conf/server/defs/ItemDefs.json	1	"id": 0	"id": 99999999999
+replace	conf/server/defs/ItemDefs.json	1	"weaponPowerBonus": 6	"weaponPowerBonus": -1e30
+replace	conf/server/defs/ItemDefs.json	1	"prayerBonus": 0	"prayerBonus": "12345678901234567890"
+replace	conf/server/defs/ItemDefs.json	1	"name": "Iron Short Sword"	name: Iron 'Short' Sword; 'x': [1,,2]
+case	item-not-a-string	root	uranium.conf
+replace	conf/server/defs/ItemDefs.json	1	"name": "Thread"	"name": 17
+case	item-not-a-number	root	uranium.conf
+replace	conf/server/defs/ItemDefs.json	1	"id": 1200,	"id": 1200,\n            "isStackable": "many",
+case	item-missing-key	root	uranium.conf
+replace	conf/server/defs/ItemDefs.json	1200	"isNoteable": 	"isNotable": 
+case	locs-cut	root	uranium.conf
+cut	conf/server/defs/locs/NpcLocs.json	200000
+cut	conf/server/defs/locs/SceneryLocs.json	1000000
+cut	conf/server/defs/locs/BoundaryLocs.json	40000
+cut	conf/server/defs/locs/GroundItems.json	50000
+case	locs-odd	root	uranium.conf
+replace	conf/server/defs/locs/NpcLocs.json	1	"id": 401	"id": "401"
+replace	conf/server/defs/locs/NpcLocs.json	1	"X": 413,	"X": 413.7,
+replace	conf/server/defs/locs/NpcLocs.json	1	"Y": 11	"Y": "11"
+replace	conf/server/defs/locs/NpcLocs.json	500	"id": 	"ID": 
+replace	conf/server/defs/locs/GroundItems.json	1	"amount": 1	"amount": 1e1
+replace	conf/server/defs/locs/GroundItems.json	1	"respawn": 30	"respawn": 3000000000
+replace	conf/server/defs/locs/GroundItems.json	400	"pos": {	"pos": [
+replace	conf/server/defs/locs/SceneryLocs.json	9000	"direction": 0	"direction": true
+replace	conf/server/defs/locs/BoundaryLocs.json	300	"X": 	"x": 
+case	locs-missing	root	uranium.conf
+delete	conf/server/defs/locs/GroundItems.json
+write	conf/server/defs/locs/BoundaryLocs.json	{}
+case	locs-empty	root	uranium.conf
+write	conf/server/defs/locs/NpcLocs.json	{"npclocs": []} trailing
+write	conf/server/defs/locs/SceneryLocs.json	{"sceneries": {}}
+write	conf/server/defs/locs/GroundItems.json	
+case	local-conf	root	uranium.conf
+write	local.conf	# comment\nworld:\n\tserver_name: Damaged # the name\n\tserver_name: Second\n\twelcome_text: one\n\twelcome_text: null\n\tdb_host: localhost:3306\n\tmember_world: TRUE\n\tidle_timer: +7\n\tcombat_exp_rate: 1e1\n\tvaluable_drop_items: a,,b,,\n\twant_bank_pins: true # yes\n\ttolerate_bank_pins: true\n\tdiscord_url: https://example.invalid:443/hook\n\tview_distance: 3 #\n\t# game_tick: 1\n\tdb_type: MySQL\n\twant_global_rules_agreement: true\r\n\tpride_month: true\n
+case	conf-not-an-integer	root	uranium.conf
+write	local.conf	game_tick: 640.0\nview_distance: x\n
+case	conf-long-as-int	root	uranium.conf
+write	local.conf	cross_chat_channel: 3000000000\n
+case	conf-not-a-boolean	root	uranium.conf
+write	local.conf	member_world: yes\n
+case	conf-not-a-double	root	uranium.conf
+write	local.conf	combat_exp_rate: 1,5\n
+case	no-connections	root	uranium.conf
+delete	connections.conf
+case	no-conf	root	missing.conf
+case	xml-odd	root	uranium.conf
+replace	conf/server/defs/TileDef.xml	1	<colour>-16913</colour>	<colour>0xFFFFBDEF</colour>
+replace	conf/server/defs/TileDef.xml	1	<unknown>1</unknown>	<!-- c --><unknown>01</unknown>
+replace	conf/server/defs/TileDef.xml	1	<objectType>0</objectType>	
+replace	conf/server/defs/SpellDef.xml	1	<members>false</members>	<members>TRUE</members>
+replace	conf/server/defs/SpellDef.xml	1	<evil>true</evil>	<evil>yes</evil>
+replace	conf/server/defs/SpellDef.xml	1	<int>33</int>	<int>35</int>
+replace	conf/server/defs/SpellDef.xml	2	<int>1</int>	<int>7</int>
+replace	conf/server/defs/SpellDef.xml	1	<name>Wind strike</name>	<name>Wind &amp; &lt;strike&gt; &#65;&#x42;<![CDATA[<c>]]> &quot;&apos;</name>
+replace	conf/server/defs/SpellDef.xml	1	<description>A strength 1 missile attack</description>	<description/>
+replace	conf/server/defs/SpellDef.xml	1	<SpellDef-array>	<?xml version="1.0" encoding="UTF-8"?>\n<SpellDef-array note="x">
+case	xml-unknown-field	root	uranium.conf
+replace	conf/server/defs/TileDef.xml	1	<colour>1</colour>	<color>1</color>
+case	xml-int-too-large	root	uranium.conf
+replace	conf/server/defs/TileDef.xml	1	<colour>1</colour>	<colour>4294967296</colour>
+case	xml-not-an-int	root	uranium.conf
+replace	conf/server/defs/DoorDef.xml	1	<doorType>	<doorType> 
+case	landscape-missing	root	uranium.conf
+delete	conf/server/data/maps/maps64.jag
+delete	conf/server/data/maps/maps64.mem
+delete	conf/server/data/Authentic_Landscape.orsc
+case	f2p	root	uranium.conf
+replace	uranium.conf	1	member_world: true	member_world: false
+case	custom-on-authentic	root	uranium.conf
+copy	rsccabbage.conf	local.conf
+replace	local.conf	1	based_map_data: 64	based_map_data: 100
+case	2001scape-maps-27	upstream	2001scape.conf
+copy	2001scape.conf	local.conf
+replace	local.conf	1	based_map_data: 14	based_map_data: 27
+case	2001scape-maps-28	upstream	2001scape.conf
+copy	2001scape.conf	local.conf
+replace	local.conf	1	based_map_data: 14	based_map_data: 28
+case	2001scape-maps-30	upstream	2001scape.conf
+copy	2001scape.conf	local.conf
+replace	local.conf	1	based_map_data: 14	based_map_data: 30
+case	2001scape-maps-31	upstream	2001scape.conf
+copy	2001scape.conf	local.conf
+replace	local.conf	1	based_map_data: 14	based_map_data: 31
+case	2001scape-maps-34	upstream	2001scape.conf
+copy	2001scape.conf	local.conf
+replace	local.conf	1	based_map_data: 14	based_map_data: 34
+case	2001scape-maps-63	upstream	2001scape.conf
+copy	2001scape.conf	local.conf
+replace	local.conf	1	based_map_data: 14	based_map_data: 63
+case	2001scape-maps-64	upstream	2001scape.conf
+copy	2001scape.conf	local.conf
+replace	local.conf	1	based_map_data: 14	based_map_data: 64
+case	2001scape-maps-85	upstream	2001scape.conf
+copy	2001scape.conf	local.conf
+replace	local.conf	1	based_map_data: 14	based_map_data: 85
+case	2001scape-maps-100	upstream	2001scape.conf
+copy	2001scape.conf	local.conf
+replace	local.conf	1	based_map_data: 14	based_map_data: 100
+case	2001scape-members	upstream	2001scape.conf
+copy	2001scape.conf	local.conf
+replace	local.conf	1	member_world: false	member_world: true
+case	2001scape-patches-cut	upstream	2001scape.conf
+cut	conf/server/defs/ItemDefsPatch18.json	20000
+cut	conf/server/defs/NpcDefsPatch18.json	15000
+case	2001scape-no-patches	upstream	2001scape.conf
+delete	conf/server/defs/ItemDefsPatch18.json
+delete	conf/server/defs/NpcDefsPatch18.json
+case	2001scape-jag-cut	upstream	2001scape.conf
+cut	conf/server/data/maps/maps14.jag	60000
+case	2001scape-jag-missing	upstream	2001scape.conf
+delete	conf/server/data/maps/maps14.jag
+case	preservation-retro	upstream	preservation.conf
+copy	preservation.conf	local.conf
+replace	local.conf	1	old_skill_defs: false	old_skill_defs: true
+replace	local.conf	1	lacks_prayers: false	lacks_prayers: true
+case	preservation-memb-cut	upstream	preservation.conf
+cut	conf/server/data/maps/land64.mem	70000
+cut	conf/server/data/maps/maps64.mem	20000
+case	orsc	root	uranium.conf
+delete	conf/server/data/maps/maps64.jag
+delete	conf/server/data/maps/maps64.mem
+case	orsc-f2p	root	uranium.conf
+delete	conf/server/data/maps/maps64.jag
+delete	conf/server/data/maps/maps64.mem
+replace	uranium.conf	1	member_world: true	member_world: false
+case	orsc-cut	root	uranium.conf
+delete	conf/server/data/maps/maps64.jag
+delete	conf/server/data/maps/maps64.mem
+cut	conf/server/data/Authentic_Landscape.orsc	500000
+case	land-only	root	uranium.conf
+delete	conf/server/data/maps/maps64.jag
+case	maps-only	root	uranium.conf
+delete	conf/server/data/maps/land64.jag
+delete	conf/server/data/maps/land64.mem
+case	scenery-outside	root	uranium.conf
+replace	conf/server/defs/locs/SceneryLocs.json	1	"X": 389	"X": 5000
+case	boundary-outside	root	uranium.conf
+replace	conf/server/defs/locs/BoundaryLocs.json	1	"X": 424	"X": -3
+case	ground-item-outside	root	uranium.conf
+replace	conf/server/defs/locs/GroundItems.json	1	"X": 426	"X": 100000
+case	npc-outside	root	uranium.conf
+replace	conf/server/defs/locs/NpcLocs.json	1	"Y": 11	"Y": 9999
+case	scenery-unknown	root	uranium.conf
+replace	conf/server/defs/locs/SceneryLocs.json	2	"id": 70	"id": 70000
+case	boundary-unknown	root	uranium.conf
+replace	conf/server/defs/locs/BoundaryLocs.json	2	"id": 1,	"id": -1,
+case	ground-item-unknown	root	uranium.conf
+replace	conf/server/defs/locs/GroundItems.json	2	"id": 738	"id": 73800
+case	npc-unknown	root	uranium.conf
+replace	conf/server/defs/locs/NpcLocs.json	2	"id": 416	"id": 41600
+case	npc-fields	root	uranium.conf
+replace	conf/server/defs/NpcDefs.json	1	"ranged": false	"ranged": "TRUE"
+replace	conf/server/defs/NpcDefs.json	1	"attack": 21	"attack": "21"
+replace	conf/server/defs/NpcDefs.json	1	"id": 0	"id": "none"
+replace	conf/server/defs/NpcDefs.json	1	"hits": 19	"hits": 19.99
+case	npc-not-a-boolean	root	uranium.conf
+replace	conf/server/defs/NpcDefs.json	700	"ranged": 	"ranged": 0, "was": 
+case	npc-null-command	root	uranium.conf
+replace	conf/server/defs/NpcDefs.json	750	"command": 	"command": null, "was": 
+case	conf-db-type	root	uranium.conf
+replace	connections.conf	1	db_type:	db_type: 7 #
+case	conf-db-type-name	root	uranium.conf
+replace	connections.conf	1	db_type:	db_type: MySQL #
+case	custom-landscape-authentic	root	uranium.conf
+replace	uranium.conf	1	custom_landscape: false	custom_landscape: true
+case	custom-landscape-f2p	root	uranium.conf
+replace	uranium.conf	1	custom_landscape: false	custom_landscape: true
+replace	uranium.conf	1	member_world: true	member_world: false
+case	custom-landscape-cut	root	rsccabbage.conf
+cut	conf/server/data/Custom_Landscape.orsc	500000
+case	custom-landscape-entry-zeroed	root	rsccabbage.conf
+zero	conf/server/data/Custom_Landscape.orsc	300000	64
+case	custom-landscape-entries-zeroed	root	rsccabbage.conf
+zero	conf/server/data/Custom_Landscape.orsc	100000	300000
+case	custom-landscape-directory-zeroed	root	rsccabbage.conf
+zero	conf/server/data/Custom_Landscape.orsc	970000	16
+case	custom-landscape-start-zeroed	root	rsccabbage.conf
+zero	conf/server/data/Custom_Landscape.orsc	0	64
+case	custom-landscape-missing	root	rsccabbage.conf
+delete	conf/server/data/Custom_Landscape.orsc
+case	2001scape-jag-zeroed	upstream	2001scape.conf
+zero	conf/server/data/maps/maps14.jag	60000	16
+case	2001scape-jag-header-zeroed	upstream	2001scape.conf
+zero	conf/server/data/maps/maps14.jag	8	40
+case	2001scape-jag-empty	upstream	2001scape.conf
+cut	conf/server/data/maps/maps14.jag	0
+case	2001scape-jag-short	upstream	2001scape.conf
+cut	conf/server/data/maps/maps14.jag	5
+case	preservation-jag-zeroed	upstream	preservation.conf
+zero	conf/server/data/maps/maps64.jag	20000	16
+zero	conf/server/data/maps/land64.mem	90000	4
+case	preservation-jag-cut	upstream	preservation.conf
+cut	conf/server/data/maps/land64.jag	100000
+case	maps-jag-cut	root	uranium.conf
+cut	conf/server/data/maps/maps64.jag	20000
+case	maps-mem-missing	root	uranium.conf
+delete	conf/server/data/maps/maps64.mem
+delete	conf/server/data/maps/land64.mem
+case	xml-cut	root	uranium.conf
+cut	conf/server/defs/TileDef.xml	1000
+case	xml-not-xml	root	uranium.conf
+write	conf/server/defs/PrayerDef.xml	not xml
+case	xml-empty	root	uranium.conf
+write	conf/server/defs/DoorDef.xml	
+case	xml-missing	root	uranium.conf
+delete	conf/server/defs/GameObjectDef.xml
+case	xml-gzip	root	uranium.conf
+gzip	conf/server/defs/TileDef.xml
+gzip	conf/server/defs/SpellDef.xml
+gzip	conf/server/defs/extras/ObjectFishing.xml
+case	xml-gzip-cut	root	uranium.conf
+gzip	conf/server/defs/TileDef.xml
+cut	conf/server/defs/TileDef.xml.gz	200
+case	xml-gzip-not-gzip	root	uranium.conf
+copy	conf/server/defs/TileDef.xml	conf/server/defs/x.gz
+delete	conf/server/defs/TileDef.xml
+copy	conf/server/defs/x.gz	conf/server/defs/TileDef.xml.gz
+case	preservation-retro-gzip	upstream	preservation.conf
+copy	preservation.conf	local.conf
+replace	local.conf	1	old_skill_defs: false	old_skill_defs: true
+gzip	conf/server/defs/extras/retro/ObjectMining.xml
+gzip	conf/server/defs/extras/retro/ItemGemDef.xml
+case	json-not-an-object	root	uranium.conf
+write	conf/server/defs/ItemDefs.json	[]
+case	json-no-list	root	uranium.conf
+write	conf/server/defs/NpcDefs.json	{}
+case	json-missing	root	uranium.conf
+delete	conf/server/defs/ItemDefs.json
+case	json-odd-text	root	uranium.conf
+replace	conf/server/defs/ItemDefs.json	1	"item": [	item = [,
+replace	conf/server/defs/locs/GroundItems.json	1	"grounditems":	'grounditems' =>
+case	no-global-rules	root	uranium.conf
+copy	uranium.conf	local.conf
+replace	local.conf	1	based_map_data: 64	based_map_data: 64\n\twant_global_rules_agreement: true # first
+delete	globalrules.txt
+case	extras-cut	root	uranium.conf
+cut	conf/server/defs/extras/ObjectWoodcutting.xml	3000
+case	extras-unknown-field	root	uranium.conf
+replace	conf/server/defs/extras/ObjectFishing.xml	1	<	<!-- first --><
+replace	conf/server/defs/extras/ItemCookingDef.xml	2	<exp>	<xp>
+replace	conf/server/defs/extras/ItemCookingDef.xml	2	</exp>	</xp>
+case	xml-gzip-header-cut	root	uranium.conf
+gzip	conf/server/defs/TileDef.xml
+cut	conf/server/defs/TileDef.xml.gz	5
+case	xml-gzip-trailer-zeroed	root	uranium.conf
+gzip	conf/server/defs/TileDef.xml
+zero	conf/server/defs/TileDef.xml.gz	-8	8
+case	xml-gzip-empty	root	uranium.conf
+delete	conf/server/defs/TileDef.xml
+write	conf/server/defs/TileDef.xml.gz	
+case	xml-gzip-method	root	uranium.conf
+gzip	conf/server/defs/TileDef.xml
+zero	conf/server/defs/TileDef.xml.gz	2	1
+case	custom-landscape-f2p-zeroed	root	uranium.conf
+replace	uranium.conf	1	custom_landscape: false	custom_landscape: true
+replace	uranium.conf	1	member_world: true	member_world: false
+zero	conf/server/data/F2PLandscape.orsc	150000	40000
+case	custom-landscape-cabbage-authentic	root	rsccabbage.conf
+replace	rsccabbage.conf	1	custom_landscape: true	custom_landscape: false

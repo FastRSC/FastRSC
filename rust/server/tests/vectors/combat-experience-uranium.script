@@ -1,0 +1,2595 @@
+world uranium.conf 0 want_experience_cap=true
+player 0 121 655
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+ip p0 10.0.0.0
+player 1 130 664
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+skull p0 p1
+xp p1 3 400 1 0
+rng
+xp p0 17 250000 1 0
+rng
+xp p0 12 9000 1 0
+rng
+xp p1 6 1 1 0
+rng
+xpd p0 600000000 0 0 3 1 0
+rng
+xp p1 2 1 0 0
+rng
+stat p1 1 98 99 9223372036854775000
+rng
+setlevel p0 10 120 1
+rng
+xpd p0 150 0 0 3 1 1
+rng
+xp p1 5 30000000 0 0
+rng
+xp p1 2 1 1 0
+rng
+xp p1 0 400 0 0
+rng
+setxp p1 0 -5
+rng
+xp p0 2 30000000 1 1
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=5 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.95
+player 0 128 671
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+iron p0 4
+cache p0 freezexp 1
+player 1 134 659
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+cache p1 onexp_mode 1
+player 2 131 669
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+iron p2 3
+player 3 141 668
+ip p3 10.0.0.3
+stat p3 0 30 30 36000
+stat p3 1 30 30 36000
+stat p3 2 30 30 36000
+stat p3 3 30 30 36000
+stat p3 4 30 30 36000
+stat p3 5 30 30 36000
+stat p3 6 30 30 36000
+iron p3 3
+cache p3 onexp_mode 1
+player 4 136 323
+ip p4 10.0.0.4
+stat p4 0 1 1 40
+stat p4 1 1 1 40
+stat p4 2 1 1 40
+stat p4 3 10 10 4000
+stat p4 4 1 1 40
+stat p4 5 1 1 40
+stat p4 6 1 1 40
+party p0 p1 p2 p3 p4
+setxp p4 6 0
+rng
+setlevel p0 15 55 0
+rng
+xp p1 5 250000 0 0
+rng
+setxp p4 10 -5
+rng
+setlevel p4 17 1 1
+rng
+xp p4 0 400 1 0
+rng
+xp p1 5 3 0 1
+rng
+xpd p4 0 3 0 0 1 0
+rng
+xp p0 10 3 0 0
+rng
+setlevel p2 12 -3 1
+rng
+xpd p3 7 3 0 0 1 0
+rng
+setlevel p4 7 55 1
+rng
+setlevel p3 6 -3 1
+rng
+xp p2 15 25 0 0
+rng
+state
+events
+world uranium.conf 0
+player 0 140 655
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+cache p0 onexp_mode 1
+player 1 134 669
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+player 2 130 314
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+cache p2 freezexp 1
+player 3 137 316
+ip p3 10.0.0.3
+stat p3 0 30 30 36000
+stat p3 1 30 30 36000
+stat p3 2 30 30 36000
+stat p3 3 30 30 36000
+stat p3 4 30 30 36000
+stat p3 5 30 30 36000
+stat p3 6 30 30 36000
+player 4 125 658
+ip p4 10.0.0.4
+stat p4 0 30 30 36000
+stat p4 1 30 30 36000
+stat p4 2 30 30 36000
+stat p4 3 30 30 36000
+stat p4 4 30 30 36000
+stat p4 5 30 30 36000
+stat p4 6 30 30 36000
+ip p4 10.0.0.0
+setlevel p2 7 120 0
+rng
+xp p1 10 1 0 0
+rng
+xp p1 6 25 1 0
+rng
+xp p3 13 250000 1 0
+rng
+xp p1 16 250000 1 0
+rng
+xp p2 5 9000 0 0
+rng
+xp p1 3 25 0 0
+rng
+xp p1 4 25 0 1
+rng
+xp p2 17 3 0 0
+rng
+xp p3 2 2000000000 0 0
+rng
+xp p4 12 1 0 0
+rng
+stat p2 3 98 99 2147483600
+rng
+xp p2 12 -40 1 1
+rng
+xp p2 13 2000000000 1 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=exponential party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.4 want_fatigue=true
+player 0 132 323
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 124 651
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+party p0 p1
+xp p1 3 3 0 0
+rng
+xpd p1 7 0 3 0 1 1
+rng
+stat p1 1 50 99 13034400
+rng
+xp p1 16 1 1 0
+rng
+stat p0 3 99 50 4294967000
+rng
+xp p1 13 1 1 0
+rng
+xp p0 12 9000 0 0
+rng
+xpd p0 0 3 0 0 1 1
+rng
+xpd p0 600000000 3 0 0 1 1
+rng
+xp p0 3 0 0 0
+rng
+xp p0 6 1 1 0
+rng
+setlevel p1 13 1 0
+rng
+stat p1 7 98 50 0
+rng
+xp p0 15 9000 1 0
+rng
+state
+events
+world uranium.conf 0
+player 0 131 662
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+ip p0 10.0.0.0
+cache p0 onexp_mode 1
+player 1 132 656
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+ip p1 10.0.0.0
+fatigue p1 140000
+player 2 133 650
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+player 3 135 660
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+player 4 132 654
+ip p4 10.0.0.4
+stat p4 0 1 1 40
+stat p4 1 1 1 40
+stat p4 2 1 1 40
+stat p4 3 10 10 4000
+stat p4 4 1 1 40
+stat p4 5 1 1 40
+stat p4 6 1 1 40
+ip p4 10.0.0.0
+xpd p4 7 3 0 0 1 1
+rng
+xp p2 13 250000 1 0
+rng
+setlevel p4 4 55 1
+rng
+stat p1 5 50 99 56000000
+rng
+xp p2 1 0 0 0
+rng
+stat p2 13 50 98 4294967000
+rng
+stat p0 2 50 1 -100
+rng
+xp p4 16 25 1 0
+rng
+xp p0 12 3 0 0
+rng
+stat p4 2 98 50 2147483647
+rng
+xp p1 4 3 0 0
+rng
+stat p1 15 1 50 4294967295
+rng
+xp p0 2 1 1 0
+rng
+xpd p4 0 0 3 0 1 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=5 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.95 want_experience_cap=true want_openpk_points=true
+player 0 136 674
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+iron p0 1
+player 1 139 665
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+player 2 129 658
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+ip p2 10.0.0.0
+player 3 131 663
+ip p3 10.0.0.3
+stat p3 0 98 98 384160
+stat p3 1 98 98 384160
+stat p3 2 98 98 384160
+stat p3 3 98 98 384160
+stat p3 4 98 98 384160
+stat p3 5 98 98 384160
+stat p3 6 98 98 384160
+party p0 p1 p2 p3
+setxp p2 5 4294967295
+rng
+xp p3 4 -40 0 0
+rng
+setxp p3 2 0
+rng
+xp p3 16 0 1 0
+rng
+xp p1 10 30000000 1 0
+rng
+xp p3 3 25 0 0
+rng
+xpd p1 150 0 0 0 1 1
+rng
+stat p3 2 99 1 13034400
+rng
+xp p3 13 3 1 0
+rng
+stat p0 3 98 99 -100
+rng
+setlevel p1 13 120 1
+rng
+setlevel p0 17 0 1
+rng
+setxp p1 10 0
+rng
+xp p3 12 25 0 0
+rng
+state
+events
+world uranium.conf 0
+player 0 136 675
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+player 1 128 675
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+fatigue p1 150000
+skull p0 p1
+setxp p0 10 0
+rng
+setxp p1 15 0
+rng
+xp p1 16 3 0 0
+rng
+xp p1 13 3 1 0
+rng
+setlevel p1 3 0 0
+rng
+xp p1 6 400 0 0
+rng
+xp p1 10 400 1 0
+rng
+xp p0 4 1 1 0
+rng
+setlevel p1 3 55 0
+rng
+setlevel p0 13 1 1
+rng
+xp p1 10 0 1 1
+rng
+xp p0 15 0 1 0
+rng
+xp p0 13 250000 0 0
+rng
+xpd p1 0 0 0 3 1 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=exponential party_share_infinite_range=false party_share_with_same_ip=true party_iron_man_can_share=true party_max_size_for_additional_xp=5 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0
+player 0 135 656
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+iron p0 2
+cache p0 onexp_mode 1
+player 1 124 654
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+party p0 p1
+setxp p0 0 4294967295
+rng
+stat p0 4 50 1 4294967000
+rng
+xp p0 5 3 1 0
+rng
+stat p1 1 99 50 9223372036854775000
+rng
+xp p0 7 2000000000 1 0
+rng
+xpd p0 4000 0 3 0 1 0
+rng
+xp p0 2 2000000000 0 0
+rng
+setxp p1 16 -5
+rng
+xp p1 10 25 1 0
+rng
+xp p1 1 30000000 1 0
+rng
+xp p0 1 9000 1 0
+rng
+xp p1 16 1 0 0
+rng
+stat p0 16 98 99 4294967000
+rng
+xpd p0 150 1 1 1 1 0
+rng
+state
+events
+world uranium.conf 0
+player 0 144 652
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+fatigue p0 140000
+player 1 131 671
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+player 2 120 673
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+ip p2 10.0.0.0
+fatigue p2 140000
+player 3 133 651
+ip p3 10.0.0.3
+stat p3 0 98 98 384160
+stat p3 1 98 98 384160
+stat p3 2 98 98 384160
+stat p3 3 98 98 384160
+stat p3 4 98 98 384160
+stat p3 5 98 98 384160
+stat p3 6 98 98 384160
+player 4 140 667
+ip p4 10.0.0.4
+stat p4 0 98 98 384160
+stat p4 1 98 98 384160
+stat p4 2 98 98 384160
+stat p4 3 98 98 384160
+stat p4 4 98 98 384160
+stat p4 5 98 98 384160
+stat p4 6 98 98 384160
+xp p3 5 1 1 0
+rng
+stat p1 5 1 1 4294967000
+rng
+xp p4 2 3 1 0
+rng
+setlevel p1 15 -3 1
+rng
+setlevel p0 15 -3 1
+rng
+xp p1 12 -40 1 0
+rng
+xp p0 10 250000 1 0
+rng
+stat p4 0 98 50 -100
+rng
+setlevel p2 10 120 1
+rng
+setlevel p3 12 55 1
+rng
+xp p4 6 1 0 0
+rng
+setlevel p3 3 0 0
+rng
+setxp p0 6 400
+rng
+xp p2 12 25 1 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.4
+player 0 144 665
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+cache p0 freezexp 1
+player 1 127 667
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+ip p1 10.0.0.0
+party p1
+stat p1 5 50 50 2147483647
+rng
+stat p1 17 99 1 9223372036854775000
+rng
+xp p0 1 1 0 0
+rng
+xpd p1 150 1 1 1 1 1
+rng
+setxp p1 12 4294967295
+rng
+stat p1 2 1 99 4294967000
+rng
+xp p0 5 250000 1 0
+rng
+xp p1 17 250000 0 0
+rng
+xpd p1 600000000 1 1 1 1 0
+rng
+xp p0 16 2000000000 0 0
+rng
+xpd p1 4000 0 0 0 1 1
+rng
+xpd p1 150 0 3 0 1 0
+rng
+xpd p0 150 1 1 1 1 0
+rng
+xpd p1 7 3 0 0 1 0
+rng
+state
+events
+world uranium.conf 0 want_experience_cap=false want_fatigue=true
+player 0 142 667
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+iron p0 3
+player 1 140 661
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+fatigue p1 150000
+player 2 139 671
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+ip p2 10.0.0.0
+player 3 128 654
+ip p3 10.0.0.3
+stat p3 0 98 98 384160
+stat p3 1 98 98 384160
+stat p3 2 98 98 384160
+stat p3 3 98 98 384160
+stat p3 4 98 98 384160
+stat p3 5 98 98 384160
+stat p3 6 98 98 384160
+ip p3 10.0.0.0
+iron p3 3
+xpd p2 150 0 0 0 1 0
+rng
+xp p0 0 -40 0 0
+rng
+xpd p2 7 3 0 0 1 0
+rng
+xp p3 6 25 1 0
+rng
+stat p0 2 50 1 2147483600
+rng
+xp p0 15 30000000 1 0
+rng
+stat p2 12 98 99 9223372036854775000
+rng
+xp p0 1 30000000 1 0
+rng
+xp p2 3 -40 1 0
+rng
+setxp p2 3 83
+rng
+xp p1 17 400 0 1
+rng
+xp p3 3 25 0 1
+rng
+xp p0 1 9000 1 0
+rng
+xpd p0 150 0 0 0 1 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=exponential party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=5 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0
+player 0 128 666
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+player 1 120 314
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+cache p1 freezexp 1
+party p0 p1
+stat p1 2 99 98 9223372036854775000
+rng
+xp p1 5 1 0 0
+rng
+stat p1 2 50 99 56000000
+rng
+xp p1 12 250000 1 0
+rng
+xp p0 0 2000000000 1 0
+rng
+xp p0 6 9000 0 0
+rng
+stat p1 1 99 98 2147483647
+rng
+xp p0 0 0 1 1
+rng
+setlevel p0 16 -3 1
+rng
+setxp p0 2 56000000
+rng
+setxp p0 16 4294967295
+rng
+xp p1 15 250000 0 1
+rng
+xp p1 7 25 0 0
+rng
+xp p0 6 0 0 0
+rng
+state
+events
+world uranium.conf 0
+player 0 123 656
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+iron p0 1
+player 1 134 662
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+player 2 134 663
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+ip p2 10.0.0.0
+iron p2 3
+skull p0 p1
+setlevel p0 15 -3 0
+rng
+xp p1 6 0 1 0
+rng
+xp p0 7 -40 0 0
+rng
+stat p1 12 99 50 -100
+rng
+xp p0 3 3 0 0
+rng
+xp p0 10 25 1 0
+rng
+setlevel p0 6 55 1
+rng
+setxp p2 7 9000000000
+rng
+setxp p1 17 400
+rng
+xp p1 6 3 1 0
+rng
+xp p0 17 30000000 1 0
+rng
+setlevel p2 17 1 1
+rng
+setlevel p2 13 0 1
+rng
+setlevel p1 0 1 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=linear party_share_infinite_range=false party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.95
+player 0 144 675
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+player 1 140 304
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+ip p1 10.0.0.0
+player 2 133 650
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+iron p2 4
+party p0 p1 p2
+setlevel p2 5 120 0
+rng
+setlevel p2 15 0 1
+rng
+xp p0 0 -40 1 0
+rng
+xp p2 15 -40 0 0
+rng
+setlevel p2 10 55 1
+rng
+xpd p1 150 0 3 0 1 1
+rng
+stat p1 17 99 50 13034400
+rng
+setlevel p1 15 0 0
+rng
+xp p1 15 -40 1 1
+rng
+xp p2 10 -40 1 0
+rng
+stat p0 15 99 1 4294967000
+rng
+stat p1 5 50 99 83
+rng
+stat p0 7 98 98 9223372036854775000
+rng
+xp p1 4 3 1 0
+rng
+state
+events
+world uranium.conf 0
+player 0 124 652
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+iron p0 3
+player 1 144 671
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+iron p1 3
+player 2 144 662
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+ip p2 10.0.0.0
+cache p2 onexp_mode 1
+player 3 126 670
+ip p3 10.0.0.3
+stat p3 0 30 30 36000
+stat p3 1 30 30 36000
+stat p3 2 30 30 36000
+stat p3 3 30 30 36000
+stat p3 4 30 30 36000
+stat p3 5 30 30 36000
+stat p3 6 30 30 36000
+fatigue p3 150000
+player 4 130 306
+ip p4 10.0.0.4
+stat p4 0 98 98 384160
+stat p4 1 98 98 384160
+stat p4 2 98 98 384160
+stat p4 3 98 98 384160
+stat p4 4 98 98 384160
+stat p4 5 98 98 384160
+stat p4 6 98 98 384160
+xp p2 1 30000000 1 0
+rng
+xpd p1 7 0 3 0 1 1
+rng
+setlevel p1 0 0 1
+rng
+xpd p3 4000 0 0 0 1 0
+rng
+xp p0 10 400 0 0
+rng
+xp p1 2 0 0 0
+rng
+xp p1 12 250000 0 0
+rng
+xp p4 7 400 0 0
+rng
+setlevel p1 10 1 0
+rng
+xp p4 3 3 0 0
+rng
+setlevel p1 10 1 0
+rng
+stat p4 16 98 99 0
+rng
+setxp p2 0 400
+rng
+xpd p0 4000 0 0 0 1 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=4 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.95 want_experience_cap=false
+player 0 137 669
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+ip p0 10.0.0.0
+player 1 132 662
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+iron p1 3
+player 2 133 653
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+iron p2 2
+player 3 131 305
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+fatigue p3 150000
+player 4 144 320
+ip p4 10.0.0.4
+stat p4 0 98 98 384160
+stat p4 1 98 98 384160
+stat p4 2 98 98 384160
+stat p4 3 98 98 384160
+stat p4 4 98 98 384160
+stat p4 5 98 98 384160
+stat p4 6 98 98 384160
+party p0 p1 p2 p4
+xpd p2 150 0 0 0 1 0
+rng
+xp p1 17 9000 0 0
+rng
+xp p2 6 -40 1 0
+rng
+setlevel p3 4 55 1
+rng
+stat p0 6 99 98 4294967000
+rng
+stat p3 17 98 50 9223372036854775000
+rng
+setxp p0 0 400
+rng
+xp p0 3 9000 0 0
+rng
+setlevel p2 7 55 0
+rng
+xp p3 12 250000 1 1
+rng
+setxp p3 5 83
+rng
+setlevel p1 13 120 1
+rng
+setxp p1 2 9000000000
+rng
+xpd p1 7 3 0 0 1 0
+rng
+state
+events
+world uranium.conf 0 want_openpk_points=true
+player 0 133 653
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+iron p0 4
+player 1 128 659
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+iron p1 4
+player 2 142 659
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+setlevel p0 16 0 0
+rng
+xp p1 17 25 0 0
+rng
+xp p2 2 250000 0 1
+rng
+xp p0 17 1 0 0
+rng
+xpd p2 150 0 0 0 1 0
+rng
+xp p0 6 3 1 0
+rng
+xpd p1 600000000 3 0 0 1 1
+rng
+xpd p0 7 3 0 0 1 0
+rng
+setxp p1 1 13034431
+rng
+xp p1 15 400 0 0
+rng
+xp p0 6 250000 0 0
+rng
+xp p1 16 30000000 0 1
+rng
+xp p1 12 400 0 0
+rng
+stat p1 0 99 99 83
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=true party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.4 want_fatigue=false
+player 0 128 667
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+fatigue p0 149000
+player 1 131 654
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+ip p1 10.0.0.0
+player 2 143 664
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+cache p2 freezexp 1
+party p1 p2
+xp p1 15 1 1 1
+rng
+setxp p2 17 0
+rng
+xp p0 13 400 0 0
+rng
+xp p1 15 9000 0 0
+rng
+xp p1 2 3 1 0
+rng
+setxp p1 15 4294967295
+rng
+xp p0 5 30000000 1 1
+rng
+xp p0 2 2000000000 0 0
+rng
+xpd p2 4000 0 0 0 1 1
+rng
+xp p1 4 1 1 0
+rng
+stat p2 15 99 98 2147483647
+rng
+xpd p1 4000 0 0 0 1 1
+rng
+xp p2 12 3 1 0
+rng
+xp p0 5 2000000000 0 0
+rng
+state
+events
+world uranium.conf 0
+player 0 121 666
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+ip p0 10.0.0.0
+player 1 127 665
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+iron p1 2
+player 2 127 671
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+fatigue p2 150000
+player 3 140 655
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+iron p3 1
+player 4 142 323
+ip p4 10.0.0.4
+stat p4 0 1 1 40
+stat p4 1 1 1 40
+stat p4 2 1 1 40
+stat p4 3 10 10 4000
+stat p4 4 1 1 40
+stat p4 5 1 1 40
+stat p4 6 1 1 40
+ip p4 10.0.0.0
+skull p0 p1
+xp p3 12 2000000000 0 0
+rng
+xpd p0 7 1 1 1 1 0
+rng
+setlevel p0 6 0 1
+rng
+setlevel p1 10 120 1
+rng
+xpd p2 7 0 3 0 1 1
+rng
+setlevel p2 0 0 0
+rng
+xp p2 10 9000 0 0
+rng
+xp p3 4 400 1 1
+rng
+xp p2 17 250000 0 1
+rng
+xp p0 15 30000000 0 0
+rng
+stat p1 17 99 99 4294967000
+rng
+stat p3 1 98 99 13034400
+rng
+xp p4 0 1 0 0
+rng
+xp p2 4 250000 0 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=exponential party_share_infinite_range=false party_share_with_same_ip=true party_iron_man_can_share=true party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.4
+player 0 132 655
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+cache p0 onexp_mode 1
+player 1 120 666
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+fatigue p1 140000
+party p0 p1
+xp p1 7 250000 1 0
+rng
+setxp p0 12 2147483647
+rng
+xp p1 2 0 0 0
+rng
+xp p1 2 25 1 0
+rng
+xp p1 10 2000000000 1 0
+rng
+xp p1 6 3 1 0
+rng
+xp p1 10 3 1 0
+rng
+stat p1 3 98 50 4294967295
+rng
+xpd p1 4000 1 1 1 1 0
+rng
+stat p0 2 99 50 56000000
+rng
+xpd p0 7 0 0 0 1 0
+rng
+xp p1 0 1 1 0
+rng
+setxp p0 3 13034431
+rng
+xp p1 7 -40 1 0
+rng
+state
+events
+world uranium.conf 0 want_experience_cap=false
+player 0 134 650
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+fatigue p0 140000
+player 1 135 666
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+xpd p0 150 1 1 1 1 0
+rng
+stat p1 6 98 98 9223372036854775000
+rng
+xp p1 15 250000 0 0
+rng
+xp p1 5 1 0 0
+rng
+setlevel p1 12 -3 0
+rng
+setxp p1 16 83
+rng
+stat p0 6 50 50 4294967000
+rng
+xpd p1 7 0 0 3 1 1
+rng
+xp p1 3 250000 0 0
+rng
+setlevel p0 2 1 0
+rng
+xpd p0 4000 0 3 0 1 1
+rng
+xpd p1 4000 3 0 0 1 1
+rng
+xp p0 1 25 0 1
+rng
+setlevel p0 12 -3 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=exponential party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.4
+player 0 135 662
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+player 1 138 314
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+ip p1 10.0.0.0
+party p0 p1
+xp p0 7 2000000000 1 0
+rng
+xp p1 5 250000 0 0
+rng
+xpd p0 7 1 1 1 1 1
+rng
+xp p1 10 250000 0 0
+rng
+xp p1 3 -40 0 0
+rng
+setlevel p0 2 -3 1
+rng
+xpd p1 4000 1 1 1 1 0
+rng
+stat p0 2 99 99 2147483600
+rng
+xp p0 10 250000 0 0
+rng
+xp p0 16 30000000 1 0
+rng
+xp p1 12 250000 0 0
+rng
+xp p0 12 9000 0 1
+rng
+xp p1 0 0 1 0
+rng
+xp p0 2 0 1 0
+rng
+state
+events
+world uranium.conf 0
+player 0 124 675
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+ip p0 10.0.0.0
+fatigue p0 149000
+player 1 122 661
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+cache p1 onexp_mode 1
+player 2 132 319
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+player 3 121 668
+ip p3 10.0.0.3
+stat p3 0 30 30 36000
+stat p3 1 30 30 36000
+stat p3 2 30 30 36000
+stat p3 3 30 30 36000
+stat p3 4 30 30 36000
+stat p3 5 30 30 36000
+stat p3 6 30 30 36000
+iron p3 3
+player 4 129 323
+ip p4 10.0.0.4
+stat p4 0 1 1 40
+stat p4 1 1 1 40
+stat p4 2 1 1 40
+stat p4 3 10 10 4000
+stat p4 4 1 1 40
+stat p4 5 1 1 40
+stat p4 6 1 1 40
+xp p1 12 1 1 0
+rng
+xp p2 10 -40 0 0
+rng
+xp p2 13 2000000000 0 0
+rng
+xp p0 10 25 0 0
+rng
+setxp p2 16 0
+rng
+xp p2 15 2000000000 1 0
+rng
+xp p2 2 -40 1 0
+rng
+xp p0 17 9000 1 0
+rng
+setlevel p1 7 -3 1
+rng
+xp p0 17 1 0 0
+rng
+setlevel p2 7 -3 1
+rng
+xpd p1 7 3 0 0 1 1
+rng
+xp p1 4 250000 0 0
+rng
+xp p2 10 2000000000 0 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0
+player 0 129 675
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 121 657
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+player 2 141 651
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+ip p2 10.0.0.0
+player 3 144 652
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+party p0 p1 p2 p3
+xpd p3 150 3 0 0 1 1
+rng
+xp p3 0 9000 1 0
+rng
+stat p1 2 1 99 2147483600
+rng
+xp p3 2 1 1 0
+rng
+xp p2 5 3 1 0
+rng
+xp p0 13 250000 0 0
+rng
+xp p3 0 30000000 0 1
+rng
+xp p1 1 2000000000 1 0
+rng
+xp p3 5 9000 0 0
+rng
+xp p0 3 250000 0 1
+rng
+xp p3 15 9000 0 0
+rng
+setxp p0 5 2147483647
+rng
+stat p1 2 50 98 9223372036854775000
+rng
+xp p2 13 9000 0 0
+rng
+state
+events
+world uranium.conf 0 want_fatigue=false
+player 0 142 325
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+iron p0 4
+fatigue p0 140000
+player 1 129 658
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+player 2 126 664
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+skull p0 p1
+setxp p2 15 400
+rng
+xp p1 16 250000 1 0
+rng
+setlevel p2 3 -3 0
+rng
+xpd p2 600000000 0 0 0 1 0
+rng
+xp p0 0 250000 0 0
+rng
+xp p0 4 400 0 0
+rng
+xp p0 5 -40 1 0
+rng
+setlevel p1 17 55 0
+rng
+stat p0 4 99 98 -294967396
+rng
+xp p2 6 9000 0 0
+rng
+xp p1 0 25 0 0
+rng
+setlevel p0 13 55 1
+rng
+xpd p0 600000000 1 1 1 1 1
+rng
+xp p0 4 9000 1 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=exponential party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=5 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.95 want_experience_cap=false
+player 0 122 667
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+player 1 121 663
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+iron p1 1
+player 2 128 310
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+cache p2 onexp_mode 1
+player 3 132 662
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+ip p3 10.0.0.0
+iron p3 3
+player 4 142 653
+ip p4 10.0.0.4
+stat p4 0 30 30 36000
+stat p4 1 30 30 36000
+stat p4 2 30 30 36000
+stat p4 3 30 30 36000
+stat p4 4 30 30 36000
+stat p4 5 30 30 36000
+stat p4 6 30 30 36000
+party p0 p1 p2 p3 p4
+setxp p4 13 9000000000
+rng
+xp p3 10 3 0 0
+rng
+setlevel p1 3 55 0
+rng
+xpd p0 150 0 0 0 1 1
+rng
+xp p4 5 400 0 0
+rng
+setlevel p0 16 1 0
+rng
+xp p1 13 30000000 1 0
+rng
+xp p3 0 0 0 0
+rng
+xp p2 6 3 1 1
+rng
+stat p1 5 98 98 0
+rng
+xp p1 6 30000000 1 0
+rng
+xp p3 1 -40 1 0
+rng
+setxp p0 13 56000000
+rng
+xpd p3 4000 0 0 0 1 1
+rng
+state
+events
+world uranium.conf 0
+player 0 144 655
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+player 1 125 664
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+iron p1 4
+player 2 143 662
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+ip p2 10.0.0.0
+player 3 136 650
+ip p3 10.0.0.3
+stat p3 0 98 98 384160
+stat p3 1 98 98 384160
+stat p3 2 98 98 384160
+stat p3 3 98 98 384160
+stat p3 4 98 98 384160
+stat p3 5 98 98 384160
+stat p3 6 98 98 384160
+player 4 142 669
+ip p4 10.0.0.4
+stat p4 0 98 98 384160
+stat p4 1 98 98 384160
+stat p4 2 98 98 384160
+stat p4 3 98 98 384160
+stat p4 4 98 98 384160
+stat p4 5 98 98 384160
+stat p4 6 98 98 384160
+ip p4 10.0.0.0
+xpd p2 150 0 3 0 1 1
+rng
+xpd p2 0 1 1 1 1 1
+rng
+xpd p4 4000 1 1 1 1 1
+rng
+xp p2 12 2000000000 1 0
+rng
+xpd p1 7 0 3 0 1 1
+rng
+xp p3 17 9000 0 0
+rng
+xp p3 1 25 0 0
+rng
+stat p3 10 98 99 4294967295
+rng
+xpd p4 150 0 3 0 1 1
+rng
+setlevel p3 2 -3 0
+rng
+setlevel p2 6 120 1
+rng
+xpd p1 7 3 0 0 1 0
+rng
+xp p3 12 30000000 1 0
+rng
+xp p2 1 -40 1 1
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.95 want_openpk_points=true
+player 0 136 669
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+cache p0 freezexp 1
+player 1 141 663
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+iron p1 1
+party p0 p1
+stat p0 2 99 99 2147483600
+rng
+setlevel p0 16 -3 0
+rng
+setxp p0 16 83
+rng
+xp p1 10 400 1 0
+rng
+stat p1 13 1 98 56000000
+rng
+xpd p0 7 0 3 0 1 1
+rng
+setxp p0 1 13034431
+rng
+xp p0 5 -40 0 0
+rng
+xpd p0 150 1 1 1 1 1
+rng
+setlevel p1 3 -3 1
+rng
+stat p0 4 50 1 -100
+rng
+stat p1 15 99 98 2147483600
+rng
+setlevel p0 10 0 1
+rng
+xp p1 10 1 0 0
+rng
+state
+events
+world uranium.conf 0
+player 0 130 670
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+ip p0 10.0.0.0
+player 1 130 667
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+xp p0 4 30000000 0 0
+rng
+xp p0 10 3 1 0
+rng
+setlevel p0 15 -3 1
+rng
+xp p1 10 250000 1 1
+rng
+xpd p1 0 3 0 0 1 0
+rng
+setlevel p0 2 55 1
+rng
+xp p1 7 3 0 0
+rng
+xpd p0 150 0 0 3 1 0
+rng
+xp p0 12 0 1 0
+rng
+xp p0 3 250000 0 0
+rng
+stat p1 3 50 1 -100
+rng
+xp p0 7 30000000 1 0
+rng
+xp p1 17 9000 1 0
+rng
+setlevel p0 10 -3 1
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=linear party_share_infinite_range=false party_share_with_same_ip=true party_iron_man_can_share=true party_max_size_for_additional_xp=5 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.95
+player 0 138 667
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+cache p0 onexp_mode 1
+player 1 135 309
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+player 2 129 666
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+player 3 128 657
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+player 4 143 652
+ip p4 10.0.0.4
+stat p4 0 98 98 384160
+stat p4 1 98 98 384160
+stat p4 2 98 98 384160
+stat p4 3 98 98 384160
+stat p4 4 98 98 384160
+stat p4 5 98 98 384160
+stat p4 6 98 98 384160
+ip p4 10.0.0.0
+iron p4 2
+cache p4 onexp_mode 1
+party p0 p1 p2 p3 p4
+xp p1 10 400 0 1
+rng
+xp p1 6 1 1 0
+rng
+xpd p0 7 0 3 0 1 0
+rng
+xp p1 4 25 1 0
+rng
+xp p4 16 250000 0 0
+rng
+xpd p1 7 3 0 0 1 0
+rng
+xp p2 5 25 1 0
+rng
+xp p4 0 250000 1 1
+rng
+setxp p3 1 9000000000
+rng
+setxp p3 6 13034431
+rng
+xpd p3 150 0 3 0 1 0
+rng
+xp p2 2 -40 0 0
+rng
+setxp p4 16 9000000000
+rng
+xp p3 13 1 1 1
+rng
+state
+events
+world uranium.conf 0 want_experience_cap=true
+player 0 138 675
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 143 653
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+iron p1 2
+fatigue p1 150000
+player 2 121 671
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+ip p2 10.0.0.0
+fatigue p2 140000
+skull p0 p1
+stat p0 17 50 99 -100
+rng
+xp p2 0 1 0 1
+rng
+stat p1 0 1 98 83
+rng
+xp p0 2 30000000 1 0
+rng
+xp p0 5 25 0 0
+rng
+setxp p1 17 9000000000
+rng
+xp p0 5 3 0 0
+rng
+setxp p0 1 9000000000
+rng
+setlevel p2 15 -3 0
+rng
+xp p1 0 400 1 0
+rng
+xp p1 5 25 1 0
+rng
+xp p0 15 1 0 0
+rng
+xp p0 10 -40 1 0
+rng
+xp p0 2 1 1 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=5 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.4 want_fatigue=false
+player 0 144 659
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 142 320
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+ip p1 10.0.0.0
+cache p1 freezexp 1
+party p0 p1
+xp p0 7 9000 0 0
+rng
+xp p0 3 400 1 0
+rng
+xp p0 12 30000000 1 0
+rng
+xpd p0 0 0 0 3 1 1
+rng
+xpd p1 7 1 1 1 1 0
+rng
+setxp p1 15 -5
+rng
+xpd p0 0 0 3 0 1 0
+rng
+xp p0 16 0 0 0
+rng
+setlevel p0 1 1 1
+rng
+xp p1 7 3 0 0
+rng
+setlevel p1 4 120 1
+rng
+setlevel p0 17 0 0
+rng
+xpd p0 4000 0 0 3 1 1
+rng
+setlevel p0 2 55 1
+rng
+state
+events
+world uranium.conf 0
+player 0 144 653
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 125 666
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+ip p1 10.0.0.0
+iron p1 3
+cache p1 onexp_mode 1
+stat p0 4 99 98 9223372036854775000
+rng
+xp p1 5 9000 1 0
+rng
+xp p0 7 3 1 0
+rng
+xp p1 1 400 0 0
+rng
+xpd p1 600000000 0 3 0 1 1
+rng
+stat p0 6 98 50 -294967396
+rng
+stat p1 2 98 1 2147483600
+rng
+setxp p1 1 0
+rng
+setlevel p0 17 120 1
+rng
+setlevel p1 13 0 0
+rng
+xp p1 16 400 1 0
+rng
+xp p1 4 30000000 1 0
+rng
+setxp p0 12 83
+rng
+xp p1 10 9000 1 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=exponential party_share_infinite_range=false party_share_with_same_ip=true party_iron_man_can_share=true party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.95
+player 0 134 666
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+fatigue p0 149000
+cache p0 onexp_mode 1
+player 1 131 303
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+ip p1 10.0.0.0
+player 2 140 316
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+ip p2 10.0.0.0
+player 3 129 302
+ip p3 10.0.0.3
+stat p3 0 98 98 384160
+stat p3 1 98 98 384160
+stat p3 2 98 98 384160
+stat p3 3 98 98 384160
+stat p3 4 98 98 384160
+stat p3 5 98 98 384160
+stat p3 6 98 98 384160
+fatigue p3 149000
+party p0 p1 p2 p3
+xp p1 6 25 0 0
+rng
+xp p1 2 9000 1 0
+rng
+xp p0 0 -40 1 0
+rng
+xp p2 7 3 1 0
+rng
+setxp p3 5 2147483647
+rng
+xp p0 17 0 1 0
+rng
+setxp p3 13 -5
+rng
+setlevel p0 15 -3 0
+rng
+xp p2 2 9000 1 0
+rng
+xp p0 17 25 1 0
+rng
+setxp p3 3 -5
+rng
+xp p2 5 30000000 1 0
+rng
+xp p3 16 2000000000 0 1
+rng
+setlevel p1 10 55 0
+rng
+state
+events
+world uranium.conf 0
+player 0 134 656
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+player 1 145 669
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+ip p1 10.0.0.0
+fatigue p1 140000
+cache p1 freezexp 1
+player 2 139 655
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+player 3 134 667
+ip p3 10.0.0.3
+stat p3 0 30 30 36000
+stat p3 1 30 30 36000
+stat p3 2 30 30 36000
+stat p3 3 30 30 36000
+stat p3 4 30 30 36000
+stat p3 5 30 30 36000
+stat p3 6 30 30 36000
+ip p3 10.0.0.0
+cache p3 onexp_mode 1
+setlevel p1 16 -3 1
+rng
+setxp p3 10 13034431
+rng
+xp p2 5 9000 1 0
+rng
+xp p0 1 2000000000 0 1
+rng
+xp p3 6 9000 1 0
+rng
+setlevel p0 16 55 0
+rng
+xp p0 12 2000000000 1 0
+rng
+setlevel p2 10 1 0
+rng
+xp p0 15 25 0 0
+rng
+setxp p0 12 -5
+rng
+stat p1 12 99 1 4294967295
+rng
+xp p0 6 1 1 0
+rng
+stat p0 17 99 99 2147483647
+rng
+stat p2 10 99 50 4294967000
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=4 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.4 want_experience_cap=true
+player 0 132 658
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+ip p0 10.0.0.0
+player 1 142 663
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+iron p1 2
+cache p1 onexp_mode 1
+player 2 133 313
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+iron p2 3
+party p0 p1 p2
+xp p2 2 3 0 0
+rng
+xpd p0 4000 0 0 3 1 0
+rng
+setlevel p2 2 0 0
+rng
+xp p1 12 3 1 0
+rng
+stat p1 4 98 98 9223372036854775000
+rng
+xp p0 16 9000 0 0
+rng
+setlevel p0 16 -3 0
+rng
+xp p0 6 0 1 1
+rng
+stat p0 13 99 50 2147483647
+rng
+xp p1 15 2000000000 1 0
+rng
+xp p0 4 250000 0 1
+rng
+xp p0 5 3 0 0
+rng
+xp p2 13 30000000 0 0
+rng
+xp p2 13 -40 1 0
+rng
+state
+events
+world uranium.conf 0
+player 0 121 668
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 127 662
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+cache p1 onexp_mode 1
+player 2 142 654
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+player 3 139 665
+ip p3 10.0.0.3
+stat p3 0 30 30 36000
+stat p3 1 30 30 36000
+stat p3 2 30 30 36000
+stat p3 3 30 30 36000
+stat p3 4 30 30 36000
+stat p3 5 30 30 36000
+stat p3 6 30 30 36000
+skull p0 p1
+xp p2 1 9000 1 1
+rng
+stat p0 0 1 98 83
+rng
+xp p2 2 30000000 0 1
+rng
+xpd p3 150 0 3 0 1 0
+rng
+xpd p1 4000 1 1 1 1 0
+rng
+xp p0 17 9000 0 1
+rng
+xp p2 1 3 1 0
+rng
+setlevel p0 16 -3 0
+rng
+setxp p2 1 4294967295
+rng
+xp p2 4 1 1 0
+rng
+setxp p3 5 2147483647
+rng
+setxp p0 10 2147483647
+rng
+xp p1 4 30000000 0 0
+rng
+xpd p1 7 0 0 0 1 1
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=exponential party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0
+player 0 123 660
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+iron p0 4
+player 1 143 667
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+party p0 p1
+setxp p1 12 13034431
+rng
+stat p1 15 1 99 -100
+rng
+setlevel p0 6 0 0
+rng
+setxp p1 13 0
+rng
+xp p0 7 2000000000 0 0
+rng
+setlevel p1 12 120 0
+rng
+xpd p1 600000000 3 0 0 1 1
+rng
+setlevel p0 15 -3 1
+rng
+setxp p0 2 2147483647
+rng
+xp p1 1 2000000000 0 0
+rng
+xp p0 6 0 0 0
+rng
+xp p0 3 9000 1 0
+rng
+xp p0 10 25 0 0
+rng
+stat p1 6 1 1 4294967295
+rng
+state
+events
+world uranium.conf 0 want_fatigue=true want_openpk_points=true
+player 0 144 308
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+iron p0 4
+fatigue p0 149000
+player 1 136 666
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+xp p0 12 2000000000 1 0
+rng
+xpd p1 150 0 0 3 1 0
+rng
+xpd p0 7 1 1 1 1 0
+rng
+stat p0 16 98 98 -100
+rng
+xpd p1 7 1 1 1 1 1
+rng
+xp p1 16 9000 1 0
+rng
+setxp p1 15 400
+rng
+xp p0 15 3 1 0
+rng
+stat p0 6 98 50 -100
+rng
+xp p1 3 30000000 0 0
+rng
+setlevel p1 3 0 0
+rng
+xp p0 7 2000000000 0 0
+rng
+xp p0 16 2000000000 0 0
+rng
+xp p1 4 25 1 0
+rng
+state
+events
+world uranium.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=true party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.4
+player 0 126 660
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+iron p0 2
+cache p0 onexp_mode 1
+player 1 141 303
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+cache p1 freezexp 1
+player 2 141 314
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+player 3 128 671
+ip p3 10.0.0.3
+stat p3 0 98 98 384160
+stat p3 1 98 98 384160
+stat p3 2 98 98 384160
+stat p3 3 98 98 384160
+stat p3 4 98 98 384160
+stat p3 5 98 98 384160
+stat p3 6 98 98 384160
+ip p3 10.0.0.0
+iron p3 2
+cache p3 freezexp 1
+player 4 126 652
+ip p4 10.0.0.4
+stat p4 0 1 1 40
+stat p4 1 1 1 40
+stat p4 2 1 1 40
+stat p4 3 10 10 4000
+stat p4 4 1 1 40
+stat p4 5 1 1 40
+stat p4 6 1 1 40
+party p0 p2 p3 p4
+stat p2 1 98 98 2147483647
+rng
+xpd p3 0 3 0 0 1 0
+rng
+xp p2 7 3 1 0
+rng
+setxp p1 17 -5
+rng
+xp p4 0 25 0 0
+rng
+xpd p0 0 0 0 0 1 0
+rng
+stat p4 4 50 50 -100
+rng
+xp p3 12 3 1 1
+rng
+setlevel p0 12 0 0
+rng
+stat p4 6 50 50 -294967396
+rng
+xp p0 16 9000 0 0
+rng
+xp p0 0 250000 1 1
+rng
+xp p4 0 250000 1 0
+rng
+stat p2 12 98 1 4294967000
+rng
+state
+events

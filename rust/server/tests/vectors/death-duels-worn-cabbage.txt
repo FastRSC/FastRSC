@@ -1,0 +1,1653 @@
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC OP_INV SPELL_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 3 99 99
+> player 1 123 652 10009
+> stat 1 3 10 99
+> player 2 125 653 235
+> stat 2 3 99 99
+> player 3 121 654 10009
+> stat 3 3 10 99
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> watch 121 654
+> watch 126 651
+> watch 124 655
+> watch 122 648
+> watch 127 656
+> watch 120 648
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 122,650 
+ground 123,652 
+ground 125,653 
+ground 121,654 
+ground 126,651 
+ground 124,655 
+ground 122,648 
+ground 127,656 
+ground 120,648 
+> inv 0 795 1 0 0
+> eq 0 6 831 1
+> inv 0 5 1 0 0
+> eq 0 12 638 1
+> eq 1 8 597 1
+> inv 1 64 1000 1 0
+> inv 1 64 1 0 0
+> inv 1 699 1 0 0
+> inv 1 6 1 0 0
+> inv 1 638 5 0 0
+> inv 1 577 1 0 0
+> inv 1 13 1 0 0
+> eq 1 12 190 1
+> bank 1 10 1
+> inv 2 93 1 0 0
+> inv 2 2 1 0 0
+> eq 2 9 64 1
+> inv 2 9 1 0 0
+> inv 2 831 1 0 0
+> inv 2 700 1 0 0
+> inv 2 828 1 0 0
+> eq 2 4 93 1
+> inv 2 422 1 0 0
+> inv 2 594 1 0 0
+> eq 2 9 8 1
+> inv 2 597 1 0 0
+> inv 2 402 1 0 0
+> inv 2 15 1000 1 0
+> eq 2 12 11 1
+> bank 2 698 1
+> bank 2 700 1
+> inv 3 77 1 0 0
+> inv 3 312 1 0 0
+> bank 3 698 1
+> duel 0 1 1 0100
+> duel 1 0 1 0100
+> stake 0 831 1 0
+> stake 0 189 1 0
+> inv 0 189 1 0 0
+> stake 0 312 1 0
+> inv 0 312 1 0 0
+> stake 0 18 1 0
+> inv 0 18 1 0 0
+> stake 1 64 1 0
+> inv 1 64 2 0 0
+> stake 1 7 1 0
+> inv 1 7 2 0 0
+> stake 1 189 1 0
+> inv 1 189 1 0 0
+> duel 2 3 1 1111
+> duel 3 2 1 1111
+> stake 2 5 1 0
+> inv 2 5 1 0 0
+> stake 2 18 1 0
+> inv 2 18 1 0 0
+> stake 2 677 1 0
+> inv 2 677 2 0 0
+> stake 2 578 1 0
+> inv 2 578 1 0 0
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=795*1.5*1.189*1.312*1.18*1. eq=6:831*1w.12:638*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/4
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1000n.64*1.699*1.6*1.638*5.577*1.13*1.64*2.7*2.189*1. eq=8:597*1w.12:190*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/3
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=93*1.2*1.9*1.831*1.700*1.828*1.422*1.594*1.597*1.402*1.15*1000n.5*1.18*1.677*2.578*1. eq=4:93*1w.9:8*1w.12:11*1w. bank=698*1.700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=77*1.312*1. eq= bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/0
+> kill p3 -
+gamelog GENERIC_LOGS 0 0 5b703320776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a323a7032204020283132352c20363533295d206f6e20283132312c203635342920616e642064726f70706564204e6f7468696e675d
+saveTogether p3 p2
+kill ok
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=77*1.312*1. eq= bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000000; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/0
+out p3 0009cc64656174680a0003cb000353000d190003090006f0000003b0001c99010101010100000001000000010000000100000001000000010004fe00000c3502004d000001380000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 121,654 20*1/0/-1/-1.
+> tick 6
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=77*1.312*1. eq= bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000000; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/0
+> kill p1 p0
+gamelog GENERIC_LOGS 0 0 5b703120776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a303a7030204020283132322c20363530295d206f6e20283132332c203635322920616e642064726f7070656420285b69643a36345d204d69746872696c2064616767657220782031292c285b69643a375d2049726f6e20436861696e204d61696c20426f647920782031292c285b69643a3138395d2053686f7274626f7720782031292c5d
+saveTogether p1 p0
+kill ok
+out p0 001f83000000000000596f752068617665206465666561746564207031210a000bcc766963746f72790a
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1000n.64*1.699*1.6*1.638*5.577*1.13*1. eq=8:597*1w.12:190*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002580; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/3
+out p1 0009cc64656174680a0003cb00035300047b0700047b0700047b07000d190001090006f0000003b0001c99040b070404000000040000000b000000070000000400000004000efe020a02550c00be000000010028350700400001000003e80040000002bb000000060000027e00000000000502410000000d0000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 123,652 20*1/500/-1/-1.64*1/500/-1/-1.7*1/500/-1/-1.189*1/500/-1/-1.
+> tick 4
+> kill p2 -
+gamelog GENERIC_LOGS 0 0 5b703220776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a333a7033204020283132302c20363438295d206f6e20283132352c203635332920616e642064726f7070656420285b69643a355d204d656469756d2049726f6e2048656c6d657420782031292c285b69643a31385d204361626261676520782031292c285b69643a3637375d204561737465722065676720782031292c285b69643a3537385d2050617274792048617420782031292c5d
+saveTogether p2 p3
+kill ok
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=93*1.2*1.9*1.831*1.700*1.828*1.422*1.594*1.597*1.402*1.15*1000n. eq=4:93*1w.9:8*1w.12:11*1w. bank=698*1.700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000004300; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+out p2 0800cf00646561746801a401e9020b01020b38020b44020bb50bb02e0002090006f0000003060134153041011ae81b0b005d00020009033f02bc033c01a60252025501920406036e003d010101630101010101010101010101010101010101630101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 125,653 20*1/0/-1/-1.5*1/503/-1/-1.18*1/503/-1/-1.677*1/503/-1/-1.578*1/503/-1/-1.
+> tick 6
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=64*1000n.64*1.699*1.6*1.638*5.577*1.13*1. eq=8:597*1w.12:190*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002580; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/3
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=93*1.2*1.9*1.831*1.700*1.828*1.422*1.594*1.597*1.402*1.15*1000n. eq=4:93*1w.9:8*1w.12:11*1w. bank=698*1.700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000004300; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+> tick 8
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC OP_INV SPELL_PLAYER USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 120 420 10009
+> stat 0 3 30 99
+> player 1 121 420 10009
+> stat 1 3 10 99
+> player 2 120 419 235
+> stat 2 3 30 99
+> player 3 122 418 10009
+> stat 3 3 10 99
+> watch 120 420
+> watch 121 420
+> watch 120 419
+> watch 122 418
+> watch 119 421
+> watch 123 420
+> watch 121 422
+> watch 118 419
+> watch 120 648
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 120,420 
+ground 121,420 
+ground 120,419 
+ground 122,418 
+ground 119,421 
+ground 123,420 
+ground 121,422 
+ground 118,419 
+ground 120,648 
+> inv 0 422 1 0 0
+> eq 0 9 166 1
+> inv 0 16 1 0 0
+> inv 0 594 1 0 0
+> eq 0 12 638 1
+> inv 1 400 1 0 0
+> inv 1 0 1 0 0
+> eq 1 7 579 1
+> inv 1 577 1 0 0
+> bank 1 10 1
+> inv 2 190 5 0 0
+> inv 2 828 1 0 0
+> eq 2 7 7 1
+> inv 2 700 1 0 0
+> inv 2 795 1 0 0
+> eq 2 7 14 1
+> inv 2 4 1 0 0
+> inv 2 77 1 0 0
+> eq 2 12 11 1
+> bank 2 701 1
+> inv 3 1278 1 0 0
+> inv 3 577 1 0 0
+> eq 3 6 93 1
+> eq 3 12 11 1
+> bank 3 701 1
+> bank 3 700 1
+> duel 0 1 1 0100
+> duel 2 3 1 0000
+> stake 2 20 1 0
+> inv 2 20 1 0 0
+> stake 2 579 1 0
+> inv 2 579 1 0 0
+> stake 2 4 1 0
+> eq 2 5 4 1
+> stake 3 28 1 0
+> inv 3 28 1 0 0
+> stake 3 593 1 0
+> inv 3 593 1 0 0
+> stake 3 18 1 0
+> inv 3 18 2 0 0
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=422*1.16*1.594*1. eq=9:166*1w.12:638*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/0
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=400*1.0*1.577*1. eq=7:579*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=190*5.828*1.700*1.795*1.4*1.77*1.20*1.579*1. eq=5:4*1w.7:14*1w.12:11*1w. bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/3
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1278*1.577*1.28*1.593*1.18*2. eq=6:93*1w.12:11*1w. bank=701*1.700*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/3
+> fight p0 p1
+> tick 2
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=422*1.16*1.594*1. eq=9:166*1w.12:638*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0003e1000ccc636f6d62617432620a
+p1 at=121,420 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=400*1.0*1.577*1. eq=7:579*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.9/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 001f83000000000000596f752061726520756e6465722061747461636b210a000fcc756e64657261747461636b0a000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 500 1
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+> kill p0 -
+kill threw java.lang.ArrayIndexOutOfBoundsException
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq=12:638*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860;last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=true kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0009cc64656174680a0003cb000353
+ground 121,420 20*1/0/-1/-1.594*1/0/500/-1.422*1/0/500/-1.16*1/0/500/-1.
+> tick 4
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq=12:638*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860;last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=true kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 501 1
+rng melee-accuracy 501 2
+rng melee-damage 501 1
+out p0 000ccc636f6d62617432610a
+p1 at=121,420 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=400*1.0*1.577*1. eq=7:579*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.9/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 2
+rng melee-accuracy 500 4
+rng melee-damage 500 2
+> kill p1 -
+gamelog GENERIC_LOGS 0 0 5b703120776173206b696c6c656420286475656c3a66616c736529206279206e756c6c206f6e20283132312c203432302920616e642064726f7070656420285b69643a3537395d2050617274792048617420782031292c5d
+kill ok
+p0 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq=12:638*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860;last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=true kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=400*1.0*1.577*1. eq= bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002580; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 0009cc64656174680a0003cb000353001c99010101010100000001000000010000000100000001000000010004fe0000103503019000000000000002410000001c99010101010100000001000000010000000100000001000000010004fe00000d190001090006f0000003b0001c99010101010100000001000000010000000100000001000000010004fe0000103503019000000000000002410000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 121,420 20*1/0/-1/-1.594*1/0/500/-1.422*1/0/500/-1.16*1/0/500/-1.20*1/0/-1/-1.579*1/0/501/-1.
+> tick 6
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=400*1.0*1.577*1. eq= bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002580; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+> kill p3 p2
+gamelog LIVE_FEEDS 0 0 5b70322c2068617320504b65642070335d
+kill threw java.lang.IllegalStateException
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=190*5.828*1.700*1.795*1.4*1.77*1.20*1.579*1. eq=5:4*1w.7:14*1w.12:11*1w. bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=1/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/3
+out p2 1a0086000000596f752068617665206465666561746564207033210a00a500766963746f7279
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1278*1.577*1.28*1.593*1.18*2. eq=6:93*1w.12:11*1w. bank=701*1.700*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000005160; ev= killed=true kt=0 skull=false charge=false pk=0/1 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/3
+out p3 0009cc64656174680a0003cb000353
+ground 122,418 20*1/502/-1/-1.
+> tick 5
+> tick 8
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 120 420 10009
+> stat 0 3 99 99
+> player 1 121 420 10009
+> stat 1 3 99 99
+> player 2 120 419 235
+> stat 2 3 30 99
+> player 3 122 418 10009
+> stat 3 3 30 99
+> watch 120 420
+> watch 121 420
+> watch 120 419
+> watch 122 418
+> watch 119 421
+> watch 123 420
+> watch 121 422
+> watch 118 419
+> watch 120 648
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 120,420 
+ground 121,420 
+ground 120,419 
+ground 122,418 
+ground 119,421 
+ground 123,420 
+ground 121,422 
+ground 118,419 
+ground 120,648 
+> inv 0 14 1 0 0
+> inv 0 1013 2 1 0
+> inv 0 638 1 0 0
+> inv 0 422 1 0 0
+> eq 0 10 16 1
+> inv 0 698 1 0 0
+> inv 0 701 1 0 0
+> eq 0 4 593 1
+> inv 0 579 5 1 0
+> eq 0 5 831 1
+> inv 0 402 1 0 0
+> eq 0 2 64 1
+> inv 0 1278 1 0 0
+> eq 0 0 579 1
+> set 0 skull 1200000
+> inv 1 45 1 0 0
+> eq 1 5 1156 1
+> inv 1 190 1000 0 0
+> inv 1 579 1 0 0
+> inv 1 400 1 0 0
+> inv 1 795 1 0 0
+> eq 1 4 1075 1
+> inv 1 9 1 0 0
+> inv 1 546 1 0 0
+> inv 1 81 1 0 0
+> inv 1 638 1000 1 0
+> inv 1 7 1 0 0
+> inv 1 13 1 0 0
+> inv 1 81 1 0 0
+> inv 1 981 1 1 0
+> inv 1 24 1000 1 0
+> inv 1 81 1 0 0
+> eq 1 8 1213 1
+> inv 1 10 5 0 0
+> inv 1 75 1 0 0
+> inv 1 1278 1 0 0
+> inv 1 11 1000 0 0
+> inv 1 64 2 1 0
+> inv 1 317 1 0 0
+> inv 1 700 1 0 0
+> inv 1 10 1000 0 0
+> inv 1 795 1 0 0
+> inv 1 8 5 1 0
+> inv 1 316 2 1 0
+> inv 1 1013 1000 0 0
+> eq 2 0 1278 1
+> inv 2 422 1 0 0
+> inv 2 4 1 0 0
+> inv 3 1263 1 0 0
+> inv 3 11 1000 0 0
+> eq 3 12 190 40
+> bank 3 698 1
+> set 3 skull 1200000
+> duel 0 1 1 0100
+> duel 1 0 1 0100
+> stake 0 546 1 0
+> inv 0 546 2 0 0
+> stake 0 832 1 0
+> inv 0 832 2 0 0
+> stake 0 93 1 0
+> stake 0 17 1 0
+> inv 0 17 1 0 0
+> stake 1 422 1 0
+> eq 1 2 422 1
+> stake 1 312 1 0
+> inv 1 312 1 0 0
+> duel 2 3 1 0000
+> duel 3 2 1 0000
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1.1013*2n.638*1.422*1.698*1.701*1.579*5n.402*1.1278*1.546*2.832*2.17*1. eq=0:579*1w.2:64*1w.4:593*1w.5:831*1w.10:16*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/4
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=45*1.190*1000.579*1.400*1.795*1.9*1.546*1.81*1.638*1000n.7*1.13*1.81*1.981*1n.24*1000n.81*1.10*5.75*1.1278*1.11*1000.64*2n.317*1.700*1.10*1000.795*1.8*5n.316*2n.1013*1000.312*1. eq=2:422*1w.4:1075*1w.5:1156*1w.8:1213*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/2
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=422*1.4*1. eq=0:1278*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/0
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1263*1.11*1000. eq=12:190*40w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/0
+> kill p2 -
+gamelog GENERIC_LOGS 0 0 5b703220776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a333a7033204020283132322c20343138295d206f6e20283132302c203431392920616e642064726f70706564204e6f7468696e675d
+saveTogether p2 p3
+kill ok
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=422*1.4*1. eq=0:1278*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000000; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/0
+out p2 0800cf00646561746801a401e90bb09f0002090006f0000003060156330101010604fe0201a6006e00d6010101630101010101010101010101010101010101630101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 120,419 20*1/0/-1/-1.
+> tick 5
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=422*1.4*1. eq=0:1278*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000000; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/0
+> kill p1 p0
+gamelog LIVE_FEEDS 0 0 5b70302c2068617320504b65642070315d
+kill threw java.lang.ArrayIndexOutOfBoundsException
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1.1013*2n.638*1.422*1.698*1.701*1.579*5n.402*1.1278*1.546*2.832*2.17*1. eq=0:579*1w.2:64*1w.4:593*1w.5:831*1w.10:16*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=1/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/4
+out p0 001f83000000000000596f752068617665206465666561746564207031210a000bcc766963746f72790a
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=45*1.190*1000.579*1.400*1.795*1.9*1.546*1.81*1.638*1000n.7*1.13*1.81*1.981*1n.24*1000n.81*1.10*5.75*1.1278*1.11*1000.64*2n.317*1.700*1.10*1000.795*1.8*5n.316*2n.1013*1000.312*1. eq=4:1075*1w.5:1156*1w.8:1213*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002150; ev= killed=true kt=0 skull=false charge=false pk=0/1 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/2
+out p1 0009cc64656174680a0003cb000353
+ground 121,420 20*1/500/-1/-1.
+> tick
+> kill p0 p1
+gamelog LIVE_FEEDS 0 0 5b70312c2068617320504b65642070305d
+log Missing staked item [93, 1] from = p0; to = p1;
+gamelog GENERIC_LOGS 0 0 5b703020776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a313a7031204020283132312c20343230295d206f6e20283132302c203432302920616e642064726f7070656420285b69643a3534365d20536861726b20782031292c285b69643a3833325d2068616c6c6f7765656e206d61736b20782031292c285b69643a31375d20426f6f747320782031292c5d
+saveTogether p0 p1
+kill ok
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1.1013*2n.638*1.422*1.698*1.701*1.579*5n.402*1.1278*1. eq=0:579*1w.2:64*1w.4:593*1w.5:831*1w.10:16*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002580; ev=Player_Add_Skull;Reset_Killed; killed=true kt=0 skull=false charge=false pk=1/1 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/4
+out p0 0009cc64656174680a0003cb00035300047b0900047b0900047b09000d190000090006f0000003b0001c99035353010100000003000000530000005300000001000000010013fe0505024304004004025105033f08001000343509000e000003f5000100000002027e00000000000101a6000002ba000002bd000002430001000000050192000004fe0000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=45*1.190*1000.579*1.400*1.795*1.9*1.546*1.81*1.638*1000n.7*1.13*1.81*1.981*1n.24*1000n.81*1.10*5.75*1.1278*1.11*1000.64*2n.317*1.700*1.10*1000.795*1.8*5n.316*2n.1013*1000.312*1. eq=4:1075*1w.5:1156*1w.8:1213*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002150; ev= killed=true kt=0 skull=false charge=false pk=1/1 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/2
+out p1 001f83000000000000596f752068617665206465666561746564207030210a000bcc766963746f72790a
+ground 120,420 20*1/501/-1/-1.546*1/501/-1/-1.832*1/501/-1/-1.17*1/501/-1/-1.
+> tick 6
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1.1013*2n.638*1.422*1.698*1.701*1.579*5n.402*1.1278*1. eq=0:579*1w.2:64*1w.4:593*1w.5:831*1w.10:16*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002580; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=1/1 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/4
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1.1013*2n.638*1.422*1.698*1.701*1.579*5n.402*1.1278*1. eq=0:579*1w.2:64*1w.4:593*1w.5:831*1w.10:16*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002580; ev= killed=false kt=0 skull=false charge=false pk=1/1 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/4
+> tick 8
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT OP_INV SPELL_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 120 420 10009
+> stat 0 3 30 99
+> player 1 121 420 10009
+> stat 1 3 30 99
+> player 2 120 419 235
+> stat 2 3 99 99
+> player 3 122 418 10009
+> stat 3 3 30 99
+> watch 120 420
+> watch 121 420
+> watch 120 419
+> watch 122 418
+> watch 119 421
+> watch 123 420
+> watch 121 422
+> watch 118 419
+> watch 120 648
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 120,420 
+ground 121,420 
+ground 120,419 
+ground 122,418 
+ground 119,421 
+ground 123,420 
+ground 121,422 
+ground 118,419 
+ground 120,648 
+> inv 0 4 1 0 0
+> inv 0 7 1 0 0
+> inv 0 577 1 0 0
+> inv 0 597 1 0 0
+> inv 0 8 1 0 0
+> inv 0 699 1 0 0
+> inv 0 1263 1 0 0
+> inv 0 24 1000 1 0
+> eq 0 12 190 1
+> bank 0 10 1
+> bank 0 698 1
+> inv 1 93 1 0 0
+> inv 1 312 1 0 0
+> eq 1 7 700 1
+> inv 1 0 1 0 0
+> set 1 skull 1200000
+> inv 2 677 1 0 0
+> inv 2 1 1 0 0
+> inv 2 13 1 0 0
+> eq 2 1 166 1
+> eq 2 1 522 1
+> bank 2 698 1
+> inv 3 17 1 0 0
+> inv 3 1156 1 0 0
+> eq 3 12 190 1
+> bank 3 701 1
+> bank 3 699 1
+> duel 0 1 1 1111
+> duel 1 0 1 1111
+> stake 0 308 1 0
+> inv 0 308 2 0 0
+> stake 0 1156 1 0
+> inv 0 1156 1 0 0
+> stake 1 1263 1 0
+> inv 1 1263 2 0 0
+> stake 1 400 1 0
+> inv 1 400 1 0 0
+> duel 2 3 1 1111
+> duel 3 2 1 1111
+> stake 2 698 1 0
+> inv 2 698 2 0 0
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=4*1.7*1.577*1.597*1.8*1.699*1.1263*1.24*1000n.308*2.1156*1. eq=12:190*1w. bank=10*1.698*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/2
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=93*1.312*1.0*1.1263*2.400*1. eq=7:700*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/2
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=677*1.1*1.13*1.698*2. eq=1:522*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/1
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.1156*1. eq=12:190*1w. bank=701*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/0
+> fight p0 p1
+> tick
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=4*1.7*1.577*1.597*1.8*1.699*1.1263*1.24*1000n.308*2.1156*1. eq=12:190*1w. bank=10*1.698*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0003e1000ccc636f6d62617432620a
+p1 at=121,420 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=93*1.312*1.0*1.1263*2.400*1. eq=7:700*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.29/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 0003e1001f83000000000000596f752061726520756e6465722061747461636b210a000fcc756e64657261747461636b0a000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 500 1
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+> kill p2 -
+gamelog GENERIC_LOGS 0 0 5b703220776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a333a7033204020283132322c20343138295d206f6e20283132302c203431392920616e642064726f7070656420285b69643a3639385d20537465656c206761756e746c65747320782031292c5d
+saveTogether p2 p3
+kill ok
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=677*1.1*1.13*1. eq=1:522*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000430; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/1
+out p2 0800cf00646561746801a401e90203010bb0d60002090006f0000003060462040b0704080d6f0302a50001006e00b1010101630101010101010101010101010101010101630101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 120,419 20*1/0/-1/-1.698*1/503/-1/-1.
+> tick 6
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=4*1.7*1.577*1.597*1.8*1.699*1.1263*1.24*1000n.308*2.1156*1. eq=12:190*1w. bank=10*1.698*1. pray=00000000000000 lv=1/1.1/1.1/1.29/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432620a
+out p1 000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 501 1
+rng melee-accuracy 501 2
+rng melee-damage 501 1
+out p0 000ccc636f6d62617432610a
+p1 at=121,420 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=93*1.312*1.0*1.1263*2.400*1. eq=7:700*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.29/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 2
+rng melee-accuracy 500 4
+rng melee-damage 500 2
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=677*1.1*1.13*1. eq=1:522*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000430; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/1
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=4*1.7*1.577*1.597*1.8*1.699*1.1263*1.24*1000n.308*2.1156*1. eq=12:190*1w. bank=10*1.698*1. pray=00000000000000 lv=1/1.1/1.1/1.29/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 501 2
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+> kill p0 -
+gamelog GENERIC_LOGS 0 0 5b703020776173206b696c6c656420286475656c3a66616c736529206279206e756c6c206f6e20283132312c203432302920616e642064726f7070656420285b69643a3539375d204368617267656420447261676f6e73746f6e6520416d756c657420782031292c285b69643a385d2049726f6e20506c617465204d61696c20426f647920782031292c285b69643a375d2049726f6e20436861696e204d61696c20426f647920782031292c285b69643a3330385d2042726f6e7a6520506c617465204d61696c20746f7020782032292c285b69643a313236335d20536c656570696e672042616720782031292c285b69643a345d20576f6f64656e20536869656c6420782031292c285b69643a3639395d206761756e746c657473206f6620676f6c64736d697468696e6720782031292c285b69643a3537375d2050617274792048617420782031292c285b69643a313135365d2042756e6e79206561727320782031292c285b69643a32345d20416d756c6574206f662047686f7374537065616b207820312c303030292c285b69643a3139305d2043726f7373626f7720626f6c747320782031292c5d
+kill ok
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank=10*1.698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003010;last_skull=1750000000000; ev=Player_Add_Skull;Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0009cc64656174680a0003cb000353001c99010101010100000001000000010000000100000001000000010004fe0000043500001c99010101010100000001000000010000000100000001000000010004fe00000d190000090006f0000003b0001c99010101010100000001000000010000000100000001000000010004fe0000043500007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=93*1.312*1.0*1.1263*2.400*1. eq=7:700*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.29/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+ground 121,420 20*1/0/-1/-1.597*1/0/500/-1.8*1/0/500/-1.7*1/0/500/-1.308*2/0/500/-1.1263*1/0/500/-1.4*1/0/500/-1.699*1/500/-1/-1.577*1/0/500/-1.1156*1/500/-1/-1.24*1000n/500/-1/-1.190*1/0/500/-1.
+> tick 3
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank=10*1.698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003010;last_skull=1750000000000; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+> kill p3 p2
+gamelog GENERIC_LOGS 0 0 5b703320776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a323a7032204020283132302c20363438295d206f6e20283132322c203431382920616e642064726f70706564204e6f7468696e675d
+saveTogether p3 p2
+kill ok
+out p2 1a001e000000596f752068617665206465666561746564207033210a00b200766963746f7279
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.1156*1. eq=12:190*1w. bank=701*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000004300; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/0
+out p3 0009cc64656174680a0003cb000353000d190003090006f0000003b0001c9901010101010000000100000001000000010000000100000001000bfe010c00be00000001000c35020011000004840000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 122,418 20*1/502/-1/-1.
+> tick 7
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank=10*1.698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003010;last_skull=1750000000000; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.1156*1. eq=12:190*1w. bank=701*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000004300; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/0
+> tick 8
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND WEAR_OBJ TIMED_EVENT PLAYER_RANGE_PLAYER OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 120 420 10009
+> stat 0 3 30 99
+> player 1 121 420 10009
+> stat 1 3 10 99
+> player 2 120 419 235
+> stat 2 3 30 99
+> player 3 122 418 10009
+> stat 3 3 30 99
+> watch 120 420
+> watch 121 420
+> watch 120 419
+> watch 122 418
+> watch 119 421
+> watch 123 420
+> watch 121 422
+> watch 118 419
+> watch 120 648
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 120,420 
+ground 121,420 
+ground 120,419 
+ground 122,418 
+ground 119,421 
+ground 123,420 
+ground 121,422 
+ground 118,419 
+ground 120,648 
+> eq 0 7 422 1
+> eq 0 12 190 1
+> bank 0 10 1
+> set 0 skull 1200000
+> inv 1 981 1 0 0
+> eq 1 3 699 1
+> eq 1 12 638 1
+> bank 1 699 1
+> set 1 skull 1200000
+> eq 2 0 522 1
+> inv 2 546 1 0 0
+> inv 2 2 1000 1 0
+> inv 2 401 1 0 0
+> bank 2 701 1
+> set 2 skull 1200000
+> inv 3 402 1 0 0
+> inv 3 8 1 0 0
+> inv 3 20 1 0 0
+> bank 3 700 1
+> duel 0 1 1 0100
+> duel 1 0 1 0100
+> stake 0 60 1 0
+> inv 0 60 1 0 0
+> stake 1 597 1 0
+> inv 1 597 1 0 0
+> duel 2 3 1 0100
+> duel 3 2 1 0100
+> stake 2 578 1 0
+> inv 2 578 1 0 0
+> stake 2 597 1 0
+> inv 2 597 1 0 0
+> stake 2 981 1 0
+> inv 2 981 1 0 0
+> stake 2 9 1 0
+> inv 2 9 2 0 0
+> stake 3 0 1 0
+> inv 3 0 2 0 0
+> stake 3 546 1 0
+> inv 3 546 1 0 0
+> stake 3 638 1 0
+> inv 3 638 1 0 0
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=60*1. eq=7:422*1w.12:190*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/1
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=981*1.597*1. eq=3:699*1w.12:638*1w. bank=699*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/1
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=546*1.2*1000n.401*1.578*1.597*1.981*1.9*2. eq=0:522*1w. bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=402*1.8*1.20*1.0*2.546*1.638*1. eq= bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/3
+> fight p0 p1
+> tick 3
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=60*1. eq=7:422*1w.12:190*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0003e1000ccc636f6d62617432620a
+p1 at=121,420 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=981*1.597*1. eq=3:699*1w.12:638*1w. bank=699*1. pray=00000000000000 lv=1/1.1/1.1/1.9/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 0003e1001f83000000000000596f752061726520756e6465722061747461636b210a000fcc756e64657261747461636b0a000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 500 1
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=60*1. eq=7:422*1w.12:190*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.29/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432620a
+out p1 000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 501 1
+rng melee-accuracy 501 2
+rng melee-damage 501 1
+> kill p3 -
+gamelog GENERIC_LOGS 0 0 5b703320776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a323a7032204020283132302c20343139295d206f6e20283132322c203431382920616e642064726f7070656420285b69643a305d2049726f6e204d61636520782031292c285b69643a3534365d20536861726b20782031292c285b69643a3633385d2049726f6e204172726f777320782031292c5d
+saveTogether p3 p2
+kill ok
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=402*1.8*1.20*1. eq= bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000001290; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/3
+out p3 0009cc64656174680a0003cb00035300047b0300047b0300047b03000d190003090006f0000003b0001c99010101010100000001000000010000000100000001000000010004fe0000103503019200000008000000140000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 122,418 20*1/0/-1/-1.0*1/502/-1/-1.546*1/502/-1/-1.638*1/502/-1/-1.
+> tick 2
+out p0 000ccc636f6d62617432610a
+p1 at=121,420 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=981*1.597*1. eq=3:699*1w.12:638*1w. bank=699*1. pray=00000000000000 lv=1/1.1/1.1/1.9/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 2
+rng melee-accuracy 500 4
+rng melee-damage 500 2
+> kill p2 p3
+gamelog GENERIC_LOGS 0 0 5b703220776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a333a7033204020283132302c20363438295d206f6e20283132302c203431392920616e642064726f7070656420285b69643a3537385d2050617274792048617420782031292c285b69643a3539375d204368617267656420447261676f6e73746f6e6520416d756c657420782031292c285b69643a3938315d20476e6f6d652042616c6c20782031292c285b69643a395d2049726f6e20506c617465204d61696c204c65677320782031292c5d
+saveTogether p2 p3
+kill ok
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=546*1.2*1000n.401*1. eq=0:522*1w. bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002150; ev=Player_Add_Skull;Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+out p2 0800cf00646561746801a401e90203010203380203440203b50bb02e0002090006f0000003060434040b07040a911b030222040603e8016e003d010101630101010101010101010101010101010101630101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+out p3 001f83000000000000596f752068617665206465666561746564207032210a000bcc766963746f72790a
+ground 120,419 20*1/503/-1/-1.578*1/503/-1/-1.597*1/503/-1/-1.981*1/503/-1/-1.9*1/503/-1/-1.
+> tick 7
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=546*1.2*1000n.401*1. eq=0:522*1w. bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002150; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=60*1. eq=7:422*1w.12:190*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.29/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 501 2
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=402*1.8*1.20*1. eq= bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000001290; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/3
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 3
+rng melee-accuracy 500 6
+rng melee-damage 500 3
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=546*1.2*1000n.401*1. eq=0:522*1w. bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002150; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=60*1. eq=7:422*1w.12:190*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.28/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432620a
+out p1 000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 501 3
+rng melee-accuracy 501 6
+rng melee-damage 501 3
+> kill p0 p1
+gamelog LIVE_FEEDS 0 0 5b70312c2068617320504b65642070305d
+kill threw java.lang.ArrayIndexOutOfBoundsException
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq=12:190*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.28/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000005160;last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=true kt=0 skull=true charge=false pk=0/1 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0009cc64656174680a0003cb000353
+p1 at=121,420 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=981*1.597*1. eq=3:699*1w.12:638*1w. bank=699*1. pray=00000000000000 lv=1/1.1/1.1/1.9/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=1/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 001f83000000000000596f752068617665206465666561746564207030210a000bcc766963746f72790a
+ground 121,420 20*1/501/-1/-1.60*1/501/-1/k501.
+> tick 2
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 4
+rng melee-accuracy 500 8
+rng melee-damage 500 4
+> tick 8
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq=12:190*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.28/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000005160;last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=true kt=0 skull=true charge=false pk=0/1 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 501 4
+rng melee-accuracy 501 8
+rng melee-damage 501 4
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 5
+rng melee-accuracy 500 10
+rng melee-damage 500 5
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq=12:190*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.27/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000005160;last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=true kt=0 skull=true charge=false pk=0/1 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432620a
+out p1 000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 501 5
+rng melee-accuracy 501 10
+rng melee-damage 501 5
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 6
+rng melee-accuracy 500 12
+rng melee-damage 500 6
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV DROP_OBJ USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 120 420 10009
+> stat 0 3 10 99
+> player 1 121 420 10009
+> stat 1 3 10 99
+> player 2 120 419 235
+> stat 2 3 30 99
+> player 3 122 418 10009
+> stat 3 3 30 99
+> watch 120 420
+> watch 121 420
+> watch 120 419
+> watch 122 418
+> watch 119 421
+> watch 123 420
+> watch 121 422
+> watch 118 419
+> watch 120 648
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 120,420 
+ground 121,420 
+ground 120,419 
+ground 122,418 
+ground 119,421 
+ground 123,420 
+ground 121,422 
+ground 118,419 
+ground 120,648 
+> inv 0 700 1 0 0
+> inv 0 45 1 0 0
+> inv 0 581 1 1 0
+> inv 0 190 2 0 0
+> inv 0 578 1 0 0
+> eq 0 12 11 1
+> bank 0 699 1
+> inv 1 1263 1 0 0
+> inv 1 578 1 0 0
+> eq 1 7 28 1
+> inv 1 575 1 0 0
+> eq 1 12 638 40
+> inv 2 699 1 0 0
+> inv 2 24 2 1 0
+> eq 2 10 579 1
+> eq 2 12 11 1
+> bank 2 698 1
+> set 2 skull 1200000
+> inv 3 1278 1 0 0
+> eq 3 9 312 1
+> eq 3 12 190 40
+> bank 3 10 1
+> bank 3 10 1
+> duel 0 1 1 0000
+> duel 1 0 1 0000
+> stake 0 579 1 0
+> eq 0 3 579 1
+> stake 0 1288 1 0
+> inv 0 1288 1 0 0
+> stake 0 402 1 0
+> inv 0 402 2 0 0
+> stake 0 1156 1 0
+> eq 0 10 1156 1
+> duel 2 3 1 0100
+> duel 3 2 1 0100
+> stake 2 9 1 0
+> inv 2 9 1 0 0
+> stake 2 522 1 0
+> inv 2 522 2 0 0
+> stake 2 981 1 0
+> inv 2 981 1 0 0
+> stake 3 0 1 0
+> inv 3 0 1 0 0
+> stake 3 7 1 0
+> inv 3 7 1 0 0
+> stake 3 1263 1 0
+> inv 3 1263 2 0 0
+> stake 3 546 1 0
+> inv 3 546 2 0 0
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=700*1.45*1.581*1n.190*2.578*1.1288*1.402*2. eq=3:579*1w.10:1156*1w.12:11*1w. bank=699*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/4
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1263*1.578*1.575*1. eq=7:28*1w.12:638*40w. bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/0
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=699*1.24*2n.9*1.522*2.981*1. eq=10:579*1w.12:11*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/3
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1278*1.0*1.7*1.1263*2.546*2. eq=9:312*1w.12:190*40w. bank=10*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/4
+> kill p1 -
+gamelog GENERIC_LOGS 0 0 5b703120776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a303a7030204020283132302c20343230295d206f6e20283132312c203432302920616e642064726f70706564204e6f7468696e675d
+saveTogether p1 p0
+kill ok
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1263*1.578*1.575*1. eq=7:28*1w.12:638*40w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000000; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/0
+out p1 0009cc64656174680a0003cb000353000d190001090006f0000003b0001c9901060601010000000100000006000000060000000100000001000efe0204001c0c027e000000280010350304ef000002420000023f0000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 121,420 20*1/0/-1/-1.
+> tick 5
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1263*1.578*1.575*1. eq=7:28*1w.12:638*40w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000000; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/0
+> kill p2 -
+gamelog GENERIC_LOGS 0 0 5b703220776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a333a7033204020283132322c20343138295d206f6e20283132302c203431392920616e642064726f7070656420285b69643a395d2049726f6e20506c617465204d61696c204c65677320782031292c285b69643a3532325d20447261676f6e73746f6e6520416d756c657420782031292c285b69643a3938315d20476e6f6d652042616c6c20782031292c5d
+saveTogether p2 p3
+kill ok
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=699*1.24*2n. eq=10:579*1w.12:11*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002150; ev=Player_Add_Skull;Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/3
+out p2 0800cf00646561746801a401e90202010202380202440bb0530002090006f00000030601ae010101010802d00202bb0406006e0082010101630101010101010101010101010101010101630101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 120,419 20*1/0/-1/-1.9*1/503/-1/-1.522*1/503/-1/-1.981*1/503/-1/-1.
+> tick 3
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=699*1.24*2n. eq=10:579*1w.12:11*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002150; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/3
+> kill p3 -
+gamelog GENERIC_LOGS 0 0 5b703320776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a323a7032204020283132302c20363438295d206f6e20283132322c203431382920616e642064726f7070656420285b69643a305d2049726f6e204d61636520782031292c285b69643a375d2049726f6e20436861696e204d61696c20426f647920782031292c285b69643a313236335d20536c656570696e672042616720782031292c285b69643a3534365d20536861726b20782031292c5d
+saveTogether p3 p2
+kill ok
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1278*1. eq=9:312*1w.12:190*40w. bank=10*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003440; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/4
+out p3 0009cc64656174680a0003cb00035300047b0100047b0100047b0100047b01000d190003090006f0000003b0001c9915010101010000001500000001000000010000000100000001000efe020101380c00be000000280008350104fe0000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 122,418 20*1/0/-1/-1.0*1/502/-1/-1.7*1/502/-1/-1.1263*1/502/-1/-1.546*1/502/-1/-1.
+> tick
+> tick 8
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=699*1.24*2n. eq=10:579*1w.12:11*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002150; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/3
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1278*1. eq=9:312*1w.12:190*40w. bank=10*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003440; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/4
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 3 10 99
+> player 1 123 652 10009
+> stat 1 3 30 99
+> player 2 125 653 235
+> stat 2 3 30 99
+> player 3 121 654 10009
+> stat 3 3 30 99
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> watch 121 654
+> watch 126 651
+> watch 124 655
+> watch 122 648
+> watch 127 656
+> watch 120 648
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 122,650 
+ground 123,652 
+ground 125,653 
+ground 121,654 
+ground 126,651 
+ground 124,655 
+ground 122,648 
+ground 127,656 
+ground 120,648 
+> eq 0 2 597 1
+> inv 0 1013 2 0 0
+> inv 0 0 1000 1 0
+> inv 0 593 1 0 0
+> inv 0 20 1 0 0
+> inv 0 1213 1 0 0
+> inv 0 832 1 0 0
+> inv 0 579 1 0 0
+> eq 0 2 166 1
+> inv 0 4 1 0 0
+> inv 0 13 1 0 0
+> inv 0 581 1 0 0
+> eq 0 6 60 1
+> eq 0 6 6 1
+> bank 0 10 1
+> bank 0 699 1
+> inv 1 316 1 0 0
+> inv 1 308 1 0 0
+> inv 1 981 1 0 0
+> inv 1 677 1 0 0
+> bank 1 701 1
+> inv 2 9 1 0 0
+> eq 2 12 190 1
+> bank 2 700 1
+> set 2 skull 1200000
+> eq 3 9 4 1
+> inv 3 576 1 0 0
+> inv 3 1156 1 0 0
+> bank 3 701 1
+> bank 3 698 1
+> set 3 skull 1200000
+> duel 0 1 1 0000
+> duel 1 0 1 0000
+> stake 0 1263 1 0
+> inv 0 1263 1 0 0
+> stake 0 20 1 0
+> inv 0 20 1 0 0
+> stake 0 795 1 0
+> inv 0 795 1 0 0
+> stake 1 597 1 0
+> inv 1 597 1 0 0
+> duel 2 3 1 0000
+> duel 3 2 1 0000
+> stake 2 7 1 0
+> inv 2 7 1 0 0
+> stake 2 1013 1 0
+> stake 2 8 1 0
+> eq 2 4 8 1
+> stake 2 522 1 0
+> eq 2 0 522 1
+> stake 3 166 1 0
+> inv 3 166 1 0 0
+> stake 3 1263 1 0
+> inv 3 1263 2 0 0
+> stake 3 698 1 0
+> inv 3 698 1 0 0
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1013*2.0*1000n.593*1.20*1.1213*1.832*1.579*1.4*1.13*1.581*1.1263*1.20*1.795*1. eq=2:166*1w.6:6*1w. bank=10*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/3
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=316*1.308*1.981*1.677*1.597*1. eq= bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/1
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=9*1.7*1. eq=0:522*1w.4:8*1w.12:190*1w. bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=576*1.1156*1.166*1.1263*2.698*1. eq=9:4*1w. bank=701*1.698*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/3
+> fight p0 p1
+> tick 2
+p0 at=123,652 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1013*2.0*1000n.593*1.20*1.1213*1.832*1.579*1.4*1.13*1.581*1.1263*1.20*1.795*1. eq=2:166*1w.6:6*1w. bank=10*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0003e1000ccc636f6d62617432620a
+p1 at=123,652 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=316*1.308*1.981*1.677*1.597*1. eq= bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.29/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 0003e1001f83000000000000596f752061726520756e6465722061747461636b210a000fcc756e64657261747461636b0a000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 500 1
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+> kill p3 p2
+gamelog GENERIC_LOGS 0 0 5b703320776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a323a7032204020283132352c20363533295d206f6e20283132312c203635342920616e642064726f7070656420285b69643a3136365d2074696e646572626f7820782031292c285b69643a313236335d20536c656570696e672042616720782031292c285b69643a3639385d20537465656c206761756e746c65747320782031292c5d
+saveTogether p3 p2
+kill ok
+out p2 1a0086000000596f752068617665206465666561746564207033210a00a500766963746f7279
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=576*1.1156*1. eq=9:4*1w. bank=701*1.698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860; ev=Player_Add_Skull;Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/3
+out p3 0009cc64656174680a0003cb00035300047b0200047b0200047b02000d190003090006f0000003b0001c99050101010100000005000000010000000100000001000000010007fe01030004000c35020240000004840000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 121,654 20*1/502/-1/-1.166*1/502/-1/-1.1263*1/502/-1/-1.698*1/502/-1/-1.
+> tick 3
+p0 at=123,652 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=1013*2.0*1000n.593*1.20*1.1213*1.832*1.579*1.4*1.13*1.581*1.1263*1.20*1.795*1. eq=2:166*1w.6:6*1w. bank=10*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=576*1.1156*1. eq=9:4*1w. bank=701*1.698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/3
+rng combat-script:PlayerPoisonScript 501 1
+rng melee-accuracy 501 2
+rng melee-damage 501 1
+out p0 000ccc636f6d62617432610a
+p1 at=123,652 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=316*1.308*1.981*1.677*1.597*1. eq= bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.29/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 2
+rng melee-accuracy 500 4
+rng melee-damage 500 2
+> kill p2 p3
+log Missing staked item [1013, 1] from = p2; to = p3;
+gamelog GENERIC_LOGS 0 0 5b703220776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a333a7033204020283132302c20363438295d206f6e20283132352c203635332920616e642064726f7070656420285b69643a375d2049726f6e20436861696e204d61696c20426f647920782031292c285b69643a385d2049726f6e20506c617465204d61696c20426f647920782031292c285b69643a3532325d20447261676f6e73746f6e6520416d756c657420782031292c5d
+saveTogether p2 p3
+kill ok
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,2,0,0,0,0,0,0,0,0,0,0, inv=9*1. eq=12:190*1w. bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002150; ev=Player_Add_Skull;Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+out p2 080062006465617468015101100201440604d3040b07040601ae010101010bb0b40002090006f000000306017f010101010409d601006e0072010101630101010101010101010101010101010101630101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+out p3 001f83000000000000596f752068617665206465666561746564207032210a000bcc766963746f72790a
+ground 125,653 20*1/503/-1/-1.7*1/503/-1/-1.8*1/503/-1/-1.522*1/503/-1/-1.
+> tick 4
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,2,0,0,0,0,0,0,0,0,0,0, inv=9*1. eq=12:190*1w. bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002150; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=576*1.1156*1. eq=9:4*1w. bank=701*1.698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/3
+rng combat-script:PlayerPoisonScript 501 2
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 3
+rng melee-accuracy 500 6
+rng melee-damage 500 3
+> kill p0 p1
+kill threw java.lang.ArrayIndexOutOfBoundsException
+p0 at=123,652 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=1,0,0,0,0,0,0,0,0,0,0,0, inv=1013*2.0*1000n. eq= bank=10*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003870;last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=true kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0009cc64656174680a0003cb000353001c99010101010100000001000000010000000100000001000000010007fe01ff00a6
+out p1 001f83000000000000596f752068617665206465666561746564207030210a000bcc766963746f72790a
+ground 123,652 20*1/501/-1/-1.593*1/501/-1/k501.795*1/501/-1/k501.6*1/501/-1/k501.1213*1/500/-1/-1.1263*1/501/-1/k501.4*1/501/-1/k501.832*1/501/-1/k501.13*1/501/-1/k501.579*1/501/-1/k501.581*1/501/-1/k501.20*1/501/-1/k501.20*1/501/-1/k501.
+> tick 6
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,2,0,0,0,0,0,0,0,0,0,0, inv=9*1. eq=12:190*1w. bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000002150; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+p0 at=123,652 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=1,0,0,0,0,0,0,0,0,0,0,0, inv=1013*2.0*1000n. eq= bank=10*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.9/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003870;last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=true kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432620a
+out p1 000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 501 3
+rng melee-accuracy 501 6
+rng melee-damage 501 3
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 4
+rng melee-accuracy 500 8
+rng melee-damage 500 4
+p0 at=123,652 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=1,0,0,0,0,0,0,0,0,0,0,0, inv=1013*2.0*1000n. eq= bank=10*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.9/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003870;last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=true kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 501 4
+rng melee-accuracy 501 8
+rng melee-damage 501 4
+> tick 8
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 5
+rng melee-accuracy 500 10
+rng melee-damage 500 5
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 501 5
+rng melee-accuracy 501 10
+rng melee-damage 501 5
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 6
+rng melee-accuracy 500 12
+rng melee-damage 500 6
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 501 6
+rng melee-accuracy 501 12
+rng melee-damage 501 6
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 120 420 10009
+> stat 0 3 10 99
+> player 1 121 420 10009
+> stat 1 3 99 99
+> player 2 120 419 235
+> stat 2 3 10 99
+> player 3 122 418 10009
+> stat 3 3 30 99
+> watch 120 420
+> watch 121 420
+> watch 120 419
+> watch 122 418
+> watch 119 421
+> watch 123 420
+> watch 121 422
+> watch 118 419
+> watch 120 648
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 120,420 
+ground 121,420 
+ground 120,419 
+ground 122,418 
+ground 119,421 
+ground 123,420 
+ground 121,422 
+ground 118,419 
+ground 120,648 
+> eq 0 1 190 2
+> eq 0 6 576 1
+> eq 0 12 11 1
+> inv 1 546 1 0 0
+> inv 1 576 1 0 0
+> inv 1 81 1 0 0
+> eq 1 6 15 1
+> inv 1 1013 2 1 0
+> inv 1 1075 1 0 0
+> eq 1 0 402 1
+> inv 1 832 1 0 0
+> bank 1 700 1
+> eq 2 5 698 1
+> inv 2 11 1 0 0
+> inv 2 308 1 0 0
+> inv 3 16 1000 1 0
+> bank 3 10 1
+> bank 3 700 1
+> duel 0 1 1 1111
+> duel 1 0 1 1111
+> stake 1 6 1 0
+> inv 1 6 2 0 0
+> duel 2 3 1 0000
+> duel 3 2 1 0000
+> stake 3 10 2 0
+> inv 3 10 2 0 0
+> stake 3 60 1 0
+> inv 3 60 1 0 0
+> stake 3 8 1 0
+> inv 3 8 1 0 0
+> stake 3 308 1 0
+> inv 3 308 1 0 0
+> dump
+p0 at=120,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq=1:190*2w.6:576*1w.12:11*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/0
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=546*1.576*1.81*1.1013*2n.1075*1.832*1.6*2. eq=0:402*1w.6:15*1w. bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/1
+p2 at=120,419 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*1.308*1. eq=5:698*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/0
+p3 at=122,418 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1000n.10*2.60*1.8*1.308*1. eq= bank=10*1.700*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/4
+> fight p0 p1
+> tick 3
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq=1:190*2w.6:576*1w.12:11*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0003e1000ccc636f6d62617432620a
+p1 at=121,420 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=546*1.576*1.81*1.1013*2n.1075*1.832*1.6*2. eq=0:402*1w.6:15*1w. bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.98/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 0003e1001f83000000000000596f752061726520756e6465722061747461636b210a000fcc756e64657261747461636b0a000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 500 1
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+p0 at=121,420 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq=1:190*2w.6:576*1w.12:11*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 501 1
+rng melee-accuracy 501 2
+rng melee-damage 501 1
+> kill p0 p1
+gamelog LIVE_FEEDS 0 0 5b70312c2068617320504b65642070305d
+gamelog GENERIC_LOGS 0 0 5b703020776173206b696c6c656420286475656c3a66616c736529206279205b506c617965723a313a7031204020283132312c20343230295d206f6e20283132312c203432302920616e642064726f7070656420285b69643a3537365d2050617274792048617420782031292c285b69643a31315d2042726f6e7a65204172726f777320782031292c285b69643a3139305d2043726f7373626f7720626f6c747320782032292c5d
+kill ok
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000001290;last_skull=1750000000000; ev=Player_Add_Skull;Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/1 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0009cc64656174680a0003cb000353001c99010101010100000001000000010000000100000001000000010012fe020c00be000000020c000b00000001001c9901010101010000000100000001000000010000000100000001000bfe010c00be00000002001c99010101010100000001000000010000000100000001000000010004fe0000043500001c99010101010100000001000000010000000100000001000000010004fe00000d190000090006f0000003b0001c99010101010100000001000000010000000100000001000000010004fe0000043500007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+p1 at=121,420 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=546*1.576*1.81*1.1013*2n.1075*1.832*1.6*2. eq=0:402*1w.6:15*1w. bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.98/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=1/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 001f83000000000000596f752068617665206465666561746564207030210a000bcc766963746f72790a
+ground 121,420 20*1/501/-1/-1.576*1/501/-1/k501.11*1/501/-1/k501.190*2/501/-1/k501.
+> tick 4
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000001290;last_skull=1750000000000; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/1 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+> kill p3 -
+gamelog GENERIC_LOGS 0 0 5b703320776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a323a7032204020283132302c20343139295d206f6e20283132322c203431382920616e642064726f7070656420285b69643a31305d20436f696e7320782032292c285b69643a36305d2043726f7373626f7720782031292c285b69643a385d2049726f6e20506c617465204d61696c20426f647920782031292c285b69643a3330385d2042726f6e7a6520506c617465204d61696c20746f7020782031292c5d
+saveTogether p3 p2
+kill ok
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1000n. eq= bank=10*1.700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003010; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/4
+out p3 0009cc64656174680a0003cb00035300047b0100047b0100047b0100047b01000d190003090006f0000003b0001c99010101010100000001000000010000000100000001000000010004fe00000c350100100001000003e8007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 122,418 20*1/0/-1/-1.10*2/502/-1/-1.60*1/502/-1/-1.8*1/502/-1/-1.308*1/502/-1/-1.
+> tick 4
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000001290;last_skull=1750000000000; ev= killed=false kt=0 skull=false charge=false pk=0/1 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+> kill p1 p0
+gamelog GENERIC_LOGS 0 0 5b703120776173206b696c6c656420286475656c3a66616c736529206279205b506c617965723a303a7030204020283132302c20363438295d206f6e20283132312c203432302920616e642064726f7070656420285b69643a365d204c617267652049726f6e2048656c6d657420782032292c285b69643a31355d204c6561746865722041726d6f757220782031292c285b69643a3833325d2068616c6c6f7765656e206d61736b20782031292c285b69643a313037355d2049726f6e207468726f77696e67206b6e69666520782031292c285b69643a3537365d2050617274792048617420782031292c285b69643a313031335d2042726f6e7a65205468726f77696e67204461727420782032292c5d
+kill ok
+out p0 001f83000000000000596f752068617665206465666561746564207031210a000bcc766963746f72790a
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=546*1.81*1. eq=0:402*1w. bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000004730; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=1/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 0009cc64656174680a0003cb000353001c99320101010100000032000000010000000100000001000000010007fe01020192000c35020222000000510000001c99320101010100000032000000010000000100000001000000010007fe01020192000d190001090006f0000003b0001c99320101010100000032000000010000000100000001000000010007fe01020192000c35020222000000510000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 121,420 20*1/501/-1/-1.576*1/501/-1/k501.11*1/501/-1/k501.190*2/501/-1/k501.20*1/500/-1/-1.6*2/500/-1/k500.15*1/500/-1/k500.832*1/500/-1/k500.1075*1/500/-1/k500.576*1/500/-1/k500.1013*2n/500/-1/k500.
+> tick 4
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=16*1000n. eq= bank=10*1.700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003010; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/4
+> tick 8
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=546*1.81*1. eq=0:402*1w. bank=700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000004730; ev= killed=false kt=0 skull=false charge=false pk=1/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 3 99 99
+> player 1 123 652 10009
+> stat 1 3 10 99
+> player 2 125 653 235
+> stat 2 3 99 99
+> player 3 121 654 10009
+> stat 3 3 10 99
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> watch 121 654
+> watch 126 651
+> watch 124 655
+> watch 122 648
+> watch 127 656
+> watch 120 648
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 122,650 
+ground 123,652 
+ground 125,653 
+ground 121,654 
+ground 126,651 
+ground 124,655 
+ground 122,648 
+ground 127,656 
+ground 120,648 
+> inv 0 312 1 0 0
+> inv 0 60 1 0 0
+> inv 0 24 1 0 0
+> inv 0 190 5 0 0
+> inv 0 17 1 0 0
+> eq 0 12 190 40
+> bank 0 700 1
+> bank 0 10 1
+> inv 1 17 1 0 0
+> eq 1 2 698 1
+> eq 1 1 81 1
+> inv 1 698 1 0 0
+> bank 1 701 1
+> inv 2 7 1 0 0
+> eq 2 9 28 1
+> inv 2 401 1 0 0
+> bank 2 698 1
+> bank 2 700 1
+> inv 3 317 1 0 0
+> inv 3 17 1 0 0
+> inv 3 575 5 1 0
+> eq 3 5 575 1
+> inv 3 577 1 0 0
+> inv 3 578 1 0 0
+> inv 3 700 1 0 0
+> inv 3 1278 1 0 0
+> inv 3 317 1 0 0
+> inv 3 400 1 0 0
+> inv 3 316 1 0 0
+> inv 3 522 1 0 0
+> inv 3 166 1 0 0
+> inv 3 7 1 0 0
+> bank 3 699 1
+> set 3 skull 1200000
+> duel 0 1 1 0100
+> duel 1 0 1 0100
+> stake 0 16 1 0
+> inv 0 16 1 0 0
+> stake 0 13 1 0
+> inv 0 13 1 0 0
+> stake 0 581 1 0
+> stake 1 15 1 0
+> eq 1 7 15 1
+> stake 1 1075 1 0
+> eq 1 6 1075 1
+> duel 2 3 1 0000
+> duel 3 2 1 0000
+> stake 3 580 1 0
+> eq 3 4 580 1
+> stake 3 308 1 0
+> inv 3 308 1 0 0
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.60*1.24*1.190*5.17*1.16*1.13*1. eq=12:190*40w. bank=700*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/3
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=17*1.698*1. eq=1:81*1w.2:698*1w.6:1075*1w.7:15*1w. bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/2
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=7*1.401*1. eq=9:28*1w. bank=698*1.700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/0
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=317*1.17*1.575*5n.577*1.578*1.700*1.1278*1.317*1.400*1.316*1.522*1.166*1.7*1.308*1. eq=4:580*1w.5:575*1w. bank=699*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/2
+> kill p2 -
+gamelog GENERIC_LOGS 0 0 5b703220776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a333a7033204020283132312c20363534295d206f6e20283132352c203635332920616e642064726f70706564204e6f7468696e675d
+saveTogether p2 p3
+kill ok
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=7*1.401*1. eq=9:28*1w. bank=698*1.700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000000; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/0
+out p2 0800cf00646561746801a401e90bb09f0002090006f0000003060156010606010691fe020007016e00d6010101630101010101010101010101010101010101630101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 125,653 20*1/0/-1/-1.
+> tick 2
+> kill p0 -
+log Missing staked item [581, 1] from = p0; to = p1;
+gamelog GENERIC_LOGS 0 0 5b703020776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a313a7031204020283132332c20363532295d206f6e20283132322c203635302920616e642064726f7070656420285b69643a31365d204c65617468657220476c6f76657320782031292c285b69643a31335d204b6e69666520782031292c5d
+saveTogether p0 p1
+kill ok
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.60*1.24*1.190*5.17*1. eq=12:190*40w. bank=700*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/3
+out p0 0009cc64656174680a0003cb00035300047b0500047b05000d190000090006f0000003b0001c9901010101010000000100000001000000010000000100000001000bfe010c00be00000028001c350501380000003c00000018000000be00000000000500110000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 122,650 20*1/0/-1/-1.16*1/501/-1/-1.13*1/501/-1/-1.
+> tick 6
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=7*1.401*1. eq=9:28*1w. bank=698*1.700*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000000; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/0
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=312*1.60*1.24*1.190*5.17*1. eq=12:190*40w. bank=700*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/3
+> kill p3 p2
+gamelog GENERIC_LOGS 0 0 5b703320776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a323a7032204020283132302c20363438295d206f6e20283132312c203635342920616e642064726f7070656420285b69643a3538305d2050617274792048617420782031292c285b69643a3330385d2042726f6e7a6520506c617465204d61696c20746f7020782031292c5d
+saveTogether p3 p2
+kill ok
+out p2 1a0098000000596f752068617665206465666561746564207033210a006700766963746f7279
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=317*1.17*1.575*5n.577*1.578*1.700*1.1278*1.317*1.400*1.316*1.522*1.166*1.7*1. eq=5:575*1w. bank=699*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003440; ev=Player_Add_Skull;Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/2
+out p3 0009cc64656174680a0003cb000353001c99010101010100000001000000010000000100000001000000010007fe01ff023f00047b0d000d190003090006f0000003b0001c99010101010100000001000000010000000100000001000000010007fe01ff023f003c350d013d000000110000023f000100000005024100000242000002bc000004fe0000013d000001900000013c0000020a000000a6000000070000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 121,654 20*1/502/-1/-1.580*1/502/-1/-1.308*1/502/-1/-1.
+> tick 2
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=317*1.17*1.575*5n.577*1.578*1.700*1.1278*1.317*1.400*1.316*1.522*1.166*1.7*1. eq=5:575*1w. bank=699*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003440; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/2
+> tick 8
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=317*1.17*1.575*5n.577*1.578*1.700*1.1278*1.317*1.400*1.316*1.522*1.166*1.7*1. eq=5:575*1w. bank=699*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003440; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/2
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 3 99 99
+> player 1 123 652 10009
+> stat 1 3 30 99
+> player 2 125 653 235
+> stat 2 3 10 99
+> player 3 121 654 10009
+> stat 3 3 30 99
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> watch 121 654
+> watch 126 651
+> watch 124 655
+> watch 122 648
+> watch 127 656
+> watch 120 648
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 122,650 
+ground 123,652 
+ground 125,653 
+ground 121,654 
+ground 126,651 
+ground 124,655 
+ground 122,648 
+ground 127,656 
+ground 120,648 
+> inv 0 14 1 0 0
+> bank 0 10 1
+> inv 1 594 1 0 0
+> inv 1 60 1 0 0
+> inv 1 93 1 0 0
+> inv 1 575 1 0 0
+> inv 1 578 2 1 0
+> inv 1 400 1 0 0
+> inv 1 402 1 0 0
+> eq 1 6 699 1
+> eq 2 12 11 40
+> bank 2 698 1
+> bank 2 699 1
+> inv 3 579 1 0 0
+> inv 3 17 1 0 0
+> eq 3 12 190 1
+> bank 3 700 1
+> bank 3 10 1
+> duel 0 1 1 0100
+> duel 1 0 1 0100
+> stake 0 10 1000 0
+> inv 0 10 1000 0 0
+> stake 0 8 1 0
+> inv 0 8 1 0 0
+> stake 0 1156 1 0
+> eq 0 7 1156 1
+> stake 0 64 1 0
+> eq 0 2 64 1
+> duel 2 3 1 0100
+> duel 3 2 1 0100
+> stake 2 593 1 0
+> stake 2 795 1 0
+> inv 2 795 2 0 0
+> stake 2 1156 1 0
+> inv 2 1156 1 0 0
+> stake 2 576 1 0
+> inv 2 576 2 0 0
+> stake 3 312 1 0
+> inv 3 312 2 0 0
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1.10*1000.8*1. eq=2:64*1w.7:1156*1w. bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/4
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=594*1.60*1.93*1.575*1.578*2n.400*1.402*1. eq=6:699*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/0
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=795*2.1156*1.576*2. eq=12:11*40w. bank=698*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=579*1.17*1.312*2. eq=12:190*1w. bank=700*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/1
+> kill p0 p1
+gamelog GENERIC_LOGS 0 0 5b703020776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a313a7031204020283132332c20363532295d206f6e20283132322c203635302920616e642064726f7070656420285b69643a31305d20436f696e73207820312c303030292c285b69643a385d2049726f6e20506c617465204d61696c20426f647920782031292c285b69643a313135365d2042756e6e79206561727320782031292c285b69643a36345d204d69746872696c2064616767657220782031292c5d
+saveTogether p0 p1
+kill ok
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1. eq= bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000000; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/4
+out p0 0009cc64656174680a0003cb00035300047b0100047b01001c99010c0c0101000000010000000c0000000c00000001000000010007fe01040040001c99010101010100000001000000010000000100000001000000010004fe00000d190000090006f0000003b0001c99010101010100000001000000010000000100000001000000010004fe0000083501000e0000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+out p1 001f83000000000000596f752068617665206465666561746564207030210a000bcc766963746f72790a
+ground 122,650 20*1/501/-1/-1.10*1000/501/-1/-1.8*1/501/-1/-1.1156*1/501/-1/-1.64*1/501/-1/-1.
+> tick 2
+> kill p2 -
+log Missing staked item [593, 1] from = p2; to = p3;
+gamelog GENERIC_LOGS 0 0 5b703220776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a333a7033204020283132312c20363534295d206f6e20283132352c203635332920616e642064726f7070656420285b69643a3739355d20447261676f6e206d656469756d2048656c6d657420782031292c285b69643a313135365d2042756e6e79206561727320782031292c285b69643a3537365d2050617274792048617420782031292c5d
+saveTogether p2 p3
+kill ok
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq=12:11*40w. bank=698*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+out p2 0800cf00646561746801a401e90200010200380200440bb0530002090006f00000030601ae010101010200d06e0082010101630101010101010101010101010101010101630101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 125,653 20*1/0/-1/-1.795*1/503/-1/-1.1156*1/503/-1/-1.576*1/503/-1/-1.
+> tick 2
+> kill p3 p2
+gamelog GENERIC_LOGS 0 0 5b703320776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a323a7032204020283132302c20363438295d206f6e20283132312c203635342920616e642064726f7070656420285b69643a3331325d2049726f6e20506c617465204d61696c20746f7020782031292c5d
+saveTogether p3 p2
+kill ok
+out p2 1a0024000000596f752068617665206465666561746564207033210a00a200766963746f7279
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=579*1.17*1. eq=12:190*1w. bank=700*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000001720; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/1
+out p3 0009cc64656174680a0003cb00035300047b02000d190003090006f0000003b0001c9901010101010000000100000001000000010000000100000001000bfe010c00be00000001000c35020243000000110000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 121,654 20*1/502/-1/-1.312*1/502/-1/-1.
+> tick 4
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1. eq= bank=10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000000; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/4
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq=12:11*40w. bank=698*1.699*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+> tick 8
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=579*1.17*1. eq=12:190*1w. bank=700*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000001720; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/1
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 3 99 99
+> player 1 123 652 10009
+> stat 1 3 30 99
+> player 2 125 653 235
+> stat 2 3 99 99
+> player 3 121 654 10009
+> stat 3 3 10 99
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> watch 121 654
+> watch 126 651
+> watch 124 655
+> watch 122 648
+> watch 127 656
+> watch 120 648
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 122,650 
+ground 123,652 
+ground 125,653 
+ground 121,654 
+ground 126,651 
+ground 124,655 
+ground 122,648 
+ground 127,656 
+ground 120,648 
+> inv 0 14 1 0 0
+> inv 0 316 1 0 0
+> inv 0 15 1 0 0
+> eq 0 9 0 1
+> eq 0 7 1075 1
+> bank 0 698 1
+> set 0 skull 1200000
+> eq 1 5 45 1
+> eq 1 8 1075 1
+> eq 1 12 190 40
+> bank 1 10 1
+> bank 1 10 1
+> inv 2 5 2 1 0
+> inv 2 401 1 0 0
+> inv 2 81 1 0 0
+> inv 2 402 1 0 0
+> inv 2 546 1 0 0
+> bank 2 701 1
+> inv 3 6 1 0 0
+> eq 3 5 831 1
+> inv 3 189 1 0 0
+> inv 3 1213 1 0 0
+> eq 3 12 638 40
+> bank 3 698 1
+> duel 0 1 1 0100
+> duel 1 0 1 0100
+> stake 0 638 2 0
+> eq 0 8 638 2
+> stake 1 594 1 0
+> inv 1 594 1 0 0
+> stake 1 1 1 0
+> inv 1 1 1 0 0
+> stake 1 64 1 0
+> inv 1 64 2 0 0
+> duel 2 3 1 0100
+> duel 3 2 1 0100
+> stake 2 8 1 0
+> inv 2 8 1 0 0
+> stake 2 189 1 0
+> inv 2 189 1 0 0
+> stake 3 1213 1 0
+> inv 3 1213 1 0 0
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1.316*1.15*1. eq=7:1075*1w.8:638*2w.9:0*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/1
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=594*1.1*1.64*2. eq=5:45*1w.8:1075*1w.12:190*40w. bank=10*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p0/3
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=5*2n.401*1.81*1.402*1.546*1.8*1.189*1. eq= bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/2
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.189*1.1213*1.1213*1. eq=5:831*1w.12:638*40w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/1
+> fight p0 p1
+> tick 3
+p0 at=123,652 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1.316*1.15*1. eq=7:1075*1w.8:638*2w.9:0*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0003e1000ccc636f6d62617432610a
+p1 at=123,652 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=594*1.1*1.64*2. eq=5:45*1w.8:1075*1w.12:190*40w. bank=10*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.30/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 0003e1001f83000000000000596f752061726520756e6465722061747461636b210a000fcc756e64657261747461636b0a000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 1
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+p0 at=123,652 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1.316*1.15*1. eq=7:1075*1w.8:638*2w.9:0*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 501 1
+rng melee-accuracy 501 2
+rng melee-damage 501 1
+> kill p2 p3
+gamelog GENERIC_LOGS 0 0 5b703220776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a333a7033204020283132312c20363534295d206f6e20283132352c203635332920616e642064726f7070656420285b69643a385d2049726f6e20506c617465204d61696c20426f647920782031292c285b69643a3138395d2053686f7274626f7720782031292c5d
+saveTogether p2 p3
+kill ok
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=5*2n.401*1.81*1.402*1.546*1. eq= bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000001290; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/2
+out p2 0800cf00646561746801a401e90205010205380bb0e20002090006f00000030601d3010101010e224a0504060002019100510192026e0037010101630101010101010101010101010101010101630101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+out p3 001f83000000000000596f752068617665206465666561746564207032210a000bcc766963746f72790a
+ground 125,653 20*1/503/-1/-1.8*1/503/-1/-1.189*1/503/-1/-1.
+> tick 6
+out p0 000ccc636f6d62617432620a
+p1 at=123,652 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=594*1.1*1.64*2. eq=5:45*1w.8:1075*1w.12:190*40w. bank=10*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.29/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 500 2
+rng melee-accuracy 500 4
+rng melee-damage 500 2
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 501 2
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+p2 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=5*2n.401*1.81*1.402*1.546*1. eq= bank=701*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000001290; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/2
+out p0 000ccc636f6d62617432610a
+p1 at=123,652 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=594*1.1*1.64*2. eq=5:45*1w.8:1075*1w.12:190*40w. bank=10*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.29/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 3
+rng melee-accuracy 500 6
+rng melee-damage 500 3
+> kill p3 p2
+gamelog GENERIC_LOGS 0 0 5b703320776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a323a7032204020283132302c20363438295d206f6e20283132312c203635342920616e642064726f7070656420285b69643a313231335d205a616d6f72616b204361706520782031292c5d
+saveTogether p3 p2
+kill ok
+out p2 1a0069000000596f752068617665206465666561746564207033210a006d00766963746f7279
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.189*1.1213*1. eq=5:831*1w.12:638*40w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003870; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/1
+out p3 0009cc64656174680a0003cb00035300047b03000d190003090006f0000003b0001c9901010101010000000100000001000000010000000100000001000efe0205033f0c027e00000028001035030006000000bd000004bd0000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 121,654 20*1/502/-1/-1.1213*1/502/-1/-1.
+> tick 4
+p0 at=123,652 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1.316*1.15*1. eq=7:1075*1w.8:638*2w.9:0*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.98/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432620a
+out p1 000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 501 3
+rng melee-accuracy 501 6
+rng melee-damage 501 3
+out p0 000ccc636f6d62617432620a
+p1 at=123,652 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=594*1.1*1.64*2. eq=5:45*1w.8:1075*1w.12:190*40w. bank=10*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.28/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 500 4
+rng melee-accuracy 500 8
+rng melee-damage 500 4
+> kill p1 p0
+gamelog GENERIC_LOGS 0 0 5b703120776173206b696c6c656420286475656c3a66616c736529206279205b506c617965723a303a7030204020283132332c20363532295d206f6e20283132332c203635322920616e642064726f7070656420285b69643a315d2049726f6e2053686f72742053776f726420782031292c285b69643a313037355d2049726f6e207468726f77696e67206b6e69666520782031292c285b69643a3139305d2043726f7373626f7720626f6c74732078203430292c5d
+kill ok
+p0 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=14*1.316*1.15*1. eq=7:1075*1w.8:638*2w.9:0*1w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.98/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 001f83000000000000596f752068617665206465666561746564207031210a000bcc766963746f72790a
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=594*1.64*2. eq=5:45*1w. bank=10*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000005590; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 0009cc64656174680a0003cb000353001c9901010101010000000100000001000000010000000100000001000efe020a002d0c00be00000028001c99010101010100000001000000010000000100000001000000010007fe010a002d000c35020252000000400000001c99010101010100000001000000010000000100000001000000010007fe010a002d000d190001090006f0000003b0001c99010101010100000001000000010000000100000001000000010007fe010a002d000c35020252000000400000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 123,652 20*1/500/-1/-1.1*1/500/-1/k500.1075*1/500/-1/k500.190*40/500/-1/k500.
+> tick
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.189*1.1213*1. eq=5:831*1w.12:638*40w. bank=698*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003870; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/1
+> tick 8
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=594*1.64*2. eq=5:45*1w. bank=10*1.10*1. pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000005590; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+> world rsccabbage.conf 0
+> native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER KILL_NPC ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+> player 0 122 650 10009
+> stat 0 3 10 99
+> player 1 123 652 10009
+> stat 1 3 99 99
+> player 2 125 653 235
+> stat 2 3 99 99
+> player 3 121 654 10009
+> stat 3 3 10 99
+> watch 122 650
+> watch 123 652
+> watch 125 653
+> watch 121 654
+> watch 126 651
+> watch 124 655
+> watch 122 648
+> watch 127 656
+> watch 120 648
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/0
+ground 122,650 
+ground 123,652 
+ground 125,653 
+ground 121,654 
+ground 126,651 
+ground 124,655 
+ground 122,648 
+ground 127,656 
+ground 120,648 
+> inv 0 401 1 0 0
+> inv 0 1216 1 0 0
+> inv 0 828 1 0 0
+> inv 0 5 1 0 0
+> eq 0 12 638 1
+> inv 1 4 1 0 0
+> inv 1 422 5 1 0
+> inv 1 4 1 0 0
+> eq 1 0 2 1
+> eq 1 12 638 40
+> inv 2 581 1 0 0
+> inv 2 308 1 1 0
+> eq 2 8 422 1
+> inv 2 28 1 0 0
+> inv 3 18 1 0 0
+> eq 3 0 422 1
+> inv 3 31 2 0 0
+> inv 3 373 1 1 0
+> inv 3 700 1 0 0
+> inv 3 795 1 0 0
+> inv 3 0 1 0 0
+> inv 3 373 1 0 0
+> inv 3 64 1 0 0
+> inv 3 77 1 0 0
+> inv 3 2 1 0 0
+> inv 3 75 1 0 0
+> inv 3 189 1 0 0
+> eq 3 9 16 1
+> eq 3 12 190 40
+> duel 0 1 1 0100
+> stake 0 577 1 0
+> inv 0 577 1 0 0
+> stake 1 6 1 0
+> inv 1 6 1 0 0
+> stake 1 20 1 0
+> inv 1 20 1 0 0
+> stake 1 831 1 0
+> inv 1 831 2 0 0
+> stake 1 1 1 0
+> inv 1 1 1 0 0
+> duel 2 3 1 1111
+> duel 3 2 1 1111
+> stake 2 422 1 0
+> inv 2 422 1 0 0
+> stake 2 28 1 0
+> inv 2 28 1 0 0
+> stake 2 402 1 0
+> inv 2 402 2 0 0
+> stake 2 579 1 0
+> stake 3 1213 1 0
+> stake 3 10 2 0
+> inv 3 10 2 0 0
+> dump
+p0 at=122,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=401*1.1216*1.828*1.5*1.577*1. eq=12:638*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p1/1
+p1 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=4*1.422*5n.4*1.6*1.20*1.831*2.1*1. eq=0:2*1w.12:638*40w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=false/-/4
+p2 at=125,653 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=581*1.308*1n.28*1.422*1.28*1.402*2. eq=8:422*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p3/4
+p3 at=121,654 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=18*1.31*2.373*1n.700*1.795*1.0*1.373*1.64*1.77*1.2*1.75*1.189*1.10*2. eq=0:422*1w.9:16*1w.12:190*40w. bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/2
+> fight p0 p1
+> tick 2
+p0 at=123,652 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=401*1.1216*1.828*1.5*1.577*1. eq=12:638*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0003e1000ccc636f6d62617432620a
+p1 at=123,652 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=4*1.422*5n.4*1.6*1.20*1.831*2.1*1. eq=0:2*1w.12:638*40w. bank= pray=00000000000000 lv=1/1.1/1.1/1.98/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=1 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 001f83000000000000596f752061726520756e6465722061747461636b210a000fcc756e64657261747461636b0a000ccc636f6d62617432620a
+rng combat-script:PlayerPoisonScript 500 1
+rng melee-accuracy 500 2
+rng melee-damage 500 1
+> kill p3 p2
+log Missing staked item [1213, 1] from = p3; to = p2;
+gamelog GENERIC_LOGS 0 0 5b703320776173206b696c6c656420286475656c3a7472756529206279205b506c617965723a323a7032204020283132352c20363533295d206f6e20283132312c203635342920616e642064726f7070656420285b69643a31305d20436f696e7320782032292c5d
+saveTogether p3 p2
+kill ok
+out p2 1a0086000000596f752068617665206465666561746564207033210a00a500766963746f7279
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=18*1.31*2.373*1n.700*1.795*1.0*1.373*1.64*1.77*1.2*1.75*1.189*1. eq=0:422*1w.9:16*1w.12:190*40w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/2
+out p3 0009cc64656174680a0003cb00035300047b0c000d190003090006f0000003b0001c99030101010100000003000000010000000100000001000000010011fe03ff01a60800100c00be00000028003c350c00120000001f000000000002017500010000000102bc0000031b0000000000000175000000400000004d000000020000004b000000bd0000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 121,654 20*1/502/-1/-1.10*2/502/-1/-1.
+> tick 6
+p0 at=123,652 sprite=9 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=401*1.1216*1.828*1.5*1.577*1. eq=12:638*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p1 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 501 1
+rng melee-accuracy 501 2
+rng melee-damage 501 1
+out p0 000ccc636f6d62617432610a
+p1 at=123,652 sprite=8 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=4*1.422*5n.4*1.6*1.20*1.831*2.1*1. eq=0:2*1w.12:638*40w. bank= pray=00000000000000 lv=1/1.1/1.1/1.98/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=p0 proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 000ccc636f6d62617432610a
+rng combat-script:PlayerPoisonScript 500 2
+rng melee-accuracy 500 4
+rng melee-damage 500 2
+out p0 000ccc636f6d62617432610a
+out p1 000ccc636f6d62617432610a
+p3 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=18*1.31*2.373*1n.700*1.795*1.0*1.373*1.64*1.77*1.2*1.75*1.189*1. eq=0:422*1w.9:16*1w.12:190*40w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000000860; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr= duel=true/p2/2
+rng combat-script:PlayerPoisonScript 501 2
+rng melee-accuracy 501 4
+rng melee-damage 501 2
+> kill p1 -
+gamelog GENERIC_LOGS 0 0 5b703120776173206b696c6c656420286475656c3a66616c736529206279206e756c6c206f6e20283132332c203635322920616e642064726f7070656420285b69643a345d20576f6f64656e20536869656c6420782031292c285b69643a345d20576f6f64656e20536869656c6420782031292c285b69643a3833315d2068616c6c6f7765656e206d61736b20782032292c285b69643a32305d20426f6e657320782031292c285b69643a3432325d2050756d706b696e20782035292c285b69643a3633385d2049726f6e204172726f77732078203430292c5d
+kill ok
+p0 at=123,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=401*1.1216*1.828*1.5*1.577*1. eq=12:638*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.10/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_skull=1750000000000;skull_remaining=1200000; ev=Player_Add_Skull; killed=false kt=0 skull=true charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=0 opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.1*1. eq=0:2*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003440; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p1 0009cc64656174680a0003cb000353001c990a010101010000000a000000010000000100000001000000010007fe01030002000c35020006000000010000001c990a010101010000000a000000010000000100000001000000010007fe01030002000d190001090006f0000003b0001c990a010101010000000a000000010000000100000001000000010007fe01030002000c35020006000000010000007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 123,652 20*1/0/-1/-1.4*1/0/501/-1.4*1/0/501/-1.831*2/0/501/-1.20*1/0/501/-1.422*5n/0/501/-1.638*40/0/501/-1.
+> tick 6
+p1 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=6*1.1*1. eq=0:2*1w. bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000003440; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+> kill p0 -
+gamelog GENERIC_LOGS 0 0 5b703020776173206b696c6c656420286475656c3a66616c736529206279206e756c6c206f6e20283132332c203635322920616e642064726f7070656420285b69643a313231365d205374616666206f66207a616d6f72616b20782031292c285b69643a3430315d2052756e6520506c617465204d61696c20426f647920782031292c285b69643a355d204d656469756d2049726f6e2048656c6d657420782031292c285b69643a3832385d2068616c6c6f7765656e206d61736b20782031292c285b69643a3537375d2050617274792048617420782031292c285b69643a3633385d2049726f6e204172726f777320782031292c5d
+kill ok
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000006020;last_skull=1750000000000; ev=Player_Add_Skull;Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+out p0 0009cc64656174680a0003cb000353001c99010101010100000001000000010000000100000001000000010004fe0000043500001c99010101010100000001000000010000000100000001000000010004fe00000d190000090006f0000003b0001c99010101010100000001000000010000000100000001000000010004fe0000043500007c9c01010163010101010101010101010101010101010101016301010101010101010101010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ground 123,652 20*1/0/-1/-1.4*1/0/501/-1.4*1/0/501/-1.831*2/0/501/-1.20*1/0/501/-1.422*5n/0/501/-1.638*40/0/501/-1.20*1/0/-1/-1.1216*1/500/-1/-1.401*1/0/500/-1.5*1/0/500/-1.828*1/0/500/-1.577*1/0/500/-1.638*1/0/500/-1.
+> tick 4
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000006020;last_skull=1750000000000; ev=Reset_Killed; killed=true kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0
+> tick 8
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.99/99.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=last_death=1750000006020;last_skull=1750000000000; ev= killed=false kt=0 skull=false charge=false pk=0/0 cast=0 range=0 hc=0 re=false te=false dmg=- opp=- proj=- poison=0/false attr=auctionhouse;bank_pin_entered; duel=false/-/0

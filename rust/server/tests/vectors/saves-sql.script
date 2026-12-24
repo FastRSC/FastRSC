@@ -1,0 +1,13 @@
+# The SQL lane: content's work at the tick boundary, in the order asked, a work that throws logged and the rest run.
+world default.conf
+player 0 alice
+sql log first
+sql throw broken
+sql log second
+sql error asserted
+sql log third
+sqlrun
+sqlrun
+sql log fourth
+ticks 1
+sqlrun

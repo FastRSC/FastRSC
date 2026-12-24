@@ -1,0 +1,9 @@
+# The hosted engine, a child of fastrsc.slice by its name: under contention a realm's JVM (weight 100) takes five
+# times the CPU of the engine, so a burst of bots never starves a world's tick. Idle CPU is the engine's whatever its
+# weight (docs/hosted-engine.md §15).
+
+[Unit]
+Description=fastrsc hosted engine
+
+[Slice]
+CPUWeight=20

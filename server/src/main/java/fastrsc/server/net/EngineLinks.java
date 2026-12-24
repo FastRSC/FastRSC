@@ -21,14 +21,17 @@ public final class EngineLinks implements AutoCloseable {
 
     /**
      * A bot a world wants run: the world's number for it (its character's id), its user as the engine groups its bots, its
-     * character's name, the character's hosted token, and its program: the SHA-256 of its IR, in hex, and the IR. A change
-     * of any is a new RUN.
+     * character's name, the character's hosted token, its program: the SHA-256 of its IR, in hex, and the IR; the
+     * hashes of the names of its user's characters, ascending; and the user's own address, as the website recorded the
+     * request that last started or assigned it, empty for none, which its seat logs in from ({@link #seatAddress}). A
+     * change of any but the address is a new RUN: the address is the next login's.
      */
-    public record Wanted(long id, String user, String character, String token, String program, String ir) {
+    public record Wanted(long id, String user, String character, String token, String program, String ir, long[] mine,
+            String address) {
         @Override
         public boolean equals(Object o) {
             return o instanceof Wanted w && w.id == id && w.user.equals(user) && w.character.equals(character)
-                    && w.token.equals(token) && w.program.equals(program);
+                    && w.token.equals(token) && w.program.equals(program) && java.util.Arrays.equals(w.mine, mine);
         }
 
         @Override
@@ -37,8 +40,101 @@ public final class EngineLinks implements AutoCloseable {
         }
     }
 
-    /** What became of bot {@code id} of world {@code world} ({@link EngineFrames#STATUS}). */
-    public record Status(int world, long id, int state, int end, int code, String why) {}
+    /**
+     * What became of bot {@code id} of world {@code world} ({@link EngineFrames#STATUS}), {@code why} the engine's words;
+     * {@code notes} its last status's JSON as a page reads it ({@link BotNotes#status}), null for none.
+     */
+    public record Status(int world, long id, int state, int end, int code, String why, String notes) {
+
+        public Status(int world, long id, int state, int end, int code, String why) {
+            this(world, id, state, end, code, why, null);
+        }
+
+        /** Why its owner reads, where the engine's why is not for them: {@link #reason(int, int, int, String)}. */
+        public String reason() {
+            return reason(state, end, code, why);
+        }
+
+        /**
+         * A bot's state as its owner reads why it is so: none while it runs; a refused login as {@code Login refused:} and
+         * the world's answer in words; a close as the world's reason; a fault as the script's error, its runaway as out of
+         * CPU and the engine's own as an engine error, without the engine's tick.
+         */
+        public static String reason(int state, int end, int code, String why) {
+            if (state == EngineFrames.STATE_RUNNING) {
+                return "";
+            }
+            if (state == EngineFrames.STATE_FAULTED) {
+                return fault(why);
+            }
+            return switch (end) {
+                case EngineFrames.END_REFUSED -> "Login refused: " + refusal(code);
+                case EngineFrames.END_CLOSED -> closed(code);
+                case EngineFrames.END_DETACHED -> "Engine stopped";
+                default -> why;
+            };
+        }
+
+        /** The engine's fault, {@code tick N: why}: the engine's own error, a runaway, or the script's. */
+        private static String fault(String why) {
+            java.util.regex.Matcher m = TICK.matcher(why);
+            if (!m.lookingAt()) {
+                return why;
+            }
+            String s = why.substring(m.end());
+            if (s.startsWith("engine error") || s.startsWith("a record not read")) {
+                return "Engine error";
+            }
+            if (s.equals(RUNAWAY)) {
+                return "Out of CPU: a loop that never ends?";
+            }
+            if (s.startsWith("the route goes through")) {
+                return "T" + s.substring(1);
+            }
+            return "Script error: " + s;
+        }
+
+        private static final java.util.regex.Pattern TICK = java.util.regex.Pattern.compile("tick \\d+: ");
+
+        /** The bot language's runaway fault (bot-lang-rs/src/api.rs {@code RUNAWAY}): a tick past the CPU it may take. */
+        static final String RUNAWAY = "More than 8 shares of work in one tick: a loop that never ends?";
+
+        /** A login's refusal code (the custom client's answer, {@code Logins}) in words. */
+        static String refusal(int code) {
+            return switch (code) {
+                case 3 -> "sign-in not accepted";
+                case 4 -> "character in use";
+                case 5 -> "client out of date";
+                case 6 -> "online limit reached";
+                case 7 -> "too many attempts";
+                case 8 -> "refused by the world";
+                case 11, 12 -> "banned";
+                case 14 -> "world full";
+                case 15 -> "members only";
+                case 24 -> "world shutting down";
+                default -> "answer " + code;
+            };
+        }
+
+        /** A CLOSED code ({@link EngineFrames#closedCode}) as why the bot stopped. */
+        static String closed(int code) {
+            return switch (code) {
+                case 1 -> "Logged out";
+                case 2 -> "Logged out: idle";
+                case 3 -> "Logged out: timed out";
+                case 4 -> "Logged out: connection lost";
+                case 5 -> "Kicked";
+                case 6 -> "Banned";
+                case 7 -> "Logged in elsewhere";
+                case 8 -> "Logged out: world error";
+                case EngineFrames.CLOSED_SERVER_STOP -> "World stopped";
+                case EngineFrames.CLOSED_SERVER_RESTART -> "World restarted";
+                case EngineFrames.CLOSED_MALFORMED -> "Engine error";
+                case EngineFrames.CLOSED_FLOOD -> "Logged out: commands too fast";
+                default -> "Logged out by the world";
+            };
+        }
+    }
 
     /** The hubs a host's worlds share, one a realm, so one link reaches every world of the JVM's realm. */
     public static final class Shared implements AutoCloseable {
@@ -66,14 +162,16 @@ public final class EngineLinks implements AutoCloseable {
     private String listening;
     /** Each world's bots wanted, by their numbers. */
     private final Map<Integer, Map<Long, Wanted>> wanted = new TreeMap<>();
-    /** Each world's bots parked: logged out by the world, their scripts kept by the engine until a RUN or a STOP. */
-    private final Map<Integer, Set<Long>> parked = new TreeMap<>();
+    /** Each world's wanted bots' addresses, by their tokens. */
+    private final Map<Integer, Map<String, String>> addresses = new HashMap<>();
     private volatile Consumer<Status> statuses = s -> {};
     /** The worlds' hosted bots as their owners watch them. */
     private final BotWatch watch;
     /** The users' {@code bot.userMemory}, one across the worlds. */
     private final HostedUsers users = new HostedUsers();
-    /** What keeps {@link #wanted}, started at the first HELLO; null for none. */
+    /** The website's asks of the users' kept memory (docs/hosted-engine.md §10.1). */
+    private final HostedMemoryAsks asks = new HostedMemoryAsks(this);
+    /** What keeps {@link #wanted}, started as the hub listens or at the first HELLO; null for none. */
     private Supplier<AutoCloseable> wantedBy;
     private AutoCloseable keeper;
 
@@ -89,6 +187,30 @@ public final class EngineLinks implements AutoCloseable {
 
     HostedUsers users() {
         return users;
+    }
+
+    /** What answers the website's asks of the users' kept memory: its rows read and written through {@code store}. */
+    public MapLinks.Memory memory(fastrsc.server.persist.CharacterStore store) {
+        asks.rows(store);
+        return asks;
+    }
+
+    HostedMemoryAsks asks() {
+        return asks;
+    }
+
+    synchronized List<EngineWorld> worlds() {
+        return new ArrayList<>(worlds.values());
+    }
+
+    /** A link welcomed and open, the first opened; null for none. */
+    synchronized EngineLink anyLink() {
+        for (EngineLink l : links) {
+            if (l.open()) {
+                return l;
+            }
+        }
+        return null;
     }
 
     /**
@@ -156,8 +278,8 @@ public final class EngineLinks implements AutoCloseable {
     }
 
     /**
-     * What keeps the worlds' wanted bots ({@link #want}), made by {@code by} when the first link's HELLO comes, so that no
-     * engine costs nothing; the first given stands. Closed with the hub.
+     * What keeps the worlds' wanted bots ({@link #want}), made by {@code by} when the hub listens for the engine or the first
+     * link's HELLO comes, so that no engine costs nothing; the first given stands. Closed with the hub.
      */
     public synchronized void wantedBy(Supplier<AutoCloseable> by) {
         if (wantedBy == null) {
@@ -165,12 +287,69 @@ public final class EngineLinks implements AutoCloseable {
         }
     }
 
+    /** The bots last stopped, by their numbers: the program their last STATUS's status is of. */
+    private final Map<Long, Wanted> stopped = new java.util.LinkedHashMap<>(16, 0.75f, false) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, Wanted> e) {
+            return size() > 1024;
+        }
+    };
+
+    /** A program's templates: their JSON ({@link BotNotes#templates}) and each one's fixed parts. */
+    private record Templates(String json, List<List<String>> parts) {}
+
+    /** Each program's templates, by its SHA-256, the latest asked for kept. */
+    private final Map<String, Templates> templates = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Templates> e) {
+            return size() > 256;
+        }
+    };
+
+    /**
+     * The program of the bot world {@code world} wants run on character {@code name}, as {@link BotWatch#fold} folds it:
+     * its SHA-256 and its templates' JSON ({@link BotNotes#templates}); null for none wanted.
+     */
+    public Map.Entry<String, String> program(int world, String name) {
+        Wanted b = byName.getOrDefault(world, Map.of()).get(name);
+        return b == null ? null : Map.entry(b.program(), templatesOf(b).json());
+    }
+
+    /** The templates of {@code b}'s program, read once; under their own lock, which a world's may hold. */
+    private Templates templatesOf(Wanted b) {
+        synchronized (templates) {
+            return templates.computeIfAbsent(b.program(), k -> {
+                String json = BotNotes.templates(b.ir());
+                return new Templates(json, BotNotes.parts(json));
+            });
+        }
+    }
+
+    /** Each world's wanted bots by their characters' names as {@link BotWatch#fold} folds them, a copy made at each change. */
+    private volatile Map<Integer, Map<String, Wanted>> byName = Map.of();
+
     /** Where what became of each wanted bot goes, on a link's reader thread: never blocking. */
     public void statuses(Consumer<Status> to) {
         statuses = to;
     }
 
-    void status(Status s) {
+    /**
+     * {@code s} to where statuses go, with {@code last}, the status its bot last set (bot_lang's notes.rs bytes, none
+     * for none), read with its templates' fixed parts in place ({@link BotNotes#status(byte[], BotNotes.Names, List)})
+     * and its defs named by {@code names}.
+     */
+    void status(Status s, byte[] last, BotNotes.Names names) {
+        if (last.length > 0) {
+            Wanted b;
+            synchronized (this) {
+                b = wanted.getOrDefault(s.world(), Map.of()).get(s.id());
+                if (b == null) {
+                    b = stopped.get(s.id());
+                }
+            }
+            String notes = BotNotes.status(last, names, b == null ? List.of() : templatesOf(b).parts());
+            s = new Status(s.world(), s.id(), s.state(), s.end(), s.code(), s.why(), notes);
+        }
         statuses.accept(s);
     }
 
@@ -179,20 +358,13 @@ public final class EngineLinks implements AutoCloseable {
         return new ArrayList<>(worlds.keySet());
     }
 
-    /** {@link #want(int, java.util.Collection, Set)} with none parked. */
-    public void want(int world, java.util.Collection<Wanted> bots) {
-        want(world, bots, Set.of());
-    }
-
     /**
-     * World {@code world} wants {@code bots} run, and no others but those of {@code parked} it had wanted or had parked,
-     * which its world logged out and whose scripts their engine keeps until they are run again: each link serving it is
-     * sent a RUN for each bot new or changed, a parked one's logging it in again, after the PROGRAM of each program the
-     * link has not had, and a STOP for each gone, in BOTS frames. A link that comes later is told of no bot parked: its
-     * engine holds none. Entries are the engine's to take more than once: a RUN of a bot running its program, or a STOP
-     * of one not running, is nothing.
+     * World {@code world} wants {@code bots} run, and no others: each link serving it is sent a RUN for each bot new or
+     * changed, after the PROGRAM of each program the link has not had, and a STOP for each gone, in BOTS frames. Entries
+     * are the engine's to take more than once: a RUN of a bot running its program, or a STOP of one not running, is
+     * nothing.
      */
-    public void want(int world, java.util.Collection<Wanted> bots, Set<Long> parked) {
+    public void want(int world, java.util.Collection<Wanted> bots) {
         List<Wanted> runs = new ArrayList<>();
         List<Long> stops = new ArrayList<>();
         List<EngineLink> to = new ArrayList<>();
@@ -201,39 +373,39 @@ public final class EngineLinks implements AutoCloseable {
         synchronized (this) {
             w = worlds.get(world);
             Map<Long, Wanted> was = wanted.getOrDefault(world, Map.of());
-            Set<Long> wasParked = this.parked.getOrDefault(world, Set.of());
             Map<Long, Wanted> now = new java.util.LinkedHashMap<>();
             for (Wanted b : bots) {
                 now.put(b.id(), b);
                 live.add(b.program());
             }
-            Set<Long> nowParked = new java.util.TreeSet<>();
-            for (Long id : parked) {
-                if (!now.containsKey(id) && (was.containsKey(id) || wasParked.contains(id))) {
-                    nowParked.add(id);
+            for (Map.Entry<Long, Wanted> e : was.entrySet()) {
+                if (!now.containsKey(e.getKey())) {
+                    stops.add(e.getKey());
+                    stopped.put(e.getKey(), e.getValue());
                 }
-            }
-            Set<Long> had = new java.util.TreeSet<>(was.keySet());
-            had.addAll(wasParked);
-            for (Long id : had) {
-                if (!now.containsKey(id) && !nowParked.contains(id)) {
-                    stops.add(id);
-                }
-            }
-            if (nowParked.isEmpty()) {
-                this.parked.remove(world);
-            } else {
-                this.parked.put(world, nowParked);
             }
             for (Wanted b : now.values()) {
                 if (!b.equals(was.get(b.id()))) {
                     runs.add(b);
                 }
             }
+            Map<Integer, Map<String, Wanted>> names = new HashMap<>(byName);
+            Map<String, Wanted> named = new HashMap<>();
+            for (Wanted b : now.values()) {
+                named.put(BotWatch.fold(b.character()), b);
+            }
+            names.put(world, Map.copyOf(named));
+            byName = Map.copyOf(names);
             if (now.isEmpty()) {
                 wanted.remove(world);
+                addresses.remove(world);
             } else {
                 wanted.put(world, now);
+                Map<String, String> byToken = new HashMap<>();
+                for (Wanted b : now.values()) {
+                    byToken.put(b.token(), b.address());
+                }
+                addresses.put(world, byToken);
             }
             for (EngineLink l : links) {
                 if (l.serves(world)) {
@@ -247,6 +419,29 @@ public final class EngineLinks implements AutoCloseable {
         for (EngineLink l : to) {
             l.sendBots(w, runs, stops, live);
         }
+    }
+
+    /**
+     * The address a seat of world {@code world} opened with {@code token} logs in from: its wanted bot's user's own, as
+     * the website recorded it; empty for none, or for a token no bot wanted holds.
+     */
+    synchronized String seatAddress(int world, String token) {
+        return addresses.getOrDefault(world, Map.of()).getOrDefault(token, "");
+    }
+
+    /** Whether a link welcomed and open serves world {@code world}. */
+    public boolean served(int world) {
+        List<EngineLink> all;
+        synchronized (this) {
+            all = new ArrayList<>(links);
+        }
+        // Outside the hub's lock: a link takes its own first, then the hub's.
+        for (EngineLink l : all) {
+            if (l.open() && l.serves(world)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** What {@code l}, just welcomed, is told of the bots wanted of each world it serves. */
@@ -272,6 +467,11 @@ public final class EngineLinks implements AutoCloseable {
             }
             l.sendBots(e.getKey(), e.getValue(), List.of(), live);
         }
+        keep(start);
+    }
+
+    /** The keeper {@code start} makes, started outside the hub's lock; none for null. */
+    private void keep(Supplier<AutoCloseable> start) {
         if (start != null) {
             AutoCloseable k = start.get();
             synchronized (this) {
@@ -284,12 +484,22 @@ public final class EngineLinks implements AutoCloseable {
      * Whether the hub listens at {@code path}: true when this call is the first, whose {@code open} it ran to listen, or one
      * listened there already; false, with nothing opened, when it listens somewhere else.
      */
-    public synchronized boolean listen(String path, java.util.concurrent.Callable<AutoCloseable> open) throws Exception {
-        if (listening != null) {
-            return listening.equals(path);
+    public boolean listen(String path, java.util.concurrent.Callable<AutoCloseable> open) throws Exception {
+        Supplier<AutoCloseable> start = null;
+        synchronized (this) {
+            if (listening != null) {
+                return listening.equals(path);
+            }
+            listener = open.call();
+            listening = path;
+            // An engine is expected from now on: its keeper reads the bots wanted, and says them waiting for it while no
+            // link serves their world.
+            if (keeper == null && wantedBy != null) {
+                start = wantedBy;
+                keeper = () -> {};
+            }
         }
-        listener = open.call();
-        listening = path;
+        keep(start);
         return true;
     }
 

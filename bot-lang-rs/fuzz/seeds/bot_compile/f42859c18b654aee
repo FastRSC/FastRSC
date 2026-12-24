@@ -1,0 +1,5 @@
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+
+export function onTick(): Action {
+return bot.nearestNpc(NpcId.BANKER, {command: 'Talk'}) !== undefined ? done() : idle();
+}

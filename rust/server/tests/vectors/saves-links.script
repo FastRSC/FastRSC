@@ -1,0 +1,58 @@
+world default.conf
+player 0 alice
+player 1 bob
+player 2 carol
+player 3 dave
+player 4 erin
+pass 0 1 10 5
+link 0 1
+run
+run
+move 2 310
+pass 2 3 10 7
+link 2 3
+run
+run
+pass 0 1 10 1
+link 0 1
+pass 0 1 10 1
+link 0 1
+link 0 1
+link 1 0
+pass 1 0 11 2
+link 1 0
+run
+run
+pass 0 1 10 1
+link 0 1
+pass 1 2 10 1
+link 1 2
+pass 2 3 10 1
+link 2 3
+run
+run
+together 0 1
+save 0
+save 1
+pass 1 2 20 3
+link 1 2
+run
+run
+save 4
+pass 3 4 10 1
+link 3 4
+run
+run
+run
+hand 0 1 10 9
+run
+periodic 1
+run
+hand 0 1 10 9
+save 1
+run
+periodic 4
+pass 0 4 10 2
+link 0 4
+run
+run

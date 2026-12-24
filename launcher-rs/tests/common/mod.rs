@@ -1,4 +1,5 @@
-//! Reading the vectors the Java launcher's `NativeCliVectorsTest` writes, `tests/vectors/<name>.json`.
+//! Reading the vectors the Java launcher's `NativeCliVectorsTest` wrote, `tests/vectors/<name>.json`; the protocol
+//! core's are with its crate (`rust/prelogin/tests/vectors`).
 
 #![allow(dead_code)]
 

@@ -1,0 +1,220 @@
+# StaffView.text below the address capability, StaffView.address, LoginHistoryReads.Range.of, StaffEdits.uuid and LogQuery:
+# each case ("? <kind> <input>", escaped as StaffVectors.java escapes) and Java's answer ("= ") or what it threw ("! "),
+# from rust/admin/tests/parity/StaffVectors.java.
+? mask no address here
+? mask 10.1.1.1
+? mask from 10.1.1.1.
+? mask from 10.1.1.1. Then 192.0.2.44, then 203.0.113.9!
+? mask version 1.2.3.4.5
+? mask 1.2.3.4.5 and 6.7.8.9
+? mask 999.999.999.999
+? mask 1.2.3
+? mask x1.2.3.4y
+? mask 01.002.0003.4
+? mask a10.1.1.1
+? mask 10.1.1.1a
+? mask IP 10.9.9.9 muted
+? mask Grp1 muted IP 10.9.9.9 for 60 minutes
+? mask 2001:db8::1
+? mask 2001:DB8:0:0:0:0:0:1
+? mask ::1
+? mask ::ffff:a09:909
+? mask fe80::1%eth0
+? mask at 12:30:45 today
+? mask a:b:c:d
+? mask a:b:c:d:e
+? mask 1:2:3:4:5:6:7:8
+? mask 1:2:3:4:5:6:7:8:9
+? mask ::
+? mask 2001:db8::
+? mask [2001:db8::5]:443
+? mask ip=2001:db8:1:2::5,port=1
+? mask 10.0.0.1/24
+? mask ::ffff:10.1.1.1
+? mask deadbeef::cafe
+? mask gg::1
+? mask x::1
+? mask caf\u00e9 10.1.1.1 \u00fcn\u00efcode
+? mask \u00e9::1
+? mask 2001:db8:1:2:3:4:5:6:7
+? mask 1.1.1.1:8080
+? mask see 1.1.1.1:2001:db8::1
+? mask 
+? mask \n10.1.1.1\n
+? mask 1.2.3.4.
+? mask ..1.2.3.4..
+? mask 0.0.0.0
+? mask 255.255.255.255 and 256.1.1.1
+? mask ::1::2
+? mask fe80:0:0:0:0:0:0:1x
+? address ip
+? address IP
+? address Ip
+? address peer
+? address PEER
+? address staff_ip
+? address player1_ip
+? address _ip
+? address ip_
+? address ips
+? address ip_address
+? address IP_ADDRESS
+? address ipaddress
+? address IpAddress
+? address creation_ip_address
+? address port
+? address Port
+? address forwardedFor
+? address forwarded_for
+? address forwardedfor
+? address FORWARDED_FOR
+? address clientUid
+? address client_uid
+? address clientuid
+? address zip
+? address tip
+? address host
+? address extra
+? address \u0130p
+? address \u0130P
+? address x_\u0130P
+? address K_ip
+? address \u212aip
+? address stra\u00dfe_ip
+? address \u03a3_IP
+? address port 
+? address 
+? address S\u00cd_IP
+? address x_\u0131p
+? address X_IP
+? range 10.0.0.5
+? range 10.0.0.0/24
+? range 10.0.0.99/24
+? range  10.0.0.99/24 
+? range 2001:db8:1:2::/64
+? range 2001:db8:1::/48
+? range 2001:db8::/8
+? range 10.0.0.0/4
+? range 10.0.0.0/8
+? range 10.0.0.0/7
+? range 10.0.0.0/32
+? range 10.0.0.0/33
+? range 10.0.0.0/0
+? range 10.0.0.0/
+? range 10.0.0.0/x
+? range 10.0.0.0/+24
+? range 10.0.0.0/-1
+? range 10.0.0.0/024
+? range 10.0.0.0/24/1
+? range nonsense
+? range 
+? range /24
+? range fe80::1%eth0
+? range fe80::1%1/64
+? range ::1
+? range ::
+? range ::/16
+? range ::ffff:10.1.1.1
+? range ::ffff:10.1.1.1/16
+? range ::ffff:10.1.1.1/24
+? range ::10.1.1.1
+? range ::10.1.1.1/120
+? range 2001:db8::1/128
+? range 2001:db8::1/129
+? range 2001:DB8::ABCD/112
+? range 1.2.3
+? range 1.2.3.4.5
+? range 256.1.1.1
+? range 01.2.3.4
+? range 1.2.3.04
+? range 0x1.2.3.4
+? range 1.2.3.4 
+? range \t1.2.3.4\n
+? range 1:2:3:4:5:6:7:8
+? range 1:2:3:4:5:6:7:8:9
+? range 1::2::3
+? range 12345::1
+? range [::1]
+? range ::1/16
+? range 2001:db8::/16
+? range 10.1.1.1/\u0661\u0666
+? range 10.1.1.1/16 
+? range 1.2.3.4/ 16
+? range 192.0.2.1/31
+? range 203.0.113.200/25
+? range 198.51.100.7/30
+? range 2001:db8:0:0:0:0:2:1
+? range 2001:db8::0:1/127
+? range 1:2:3:4:5:6:1.2.3.4
+? range 1:2:3:4:5:1.2.3.4
+? range ::1.2.3.4.5
+? range 1.2.3.4/2147483648
+? range 1.2.3.4/99999999999
+? range \u00a010.0.0.1
+? range \u200310.0.0.1
+? range \u300010.0.0.1
+? uuid 123e4567-e89b-12d3-a456-426614174000
+? uuid 123E4567-E89B-12D3-A456-426614174000
+? uuid 00000000-0000-0000-0000-000000000000
+? uuid ffffffff-ffff-ffff-ffff-ffffffffffff
+? uuid 1-2-3-4-5
+? uuid 1-2-3-4-123456789abc
+? uuid 123e4567-e89b-12d3-a456-4266141740001
+? uuid 123e4567-e89b-12d3-a456-42661417400
+? uuid 123e4567e89b12d3a456426614174000
+? uuid 123e4567-e89b-12d3-a456
+? uuid null
+? uuid 
+? uuid g23e4567-e89b-12d3-a456-426614174000
+? uuid +1-+2-+3-+4-+5
+? uuid -1--2--3--4--5
+? uuid 1-2-3-4-1234567890123
+? uuid 00001-2-3-4-5
+? uuid 123e4567-e89b-12d3-a456-42661417400g
+? uuid  123e4567-e89b-12d3-a456-426614174000
+? uuid 123e4567-e89b-12d3-a456-426614174000 
+? uuid 1-2-3-4-5-6
+? uuid 12345-2-3-4-5
+? uuid 1-12345-3-4-5
+? uuid 1-2-12345-4-5
+? uuid 1-2-3-12345-5
+? uuid 123456789-2-3-4-5
+? uuid --------
+? uuid 1-2-3-4-\u0661
+? uuid \u0661-2-3-4-5
+? uuid 123e4567-e89b-12d3-a456-4266141740\u0661\u0662
+? uuid +123e456-e89b-12d3-a456-426614174000
+? uuid 0x23e4567-e89b-12d3-a456-426614174000
+? uuid 1-2-3-4-ffffffffffff
+? uuid 1-2-3-4-1ffffffffffff
+? uuid fffffffff-2-3-4-5
+? uuid 1-2--4-5
+? query {"from": 1794531600, "to": 1794618001, "limit": 100}
+? query {"from": 1794531600, "to": 1794531600, "limit": 100}
+? query {"from": 1794531600, "to": 1794531599, "limit": 100}
+? query {"from": 1760058000, "to": 1794618000, "limit": 100}
+? query {"from": 1760057999, "to": 1794618000, "limit": 100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 0}
+? query {"from": 1794531600, "to": 1794618001, "limit": 10000}
+? query {"from": 1794531600, "to": 1794618001, "limit": 10001}
+? query {"from": 1794531600, "to": 1794618001, "limit": -5}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": ["chat"]}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": ["global", "private", "chat", "trade", "generic", "live_feed", "drop"]}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": ["shout"]}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": ["Chat"]}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": ["chat", "chat"]}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": []}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "worlds": [3, 1, 2]}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "worlds": []}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "worlds": [-1, 2147483647]}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "actor": "Victim", "target": "Other", "party": "Third", "realm": "radium", "text": "hello", "cursor": "1:2:3"}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": ""}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "actor": "", "realm": ""}
+? query {"from": -9223372036854775807, "to": 9223372036854775807, "limit": 100}
+? query {"from": 9223372036854775000, "to": -9223372036854775000, "limit": 100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 1, "kinds": ["drop", "chat"], "worlds": [2, 1], "text": "\u00dcn\u00ef"}

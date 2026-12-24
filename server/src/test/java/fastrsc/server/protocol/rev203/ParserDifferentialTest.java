@@ -35,7 +35,7 @@ import org.junit.jupiter.params.provider.EnumSource;
  * side of the two-byte frame length.
  */
 @Tag("differential")
-class ParserDifferentialTest {
+public class ParserDifferentialTest {
 
     private static Reference ref;
     private static BothParsers both;
@@ -102,7 +102,7 @@ class ParserDifferentialTest {
     private static final String[] LINES = {"", "a", "hello world", "Hello there, how are you?", "@red@coloured", "%percent%", "z".repeat(80),
         "w".repeat(150), "naïve €", "1234567890!?.,:;"};
 
-    private static List<byte[]> payloads(String op, Random r) {
+    public static List<byte[]> payloads(String op, Random r) {
         List<byte[]> out = new ArrayList<>();
         for (int n = 0; n <= 16; n++) {
             out.add(new byte[n]);

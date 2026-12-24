@@ -27,13 +27,11 @@ class LabPageFilesBrowserTest extends LabPageBrowserTest {
         List<String> failures = new ArrayList<>();
         for (String realm : List.of("radium", "kimchi")) {
             await(TABS + ".length > 0 && document.querySelector('.bl-char .slot-grid') != null");
-            browser.eval("(() => { const s = document.querySelector('select[aria-label=Realm]');"
-                    + " Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '" + realm + "');"
-                    + " s.dispatchEvent(new Event('change', {bubbles: true})); })()");
+            browser.eval("document.querySelector('[aria-label=Realm] a[href=\"?realm=" + realm + "\"]').click()");
             List<String> want = realm.equals("kimchi")
                     ? List.of("Stats", "Inventory", "Equipment", "Bank", "Quests", "Cache")
                     : List.of("Stats", "Inventory", "Bank", "Quests", "Cache");
-            await("document.querySelector('select[aria-label=Realm]').value === '" + realm + "' && "
+            await("document.querySelector('[aria-label=Realm] [aria-checked=true]').getAttribute('href') === '?realm=" + realm + "' && "
                     + TABS + ".map(t => t.textContent.trim()).join() === '" + String.join(",", want) + "'"
                     + " && document.querySelector('.bl-char .slot-grid') != null");
             for (int[] size : SIZES) {
@@ -89,13 +87,13 @@ class LabPageFilesBrowserTest extends LabPageBrowserTest {
         browser.waitFor(row("mover.ts") + " != null && " + row("walker.ts") + " == null");
         browser.screenshot(SHOTS.resolve("tree-made.png"));
 
-        // A click opens a script, and runs nothing; Run runs the file shown.
+        // A click opens a script, and runs nothing; Run this file runs it.
         browser.click(row("examples/miner.ts") + ".click()");
         browser.waitFor(SHOWN + " === 'examples/miner.ts'");
         assertEquals(true, browser.eval(row("examples/woodcutter.ts") + ".classList.contains('running')").asBoolean(),
                 "the script running, once another is opened");
-        await("!" + RUN + ".disabled");
-        browser.click(RUN + ".click()");
+        await("document.querySelector('.bl-run-this') != null");
+        browser.click("document.querySelector('.bl-run-this').click()");
         await(row("examples/miner.ts") + ".classList.contains('running')"
                 + " && document.querySelector('.bl-evaltext')?.textContent.startsWith('Ran')");
         browser.screenshot(SHOTS.resolve("tree-running.png"));
@@ -184,7 +182,8 @@ class LabPageFilesBrowserTest extends LabPageBrowserTest {
         // The lab's files: read-only, and neither renamed, deleted nor dragged.
         browser.click(row("@fastrsc/library") + ".click()");
         browser.waitFor(SHOWN + " === '@fastrsc/library'");
-        assertEquals(true, browser.eval(RUN + ".disabled").asBoolean(), "Run, the file shown the library");
+        assertEquals(true, browser.eval("document.querySelector('.bl-run-this') == null").asBoolean(),
+                "Run this file, the file shown the library");
         browser.eval("document.querySelector('.bl-monaco .native-edit-context, .bl-monaco textarea').focus()");
         browser.send("Input.insertText", Map.of("text", "XYZZY"));
         browser.eval("new Promise(r => setTimeout(r, 300))");
@@ -244,6 +243,38 @@ class LabPageFilesBrowserTest extends LabPageBrowserTest {
         browser.waitFor(SHOWN + " === 'lib/axes.ts'");
         definitionOf("BRONZE_AXE", "@fastrsc/radium/defs/items.d.ts");
 
+        // Back and Forward: to the very place gone from, its line and its scroll, and to the place gone to.
+        String line = "document.querySelector('.bl-monaco .active-line-number')?.textContent";
+        String back = "document.querySelector('[aria-label=Back]')";
+        String forward = "document.querySelector('[aria-label=Forward]')";
+        browser.click(row("examples/fisher.ts") + ".click()");
+        browser.waitFor(SHOWN + " === 'examples/fisher.ts'");
+        definitionOf("ScriptConfig", "@fastrsc/radium/config.d.ts");
+        await(line + " != null");
+        String declared = browser.eval(line).asString();
+        browser.click(back + ".click()");
+        await(SHOWN + " === 'examples/fisher.ts' && " + line + " === '5'");
+        browser.click(forward + ".click()");
+        await(SHOWN + " === '@fastrsc/radium/config.d.ts' && " + line + " === '" + declared + "'");
+        browser.click(back + ".click()");
+        await(SHOWN + " === 'examples/fisher.ts' && " + line + " === '5'");
+        // From far down the file, scrolled: back to the same line where it was on the screen.
+        String text = "document.querySelector('.bl-monaco .native-edit-context, .bl-monaco textarea')";
+        browser.eval(text + ".focus()");
+        for (String type : List.of("keyDown", "keyUp")) {
+            browser.send("Input.dispatchKeyEvent", Map.of("type", type, "key", "End", "code", "End",
+                    "windowsVirtualKeyCode", 35, "modifiers", 2));
+        }
+        String opponent = "[...document.querySelectorAll('.bl-monaco .view-lines span')].find(e => e.children.length === 0"
+                + " && e.textContent === 'playerOpponent')";
+        await(opponent + " != null");
+        double top = browser.eval(opponent + ".getBoundingClientRect().top").asDouble();
+        definitionOf("playerOpponent", "@fastrsc/radium/bot.d.ts");
+        browser.click(back + ".click()");
+        await(SHOWN + " === 'examples/fisher.ts' && " + line + " === '58' && " + opponent + " != null");
+        assertEquals(top, browser.eval(opponent + ".getBoundingClientRect().top").asDouble(), 1,
+                "playerOpponent's place on the screen, back from its declaration");
+
         // An example: read-only, neither renamed, deleted nor dragged; copied, the copy the person's to edit.
         String editor = "document.querySelector('.bl-monaco .native-edit-context, .bl-monaco textarea')";
         browser.click(row("examples/miner.ts") + ".click()");
@@ -285,13 +316,9 @@ class LabPageFilesBrowserTest extends LabPageBrowserTest {
         browser.screenshot(SHOTS.resolve("broken-start.png"));
         assertEquals(true, browser.eval(RUN + ".disabled").asBoolean(), "Run, while the script does not compile");
 
-        // Fixed in the editor: the run starts again with the script, and runs.
+        // Fixed in the editor: the run starts again with the script, and runs, whichever file is shown.
         typeLibrary(FIXED);
-        await("!" + STATUS + ".includes('count.ts:')");
-        // Run is off while the file shown is the library file, which is not a script.
-        assertEquals(true, browser.eval(RUN + ".disabled").asBoolean(), "Run, the file shown not a script");
-        browser.click(tab("counter.ts") + ".querySelector('.bl-tab-name').click()");
-        await(SHOWN + " === 'counter.ts' && !" + RUN + ".disabled");
+        await("!" + STATUS + ".includes('count.ts:') && !" + RUN + ".disabled");
         browser.click(RUN + ".click()");
         await("document.querySelector('.bl-evaltext')?.textContent.startsWith('Ran')");
         browser.screenshot(SHOTS.resolve("broken-fixed.png"));
@@ -317,15 +344,15 @@ class LabPageFilesBrowserTest extends LabPageBrowserTest {
         browser.screenshot(SHOTS.resolve("type-error.png"));
         assertEquals(true, browser.eval(RUN + ".disabled").asBoolean(), "Run, while TypeScript finds an error");
         assertEquals(true, browser.eval(STEP + ".disabled").asBoolean(), "Step, while TypeScript finds an error");
-        // Run on for a script that does not import it, picked to run.
+        // Run on for a script that does not import it, picked to run; off again for this one, picked back.
         pick("examples/woodcutter.ts");
         await("!" + RUN + ".disabled");
-        pick("");
+        pick("counter.ts");
+        await(RUN + ".disabled");
 
-        // Fixed in the editor: Run on again for the script, shown, and the run runs the fixed text.
+        // Fixed in the editor: Run on again, and the run runs the fixed text.
         typeLibrary(TYPE_FIXED);
-        browser.click(tab("counter.ts") + ".querySelector('.bl-tab-name').click()");
-        await(SHOWN + " === 'counter.ts' && !" + RUN + ".disabled && !" + STATUS + ".includes('count.ts:')");
+        await("!" + RUN + ".disabled && !" + STATUS + ".includes('count.ts:')");
         browser.click(RUN + ".click()");
         await("document.querySelector('.bl-evaltext')?.textContent.startsWith('Ran')");
         browser.screenshot(SHOTS.resolve("type-fixed.png"));

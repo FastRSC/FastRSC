@@ -200,49 +200,81 @@ class BusTest {
     }
 
     /**
-     * Live: with a write every few milliseconds, a reader whose world takes what arrived every 200 ms reads about once
-     * between two boundaries, and every message still arrives once, in order.
+     * Live, on the bus's clock, which the test moves: a world takes what arrived every 200 ms, and its reader reads once
+     * between two boundaries. A reader awake in its window, from 30 ms before the boundary it expects, reads before the
+     * boundary, and what it read arrives there; one that sleeps through the window reads at once after the boundary, and
+     * what it read arrives at the next. Every message arrives once, in order.
      */
     @org.junit.jupiter.api.Test
     void a_live_reader_reads_once_a_tick() throws Exception {
         String url = Pg.fresh();
-        try (Deployment d = Fixtures.pg(url, "bus paced", Endpoint.Mode.LIVE)) {
+        Object lock = new Object();
+        long[] clock = {1_000_000_000L};
+        fastrsc.backbone.Database db = Pg.open(url, "bus paced");
+        PgBus bus = new PgBus(db, Endpoint.Mode.LIVE, java.time.Duration.ofMillis(200), () -> {
+            synchronized (lock) {
+                return clock[0];
+            }
+        });
+        try (Deployment d = new Deployment(db, bus, Fixtures.EXPIRY, java.time.Duration.ofMinutes(10))) {
+            d.defineRealm(Fixtures.RADIUM);
             WorldNode one = d.register(1, "One", Fixtures.RADIUM, false);
             WorldNode two = d.register(2, "Two", Fixtures.RADIUM, false);
-            int count = 400;
-            Thread writer = Thread.ofVirtual().start(() -> {
-                for (int i = 0; i < count; i++) {
-                    one.endpoint().post(text(2, "m" + i));
-                    try {
-                        Thread.sleep(5);
-                    } catch (InterruptedException e) {
-                        return;
+            Endpoint e = two.endpoint();
+            awaitRead(e, clock[0]);
+            long readsBefore = PgBus.reads(e);
+            // Two boundaries teach the reader the interval.
+            assertEquals(List.of(), boundary(lock, clock, 0, e));
+            assertEquals(List.of(), boundary(lock, clock, 200, e));
+            // Each tick's messages are written before the clock moves; W: the reader wakes in its window, S: it sleeps
+            // through it.
+            String ticks = "WSSWSWWSSSWWSW";
+            List<String> carried = List.of();
+            for (int t = 0; t < ticks.length(); t++) {
+                List<String> batch = new ArrayList<>();
+                for (int i = 0; i < 10; i++) {
+                    one.endpoint().post(text(2, "t" + t + "m" + i));
+                    batch.add("1:t" + t + "m" + i);
+                }
+                one.endpoint().flush().join();
+                List<String> expected = new ArrayList<>(carried);
+                List<String> got;
+                if (ticks.charAt(t) == 'W') {
+                    synchronized (lock) {
+                        clock[0] += 180_000_000L;
                     }
+                    awaitRead(e, clock[0]);
+                    got = boundary(lock, clock, 20, e);
+                    expected.addAll(batch);
+                    carried = List.of();
+                } else {
+                    got = boundary(lock, clock, 200, e);
+                    awaitRead(e, clock[0]);
+                    carried = batch;
                 }
-            });
-            List<String> got = new ArrayList<>();
-            int boundaries = 0;
-            long readsBefore = 0;
-            long deadline = System.nanoTime() + 30_000_000_000L;
-            while (got.size() < count && System.nanoTime() < deadline) {
-                Thread.sleep(200);
-                got.addAll(arrived(two.endpoint()));
-                if (++boundaries == 2) {
-                    readsBefore = PgBus.reads(two.endpoint());
-                }
+                assertEquals(expected, got, "tick " + t + " (" + ticks.charAt(t) + ")");
+                assertEquals(t + 1, PgBus.reads(e) - readsBefore, "one read a tick, through tick " + t);
             }
-            writer.join();
-            long reads = PgBus.reads(two.endpoint()) - readsBefore;
-            List<String> expected = new ArrayList<>();
-            for (int i = 0; i < count; i++) {
-                expected.add("1:m" + i);
-            }
-            assertEquals(expected, got);
-            // The first two boundaries teach the reader the interval; from then on a read a boundary, and one more at most.
-            assertTrue(reads <= boundaries - 2 + 1, reads + " reads over " + (boundaries - 2) + " boundaries");
             one.close();
             two.close();
         }
+    }
+
+    /** A boundary of {@code e}'s world {@code millis} after the last: the clock moved and what arrived taken, as one. */
+    private static List<String> boundary(Object lock, long[] clock, long millis, Endpoint e) {
+        synchronized (lock) {
+            clock[0] += millis * 1_000_000L;
+            return arrived(e);
+        }
+    }
+
+    /** Waits for {@code e}'s reader to have read at {@code nanos} on the bus's clock. */
+    private static void awaitRead(Endpoint e, long nanos) throws InterruptedException {
+        long deadline = System.nanoTime() + 10_000_000_000L;
+        while (PgBus.lastRead(e) != nanos && System.nanoTime() < deadline) {
+            Thread.sleep(1);
+        }
+        assertEquals(nanos, PgBus.lastRead(e), "a read at the clock's " + nanos);
     }
 
     /**

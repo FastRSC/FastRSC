@@ -102,6 +102,8 @@ include(":launcher-rs")
 include(":launcher-gui-rs")
 // The bot scripts' runtime in Rust, a cargo crate (bot-lang-rs/src/lib.rs).
 include(":bot-lang-rs")
+// The server in Rust, a cargo workspace held to the Java modules it ports (rust/build.gradle.kts).
+include(":rust")
 
 // The game world compiled to WebAssembly (WasmGC) by TeaVM, and the class library it runs on there (docs/wasm-sandbox.md).
 include(":sandbox")

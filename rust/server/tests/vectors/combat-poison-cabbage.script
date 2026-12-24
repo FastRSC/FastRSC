@@ -1,0 +1,198 @@
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 50 50 100000
+stat p0 1 50 50 100000
+stat p0 2 50 50 100000
+stat p0 3 60 60 144000
+stat p0 4 50 50 100000
+stat p0 5 50 50 100000
+stat p0 6 50 50 100000
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 12 12 5760
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+npc 19 123 650 0
+npc 292 120 651 1
+npc 195 125 650 0
+psn p0 100
+psn p1 60
+psn n0 20
+psn n2 20
+fight n1 p0
+tick 140 1
+cure p0
+kill n2 -
+tick 40
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 50 50 100000
+stat p0 1 50 50 100000
+stat p0 2 50 50 100000
+stat p0 3 60 60 144000
+stat p0 4 50 50 100000
+stat p0 5 50 50 100000
+stat p0 6 50 50 100000
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 12 12 5760
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+npc 19 123 650 0
+npc 776 120 651 1
+npc 195 125 650 0
+psn p0 100
+psn p1 60
+psn n0 20
+psn n2 20
+psn p0 22
+cacheint p0 antidote_protect 1
+fight n1 p0
+tick 140 1
+cure p0
+kill n2 -
+tick 40
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 50 50 100000
+stat p0 1 50 50 100000
+stat p0 2 50 50 100000
+stat p0 3 60 60 144000
+stat p0 4 50 50 100000
+stat p0 5 50 50 100000
+stat p0 6 50 50 100000
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 12 12 5760
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+npc 19 123 650 0
+npc 776 120 651 1
+npc 195 125 650 0
+psn p0 60
+psn p1 38
+psn n0 20
+psn n2 120
+fight n1 p0
+tick 140 1
+cure p0
+kill n2 -
+tick 40
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 50 50 100000
+stat p0 1 50 50 100000
+stat p0 2 50 50 100000
+stat p0 3 60 60 144000
+stat p0 4 50 50 100000
+stat p0 5 50 50 100000
+stat p0 6 50 50 100000
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 12 12 5760
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+npc 19 123 650 0
+npc 421 120 651 1
+npc 195 125 650 0
+psn p0 10
+psn p1 60
+psn n0 20
+psn n2 120
+psn p0 22
+cacheint p0 antidote_protect 1
+fight n1 p0
+tick 140 1
+cure p0
+kill n2 -
+tick 40
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 50 50 100000
+stat p0 1 50 50 100000
+stat p0 2 50 50 100000
+stat p0 3 60 60 144000
+stat p0 4 50 50 100000
+stat p0 5 50 50 100000
+stat p0 6 50 50 100000
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 12 12 5760
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+npc 19 123 650 0
+npc 421 120 651 1
+npc 195 125 650 0
+psn p0 100
+psn p1 60
+psn n0 60
+psn n2 120
+fight n1 p0
+tick 140 1
+cure p0
+kill n2 -
+tick 40
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 50 50 100000
+stat p0 1 50 50 100000
+stat p0 2 50 50 100000
+stat p0 3 60 60 144000
+stat p0 4 50 50 100000
+stat p0 5 50 50 100000
+stat p0 6 50 50 100000
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 12 12 5760
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+npc 19 123 650 0
+npc 421 120 651 1
+npc 195 125 650 0
+psn p0 100
+psn p1 38
+psn n0 60
+psn n2 120
+psn p0 22
+cacheint p0 antidote_protect 1
+fight n1 p0
+tick 140 1
+cure p0
+kill n2 -
+tick 40
+events

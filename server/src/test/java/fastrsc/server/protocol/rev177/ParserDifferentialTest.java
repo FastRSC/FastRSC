@@ -16,10 +16,6 @@ import java.io.ByteArrayOutputStream;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.interfaces.RSAPrivateKey;
-import java.security.interfaces.RSAPublicKey;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -45,24 +41,20 @@ import org.junit.jupiter.params.provider.EnumSource;
  * ({@code conf/server} of {@code -Pserver.upstreamServer}), set on both sides.
  */
 @Tag("differential")
-class ParserDifferentialTest {
+public class ParserDifferentialTest {
 
     private static final int SESSION = 0x2468_ace0;
 
     private static Reference ref;
     private static BothParsers both;
     private static Object player;
-    private static RsaKeys rsa;
+    private static RsaKeys rsa = fastrsc.server.protocol.ProtocolVectors.keys();
     private static JagWords words;
 
     @BeforeAll
     static void load() throws Exception {
         ref = new Reference(Reference.jar());
         both = new BothParsers(ref);
-        KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
-        g.initialize(512);
-        KeyPair pair = g.generateKeyPair();
-        rsa = new RsaKeys((RSAPublicKey) pair.getPublic(), (RSAPrivateKey) pair.getPrivate());
         both.keys(rsa);
         player = ref.player(true, false, false, false);
         Reference.set(player, "sessionId", SESSION);
@@ -73,7 +65,7 @@ class ParserDifferentialTest {
     }
 
     /** Upstream's word lists, its server directory's ({@code -Pserver.upstreamServer}). */
-    static JagWords jagWords() {
+    public static JagWords jagWords() {
         TestInputs.file("server.upstreamServer", "conf/server/wordsJag.txt");
         return JagWords.load(TestInputs.dir("server.upstreamServer"));
     }
@@ -201,7 +193,7 @@ class ParserDifferentialTest {
         return r == Revision.R115 ? Chat115.encode(m, Chat115.GENERATOR_WORDS) : ChatCompression.compress(m);
     }
 
-    private static List<byte[]> payloads(Revision rev, String op, Random r) {
+    public static List<byte[]> payloads(Revision rev, String op, Random r) {
         List<byte[]> out = new ArrayList<>();
         for (int n = 0; n <= 16; n++) {
             out.add(new byte[n]);

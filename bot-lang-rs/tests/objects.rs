@@ -4,7 +4,7 @@
 
 mod world;
 
-use bot_lang::api::{BUDGET, MAX_KEPT, STEP};
+use bot_lang::api::{BUDGET, FACT, KIND, MAX_KEPT, SORT_ITEM, STEP};
 use bot_lang::{Bot, Machine, Program, Watch, Watched};
 use world::{World, compile, refused, shown, started, tick};
 
@@ -313,4 +313,186 @@ export function onTick(): Action {
 ";
     let (p, mut m, mut bot, mut host) = started(src);
     assert_eq!(tick(&p, &mut m, &mut bot, &mut host).as_deref(), Some("Not a number."));
+}
+
+const ORDERED: &str = "let out = \"\";
+export function onTick(): Action {
+    const t = [\"b\", \"a\", undefined, \"B\", \"ab\", \"é\", \"a\"];
+    const r = t.sort();
+    out += `${r == t} ${t}`;
+    const n = [10, 9, -1, 0, -0, 2.5, undefined, Infinity, -Infinity];
+    n.sort((a, b) => a - b);
+    out += `|${n}`;
+    n.sort((x: number, y: number) => { return y - x; });
+    out += `|${n}`;
+    const v = [1, 2, 3];
+    out += `|${v.reverse() == v} ${v} ${[].reverse().length}`;
+    const s = [1, 2, 3, 4, 5];
+    out += `|${s.splice(1, 2)} ${s}`;
+    out += `|${s.splice(-1)} ${s}`;
+    out += `|${s.splice(1, 0, 7, 8)} ${s}`;
+    out += `|${s.splice(10, 5, 9)} ${s}`;
+    out += `|${s.splice(-10, 1)} ${s}`;
+    out += `|${s.splice(1, -3)} ${s}`;
+    out += `|${s.splice(0)} ${s.length}`;
+    const l: (number | undefined)[] = [1, 2, 3];
+    l.length = 1;
+    out += `|${l} ${l.length}`;
+    l.length = 3;
+    out += ` ${l}`;
+    l.length -= 1;
+    out += ` ${l.length}`;
+    out += `|${typeof 1} ${typeof \"x\"} ${typeof true} ${typeof undefined} ${typeof [1]} ${typeof new Set()} ${typeof {}}`;
+    out += `|${Array.isArray([])} ${Array.isArray(new Set())} ${Array.isArray(\"x\")} ${Array.isArray({})}`;
+    return idle();
+}
+";
+
+#[test]
+fn a_list_sorted_reversed_spliced_or_cut_reads_as_javascript_reads_it() {
+    let (p, mut m, mut bot, mut host) = started(ORDERED);
+    assert_eq!(tick(&p, &mut m, &mut bot, &mut host), None);
+    // As node prints the same script, but that a list shows an item undefined as `undefined`, where JavaScript shows
+    // none.
+    assert_eq!(
+        shown(&p, &m, &bot, &host, "out"),
+        "true B,a,a,ab,b,é,undefined|-Infinity,-1,0,0,2.5,9,10,Infinity,undefined\
+         |Infinity,10,9,2.5,0,0,-1,-Infinity,undefined|true 3,2,1 0|2,3 1,4,5|5 1,4| 1,7,8,4| 1,7,8,4,9|1 7,8,4,9\
+         | 7,8,4,9|7,8,4,9 0|1 1 1,undefined,undefined 2|number string boolean undefined object object object\
+         |true false false false"
+    );
+}
+
+#[test]
+fn a_sort_of_what_it_does_not_order_is_refused_or_faults() {
+    let head = "export function onTick(): Action {\n    ";
+    let tail = "\n    return idle();\n}\n";
+    for code in [
+        "[1].sort((a, b) => a + b);",
+        "[1].sort((a, b) => b - b);",
+        "[1].sort((a) => a);",
+        "const f = (a: number, b: number) => a - b;\n    [1].sort(f);",
+    ] {
+        let why = refused(&format!("{head}{code}{tail}"));
+        assert!(why.contains("sort takes no callback but"), "{code}: {why}");
+    }
+    for (code, says) in [
+        ("[2, 1].sort();", "sort() orders texts: sort((a, b) => a - b) orders numbers."),
+        ("[\"a\", 1].sort();", "sort() orders texts"),
+        ("[2, 0 / 0].sort((a, b) => a - b);", "orders numbers, not NaN."),
+        ("[\"a\"].sort((a, b) => a - b);", "orders numbers, not NaN."),
+        ("const a = [1];\n    a.length = -1;", "A list's length is a whole number from 0."),
+        ("const a = [1];\n    a.length = 1.5;", "A list's length is a whole number from 0."),
+        ("const a = [1];\n    a.length = 16385;", "A list of more than 16384 items."),
+    ] {
+        let (p, mut m, mut bot, mut host) = started(&format!("{head}{code}{tail}"));
+        let got = tick(&p, &mut m, &mut bot, &mut host).unwrap_or_default();
+        assert!(got.contains(says), "{code}: {got}");
+    }
+}
+
+#[test]
+fn a_tick_undone_puts_back_a_sort_a_splice_a_reverse_and_a_cut() {
+    let (p, mut m, mut bot, mut host) = started(
+        "let a = [\"c\", \"a\", \"b\", \"d\"];
+let b = [3, 1, 2];
+let c = [1, 2, 3, 4];
+let d = [1, 2, 3];
+let e = [1];
+export function onTick(): Action {
+    a.sort();
+    b.sort((x, y) => x - y);
+    b.reverse();
+    c.splice(1, 2, 7, 8, 9);
+    d.length = 1;
+    e.length = 3;
+    while (bot.x == 5) {}
+    return idle();
+}
+",
+    );
+    let all = |m: &Machine<u32>, bot: &Bot<u32>, host: &World| {
+        ["a", "b", "c", "d", "e"].map(|n| shown(&p, m, bot, host, n)).join(" ")
+    };
+    let before = all(&m, &bot, &host);
+    let kept = bot.kept();
+    host.x = 5.0;
+    let o = m.tick_within(&p, &mut bot, &mut host, false, 3000);
+    assert!(o.over);
+    m.undo(&mut bot);
+    assert_eq!(all(&m, &bot, &host), before);
+    assert_eq!(bot.kept(), kept);
+    host.x = 3.0;
+    assert_eq!(tick(&p, &mut m, &mut bot, &mut host), None);
+    assert_eq!(all(&m, &bot, &host), "a,b,c,d 3,2,1 1,7,8,9,4 1 1,undefined,undefined");
+}
+
+#[test]
+fn a_sort_is_charged_its_most_work_before_it_starts() {
+    let top = "let g: number[] = [];";
+    let fill = |n: u32| format!("let i = 0;\n    while (i < {n}) {{ g.push(i); i += 1; }}");
+    let sort = |n: u32| cost(top, &fill(n), "g.sort((a, b) => a - b);");
+    // In order or not, the same: the most a sort of that many compares.
+    let back = |n: u32| cost(top, &format!("{}\n    g.reverse();", fill(n)), "g.sort((a, b) => a - b);");
+    for n in [2, 50, 200] {
+        assert_eq!(sort(n), back(n), "{n}");
+    }
+    let bits = |n: u32| 32 - (n - 1).leading_zeros();
+    assert_eq!(sort(200) - sort(2), STEP * 200 + SORT_ITEM * 200 * bits(200) - STEP * 2 - SORT_ITEM * 2 * bits(2));
+    // Past what the tick has left, it stops before it sorts, there.
+    let src = "export function onTick(): Action {
+    const g: string[] = [];
+    let t = \"0123456789abcdef\";
+    while (t.length < 4096) t += t;
+    while (g.length < 2000) g.push(t);
+    g.sort();
+    return idle();
+}
+";
+    let (p, mut m, mut bot, mut host) = started(src);
+    let o = m.tick_within(&p, &mut bot, &mut host, false, BUDGET);
+    assert!(o.over, "{:?}", o.error());
+    let site = o.error().expect("where it stopped").site;
+    assert_eq!(&src[site.at as usize..site.end as usize], "g.sort()");
+}
+
+/// A thing's and a def's `kind` are the runtime's, as `typeof` is; a def's fact the compiler knows is a constant where
+/// the script names the def, for its node alone, and the host's where the def is a value. A kind read costs `KIND`.
+#[test]
+fn a_kind_and_a_known_fact_are_answered_without_the_host() {
+    let src = "let out = \"\";
+export function onTick(): Action {
+    const n = bot.npcs()[0]!;
+    const coins: ItemDef = ItemId.COINS;
+    out = `${n.kind} ${n.kind == \"npc\"} ${ItemId.COINS.kind} ${typeof n} ${typeof ItemId.COINS} ${Array.isArray(n)}`;
+    out += ` ${ItemId.COINS.stackable} ${ItemId.COINS.value} ${ItemId.COINS.id} ${ItemId.COINS.name} ${coins.stackable}`;
+    return idle();
+}
+";
+    let (p, mut m, mut bot, mut host) = started(src);
+    host.npcs = 1;
+    assert_eq!(tick(&p, &mut m, &mut bot, &mut host), None);
+    // The host answers every def's fact "Logs".
+    assert_eq!(shown(&p, &m, &bot, &host, "out"), "npc true itemDef object object false true 1 10 Coins Logs");
+    let top = "const coins: ItemDef = ItemId.COINS;";
+    assert_eq!(cost(top, "", "d = ItemId.COINS.value;"), cost(top, "", "d = 1;"));
+    let seen = |step: &str| {
+        let src = format!(
+            "let d = 0;
+export function onTick(): Action {{
+    const n = bot.npcs()[0]!;
+    const before = bot.cpu.used();
+    {step}
+    d = bot.cpu.used() - before;
+    return idle();
+}}
+"
+        );
+        let (p, mut m, mut bot, mut host) = started(&src);
+        host.npcs = 1;
+        assert_eq!(tick(&p, &mut m, &mut bot, &mut host), None);
+        shown(&p, &m, &bot, &host, "d").parse::<u32>().expect("a number")
+    };
+    assert_eq!(seen("const k = n.kind;"), seen("const k = 1;") + STEP + KIND);
+    assert!(seen("const k = n.x;") >= seen("const k = n.kind;") + FACT);
 }

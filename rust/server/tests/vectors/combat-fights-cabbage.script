@@ -1,0 +1,2533 @@
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 423
+style p0 3
+wear p0 1314
+cacheint p0 ringofrecoil 26
+wear p0 559
+npc 232 120 651 2
+fight p0 n0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 401
+wear p0 15
+style p0 0
+wear p0 1314
+cacheint p0 ringofrecoil 27
+npc 232 120 651 2
+dmg n0 g 501 34
+dmg n0 g 9005 18
+fight n0 p0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 93
+style p0 1
+wear p0 1314
+cacheint p0 ringofrecoil 21
+npc 196 120 651 2
+fight p0 n0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+style p0 1
+npc 196 120 651 2
+dmg n0 m 501 39
+fight n0 p0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 60 60 144000
+stat p0 2 40 40 64000
+stat p0 3 40 40 64000
+stat p0 4 20 20 16000
+stat p0 5 99 99 392040
+stat p0 6 40 40 64000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 404
+style p0 2
+wear p0 1381
+npc 477 120 651 2
+dmg n0 g 501 24
+dmg n0 g 9003 22
+fight p0 n0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 112
+wear p0 402
+wear p0 401
+style p0 3
+npc 477 120 651 2
+dmg n0 r 501 11
+fight n0 p0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 594
+wear p0 404
+wear p0 15
+wear p0 112
+style p0 0
+wear p0 1317
+npc 293 120 651 2
+fight p0 n0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 1 1 40
+stat p0 2 5 5 1000
+stat p0 3 10 10 4000
+stat p0 4 20 20 16000
+stat p0 5 60 60 144000
+stat p0 6 1 1 40
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 52
+style p0 3
+pray p0 13 1
+wear p0 1317
+npc 293 120 651 2
+dmg n0 g 9005 7
+fight n0 p0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 66
+style p0 1
+wear p0 1317
+npc 716 120 651 2
+dmg n0 g 501 29
+fight p0 n0
+tick 25 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 401
+wear p0 420
+wear p0 404
+style p0 2
+wear p0 563
+npc 716 120 651 2
+dmg n0 m 501 6
+fight n0 p0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 40 40 64000
+stat p0 1 40 40 64000
+stat p0 2 20 20 16000
+stat p0 3 10 10 4000
+stat p0 4 99 99 392040
+stat p0 5 1 1 40
+stat p0 6 5 5 1000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 402
+style p0 0
+wear p0 1317
+npc 718 120 651 2
+fight p0 n0
+tick 25 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 66
+wear p0 402
+wear p0 15
+wear p0 401
+style p0 3
+wear p0 1314
+cacheint p0 ringofrecoil 22
+wear p0 1381
+npc 718 120 651 2
+dmg n0 g 9001 33
+fight n0 p0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 5 5 1000
+stat p0 1 99 99 392040
+stat p0 2 60 60 144000
+stat p0 3 99 99 392040
+stat p0 4 5 5 1000
+stat p0 5 40 40 64000
+stat p0 6 99 99 392040
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 593
+wear p0 402
+style p0 0
+wear p0 1317
+wear p0 1374
+npc 567 120 651 2
+dmg n0 g 9004 9
+fight p0 n0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 423
+wear p0 15
+style p0 1
+wear p0 1314
+cacheint p0 ringofrecoil 4
+wear p0 1317
+wear p0 559
+npc 567 120 651 2
+dmg n0 g 501 35
+dmg n0 r 9004 3
+fight n0 p0
+tick 25 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 5 5 1000
+stat p0 1 60 60 144000
+stat p0 2 99 99 392040
+stat p0 3 20 20 16000
+stat p0 4 1 1 40
+stat p0 5 40 40 64000
+stat p0 6 1 1 40
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 0
+wear p0 404
+style p0 3
+pray p0 8 1
+wear p0 1317
+npc 343 120 651 2
+dmg n0 g 501 28
+fight p0 n0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 112
+style p0 0
+pray p0 13 1
+wear p0 1317
+npc 343 120 651 2
+dmg n0 r 501 8
+dmg n0 m 9002 22
+fight n0 p0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 20 20 16000
+stat p0 1 5 5 1000
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 20 20 16000
+stat p0 5 1 1 40
+stat p0 6 40 40 64000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 423
+style p0 2
+pray p0 12 1
+wear p0 1317
+npc 498 120 651 2
+dmg n0 g 501 28
+fight p0 n0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 20 20 16000
+stat p0 1 5 5 1000
+stat p0 2 20 20 16000
+stat p0 3 10 10 4000
+stat p0 4 5 5 1000
+stat p0 5 40 40 64000
+stat p0 6 1 1 40
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+style p0 0
+wear p0 1314
+cacheint p0 ringofrecoil 37
+wear p0 1381
+npc 498 120 651 2
+fight n0 p0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 52
+style p0 2
+wear p0 1317
+npc 66 120 651 2
+dmg n0 r 9001 6
+fight p0 n0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 99 99 392040
+stat p0 1 1 1 40
+stat p0 2 5 5 1000
+stat p0 3 40 40 64000
+stat p0 4 40 40 64000
+stat p0 5 5 5 1000
+stat p0 6 5 5 1000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 0
+wear p0 112
+wear p0 420
+wear p0 402
+style p0 3
+wear p0 560
+npc 66 120 651 2
+dmg n0 g 501 39
+fight n0 p0
+tick 25 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 66
+style p0 0
+pray p0 13 1
+wear p0 1314
+cacheint p0 ringofrecoil 15
+wear p0 1317
+wear p0 1519
+npc 473 120 651 2
+dmg n0 r 501 30
+fight p0 n0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 404
+wear p0 15
+style p0 2
+wear p0 1317
+wear p0 1519
+npc 473 120 651 2
+dmg n0 g 501 30
+fight n0 p0
+tick 25 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 40 40 64000
+stat p0 1 60 60 144000
+stat p0 2 20 20 16000
+stat p0 3 10 10 4000
+stat p0 4 99 99 392040
+stat p0 5 20 20 16000
+stat p0 6 5 5 1000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 112
+style p0 3
+npc 292 120 651 2
+dmg n0 r 501 24
+dmg n0 m 9005 36
+fight p0 n0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 93
+wear p0 401
+style p0 2
+pray p0 4 1
+wear p0 1317
+npc 292 120 651 2
+dmg n0 g 501 3
+fight n0 p0
+tick 25 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 52
+wear p0 15
+wear p0 4
+style p0 2
+pray p0 12 1
+wear p0 1317
+wear p0 563
+npc 656 120 651 2
+fight p0 n0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 20 20 16000
+stat p0 4 60 60 144000
+stat p0 5 5 5 1000
+stat p0 6 20 20 16000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 93
+wear p0 401
+wear p0 402
+wear p0 404
+style p0 2
+pray p0 8 1
+wear p0 1317
+npc 656 120 651 2
+dmg n0 r 501 18
+dmg n0 m 9003 33
+fight n0 p0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 420
+wear p0 401
+style p0 2
+pray p0 4 1
+npc 421 120 651 2
+dmg n0 g 501 21
+fight p0 n0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 594
+style p0 1
+wear p0 1317
+npc 421 120 651 2
+dmg n0 r 501 38
+fight n0 p0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 404
+wear p0 112
+wear p0 420
+style p0 1
+npc 776 120 651 2
+dmg n0 m 501 19
+fight p0 n0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 75
+style p0 0
+wear p0 1317
+wear p0 560
+npc 776 120 651 2
+dmg n0 m 9001 39
+fight n0 p0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 40 40 64000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 40 40 64000
+stat p0 4 40 40 64000
+stat p0 5 20 20 16000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 75
+style p0 1
+wear p0 1314
+cacheint p0 ringofrecoil 14
+wear p0 1519
+npc 201 120 651 2
+dmg n0 g 501 13
+fight p0 n0
+tick 25 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 66
+style p0 2
+wear p0 1317
+npc 201 120 651 2
+dmg n0 r 501 34
+fight n0 p0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 75
+wear p0 112
+wear p0 402
+style p0 3
+pray p0 1 1
+wear p0 1317
+npc 202 120 651 2
+fight p0 n0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 66
+style p0 3
+wear p0 1314
+cacheint p0 ringofrecoil 1
+npc 202 120 651 2
+fight n0 p0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 594
+style p0 0
+npc 203 120 651 2
+fight p0 n0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 0
+wear p0 401
+wear p0 112
+style p0 1
+wear p0 1317
+npc 203 120 651 2
+dmg n0 m 501 2
+fight n0 p0
+tick 25 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 15
+wear p0 420
+wear p0 112
+style p0 1
+pray p0 8 1
+wear p0 560
+npc 291 120 651 2
+dmg n0 r 501 10
+fight p0 n0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 99 99 392040
+stat p0 1 60 60 144000
+stat p0 2 1 1 40
+stat p0 3 60 60 144000
+stat p0 4 5 5 1000
+stat p0 5 5 5 1000
+stat p0 6 40 40 64000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+style p0 3
+wear p0 1314
+cacheint p0 ringofrecoil 4
+wear p0 1381
+npc 291 120 651 2
+dmg n0 m 9004 37
+fight n0 p0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 52
+wear p0 420
+style p0 0
+pray p0 12 1
+wear p0 1317
+npc 23 120 651 2
+dmg n0 m 501 26
+fight p0 n0
+tick 25 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 99 99 392040
+stat p0 4 60 60 144000
+stat p0 5 40 40 64000
+stat p0 6 1 1 40
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 75
+wear p0 404
+style p0 1
+npc 23 120 651 2
+fight n0 p0
+tick 25 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 0
+wear p0 112
+wear p0 404
+style p0 2
+wear p0 560
+npc 271 120 651 2
+fight p0 n0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 0
+wear p0 4
+style p0 1
+wear p0 1317
+wear p0 563
+npc 271 120 651 2
+dmg n0 g 501 3
+fight n0 p0
+tick 25 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 0
+wear p0 420
+wear p0 15
+style p0 2
+wear p0 1314
+cacheint p0 ringofrecoil 33
+npc 68 120 651 2
+fight p0 n0
+tick 25 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 5 5 1000
+stat p0 1 1 1 40
+stat p0 2 40 40 64000
+stat p0 3 10 10 4000
+stat p0 4 60 60 144000
+stat p0 5 20 20 16000
+stat p0 6 20 20 16000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 401
+wear p0 402
+wear p0 4
+style p0 0
+pray p0 4 1
+npc 68 120 651 2
+dmg n0 m 501 17
+dmg n0 r 9002 19
+fight n0 p0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 52
+style p0 0
+pray p0 4 1
+wear p0 1314
+cacheint p0 ringofrecoil 23
+wear p0 560
+npc 6 120 651 2
+dmg n0 g 501 38
+fight p0 n0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 5 5 1000
+stat p0 3 10 10 4000
+stat p0 4 99 99 392040
+stat p0 5 1 1 40
+stat p0 6 40 40 64000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 594
+style p0 3
+wear p0 559
+npc 6 120 651 2
+dmg n0 m 501 14
+fight n0 p0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 75
+style p0 0
+wear p0 1314
+cacheint p0 ringofrecoil 28
+npc 0 120 651 2
+fight p0 n0
+tick 25 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 593
+wear p0 15
+style p0 3
+wear p0 1317
+npc 0 120 651 2
+fight n0 p0
+tick 25 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 0
+wear p0 112
+style p0 2
+wear p0 563
+npc 43 120 651 2
+fight p0 n0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 112
+wear p0 15
+wear p0 4
+style p0 3
+wear p0 1314
+cacheint p0 ringofrecoil 14
+npc 43 120 651 2
+fight n0 p0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 5 5 1000
+stat p0 2 1 1 40
+stat p0 3 60 60 144000
+stat p0 4 20 20 16000
+stat p0 5 1 1 40
+stat p0 6 40 40 64000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 93
+style p0 0
+pray p0 12 1
+wear p0 1314
+cacheint p0 ringofrecoil 6
+npc 263 120 651 2
+dmg n0 g 501 21
+fight p0 n0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 75
+wear p0 15
+wear p0 402
+wear p0 401
+style p0 2
+pray p0 4 1
+npc 263 120 651 2
+fight n0 p0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+style p0 2
+pray p0 8 1
+wear p0 1314
+cacheint p0 ringofrecoil 7
+wear p0 1317
+wear p0 1519
+npc 114 120 651 2
+dmg n0 m 501 36
+dmg n0 r 9005 27
+fight p0 n0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 66
+wear p0 402
+wear p0 401
+wear p0 4
+style p0 2
+wear p0 1317
+npc 114 120 651 2
+dmg n0 m 9005 1
+fight n0 p0
+tick 25 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+style p0 1
+pray p0 13 1
+wear p0 1314
+cacheint p0 ringofrecoil 15
+npc 89 120 651 2
+fight p0 n0
+tick 25 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 52
+wear p0 112
+wear p0 15
+wear p0 402
+style p0 0
+pray p0 12 1
+wear p0 1314
+cacheint p0 ringofrecoil 20
+wear p0 1519
+npc 89 120 651 2
+dmg n0 m 501 30
+dmg n0 m 9002 11
+fight n0 p0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 93
+wear p0 404
+wear p0 402
+wear p0 4
+style p0 3
+npc 4 120 651 2
+dmg n0 g 501 8
+fight p0 n0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 52
+wear p0 420
+wear p0 15
+wear p0 4
+style p0 3
+wear p0 1314
+cacheint p0 ringofrecoil 9
+wear p0 1317
+wear p0 559
+npc 4 120 651 2
+dmg n0 m 9001 34
+fight n0 p0
+tick 25 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 4
+wear p0 420
+style p0 3
+pray p0 13 1
+wear p0 1317
+wear p0 559
+npc 41 120 651 2
+fight p0 n0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 99 99 392040
+stat p0 1 5 5 1000
+stat p0 2 60 60 144000
+stat p0 3 60 60 144000
+stat p0 4 20 20 16000
+stat p0 5 1 1 40
+stat p0 6 5 5 1000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 593
+style p0 0
+pray p0 8 1
+wear p0 1314
+cacheint p0 ringofrecoil 24
+wear p0 1381
+npc 41 120 651 2
+dmg n0 g 501 29
+fight n0 p0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 66
+wear p0 420
+style p0 2
+wear p0 563
+npc 65 120 651 2
+dmg n0 m 9002 28
+fight p0 n0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 420
+wear p0 112
+style p0 2
+pray p0 1 1
+npc 65 120 651 2
+dmg n0 r 501 27
+dmg n0 r 9003 19
+fight n0 p0
+tick 25 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 423
+wear p0 15
+style p0 3
+pray p0 8 1
+wear p0 1374
+npc 158 120 651 2
+fight p0 n0
+tick 25 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 5 5 1000
+stat p0 3 60 60 144000
+stat p0 4 60 60 144000
+stat p0 5 99 99 392040
+stat p0 6 40 40 64000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 75
+wear p0 404
+wear p0 112
+wear p0 420
+style p0 1
+wear p0 559
+npc 158 120 651 2
+dmg n0 m 501 19
+fight n0 p0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+style p0 3
+wear p0 1314
+cacheint p0 ringofrecoil 13
+npc 29 120 651 2
+dmg n0 g 9000 28
+fight p0 n0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 5 5 1000
+stat p0 2 99 99 392040
+stat p0 3 60 60 144000
+stat p0 4 5 5 1000
+stat p0 5 1 1 40
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 52
+wear p0 401
+style p0 3
+wear p0 1314
+cacheint p0 ringofrecoil 38
+wear p0 1519
+npc 29 120 651 2
+dmg n0 m 501 31
+dmg n0 r 9002 37
+fight n0 p0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 93
+wear p0 404
+wear p0 4
+style p0 2
+wear p0 560
+npc 104 120 651 2
+dmg n0 g 501 8
+dmg n0 m 9005 5
+fight p0 n0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 40 40 64000
+stat p0 1 1 1 40
+stat p0 2 99 99 392040
+stat p0 3 10 10 4000
+stat p0 4 99 99 392040
+stat p0 5 20 20 16000
+stat p0 6 99 99 392040
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 93
+style p0 3
+wear p0 1314
+cacheint p0 ringofrecoil 36
+wear p0 1317
+npc 104 120 651 2
+dmg n0 g 9002 3
+fight n0 p0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 75
+wear p0 112
+style p0 0
+wear p0 1374
+npc 199 120 651 2
+dmg n0 r 501 11
+fight p0 n0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 0
+wear p0 402
+style p0 1
+wear p0 1317
+wear p0 1381
+npc 199 120 651 2
+fight n0 p0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+style p0 2
+npc 60 120 651 2
+dmg n0 r 501 15
+fight p0 n0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 99 99 392040
+stat p0 2 20 20 16000
+stat p0 3 10 10 4000
+stat p0 4 20 20 16000
+stat p0 5 99 99 392040
+stat p0 6 40 40 64000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 66
+wear p0 112
+wear p0 404
+style p0 0
+wear p0 1314
+cacheint p0 ringofrecoil 27
+wear p0 559
+npc 60 120 651 2
+fight n0 p0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 20 20 16000
+stat p0 1 1 1 40
+stat p0 2 5 5 1000
+stat p0 3 99 99 392040
+stat p0 4 60 60 144000
+stat p0 5 40 40 64000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 593
+wear p0 15
+wear p0 404
+wear p0 4
+style p0 0
+wear p0 1374
+npc 70 120 651 2
+fight p0 n0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 593
+wear p0 404
+wear p0 420
+wear p0 402
+style p0 3
+pray p0 8 1
+wear p0 1374
+npc 70 120 651 2
+dmg n0 r 501 18
+fight n0 p0
+tick 40 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 423
+wear p0 112
+wear p0 404
+style p0 0
+wear p0 1314
+cacheint p0 ringofrecoil 31
+wear p0 560
+npc 204 120 651 2
+fight p0 n0
+tick 60 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 0
+style p0 3
+wear p0 1314
+cacheint p0 ringofrecoil 29
+wear p0 1317
+npc 204 120 651 2
+dmg n0 m 501 35
+fight n0 p0
+tick 25 1
+ground
+events
+fight p1 n0
+tick 12 1
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 594
+wear p0 15
+style p0 0
+wear p0 1317
+wear p0 1519
+npc 99 120 651 2
+dmg n0 m 501 12
+dmg n0 g 9003 13
+fight p0 n0
+tick 60 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 0
+style p0 0
+pray p0 1 1
+wear p0 1314
+cacheint p0 ringofrecoil 29
+wear p0 1381
+npc 99 120 651 2
+dmg n0 r 501 33
+dmg n0 m 9002 20
+fight n0 p0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 60 60 144000
+stat p0 2 40 40 64000
+stat p0 3 10 10 4000
+stat p0 4 40 40 64000
+stat p0 5 20 20 16000
+stat p0 6 40 40 64000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 594
+wear p0 420
+style p0 0
+pray p0 1 1
+wear p0 1314
+cacheint p0 ringofrecoil 24
+npc 11 120 651 2
+fight p0 n0
+tick 25 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 593
+style p0 0
+pray p0 4 1
+npc 11 120 651 2
+fight n0 p0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 593
+wear p0 402
+style p0 0
+pray p0 4 1
+wear p0 1317
+wear p0 1519
+npc 262 120 651 2
+dmg n0 r 501 16
+dmg n0 m 9003 26
+fight p0 n0
+tick 40 1
+ground
+events
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 70 70 196000
+stat p0 1 70 70 196000
+stat p0 2 70 70 196000
+stat p0 3 80 80 256000
+stat p0 4 70 70 196000
+stat p0 5 70 70 196000
+stat p0 6 70 70 196000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 50 50 100000
+stat p1 1 50 50 100000
+stat p1 2 50 50 100000
+stat p1 3 50 50 100000
+stat p1 4 50 50 100000
+stat p1 5 50 50 100000
+stat p1 6 50 50 100000
+wear p0 66
+wear p0 401
+wear p0 404
+style p0 1
+pray p0 13 1
+wear p0 563
+npc 262 120 651 2
+dmg n0 m 9001 18
+fight n0 p0
+tick 60 1
+ground
+events

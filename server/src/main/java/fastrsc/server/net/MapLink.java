@@ -88,6 +88,8 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
     private volatile String following;
     /** The hosted bot the page watches ({@code bot}), null for none. Written by the reader. */
     private volatile BotWatch.Watcher bot;
+    /** What stops the page's watch of its login's hosted bots ({@code hosted}), null for none. Written by the reader. */
+    private volatile Runnable hosted;
     /** The names of its characters the page draws, as its last INTEREST gave them. */
     volatile List<String> interest = List.of();
     /** What it asks of its world's owner taps (§7.5). */
@@ -389,7 +391,10 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
                 }
                 BotWire.In p = new BotWire.In(f.payload());
                 // A COMMAND is the game's to limit, as a channel's DATA is.
-                if (f.type() != BotWire.PING && f.type() != BotWire.PONG && f.type() != MapControl.COMMAND && controls.take() > 0) {
+                // The website's own link carries every user's memory asks, which it limits per user and the JVM bounds.
+                boolean site = f.type() == MSG && token.audience() == MapToken.Audience.SITE;
+                if (f.type() != BotWire.PING && f.type() != BotWire.PONG && f.type() != MapControl.COMMAND && !site
+                        && controls.take() > 0) {
                     throw new BotWire.ProtocolException(BotWire.TOO_MANY, "too many frames: at most " + CONTROL_REFILL
                             + " a second, " + CONTROL_BURST + " at once");
                 }
@@ -521,7 +526,9 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
      * {"op": "peek", "key"}}, each after a WATCH, or a staff page's {@code {"op": "follow", "name"}}, a null name for none,
      * which needs no WATCH: the hub follows the name across the JVM's worlds. An owner's or a staff page's {@code {"op":
      * "bot", "name"}} follows the character as {@code follow} does and watches its hosted bot ({@link BotWatch}), a null
-     * name for none, and {@code {"op": "botVars"}} asks for its variables.
+     * name for none, and {@code {"op": "botVars"}} asks for its variables; {@code {"op": "hosted"}} watches the login's
+     * own hosted bots of the realm ({@link #watchHosted}). The website's {@code {"op": "memory", …}} shows or edits a
+     * user's kept memory ({@link MapLinks.Memory}, docs/hosted-engine.md §10.1), answered by a {@code memory} event.
      * A deliberate deviation (design §2, D-map-link).
      */
     private void message(byte[] payload) throws BotWire.ProtocolException {
@@ -532,8 +539,19 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
             throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "MSG is a JSON object");
         }
         String op = m.path("op").asString("");
+        if (op.equals("memory")) {
+            if (token.audience() != MapToken.Audience.SITE) {
+                throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "MSG memory is the website's");
+            }
+            links.memory().ask(m, answer -> event("memory", answer));
+            return;
+        }
         if (op.equals("bot")) {
             watchBot(m.hasNonNull("name") ? m.get("name").asString() : null);
+            return;
+        }
+        if (op.equals("hosted")) {
+            watchHosted();
             return;
         }
         if (op.equals("botVars")) {
@@ -614,17 +632,51 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         links.hub.follow(watcher, name, t.group());
     }
 
+    /**
+     * The page watches its login's hosted bots of the realm, an owner's or a staff member's own ({@link MapLinks.Owners}):
+     * each {@code hosted} event the bots of the token's characters, all of them, sent at once and again at each change;
+     * and each running bot's status ({@link BotWatch#watchList}), a {@code botStatus} event as it changes.
+     * A token of no login watches none. A deliberate deviation (design §2, D-hosted-engine).
+     */
+    private void watchHosted() {
+        MapToken t = token;
+        Runnable was = hosted;
+        hosted = null;
+        if (was != null) {
+            was.run();
+        }
+        if (t.login() == null || t.audience() != MapToken.Audience.OWNER && t.audience() != MapToken.Audience.STAFF) {
+            return;
+        }
+        Runnable rows = links.owners().watch(t.characters(), data -> event("hosted", links.mapper.writeValueAsString(data)));
+        BotWatch.Watcher statuses = links.bots().watchList(this::event, t.login(), t.characters());
+        hosted = () -> {
+            rows.run();
+            if (statuses != null) {
+                links.bots().unwatch(statuses);
+            }
+        };
+    }
+
     /** Whether the page's follow of {@code name} stands under {@code t}: a bot's watch's as {@link #mayWatch} has it. */
     private boolean mayKeep(MapToken t, String name) {
         return bot != null ? mayWatch(t, name) : t.mayFollow(name);
     }
 
-    /** Whether a page of {@code t} may watch the bot of {@code name}: the owner's own character, or one staff may follow. */
+    /**
+     * Whether a page of {@code t} may watch the bot of {@code name}: one of the login's own characters, an owner's or a
+     * staff member's, or one staff may follow.
+     */
     static boolean mayWatch(MapToken t, String name) {
         if (t.mayFollow(name)) {
             return true;
         }
-        if (t.audience() != MapToken.Audience.OWNER || t.login() == null) {
+        return owns(t, name);
+    }
+
+    /** Whether {@code name} is one of the characters of {@code t}'s login: an owner's or a staff member's own. */
+    static boolean owns(MapToken t, String name) {
+        if (t.audience() != MapToken.Audience.OWNER && t.audience() != MapToken.Audience.STAFF || t.login() == null) {
             return false;
         }
         String folded = fastrsc.map.ChatLine.name(name);
@@ -680,6 +732,9 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         if (b != null && following == null) {
             links.bots().unwatch(b);
             bot = null;
+        }
+        if (hosted != null && !t.characters().equals(was.characters())) {
+            watchHosted();
         }
     }
 
@@ -810,6 +865,11 @@ final class MapLink implements MapHub.Sink, OwnTaps.Out {
         if (b != null) {
             links.bots().unwatch(b);
             bot = null;
+        }
+        Runnable h = hosted;
+        hosted = null;
+        if (h != null) {
+            h.run();
         }
         MapHub.Watcher w = watcher;
         if (w != null) {

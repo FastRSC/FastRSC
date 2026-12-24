@@ -1,0 +1,21 @@
+world rsccabbage.conf
+player 0 alice 10009 10000 10
+player 1 bob 235 1289 10
+player 2 carol 201 10000 2
+inv 0 81 1
+inv 0 11 500
+inv 1 10 100000
+market
+sell 0 81 1 5000
+sell 0 11 200 400
+process
+open 1
+process
+buy 1 1 1
+process
+buy 1 2 50
+process
+collect 0
+process
+cancel 0 2
+process

@@ -12,28 +12,28 @@ use crate::program::Program;
 use crate::store::{ROOT_PID, Store, Table, WORLD};
 use crate::value::{Heap, Items, Value, items_of, str_of};
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::rc::Rc;
 
-const UNDEF: u8 = 0;
-const NULL: u8 = 1;
-const FALSE: u8 = 2;
-const TRUE: u8 = 3;
-const NUM: u8 = 4;
-const TEXT: u8 = 5;
-const DEF: u8 = 6;
-const LIST: u8 = 7;
-const SET: u8 = 8;
-const MAP: u8 = 9;
-const REF: u8 = 10;
+pub(crate) const UNDEF: u8 = 0;
+pub(crate) const NULL: u8 = 1;
+pub(crate) const FALSE: u8 = 2;
+pub(crate) const TRUE: u8 = 3;
+pub(crate) const NUM: u8 = 4;
+pub(crate) const TEXT: u8 = 5;
+pub(crate) const DEF: u8 = 6;
+pub(crate) const LIST: u8 = 7;
+pub(crate) const SET: u8 = 8;
+pub(crate) const MAP: u8 = 9;
+pub(crate) const REF: u8 = 10;
 /// A script's object with a shape (coll.rs): its fields, key and value, in the order they were added.
-const OBJ: u8 = 11;
+pub(crate) const OBJ: u8 = 11;
 /// A script's object found by its index.
-const OBJ_TABLE: u8 = 12;
+pub(crate) const OBJ_TABLE: u8 = 12;
 
 /// Whether an object of `tag` holds its items in pairs: key, value.
 #[inline]
-fn paired(tag: u8) -> bool {
+pub(crate) fn paired(tag: u8) -> bool {
     matches!(tag, MAP | OBJ | OBJ_TABLE)
 }
 
@@ -48,7 +48,7 @@ pub(crate) fn refused<P>(v: &Value<P>) -> Option<&'static str> {
     }
 }
 
-fn put_var(out: &mut Vec<u8>, mut n: u64) {
+pub(crate) fn put_var(out: &mut Vec<u8>, mut n: u64) {
     while n >= 0x80 {
         out.push(n as u8 | 0x80);
         n >>= 7;
@@ -56,7 +56,7 @@ fn put_var(out: &mut Vec<u8>, mut n: u64) {
     out.push(n as u8);
 }
 
-fn get_var(b: &[u8], at: &mut usize) -> Option<u64> {
+pub(crate) fn get_var(b: &[u8], at: &mut usize) -> Option<u64> {
     let mut n = 0u64;
     for shift in (0..64).step_by(7) {
         let x = *b.get(*at)?;
@@ -85,7 +85,7 @@ fn put_scalar<P>(out: &mut Vec<u8>, prog: &Program, heap: &Heap<P>, v: &Value<P>
             out.push(*kind);
             put_var(out, *id as i64 as u64);
         }
-        Value::Lit(_) | Value::Text { .. } | Value::Kept(_) => {
+        Value::Lit(_) | Value::Sym { .. } | Value::Text { .. } | Value::Kept(_) => {
             let s = str_of(prog, heap, v).expect("text");
             out.push(TEXT);
             put_var(out, s.len() as u64);
@@ -97,7 +97,7 @@ fn put_scalar<P>(out: &mut Vec<u8>, prog: &Program, heap: &Heap<P>, v: &Value<P>
 }
 
 /// A scalar read back from `b` at `at`, past it; None for an object's tag or bytes that are not the format.
-fn get_scalar<P>(b: &[u8], at: &mut usize) -> Option<Option<Value<P>>> {
+pub(crate) fn get_scalar<P>(b: &[u8], at: &mut usize) -> Option<Option<Value<P>>> {
     let tag = *b.get(*at)?;
     *at += 1;
     Some(Some(match tag {
@@ -147,7 +147,7 @@ fn key_of<P>(heap: &Heap<P>, v: &Value<P>) -> Option<ObjKey> {
 }
 
 /// A Set's, a Map's or a script's object's tag.
-fn coll_tag<P>(c: &CollData<P>) -> u8 {
+pub(crate) fn coll_tag<P>(c: &CollData<P>) -> u8 {
     match (c.obj, c.shape.is_some(), c.map) {
         (true, true, _) => OBJ,
         (true, false, _) => OBJ_TABLE,
@@ -190,7 +190,7 @@ pub(crate) struct Copied {
 impl Copied {
     fn value<P>(&mut self, v: &Value<P>) {
         self.values += 1;
-        self.texts += matches!(v, Value::Lit(_) | Value::Text { .. } | Value::Kept(_)) as u32;
+        self.texts += matches!(v, Value::Lit(_) | Value::Sym { .. } | Value::Text { .. } | Value::Kept(_)) as u32;
     }
 }
 
@@ -302,6 +302,40 @@ fn add<P: Clone>(prog: &Program, heap: &Heap<P>, top: &mut Open<P>, v: Value<P>)
     Some(())
 }
 
+/// An empty object of record tag `tag`; None for a tag of no object.
+fn empty_of<P: Clone>(tag: u8) -> Option<Data<P>> {
+    Some(match tag {
+        LIST => Data::List(VecDeque::new()),
+        SET => Data::Coll(CollData::new(false)),
+        MAP => Data::Coll(CollData::new(true)),
+        OBJ => Data::Coll(CollData::new_obj()),
+        OBJ_TABLE => Data::Coll(CollData { shape: None, ..CollData::new_obj() }),
+        _ => return None,
+    })
+}
+
+/// An object of record tag `tag` holding `items` (a Map's and an object's key, value, key, value), made as a load
+/// makes it (`build`), and what it takes as `count` counts it. None where a load would refuse it: an object's key that
+/// is no text, a key twice.
+pub(crate) fn data_of<P: Clone>(
+    prog: &Program,
+    heap: &Heap<P>,
+    tag: u8,
+    items: Vec<Value<P>>,
+) -> Option<(Data<P>, u64)> {
+    let o = Obj::new(0, empty_of(tag)?, 0);
+    let mut open = Open { o: o.clone(), left: items.len() as u64, key: None };
+    for v in items {
+        add(prog, heap, &mut open, v)?;
+    }
+    if open.key.is_some() {
+        return None;
+    }
+    count(prog, heap, &o);
+    let data = std::mem::replace(&mut *o.data.borrow_mut(), Data::List(VecDeque::new()));
+    Some((data, o.bytes.get()))
+}
+
 /// What object `o` takes, as obj.rs counts it, once read.
 pub(crate) fn count<P: Clone>(prog: &Program, heap: &Heap<P>, o: &Obj<P>) {
     let bytes = match &*o.data.borrow() {
@@ -352,15 +386,7 @@ impl<P: Clone> Reading<P> {
     }
 
     fn made_of(&mut self, heap: &mut Heap<P>, tag: u8) -> Option<Rc<Obj<P>>> {
-        let data = match tag {
-            LIST => Data::List(VecDeque::new()),
-            SET => Data::Coll(CollData::new(false)),
-            MAP => Data::Coll(CollData::new(true)),
-            OBJ => Data::Coll(CollData::new_obj()),
-            OBJ_TABLE => Data::Coll(CollData { shape: None, ..CollData::new_obj() }),
-            _ => return None,
-        };
-        let o = Obj::new(heap.next_serial(), data, 0);
+        let o = Obj::new(heap.next_serial(), empty_of(tag)?, 0);
         heap.born.push(o.clone());
         self.made.push(o.clone());
         Some(o)
@@ -1087,15 +1113,25 @@ pub enum Piece {
 }
 
 impl Streamed {
+    /// What is kept elsewhere is a base of `base` bytes, none for no store sent yet, and a log of `log`.
+    pub fn at(base: usize, log: usize) -> Streamed {
+        Streamed { known: base > 0, base, log }
+    }
+
     /// The saves `save` made, whose store is now `img`.
     pub fn next(&mut self, img: &Image, save: Vec<u8>) -> Piece {
         if self.known && self.log + save.len() < self.base.max(64) {
             self.log += save.len();
             return Piece::Log(save);
         }
+        Piece::Whole(self.whole(img))
+    }
+
+    /// The store, now `img`, sent whole as a new base whatever came before: its bytes.
+    pub fn whole(&mut self, img: &Image) -> Vec<u8> {
         let whole = img.to_bytes();
         *self = Streamed { known: true, base: whole.len(), log: 0 };
-        Piece::Whole(whole)
+        whole
     }
 }
 
@@ -1111,6 +1147,21 @@ pub(crate) fn put_slot<P>(
         let Value::Obj(o) = v else { unreachable!("a kept object") };
         out.push(REF);
         put_var(out, pid(o) as u64);
+    }
+}
+
+/// The bytes `put_slot` writes of `v`: an object's id at its longest.
+pub(crate) fn slot_bytes<P>(prog: &Program, heap: &Heap<P>, v: &Value<P>) -> u64 {
+    let var = |n: u64| (64 - (n | 1).leading_zeros()).div_ceil(7) as u64;
+    match v {
+        Value::Undef | Value::Null | Value::Bool(_) => 1,
+        Value::Num(_) => 9,
+        Value::Def { id, .. } => 2 + var(*id as i64 as u64),
+        Value::Lit(_) | Value::Sym { .. } | Value::Text { .. } | Value::Kept(_) => {
+            let n = str_of(prog, heap, v).map_or(0, str::len) as u64;
+            1 + var(n) + n
+        }
+        _ => 1 + var(u32::MAX as u64),
     }
 }
 
@@ -1214,8 +1265,11 @@ pub struct MemStore<P> {
     world: Image,
     user: Kv,
     queue: Vec<UserRequest>,
-    /// What changed since the last `take_changed`, for the host to keep.
-    changed: Changed,
+    /// What changed since the last `take_changed`, for the host to keep: the bots by name, each once, so that a host
+    /// that never asks (a hosted world, which streams its saves) holds no more than a name a bot.
+    changed_bots: BTreeSet<String>,
+    changed_world: bool,
+    changed_user: bool,
     /// The saves since the last `take_saves`, by store (a bot's name, None the world's), for a host that keeps them
     /// elsewhere (`keep_saves`).
     saves: Option<BTreeMap<Option<String>, Vec<u8>>>,
@@ -1243,7 +1297,9 @@ impl<P: Clone> MemStore<P> {
             world: Image::default(),
             user: Kv::default(),
             queue: Vec::new(),
-            changed: Changed::default(),
+            changed_bots: BTreeSet::new(),
+            changed_world: false,
+            changed_user: false,
             saves: None,
         }
     }
@@ -1294,10 +1350,10 @@ impl<P: Clone> MemStore<P> {
             }
             if id == WORLD {
                 self.world.apply(save);
-                self.changed.world = true;
+                self.changed_world = true;
             } else {
                 self.bots.entry(s.name.to_string()).or_default().apply(save);
-                self.changed.bots.push(s.name.to_string());
+                self.bot_changed(&s.name);
             }
         }
     }
@@ -1320,7 +1376,13 @@ impl<P: Clone> MemStore<P> {
         }
         if user {
             *self.table.user.borrow_mut() = Rc::new(self.user.clone());
-            self.changed.user = true;
+            self.changed_user = true;
+        }
+    }
+
+    fn bot_changed(&mut self, bot: &str) {
+        if !self.changed_bots.contains(bot) {
+            self.changed_bots.insert(bot.to_owned());
         }
     }
 
@@ -1331,12 +1393,22 @@ impl<P: Clone> MemStore<P> {
         std::mem::take(&mut self.queue)
     }
 
+    /// What store `bot` (None the world's) takes as its cap counts it, and its cap: None where its store is not open.
+    pub fn kept(&self, bot: Option<&str>) -> Option<(u64, u64)> {
+        let s = match bot {
+            Some(b) => self.table.named(b)?,
+            None => self.table.world(),
+        };
+        Some((s.kept.get(), s.cap))
+    }
+
     /// What changed since this was last asked: bots by name, each once, and whether the world's or the user's memory.
     pub fn take_changed(&mut self) -> Changed {
-        let mut c = std::mem::take(&mut self.changed);
-        c.bots.sort();
-        c.bots.dedup();
-        c
+        Changed {
+            bots: std::mem::take(&mut self.changed_bots).into_iter().collect(),
+            world: std::mem::take(&mut self.changed_world),
+            user: std::mem::take(&mut self.changed_user),
+        }
     }
 
     /// Bot `bot`'s memory, None for the world's, recorded whole as it is now: None where its store is not open.
@@ -1392,6 +1464,33 @@ impl<P: Clone> MemStore<P> {
         read
     }
 
+    /// `edits` (JSON, docs/hosted-engine.md §10.1) made by the store's owner to bot `bot`'s store, None the world's,
+    /// between ticks: in place, so that what its bots hold of it sees them, and saved as a script's changes are (`save`).
+    /// A bot's store not open is opened for it and closed after. Err why it was refused, nothing changed; None for a
+    /// store that does not read.
+    pub fn edit(&mut self, bot: Option<&str>, edits: &[u8]) -> Option<Result<(), String>> {
+        let opened = match bot {
+            Some(b) if self.table.named(b).is_none() => {
+                if !self.open(b).1 {
+                    self.close(b);
+                    return None;
+                }
+                true
+            }
+            _ => false,
+        };
+        let s = match bot {
+            Some(b) => self.table.named(b).expect("an open store"),
+            None => self.table.world(),
+        };
+        let r = crate::memtree::edit_live(&self.table, &s, edits);
+        self.save();
+        if let (true, Some(b)) = (opened, bot) {
+            self.close(b);
+        }
+        r
+    }
+
     pub fn set_user(&mut self, kv: Kv) {
         *self.table.user.borrow_mut() = Rc::new(kv.clone());
         self.user = kv;
@@ -1400,17 +1499,17 @@ impl<P: Clone> MemStore<P> {
     /// `bot`'s memory emptied, told changed (`take_changed`).
     pub fn clear_bot(&mut self, bot: &str) {
         self.set_bot(bot, Image::default());
-        self.changed.bots.push(bot.to_owned());
+        self.bot_changed(bot);
     }
 
     pub fn clear_world(&mut self) {
         self.set_world(Image::default());
-        self.changed.world = true;
+        self.changed_world = true;
     }
 
     pub fn clear_user(&mut self) {
         self.set_user(Kv::default());
-        self.changed.user = true;
+        self.changed_user = true;
     }
 }
 
@@ -1561,12 +1660,12 @@ impl Image {
     }
 }
 
-fn put_bytes(out: &mut Vec<u8>, b: &[u8]) {
+pub(crate) fn put_bytes(out: &mut Vec<u8>, b: &[u8]) {
     put_var(out, b.len() as u64);
     out.extend_from_slice(b);
 }
 
-fn get_bytes<'b>(b: &'b [u8], at: &mut usize) -> Option<&'b [u8]> {
+pub(crate) fn get_bytes<'b>(b: &'b [u8], at: &mut usize) -> Option<&'b [u8]> {
     let n = usize::try_from(get_var(b, at)?).ok()?;
     let s = b.get(*at..at.checked_add(n)?)?;
     *at += n;
@@ -1691,6 +1790,24 @@ fn show_between(tag: u8, i: u64, out: &mut String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn slot_bytes_are_what_a_slot_writes() {
+        let (prog, heap) = (Program::default(), Heap::<()>::default());
+        let texts = ["", "a", "é", &"x".repeat(127), &"x".repeat(128), &"é".repeat(9000)];
+        let mut vals: Vec<Value<()>> = vec![Value::Undef, Value::Null, Value::Bool(true), Value::Num(-0.5)];
+        vals.extend([0, 1, 127, 128, -1, i32::MAX].map(|id| Value::Def { kind: 1, id }));
+        vals.extend(texts.iter().map(|t| Value::Kept(Rc::new(t.to_string()))));
+        for v in &vals {
+            let mut out = Vec::new();
+            put_slot(&mut out, &prog, &heap, v, &mut |_| unreachable!("a scalar"));
+            assert_eq!(slot_bytes(&prog, &heap, v), out.len() as u64, "{v:?}");
+        }
+        let o = Obj::new(1, Data::List(Default::default()), 0);
+        let mut out = Vec::new();
+        put_slot(&mut out, &prog, &heap, &Value::Obj(o.clone()), &mut |_| u32::MAX);
+        assert_eq!(slot_bytes(&prog, &heap, &Value::Obj(o)), out.len() as u64, "an object's id at its longest");
+    }
 
     /// Keys short and long, the same in their first bytes, with a zero byte, beyond ASCII.
     const KEYS: &[&str] = &[
@@ -1869,5 +1986,17 @@ mod tests {
         }
         let back = Kv::from_bytes(&kv.to_bytes()).expect("its own format");
         assert_eq!(model_of(&back), model);
+    }
+
+    #[test]
+    fn a_store_whose_changes_no_host_asks_for_holds_each_bot_once() {
+        let mut s: MemStore<u32> = MemStore::new();
+        for _ in 0..10_000 {
+            s.clear_bot("b");
+            s.clear_bot("a");
+        }
+        assert_eq!(s.changed_bots.len(), 2, "a hosted world never asks: its saves are streamed");
+        assert_eq!(s.take_changed(), Changed { bots: vec!["a".into(), "b".into()], world: false, user: false });
+        assert!(s.changed_bots.is_empty());
     }
 }

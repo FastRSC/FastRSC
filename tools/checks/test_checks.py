@@ -296,6 +296,28 @@ class AffectedTest(unittest.TestCase):
         _, projects, _, _ = self.reach('rsc-map-renderer/live-map/src/main/java/X.java')
         self.assertIn(':web', projects)
 
+    def test_the_rust_server_is_reached_by_its_crates_and_the_java_that_writes_its_vectors(self):
+        _, projects, tasks, _ = self.reach('rust/world/tests/golden.rs')
+        self.assertEqual([':rust'], projects)
+        self.assertEqual([':rust:build'], tasks)
+        for java in ('prelogin/src/test/java/fastrsc/server/login/ServerVectorsTest.java',
+                     'net/src/test/java/fastrsc/server/net/WireVectorsTest.java',
+                     'harness/src/test/java/fastrsc/harness/replay/ControlTranscriptTest.java',
+                     'world/src/test/java/fastrsc/world/golden/ImageDump.java'):
+            _, projects, _, _ = self.reach(java)
+            self.assertEqual([':' + java.split('/')[0], ':rust'], sorted(projects, key=lambda p: p == ':rust'))
+        self.assertEqual([':rust'], self.reach('rust/java/tests/java/Vectors.java')[1])
+        # The Java image the world crate is held to.
+        self.assertIn(':rust', self.reach('world/src/main/java/fastrsc/world/WorldImage.java')[1])
+        # Another Java test reaches no cargo test.
+        self.assertNotIn(':rust', self.reach('net/src/test/java/fastrsc/server/net/X.java')[1])
+
+    def test_a_crate_the_launcher_shares_reaches_the_launcher(self):
+        self.assertIn(':launcher-rs', self.reach('rust/net/src/lib.rs')[1])
+        self.assertNotIn(':launcher-rs', self.reach('rust/net/tests/wire.rs')[1])
+        self.assertIn(':launcher-rs', self.reach('rust/botlink/src/wire.rs')[1])
+        self.assertNotIn(':launcher-rs', self.reach('rust/world/src/lib.rs')[1])
+
     def test_estimate(self):
         self.assertEqual(1, checks.estimate(TREE, [':server:test', '--tests', '*LoginTest'])[1])
         self.assertGreater(checks.estimate(TREE, ['build'])[1], checks.estimate(TREE, [':net:test'])[1])
@@ -349,6 +371,20 @@ class FailedTest(unittest.TestCase):
             with open(os.path.join(shard, 'gradle.log'), 'w') as f:
                 f.write("Execution failed for task ':web:frontend:lint'.\\nExecution failed for task ':server:test'.\\n")
             self.assertEqual([':server:test', '--tests', 'a.BTest', ':web:frontend:lint'], checks.failed(d))
+
+    def test_a_failed_node_test_runs_its_whole_task_again(self):
+        with tempfile.TemporaryDirectory() as d:
+            shard = os.path.join(d, 'shard-0')
+            res = os.path.join(shard, 'web', 'frontend', 'target', 'test-results', 'worldTest')
+            os.makedirs(res)
+            with open(os.path.join(shard, 'projects.tsv'), 'w') as f:
+                f.write('web/frontend\t:web:frontend\n')
+            with open(os.path.join(res, 'TEST-node.xml'), 'w') as f:
+                f.write('<testsuite name="node" tests="2" failures="1" errors="0" skipped="0">'
+                        '<testcase classname="node" name="x"><failure message="no"/></testcase></testsuite>')
+            with open(os.path.join(shard, 'gradle.log'), 'w') as f:
+                f.write("Execution failed for task ':web:frontend:worldTest'.\\n")
+            self.assertEqual([':web:frontend:worldTest'], checks.failed(d))
 
 
 class CargoKeepTest(unittest.TestCase):

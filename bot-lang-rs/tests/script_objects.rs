@@ -122,10 +122,7 @@ fn an_optional_index_reads_undefined_where_what_it_indexes_is_undefined() {
             "const k: number[] = []; const l: number[] | undefined = undefined; out = [l?.[k.push(1)], k.length];",
             "[undefined, 0]",
         ),
-        (
-            "out = [bot.botMemory(\"nobody\")?.[\"k\"], bot.botMemory(\"nobody\")?.[\"k\"]?.x];",
-            "[undefined, undefined]",
-        ),
+        ("out = [bot.worldMemory.nobody?.[\"k\"], bot.worldMemory[\"nobody\"]?.[\"k\"]?.x];", "[undefined, undefined]"),
     ] {
         assert_eq!(run(body), want, "{body}");
     }

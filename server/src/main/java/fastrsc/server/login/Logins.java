@@ -565,8 +565,9 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 boolean periodic = sv.periodic() && !release && !p.durableSave && edits.isEmpty();
                 List<fastrsc.server.persist.Handover> rides = rides(p);
                 CharacterRow row = built.get(i);
-                // A hosted bot's memory as its seat holds it, in the same transaction: the character and its memory are of
-                // one save (docs/hosted-engine.md §10), a deliberate deviation (design §2, D-hosted-engine).
+                // A hosted bot's memory as its seat holds it, in the same transaction, with a periodic or final save; a
+                // durable one tells the seat and writes none (docs/hosted-engine.md §10):
+                // a deliberate deviation (design §2, D-hosted-engine).
                 fastrsc.server.persist.HostedMemory.Saved hosted = p.hostedMemory == null ? null : p.hostedMemory.take(release
                         ? fastrsc.server.persist.HostedMemory.FINAL : periodic ? fastrsc.server.persist.HostedMemory.PERIODIC
                         : fastrsc.server.persist.HostedMemory.DURABLE);
@@ -2703,9 +2704,15 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * Whether the {@code what} (a login, a registration) of {@code username} on {@code s} is refused under
      * {@code public_clients_only}: its address is not public and the account is not one of {@code operator_local_accounts}
      * ({@link fastrsc.server.net.ClientAddresses#standing}). Upstream takes any address, a
-     * deliberate deviation (design §2, D-public-clients).
+     * deliberate deviation (design §2, D-public-clients). A hosted seat has no peer: its hosted token, which its realm's
+     * JVM minted for a bot its user wants run, opens it, and its address is its user's as the website recorded it, so it
+     * is never refused for its address, which is recorded only where public, an operator-local session's otherwise: a
+     * deliberate deviation (design §2, D-hosted-engine).
      */
     private boolean addressRefused(Session s, String username, String what) {
+        if (s.connection.hosted()) {
+            return false;
+        }
         String host = s.connection.hostAddress();
         if (addresses.standing(host, username) != fastrsc.server.net.ClientAddresses.Standing.REFUSED) {
             return false;
@@ -2713,6 +2720,17 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         log.accept("refusing the " + what + " of " + sanitize(username) + " from " + host + ": not a public address, nor an"
                 + " account of operator_local_accounts (public_clients_only)");
         return true;
+    }
+
+    /**
+     * {@code ip}, an admin's login's, the packet filter's admin host from now on (LoginRequest.java:275-278). A hosted
+     * seat's address is its user's, no host it connected from, and seats with none known share 0.0.0.0: a seat makes no
+     * admin host, a deliberate deviation (design §2, D-hosted-engine).
+     */
+    private void adminHost(LoginRequest r, String ip) {
+        if (!r.session().connection.hosted()) {
+            filter.addAdminHost(ip);
+        }
     }
 
     /**
@@ -3071,7 +3089,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         }
         if (refusal == ATTACH) {
             if (admin) {
-                filter.addAdminHost(ip);
+                adminHost(r, ip);
             }
             CharacterRow row = found.get();
             if (r.rev235() == null) {
@@ -3116,7 +3134,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         } else {
             // Only once the password is known: an admin's host from then on (LoginRequest.java:275-278).
             if (admin) {
-                filter.addAdminHost(ip);
+                adminHost(r, ip);
             }
             claim(r, row, changeType, done);
         }

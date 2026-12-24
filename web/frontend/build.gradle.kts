@@ -166,6 +166,9 @@ fun nodeTests(name: String, script: String, what: String) = npmRun(name, script,
             "--test-reporter=junit --test-reporter-destination=" + junit.get().asFile.relativeTo(projectDir).path +
             "/TEST-node.xml")
         outputs.dir(junit).withPropertyName("junit")
+        // The most its processes hold at once (tools/checks/shard.gradle's slots): node --test runs a file in each of
+        // one fewer processes than the processors, each up to V8's default heap, 4 GB, which the world's tests reach.
+        extensions.extraProperties["checks.memory"] = maxOf(1, Runtime.getRuntime().availableProcessors() - 1) * 4096L
         doFirst {
             missing.get().asFile.deleteRecursively()
             junit.get().asFile.deleteRecursively()

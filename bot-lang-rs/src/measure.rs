@@ -53,7 +53,7 @@ const STMTS: [&str; 13] = [
     "Return",
     "SetField",
 ];
-const EXPRS: [&str; 34] = [
+const EXPRS: [&str; 38] = [
     "Undef",
     "Memory",
     "Num",
@@ -88,6 +88,10 @@ const EXPRS: [&str; 34] = [
     "Field",
     "Delete",
     "In",
+    "TypeOf",
+    "Known",
+    "Note",
+    "Hole",
 ];
 
 /// The kind `k` names, as a report shows it.
@@ -103,7 +107,7 @@ pub fn name(k: u16) -> String {
         TESTED => "host tested".into(),
         HOST_OTHER => "host other".into(),
         _ if (STMT..STMT + 13).contains(&k) => format!("S::{}", STMTS[(k - STMT) as usize]),
-        _ if (EXPR..EXPR + 34).contains(&k) => format!("X::{}", EXPRS[(k - EXPR) as usize]),
+        _ if (EXPR..EXPR + 38).contains(&k) => format!("X::{}", EXPRS[(k - EXPR) as usize]),
         _ if (MEMBER..BOT).contains(&k) => format!("X::Member .{}", name_of(k - MEMBER)),
         _ if (BOT..MATH).contains(&k) => format!("X::Bot bot.{}", name_of(k - BOT)),
         _ if (MATH..CMP).contains(&k) => {
@@ -132,6 +136,8 @@ pub fn host(name: Name) -> u16 {
 pub fn command(cmd: Command) -> u16 {
     COMMAND + cmd as u16
 }
+
+const _: () = assert!(Command::ALL.len() <= (DEF - COMMAND) as usize, "the commands' kinds run into DEF");
 
 #[cfg(feature = "measure-nodes")]
 pub(crate) fn stmt(s: &S) -> u16 {
@@ -169,7 +175,7 @@ pub(crate) fn expr(x: &X) -> u16 {
         X::Undef => EXPR,
         X::Memory(_) => EXPR + 1,
         X::Num(_) => EXPR + 2,
-        X::Str(_) => EXPR + 3,
+        X::Str(_) | X::Sym(..) => EXPR + 3,
         X::Bool(_) => EXPR + 4,
         X::ConstList { .. } => EXPR + 5,
         X::List { .. } => EXPR + 6,
@@ -196,6 +202,10 @@ pub(crate) fn expr(x: &X) -> u16 {
         X::Field { .. } => EXPR + 31,
         X::Delete { .. } => EXPR + 32,
         X::In { .. } => EXPR + 33,
+        X::TypeOf(_) => EXPR + 34,
+        X::Known { .. } => EXPR + 35,
+        X::Note { .. } => EXPR + 36,
+        X::Hole(_) => EXPR + 37,
     }
 }
 

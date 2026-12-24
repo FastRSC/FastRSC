@@ -1,0 +1,247 @@
+> new
+new
+> evs a - A ALLOW_MULTIPLE 0 stop:a,add:b|nop nop
+> ev b - B ALLOW_MULTIPLE 0 nop
+> add a
+add a true
+> pass
+run a
+stopped a
+add b true
+pass ok
+> state
+tracked a b
+player 0
+player 1
+player 2
+player 3
+  a running=false left=0 ran=1 delay=0 contains=true
+  b running=true left=0 ran=0 delay=0 contains=true
+> cleanup
+> state
+tracked b
+player 0
+player 1
+player 2
+player 3
+  a running=false left=0 ran=1 delay=0 contains=false
+  b running=true left=0 ran=0 delay=0 contains=true
+> new
+new
+> evs a - A ALLOW_MULTIPLE 1 stop:c,stop:a,add:d restart:a,rm:c
+> evs c - C ALLOW_MULTIPLE 0 nop add:d
+> ev d - D ALLOW_MULTIPLE 0 stop:a
+> add a
+add a true
+> add c
+add c true
+> pass
+run a
+stopped c
+add d true
+stopped a
+add d false
+pass ok
+> state
+tracked a d
+player 0
+player 1
+player 2
+player 3
+  a running=true left=1 ran=1 delay=1 contains=true
+  c running=false left=-1 ran=0 delay=0 contains=false
+  d running=true left=0 ran=0 delay=0 contains=true
+> pass
+run a
+stopped c
+add d false
+stopped a
+add d false
+run d
+stopped a
+pass ok
+> state
+tracked a d
+player 0
+player 1
+player 2
+player 3
+  a running=true left=1 ran=2 delay=1 contains=true
+  c running=false left=-1 ran=0 delay=0 contains=false
+  d running=true left=0 ran=1 delay=0 contains=true
+> pass
+run a
+stopped c
+add d false
+stopped a
+add d false
+run d
+stopped a
+pass ok
+> state
+tracked a d
+player 0
+player 1
+player 2
+player 3
+  a running=true left=1 ran=3 delay=1 contains=true
+  c running=false left=-1 ran=0 delay=0 contains=false
+  d running=true left=0 ran=2 delay=0 contains=true
+> cleanup
+> state
+tracked a d
+player 0
+player 1
+player 2
+player 3
+  a running=true left=1 ran=3 delay=1 contains=true
+  c running=false left=-1 ran=0 delay=0 contains=false
+  d running=true left=0 ran=2 delay=0 contains=true
+> new
+new
+> admit 0
+> evs p p0 P ONE_PER_MOB 0 throw:rt nop
+> evs q p0 Q ONE_PER_MOB 0 nop stop:r
+> evs r p0 R ONE_PER_MOB 0 stop:r,stop:q nop
+> add p
+add p true
+> add q
+add q true
+> add r
+add r true
+> player 0
+run p
+log Exception while executing GameTickEvent call() P: java.lang.RuntimeException: boom
+stopped p
+run q
+run r
+stopped r
+stopped q
+stopped r
+player ok
+> state
+tracked p q r
+player 0 p q r
+player 1
+player 2
+player 3
+  p running=false left=-1 ran=0 delay=0 contains=true
+  q running=false left=0 ran=1 delay=0 contains=true
+  r running=false left=0 ran=1 delay=0 contains=true
+> stopplayer 0
+stopped p
+stopped q
+stopped r
+stopped r
+> state
+tracked p q r
+player 0 p q r
+player 1
+player 2
+player 3
+  p running=false left=-1 ran=0 delay=0 contains=true
+  q running=false left=0 ran=1 delay=0 contains=true
+  r running=false left=0 ran=1 delay=0 contains=true
+> cleanup
+> state
+tracked
+player 0
+player 1
+player 2
+player 3
+  p running=false left=-1 ran=0 delay=0 contains=false
+  q running=false left=0 ran=1 delay=0 contains=false
+  r running=false left=0 ran=1 delay=0 contains=false
+> mode contain
+> evs u - U ALLOW_MULTIPLE 0 throw:ub rm:u
+> add u
+add u true
+> pass
+run u
+log NOT BUILT, contained: the event U of the world failed: gap
+stopped u
+pass ok
+> state
+tracked
+player 0
+player 1
+player 2
+player 3
+  p running=false left=-1 ran=0 delay=0 contains=false
+  q running=false left=0 ran=1 delay=0 contains=false
+  r running=false left=0 ran=1 delay=0 contains=false
+  u running=false left=-1 ran=0 delay=0 contains=false
+> evs v n0 V ONE_PER_MOB 2 nop nop
+> add v
+add v true
+> stop v
+stopped v
+> stop v
+stopped v
+> state
+tracked v
+player 0
+player 1
+player 2
+player 3
+  p running=false left=-1 ran=0 delay=0 contains=false
+  q running=false left=0 ran=1 delay=0 contains=false
+  r running=false left=0 ran=1 delay=0 contains=false
+  u running=false left=-1 ran=0 delay=0 contains=false
+  v running=false left=2 ran=0 delay=2 contains=true
+> pass
+pass ok
+> cleanup
+> state
+tracked
+player 0
+player 1
+player 2
+player 3
+  p running=false left=-1 ran=0 delay=0 contains=false
+  q running=false left=0 ran=1 delay=0 contains=false
+  r running=false left=0 ran=1 delay=0 contains=false
+  u running=false left=-1 ran=0 delay=0 contains=false
+  v running=false left=1 ran=0 delay=2 contains=false
+> new
+new
+> evs w - W ALLOW_MULTIPLE 3 stop:w delay:w:1,restart:w
+> add w
+add w true
+> pass
+pass ok
+> pass
+pass ok
+> pass
+run w
+stopped w
+pass ok
+> state
+tracked w
+player 0
+player 1
+player 2
+player 3
+  w running=true left=1 ran=1 delay=1 contains=true
+> pass
+run w
+stopped w
+pass ok
+> state
+tracked w
+player 0
+player 1
+player 2
+player 3
+  w running=true left=1 ran=2 delay=1 contains=true
+> pass
+run w
+stopped w
+pass ok
+> state
+tracked w
+player 0
+player 1
+player 2
+player 3
+  w running=true left=1 ran=3 delay=1 contains=true

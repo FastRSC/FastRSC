@@ -1,0 +1,24 @@
+world default.conf
+player 0 alice
+player 1 bob
+player 2 carol
+save 0
+run
+periodic 1
+run
+save 2
+periodic 2
+run
+periodic 0
+save 0
+run
+save 0
+save 0
+run
+run
+move 1 300
+periodic 1
+periodic 0
+save 2
+run
+run

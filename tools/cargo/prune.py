@@ -5,7 +5,8 @@
     python3 -I tools/cargo/prune.py --drop-excluded EXCLUDED --git COMMIT
 
 Takes the workspace from the checkout (or from COMMIT) and keeps the members named (or, with --drop-excluded, every
-member whose Cargo.toml is not among the paths EXCLUDED lists, one a line). The lock is cargo's own for what is kept:
+member whose Cargo.toml is not among the paths EXCLUDED lists, one a line), with the crates its [patch] tables take
+from a path. The lock is cargo's own for what is kept:
 the workspace's lock with what no kept member reaches dropped (cargo metadata, offline, on a copy of the kept crates),
 no version moved; the profiles' settings for a package it no longer has are dropped too. Writes the two files to DIR;
 with --drop-excluded, writes them to the object store and prints their two blob ids, or nothing when every member is
@@ -31,6 +32,14 @@ def members_of(manifest):
     return re.findall(r'^\s*"([^"]+)",\s*$', block, re.M)
 
 
+def patch_paths(manifest):
+    """The directories the workspace's [patch.*] tables take a crate from, which a kept member builds with."""
+    paths = []
+    for block in re.findall(r'^\[patch\.[^\]\n]+\]\n((?:[^\[\n][^\n]*\n|\n)*)', manifest, re.M):
+        paths += re.findall(r'\bpath\s*=\s*"([^"]+)"', block)
+    return paths
+
+
 def export(commit, paths, into):
     if commit is None:
         out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *paths],
@@ -49,6 +58,9 @@ def prune(commit, keep):
         export(commit, ROOT_FILES + keep, d)
         manifest_path = os.path.join(d, "Cargo.toml")
         manifest = open(manifest_path).read()
+        patched = patch_paths(manifest)
+        if patched:
+            export(commit, patched, d)
         unknown = sorted(set(keep) - set(members_of(manifest)))
         if unknown:
             sys.exit(f"prune: not members of the workspace: {unknown}")

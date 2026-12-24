@@ -46,7 +46,7 @@ import java.util.stream.Stream;
  * thread-local the jar set on one of the caller's threads: that thread has to end. The loader's name
  * tells the jar's threads from others' at close, so no two live loaders share one.
  */
-public final class TargetServer implements AutoCloseable {
+public final class TargetServer implements Target {
 
     public static final String CONTRACT_ATTRIBUTE = "Embedded-Contract";
     public static final String REFERENCE_CONTRACT = "com.openrsc.server.EmbeddedServer";
@@ -140,6 +140,7 @@ public final class TargetServer implements AutoCloseable {
     }
 
     /** Whether the server was booted elsewhere and runs already ({@link #attached}). */
+    @Override
     public boolean attached() {
         return attached;
     }
@@ -269,6 +270,7 @@ public final class TargetServer implements AutoCloseable {
         }
     }
 
+    @Override
     public void start(String baseConf, Map<String, String> overrides) {
         if (attached) {
             throw new IllegalStateException("an attached server runs already: its deployment booted it");
@@ -281,19 +283,23 @@ public final class TargetServer implements AutoCloseable {
         }
     }
 
+    @Override
     public int port() {
         return ((Number) invoke(handle, "port")).intValue();
     }
 
+    @Override
     public void hostExclusive(boolean on) {
         invoke(handle, "hostExclusive", on);
     }
 
+    @Override
     public boolean tickOnce(long timeoutMs) {
         return (Boolean) invoke(handle, "tickOnce", timeoutMs);
     }
 
     /** The ordinal the server gave the connection from {@code clientPort}; negative on timeout. */
+    @Override
     public int awaitAccepted(int clientPort, long timeoutMs) {
         return ((Number) invoke(handle, "awaitAccepted", clientPort, timeoutMs)).intValue();
     }
@@ -307,6 +313,7 @@ public final class TargetServer implements AutoCloseable {
      * each of them has run a task given it now. A target without them has nothing to wait for: fastrsc queues an accept
      * for its game thread before it answers for it (SocketTransport.accepted).
      */
+    @Override
     public void awaitAcceptsQueued(long timeoutMs) {
         Iterable<?> loops = workerLoops();
         if (loops == null) {
@@ -353,33 +360,40 @@ public final class TargetServer implements AutoCloseable {
         throw new NoSuchFieldException(o.getClass().getName() + "." + name);
     }
 
+    @Override
     public void wroteOn(int clientPort, long totalBytes) {
         invoke(handle, "wroteOn", clientPort, totalBytes);
     }
 
+    @Override
     public void closedOn(int clientPort) {
         invoke(handle, "closedOn", clientPort);
     }
 
     /** Keeps a digest of every tick from now on. */
+    @Override
     public void initDigest() {
         invoke(handle, "initDigest");
     }
 
     /** The digest of the last finished tick, or of the world as it stands when none has finished. */
+    @Override
     public byte[] digest() {
         return (byte[]) invoke(handle, "digest");
     }
 
+    @Override
     public String dump() {
         return (String) invoke(handle, "dump");
     }
 
+    @Override
     public void seed(long seed) {
         invoke(handle, "seed", seed);
     }
 
     /** Whether the target has the optional C6 call {@code saved() → byte[]}. */
+    @Override
     public boolean hasSaved() {
         Method m = find(api, "saved", 0, false);
         return m != null && m.getReturnType() == byte[].class;
@@ -389,11 +403,18 @@ public final class TargetServer implements AutoCloseable {
      * Every player online saved, then every saved character's digest: a uvarint count, then per
      * character a SAVED record's payload ({@link fastrsc.harness.rrec.RecordCodec#parseSaved}).
      */
+    @Override
     public byte[] saved() {
         return (byte[]) invoke(handle, "saved");
     }
 
+    /** Whether the target has {@code name} with {@code params} parameters, on a running server. */
+    boolean has(String name, int params) {
+        return find(api, name, params, false) != null;
+    }
+
     /** The server's own log file, when the target says. */
+    @Override
     public String logFile() {
         return find(api, "logFile", 0, false) == null || handle == null ? null : (String) invoke(handle, "logFile");
     }
@@ -402,6 +423,7 @@ public final class TargetServer implements AutoCloseable {
      * The connection's outbound offsets as the last tick started and ended, and whether the server asked to close it
      * ({@code fences(int) → long[3]}, a fastrsc call a host recording its own fences needs).
      */
+    @Override
     public long[] fences(int clientPort) {
         return (long[]) invoke(handle, "fences", clientPort);
     }
@@ -482,6 +504,7 @@ public final class TargetServer implements AutoCloseable {
     }
 
     /** Stops the running server, if any; the loader can then host another. */
+    @Override
     public void stop() {
         if (attached) {
             return;
@@ -529,6 +552,7 @@ public final class TargetServer implements AutoCloseable {
     }
 
     /** The threads {@link #close} found still running the jar's code; empty before it. */
+    @Override
     public List<Leftover> leftovers() {
         return List.copyOf(leftovers);
     }

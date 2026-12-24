@@ -42,7 +42,8 @@ fn each_shipped_script_derives_what_it_reads() {
         .iter()
         .map(|s| (s.trim_start_matches("scripts/").to_owned(), interest::names(interests_of(&files, s))))
         .collect();
-    // Every script that buys a tool picks the coins up that it lacks where they lie (library.ts `haveCoins`).
+    // Every script that buys a tool with `buyOne` picks the coins up that it lacks where they lie (library.ts
+    // `haveCoins`); the shopper takes its coins from the bank.
     let want: Vec<(String, Vec<&str>)> = [
         ("fighter.ts", vec!["npcs", "ground"]),
         ("fishcook.ts", vec!["npcs", "ground"]),
@@ -53,7 +54,7 @@ fn each_shipped_script_derives_what_it_reads() {
         ("oreminer.ts", vec!["npcs", "ground"]),
         ("powerchopper.ts", vec!["npcs", "ground"]),
         ("processor.ts", vec!["npcs", "ground"]),
-        ("shopper.ts", vec!["npcs", "ground"]),
+        ("shopper.ts", vec!["npcs"]),
         ("stallthief.ts", vec!["npcs"]),
         ("woodcutter.ts", vec!["npcs", "ground"]),
     ]

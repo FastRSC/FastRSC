@@ -50,6 +50,88 @@ final class HostedUsers {
     /** The users that came to be free, oldest first, to free once the reads before them came back; each once. */
     private final ArrayDeque<Long> freeing = new ArrayDeque<>();
 
+    /** The users whose rows an edit is writing, each with its count (docs/hosted-engine.md §10.1). */
+    private final Map<Long, Integer> guarded = new HashMap<>();
+    /** Each user's mark when their last guard ended, while a read of that mark or before is yet to come back. */
+    private final Map<Long, Long> guardEnded = new HashMap<>();
+
+    /** An edit of user {@code id}'s rows starts: a read of theirs that comes back before it ends is stale. */
+    synchronized void guard(long id) {
+        guarded.merge(id, 1, Integer::sum);
+    }
+
+    /** An edit of user {@code id}'s rows ended, written or not: so is a read of theirs asked before now. */
+    synchronized void unguard(long id) {
+        guarded.compute(id, (k, n) -> n == 1 ? null : n - 1);
+        if (!reading.isEmpty() && reading.firstKey() <= marks) {
+            guardEnded.put(id, marks);
+        }
+    }
+
+    /**
+     * Whether user {@code id}'s memory, or their world {@code world}'s where {@code world} is not 0, is held here with
+     * changes no save stored yet.
+     */
+    synchronized boolean unstored(long id, int world) {
+        User u = byId.get(id);
+        if (u == null) {
+            return false;
+        }
+        if (world == 0) {
+            return u.user.version() > u.written;
+        }
+        EngineWorld.Held h = u.worlds.get(world);
+        return h != null && h.changes > h.written;
+    }
+
+    /** Whether the read of {@code mark}, of user {@code id}, may have run before an edit of their rows committed. */
+    synchronized boolean stale(long id, long mark) {
+        return guarded.containsKey(id) || mark != 0 && mark <= guardEnded.getOrDefault(id, 0L);
+    }
+
+    /** Whether user {@code id} is held: a seat of theirs stands, or a save of theirs is not stored. */
+    synchronized boolean held(long id) {
+        return byId.containsKey(id);
+    }
+
+    /**
+     * User {@code id}'s rows written by an edit, over a copy held with nothing unwritten: their memory now {@code user}
+     * where it is held, and their world {@code world}'s now {@code kept} where that is.
+     */
+    synchronized void replaced(long id, int world, HostedMemory.Kept kept, HostedMemory.User user) {
+        User u = byId.get(id);
+        if (u == null) {
+            return;
+        }
+        if (user != null && user.version() > u.user.version()) {
+            u.user = user;
+            u.written = Math.max(u.written, user.version());
+        }
+        EngineWorld.Held h = kept == null ? null : u.worlds.get(world);
+        if (h != null) {
+            h.load(kept);
+            h.changes++;
+            h.written = h.changes;
+        }
+    }
+
+    /**
+     * User {@code id}'s memory, held for a seat of theirs let go of, edited to {@code now}, for that seat's next save to
+     * write: where it is still of version {@code was}, or where {@code live} (the engine changed it where it holds it) and
+     * {@code now} is past it. Whether it was taken; done either way where {@code live}.
+     */
+    synchronized boolean edited(long id, long was, HostedMemory.User now, boolean live) {
+        User u = byId.get(id);
+        if (u == null) {
+            return live;
+        }
+        if (live ? now.version() > u.user.version() : u.user.version() == was) {
+            u.user = now;
+            return true;
+        }
+        return live;
+    }
+
     /** A read of a seat's memory is asked: its mark, for {@link #back}. */
     synchronized long asking() {
         reading.merge(++marks, 1, Integer::sum);
@@ -59,6 +141,8 @@ final class HostedUsers {
     /** The read of {@code mark} came back, or will not be heard of. */
     synchronized void back(long mark) {
         reading.compute(mark, (k, n) -> n == 1 ? null : n - 1);
+        long first = reading.isEmpty() ? Long.MAX_VALUE : reading.firstKey();
+        guardEnded.values().removeIf(end -> end < first);
         sweep();
     }
 

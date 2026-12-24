@@ -75,7 +75,7 @@ async fn a_channel_the_world_ended_is_closed_outright_two_and_a_half_seconds_on(
         tokio::time::sleep(std::time::Duration::from_millis(1)).await;
     }
     let ended = std::time::Instant::now();
-    let _free = c.close_after_writes_within(FREE_CHANNEL);
+    let _free = conn::close_after_writes_within(&c, FREE_CHANNEL);
     task.await.unwrap();
     let ms = ended.elapsed().as_millis();
     assert!((2450..3500).contains(&ms), "closed {} ms after the channel ended", ms);

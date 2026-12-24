@@ -16,6 +16,7 @@ import {defValue, type Def, type Value} from "./value.ts";
 export function defFact(d: Def, name: string, realm: Realm): Value {
     const none = d.id < 0;
     const defs = (ids: readonly number[]) => ids.map((id) => defValue("item", id));
+    if (name === "kind") return `${d.def}Def`;
     if (name === "id") return d.id;
     if (name === "name") return none ? "" : defName(d.def, d.id);
     switch (d.def) {

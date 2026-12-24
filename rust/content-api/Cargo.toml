@@ -1,0 +1,23 @@
+[package]
+name = "fastrsc-content-api"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "fastrsc_content_api"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-addresses = { path = "../addresses" }
+fastrsc-java = { path = "../java" }
+# The engine the facade's bodies call (src/eng). Without the host's side: what builds for a target with no file and
+# no clock builds with the content too.
+fastrsc-server = { path = "../server", default-features = false }
+fastrsc-world = { path = "../world" }
+
+[dev-dependencies]
+# The host's side for the tests: a world booted from the data root.
+fastrsc-server = { path = "../server" }
+fastrsc-prelogin = { path = "../prelogin" }

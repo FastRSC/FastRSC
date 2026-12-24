@@ -15,6 +15,20 @@
         differs, by its number in FILES, its verdict and its tick, beside what was expected. STATUS gets `same` or
         `differs`. A shard of a selection that was dealt nothing is `same`. With REFERENCE set (a run into a reference
         server's jar, docs/upstream-tracking.md §3.3) every recording is expected CLEAN, whatever expected.txt says.
+        With RUST_EXPECTED set (a shard of the Rust target) the expected verdicts are that file's (rust-select): a
+        recording it holds as UNMEASURED is counted by its verdict, never as differing.
+
+    gh-shard.py rust-select EXPECTED OUT
+        The Rust target's selection: every recording or directory the Rust daemon's expected verdicts (EXPECTED,
+        tools/replays/rust-expected.txt of the replayed tree) name, measured or UNMEASURED, one a line from
+        `fastrsc-corpus/` on, to OUT, as select takes a selection. That file is expected.txt's form, with comments
+        above the first entry and `UNMEASURED fastrsc-corpus/<recording or directory>` lines.
+
+    gh-shard.py rust-baseline EXPECTED REPORT
+        Rewrites EXPECTED with REPORT's verdicts (an `rrec verify` report: a run's rust/report.txt, as gh-replays
+        fetch writes it): each recording it names that REPORT has takes REPORT's result line and divergence report,
+        normalised as compare-verdicts.py reads them; an UNMEASURED recording REPORT has becomes measured, and an
+        UNMEASURED directory stays, with its recordings REPORT has measured beside it. Prints what changed.
 
     gh-shard.py split REC FILES CLEAN REST
         Coverage (gh-shard.sh, COVERAGE=1): FILES into the recordings expected.txt has CLEAN, or lacks, and the rest.
@@ -35,7 +49,7 @@
         Coverage: each recording's last verdict as TSV in OUT: path from `fastrsc-corpus/` on, verdict, tick, the pass
         (its report's name), and whether its pass is proof (CLEAN, and neither `rest` nor a pass renamed `<pass>-<k>`).
 
-    gh-shard.py combine DIR OUT [--reference]
+    gh-shard.py combine DIR OUT [--reference | --rust]
         gh-replays's: the decrypted shard logs in DIR (shard-<n>.log) as one report in OUT/report.txt (and their phase
         times, with --phases, in OUT/phases.tsv), and the verdicts of the whole run printed: the counts, then what moved
         from the expected verdicts by recording path: newly DIVERGED (expected CLEAN), newly CLEAN (expected not), and
@@ -43,7 +57,9 @@
         gh-replays rerun, moved.list (the recordings that moved) and not-clean.list (those not CLEAN), quick-tier.list's
         form, and corpora.tsv, each corpus's counts. With --reference (a run into a reference server's jar), the sort of
         docs/upstream-tracking.md §3.3 instead: the CLEAN recordings, valid at that jar; those diverging at INIT, by
-        corpus; those diverging later, each with its first finding; and those not replayed to a verdict.
+        corpus; those diverging later, each with its first finding; and those not replayed to a verdict. With --rust
+        (the Rust target's shards), also the counts of the recordings not yet measured: those replayed, by verdict,
+        and the set's others, not replayed.
 
     gh-shard.py junit DIR...
         The counts of the JUnit reports in DIR (TEST-*.xml): tests, skipped, failures and errors, per directory. Names
@@ -116,7 +132,9 @@ def select(rec, tier, shards, index, out, selection=None):
     shards, index = int(shards), int(index)
     rows = [r for r in manifest(rec) if tier == 'full' or r[2]]
     if selection:
+        whole = len(rows)
         rows = narrow(rows, selection)
+        print(f'selection: {len(rows)} of the tier\'s {whole} recordings')
     dealt, loads = deal(rows, shards)
     files = [os.path.join(os.path.abspath(rec), p) for p in dealt[index]]
     with open(out, 'w', encoding='utf-8') as f:
@@ -142,20 +160,31 @@ def outcome(lines):
     return (verdict if verdict in VERDICTS else 'OTHER'), tick
 
 
-def summary(rec, files, report, public, status, selected=False, reference=False):
+def summary(rec, files, report, public, status, selected=False, reference=False, rust=None):
     paths = [l.rstrip('\n') for l in open(files, encoding='utf-8') if l.strip()]
     actual = CV.read(report) if os.path.exists(report) else {}
-    expected = CV.read(os.path.join(rec, 'expected.txt'))
+    unmeasured = []
+    if rust:
+        expected, unmeasured = rust_expected(rust)
+    else:
+        expected = CV.read(os.path.join(rec, 'expected.txt'))
     if reference:
         expected = {key(p): ['CLEAN'] for p in paths}
     counts = {}
     rows = []
     differ = 0
+    waiting = {}
     for n, p in enumerate(paths, 1):
         k = key(p)
         got, want = actual.get(k), expected.get(k)
         verdict, tick = outcome(got)
         counts[verdict] = counts.get(verdict, 0) + 1
+        if want is None and is_unmeasured(k, unmeasured):
+            waiting[verdict] = waiting.get(verdict, 0) + 1
+            print(f'unmeasured: #{n} {k}: {got[0] if got else "absent"}')
+            if verdict != 'CLEAN':
+                rows.append((n, verdict, tick, 'unmeasured', None, True))
+            continue
         same = got is not None and (verdict == 'CLEAN' if reference else got == want)
         if not same:
             differ += 1
@@ -171,17 +200,123 @@ def summary(rec, files, report, public, status, selected=False, reference=False)
                     print(f'  report lengths {len(got)} / {len(want)}')
         if verdict != 'CLEAN' or not same:
             rows.append((n, verdict, tick, *outcome(want), same))
-    print(f'{len(paths)} recordings compared with expected.txt, {differ} differ')
+    against = 'the Rust daemon\'s expected verdicts' if rust else 'expected.txt'
+    waited = sum(waiting.values())
+    print(f'{len(paths)} recordings compared with {against}, {differ} differ'
+          + (f', {waited} not yet measured' if rust else ''))
+    if rust:
+        print(f'not yet measured, replayed: {waited}'
+              + ''.join(f', {v} {n}' for v, n in sorted(waiting.items())))
     errors = sum(v for k, v in counts.items() if k not in ('CLEAN', 'DIVERGED'))
     with open(public, 'w', encoding='utf-8') as f:
         f.write(f'{len(paths)} recordings: CLEAN {counts.get("CLEAN", 0)}, DIVERGED {counts.get("DIVERGED", 0)}, '
-                f'errors {errors}; {len(paths) - differ} as expected, {differ} differ\n')
+                f'errors {errors}; {len(paths) - differ - waited} as expected, {differ} differ'
+                + (f', {waited} not yet measured' if rust else '') + '\n')
         if rows:
             f.write('\n| # | verdict | tick | expected | expected tick | as expected |\n|---:|---|---:|---|---:|---|\n')
             for n, v, t, ev, et, same in rows:
                 f.write(f'| {n} | {v} | {"" if t is None else t} | {ev} | {"" if et is None else et} | {"yes" if same else "NO"} |\n')
     with open(status, 'w', encoding='utf-8') as f:
         f.write('same\n' if differ == 0 and (paths or selected) else 'differs\n')
+
+
+UNMEASURED = re.compile(r'^UNMEASURED\s+/?(fastrsc-corpus/\S.*?)/*\s*$')
+
+
+def rust_entries(path):
+    """The Rust daemon's expected verdicts as written: (header comments, [(key, lines) of a measured recording, or
+    (key, None) of an UNMEASURED recording or directory]), each line normalised as compare-verdicts.py reads it."""
+    header, entries, current = [], [], None
+    for n, raw in enumerate(open(path, encoding='utf-8'), 1):
+        line = CV.norm(raw.rstrip('\n'))
+        if not entries and (line.startswith('#') or not line.strip()):
+            header.append(line)
+            continue
+        m, u = CV.RESULT.match(line), UNMEASURED.match(line)
+        if m:
+            current = [line]
+            entries.append((m.group(2), current))
+        elif u:
+            current = None
+            entries.append(('/' + u.group(1), None))
+        elif current is not None:
+            current.append(line)
+        else:
+            sys.exit(f'gh-shard: {path}:{n}: neither a result, an UNMEASURED line nor a report\'s line')
+    return header, entries
+
+
+def rust_expected(path):
+    """{key: [result line without its time, report lines]} of the measured recordings, as CV.read gives a report's;
+    and the keys of the UNMEASURED recordings and directories."""
+    measured, unmeasured = {}, []
+    for k, lines in rust_entries(path)[1]:
+        if lines is None:
+            unmeasured.append(k)
+        else:
+            m = CV.RESULT.match(lines[0])
+            measured[k] = [m.group(1) + ' ' + m.group(3)] + [l for l in lines[1:] if not CV.FEED_NOTE.match(l)]
+    return measured, unmeasured
+
+
+def is_unmeasured(k, unmeasured):
+    return any(k == u or k.startswith(u + '/') for u in unmeasured)
+
+
+def rust_select(expected, out):
+    keys = [k for k, _ in rust_entries(expected)[1]]
+    if not keys:
+        sys.exit(f'gh-shard: {expected} names no recording')
+    with open(out, 'w', encoding='utf-8') as f:
+        f.writelines(k.lstrip('/') + '\n' for k in keys)
+    print(f'the Rust daemon\'s expected verdicts name {len(keys)} recordings or directories')
+
+
+def rust_baseline(expected, report):
+    header, entries = rust_entries(expected)
+    got = {}
+    current = None
+    for raw in open(report, encoding='utf-8', errors='replace'):
+        line = CV.norm(raw.rstrip('\n'))
+        m = CV.RESULT.match(line)
+        if m:
+            current = got[m.group(2)] = [line]
+        elif line.startswith(('total:', 'warning:', 'verify ', 'the worlds ')):
+            current = None
+        elif current is not None:
+            current.append(line)
+    measured, dirs, kept, moved, added = {}, [], 0, 0, 0
+    for k, lines in entries:
+        if lines is not None:
+            new = got.get(k)
+            if new is None:
+                kept += 1
+                measured[k] = lines
+            else:
+                moved += strip_time(new) != strip_time(lines)
+                measured[k] = new
+        elif k in got:
+            added += 1
+            measured[k] = got[k]
+        else:
+            dirs.append(k)
+    for d in dirs:
+        for k in sorted(got):
+            if k.startswith(d + '/') and k not in measured:
+                added += 1
+                measured[k] = got[k]
+    with open(expected, 'w', encoding='utf-8') as f:
+        f.writelines(h + '\n' for h in header)
+        for k in sorted(measured):
+            f.writelines(l + '\n' for l in measured[k])
+        f.writelines(f'UNMEASURED {d.lstrip("/")}\n' for d in dirs)
+    print(f'{expected}: {len(measured)} measured ({moved} with another verdict or report, {added} measured now, '
+          f'{kept} not in the report, kept), {len(dirs)} UNMEASURED left')
+
+
+def strip_time(lines):
+    m = CV.RESULT.match(lines[0])
+    return [m.group(1) + ' ' + m.group(3)] + lines[1:]
 
 
 def split(rec, files, clean, rest):
@@ -294,7 +429,7 @@ def moved(compare, log):
 PHASE_COLUMNS = 'path\tscan\tplan\tloader\tboot\tticks\tharness\ttail\tstop'
 
 
-def combine(directory, out, reference=False):
+def combine(directory, out, reference=False, rust=False):
     logs = sorted((f for f in os.listdir(directory) if re.fullmatch(r'shard-\d+\.log', f)),
                   key=lambda f: int(re.search(r'\d+', f).group()))
     if not logs:
@@ -302,6 +437,7 @@ def combine(directory, out, reference=False):
     os.makedirs(out, exist_ok=True)
     totals, rows, stopped, compared, phases, verdicts, results = {}, [], [], 0, [], {}, {}
     selected = set()
+    waiting, tier = {}, None
     with open(os.path.join(out, 'report.txt'), 'w', encoding='utf-8') as r:
         for log in logs:
             s = sections(os.path.join(directory, log))
@@ -309,6 +445,9 @@ def combine(directory, out, reference=False):
                 m = re.match(r'#\d+ (.*)$', line.rstrip('\n'))
                 if m:
                     selected.add(key(m.group(1)).lstrip('/'))
+                m = re.match(r'selection: (\d+) of the tier\'s (\d+) recordings$', line.rstrip('\n'))
+                if m:
+                    tier = int(m.group(1)), int(m.group(2))
             block = None
             for line in s.get('report', []):
                 m = CV.RESULT.match(line.rstrip('\n'))
@@ -334,6 +473,10 @@ def combine(directory, out, reference=False):
                 m = re.match(r'(\d+) recordings compared', line)
                 if m:
                     compared += int(m.group(1))
+                m = re.match(r'unmeasured: #\d+ .*?\.rrec(?:\.zst)?: (\S+)', line)
+                if m:
+                    v = m.group(1) if m.group(1) in VERDICTS else 'MISSING'
+                    waiting[v] = waiting.get(v, 0) + 1
             rows += moved(compare, log)
         r.write('total: {' + ', '.join(f'{k}={v}' for k, v in sorted(totals.items())) + '}\n')
     print(f'{len(logs)} shards, {compared} recordings compared: '
@@ -358,6 +501,11 @@ def combine(directory, out, reference=False):
         f.writelines(p + '\n' for p, v in sorted(verdicts.items()) if v != 'CLEAN')
     if reference:
         return sorted_for_reference(verdicts, results, stopped, sorted(selected - verdicts.keys()))
+    if rust:
+        # The not yet measured are counted, never moved: they are in neither group below.
+        print(f'not yet measured: {sum(waiting.values())} replayed'
+              + ''.join(f', {v} {n}' for v, n in sorted(waiting.items()))
+              + (f'; {tier[1] - tier[0]} of the set\'s {tier[1]} not replayed' if tier else ''))
     verdict = lambda line: line.split(' ', 1)[0]
     newly_diverged = [x for x in rows if verdict(x[3]) == 'CLEAN' and verdict(x[2]) != 'CLEAN']
     newly_clean = [x for x in rows if verdict(x[3]) != 'CLEAN' and verdict(x[2]) == 'CLEAN']
@@ -449,7 +597,12 @@ def main():
     if a[:1] == ['select'] and len(a) in (6, 7):
         select(*a[1:])
     elif a[:1] == ['summary'] and len(a) == 6:
-        summary(*a[1:], selected=bool(os.environ.get('SELECT')), reference=bool(os.environ.get('REFERENCE')))
+        summary(*a[1:], selected=bool(os.environ.get('SELECT') or os.environ.get('RUST_EXPECTED')),
+                reference=bool(os.environ.get('REFERENCE')), rust=os.environ.get('RUST_EXPECTED') or None)
+    elif a[:1] == ['rust-select'] and len(a) == 3:
+        rust_select(*a[1:])
+    elif a[:1] == ['rust-baseline'] and len(a) == 3:
+        rust_baseline(*a[1:])
     elif a[:1] == ['split'] and len(a) == 5:
         split(*a[1:])
     elif a[:1] == ['clean'] and len(a) == 3:
@@ -464,6 +617,8 @@ def main():
         sys.exit(combine(*a[1:]))
     elif a[:1] == ['combine'] and len(a) == 4 and a[3] == '--reference':
         sys.exit(combine(*a[1:3], reference=True))
+    elif a[:1] == ['combine'] and len(a) == 4 and a[3] == '--rust':
+        sys.exit(combine(*a[1:3], rust=True))
     elif a[:1] == ['junit'] and len(a) > 1:
         sys.exit(junit(*a[1:]))
     else:

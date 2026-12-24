@@ -1,17 +1,7 @@
 // Chops willows and drops the logs where it stands, after WoodcutterV2 with its
 // logs dropped.
 
-import {
-    buyOne,
-    eat,
-    gather,
-    have,
-    lowHP,
-    moveOn,
-    sleep,
-    walkNear,
-    walkTo,
-} from "@fastrsc/library";
+import {buyOne, eat, gather, lowHP, moveOn, sleep} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -22,7 +12,7 @@ export const scriptConfig: ScriptConfig = {
     },
 };
 
-const food: Items = [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
+const food: readonly ItemDef[] = [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
 const axes: Items = [
     ItemId.RUNE_AXE,
     ItemId.ADAMANTITE_AXE,
@@ -37,18 +27,26 @@ const logs: readonly ItemDef[] = [
     ItemId.LOGS,
 ];
 const trees: SceneryDefs = SceneryId.TREE_WILLOW;
+// An axe worn, from the bank; the logs it drops and its food kept.
+const tools: Loadout = {
+    items: [
+        {item: axes, min: 1, target: 1, equip: true},
+        {item: [...logs, ...food], min: 0},
+    ],
+    bankWhenFull: false,
+};
 
 export function onTick(): Action {
     return (
         heal() ??
         getAxe() ??
-        have(1, axes, true) ??
+        bot.ensureLoadout(tools) ??
         fight() ??
         sleep() ??
         moveOn() ??
         shed() ??
         gather(trees) ??
-        walkTo(506, 440)
+        bot.walkTo(506, 440)
     );
 }
 
@@ -62,18 +60,14 @@ function heal(): Action {
  * One for coins for an axe is its own.
  */
 function fight(): Action {
-    return (bot.opponent ?? bot.playerOpponent) ? walkTo(506, 440) : done();
+    return (bot.opponent ?? bot.playerOpponent) ? bot.walkTo(506, 440) : done();
 }
 
-/** An axe: from the bank when it may have one, else bought from Bob. */
+/** An axe: the bank's, else bought from Bob. */
 function getAxe(): Action {
-    if (bot.count(axes) > 0) return done();
-    if (bot.banked(axes) != 0)
-        return (
-            walkNear(NpcId.BANKER, 501, 450) ??
-            have(1, axes, false)
-        );
-    return buyOne(axes, NpcId.BOB, 124, 669);
+    return bot.count(axes) == 0 && bot.banked(axes) == 0
+        ? buyOne(axes, NpcId.BOB, 124, 669)
+        : done();
 }
 
 /**

@@ -1,0 +1,1503 @@
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 20 20 16000
+stat p0 4 5 5 1000
+stat p0 5 99 99 392040
+stat p0 6 99 99 392040
+wear p0 402
+wear p0 15
+style p0 0
+pray p0 10 1
+pray p0 2 1
+pray p0 6 1
+pray p0 13 1
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 40 40 64000
+stat p1 1 99 99 392040
+stat p1 2 60 60 144000
+stat p1 3 20 20 16000
+stat p1 4 60 60 144000
+stat p1 5 40 40 64000
+stat p1 6 60 60 144000
+wear p1 0
+style p1 2
+pray p1 5 1
+pray p1 6 1
+pray p1 12 1
+player 2 122 650
+ip p2 10.0.0.2
+stat p2 0 60 60 144000
+stat p2 1 5 5 1000
+stat p2 2 60 60 144000
+stat p2 3 10 10 4000
+stat p2 4 5 5 1000
+stat p2 5 5 5 1000
+stat p2 6 1 1 40
+wear p2 75
+wear p2 402
+style p2 2
+pray p2 10 1
+pray p2 8 1
+pray p2 2 1
+pray p2 7 1
+player 3 123 650
+ip p3 10.0.0.3
+stat p3 0 40 40 64000
+stat p3 1 99 99 392040
+stat p3 2 60 60 144000
+stat p3 3 20 20 16000
+stat p3 4 60 60 144000
+stat p3 5 20 20 16000
+stat p3 6 20 20 16000
+wear p3 15
+wear p3 401
+wear p3 404
+style p3 1
+pray p3 4 1
+pray p3 7 1
+pray p3 8 1
+npc 104 130 650 0
+retreats n0
+npc 60 132 650 0
+retreats n1
+npc 298 134 650 0
+retreats n2
+npc 86 136 650 0
+retreats n3
+npc 89 138 650 0
+retreats n4
+npc 57 140 650 0
+retreats n5
+npc 190 142 650 0
+retreats n6
+npc 184 144 650 0
+retreats n7
+npc 99 146 650 0
+retreats n8
+npc 22 148 650 0
+retreats n9
+npc 50 150 650 0
+retreats n10
+npc 409 152 650 0
+retreats n11
+melee p0 n0 30
+melee n0 p0 30
+ranged p0 188 646 n0 0 20
+melee p0 n1 30
+melee n1 p0 30
+ranged p0 648 638 n1 1 20
+melee p0 n2 30
+melee n2 p0 30
+ranged p0 188 646 n2 1 20
+melee p0 n3 30
+melee n3 p0 30
+ranged p0 59 190 n3 1 20
+melee p0 n4 30
+melee n4 p0 30
+ranged p0 188 646 n4 1 20
+melee p0 n5 30
+melee n5 p0 30
+ranged p0 59 190 n5 0 20
+melee p0 n6 30
+melee n6 p0 30
+ranged p0 60 11 n6 1 20
+melee p0 n7 30
+melee n7 p0 30
+ranged p0 656 723 n7 0 20
+melee p0 n8 30
+melee n8 p0 30
+ranged p0 188 646 n8 1 20
+melee p0 n9 30
+melee n9 p0 30
+ranged p0 656 723 n9 0 20
+melee p0 n10 30
+melee n10 p0 30
+ranged p0 188 646 n10 0 20
+melee p0 n11 30
+melee n11 p0 30
+ranged p0 656 723 n11 0 20
+melee p0 p1 20
+ranged p0 188 11 p1 0 10
+melee p0 p2 20
+ranged p0 188 11 p2 0 10
+melee p0 p3 20
+ranged p0 188 11 p3 0 10
+melee p1 n0 30
+melee n0 p1 30
+ranged p1 188 11 n0 0 20
+melee p1 n1 30
+melee n1 p1 30
+ranged p1 59 190 n1 0 20
+melee p1 n2 30
+melee n2 p1 30
+ranged p1 656 723 n2 0 20
+melee p1 n3 30
+melee n3 p1 30
+ranged p1 188 646 n3 0 20
+melee p1 n4 30
+melee n4 p1 30
+ranged p1 188 646 n4 1 20
+melee p1 n5 30
+melee n5 p1 30
+ranged p1 189 11 n5 0 20
+melee p1 n6 30
+melee n6 p1 30
+ranged p1 188 11 n6 1 20
+melee p1 n7 30
+melee n7 p1 30
+ranged p1 656 723 n7 0 20
+melee p1 n8 30
+melee n8 p1 30
+ranged p1 188 11 n8 1 20
+melee p1 n9 30
+melee n9 p1 30
+ranged p1 59 190 n9 0 20
+melee p1 n10 30
+melee n10 p1 30
+ranged p1 189 11 n10 0 20
+melee p1 n11 30
+melee n11 p1 30
+ranged p1 188 11 n11 0 20
+melee p1 p0 20
+ranged p1 188 11 p0 0 10
+melee p1 p2 20
+ranged p1 188 11 p2 0 10
+melee p1 p3 20
+ranged p1 188 11 p3 0 10
+melee p2 n0 30
+melee n0 p2 30
+ranged p2 188 11 n0 0 20
+melee p2 n1 30
+melee n1 p2 30
+ranged p2 188 11 n1 0 20
+melee p2 n2 30
+melee n2 p2 30
+ranged p2 59 190 n2 1 20
+melee p2 n3 30
+melee n3 p2 30
+ranged p2 189 11 n3 0 20
+melee p2 n4 30
+melee n4 p2 30
+ranged p2 656 723 n4 0 20
+melee p2 n5 30
+melee n5 p2 30
+ranged p2 648 638 n5 0 20
+melee p2 n6 30
+melee n6 p2 30
+ranged p2 60 11 n6 0 20
+melee p2 n7 30
+melee n7 p2 30
+ranged p2 188 646 n7 0 20
+melee p2 n8 30
+melee n8 p2 30
+ranged p2 189 11 n8 0 20
+melee p2 n9 30
+melee n9 p2 30
+ranged p2 188 11 n9 1 20
+melee p2 n10 30
+melee n10 p2 30
+ranged p2 648 638 n10 0 20
+melee p2 n11 30
+melee n11 p2 30
+ranged p2 59 190 n11 1 20
+melee p2 p0 20
+ranged p2 188 11 p0 0 10
+melee p2 p1 20
+ranged p2 188 11 p1 0 10
+melee p2 p3 20
+ranged p2 188 11 p3 0 10
+melee p3 n0 30
+melee n0 p3 30
+ranged p3 60 11 n0 0 20
+melee p3 n1 30
+melee n1 p3 30
+ranged p3 59 190 n1 1 20
+melee p3 n2 30
+melee n2 p3 30
+ranged p3 648 638 n2 0 20
+melee p3 n3 30
+melee n3 p3 30
+ranged p3 59 190 n3 1 20
+melee p3 n4 30
+melee n4 p3 30
+ranged p3 188 646 n4 0 20
+melee p3 n5 30
+melee n5 p3 30
+ranged p3 60 11 n5 0 20
+melee p3 n6 30
+melee n6 p3 30
+ranged p3 188 11 n6 1 20
+melee p3 n7 30
+melee n7 p3 30
+ranged p3 188 646 n7 0 20
+melee p3 n8 30
+melee n8 p3 30
+ranged p3 188 11 n8 1 20
+melee p3 n9 30
+melee n9 p3 30
+ranged p3 188 646 n9 0 20
+melee p3 n10 30
+melee n10 p3 30
+ranged p3 648 638 n10 1 20
+melee p3 n11 30
+melee n11 p3 30
+ranged p3 60 11 n11 1 20
+melee p3 p0 20
+ranged p3 188 11 p0 0 10
+melee p3 p1 20
+ranged p3 188 11 p1 0 10
+melee p3 p2 20
+ranged p3 188 11 p2 0 10
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 5 5 1000
+stat p0 1 20 20 16000
+stat p0 2 20 20 16000
+stat p0 3 20 20 16000
+stat p0 4 60 60 144000
+stat p0 5 40 40 64000
+stat p0 6 99 99 392040
+wear p0 75
+style p0 2
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 5 5 1000
+stat p1 1 5 5 1000
+stat p1 2 5 5 1000
+stat p1 3 10 10 4000
+stat p1 4 40 40 64000
+stat p1 5 99 99 392040
+stat p1 6 5 5 1000
+wear p1 0
+wear p1 15
+style p1 3
+player 2 122 650
+ip p2 10.0.0.2
+stat p2 0 20 20 16000
+stat p2 1 1 1 40
+stat p2 2 60 60 144000
+stat p2 3 10 10 4000
+stat p2 4 60 60 144000
+stat p2 5 60 60 144000
+stat p2 6 99 99 392040
+wear p2 594
+wear p2 402
+wear p2 4
+style p2 1
+player 3 123 650
+ip p3 10.0.0.3
+stat p3 0 40 40 64000
+stat p3 1 40 40 64000
+stat p3 2 5 5 1000
+stat p3 3 10 10 4000
+stat p3 4 60 60 144000
+stat p3 5 99 99 392040
+stat p3 6 1 1 40
+wear p3 66
+style p3 1
+pray p3 1 1
+npc 21 130 650 0
+retreats n0
+npc 293 132 650 0
+retreats n1
+npc 114 134 650 0
+retreats n2
+npc 299 136 650 0
+retreats n3
+npc 89 138 650 0
+retreats n4
+npc 86 140 650 0
+retreats n5
+npc 46 142 650 0
+retreats n6
+npc 135 144 650 0
+retreats n7
+npc 290 146 650 0
+retreats n8
+npc 63 148 650 0
+retreats n9
+npc 344 150 650 0
+retreats n10
+npc 19 152 650 0
+retreats n11
+melee p0 n0 30
+melee n0 p0 30
+ranged p0 656 723 n0 1 20
+melee p0 n1 30
+melee n1 p0 30
+ranged p0 60 11 n1 0 20
+melee p0 n2 30
+melee n2 p0 30
+ranged p0 648 638 n2 0 20
+melee p0 n3 30
+melee n3 p0 30
+ranged p0 60 11 n3 0 20
+melee p0 n4 30
+melee n4 p0 30
+ranged p0 188 11 n4 1 20
+melee p0 n5 30
+melee n5 p0 30
+ranged p0 59 190 n5 0 20
+melee p0 n6 30
+melee n6 p0 30
+ranged p0 648 638 n6 0 20
+melee p0 n7 30
+melee n7 p0 30
+ranged p0 648 638 n7 1 20
+melee p0 n8 30
+melee n8 p0 30
+ranged p0 59 190 n8 1 20
+melee p0 n9 30
+melee n9 p0 30
+ranged p0 59 190 n9 0 20
+melee p0 n10 30
+melee n10 p0 30
+ranged p0 188 646 n10 1 20
+melee p0 n11 30
+melee n11 p0 30
+ranged p0 188 11 n11 0 20
+melee p0 p1 20
+ranged p0 188 11 p1 0 10
+melee p0 p2 20
+ranged p0 188 11 p2 0 10
+melee p0 p3 20
+ranged p0 188 11 p3 0 10
+melee p1 n0 30
+melee n0 p1 30
+ranged p1 59 190 n0 0 20
+melee p1 n1 30
+melee n1 p1 30
+ranged p1 188 646 n1 0 20
+melee p1 n2 30
+melee n2 p1 30
+ranged p1 188 646 n2 1 20
+melee p1 n3 30
+melee n3 p1 30
+ranged p1 188 11 n3 1 20
+melee p1 n4 30
+melee n4 p1 30
+ranged p1 656 723 n4 1 20
+melee p1 n5 30
+melee n5 p1 30
+ranged p1 60 11 n5 0 20
+melee p1 n6 30
+melee n6 p1 30
+ranged p1 648 638 n6 0 20
+melee p1 n7 30
+melee n7 p1 30
+ranged p1 188 11 n7 1 20
+melee p1 n8 30
+melee n8 p1 30
+ranged p1 188 11 n8 1 20
+melee p1 n9 30
+melee n9 p1 30
+ranged p1 59 190 n9 0 20
+melee p1 n10 30
+melee n10 p1 30
+ranged p1 189 11 n10 1 20
+melee p1 n11 30
+melee n11 p1 30
+ranged p1 189 11 n11 0 20
+melee p1 p0 20
+ranged p1 188 11 p0 0 10
+melee p1 p2 20
+ranged p1 188 11 p2 0 10
+melee p1 p3 20
+ranged p1 188 11 p3 0 10
+melee p2 n0 30
+melee n0 p2 30
+ranged p2 648 638 n0 1 20
+melee p2 n1 30
+melee n1 p2 30
+ranged p2 60 11 n1 1 20
+melee p2 n2 30
+melee n2 p2 30
+ranged p2 189 11 n2 1 20
+melee p2 n3 30
+melee n3 p2 30
+ranged p2 60 11 n3 0 20
+melee p2 n4 30
+melee n4 p2 30
+ranged p2 59 190 n4 0 20
+melee p2 n5 30
+melee n5 p2 30
+ranged p2 188 11 n5 0 20
+melee p2 n6 30
+melee n6 p2 30
+ranged p2 648 638 n6 1 20
+melee p2 n7 30
+melee n7 p2 30
+ranged p2 656 723 n7 1 20
+melee p2 n8 30
+melee n8 p2 30
+ranged p2 189 11 n8 0 20
+melee p2 n9 30
+melee n9 p2 30
+ranged p2 188 11 n9 1 20
+melee p2 n10 30
+melee n10 p2 30
+ranged p2 188 646 n10 0 20
+melee p2 n11 30
+melee n11 p2 30
+ranged p2 656 723 n11 1 20
+melee p2 p0 20
+ranged p2 188 11 p0 0 10
+melee p2 p1 20
+ranged p2 188 11 p1 0 10
+melee p2 p3 20
+ranged p2 188 11 p3 0 10
+melee p3 n0 30
+melee n0 p3 30
+ranged p3 59 190 n0 1 20
+melee p3 n1 30
+melee n1 p3 30
+ranged p3 60 11 n1 0 20
+melee p3 n2 30
+melee n2 p3 30
+ranged p3 188 646 n2 1 20
+melee p3 n3 30
+melee n3 p3 30
+ranged p3 59 190 n3 1 20
+melee p3 n4 30
+melee n4 p3 30
+ranged p3 648 638 n4 1 20
+melee p3 n5 30
+melee n5 p3 30
+ranged p3 656 723 n5 1 20
+melee p3 n6 30
+melee n6 p3 30
+ranged p3 60 11 n6 1 20
+melee p3 n7 30
+melee n7 p3 30
+ranged p3 60 11 n7 0 20
+melee p3 n8 30
+melee n8 p3 30
+ranged p3 189 11 n8 1 20
+melee p3 n9 30
+melee n9 p3 30
+ranged p3 648 638 n9 1 20
+melee p3 n10 30
+melee n10 p3 30
+ranged p3 648 638 n10 1 20
+melee p3 n11 30
+melee n11 p3 30
+ranged p3 656 723 n11 0 20
+melee p3 p0 20
+ranged p3 188 11 p0 0 10
+melee p3 p1 20
+ranged p3 188 11 p1 0 10
+melee p3 p2 20
+ranged p3 188 11 p2 0 10
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 99 99 392040
+stat p0 2 60 60 144000
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 20 20 16000
+stat p0 6 5 5 1000
+wear p0 420
+style p0 3
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 99 99 392040
+stat p1 2 99 99 392040
+stat p1 3 10 10 4000
+stat p1 4 5 5 1000
+stat p1 5 20 20 16000
+stat p1 6 40 40 64000
+wear p1 593
+wear p1 15
+wear p1 402
+wear p1 112
+style p1 0
+pray p1 8 1
+player 2 122 650
+ip p2 10.0.0.2
+stat p2 0 40 40 64000
+stat p2 1 1 1 40
+stat p2 2 20 20 16000
+stat p2 3 60 60 144000
+stat p2 4 5 5 1000
+stat p2 5 99 99 392040
+stat p2 6 60 60 144000
+wear p2 75
+wear p2 404
+wear p2 15
+wear p2 401
+style p2 2
+pray p2 11 1
+pray p2 2 1
+pray p2 7 1
+pray p2 13 1
+player 3 123 650
+ip p3 10.0.0.3
+stat p3 0 99 99 392040
+stat p3 1 1 1 40
+stat p3 2 60 60 144000
+stat p3 3 40 40 64000
+stat p3 4 99 99 392040
+stat p3 5 5 5 1000
+stat p3 6 40 40 64000
+wear p3 52
+wear p3 401
+wear p3 112
+style p3 3
+pray p3 5 1
+pray p3 8 1
+pray p3 13 1
+npc 584 130 650 0
+retreats n0
+npc 298 132 650 0
+retreats n1
+npc 473 134 650 0
+retreats n2
+npc 22 136 650 0
+retreats n3
+npc 135 138 650 0
+retreats n4
+npc 263 140 650 0
+retreats n5
+npc 8 142 650 0
+retreats n6
+npc 67 144 650 0
+retreats n7
+npc 299 146 650 0
+retreats n8
+npc 63 148 650 0
+retreats n9
+npc 271 150 650 0
+retreats n10
+npc 196 152 650 0
+retreats n11
+melee p0 n0 30
+melee n0 p0 30
+ranged p0 59 190 n0 1 20
+melee p0 n1 30
+melee n1 p0 30
+ranged p0 648 638 n1 1 20
+melee p0 n2 30
+melee n2 p0 30
+ranged p0 656 723 n2 0 20
+melee p0 n3 30
+melee n3 p0 30
+ranged p0 188 646 n3 0 20
+melee p0 n4 30
+melee n4 p0 30
+ranged p0 188 11 n4 1 20
+melee p0 n5 30
+melee n5 p0 30
+ranged p0 189 11 n5 1 20
+melee p0 n6 30
+melee n6 p0 30
+ranged p0 189 11 n6 0 20
+melee p0 n7 30
+melee n7 p0 30
+ranged p0 60 11 n7 0 20
+melee p0 n8 30
+melee n8 p0 30
+ranged p0 59 190 n8 0 20
+melee p0 n9 30
+melee n9 p0 30
+ranged p0 60 11 n9 0 20
+melee p0 n10 30
+melee n10 p0 30
+ranged p0 188 11 n10 1 20
+melee p0 n11 30
+melee n11 p0 30
+ranged p0 60 11 n11 1 20
+melee p0 p1 20
+ranged p0 188 11 p1 0 10
+melee p0 p2 20
+ranged p0 188 11 p2 0 10
+melee p0 p3 20
+ranged p0 188 11 p3 0 10
+melee p1 n0 30
+melee n0 p1 30
+ranged p1 648 638 n0 0 20
+melee p1 n1 30
+melee n1 p1 30
+ranged p1 60 11 n1 0 20
+melee p1 n2 30
+melee n2 p1 30
+ranged p1 188 646 n2 0 20
+melee p1 n3 30
+melee n3 p1 30
+ranged p1 59 190 n3 0 20
+melee p1 n4 30
+melee n4 p1 30
+ranged p1 60 11 n4 0 20
+melee p1 n5 30
+melee n5 p1 30
+ranged p1 188 646 n5 1 20
+melee p1 n6 30
+melee n6 p1 30
+ranged p1 656 723 n6 1 20
+melee p1 n7 30
+melee n7 p1 30
+ranged p1 60 11 n7 1 20
+melee p1 n8 30
+melee n8 p1 30
+ranged p1 648 638 n8 1 20
+melee p1 n9 30
+melee n9 p1 30
+ranged p1 188 11 n9 0 20
+melee p1 n10 30
+melee n10 p1 30
+ranged p1 648 638 n10 1 20
+melee p1 n11 30
+melee n11 p1 30
+ranged p1 189 11 n11 1 20
+melee p1 p0 20
+ranged p1 188 11 p0 0 10
+melee p1 p2 20
+ranged p1 188 11 p2 0 10
+melee p1 p3 20
+ranged p1 188 11 p3 0 10
+melee p2 n0 30
+melee n0 p2 30
+ranged p2 59 190 n0 0 20
+melee p2 n1 30
+melee n1 p2 30
+ranged p2 188 11 n1 0 20
+melee p2 n2 30
+melee n2 p2 30
+ranged p2 60 11 n2 1 20
+melee p2 n3 30
+melee n3 p2 30
+ranged p2 60 11 n3 1 20
+melee p2 n4 30
+melee n4 p2 30
+ranged p2 189 11 n4 0 20
+melee p2 n5 30
+melee n5 p2 30
+ranged p2 59 190 n5 1 20
+melee p2 n6 30
+melee n6 p2 30
+ranged p2 188 11 n6 1 20
+melee p2 n7 30
+melee n7 p2 30
+ranged p2 188 11 n7 1 20
+melee p2 n8 30
+melee n8 p2 30
+ranged p2 648 638 n8 1 20
+melee p2 n9 30
+melee n9 p2 30
+ranged p2 189 11 n9 1 20
+melee p2 n10 30
+melee n10 p2 30
+ranged p2 60 11 n10 0 20
+melee p2 n11 30
+melee n11 p2 30
+ranged p2 60 11 n11 1 20
+melee p2 p0 20
+ranged p2 188 11 p0 0 10
+melee p2 p1 20
+ranged p2 188 11 p1 0 10
+melee p2 p3 20
+ranged p2 188 11 p3 0 10
+melee p3 n0 30
+melee n0 p3 30
+ranged p3 188 11 n0 1 20
+melee p3 n1 30
+melee n1 p3 30
+ranged p3 188 646 n1 1 20
+melee p3 n2 30
+melee n2 p3 30
+ranged p3 59 190 n2 1 20
+melee p3 n3 30
+melee n3 p3 30
+ranged p3 656 723 n3 1 20
+melee p3 n4 30
+melee n4 p3 30
+ranged p3 656 723 n4 1 20
+melee p3 n5 30
+melee n5 p3 30
+ranged p3 648 638 n5 0 20
+melee p3 n6 30
+melee n6 p3 30
+ranged p3 648 638 n6 0 20
+melee p3 n7 30
+melee n7 p3 30
+ranged p3 60 11 n7 0 20
+melee p3 n8 30
+melee n8 p3 30
+ranged p3 188 646 n8 0 20
+melee p3 n9 30
+melee n9 p3 30
+ranged p3 59 190 n9 0 20
+melee p3 n10 30
+melee n10 p3 30
+ranged p3 189 11 n10 1 20
+melee p3 n11 30
+melee n11 p3 30
+ranged p3 648 638 n11 0 20
+melee p3 p0 20
+ranged p3 188 11 p0 0 10
+melee p3 p1 20
+ranged p3 188 11 p1 0 10
+melee p3 p2 20
+ranged p3 188 11 p2 0 10
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 20 20 16000
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 99 99 392040
+stat p0 6 40 40 64000
+wear p0 112
+style p0 2
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 20 20 16000
+stat p1 1 40 40 64000
+stat p1 2 20 20 16000
+stat p1 3 10 10 4000
+stat p1 4 40 40 64000
+stat p1 5 40 40 64000
+stat p1 6 20 20 16000
+wear p1 75
+wear p1 404
+wear p1 15
+wear p1 112
+style p1 2
+pray p1 1 1
+player 2 122 650
+ip p2 10.0.0.2
+stat p2 0 5 5 1000
+stat p2 1 40 40 64000
+stat p2 2 5 5 1000
+stat p2 3 99 99 392040
+stat p2 4 20 20 16000
+stat p2 5 5 5 1000
+stat p2 6 20 20 16000
+wear p2 75
+wear p2 112
+style p2 3
+pray p2 12 1
+pray p2 11 1
+pray p2 5 1
+player 3 123 650
+ip p3 10.0.0.3
+stat p3 0 20 20 16000
+stat p3 1 99 99 392040
+stat p3 2 60 60 144000
+stat p3 3 60 60 144000
+stat p3 4 60 60 144000
+stat p3 5 99 99 392040
+stat p3 6 99 99 392040
+wear p3 420
+wear p3 404
+wear p3 112
+style p3 0
+pray p3 4 1
+pray p3 6 1
+npc 94 130 650 0
+retreats n0
+npc 5 132 650 0
+retreats n1
+npc 35 134 650 0
+retreats n2
+npc 60 136 650 0
+retreats n3
+npc 78 138 650 0
+retreats n4
+npc 292 140 650 0
+retreats n5
+npc 6 142 650 0
+retreats n6
+npc 47 144 650 0
+retreats n7
+npc 63 146 650 0
+retreats n8
+npc 202 148 650 0
+retreats n9
+npc 293 150 650 0
+retreats n10
+npc 421 152 650 0
+retreats n11
+melee p0 n0 30
+melee n0 p0 30
+ranged p0 59 190 n0 0 20
+melee p0 n1 30
+melee n1 p0 30
+ranged p0 59 190 n1 0 20
+melee p0 n2 30
+melee n2 p0 30
+ranged p0 656 723 n2 1 20
+melee p0 n3 30
+melee n3 p0 30
+ranged p0 188 11 n3 1 20
+melee p0 n4 30
+melee n4 p0 30
+ranged p0 189 11 n4 1 20
+melee p0 n5 30
+melee n5 p0 30
+ranged p0 648 638 n5 1 20
+melee p0 n6 30
+melee n6 p0 30
+ranged p0 60 11 n6 0 20
+melee p0 n7 30
+melee n7 p0 30
+ranged p0 59 190 n7 1 20
+melee p0 n8 30
+melee n8 p0 30
+ranged p0 189 11 n8 1 20
+melee p0 n9 30
+melee n9 p0 30
+ranged p0 188 11 n9 0 20
+melee p0 n10 30
+melee n10 p0 30
+ranged p0 188 646 n10 0 20
+melee p0 n11 30
+melee n11 p0 30
+ranged p0 59 190 n11 1 20
+melee p0 p1 20
+ranged p0 188 11 p1 0 10
+melee p0 p2 20
+ranged p0 188 11 p2 0 10
+melee p0 p3 20
+ranged p0 188 11 p3 0 10
+melee p1 n0 30
+melee n0 p1 30
+ranged p1 189 11 n0 1 20
+melee p1 n1 30
+melee n1 p1 30
+ranged p1 59 190 n1 1 20
+melee p1 n2 30
+melee n2 p1 30
+ranged p1 188 11 n2 1 20
+melee p1 n3 30
+melee n3 p1 30
+ranged p1 189 11 n3 0 20
+melee p1 n4 30
+melee n4 p1 30
+ranged p1 656 723 n4 0 20
+melee p1 n5 30
+melee n5 p1 30
+ranged p1 656 723 n5 0 20
+melee p1 n6 30
+melee n6 p1 30
+ranged p1 59 190 n6 1 20
+melee p1 n7 30
+melee n7 p1 30
+ranged p1 656 723 n7 0 20
+melee p1 n8 30
+melee n8 p1 30
+ranged p1 188 646 n8 0 20
+melee p1 n9 30
+melee n9 p1 30
+ranged p1 189 11 n9 0 20
+melee p1 n10 30
+melee n10 p1 30
+ranged p1 60 11 n10 1 20
+melee p1 n11 30
+melee n11 p1 30
+ranged p1 188 646 n11 1 20
+melee p1 p0 20
+ranged p1 188 11 p0 0 10
+melee p1 p2 20
+ranged p1 188 11 p2 0 10
+melee p1 p3 20
+ranged p1 188 11 p3 0 10
+melee p2 n0 30
+melee n0 p2 30
+ranged p2 189 11 n0 1 20
+melee p2 n1 30
+melee n1 p2 30
+ranged p2 648 638 n1 0 20
+melee p2 n2 30
+melee n2 p2 30
+ranged p2 59 190 n2 1 20
+melee p2 n3 30
+melee n3 p2 30
+ranged p2 189 11 n3 0 20
+melee p2 n4 30
+melee n4 p2 30
+ranged p2 60 11 n4 1 20
+melee p2 n5 30
+melee n5 p2 30
+ranged p2 60 11 n5 1 20
+melee p2 n6 30
+melee n6 p2 30
+ranged p2 648 638 n6 0 20
+melee p2 n7 30
+melee n7 p2 30
+ranged p2 648 638 n7 1 20
+melee p2 n8 30
+melee n8 p2 30
+ranged p2 60 11 n8 1 20
+melee p2 n9 30
+melee n9 p2 30
+ranged p2 189 11 n9 1 20
+melee p2 n10 30
+melee n10 p2 30
+ranged p2 60 11 n10 1 20
+melee p2 n11 30
+melee n11 p2 30
+ranged p2 188 11 n11 0 20
+melee p2 p0 20
+ranged p2 188 11 p0 0 10
+melee p2 p1 20
+ranged p2 188 11 p1 0 10
+melee p2 p3 20
+ranged p2 188 11 p3 0 10
+melee p3 n0 30
+melee n0 p3 30
+ranged p3 60 11 n0 0 20
+melee p3 n1 30
+melee n1 p3 30
+ranged p3 188 11 n1 0 20
+melee p3 n2 30
+melee n2 p3 30
+ranged p3 188 11 n2 1 20
+melee p3 n3 30
+melee n3 p3 30
+ranged p3 59 190 n3 1 20
+melee p3 n4 30
+melee n4 p3 30
+ranged p3 188 646 n4 0 20
+melee p3 n5 30
+melee n5 p3 30
+ranged p3 59 190 n5 0 20
+melee p3 n6 30
+melee n6 p3 30
+ranged p3 656 723 n6 1 20
+melee p3 n7 30
+melee n7 p3 30
+ranged p3 189 11 n7 0 20
+melee p3 n8 30
+melee n8 p3 30
+ranged p3 188 11 n8 0 20
+melee p3 n9 30
+melee n9 p3 30
+ranged p3 60 11 n9 0 20
+melee p3 n10 30
+melee n10 p3 30
+ranged p3 59 190 n10 1 20
+melee p3 n11 30
+melee n11 p3 30
+ranged p3 188 11 n11 1 20
+melee p3 p0 20
+ranged p3 188 11 p0 0 10
+melee p3 p1 20
+ranged p3 188 11 p1 0 10
+melee p3 p2 20
+ranged p3 188 11 p2 0 10
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 5 5 1000
+stat p0 1 1 1 40
+stat p0 2 40 40 64000
+stat p0 3 10 10 4000
+stat p0 4 60 60 144000
+stat p0 5 1 1 40
+stat p0 6 5 5 1000
+wear p0 0
+style p0 1
+pray p0 0 1
+pray p0 8 1
+pray p0 5 1
+pray p0 10 1
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 5 5 1000
+stat p1 2 5 5 1000
+stat p1 3 20 20 16000
+stat p1 4 40 40 64000
+stat p1 5 1 1 40
+stat p1 6 5 5 1000
+wear p1 93
+style p1 3
+pray p1 12 1
+player 2 122 650
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 60 60 144000
+stat p2 2 5 5 1000
+stat p2 3 99 99 392040
+stat p2 4 40 40 64000
+stat p2 5 20 20 16000
+stat p2 6 60 60 144000
+wear p2 594
+wear p2 402
+style p2 0
+pray p2 10 1
+player 3 123 650
+ip p3 10.0.0.3
+stat p3 0 5 5 1000
+stat p3 1 5 5 1000
+stat p3 2 40 40 64000
+stat p3 3 10 10 4000
+stat p3 4 20 20 16000
+stat p3 5 20 20 16000
+stat p3 6 40 40 64000
+wear p3 75
+wear p3 112
+wear p3 420
+wear p3 4
+style p3 0
+pray p3 4 1
+pray p3 13 1
+pray p3 8 1
+npc 99 130 650 0
+retreats n0
+npc 40 132 650 0
+retreats n1
+npc 23 134 650 0
+retreats n2
+npc 70 136 650 0
+retreats n3
+npc 409 138 650 0
+retreats n4
+npc 203 140 650 0
+retreats n5
+npc 158 142 650 0
+retreats n6
+npc 298 144 650 0
+retreats n7
+npc 421 146 650 0
+retreats n8
+npc 293 148 650 0
+retreats n9
+npc 237 150 650 0
+retreats n10
+npc 11 152 650 0
+retreats n11
+melee p0 n0 30
+melee n0 p0 30
+ranged p0 189 11 n0 0 20
+melee p0 n1 30
+melee n1 p0 30
+ranged p0 60 11 n1 0 20
+melee p0 n2 30
+melee n2 p0 30
+ranged p0 656 723 n2 0 20
+melee p0 n3 30
+melee n3 p0 30
+ranged p0 656 723 n3 0 20
+melee p0 n4 30
+melee n4 p0 30
+ranged p0 656 723 n4 1 20
+melee p0 n5 30
+melee n5 p0 30
+ranged p0 656 723 n5 1 20
+melee p0 n6 30
+melee n6 p0 30
+ranged p0 648 638 n6 0 20
+melee p0 n7 30
+melee n7 p0 30
+ranged p0 656 723 n7 0 20
+melee p0 n8 30
+melee n8 p0 30
+ranged p0 188 646 n8 0 20
+melee p0 n9 30
+melee n9 p0 30
+ranged p0 648 638 n9 1 20
+melee p0 n10 30
+melee n10 p0 30
+ranged p0 188 11 n10 0 20
+melee p0 n11 30
+melee n11 p0 30
+ranged p0 188 11 n11 0 20
+melee p0 p1 20
+ranged p0 188 11 p1 0 10
+melee p0 p2 20
+ranged p0 188 11 p2 0 10
+melee p0 p3 20
+ranged p0 188 11 p3 0 10
+melee p1 n0 30
+melee n0 p1 30
+ranged p1 656 723 n0 0 20
+melee p1 n1 30
+melee n1 p1 30
+ranged p1 188 646 n1 0 20
+melee p1 n2 30
+melee n2 p1 30
+ranged p1 656 723 n2 1 20
+melee p1 n3 30
+melee n3 p1 30
+ranged p1 656 723 n3 1 20
+melee p1 n4 30
+melee n4 p1 30
+ranged p1 189 11 n4 0 20
+melee p1 n5 30
+melee n5 p1 30
+ranged p1 188 646 n5 1 20
+melee p1 n6 30
+melee n6 p1 30
+ranged p1 656 723 n6 1 20
+melee p1 n7 30
+melee n7 p1 30
+ranged p1 188 646 n7 0 20
+melee p1 n8 30
+melee n8 p1 30
+ranged p1 60 11 n8 1 20
+melee p1 n9 30
+melee n9 p1 30
+ranged p1 656 723 n9 0 20
+melee p1 n10 30
+melee n10 p1 30
+ranged p1 60 11 n10 1 20
+melee p1 n11 30
+melee n11 p1 30
+ranged p1 656 723 n11 0 20
+melee p1 p0 20
+ranged p1 188 11 p0 0 10
+melee p1 p2 20
+ranged p1 188 11 p2 0 10
+melee p1 p3 20
+ranged p1 188 11 p3 0 10
+melee p2 n0 30
+melee n0 p2 30
+ranged p2 656 723 n0 1 20
+melee p2 n1 30
+melee n1 p2 30
+ranged p2 188 11 n1 0 20
+melee p2 n2 30
+melee n2 p2 30
+ranged p2 60 11 n2 1 20
+melee p2 n3 30
+melee n3 p2 30
+ranged p2 59 190 n3 1 20
+melee p2 n4 30
+melee n4 p2 30
+ranged p2 648 638 n4 0 20
+melee p2 n5 30
+melee n5 p2 30
+ranged p2 60 11 n5 0 20
+melee p2 n6 30
+melee n6 p2 30
+ranged p2 656 723 n6 0 20
+melee p2 n7 30
+melee n7 p2 30
+ranged p2 188 646 n7 1 20
+melee p2 n8 30
+melee n8 p2 30
+ranged p2 188 646 n8 1 20
+melee p2 n9 30
+melee n9 p2 30
+ranged p2 59 190 n9 1 20
+melee p2 n10 30
+melee n10 p2 30
+ranged p2 60 11 n10 1 20
+melee p2 n11 30
+melee n11 p2 30
+ranged p2 648 638 n11 0 20
+melee p2 p0 20
+ranged p2 188 11 p0 0 10
+melee p2 p1 20
+ranged p2 188 11 p1 0 10
+melee p2 p3 20
+ranged p2 188 11 p3 0 10
+melee p3 n0 30
+melee n0 p3 30
+ranged p3 648 638 n0 1 20
+melee p3 n1 30
+melee n1 p3 30
+ranged p3 60 11 n1 0 20
+melee p3 n2 30
+melee n2 p3 30
+ranged p3 188 646 n2 1 20
+melee p3 n3 30
+melee n3 p3 30
+ranged p3 188 646 n3 1 20
+melee p3 n4 30
+melee n4 p3 30
+ranged p3 59 190 n4 0 20
+melee p3 n5 30
+melee n5 p3 30
+ranged p3 189 11 n5 1 20
+melee p3 n6 30
+melee n6 p3 30
+ranged p3 648 638 n6 1 20
+melee p3 n7 30
+melee n7 p3 30
+ranged p3 189 11 n7 0 20
+melee p3 n8 30
+melee n8 p3 30
+ranged p3 656 723 n8 1 20
+melee p3 n9 30
+melee n9 p3 30
+ranged p3 188 646 n9 0 20
+melee p3 n10 30
+melee n10 p3 30
+ranged p3 648 638 n10 1 20
+melee p3 n11 30
+melee n11 p3 30
+ranged p3 188 11 n11 0 20
+melee p3 p0 20
+ranged p3 188 11 p0 0 10
+melee p3 p1 20
+ranged p3 188 11 p1 0 10
+melee p3 p2 20
+ranged p3 188 11 p2 0 10
+world rsccabbage.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 5 5 1000
+stat p0 2 20 20 16000
+stat p0 3 10 10 4000
+stat p0 4 20 20 16000
+stat p0 5 60 60 144000
+stat p0 6 20 20 16000
+wear p0 593
+wear p0 4
+wear p0 401
+wear p0 404
+style p0 0
+pray p0 9 1
+pray p0 13 1
+player 1 121 650
+ip p1 10.0.0.1
+stat p1 0 5 5 1000
+stat p1 1 5 5 1000
+stat p1 2 5 5 1000
+stat p1 3 10 10 4000
+stat p1 4 60 60 144000
+stat p1 5 40 40 64000
+stat p1 6 99 99 392040
+wear p1 52
+wear p1 404
+wear p1 4
+style p1 3
+pray p1 12 1
+pray p1 13 1
+pray p1 3 1
+player 2 122 650
+ip p2 10.0.0.2
+stat p2 0 5 5 1000
+stat p2 1 60 60 144000
+stat p2 2 20 20 16000
+stat p2 3 10 10 4000
+stat p2 4 5 5 1000
+stat p2 5 60 60 144000
+stat p2 6 99 99 392040
+wear p2 402
+wear p2 420
+style p2 3
+pray p2 6 1
+pray p2 3 1
+pray p2 10 1
+pray p2 12 1
+player 3 123 650
+ip p3 10.0.0.3
+stat p3 0 60 60 144000
+stat p3 1 1 1 40
+stat p3 2 20 20 16000
+stat p3 3 99 99 392040
+stat p3 4 5 5 1000
+stat p3 5 5 5 1000
+stat p3 6 60 60 144000
+wear p3 594
+style p3 3
+pray p3 6 1
+pray p3 7 1
+pray p3 13 1
+npc 41 130 650 0
+retreats n0
+npc 21 132 650 0
+retreats n1
+npc 25 134 650 0
+retreats n2
+npc 22 136 650 0
+retreats n3
+npc 343 138 650 0
+retreats n4
+npc 135 140 650 0
+retreats n5
+npc 127 142 650 0
+retreats n6
+npc 292 144 650 0
+retreats n7
+npc 237 146 650 0
+retreats n8
+npc 137 148 650 0
+retreats n9
+npc 312 150 650 0
+retreats n10
+npc 232 152 650 0
+retreats n11
+melee p0 n0 30
+melee n0 p0 30
+ranged p0 188 11 n0 1 20
+melee p0 n1 30
+melee n1 p0 30
+ranged p0 656 723 n1 1 20
+melee p0 n2 30
+melee n2 p0 30
+ranged p0 60 11 n2 0 20
+melee p0 n3 30
+melee n3 p0 30
+ranged p0 648 638 n3 1 20
+melee p0 n4 30
+melee n4 p0 30
+ranged p0 188 11 n4 1 20
+melee p0 n5 30
+melee n5 p0 30
+ranged p0 648 638 n5 1 20
+melee p0 n6 30
+melee n6 p0 30
+ranged p0 648 638 n6 1 20
+melee p0 n7 30
+melee n7 p0 30
+ranged p0 648 638 n7 0 20
+melee p0 n8 30
+melee n8 p0 30
+ranged p0 656 723 n8 1 20
+melee p0 n9 30
+melee n9 p0 30
+ranged p0 656 723 n9 0 20
+melee p0 n10 30
+melee n10 p0 30
+ranged p0 59 190 n10 0 20
+melee p0 n11 30
+melee n11 p0 30
+ranged p0 188 11 n11 1 20
+melee p0 p1 20
+ranged p0 188 11 p1 0 10
+melee p0 p2 20
+ranged p0 188 11 p2 0 10
+melee p0 p3 20
+ranged p0 188 11 p3 0 10
+melee p1 n0 30
+melee n0 p1 30
+ranged p1 188 11 n0 0 20
+melee p1 n1 30
+melee n1 p1 30
+ranged p1 656 723 n1 0 20
+melee p1 n2 30
+melee n2 p1 30
+ranged p1 189 11 n2 1 20
+melee p1 n3 30
+melee n3 p1 30
+ranged p1 189 11 n3 0 20
+melee p1 n4 30
+melee n4 p1 30
+ranged p1 648 638 n4 0 20
+melee p1 n5 30
+melee n5 p1 30
+ranged p1 656 723 n5 1 20
+melee p1 n6 30
+melee n6 p1 30
+ranged p1 188 646 n6 0 20
+melee p1 n7 30
+melee n7 p1 30
+ranged p1 656 723 n7 0 20
+melee p1 n8 30
+melee n8 p1 30
+ranged p1 656 723 n8 0 20
+melee p1 n9 30
+melee n9 p1 30
+ranged p1 60 11 n9 0 20
+melee p1 n10 30
+melee n10 p1 30
+ranged p1 188 11 n10 1 20
+melee p1 n11 30
+melee n11 p1 30
+ranged p1 648 638 n11 1 20
+melee p1 p0 20
+ranged p1 188 11 p0 0 10
+melee p1 p2 20
+ranged p1 188 11 p2 0 10
+melee p1 p3 20
+ranged p1 188 11 p3 0 10
+melee p2 n0 30
+melee n0 p2 30
+ranged p2 60 11 n0 0 20
+melee p2 n1 30
+melee n1 p2 30
+ranged p2 648 638 n1 1 20
+melee p2 n2 30
+melee n2 p2 30
+ranged p2 188 646 n2 1 20
+melee p2 n3 30
+melee n3 p2 30
+ranged p2 656 723 n3 0 20
+melee p2 n4 30
+melee n4 p2 30
+ranged p2 648 638 n4 1 20
+melee p2 n5 30
+melee n5 p2 30
+ranged p2 188 11 n5 1 20
+melee p2 n6 30
+melee n6 p2 30
+ranged p2 59 190 n6 1 20
+melee p2 n7 30
+melee n7 p2 30
+ranged p2 188 646 n7 1 20
+melee p2 n8 30
+melee n8 p2 30
+ranged p2 59 190 n8 0 20
+melee p2 n9 30
+melee n9 p2 30
+ranged p2 188 11 n9 0 20
+melee p2 n10 30
+melee n10 p2 30
+ranged p2 59 190 n10 1 20
+melee p2 n11 30
+melee n11 p2 30
+ranged p2 188 646 n11 0 20
+melee p2 p0 20
+ranged p2 188 11 p0 0 10
+melee p2 p1 20
+ranged p2 188 11 p1 0 10
+melee p2 p3 20
+ranged p2 188 11 p3 0 10
+melee p3 n0 30
+melee n0 p3 30
+ranged p3 59 190 n0 0 20
+melee p3 n1 30
+melee n1 p3 30
+ranged p3 188 646 n1 0 20
+melee p3 n2 30
+melee n2 p3 30
+ranged p3 656 723 n2 1 20
+melee p3 n3 30
+melee n3 p3 30
+ranged p3 60 11 n3 1 20
+melee p3 n4 30
+melee n4 p3 30
+ranged p3 189 11 n4 0 20
+melee p3 n5 30
+melee n5 p3 30
+ranged p3 189 11 n5 0 20
+melee p3 n6 30
+melee n6 p3 30
+ranged p3 188 11 n6 1 20
+melee p3 n7 30
+melee n7 p3 30
+ranged p3 656 723 n7 0 20
+melee p3 n8 30
+melee n8 p3 30
+ranged p3 59 190 n8 0 20
+melee p3 n9 30
+melee n9 p3 30
+ranged p3 188 646 n9 0 20
+melee p3 n10 30
+melee n10 p3 30
+ranged p3 189 11 n10 0 20
+melee p3 n11 30
+melee n11 p3 30
+ranged p3 60 11 n11 0 20
+melee p3 p0 20
+ranged p3 188 11 p0 0 10
+melee p3 p1 20
+ranged p3 188 11 p1 0 10
+melee p3 p2 20
+ranged p3 188 11 p2 0 10

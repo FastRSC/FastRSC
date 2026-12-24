@@ -1,6 +1,8 @@
 # What a project's tests read in the tree outside their project, classpath and buildSrc TestInputs, declared as the
 # inputs of each of the project's test tasks (build.gradle.kts), so that a cached result never outlives a change to
-# them, and read by gh-check's selection of what a change reaches (tools/checks/checks.py affected).
+# them, and read by gh-check's selection of what a change reaches (tools/checks/checks.py affected). :rust's are the
+# Java tests that write the vectors its crates are held to, and the Java that writes the image dumps: a change to one
+# reaches the cargo tests too.
 # <project>	<path in the tree, a file or a directory>
 :server	web/frontend/src/world/own/data
 :server	web/frontend/src/world/own/parity
@@ -12,6 +14,31 @@
 :web	deploy/web.properties
 :web	deploy/import.properties
 :web	web/frontend/e2e/fakes.py
+:harness	rust/replay-control/tests/vectors
+:prelogin	launcher-rs/resources
+:prelogin	rust/prelogin/tests/vectors
+:net	rust/net/tests/vectors
+:server	rust/botlink/tests/vectors
+:server	rust/bot-transport/tests/vectors
+:server	rust/server/tests/vectors
+:rust	prelogin/src/test/java/fastrsc/server/login/ServerVectorsTest.java
+:rust	net/src/test/java/fastrsc/server/net/WireVectorsTest.java
+:rust	server/src/test/java/fastrsc/server/net/BotVectorsTest.java
+:rust	server/src/test/java/fastrsc/server/net/FilterVectorsTest.java
+:rust	server/src/test/java/fastrsc/server/net/PcapVectorsTest.java
+:rust	server/src/test/java/fastrsc/server/HostVectorsTest.java
+:rust	server/src/test/java/fastrsc/server/tick/TickVectorsTest.java
+:rust	harness/src/test/java/fastrsc/harness/replay/ControlTranscriptTest.java
+:rust	world/src/test/java/fastrsc/world/golden
+:rust	backbone/src/main/resources/fastrsc/backbone/db
+:rust	backbone/src/main/java/fastrsc/backbone
+:rust	server/src/main/java/fastrsc/server/persist
+:rust	tools/embedded-postgres/src/main/java
+:server	rust/server/tests/vectors/protocol
+:rust	server/src/test/java/fastrsc/server/protocol/ProtocolVectors.java
+:rust	server/src/test/java/fastrsc/server/protocol/RecordVectorsTest.java
+:rust	server/src/test/java/fastrsc/server/protocol/ViewVectorsTest.java
+:rust	server/src/test/java/fastrsc/server/protocol/ConfigVectorsTest.java
 # The design notes (docs/, -Pfastrsc.docs: buildSrc's TestInputs.within) a project's tests read, file by file.
 :backbone	docs/deviations.tsv
 :content	docs/content-port.md

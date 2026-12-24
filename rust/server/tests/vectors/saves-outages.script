@@ -1,0 +1,77 @@
+world default.conf
+player 0 alice
+player 1 bob
+player 2 carol
+player 3 dave
+save 0
+fail 0 unreachable
+run
+run
+ticks 10
+run
+run
+pass 0 1 10 5
+link 0 1
+fail 0 unreachable
+fail 1 unreachable
+run
+run
+ticks 10
+run
+run
+together 2 3
+save 2
+save 3
+fail 2 unreachable
+fail 3 unreachable
+run
+ticks 10
+fail 2 unreachable
+fail 3 unreachable
+save 0
+run
+ticks 10
+fail 2 unreachable
+fail 3 unreachable
+save 0
+run
+ticks 10
+fail 2 unreachable
+fail 3 unreachable
+save 0
+run
+ticks 10
+fail 2 unreachable
+fail 3 unreachable
+save 0
+run
+ticks 10
+fail 2 unreachable
+fail 3 unreachable
+save 0
+run
+ticks 10
+fail 2 unreachable
+fail 3 unreachable
+save 0
+run
+ticks 10
+fail 2 unreachable
+fail 3 unreachable
+save 0
+run
+ticks 10
+fail 2 unreachable
+fail 3 unreachable
+save 0
+run
+ticks 10
+run
+run
+pass 1 2 10 5
+link 1 2
+fail 2 unreachable
+run
+ticks 10
+run
+run

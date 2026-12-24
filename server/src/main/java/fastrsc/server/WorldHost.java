@@ -143,6 +143,15 @@ public interface WorldHost {
     default void engineHub(fastrsc.server.net.EngineLinks links, java.util.function.Consumer<String> log) {}
 
     /**
+     * What watches the realm's hosted bots ({@code hosted_bots}) for their owners' pages on the JVM's map links
+     * (docs/hosted-engine.md §13), made once a realm and closed with its links; null for a host that keeps none.
+     * A deliberate deviation (design §2, D-hosted-engine).
+     */
+    default fastrsc.server.net.MapLinks.Owners hostedOwners(java.util.function.Consumer<String> log) {
+        return null;
+    }
+
+    /**
      * The name of the JVM's WebSocket endpoint that serves this world's links ({@code fastrsc_websocket_name}), published
      * where the website's world list reads it, so clients find the link of the JVM serving each world. A world on its own
      * publishes nothing.

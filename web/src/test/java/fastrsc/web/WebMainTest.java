@@ -203,7 +203,7 @@ class WebMainTest {
     }
 
     @Test
-    void theBotLabIsServedToAnyoneAndKeptOutOfSearchEngines() throws Exception {
+    void theBotLabIsServedToAnyoneWithItsBootBlockAndKeptOutOfSearchEngines() throws Exception {
         f = new WebFixture(dir);
         f.start();
         for (String path : List.of("/lab/bots", "/lab/bots/")) {
@@ -212,6 +212,7 @@ class WebMainTest {
             assertTrue(page.body().contains("<title>FastRSC lab</title>"), path + ": " + page.body());
             assertTrue(page.body().contains("<meta name=\"robots\" content=\"noindex\" />"), page.body());
             assertEquals("no-store", page.headers().firstValue("Cache-Control").orElse(""), path);
+            assertTrue(page.body().contains("<script id=\"boot\" type=\"application/json\">"), path + ": its boot block");
         }
         String body = f.get("/lab/bots").body();
         Matcher script = Pattern.compile("src=\"(/lab/bots/assets/[^\"]+\\.js)\"").matcher(body);
@@ -219,7 +220,6 @@ class WebMainTest {
         HttpResponse<String> js = f.get(script.group(1));
         assertEquals(200, js.statusCode(), script.group(1));
         assertEquals("public, max-age=31536000, immutable", js.headers().firstValue("Cache-Control").orElse(""));
-        assertFalse(f.get("/").body().contains("/lab/"), "nothing links to it");
     }
 
     /**

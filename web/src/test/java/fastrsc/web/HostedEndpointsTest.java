@@ -22,7 +22,9 @@ import tools.jackson.databind.JsonNode;
  * they were made on, so two tabs never overwrite each other unseen; the caps; a script compiled on its assign by the
  * real compiler and refused with its errors, a script made to cost the compiler refused as quickly in its words, the
  * compiles held to one a user and so many a JVM; a bot started only within the user's online limit, counted as the
- * world's login counts it, and the realm's JVMs' doorbell rung. A deliberate deviation (design §2, D-hosted-engine).
+ * world's login counts it, and the realm's JVMs' doorbell rung; the files and bots of an earlier bot API migrated once,
+ * as a deploy brings a new one, their originals kept, a stuck bot stopped with why.
+ * A deliberate deviation (design §2, D-hosted-engine).
  */
 class HostedEndpointsTest {
 
@@ -80,6 +82,78 @@ class HostedEndpointsTest {
 
     private long write(String path, String text, long base) throws Exception {
         return ok(send("PUT", "/api/me/scripts/file", json(Map.of("path", path, "text", text, "base", base)))).get("version").asLong();
+    }
+
+    /** A script of bot API 8, which the last migration rewrites: the library's walkTo, now the bot's own. */
+    private static final String OLD = "import {walkTo} from \"@fastrsc/library\";\nexport const scriptConfig: ScriptConfig = {};\n"
+            + "export function onTick(): Action { return walkTo(120, 650) ?? idle(); }\n";
+    /** A script of bot API 0 that no migration rewrites: bot.wallAt read, not called. */
+    private static final String STUCK = "export const scriptConfig: ScriptConfig = {};\nconst f = bot.wallAt;\n"
+            + "export function onTick(): Action { return idle(); }\n";
+
+    private long write(String path, String text, long base, int api) throws Exception {
+        return ok(send("PUT", "/api/me/scripts/file", json(Map.of("path", path, "text", text, "base", base, "api", api))))
+                .get("version").asLong();
+    }
+
+    @Test
+    void a_deploy_migrates_each_stored_script_once_keeping_its_original_and_stops_a_bot_it_cannot() throws Exception {
+        start();
+        f.operator.accounts().create("Wren2", WebFixture.PASSWORD, "0.0.0.0");
+        f.query("UPDATE accounts SET user_id = (SELECT user_id FROM accounts WHERE username = 'Wren') WHERE username = 'Wren2'"
+                + " RETURNING id");
+        PlayTokenTest.character(f, "Wren", "radium");
+        PlayTokenTest.character(f, "Wren2", "radium");
+        HostedMigrations m = f.bean(HostedEndpoints.class).migrations();
+        assertEquals(new HostedMigrations.Done(0, 0, 0, 0), m.started().get(30, java.util.concurrent.TimeUnit.SECONDS));
+        long old = write("old.ts", OLD, 0, 8);
+        long stuck = write("stuck.ts", STUCK, 0, 0);
+        long now = write("main.ts", MAIN, 0);
+        write("lib/walk.ts", WALK, 0);
+        JsonNode assigned = ok(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "old.ts", "world", 1))));
+        assertEquals(fastrsc.backbone.admin.HostedBots.API, assigned.get("api").asInt(), "an assign migrates first");
+        JsonNode refused = refused(send("PUT", "/api/me/hosted/radium/wren2", json(Map.of("entry", "stuck.ts", "world", 1))), 422,
+                "compile");
+        assertEquals("Stuck at bot API version 0: bot.wallAt not called", refused.get("errors").get(0).get("message").asString());
+        // Two bots of programs an earlier deploy compiled, both wanted running: one its migrations rewrite, one they cannot.
+        ok(send("PUT", "/api/me/hosted/radium/wren2", json(Map.of("entry", "main.ts", "world", 1))));
+        f.query("UPDATE hosted_bots SET api = 8, sources = jsonb_build_object('old.ts', '" + OLD.replace("'", "''")
+                + "'), desired = 'running', ir_sha256 = sha256(convert_to('an older program', 'UTF8')) WHERE entry = 'old.ts' RETURNING 1");
+        f.query("UPDATE hosted_bots SET api = 0, entry = 'stuck.ts', sources = jsonb_build_object('stuck.ts', '" + STUCK
+                + "'), desired = 'running' WHERE entry = 'main.ts' RETURNING 1");
+        List<String> before = f.query("SELECT generation FROM hosted_bots WHERE entry = 'old.ts'");
+
+        assertEquals(new HostedMigrations.Done(1, 1, 1, 1), m.run());
+        JsonNode migrated = ok(f.get("/api/me/scripts/file?path=old.ts", "Cookie", cookie));
+        assertTrue(migrated.get("text").asString().contains("bot.walkTo(120, 650)"), migrated.toString());
+        assertEquals(fastrsc.backbone.admin.HostedBots.API, migrated.get("api").asInt());
+        assertEquals(OLD, migrated.get("original").asString(), "its text before the migration kept");
+        assertEquals(8, migrated.get("originalApi").asInt());
+        long version = migrated.get("version").asLong();
+        assertTrue(version > old, "a migration is a change: a new version, which a tab's write on the old one is refused");
+        JsonNode left = ok(f.get("/api/me/scripts/file?path=stuck.ts", "Cookie", cookie));
+        assertEquals(List.of(0L, stuck, (long) STUCK.length()), List.of(left.get("api").asLong(), left.get("version").asLong(),
+                (long) left.get("text").asString().length()), "a file no migration rewrites is left as it was");
+        assertEquals("Stuck at bot API version 0: bot.wallAt not called", left.get("stuck").asString());
+        assertEquals(now, ok(f.get("/api/me/scripts/file?path=main.ts", "Cookie", cookie)).get("version").asLong(), "a current file untouched");
+        JsonNode bot = ok(f.get("/api/me/hosted/radium/wren", "Cookie", cookie));
+        assertEquals(fastrsc.backbone.admin.HostedBots.API, bot.get("api").asInt());
+        assertTrue(bot.get("running").asBoolean(), "compiled again, it runs on");
+        assertEquals(List.of(String.valueOf(Long.parseLong(before.getFirst()) + 1)),
+                f.query("SELECT generation FROM hosted_bots WHERE entry = 'old.ts'"), "its new program a new generation");
+        assertEquals(List.of("8 true true"), f.query("SELECT original_api, original_sources->>'old.ts' = '" + OLD.replace("'", "''")
+                + "', sources->>'old.ts' LIKE '%bot.walkTo(120, 650)%' FROM hosted_bots WHERE entry = 'old.ts'"));
+        JsonNode halted = ok(f.get("/api/me/hosted/radium/wren2", "Cookie", cookie));
+        assertFalse(halted.get("running").asBoolean(), "a bot no migration rewrites is not run");
+        assertEquals("faulted", halted.get("state").asString());
+        assertTrue(halted.get("reason").asString().contains("Stuck at bot API version 0: bot.wallAt not called"), halted.toString());
+
+        List<String> rows = f.query("SELECT path, version, text, original FROM script_files ORDER BY path");
+        List<String> bots = f.query("SELECT character_id, generation, encode(ir_sha256, 'hex'), state_at FROM hosted_bots ORDER BY character_id");
+        assertEquals(new HostedMigrations.Done(0, 1, 0, 1), m.run(), "the stuck ones tried again, the rest left");
+        assertEquals(rows, f.query("SELECT path, version, text, original FROM script_files ORDER BY path"), "once");
+        assertEquals(bots, f.query("SELECT character_id, generation, encode(ir_sha256, 'hex'), state_at FROM hosted_bots ORDER BY character_id"));
+        refused(send("PUT", "/api/me/scripts/file", json(Map.of("path", "x.ts", "text", "x", "base", 0, "api", 99))), 400, "rules");
     }
 
     private void wrenUser(String set) throws Exception {
@@ -144,6 +218,24 @@ class HostedEndpointsTest {
         assertFalse(bot.get("running").asBoolean());
         assertEquals("stopped", bot.get("state").asString());
         assertEquals(List.of("1"), f.query("SELECT count(*) FROM hosted_bots WHERE ir LIKE '{%' AND octet_length(ir_sha256) = 32"));
+        assertEquals(List.of("127.0.0.1"), f.query("SELECT address FROM hosted_bots"), "the user's address, as the website recorded the assign");
+        assertFalse(bot.get("behind").asBoolean(), "compiled from the files as they are");
+        assertTrue(bot.get("lastStatus").isNull(), "no status yet");
+        String status = "{\"md\":true,\"lines\":[{\"v\":[3],\"parts\":[\"Killed \",\"\"]}]}";
+        f.query("UPDATE hosted_bots SET last_status = '" + status + "' RETURNING character_id");
+        assertEquals(status, ok(send("GET", "/api/me/hosted/radium/wren", null)).get("lastStatus").asString(),
+                "the status it stopped with, as its engine's JVM kept it");
+        main = write("main.ts", MAIN + "// changed\n", main);
+        assertTrue(ok(send("GET", "/api/me/hosted/radium/wren", null)).get("behind").asBoolean(), "its file changed since");
+        assertFalse(ok(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "main.ts", "world", 1)))).get("behind").asBoolean(),
+                "assigned again, it runs what its files hold");
+        String idles = "export const scriptConfig: ScriptConfig = {};\nexport function onTick(): Action { return idle(); }\n";
+        JsonNode example = ok(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "examples/fighter.ts", "world", 1,
+                "text", idles))));
+        assertEquals("examples/fighter.ts", example.get("entry").asString(), "a shipped example, its text the request's");
+        assertEquals(0, example.get("files").get("examples/fighter.ts").asLong(), "no file of the user's");
+        refused(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "examples/fighter.ts", "world", 1))), 400, "rules");
+        refused(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "main.ts", "world", 1, "text", MAIN))), 400, "rules");
         write("main.ts", "export function onTick(): Action { return nope(); }\n", main);
         JsonNode broken = refused(send("PUT", "/api/me/hosted/radium/wren", json(Map.of("entry", "main.ts", "world", 1))), 422, "compile");
         JsonNode e = broken.get("errors").get(0);
@@ -196,7 +288,8 @@ class HostedEndpointsTest {
         Path started = dir.resolve("started");
         Path compiler = dir.resolve("slow-compiler");
         java.nio.file.Files.writeString(compiler, "#!/bin/sh\ncat > /dev/null\ntouch '" + started + "'\nsleep 3\n"
-                + "printf '{\"ir\": \"{}\", \"interests\": 0, \"files\": [\"main.ts\"]}'\n");
+                + "printf '{\"ir\": \"{}\", \"interests\": 0, \"files\": [\"main.ts\"], \"api\": " + fastrsc.backbone.admin.HostedBots.API
+                + ", \"migrated\": {}}'\n");
         assertTrue(compiler.toFile().setExecutable(true));
         startWith(compiler.toString(), "site.bot_compiles_at_once = 1");
         PlayTokenTest.character(f, "Wren", "radium");

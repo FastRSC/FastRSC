@@ -22,6 +22,9 @@ import openrsc.livemap.live.WorldWire;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The website's own view of each world (docs/2026-11-24-world-map.md §7.7): a map link to the JVM that serves it, signed
@@ -45,6 +48,7 @@ public final class SiteWorlds implements AutoCloseable {
     private static final int ERROR = 9;
     private static final int WATCH = 16;
     private static final int MAP = 17;
+    private static final int MSG = 18;
     private static final int TOKEN = 21;
     private static final int MAX_FRAME = 16 << 20;
 
@@ -53,6 +57,13 @@ public final class SiteWorlds implements AutoCloseable {
     private final List<Consumer<FeedWorld>> listeners = new CopyOnWriteArrayList<>();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private volatile boolean closing;
+    private final ObjectMapper mapper = new ObjectMapper();
+    /** The asks waiting for their answers, by id ({@link #ask}). */
+    private final Map<Long, CompletableFuture<JsonNode>> asks = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.AtomicLong askIds = new java.util.concurrent.atomic.AtomicLong();
+
+    /** The most asks waiting for their answers at once. */
+    public static final int ASKS_MOST = 64;
 
     /**
      * @param realms each world's realm, by number, in the order the worlds are listed
@@ -79,6 +90,52 @@ public final class SiteWorlds implements AutoCloseable {
     public Runnable listen(Consumer<FeedWorld> changed) {
         listeners.add(changed);
         return () -> listeners.remove(changed);
+    }
+
+    /**
+     * {@code msg}, a map link's MSG, asked of the JVM serving realm {@code realm}, over the link of world {@code world}
+     * where it is up, else of another world of the realm: its {@code id} set, answered by the first event {@code event}
+     * of that id, its {@code d}. Null where no link of the realm is up, or {@link #ASKS_MOST} wait. The caller times it
+     * out, which lets it go.
+     */
+    public @Nullable CompletableFuture<JsonNode> ask(String realm, int world, String event, ObjectNode msg) {
+        Link to = null;
+        for (Link l : links) {
+            if (l.realm.equals(realm) && l.up() && (to == null || l.world.number() == world)) {
+                to = l;
+            }
+        }
+        if (to == null || asks.size() >= ASKS_MOST) {
+            return null;
+        }
+        long id = askIds.incrementAndGet();
+        msg.put("id", id);
+        CompletableFuture<JsonNode> answer = new CompletableFuture<>();
+        asks.put(id, answer);
+        answer.whenComplete((v, e) -> asks.remove(id));
+        if (!to.message(event, mapper.writeValueAsBytes(msg))) {
+            answer.cancel(false);
+            return null;
+        }
+        return answer;
+    }
+
+    /** An event of a link: an ask's answer where it is one. */
+    private void event(byte[] b, int off, int len) {
+        JsonNode m;
+        try {
+            m = mapper.readTree(new String(b, off, len, StandardCharsets.UTF_8));
+        } catch (RuntimeException e) {
+            return;
+        }
+        JsonNode d = m.path("d");
+        if (!d.path("id").isNumber()) {
+            return;
+        }
+        CompletableFuture<JsonNode> a = asks.get(d.path("id").asLong());
+        if (a != null) {
+            a.complete(d);
+        }
     }
 
     private void changed(FeedWorld w) {
@@ -113,6 +170,7 @@ public final class SiteWorlds implements AutoCloseable {
         private volatile int renewS;
         private volatile int heartbeatS;
         private final Object sending = new Object();
+        private volatile boolean welcomed;
 
         Link(FeedWorld world, String realm, IntFunction<@Nullable String> url, Function<String, String> token) {
             this.world = world;
@@ -149,6 +207,7 @@ public final class SiteWorlds implements AutoCloseable {
         /** One link, from its opening to its end. */
         private void session(URI uri) {
             done = new CompletableFuture<>();
+            welcomed = false;
             in.reset();
             decoder = new WorldWire.Decoder();
             renewS = 0;
@@ -188,8 +247,28 @@ public final class SiteWorlds implements AutoCloseable {
             } catch (java.util.concurrent.ExecutionException e) {
                 throw new IllegalStateException(e.getCause());
             } finally {
+                welcomed = false;
                 ws.abort();
                 socket = null;
+            }
+        }
+
+        boolean up() {
+            return socket != null && welcomed;
+        }
+
+        /** A MSG sent, whole; false where the link is not up or the send failed. */
+        boolean message(String event, byte[] json) {
+            WebSocket ws = socket;
+            if (ws == null || !welcomed) {
+                return false;
+            }
+            try {
+                sendFrame(ws, MSG, json);
+                return true;
+            } catch (RuntimeException e) {
+                LOG.debug("world {}: a {} ask not sent: {}", world.number(), event, e.toString());
+                return false;
             }
         }
 
@@ -269,11 +348,14 @@ public final class SiteWorlds implements AutoCloseable {
                     heartbeatS = (int) varint(b, p);
                     renewS = (int) varint(b, p);
                     sendFrame(ws, WATCH, uv(world.number()));
+                    welcomed = true;
                 }
                 case MAP -> {
                     if (len > 0 && b[off] == 0) {
                         WorldWire.Frame f = decoder.decode(b, off + 1, len - 1);
                         changed(world, world.apply(f, System.currentTimeMillis()));
+                    } else if (len > 0 && b[off] == 1) {
+                        event(b, off + 1, len - 1);
                     }
                 }
                 case ERROR -> {

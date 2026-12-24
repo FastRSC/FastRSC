@@ -31,6 +31,10 @@ impl Host for World {
         "npc"
     }
 
+    fn thing_kind(&self, _: u8) -> Option<u16> {
+        bot_lang::sets::Set::Kind.id("npc")
+    }
+
     fn bot(&mut self, cx: &mut Cx<u32>, name: Name, _: Option<&[Value<u32>]>) -> Value<u32> {
         self.read.push((name as u64, self.x as u64));
         if name == Name::Npcs {

@@ -49,8 +49,9 @@ export default defineConfig({
         // The libraries' sources sit in the workspace; their workers are fetched by URL, outside the import graph.
         fs: {allow: [searchForWorkspaceRoot(process.cwd())]},
         proxy: {
-            "/api": {target: WEB, changeOrigin: REMOTE, ws: true},
-            "/c": {target: WEB, changeOrigin: REMOTE},
+            // By whole segment: the page's own modules sit at the root too (`/api.ts`), as do its routes (`/characters`).
+            "^/api(/|$)": {target: WEB, changeOrigin: REMOTE, ws: true},
+            "^/c/": {target: WEB, changeOrigin: REMOTE},
         },
     },
 });

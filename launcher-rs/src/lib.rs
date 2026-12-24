@@ -17,7 +17,6 @@ pub mod login_item;
 pub mod package;
 pub mod places;
 pub mod platform;
-pub mod prelogin;
 pub mod props;
 pub mod release;
 pub mod running;
@@ -30,6 +29,9 @@ pub mod token;
 pub mod tunnel;
 pub mod updater;
 pub mod zip;
+
+/// The game's protocol before a login, the crate the server's port shares (`rust/prelogin`).
+pub use fastrsc_prelogin as prelogin;
 
 /// The line separator Java's `BufferedWriter.newLine` writes.
 #[cfg(windows)]

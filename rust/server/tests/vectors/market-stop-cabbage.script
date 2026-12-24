@@ -1,0 +1,46 @@
+# A stop: the saves asked again while the store refuses them, and the game thread's part of the stop in its order:
+# everyone logged out, the clans saved, the auction house's last pass and its wait, then the final saves.
+world rsccabbage.conf
+player 0 alice 10009 10000 10
+player 1 bob 10009 10000 10
+player 2 carol 235 1289 10
+player 3 dave 201 10000 10
+player 4 erin 10009 10000 10
+fill 0 81 1 5
+inv 1 10 5000
+inv 2 10 5000
+inv 3 10 5000
+market live
+clans
+sell 0 81 1 100
+process
+process
+# The stop's saves: refused once and taken; a session lost; refused to the end.
+savefail unreachable 1
+stopsave 0 1
+savefail lost 1
+stopsave 2 3
+savefail unreachable 5
+stopsave 4
+# An operation in flight: its players are not saved, and asking again changes nothing.
+together 1 3
+hold
+buy 1 1 1
+process
+stopsave 0 1 2 3
+release
+process
+process
+# A world that stops without saving writes nothing.
+stopworld halt
+# The stop: a player gone with its final save unanswered, a hand-over, an operation asked and one still to ask.
+logout 4
+hand 0 2 81 1
+hold
+sell 0 81 1 50
+process
+release
+buy 2 2 1
+savefail unreachable 1
+stopworld save
+stopworld save

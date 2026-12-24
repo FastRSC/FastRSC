@@ -2,7 +2,7 @@
 //! first such read named; it asks the host no question of the script's to find out; and a run that read from more
 //! inputs than `MAX_INPUTS` is not skipped.
 
-use bot_lang::api::{BUDGET, CALL_NODE, Command, CompareOp, Name, again_cost, host_cost};
+use bot_lang::api::{BUDGET, CALL_NODE, Command, CompareOp, Name, again_cost, ask_cost};
 use bot_lang::asks::MAX_ASKS;
 use bot_lang::{
     By, Changed, Cx, Elem, Host, Inputs, Lin, MAX_INPUTS, Machine, Made, Note, Noted, Operand, Other, Program,
@@ -104,6 +104,10 @@ impl Host for World {
 
     fn kind_name(&self, _: u8) -> &str {
         "slot"
+    }
+
+    fn thing_kind(&self, _: u8) -> Option<u16> {
+        None
     }
 
     fn bot(&mut self, cx: &mut Cx<u32>, name: Name, args: Option<&[Value<u32>]>) -> Value<u32> {
@@ -565,7 +569,7 @@ fn the_gate_asks_again_the_facts_of_what_changed_and_the_run_has_their_answers_c
     let asked = host.asked;
     let rc = m.recheck(&p, &bot, &mut host, &changed, BUDGET);
     assert_eq!(host.asked, asked + 1);
-    assert_eq!((rc.answered, rc.over, rc.work), (None, false, CALL_NODE + host_cost(Name::X)));
+    assert_eq!((rc.answered, rc.over, rc.work), (None, false, CALL_NODE + ask_cost(Name::X, false)));
     watch.set_versions(&changed);
     m.unprime();
     assert_eq!(watch.changed_within(&mut host, BUDGET), None, "the reads at their versions now");
@@ -581,7 +585,7 @@ fn the_gate_asks_again_the_facts_of_what_changed_and_the_run_has_their_answers_c
     let o = m.tick_within(&p, &mut bot, &mut Watched { host: &mut host, watch: &mut watch }, false, BUDGET - rc.work);
     assert!(o.error().is_none());
     assert_eq!(host.asked, asked + 2, "the fatigue and the walk, bot.x not again");
-    assert_eq!(rc.work + o.work, first + CALL_NODE + again_cost(Name::X), "bot.x charged fresh once");
+    assert_eq!(rc.work + o.work, first + CALL_NODE + again_cost(Name::X, 0, false), "bot.x charged fresh once");
     // Of what changed, only what the run read is asked again; the first answered otherwise the last.
     host.changes(Name::Y as u64);
     host.changes(Name::Fatigue as u64);

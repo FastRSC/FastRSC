@@ -1,0 +1,197 @@
+> world rsccabbage.conf
+> player 0 alice 10009 10000 10
+> player 1 bob 10009 10000 10
+> player 2 carol 235 1289 10
+> player 3 dave 201 10000 10
+> player 4 erin 10009 10000 10
+> fill 0 81 1 5
+p0 inv=81*1.81*1.81*1.81*1.81*1. bank= hand= joint=- auction=-
+p1 inv= bank= hand= joint=- auction=-
+p2 inv= bank= hand= joint=- auction=-
+p3 inv= bank= hand= joint=- auction=-
+p4 inv= bank= hand= joint=- auction=-
+pass 0 draws 0 time 1000000000000000
+> inv 1 10 5000
+p1 inv=10*5000. bank= hand= joint=- auction=-
+pass 0 draws 0 time 1000000000000000
+> inv 2 10 5000
+p2 inv=10*5000. bank= hand= joint=- auction=-
+pass 0 draws 0 time 1000000000000000
+> inv 3 10 5000
+p3 inv=10*5000. bank= hand= joint=- auction=-
+pass 0 draws 0 time 1000000000000000
+> market live
+store load
+cache idle unsettled=
+pass 0 draws 0 time 1000000000000000
+> clans
+pass 0 draws 0 time 1000000000000000
+> sell 0 81 1 100
+cache busy unsettled=
+pass 0 draws 0 time 1000000000000000
+> process
+store sell key=1 81*1@100 by 100=alice t1750000000
+  alice joint=1 group=0 inv=81*1.81*1.81*1.81*1. bank= rides=
+  = a1:81*1/1@100 by 100=alice t1750000000 v1 []
+out 0 00047b00
+p0 inv=81*1.81*1.81*1.81*1. bank= hand= joint=- auction=81*1.
+cache busy unsettled=alice,
+pass 0 draws 0 time 1000000000000000
+> process
+save alice
+out 0 00745940677265405b41756374696f6e20486f757365202d20537563636573735d20252040776869402041756374696f6e20686173206265656e206c69737465642025203178204079656c4072756e6520322d68616e6465642053776f7264204077686940666f72204079656c4031303067700a0004840000188401000100000001000000510000000100000064012b
+p0 inv=81*1.81*1.81*1.81*1. bank= hand= joint=- auction=-
+cache 1:81*1@100/100 idle unsettled=
+pass 0 draws 0 time 1000000000000000
+> savefail unreachable 1
+pass 0 draws 0 time 1000000000000000
+> stopsave 0 1
+saveAll 2 !unreachable
+  alice
+  bob
+log could not save alice at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+log could not save bob at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+saveAll 2
+  alice grouped=false joint=0 inv=81*1.81*1.81*1.81*1. bank= rides=
+  bob grouped=false joint=0 inv=10*5000. bank= rides=
+pass 0 draws 0 time 1000000000000000
+> savefail lost 1
+pass 0 draws 0 time 1000000000000000
+> stopsave 2 3
+saveAll 2 !lost
+  carol
+  dave
+log could not save carol at shutdown: java.util.concurrent.CompletionException: fastrsc.server.persist.SessionLost: the session of carol is another world's
+log could not save dave at shutdown: java.util.concurrent.CompletionException: fastrsc.server.persist.SessionLost: the session of dave is another world's
+saveAll 2
+  carol grouped=false joint=0 inv=10*5000. bank= rides=
+  dave grouped=false joint=0 inv=10*5000. bank= rides=
+pass 0 draws 0 time 1000000000000000
+> savefail unreachable 5
+pass 0 draws 0 time 1000000000000000
+> stopsave 4
+saveAll 1 !unreachable
+  erin
+log could not save erin at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+saveAll 1 !unreachable
+  erin
+log could not save erin at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+saveAll 1 !unreachable
+  erin
+log could not save erin at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+saveAll 1 !unreachable
+  erin
+log could not save erin at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+saveAll 1 !unreachable
+  erin
+log could not save erin at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+log ALERT stopped with 1 of 1 characters unsaved, each at its last save; what passed between them and the saved since then is half saved: erin
+pass 0 draws 0 time 1000000000000000
+> together 1 3
+p1 inv=10*5000. bank= hand= joint=bob+dave auction=-
+p3 inv=10*5000. bank= hand= joint=bob+dave auction=-
+pass 0 draws 0 time 1000000000000000
+> hold
+pass 0 draws 0 time 1000000000000000
+> buy 1 1 1
+cache 1:81*1@100/100 busy unsettled=
+pass 0 draws 0 time 1000000000000000
+> process
+store buy key=2 a1 by 101=bob x1 for 100 t1750000000 rune 2-handed Sword
+  bob joint=1 group=0 inv=10*4900.81*1. bank= rides=0/1/100>101/81*1/auction 
+  dave joint=1 group=0 inv=10*5000. bank= rides=
+  = a1:81*1/0@0 by 100=alice sold t1750000000 v2 [[1750000000: bob: x1]]
+  = c1:100 10*100 t1750000000/0 v1 [Sold rune 2-handed Sword(81) x1 for 100gp]
+out 1 000b5a00000a0000001324
+p1 inv=10*4900. bank= hand= joint=bob+dave auction=10*100.
+cache 1:81*1@100/100 busy unsettled=bob,
+pass 0 draws 0 time 1000000000000000
+> stopsave 0 1 2 3
+log could not save bob at shutdown: fastrsc.server.login.Logins$Unsettled: bob is not saved: an auction house operation of theirs, or of a player their saves go with, is not settled, so the database keeps them as they stood before it or after it
+log could not save dave at shutdown: fastrsc.server.login.Logins$Unsettled: dave is not saved: an auction house operation of theirs, or of a player their saves go with, is not settled, so the database keeps them as they stood before it or after it
+saveAll 2
+  alice grouped=false joint=0 inv=81*1.81*1.81*1.81*1. bank= rides=
+  carol grouped=false joint=0 inv=10*5000. bank= rides=
+log ALERT stopped with 2 of 4 characters unsaved, each at its last save; what passed between them and the saved since then is half saved: bob, dave
+pass 0 draws 0 time 1000000000000000
+> release
+pass 0 draws 0 time 1000000000000000
+> process
+save bob
+save alice
+out 0 004e8300000000000040677265405b41756374696f6e20486f7573655d406c7265402031782072756e6520322d68616e6465642053776f7264407768694020686173206265656e20736f6c64210a004e8300000000000040677265405b41756374696f6e20486f7573655d407768694020596f752063616e20636f6c6c65637420796f7572206561726e696e67732066726f6d20612062616e6b2e0a
+out 1 00075a0100510000555940677265405b41756374696f6e20486f757365202d20537563636573735d202520407768694020546865206974656d20686173206265656e20616464656420746f20796f757220696e76656e746f72792e0a00048400000684010000
+p1 inv=10*4900.81*1. bank= hand= joint=bob+dave auction=-
+cache idle unsettled=
+pass 0 draws 0 time 1000000000000000
+> process
+pass 0 draws 0 time 1000000000000000
+> stopworld halt
+pass 0 draws 0 time 1000000000000000
+> logout 4
+p4 inv= bank= hand= joint=- saving durable auction=-
+pass 0 draws 0 time 1000000000000000
+> hand 0 2 81 1
+p2 inv=10*5000. bank= hand=0/3/100>102/81*1/test, joint=- auction=-
+pass 0 draws 0 time 1000000000000000
+> hold
+pass 0 draws 0 time 1000000000000000
+> sell 0 81 1 50
+cache busy unsettled=
+pass 0 draws 0 time 1000000000000000
+> process
+store sell key=3 81*1@50 by 100=alice t1750000000
+  alice joint=1 group=0 inv=81*1.81*1.81*1. bank= rides=
+  = a2:81*1/1@50 by 100=alice t1750000000 v1 []
+out 0 00047b00
+p0 inv=81*1.81*1.81*1. bank= hand= joint=- auction=81*1.
+cache busy unsettled=alice,
+pass 0 draws 0 time 1000000000000000
+> release
+pass 0 draws 0 time 1000000000000000
+> buy 2 2 1
+pass 0 draws 0 time 1000000000000000
+> savefail unreachable 1
+pass 0 draws 0 time 1000000000000000
+> stopworld save
+sent alice 000304
+sent bob 000304
+sent carol 0107
+sent dave 0190
+sent erin 000304
+saveClan 1 The Reds RED alice 2
+save alice
+saveAll 5 !unreachable
+  alice
+  bob
+  carol
+  dave
+  erin
+log could not save alice at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+log could not save bob at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+log could not save carol at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+log could not save dave at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+log could not save erin at shutdown: java.util.concurrent.CompletionException: fastrsc.server.Unreachable: unreachable: the store is out of reach
+saveAll 5
+  alice grouped=false joint=0 inv=81*1.81*1.81*1. bank= rides=
+  bob grouped=true joint=2 inv=10*4900.81*1. bank= rides=
+  carol grouped=false joint=0 inv=10*5000. bank= rides=0/3/100>102/81*1/test 
+  dave grouped=true joint=2 inv=10*5000. bank= rides=
+  erin grouped=false joint=0 inv= bank= rides=
+out 0 00735940677265405b41756374696f6e20486f757365202d20537563636573735d20252040776869402041756374696f6e20686173206265656e206c69737465642025203178204079656c4072756e6520322d68616e6465642053776f7264204077686940666f72204079656c40353067700a
+p0 inv=81*1.81*1.81*1. bank= hand= joint=- auction=-
+out 2 6700320040726564405b41756374696f6e20486f757365202d204572726f725d20252040776869402054686973206974656d20697320736f6c64206f757421202520436c69636b2027526566726573682720746f20757064617465207468652041756374696f6e2e
+p2 inv=10*5000. bank= hand= joint=- auction=-
+cache busy unsettled=
+pass 0 draws 0 time 1000000000000000
+> stopworld save
+saveClan 1 The Reds RED alice 2
+saveAll 5
+  alice grouped=false joint=0 inv=81*1.81*1.81*1. bank= rides=
+  bob grouped=true joint=3 inv=10*4900.81*1. bank= rides=
+  carol grouped=false joint=0 inv=10*5000. bank= rides=
+  dave grouped=true joint=3 inv=10*5000. bank= rides=
+  erin grouped=false joint=0 inv= bank= rides=
+out 0 0004840000188401000100000002000000510000000100000032012b
+cache 2:81*1@50/100 idle unsettled=
+pass 0 draws 0 time 1000000000000000

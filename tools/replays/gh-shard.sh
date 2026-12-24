@@ -6,12 +6,17 @@
 #   REC=<recordings clone> TIER=full|quick SHARDS=<n> SHARD=<0..n-1> JOBS=<replays at once> HEAP=<-Xmx>
 #   WORK=<scratch directory> [SELECT=<selection>] [PHASES=1] [FRESH=1] [REFERENCE=<jar>]
 #   [COVERAGE=1 JACOCO=<jacocoagent.jar>] [PROBES=1 JACOCO=<jacocoagent.jar> LANES=<n> LANE_HEAP=<-Xmx>]
+#   [RUST=<fastrsc-server> RUST_EXPECTED=<rust-expected.txt>]
 #   tools/replays/gh-shard.sh
 #
 # SELECT narrows the tier to a selection's recordings (gh-shard.py select); PHASES=1 adds each replay's phase times
 # (-Drrec.phases) to the log; FRESH=1 gives each replay a class loader of its own (--fresh-loaders). REFERENCE replays
 # into a reference server's jar instead of fastrsc's, each replay with a loader of its own (the reference's statics
 # clash across replays), and expects every recording CLEAN (gh-shard.py summary).
+#
+# RUST replays into the Rust daemon instead (rrec verify --target process:<RUST>, each replay a process of its own, the
+# jar unused) the recordings RUST_EXPECTED names (gh-shard.py rust-select), each set beside that file's verdicts, an
+# UNMEASURED one counted without one. Neither with SELECT, COVERAGE, PROBES nor REFERENCE.
 #
 # COVERAGE=1 replays under JaCoCo's agent on fastrsc's own classes (the harness's left out), each replay's server
 # running its world feed (-Drrec.worldFeed=true, read by nothing), with a tick timeout of 60 s since the
@@ -48,6 +53,13 @@ while read -r path; do roots+=(--data-root "$REC/$path"); done < <(header data-r
 echo "=== gh-shard files"
 selection=()
 [ -n "${SELECT:-}" ] && selection=("$SELECT")
+if [ -n "${RUST:-}" ]; then
+  : "${RUST_EXPECTED:?}"
+  [ -z "${SELECT:-}${COVERAGE:-}${PROBES:-}${REFERENCE:-}" ] ||
+    { echo "the Rust daemon: neither a selection, coverage, probes nor a reference jar"; exit 1; }
+  python3 "$here/gh-shard.py" rust-select "$RUST_EXPECTED" "$WORK/rust-select.txt"
+  selection=("$WORK/rust-select.txt")
+fi
 python3 "$here/gh-shard.py" select "$REC" "$TIER" "$SHARDS" "$SHARD" "$WORK/files.txt" "${selection[@]}"
 mapfile -t files < "$WORK/files.txt"
 
@@ -60,6 +72,10 @@ flags=()
 if [ "${FRESH:-}" = 1 ] || [ -n "${REFERENCE:-}" ]; then flags+=(--fresh-loaders); fi
 target=${REFERENCE:-server/build/libs/fastrsc-server.jar}
 [ -f "$target" ] || { echo "no jar $target"; exit 1; }
+if [ -n "${RUST:-}" ]; then
+  [ -x "$RUST" ] || { echo "no executable $RUST"; exit 1; }
+  target=process:$RUST
+fi
 
 # verify <report> <log dir> <list> [option]...: one rrec verify of the listed recordings, its output printed and in
 # <report>, the options added to the JVM's; its exit status in rc.

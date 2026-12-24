@@ -1,7 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-const ItemId = 1;
-export const scriptConfig = {lab: {bank: [{item: ItemId.COINS, amount: 1}]}};
-
-export function onTick(): Action {
-return done();
-}

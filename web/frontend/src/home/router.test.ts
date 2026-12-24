@@ -28,6 +28,13 @@ void test("the page's routes, as the website serves them, and home for any other
     assert.deepEqual(parse("/news"), {page: "news"});
     assert.deepEqual(parse("/welcome"), {page: "welcome"});
     assert.deepEqual(parse("/faq"), {page: "info", path: "/faq"});
+    assert.deepEqual(parse("/bots"), {page: "bots", realm: null});
+    assert.deepEqual(parse("/bots/"), {page: "bots", realm: null});
+    assert.deepEqual(parse("/bots/kimchi"), {page: "bots", realm: "kimchi"});
+    assert.deepEqual(parse("/bots/kimchi/Big%20Wren"), {page: "bot", realm: "kimchi", name: "Big Wren"});
+    assert.deepEqual(parse("/bots/memory/kimchi"), {page: "memory", realm: "kimchi"});
+    assert.deepEqual(parse("/bots/memory"), {page: "memory", realm: null});
+    assert.deepEqual(parse("/bots/kimchi/Wren/x"), {page: "home"});
     assert.deepEqual(parse("/rules"), {page: "info", path: "/rules"});
     assert.deepEqual(parse("/staff"), {page: "staff", staff: {view: "characters"}});
     assert.deepEqual(parse("/staff/"), {page: "staff", staff: {view: "characters"}});

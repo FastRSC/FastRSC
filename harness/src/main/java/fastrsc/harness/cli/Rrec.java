@@ -18,7 +18,7 @@ public final class Rrec {
               info <files…>                     what a recording holds
               dump [--from K] [--to K] [--type T,…] [--conn N] [--full] [--frames] <file>
                                                 its records, one per line
-              verify --target <jar> [--data-root <dir>…] <files or dirs…>
+              verify --target <jar | process:<executable> [--target-arg A…]> [--data-root <dir>…] <files or dirs…>
                      [--jobs N] [--out DIR] [--log-dir DIR] [--reference <jar>] [--shuffle SEED]
                      [--tick-timeout MS] [--read-timeout MS] [--no-data-check] [--no-dump] [--fresh-loaders]
                      [--live-view] [--relabel <names>|every-other|fraction=P [--relabel-seed S]
@@ -27,6 +27,8 @@ public final class Rrec {
                                                 each takes the data root its META names, or a --data-root of
                                                 the same digest; --live-view runs fastrsc's view without the
                                                 test capability's self-checks, as a live world does;
+                                                process:<executable> is a server in a process of its own, asked
+                                                over its standard streams (rrec-host <jar> is a jar's)
                                                 --relabel plays the chosen custom-client players as hosted
                                                 seats (docs/hosted-engine.md §4); kinds: opN, login-version,
                                                 login-uid, login-limits, login-reconnect; the seats' bots

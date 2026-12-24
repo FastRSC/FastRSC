@@ -839,8 +839,29 @@ export function followCharacter(
     options: FollowOptions,
     listen: (state: FollowState) => void,
 ): () => void {
-    const f = new Follow(name, options, listen);
+    const f = new Follow(name, options, listen, null);
     return () => f.end();
+}
+
+/** An owner's or a staff page's watch of a hosted bot: its follow's records as {@link followCharacter}'s, and its `bot` events. */
+export interface BotWatching {
+    end(): void;
+    /** Asks for the bot's variables, which come in a `bot` event's `vars`. */
+    askVars(): void;
+}
+
+/**
+ * A page's watch of the hosted bot of character `name` (docs/hosted-engine.md §13): each JVM of the realm's link
+ * follows the character and watches its bot (`{"op": "bot"}`); `listen` hears the follow, `bot` each `bot` event.
+ */
+export function watchBot(
+    name: string,
+    options: FollowOptions,
+    listen: (state: FollowState) => void,
+    bot: (event: unknown) => void,
+): BotWatching {
+    const f = new Follow(name, options, listen, bot);
+    return {end: () => f.end(), askVars: () => f.askVars()};
 }
 
 interface Followed {
@@ -858,18 +879,30 @@ class Follow extends Reconnecting {
     private gen = 0;
     private links: Followed[] = [];
     private last = "";
+    /** A bot watch's: where its `bot` events go; null for a follow alone. */
+    private readonly bot: ((event: unknown) => void) | null;
 
-    constructor(name: string, options: FollowOptions, listen: (state: FollowState) => void) {
+    constructor(
+        name: string,
+        options: FollowOptions,
+        listen: (state: FollowState) => void,
+        bot: ((event: unknown) => void) | null,
+    ) {
         super();
         this.name = name;
         this.options = options;
         this.openSocket = options.open ?? browserSocket;
         this.listen = listen;
+        this.bot = bot;
         this.begin();
     }
 
     end(): void {
         this.dispose();
+    }
+
+    askVars(): void {
+        for (const f of this.links) f.link?.msg({op: "botVars"});
     }
 
     protected override open(): void {
@@ -896,9 +929,11 @@ class Follow extends Reconnecting {
         const mine = () => this.links.includes(f);
         f.link = new Link(this.openSocket, url, token, renewal, {
             welcome: () => "none",
-            ready: () => f.link?.msg({op: "follow", name: this.name}),
+            ready: () => f.link?.msg({op: this.bot ? "bot" : "follow", name: this.name}),
             map: (m) => {
-                if (m.kind === "event" && m.e === "character") this.heard(f, m.d);
+                if (m.kind !== "event") return;
+                if (m.e === "character") this.heard(f, m.d);
+                else if (m.e === "bot" && this.bot && mine()) this.bot(m.d);
             },
             rejected: () => {
                 if (mine()) this.rejected(f.link?.upAt ?? null);
@@ -1023,6 +1058,123 @@ export const MAP_LINK: LiveTransport = mapLinkTransport({
     route: worldRoute,
     token: (realm, fresh) => fetchMapToken(realm, undefined, fresh),
 });
+
+/** The page's login's watch of its bot of `name` of realm `realm` ({@link watchBot}), on the login's own token. */
+export function watchBotOnSite(
+    realm: string,
+    name: string,
+    listen: (state: FollowState) => void,
+    bot: (event: unknown) => void,
+): BotWatching {
+    return watchBot(
+        name,
+        {
+            routes: async () => (await worldRoutes()).filter((r) => r.realm === realm),
+            token: (fresh) => fetchMapToken(realm, undefined, fresh),
+        },
+        listen,
+        bot,
+    );
+}
+
+/**
+ * A page's watch of its login's hosted bots of a realm (docs/hosted-engine.md §13): one link to a JVM of the realm asks
+ * `{"op": "hosted"}`, and `listen` hears each `hosted` event's data, the bots whole, the first at once and again at each
+ * change; and each `botStatus` event's, a running bot's status as it changes. A link dropped opens again, and its first
+ * event is the bots as they stand: nothing is missed meanwhile but the wait. A refused token ends it.
+ */
+export function watchHosted(
+    options: FollowOptions,
+    listen: (data: unknown, event: "hosted" | "botStatus") => void,
+): () => void {
+    const w = new HostedWatch(options, listen);
+    return () => w.end();
+}
+
+class HostedWatch extends Reconnecting {
+    private readonly options: FollowOptions;
+    private readonly openSocket: OpenSocket;
+    private readonly listen: (data: unknown, event: "hosted" | "botStatus") => void;
+    private gen = 0;
+    private link: Link | null = null;
+
+    constructor(options: FollowOptions, listen: (data: unknown, event: "hosted" | "botStatus") => void) {
+        super();
+        this.options = options;
+        this.openSocket = options.open ?? browserSocket;
+        this.listen = listen;
+        this.begin();
+    }
+
+    end(): void {
+        this.dispose();
+    }
+
+    protected override open(): void {
+        const gen = ++this.gen;
+        Promise.all([this.options.routes(), this.options.token(this.fresh())]).then(
+            ([routes, t]) => {
+                if (gen !== this.gen) return;
+                const url = routes.at(0)?.link;
+                if (url == null) {
+                    this.lost(null);
+                    return;
+                }
+                const renewal: TokenSource = () => this.options.token();
+                const link: Link = new Link(this.openSocket, url, t.token, renewal, {
+                    welcome: () => "none",
+                    ready: () => link.msg({op: "hosted"}),
+                    map: (m) => {
+                        if (m.kind === "event" && (m.e === "hosted" || m.e === "botStatus") && this.link === link)
+                            this.listen(m.d, m.e);
+                    },
+                    rejected: () => {
+                        if (this.link === link) this.rejected(link.upAt);
+                    },
+                    lost: () => {
+                        if (this.link === link) this.lost(link.upAt);
+                    },
+                    renewFailed: (e) => {
+                        if (this.link === link) this.failed(e);
+                    },
+                });
+                this.link = link;
+            },
+            (e: unknown) => {
+                if (gen === this.gen) this.failed(e);
+            },
+        );
+    }
+
+    protected override shut(): void {
+        this.gen++;
+        this.link?.close();
+        this.link = null;
+    }
+
+    protected override stopped(): void {
+        // The bots shown stay until the link opened again sends them.
+    }
+
+    private failed(e: unknown): void {
+        if (e instanceof TokenRefused) this.dispose();
+        else this.lost(null);
+    }
+}
+
+/** The page's login's watch of its hosted bots of realm `realm` ({@link watchHosted}), on the login's own token. */
+export function watchHostedOnSite(
+    realm: string,
+    listen: (data: unknown, event: "hosted" | "botStatus") => void,
+): () => void {
+    return watchHosted(
+        {
+            routes: async () => (await worldRoutes()).filter((r) => r.realm === realm),
+            token: (fresh) => fetchMapToken(realm, undefined, fresh),
+        },
+        listen,
+    );
+}
 
 /** A staff page's follow of `name` of realm `realm`, its token asked with the follow named each time. */
 export function followOnSite(realm: string, name: string, listen: (state: FollowState) => void): () => void {

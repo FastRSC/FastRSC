@@ -10,6 +10,7 @@ import type {TickResult} from "../lang/value.ts";
 import type {RoutesAnswer} from "../../planner/routes.ts";
 import type {Tile} from "../../planner/walker.ts";
 import type {TickUse} from "./cpu.ts";
+import type {NoteEntry, NoteStatus, Templates} from "../../../home/bots/notes.ts";
 import type {LogLine} from "./lab.ts";
 import type {BotScreens} from "./drawn.ts";
 import type {TickRecord} from "./ticks.ts";
@@ -80,8 +81,8 @@ export type ToWorker =
     | {k: "character"; n: number; edit: StaffEdit}
     /**
      * The route the bot would get from `from` to `to`, for the Route panel (lab/planner): ask `id`. For its state now,
-     * or with `hint`, a log line's `n`, as its route hint kept it (lab.ts `RouteHint`); with `all`, every route known
-     * besides, judged for that state.
+     * or with `hint`, a route hint's number (`LogLine.hint`), for the state the engine kept with it (`Engine.hint`);
+     * every route known besides, judged for that state.
      */
     | {k: "route"; id: number; from: Tile; to: Tile; hint: number | null}
     /** What the bot's tick `tick` left, of the run of `seed`, for looking back at it. */
@@ -186,6 +187,10 @@ export interface Snapshot {
     runSource: string | null;
     /** The script's variables, by file and name, each as a template string shows it. */
     state: Record<string, string>;
+    /** What the script told its owner: its status, its log (`bot.log`), its program's templates. */
+    status: NoteStatus | null;
+    notes: NoteEntry[];
+    templates: Templates | null;
     stopped: string | null;
     /** "Logged out" while its bot is, its script kept until Run or Step logs it in again; null for none. */
     parked: string | null;

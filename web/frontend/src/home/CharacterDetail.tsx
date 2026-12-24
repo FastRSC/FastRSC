@@ -17,9 +17,9 @@ import {Sk, SkFill} from "./Skeleton";
 import {Swap} from "./Swap";
 import {useOnce} from "./useData";
 
-type Tab = "stats" | "inventory" | "equipment" | "bank";
+export type Tab = "stats" | "inventory" | "equipment" | "bank";
 
-const TABS: {key: Tab; label: string}[] = [
+export const TABS: {key: Tab; label: string}[] = [
     {key: "stats", label: "Stats"},
     {key: "inventory", label: "Inventory"},
     {key: "equipment", label: "Equipment"},
@@ -63,7 +63,7 @@ function StatsToCome({skills, traits}: {skills: number; traits: Traits}) {
  * (`@livemap`): its stats tab in the client's layout, as its realm (`traits`) has it, its inventory, its equipment's
  * paper doll and its bank; `tab` the one shown.
  */
-function Panes({
+export function Panes({
     d,
     tab,
     facts,

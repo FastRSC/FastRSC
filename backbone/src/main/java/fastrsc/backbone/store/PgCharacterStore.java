@@ -2731,6 +2731,22 @@ public final class PgCharacterStore implements WorldStore {
     }
 
     @Override
+    public CompletableFuture<fastrsc.server.persist.HostedMemory.Loaded> hostedMemoryRows(long userId, long characterId, String character,
+            int world) {
+        return on("hosted memory", hash(characterId != 0 ? character : "u" + userId),
+                () -> db.tx(c -> HostedMemoryRows.rows(c, userId, characterId, world)));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> hostedMemoryReplace(long userId, long characterId, String character, int world,
+            fastrsc.server.persist.HostedMemory.Loaded was, fastrsc.server.persist.HostedMemory.Kept kept,
+            fastrsc.server.persist.HostedMemory.User user) {
+        // On the character's lane, so it lands in order with the character's saves.
+        return on("hosted memory", hash(characterId != 0 ? character : "u" + userId),
+                () -> db.tx(c -> HostedMemoryRows.replace(c, userId, characterId, world, was, kept, user)));
+    }
+
+    @Override
     public CompletableFuture<Void> staffEditNotMade(String requestId, int attempt, String line) {
         return on("staff edit", requestId.hashCode(), () -> db.tx(c -> StaffEditRows.notMade(c, requestId, attempt, line))).thenApply(x -> null);
     }

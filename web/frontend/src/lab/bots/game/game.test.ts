@@ -53,7 +53,7 @@ const JOBS: Job[] = [
     {
         file: "miner.ts",
         what: "fills its pack with iron ore and banks it",
-        done: (b) => variable(b, "trips") === "1" && variable(b, "banking") === "false",
+        done: (b) => variable(b, "trips") === "1",
         within: 600,
     },
     {
@@ -484,7 +484,7 @@ void worldTest("on Kimchi the woodcutter neither packs nor uses a sleeping bag, 
     ];
     for (const e of edits) assert.equal(s.input(e), null);
     const b = s.bot("Labkimchi") ?? assert.fail("the bot");
-    const banked = () => variable(b, "trips") === "1" && variable(b, "banking") === "false";
+    const banked = () => variable(b, "trips") === "1";
     const runs = await ran(s, b, 600, banked);
     assert.deepEqual(
         s.answers("Labkimchi").filter((a) => a.refused != null),

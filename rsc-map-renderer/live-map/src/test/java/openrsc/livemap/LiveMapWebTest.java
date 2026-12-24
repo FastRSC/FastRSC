@@ -10,6 +10,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import openrsc.gamedata.ServerConf;
@@ -27,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
@@ -82,7 +84,9 @@ class LiveMapWebTest {
     private static ConfigurableApplicationContext ctx;
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
+    // The world's bake, as BakedWorldTest's and WorldBakeTest's: past the default hang timeout on a busy machine.
     @BeforeAll
+    @Timeout(value = 4, unit = TimeUnit.MINUTES)
     static void start() {
         ServerData env = RealDefs.serverData();
         Pathfinder pathfinder = RealDefs.pathfinder();

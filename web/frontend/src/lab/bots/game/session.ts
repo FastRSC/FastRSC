@@ -12,6 +12,7 @@ import {refusalText} from "../../../world/play/session.ts";
 import type {Realm} from "../lang/api.ts";
 import {irJson} from "../lang/export.ts";
 import type {Compiled} from "../lang/ir.ts";
+import {logWith, type NoteEntry, type NoteStatus, type Templates} from "../../../home/bots/notes.ts";
 import type {MemoryKind, MemoryPart} from "./engine.ts";
 import {compileModules, type Files} from "../lang/modules.ts";
 import {readRun, readWake, type GateReads} from "../lang/trace.ts";
@@ -147,6 +148,12 @@ export class LabBot {
     profile: Uint8Array | null = null;
     /** Its variables as its templates show them, after its latest run. */
     state: Record<string, string> = {};
+    /** What its script told its owner (`bot.setStatus`, `bot.log`): its status, its log, its program's templates. */
+    status: NoteStatus | null = null;
+    notes: NoteEntry[] = [];
+    templates: Templates | null;
+    /** The engine's counts of the notes taken in: the start, the status's, the log's. */
+    private noted = {run: -1, seq: -1, logged: 0};
     /** The variables the last run that wrote changed, which wake the next tick (wake.ts `wroteVars`). */
     private wrote: Diff | null = null;
     stopped: string | null = null;
@@ -160,8 +167,19 @@ export class LabBot {
     /** Its start's cache, made once it is in the world; its script held until then. */
     starting: Start | null;
     private warnings: string[] = [];
+    /** The number after the last route hint logged. */
+    private hinted = 0;
 
-    constructor(seat: number, spec: BotSpec, program: number, ir: string, scripted: boolean, start: Start) {
+    constructor(
+        seat: number,
+        spec: BotSpec,
+        program: number,
+        ir: string,
+        scripted: boolean,
+        start: Start,
+        templates: Templates | null,
+    ) {
+        this.templates = templates;
         this.seat = seat;
         this.name = spec.name;
         this.entry = spec.entry;
@@ -171,12 +189,24 @@ export class LabBot {
         this.starting = start;
     }
 
+    /** The notes the engine has of it, those new since the last taken. */
+    private takeNotes(engine: Engine): void {
+        const n = engine.notes(this.seat, this.noted.seq, this.noted.run === -1 ? 0 : this.noted.logged);
+        if (!n) return;
+        const fresh = n.run !== this.noted.run;
+        if (n.status !== undefined) this.status = n.status;
+        this.notes = logWith(this.notes, fresh, fresh ? (engine.notes(this.seat, n.seq, 0)?.log ?? []) : n.log);
+        this.noted = {run: n.run, seq: n.seq, logged: n.logged};
+    }
+
     get spec(): BotSpec {
         return {name: this.name, entry: this.entry};
     }
 
-    note(tick: number, text: string, server = false): void {
-        this.log.push({tick, n: this.logged++, text, server});
+    note(tick: number, text: string, server = false, hint?: LogLine["hint"]): void {
+        const line: LogLine = {tick, n: this.logged++, text, server};
+        if (hint) line.hint = hint;
+        this.log.push(line);
         if (this.log.length > 400) this.log.splice(0, this.log.length - 400);
     }
 
@@ -190,6 +220,17 @@ export class LabBot {
     took(tick: number, r: Report, engine: Engine, commands: readonly string[], source: string | null): TickUse | null {
         this.report = r;
         for (const [, text] of r.lines) this.note(tick, text, true);
+        for (const [n, fx, fy, tx, ty] of r.hints) {
+            if (n < this.hinted) continue;
+            this.hinted = n + 1;
+            const from = {x: fx, y: fy};
+            const to = {x: tx, y: ty};
+            this.note(tick, `No route from (${String(fx)}, ${String(fy)}) to (${String(tx)}, ${String(ty)})`, false, {
+                n,
+                from,
+                to,
+            });
+        }
         let use: TickUse | null = null;
         if (r.turn !== null) {
             const wrote = this.wrote;
@@ -209,6 +250,7 @@ export class LabBot {
                     this.wrote = wroteVars(was, this.state);
                 }
             }
+            this.takeNotes(engine);
             const out = r.turn.k === "out";
             const w = readWake(engine.wake(this.seat));
             this.wake = w
@@ -407,7 +449,9 @@ export class LabSession {
         const program = this.engine.program(made.ir);
         this.engine.add(seat, program, USER, spec.name, token);
         this.engine.hold(seat, true);
-        this.bots.push(new LabBot(seat, spec, program, made.ir, made.program !== null, start));
+        this.bots.push(
+            new LabBot(seat, spec, program, made.ir, made.program !== null, start, made.program?.templates ?? null),
+        );
     }
 
     /**
@@ -531,6 +575,7 @@ export class LabSession {
                     this.engine.freeProgram(b.program);
                     b.program = program;
                     b.ir = p.ir;
+                    b.templates = p.program.templates ?? null;
                     b.slots = [];
                     b.scripted = true;
                 }

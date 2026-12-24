@@ -126,6 +126,16 @@ public final class MapEndpoint implements AutoCloseable {
         transport.maps().tap(taps);
     }
 
+    /** What answers the website's asks of kept memory from now on ({@link MapLinks#memory}). */
+    public void memory(MapLinks.Memory m) {
+        transport.maps().memory(m);
+    }
+
+    /** What watches the owners' bots for the pages from now on ({@link MapLinks#owners}), unless one was given before. */
+    public void owners(MapLinks.Owners o) {
+        transport.maps().owners(() -> o);
+    }
+
     /** The endpoint's map links. */
     MapLinks maps() {
         return transport.maps();

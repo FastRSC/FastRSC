@@ -13,9 +13,12 @@ pub mod interest;
 #[cfg(feature = "measure")]
 pub mod measure;
 pub mod mem;
+pub mod memtree;
+pub mod notes;
 mod obj;
 mod program;
 mod run;
+pub mod sets;
 mod shape;
 pub mod sight;
 pub mod store;

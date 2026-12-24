@@ -1,4 +1,4 @@
-// `bot.route` and `@fastrsc/library`'s walkTo over it, as the lab's engine walks them on the realms' walker files: into
+// `bot.route` and `bot.walkTo` over it, as the lab's engine walks them on the realms' walker files: into
 // Lumbridge castle through its shut doors and up its stairs, on Kimchi over Falador's wall by its handholds, which only
 // Kimchi has, and by the crossings a route's steps take: Port Sarim's ship for its fare. An aggressive NPC on a one-wide
 // path is named and attacked; a fight is walked out of; a death walked on from.
@@ -20,10 +20,8 @@ interface Tile {
 }
 
 /** A script walking to `to`, the bot starting at `start` with `lab`'s other scriptConfig fields. */
-const walker = (to: Tile, start: Tile, lab = "") => `import {walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-    return walkTo(${String(to.x)}, ${String(to.y)});
+const walker = (to: Tile, start: Tile, lab = "") => `export function onTick(): Action {
+    return bot.walkTo(${String(to.x)}, ${String(to.y)});
 }
 export const scriptConfig = {lab: {start: {x: ${String(start.x)}, y: ${String(start.y)}}${lab}}};
 `;
@@ -78,7 +76,7 @@ const held = (b: LabBot, id: number) =>
 
 const diagnose = (t: TestContext, w: Walked) => t.diagnostic(w.told);
 
-void worldTest("walkTo takes the bot into Lumbridge castle through its shut doors and up its stairs", async (t) => {
+void worldTest("bot.walkTo takes the bot into Lumbridge castle through its shut doors and up its stairs", async (t) => {
     const w = await walk("radium", {x: 150, y: 655}, {x: 138, y: 1595}, 300);
     diagnose(t, w);
     assert.ok(w.arrived, `arrived upstairs: ${w.told}`);
@@ -88,7 +86,7 @@ void worldTest("walkTo takes the bot into Lumbridge castle through its shut door
     );
 });
 
-void worldTest("on Kimchi, walkTo climbs Falador's wall by its handholds, which only Kimchi has", async (t) => {
+void worldTest("on Kimchi, bot.walkTo climbs Falador's wall by its handholds, which only Kimchi has", async (t) => {
     const w = await walk("kimchi", {x: 336, y: 544}, {x: 341, y: 544}, 60, ", stats: {Agility: 40}");
     diagnose(t, w);
     assert.ok(w.arrived, `arrived over the wall: ${w.told}`);
@@ -132,7 +130,7 @@ export const scriptConfig = {lab: {start: {x: 150, y: 655}}};
 );
 
 void worldTest(
-    "in a fight, walkTo walks on along the route, which breaks the fight off once the game lets it",
+    "in a fight, bot.walkTo walks on along the route, which breaks the fight off once the game lets it",
     async () => {
         // By Seers' willows, where a mugger set beside the bot attacks it, the route to the bank over open ground.
         const {s, b} = await started("radium", walker({x: 501, y: 450}, {x: 512, y: 443}));
@@ -153,21 +151,19 @@ void worldTest(
 );
 
 void worldTest(
-    "an aggressive NPC on a one-wide path's next tile is named by the route, its index and id, and walkTo attacks it",
+    "an aggressive NPC on a one-wide path's next tile is named by the route, its index and id, and bot.walkTo attacks it",
     async () => {
         // A path one tile wide from (257, 534) to (266, 534), a mugger standing in it; the bot's levels too high for it
         // to attack. On Radium aggressive NPCs block (npc_blocking 2).
         const blocker = {x: 262, y: 534};
         const to = {x: 268, y: 534};
         const stats = ["Attack", "Defense", "Strength", "Hits"].map((k) => `${k}: 99`).join(", ");
-        const src = `import {walkTo} from "@fastrsc/library";
-
-let named = "";
+        const src = `let named = "";
 
 export function onTick(): Action {
     const step = bot.route(${String(to.x)}, ${String(to.y)});
     if (step?.kind == "npcBlocking" && named == "") named = step.npc.def.name + " " + step.npc.x + "," + step.npc.y;
-    return walkTo(${String(to.x)}, ${String(to.y)});
+    return bot.walkTo(${String(to.x)}, ${String(to.y)});
 }
 export const scriptConfig = {lab: {start: {x: 255, y: 534}, stats: {${stats}}}};
 `;
@@ -187,7 +183,7 @@ export const scriptConfig = {lab: {start: {x: 255, y: 534}, stats: {${stats}}}};
 );
 
 void worldTest(
-    "killed mid-walk, walkTo walks on from where the bot comes back once its plan is paid for, saying nothing",
+    "killed mid-walk, bot.walkTo walks on from where the bot comes back once its plan is paid for, saying nothing",
     async (t) => {
         const {s, b} = await started("radium", walker({x: 122, y: 520}, {x: 160, y: 640}));
         for (let i = 0; i < 10; i++) await s.step();
@@ -214,23 +210,56 @@ void worldTest(
     },
 );
 
-void worldTest("without a Shantay pass there is no route into the desert: the script warns and runs on", async () => {
-    // Al Kharid's side of the Shantay pass, with the fare of a pass: buying one is a crossing the walker has no steps
-    // for, and the gate alone wants one carried, which the walker names.
-    const {s, b} = await started(
-        "radium",
-        walker({x: 62, y: 740}, {x: 62, y: 728}, ", inventory: [{item: ItemId.COINS, amount: 10}]"),
-    );
-    for (let ticks = 0; ticks < 10; ticks++) await s.step();
-    assert.equal(b.stopped, null);
-    assert.ok(
-        b.log.some((l) => l.text.includes("lacks Shantay desert pass")),
-        `the log names the pass: ${b.log.map((l) => l.text).join(" | ")}`,
-    );
-    s.close();
-});
+void worldTest(
+    "without a Shantay pass or its price there is no route into the desert: the script warns and runs on",
+    async () => {
+        // Al Kharid's side of the Shantay pass, a coin short of the 6 a pass costs in Shantay's shop: neither the gate,
+        // which wants one carried, nor the shop takes the bot. Both are ways through, not into a dead end, so the
+        // walker names no one thing the account lacks; it says there is no route.
+        const {s, b} = await started(
+            "radium",
+            walker({x: 62, y: 740}, {x: 62, y: 728}, ", inventory: [{item: ItemId.COINS, amount: 5}]"),
+        );
+        const sent: string[] = [];
+        for (let ticks = 0; ticks < 10; ticks++) {
+            await s.step();
+            for (const x of b.run?.sent ?? []) sent.push(x.packet.k);
+        }
+        assert.equal(b.stopped, null);
+        assert.ok(
+            b.log.some((l) => l.text === "⚠ walkTo: No route to (62, 740)"),
+            `the log warns: ${b.log.map((l) => l.text).join(" | ")}`,
+        );
+        assert.ok(!sent.includes("talkTo") && !sent.includes("buy"), `Shantay not asked: ${sent.join(" ")}`);
+        assert.equal(held(b, itemId("Coins")), 5, "the coins kept");
+        s.close();
+    },
+);
 
-void worldTest("carrying a Shantay pass, walkTo takes the bot through the gate into the desert", async (t) => {
+void worldTest(
+    "with a pass's price and no pass, bot.walkTo buys one of Shantay and goes through the gate",
+    async (t) => {
+        const w = await walk(
+            "radium",
+            {x: 62, y: 728},
+            {x: 62, y: 740},
+            200,
+            ", inventory: [{item: ItemId.COINS, amount: 10}]",
+        );
+        diagnose(t, w);
+        assert.ok(w.arrived, w.told);
+        assert.ok(w.sent.includes("buy"), `a pass bought: ${w.sent.join(" ")}`);
+        assert.equal(held(w.b, itemId("Shantay Desert Pass")), 0, "the pass spent at the gate");
+        assert.ok(held(w.b, itemId("Coins")) < 10, "the pass paid for");
+        assert.deepEqual(
+            w.b.log.filter((l) => l.text.startsWith("⚠")).map((l) => l.text),
+            [],
+            "no warning",
+        );
+    },
+);
+
+void worldTest("carrying a Shantay pass, bot.walkTo takes the bot through the gate into the desert", async (t) => {
     const w = await walk(
         "radium",
         {x: 62, y: 728},
@@ -241,6 +270,12 @@ void worldTest("carrying a Shantay pass, walkTo takes the bot through the gate i
     diagnose(t, w);
     assert.ok(w.arrived, w.told);
     assert.equal(held(w.b, itemId("Shantay Desert Pass")), 0, "the pass spent");
+    // The pass handed over before the gate is passed: the crossing goes on, no route at no tick.
+    assert.deepEqual(
+        w.b.log.filter((l) => l.text.startsWith("⚠")).map((l) => l.text),
+        [],
+        "no warning",
+    );
 });
 
 void worldTest(
@@ -264,17 +299,35 @@ void worldTest(
 );
 
 void worldTest(
-    "walkTo falling back from a tile with no route to another walks there a tick later, one new plan a tick",
+    "a no route is logged once with its hint, which keeps the ends and the account the walker read for the Route panel",
+    async () => {
+        const from = {x: 364, y: 494};
+        const to = {x: 355, y: 494};
+        const {s, b} = await started("radium", walker(to, from));
+        for (let ticks = 0; ticks < 5; ticks++) await s.step();
+        const hinted = b.log.filter((l) => l.hint);
+        assert.equal(hinted.length, 1, `one hint while the bot stands: ${b.log.map((l) => l.text).join(" | ")}`);
+        const line = hinted[0];
+        assert.equal(line.text, "No route from (364, 494) to (355, 494)");
+        assert.deepEqual(line.hint && {from: line.hint.from, to: line.hint.to}, {from, to});
+        const kept = s.engine.hint(line.hint?.n ?? -1) ?? assert.fail("the hint not kept");
+        assert.deepEqual({from: kept.from, to: kept.to}, {from, to});
+        assert.deepEqual(kept.state, s.engine.account(b.seat), "the account then, which no tick since changed");
+        assert.equal(s.engine.hint((line.hint?.n ?? 0) + 1), null, "no other hint");
+        s.close();
+    },
+);
+
+void worldTest(
+    "bot.walkTo falling back from a tile with no route to another walks there a tick later, one new plan a tick",
     async (t) => {
         // By Seers' willows: Crandor, which the walker has no way to, and the bank.
         const bank = {x: 501, y: 450};
         const start = {x: 512, y: 443};
         const direct = await walk("radium", start, bank, 60);
         assert.ok(direct.arrived, `walked to the bank: ${direct.told}`);
-        const fallback = `import {walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-    return walkTo(418, 630) ?? walkTo(${String(bank.x)}, ${String(bank.y)});
+        const fallback = `export function onTick(): Action {
+    return bot.walkTo(418, 630) ?? bot.walkTo(${String(bank.x)}, ${String(bank.y)});
 }
 export const scriptConfig = {lab: {start: {x: ${String(start.x)}, y: ${String(start.y)}}}};
 `;
@@ -291,7 +344,7 @@ export const scriptConfig = {lab: {start: {x: ${String(start.x)}, y: ${String(st
 );
 
 void worldTest(
-    "walkTo takes Port Sarim's ship to Karamja: it talks to a sailor, answers his menu and pays the fare",
+    "bot.walkTo takes Port Sarim's ship to Karamja: it talks to a sailor, answers his menu and pays the fare",
     async (t) => {
         const w = await walk(
             "radium",

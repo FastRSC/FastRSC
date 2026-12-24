@@ -128,6 +128,27 @@ val differentialTest = tasks.register<Test>("differentialTest") {
     }
 }
 
+// The authentic recordings' client packets and the reference's reading of each, AuthenticRecordingsDifferentialTest's
+// sample under its two flag sets, which the Rust server's parser is held to (:rust:authenticTest,
+// rust/server/tests/authentic.rs). The file holds real players' chat and names: it stays in build/, its task's output
+// is never cached, and the task prints only counts.
+tasks.register<JavaExec>("authenticPackets") {
+    description = "The authentic recordings' client packets as the reference jar's 235 parser reads them, for the Rust test."
+    group = "verification"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "fastrsc.server.protocol.rev235.AuthenticPackets"
+    maxHeapSize = "1536m"
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "-XX:MaxMetaspaceSize=512m")
+    TestInputs.declare(this, "server.referenceJar") { withPathSensitivity(PathSensitivity.NONE) }
+    TestInputs.declare(this, "replays.root") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    val replays = providers.gradleProperty("server.replays").orElse("200")
+    inputs.property("replays", replays)
+    systemProperty("server.replays", replays.get())
+    val packets = layout.buildDirectory.file("authentic/client-packets.tsv.gz")
+    outputs.file(packets).withPropertyName("packets")
+    argumentProviders.add(CommandLineArgumentProvider { listOf(packets.get().asFile.absolutePath) })
+}
+
 // The content module and what it needs, which the server finds at boot (action/Content), and the backbone module, whose
 // Postgres store a world on its own keeps its characters in (WorldHost.onItsOwn): in the jar, not on the server's compile
 // path, since both are built on the server. The importer's source drivers stay out: a world reads no upstream database.

@@ -42,7 +42,7 @@ import java.util.TreeMap;
 public final class Relabel {
 
     /** The hosted engine link's protocol, which its HELLO says (the server's {@code EngineFrames.PROTOCOL}). */
-    public static final int PROTOCOL = 6;
+    public static final int PROTOCOL = 10;
 
     /** The custom client's login opcode. */
     private static final int LOGIN = 0;

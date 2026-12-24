@@ -261,6 +261,7 @@ function fadeNotRun(
                 exprs(e.items);
                 break;
             case "spread":
+            case "hole":
             case "un":
                 expr(e.e);
                 break;

@@ -1,0 +1,4 @@
+import {walkNear} from "./library";
+export function onTick(): Action {
+return done();
+}

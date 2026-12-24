@@ -67,9 +67,21 @@ final class CallGraph {
     int resolvedCalls;
     int unresolvedCalls;
 
+    /** The one suspension primitive the waits climb from. */
+    private final String pause;
+
     CallGraph(Sources sources) {
-        this.sources = sources;
+        this(sources, PAUSE);
     }
+
+    /** A graph whose waits start at {@code pause}: fastrsc's own tree waits in {@link #SCRIPT_PAUSE}. */
+    CallGraph(Sources sources, String pause) {
+        this.sources = sources;
+        this.pause = pause;
+    }
+
+    /** fastrsc's suspension primitive, the port of {@link #PAUSE}. */
+    static final String SCRIPT_PAUSE = "fastrsc.content.runtime.Script.pause(int)";
 
     CallGraph build() {
         List<CompilationUnit> units = new ArrayList<>(sources.coreUnits.values());
@@ -114,7 +126,7 @@ final class CallGraph {
                 }
             }
         }
-        propagate(Set.of(PAUSE), waits, Set.of());
+        propagate(Set.of(pause), waits, Set.of());
         propagate(Set.of(CONTEXT), context, Set.of());
         Set<String> drawSeeds = new HashSet<>(draws);
         draws.clear();
@@ -128,6 +140,12 @@ final class CallGraph {
             return resolved.get(call);
         }
         String key = resolveOnce(call);
+        if (key == null && RustSolve.types != null && call instanceof MethodCallExpr mc && RustSolve.method(mc) != null) {
+            key = RustSolve.method(mc).getQualifiedSignature();
+        }
+        if (key == null && RustSolve.types != null && call instanceof ObjectCreationExpr o && RustSolve.constructor(o) != null) {
+            key = RustSolve.constructor(o).getQualifiedSignature();
+        }
         if (key != null) {
             resolvedCalls++;
         } else {

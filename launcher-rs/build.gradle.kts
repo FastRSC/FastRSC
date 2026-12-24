@@ -51,6 +51,13 @@ val rustToolchain by tasks.registering(fastrsc.gradle.RustToolchain::class) {
     toolchainFile = rootProject.layout.projectDirectory.file("rust-toolchain.toml")
 }
 
+/** The crates it shares with the world's Rust (rust/), built from their sources as path dependencies. */
+val sharedSources = rootProject.files(
+    "rust/java/Cargo.toml", "rust/java/src", "rust/prelogin/Cargo.toml", "rust/prelogin/src",
+    "rust/net/Cargo.toml", "rust/net/src", "rust/botlink/Cargo.toml", "rust/botlink/src",
+    "rust/addresses/Cargo.toml", "rust/addresses/src",
+)
+
 val cargoTest by tasks.registering(Exec::class) {
     description = "fastrsc-cli's tests, by cargo"
     group = "verification"
@@ -63,6 +70,7 @@ val cargoTest by tasks.registering(Exec::class) {
         .withPropertyName("crate").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootProject.file("tools/launcher/release-catalog.json")).withPropertyName("releaseCatalog")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(sharedSources).withPropertyName("sharedCrates").withPathSensitivity(PathSensitivity.RELATIVE)
     fastrsc.gradle.Cargo.workspace(this)
     fastrsc.gradle.Cargo.cachedTest(this)
 }
@@ -78,6 +86,7 @@ val cargoBuild by tasks.registering(Exec::class) {
     workingDir = projectDir
     commandLine("cargo", "build", "--locked")
     inputs.files(fileTree("src"), "Cargo.toml").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(sharedSources).withPropertyName("sharedCrates").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree("resources"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
     fastrsc.gradle.Cargo.workspace(this)

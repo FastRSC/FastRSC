@@ -6,6 +6,7 @@ import {irJson} from "../lang/export.ts";
 import {compileModules} from "../lang/modules.ts";
 import {Engine, EngineLink, engineModule, labToken} from "./engine.ts";
 import {loadWorld} from "./module.ts";
+import {lineText} from "../../../home/bots/notes.ts";
 import {worldTest} from "./nodeWorld.ts";
 
 const TARGET = new URL("../../../../target/", import.meta.url);
@@ -54,6 +55,13 @@ void worldTest("a shipped script's bots log in over the engine's link and walk t
         assert.equal(r.life, "running");
         assert.ok(r.inWorld);
         assert.notDeepEqual(r.at, [120 + i, 648], `bot ${String(i)} walked`);
+        // Its status, as its script set it: each line its template's index and values, the template's parts the IR's.
+        const notes = engine.notes(i + 1, -1, 0);
+        assert.ok(notes?.status, `bot ${String(i)} has a status`);
+        const templates = compiled.program.templates ?? null;
+        const shown: string[] = notes.status.lines.map((l): string => lineText(l, templates));
+        assert.deepEqual(shown, ["**0** willow logs carried", "0 trips to the bank"], "its markdown as written");
+        assert.equal(engine.notes(i + 1, notes.seq, 0)?.status, undefined, "the same count: not sent again");
     }
     assert.equal(engine.world().tick, 59);
 });
@@ -79,7 +87,7 @@ void worldTest("the engine refuses a realm's files of another version or world, 
         .join("\n");
     assert.throws(
         () => new Engine(MODULE).realm(false, files(nav("radium", "sitelist"), old)),
-        /^Error: the engine's realm: the placement: no version row before row 2, a file older than version 2$/,
+        /^Error: the engine's realm: the placement: no version row before row 2, a file older than version 3$/,
     );
     assert.throws(
         () => new Engine(MODULE).realm(false, files(nav("kimchi", "sitelist"), placement)),

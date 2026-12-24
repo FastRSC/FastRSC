@@ -1,0 +1,6 @@
+const b2 = bot;
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+
+export function onTick(): Action {
+return done();
+}

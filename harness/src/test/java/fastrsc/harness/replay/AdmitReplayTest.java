@@ -51,7 +51,7 @@ class AdmitReplayTest {
      * before tick {@code admit}: 2, or 3 when it was accepted after the pass before tick 2 had begun. The recorder fences
      * it at 0 in the tick it waits through.
      */
-    private Path recording(long admit) throws IOException {
+    Path recording(long admit) throws IOException {
         Path file = dir.resolve("admit-" + admit + ".rrec");
         RrecWriter w = new RrecWriter(file, 0, RrecWriter.Options.recording());
         w.write(new Rec.Meta(Leases.META));
@@ -77,7 +77,7 @@ class AdmitReplayTest {
     }
 
     /** {@code digest-<tick>-<admitted>.bin}: the stub's digest after a tick, by how many connections it admitted. */
-    private Path dataRoot() throws IOException {
+    Path dataRoot() throws IOException {
         Path root = Files.createDirectories(dir.resolve("root"));
         long[] admitted = HASHES.clone();
         admitted[0] = ADMITTED;
@@ -90,7 +90,7 @@ class AdmitReplayTest {
         return root;
     }
 
-    private Path stubJar() throws IOException {
+    Path stubJar() throws IOException {
         Path src = Files.createDirectories(dir.resolve("src/stub")).resolve("Contract.java");
         Files.writeString(src, """
                 package stub;

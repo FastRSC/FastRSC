@@ -165,7 +165,7 @@ jobs:
           tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity" > /dev/null
           [ -f "$TREE/$CRATE/Cargo.toml" ] || { echo "$SOURCE holds no $CRATE" >&2; exit 1; }
       # What the results say of the tree: its commit (a published one's lab commit too) or the lab branch's id, and the
-      # digest of the files of the crate's project (launcher-rs, bot-lang-rs), which gh-fuzz fetch compares with the
+      # digest of the files of the crate's project (launcher-rs with rust/, bot-lang-rs), which gh-fuzz fetch compares with the
       # checkout it minimises the findings in.
       - name: The tree
         working-directory: ${{ env.TREE }}
@@ -183,7 +183,9 @@ jobs:
               git -C "$GITHUB_WORKSPACE" log -1 --format=%B | sed -n 's/^Snapshot-Of: */lab /p'
             fi
             project=${CRATE%%/*}
-            echo "files $project $(find "$project" -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+            # launcher-rs builds the world's crates it shares (rust/) from their sources.
+            shared=; [ "$project" != launcher-rs ] || shared=rust
+            echo "files $project $(find "$project" $shared -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
           } > "$LOGS/meta"
       - name: Rust
         run: |

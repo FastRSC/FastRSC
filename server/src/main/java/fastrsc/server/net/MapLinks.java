@@ -6,11 +6,15 @@ import fastrsc.map.MapToken;
 import fastrsc.server.social.MapSession;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -87,6 +91,59 @@ public final class MapLinks {
 
     /** The realm's hosted bots as their owners watch them, the engine hub's, given by the first world; a watch of none before. */
     private volatile BotWatch bots = new BotWatch(line -> {});
+
+    /**
+     * The website's asks of a user's kept memory (docs/hosted-engine.md §10.1): {@code msg} the MSG, whose {@code id} its
+     * answer carries; {@code answer} takes the {@code memory} event's data, once, on any thread.
+     */
+    public interface Memory {
+        void ask(JsonNode msg, Consumer<String> answer);
+    }
+
+    /** What answers the website's memory asks, the engine hub's, given by the first world; none before. */
+    private volatile Memory memory = (msg, answer) -> answer.accept("{\"id\":" + msg.path("id").asLong(0)
+            + ",\"outcome\":\"unavailable\"}");
+
+    public void memory(Memory m) {
+        memory = m;
+    }
+
+    Memory memory() {
+        return memory;
+    }
+
+    /**
+     * A page's watch of its login's hosted bots of the realm (docs/hosted-engine.md §13): the bots of {@code characters},
+     * the login's own, as their owner's list has them, given to {@code to} as a {@code hosted} event's data, a value its
+     * JSON is written from: all of them at once from the start and again at each change of any, until the returned stop
+     * is run. {@code to} never blocks.
+     */
+    public interface Owners {
+        Runnable watch(List<String> characters, Consumer<Object> to);
+    }
+
+    /** What watches the owners' bots, made by the first world that has one; none before, whose pages are sent nothing. */
+    private volatile Owners owners = (characters, to) -> () -> {};
+
+    private boolean ownersMade;
+
+    /** What watches the owners' bots of the realm, {@code made} by the first world to give one; closed with the links. */
+    public void owners(Supplier<Owners> made) {
+        synchronized (this) {
+            if (ownersMade) {
+                return;
+            }
+            ownersMade = true;
+        }
+        Owners o = made.get();
+        if (o != null) {
+            owners = o;
+        }
+    }
+
+    Owners owners() {
+        return owners;
+    }
 
     public void bots(BotWatch watch) {
         bots = watch;
@@ -316,6 +373,13 @@ public final class MapLinks {
     void close() {
         for (MapLink l : links) {
             l.fail(BotWire.STOPPING, "the server is stopping");
+        }
+        if (owners instanceof AutoCloseable c) {
+            try {
+                c.close();
+            } catch (Exception e) {
+                transport.log.accept("the owners' watch did not close: " + e);
+            }
         }
     }
 }

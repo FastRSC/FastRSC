@@ -1,0 +1,48 @@
+tick 0
+p0 120,648_busy=false_inv=10*500._bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p1 121,648_busy=false_inv=4*1._bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+p2 122,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=true_exp=0_unreg=false/false_cache=
+events
+trade 0 PLAYER_INIT_TRADE_REQUEST 1 0 ok
+out 0 001f8300000000070053656e64696e6720747261646520726571756573740a
+p0 120,648_busy=false_inv=10*500._bank=_eq=_trade=false/bob/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+out 1 1300160601000000616c6963650000616c696365
+p1 121,648_busy=false_inv=4*1._bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+p2 122,648_busy=false_inv=_bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+trade 1 PLAYER_INIT_TRADE_REQUEST 0 0 ok
+out 0 00055c0001
+p0 120,648_busy=false_inv=10*500._bank=_eq=_trade=true/bob/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+out 1 0300d700
+p1 121,648_busy=false_inv=4*1._bank=_eq=_trade=true/alice/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+tick 1
+events
+trade 0 PLAYER_ADDED_ITEMS_TO_TRADE_OFFER 0 0 10,100,- ok
+p0 120,648_busy=false_inv=10*500._bank=_eq=_trade=true/bob/false/false/10*100._duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+tick 2
+out 0 000b610001000a00000064
+out 1 08640e01000a000000
+events
+trade 0 PLAYER_ACCEPTED_INIT_TRADE_REQUEST 0 1 ok
+p0 120,648_busy=false_inv=10*500._bank=_eq=_trade=true/bob/true/false/10*100._duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+out 1 0201f1
+events
+trade 1 PLAYER_ACCEPTED_INIT_TRADE_REQUEST 0 1 ok
+out 0 0004a201000f14626f620a0001000a00000064
+out 1 10009300616c6963650001000a00000064
+p1 121,648_busy=false_inv=4*1._bank=_eq=_trade=true/alice/true/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+trade 0 PLAYER_ACCEPTED_TRADE 0 0 ok
+p0 120,648_busy=false_inv=10*500._bank=_eq=_trade=true/bob/true/true/10*100._duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+saveTogether bob alice
+trade 1 PLAYER_ACCEPTED_TRADE 0 0 ok
+out 0 000b5a00000a0000000190002683000000000000547261646520636f6d706c65746564207375636365737366756c6c790a000380
+p0 120,648_busy=false_inv=10*400._bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=_pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+out 1 0664a901000a002100de000000547261646520636f6d706c65746564207375636365737366756c6c790127
+p1 121,648_busy=false_inv=4*1.10*100._bank=_eq=_trade=false/-/false/false/_duel=false/-/false/false//0000_shop=-1_banking=false_party=_invite=false_hand=1:100:10:false:100:trade._pray=00000000000000_cs=WAITING_opp=-_walk=false_app=false_exp=0_unreg=false/false_cache=
+events
+tick 3
+events

@@ -119,6 +119,7 @@ pub(crate) fn hash<P>(prog: &Program, heap: &Heap<P>, v: &Value<P>) -> u64 {
             h.write_usize(std::rc::Rc::as_ptr(r) as usize);
         }
         Value::Lit(i) => return prog.str_hash(*i),
+        Value::Sym { set, id } => return set.hash(*id),
         Value::Text { .. } | Value::Kept(_) => return text_hash(str_of(prog, heap, v).expect("text")),
         _ => {
             h.write_u8(8);

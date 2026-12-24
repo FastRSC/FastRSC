@@ -5,7 +5,7 @@ import type {Plugin} from "vite";
 /**
  * The lab's page in dev without a website: `PAGE=lab LAB_BAKES=radium=<bake folder>,kimchi=<bake folder> pnpm run dev`
  * answers /api/realms with those realms, each at /lab-bakes/<realm>, served from the bake its folder's bake.json names
- * (docs/deploy.md, Baking the map). `LAB_PLAN=<dir>` serves the hosted planner's files (the walker's `table labfiles`,
+ * as each request comes, so a new bake into the folder is served from then on (docs/deploy.md, Baking the map). `LAB_PLAN=<dir>` serves the hosted planner's files (the walker's `table labfiles`,
  * as a bake runs it) of a bake made without them, from `<dir>/<realm>.{cut,edges,lbl,paid,sitelist}` (the labels raw, or brotli
  * as `<realm>.lbl.br`), under its api/nav/. `LAB_WORLD=<dir>` serves the world's module and its runtime of a bake made
  * before them, from `<dir>/{world.wasm,world-runtime.js}`, and what stands in the realm from `<dir>/<realm>.tsv`, under
@@ -14,12 +14,32 @@ import type {Plugin} from "vite";
 export function labDev(): Plugin | null {
     const bakes = process.env.LAB_BAKES;
     if (bakes === undefined || bakes === "") return null;
-    const roots = new Map<string, string>();
+    const folders = new Map<string, string>();
     for (const pair of bakes.split(",")) {
         const [realm, folder] = pair.split("=");
-        const {hash} = JSON.parse(readFileSync(join(folder, "bake.json"), "utf8")) as {hash: string};
-        roots.set(realm, join(folder, hash));
+        folders.set(realm, folder);
     }
+    const named = new Map<string, {at: number; root: string}>();
+    const rootOf = (realm: string): string | undefined => {
+        const folder = folders.get(realm);
+        if (folder === undefined) return undefined;
+        const json = join(folder, "bake.json");
+        const at = statSync(json).mtimeMs;
+        const last = named.get(realm);
+        if (last?.at === at) return last.root;
+        let hash: string;
+        try {
+            ({hash} = JSON.parse(readFileSync(json, "utf8")) as {hash: string});
+        } catch (e) {
+            // A bake.json being written: the last bake until it reads.
+            if (last !== undefined) return last.root;
+            throw e;
+        }
+        const root = join(folder, hash);
+        named.set(realm, {at, root});
+        return root;
+    };
+    for (const realm of folders.keys()) rootOf(realm);
     const plan = process.env.LAB_PLAN ?? null;
     const world = process.env.LAB_WORLD ?? null;
     const types: Record<string, string> = {
@@ -36,7 +56,7 @@ export function labDev(): Plugin | null {
             server.middlewares.use((req, res, next) => {
                 const path = decodeURIComponent(new URL(req.url ?? "/", "http://localhost").pathname);
                 if (path === "/api/realms") {
-                    const realms = [...roots.keys()].map((key) => ({
+                    const realms = [...folders.keys()].map((key) => ({
                         key,
                         name: key,
                         root: `/lab-bakes/${key}`,
@@ -48,7 +68,7 @@ export function labDev(): Plugin | null {
                     return;
                 }
                 const m = /^\/lab-bakes\/([a-z]+)(\/.*)$/.exec(path);
-                const root = m ? roots.get(m[1]) : undefined;
+                const root = m ? rootOf(m[1]) : undefined;
                 if (!m || root === undefined) {
                     next();
                     return;

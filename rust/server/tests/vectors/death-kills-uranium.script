@@ -1,0 +1,1799 @@
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ESCAPE_NPC COMMAND TIMED_EVENT SPELL_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 10 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 30 99
+player 3 122 418 10009
+stat 3 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 0 121 420 0
+npc 29 121 418 0
+npc 364 123 423 0
+bank 0 701 1
+set 0 skull 1200000
+set 0 killtype 2
+inv 1 317 1 0 0
+inv 1 14 1 0 0
+inv 1 14 1 0 0
+inv 1 700 1 0 0
+inv 1 20 1 0 0
+inv 1 1 1 0 0
+inv 1 579 1 0 0
+inv 1 316 1 0 0
+inv 1 699 1 0 0
+inv 1 1288 1 0 0
+inv 1 402 1 0 0
+inv 1 594 1 0 0
+inv 1 93 1 1 0
+inv 1 10 5 0 0
+bank 1 701 1
+bank 1 698 1
+set 1 skull 1200000
+quest 1 23 -1
+stat 1 0 4 99
+stat 1 1 0 50
+stat 1 2 37 99
+stat 1 3 48 50
+stat 1 6 7 50
+inv 2 795 1 0 0
+inv 2 1013 5 0 1
+bank 2 698 1
+set 2 skull 60000
+cache 2 famcrest_gauntlets i 3
+stat 2 1 0 99
+inv 3 189 1 0 0
+inv 3 64 1 0 0
+inv 3 0 1 0 0
+inv 3 45 1 0 0
+inv 3 795 1 0 0
+inv 3 11 1000 0 0
+inv 3 20 1 0 0
+inv 3 166 1 0 0
+bank 3 698 1
+bank 3 698 1
+pray 3 8 1
+stat 3 2 32 99
+stat 3 3 1 50
+stat 3 5 12 99
+dump
+kill p2 p1
+tick 4
+kill p3 p2
+tick 2
+kill p0 p2
+tick
+kill p2 n2
+tick 6
+kill p1 -
+tick 2
+kill p1 p0
+tick 2
+inv 1 10 1000 0 0
+inv 1 2 1 0 0
+inv 1 401 1 0 0
+inv 1 1156 2 1 0
+tick
+kill p2 n1
+tick 6
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 250 10009
+stat 0 3 30 99
+player 1 121 250 10009
+stat 1 3 99 99
+player 2 120 249 235
+stat 2 3 10 99
+player 3 122 251 10009
+stat 3 3 99 99
+player 4 119 251 203
+stat 4 3 30 99
+player 5 123 250 10009
+stat 5 3 10 99
+watch 120 250
+watch 121 250
+watch 120 249
+watch 122 251
+watch 119 251
+watch 123 250
+watch 121 252
+watch 118 249
+watch 120 648
+dump
+npc 35 120 252 0
+npc 0 120 250 0
+inv 0 1156 1 0 0
+inv 0 0 1 0 0
+inv 0 18 1 0 0
+inv 0 24 1 0 0
+inv 0 1156 1 0 0
+quest 0 23 -1
+cache 0 famcrest_gauntlets i 7
+stat 0 0 19 50
+stat 0 2 47 50
+stat 0 5 46 50
+inv 1 546 1 0 1
+inv 1 31 5 0 1
+inv 1 1 1 0 0
+inv 1 546 5 1 0
+inv 1 2 1 0 1
+inv 1 93 1 0 0
+inv 1 14 1 0 0
+inv 1 7 1 0 0
+inv 1 31 1000 0 1
+inv 1 1013 1 0 1
+inv 1 422 1 0 0
+inv 1 698 1 0 0
+inv 1 20 1 0 0
+inv 1 317 1 0 0
+quest 1 23 -1
+cache 1 famcrest_gauntlets i 3
+inv 2 638 5 0 1
+set 2 skull 1200000
+set 2 killtype 2
+stat 2 0 35 50
+stat 2 1 45 50
+stat 2 2 39 99
+stat 2 4 40 50
+stat 2 5 26 50
+stat 2 6 11 99
+inv 3 699 1 0 1
+bank 3 701 1
+set 3 iron 3
+quest 3 23 -1
+cache 3 death_location_x s 131
+stat 3 0 41 50
+stat 3 1 13 50
+stat 3 2 32 50
+stat 3 5 36 50
+stat 3 6 48 99
+inv 4 1075 1 0 0
+set 4 skull 1200000
+quest 4 23 -1
+stat 4 1 10 50
+stat 4 6 28 50
+inv 5 166 1000 1 0
+inv 5 93 1 0 1
+inv 5 15 1 0 0
+bank 5 698 1
+set 5 skull 1200000
+set 5 iron 1
+set 5 killtype 2
+stat 5 2 37 99
+stat 5 4 13 50
+dump
+kill p1 p2
+tick
+place 3 121 422
+tick 3
+place 2 123 250
+tick 5
+kill p2 p4
+tick 7
+set 0 loggedin 0
+tick 3
+kill p3 p5
+tick 3
+kill p5 p0
+tick 7
+set 1 loggedin 1
+tick 7
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 30 99
+player 1 123 652 10009
+stat 1 3 10 99
+player 2 125 653 235
+stat 2 3 99 99
+player 3 121 654 10009
+stat 3 3 30 99
+player 4 126 651 203
+stat 4 3 10 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+npc 196 130 659 0
+npc 757 124 652 0
+npc 364 122 650 0
+inv 0 1263 1 0 0
+inv 0 15 1 0 0
+inv 0 594 1 0 1
+inv 0 1213 1 0 0
+inv 0 64 1 0 1
+inv 0 575 1 0 0
+inv 0 576 1 0 0
+inv 0 828 1 0 1
+bank 0 701 1
+bank 0 701 1
+pray 0 8 1
+quest 0 23 -1
+cache 0 famcrest_gauntlets i 3
+stat 0 2 47 99
+stat 0 6 48 99
+inv 1 700 1 0 0
+inv 1 20 1 0 0
+inv 1 1156 1 0 0
+inv 1 14 1 0 0
+bank 1 698 1
+bank 1 698 1
+pray 1 8 1
+set 1 iron 4
+cache 1 famcrest_gauntlets i 1
+set 1 killtype 1
+stat 1 0 31 50
+inv 2 546 1 0 0
+inv 2 13 1 0 1
+bank 2 700 1
+pray 2 8 1
+quest 2 23 -1
+stat 2 1 16 99
+stat 2 2 25 99
+stat 2 3 12 50
+inv 3 1288 1 0 0
+inv 3 1263 1 0 0
+inv 3 6 1 0 0
+inv 3 77 1 0 1
+pray 3 8 1
+set 3 iron 4
+cache 3 famcrest_gauntlets i 2
+set 3 killtype 1
+stat 3 0 43 50
+stat 3 3 49 50
+inv 4 400 1 0 0
+bank 4 10 1
+bank 4 701 1
+stat 4 2 43 50
+stat 4 3 35 99
+stat 4 6 26 50
+dump
+inv 1 699 1 0 0
+inv 1 422 1 0 0
+inv 1 1263 1 0 0
+inv 1 981 1 0 0
+inv 1 93 1 0 0
+bank 1 698 1
+bank 1 698 1
+tick
+kill p3 p1
+tick 6
+fight p3 n0
+tick 7
+inv 3 577 1 0 0
+inv 3 597 1 0 1
+inv 3 1288 1 0 0
+inv 3 699 1 0 1
+bank 3 10 1
+tick
+kill p1 p4
+tick 6
+place 3 218 745
+tick 2
+place 4 119 251
+tick 6
+place 1 125 653
+tick
+kill p1 p3
+tick
+kill p0 n1
+tick 6
+kill p4 -
+tick 5
+kill p2 -
+tick 5
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 99 99
+player 1 121 420 10009
+stat 1 3 99 99
+player 2 120 419 235
+stat 2 3 99 99
+player 3 122 418 10009
+stat 3 3 99 99
+player 4 119 421 203
+stat 4 3 30 99
+player 5 123 420 10009
+stat 5 3 30 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 19 120 421 0
+npc 46 122 421 0
+inv 0 1288 1 0 0
+inv 0 18 1 0 0
+inv 0 422 1 0 0
+inv 0 402 1 0 0
+set 0 skull 1200000
+set 0 iron 1
+stat 0 4 40 50
+stat 0 5 40 99
+stat 0 6 17 50
+bank 1 701 1
+pray 1 8 1
+quest 1 23 -1
+stat 1 0 40 50
+stat 1 3 20 50
+stat 1 4 49 99
+stat 1 5 19 99
+inv 2 17 1 0 0
+inv 2 828 1 0 0
+inv 2 1288 1 0 0
+inv 2 7 1 0 0
+inv 2 1075 1 0 0
+inv 2 1075 1 0 0
+inv 2 2 1 0 0
+inv 2 594 1 0 0
+inv 2 60 1 0 0
+inv 2 64 1 0 0
+inv 2 64 5 1 0
+inv 2 580 1 0 1
+inv 2 308 1 0 1
+inv 2 31 5 0 0
+bank 2 10 1
+set 2 skull 60000
+pray 2 8 1
+stat 2 3 50 99
+stat 2 4 6 99
+stat 2 6 24 99
+inv 3 4 1 0 0
+bank 3 10 1
+bank 3 698 1
+cache 3 famcrest_gauntlets i 2
+stat 3 0 11 50
+inv 4 9 1 0 1
+bank 4 10 1
+cache 4 famcrest_gauntlets i 1
+set 4 killtype 1
+stat 4 0 37 99
+stat 4 4 14 99
+bank 5 10 1
+bank 5 701 1
+pray 5 8 1
+stat 5 2 22 99
+stat 5 4 47 50
+stat 5 6 7 50
+dump
+set 2 loggedin 0
+tick 2
+kill p4 p5
+tick 3
+fight p4 n0
+tick
+kill p0 p5
+tick 6
+place 1 123 250
+tick
+kill p4 n1
+tick 4
+kill p1 -
+tick 7
+kill p1 p5
+tick 4
+kill p1 n0
+tick 2
+kill p5 -
+tick 7
+kill p2 n1
+tick
+kill p0 p2
+tick 2
+kill p4 p3
+tick 2
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 250 10009
+stat 0 3 30 99
+player 1 121 250 10009
+stat 1 3 30 99
+player 2 120 249 235
+stat 2 3 10 99
+player 3 122 251 10009
+stat 3 3 10 99
+player 4 119 251 203
+stat 4 3 30 99
+player 5 123 250 10009
+stat 5 3 10 99
+watch 120 250
+watch 121 250
+watch 120 249
+watch 122 251
+watch 119 251
+watch 123 250
+watch 121 252
+watch 118 249
+watch 120 648
+dump
+npc 40 117 249 0
+npc 291 124 250 0
+inv 0 45 1 0 0
+inv 0 546 1 0 0
+inv 0 1156 1 0 0
+inv 0 4 1 0 0
+inv 0 795 1 0 1
+inv 0 1156 1 0 0
+inv 0 401 1 0 0
+inv 0 795 5 1 0
+bank 0 700 1
+pray 0 8 1
+stat 0 0 15 50
+stat 0 1 15 50
+stat 0 2 44 99
+stat 0 5 0 99
+stat 0 6 9 99
+inv 1 16 1 0 1
+inv 1 1075 1 0 0
+inv 1 189 1 0 1
+bank 1 700 1
+bank 1 699 1
+set 1 iron 3
+stat 1 0 10 99
+stat 1 4 30 50
+stat 1 5 43 99
+stat 1 6 6 50
+inv 2 13 1 0 0
+inv 2 522 1 0 0
+inv 2 64 1 0 0
+bank 2 700 1
+bank 2 699 1
+pray 2 8 1
+set 2 iron 3
+set 2 group 2
+stat 2 2 43 50
+stat 2 3 17 50
+bank 3 699 1
+bank 3 699 1
+set 3 skull 1200000
+pray 3 8 1
+stat 3 2 8 50
+stat 3 3 47 50
+stat 3 4 19 50
+stat 3 5 20 50
+inv 4 28 1 0 0
+set 4 skull 60000
+set 4 killtype 0
+stat 4 2 34 50
+stat 4 6 38 99
+bank 5 700 1
+pray 5 8 1
+quest 5 23 -1
+stat 5 0 42 50
+stat 5 1 36 99
+stat 5 2 34 99
+stat 5 4 48 99
+dump
+kill p4 -
+tick
+place 3 125 653
+tick
+kill p0 n0
+tick 5
+kill p0 p4
+tick 3
+kill p0 n1
+tick 2
+kill p3 p0
+tick 5
+kill p2 p5
+tick 5
+kill p5 n1
+tick 6
+kill p5 n0
+tick 4
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 216 744 10009
+stat 0 3 99 99
+player 1 217 744 10009
+stat 1 3 30 99
+player 2 216 743 235
+stat 2 3 30 99
+player 3 218 745 10009
+stat 3 3 10 99
+player 4 215 745 203
+stat 4 3 99 99
+watch 216 744
+watch 217 744
+watch 216 743
+watch 218 745
+watch 215 745
+watch 219 744
+watch 217 746
+watch 214 743
+watch 120 648
+dump
+npc 201 214 744 0
+npc 364 217 746 0
+npc 15 215 746 0
+npc 11 215 743 0
+bank 0 700 1
+pray 0 8 1
+set 0 iron 3
+stat 0 0 9 50
+stat 0 1 45 50
+stat 0 2 47 99
+stat 0 5 25 99
+inv 1 6 1 0 1
+cache 1 famcrest_gauntlets i 2
+set 1 killtype 2
+stat 1 0 23 50
+stat 1 1 48 50
+stat 1 5 31 99
+inv 2 1156 1 0 0
+inv 2 9 1 0 0
+inv 2 2 1 0 0
+inv 2 7 1 0 0
+bank 2 701 1
+stat 2 2 41 99
+stat 2 4 22 99
+stat 2 6 24 50
+inv 3 20 1 0 0
+inv 3 189 1 0 1
+inv 3 20 1 0 1
+inv 3 28 1 0 0
+bank 3 698 1
+bank 3 701 1
+stat 3 1 19 99
+stat 3 2 45 50
+stat 3 4 13 99
+inv 4 190 5 0 0
+inv 4 638 1000 0 0
+inv 4 373 1 0 0
+inv 4 594 1 0 0
+inv 4 7 1 0 0
+inv 4 17 1 1 0
+inv 4 522 1 0 1
+inv 4 700 1 0 0
+inv 4 522 1 0 1
+inv 4 373 1 0 0
+inv 4 1288 1 0 0
+inv 4 638 1 0 1
+inv 4 93 1 0 1
+inv 4 60 1 0 0
+bank 4 700 1
+set 4 skull 60000
+pray 4 8 1
+quest 4 23 -1
+stat 4 0 22 99
+stat 4 2 50 99
+stat 4 3 36 50
+stat 4 4 17 50
+dump
+inv 4 13 1000 1 0
+inv 4 28 1 0 0
+inv 4 8 1 0 0
+inv 4 594 1 0 1
+inv 4 93 1 0 0
+inv 4 579 1 0 0
+inv 4 2 1 0 0
+inv 4 579 2 1 0
+inv 4 1278 1 0 0
+inv 4 1278 1 0 0
+inv 4 1278 1 0 0
+inv 4 579 1 0 0
+inv 4 593 1 0 0
+inv 4 93 1000 1 0
+bank 4 698 1
+bank 4 701 1
+tick 3
+place 3 121 422
+tick 3
+kill p1 p0
+tick
+kill p0 -
+tick 6
+kill p4 n0
+tick 5
+fight p1 n0
+tick 5
+kill p3 p1
+tick 4
+kill p0 n3
+tick
+tick 8
+world uranium.conf 0 member_world=false
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 250 10009
+stat 0 3 30 99
+player 1 121 250 10009
+stat 1 3 30 99
+player 2 120 249 235
+stat 2 3 99 99
+player 3 122 251 10009
+stat 3 3 30 99
+player 4 119 251 203
+stat 4 3 10 99
+player 5 123 250 10009
+stat 5 3 99 99
+watch 120 250
+watch 121 250
+watch 120 249
+watch 122 251
+watch 119 251
+watch 123 250
+watch 121 252
+watch 118 249
+watch 120 648
+dump
+npc 713 122 251 0
+npc 40 119 250 0
+npc 35 123 251 0
+inv 0 77 1 0 1
+bank 0 700 1
+pray 0 8 1
+set 0 iron 4
+cache 0 famcrest_gauntlets i 2
+stat 0 4 27 99
+inv 1 4 5 1 0
+inv 1 18 1 0 1
+inv 1 981 2 1 0
+inv 1 1263 1 0 0
+inv 1 700 1 0 0
+inv 1 981 1 0 0
+inv 1 64 1 0 0
+inv 1 15 1000 1 0
+bank 1 698 1
+bank 1 699 1
+set 1 skull 1200000
+set 1 killtype 2
+stat 1 0 4 99
+stat 1 1 33 99
+stat 1 3 17 99
+stat 1 4 43 50
+stat 1 6 26 99
+inv 2 166 1 0 0
+inv 2 15 1 0 0
+inv 2 1 1 0 0
+inv 2 577 1 0 1
+inv 2 579 1 0 0
+inv 2 1013 1000 1 0
+inv 2 1263 1 0 0
+inv 2 831 1 0 1
+inv 2 308 1 0 0
+inv 2 16 1 0 0
+inv 2 594 1 0 0
+inv 2 401 1 0 0
+inv 2 190 1 0 0
+inv 2 402 1 0 0
+inv 2 18 1 0 0
+inv 2 700 2 1 0
+inv 2 77 1 0 1
+inv 2 308 1 0 0
+inv 2 312 1 0 0
+inv 2 1 1 0 0
+inv 2 701 1000 1 0
+inv 2 189 1 0 1
+inv 2 8 1 0 0
+inv 2 1278 1 0 1
+inv 2 16 1 0 0
+inv 2 795 1 0 0
+inv 2 579 1 0 0
+inv 2 575 1 0 0
+inv 2 597 1 0 1
+inv 2 594 1 0 0
+bank 2 699 1
+set 2 iron 3
+quest 2 23 -1
+stat 2 6 36 99
+inv 3 2 1 0 0
+inv 3 575 1 0 1
+inv 3 402 1 0 0
+inv 3 400 1 0 0
+bank 3 699 1
+bank 3 701 1
+quest 3 23 -1
+stat 3 1 13 99
+stat 3 5 1 50
+stat 3 6 2 99
+inv 4 594 1 0 0
+inv 4 15 1 0 0
+inv 4 522 1000 1 0
+set 4 skull 1200000
+set 4 iron 2
+cache 4 famcrest_gauntlets b 1
+stat 4 1 8 50
+inv 5 81 1 0 0
+inv 5 1288 1 0 0
+stat 5 0 0 99
+stat 5 1 14 99
+stat 5 3 43 50
+dump
+kill p5 -
+tick 7
+kill p3 p2
+tick
+kill p5 p0
+tick 4
+fight p3 p1
+tick 5
+set 3 loggedin 1
+tick 3
+kill p1 n2
+tick 7
+kill p4 n1
+tick 4
+kill p2 p1
+tick 7
+kill p5 n2
+tick 7
+inv 3 20 1 0 1
+inv 3 1156 1 0 0
+inv 3 64 1 0 0
+bank 3 700 1
+tick 5
+place 0 121 654
+tick
+fight p0 n2
+tick 6
+kill p1 p5
+tick 5
+kill p1 -
+tick 6
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT SPELL_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 10 99
+player 1 121 420 10009
+stat 1 3 10 99
+player 2 120 419 235
+stat 2 3 30 99
+player 3 122 418 10009
+stat 3 3 10 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 822 118 422 0
+npc 3 124 425 0
+npc 713 117 419 0
+npc 35 120 420 0
+bank 0 699 1
+cache 0 famcrest_gauntlets b 1
+stat 0 4 36 50
+inv 1 312 1 0 0
+inv 1 522 1000 1 0
+inv 1 316 1 0 1
+inv 1 701 1 0 1
+inv 1 15 1 0 0
+set 1 iron 4
+cache 1 famcrest_gauntlets i 3
+stat 1 4 34 50
+stat 1 5 24 50
+stat 1 6 10 99
+bank 2 701 1
+set 2 skull 60000
+pray 2 8 1
+quest 2 23 -1
+stat 2 0 32 99
+stat 2 2 42 99
+stat 2 3 9 99
+stat 2 6 13 99
+inv 3 2 1 0 0
+inv 3 166 1 0 0
+inv 3 581 1 0 1
+bank 3 699 1
+bank 3 701 1
+pray 3 8 1
+quest 3 23 -1
+set 3 group 1
+set 3 killtype 0
+dump
+kill p0 n3
+tick 5
+kill p3 p2
+tick 2
+inv 0 77 1 0 0
+inv 0 1216 1 0 0
+inv 0 402 2 1 0
+inv 0 15 1 0 0
+inv 0 1288 1 0 0
+inv 0 700 1 0 0
+inv 0 9 1 0 1
+inv 0 189 1000 1 0
+inv 0 832 1 0 0
+inv 0 581 2 1 0
+inv 0 580 1 0 0
+inv 0 190 2 0 0
+inv 0 312 1 1 0
+inv 0 593 1 0 1
+tick 5
+kill p3 p1
+tick 2
+place 1 120 250
+tick
+kill p1 n3
+tick 7
+kill p3 p1
+tick 7
+kill p3 n1
+tick
+kill p3 p0
+tick 4
+kill p1 p3
+tick 2
+kill p3 p1
+tick 4
+fight p2 p1
+tick 5
+inv 2 15 1 0 0
+inv 2 4 1 0 0
+inv 2 4 1 0 0
+inv 2 10 5 0 0
+tick 6
+set 1 loggedin 1
+tick 2
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 216 744 10009
+stat 0 3 10 99
+player 1 217 744 10009
+stat 1 3 30 99
+player 2 216 743 235
+stat 2 3 30 99
+player 3 218 745 10009
+stat 3 3 99 99
+watch 216 744
+watch 217 744
+watch 216 743
+watch 218 745
+watch 215 745
+watch 219 744
+watch 217 746
+watch 214 743
+watch 120 648
+dump
+npc 15 217 746 0
+npc 46 218 746 0
+npc 364 214 745 0
+inv 0 1156 1 0 0
+bank 0 701 1
+bank 0 698 1
+set 0 skull 1200000
+quest 0 23 -1
+cache 0 famcrest_gauntlets i 0
+set 0 killtype 1
+stat 0 3 24 50
+stat 0 4 19 50
+inv 1 2 1000 1 0
+bank 1 700 1
+bank 1 701 1
+set 1 skull 60000
+set 1 iron 4
+stat 1 0 38 99
+stat 1 1 21 50
+stat 1 2 39 50
+stat 1 4 5 50
+stat 1 5 0 50
+inv 2 581 1 0 0
+set 2 skull 60000
+pray 2 8 1
+set 2 iron 2
+set 2 group 2
+set 2 killtype 1
+stat 2 1 13 50
+stat 2 4 1 50
+stat 2 5 30 50
+inv 3 9 1 0 0
+inv 3 60 1 0 0
+inv 3 16 1000 1 0
+inv 3 594 1000 1 0
+bank 3 698 1
+cache 3 famcrest_gauntlets i 2
+set 3 group 1
+set 3 killtype 0
+stat 3 0 10 50
+dump
+kill p3 n0
+tick 6
+place 2 122 418
+tick 2
+fight p2 n2
+tick 2
+kill p2 -
+tick 7
+place 2 126 651
+tick 7
+kill p2 p3
+tick 3
+kill p2 n1
+tick 5
+kill p0 -
+tick 2
+inv 2 1013 5 0 1
+inv 2 60 1 0 0
+inv 2 578 1 0 0
+inv 2 699 1 0 0
+inv 2 190 5 0 0
+inv 2 0 1 0 1
+inv 2 1013 5 0 0
+inv 2 10 1000 0 0
+inv 2 576 1 0 0
+inv 2 401 1 0 0
+inv 2 832 1 0 0
+inv 2 9 1 0 0
+inv 2 18 1 0 0
+inv 2 16 1 0 0
+inv 2 308 1 0 0
+inv 2 832 1 0 0
+inv 2 10 1 0 0
+inv 2 698 1 0 1
+inv 2 317 1 0 1
+inv 2 9 1 0 0
+inv 2 593 1 0 0
+inv 2 828 1 0 0
+inv 2 0 1 0 1
+inv 2 7 1 0 0
+inv 2 24 1 0 0
+inv 2 16 1 0 0
+inv 2 316 1 1 0
+inv 2 6 1 0 0
+inv 2 638 2 0 1
+inv 2 6 1000 1 0
+bank 2 698 1
+tick 6
+fight p2 n1
+tick 4
+kill p3 p0
+tick 4
+fight p1 p0
+tick
+kill p2 n0
+tick 7
+kill p3 p1
+tick
+kill p1 -
+tick 4
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_PLAYER ESCAPE_NPC COMMAND REMOVE_OBJ TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 216 744 10009
+stat 0 3 99 99
+player 1 217 744 10009
+stat 1 3 10 99
+player 2 216 743 235
+stat 2 3 99 99
+player 3 218 745 10009
+stat 3 3 10 99
+watch 216 744
+watch 217 744
+watch 216 743
+watch 218 745
+watch 215 745
+watch 219 744
+watch 217 746
+watch 214 743
+watch 120 648
+dump
+npc 201 217 746 0
+npc 52 214 744 0
+npc 315 217 746 0
+inv 0 0 1 0 0
+inv 0 75 1 0 1
+inv 0 832 1 0 0
+inv 0 16 1 0 0
+bank 0 699 1
+bank 0 698 1
+set 0 skull 60000
+set 0 iron 3
+cache 0 famcrest_gauntlets i 1
+stat 0 4 22 50
+inv 1 700 1000 1 0
+inv 1 0 1000 1 0
+inv 1 28 1 0 1
+inv 1 64 1 0 0
+inv 1 1156 1 0 0
+set 1 skull 1200000
+set 1 iron 3
+stat 1 0 5 99
+stat 1 2 38 50
+stat 1 5 17 50
+stat 1 6 33 50
+inv 2 1288 1 0 0
+inv 2 28 1 0 1
+inv 2 316 1 0 0
+inv 2 546 1 0 0
+inv 2 1216 1 0 0
+inv 2 11 1 0 0
+inv 2 401 1 0 0
+inv 2 28 1 0 0
+inv 2 1263 1 0 1
+inv 2 546 1000 1 0
+inv 2 831 1 0 1
+inv 2 8 1 0 1
+inv 2 1075 1 0 0
+inv 2 575 1 0 0
+set 2 iron 2
+cache 2 famcrest_gauntlets i 7
+stat 2 0 23 50
+stat 2 1 44 99
+stat 2 2 33 99
+stat 2 4 35 50
+inv 3 77 1 0 0
+inv 3 60 1 0 0
+inv 3 1075 1 0 1
+inv 3 75 1 0 0
+inv 3 700 1 0 0
+inv 3 1278 1 0 1
+inv 3 31 2 0 0
+inv 3 312 1 0 0
+inv 3 522 1 0 0
+inv 3 546 1 0 0
+inv 3 60 1 0 0
+inv 3 190 1 0 0
+inv 3 594 1 0 0
+inv 3 93 1 0 0
+bank 3 10 1
+bank 3 699 1
+set 3 skull 1200000
+pray 3 8 1
+quest 3 23 -1
+cache 3 famcrest_gauntlets i 0
+stat 3 4 32 99
+stat 3 5 7 99
+dump
+fight p3 n0
+tick 6
+fight p3 n2
+tick 6
+fight p0 n2
+tick 4
+kill p0 p1
+tick 4
+kill p3 n0
+tick 6
+kill p1 -
+tick 7
+inv 2 64 1 0 0
+tick 6
+kill p0 p2
+tick
+place 1 121 252
+tick 5
+kill p3 p1
+tick 4
+kill p0 -
+tick 7
+kill p0 p3
+tick 5
+kill p0 p3
+tick 3
+tick 8
+world uranium.conf 0 member_world=false
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 216 744 10009
+stat 0 3 99 99
+player 1 217 744 10009
+stat 1 3 30 99
+player 2 216 743 235
+stat 2 3 10 99
+player 3 218 745 10009
+stat 3 3 99 99
+player 4 215 745 203
+stat 4 3 99 99
+player 5 219 744 10009
+stat 5 3 99 99
+watch 216 744
+watch 217 744
+watch 216 743
+watch 218 745
+watch 215 745
+watch 219 744
+watch 217 746
+watch 214 743
+watch 120 648
+dump
+npc 315 216 745 0
+npc 52 218 744 0
+npc 201 218 744 0
+inv 0 579 1 0 1
+inv 0 1278 1 0 1
+inv 0 701 1 0 1
+inv 0 701 1 0 0
+set 0 skull 60000
+stat 0 5 1 99
+inv 1 15 2 1 0
+inv 1 575 1 0 0
+inv 1 14 1 0 0
+stat 1 1 11 50
+stat 1 3 13 50
+stat 1 4 32 99
+stat 1 5 34 99
+inv 2 166 5 1 0
+inv 2 75 1 0 0
+inv 2 18 1 0 0
+inv 2 64 1 0 0
+inv 2 1216 1 0 0
+inv 2 1156 1 0 1
+inv 2 593 1 0 0
+inv 2 402 5 1 0
+bank 2 701 1
+bank 2 701 1
+quest 2 23 -1
+stat 2 1 15 99
+stat 2 3 10 99
+stat 2 5 32 50
+inv 3 20 1 0 1
+inv 3 1288 1 0 1
+inv 3 700 1 1 0
+inv 3 77 1 0 0
+inv 3 45 1 0 1
+inv 3 77 1 0 0
+inv 3 6 1 0 0
+inv 3 1156 1 0 0
+cache 3 famcrest_gauntlets b 1
+set 3 group 1
+set 3 killtype 0
+stat 3 1 15 50
+inv 4 28 1 0 0
+inv 4 594 2 1 0
+inv 4 5 1 0 0
+inv 4 2 1 0 0
+inv 4 1263 1 0 0
+inv 4 522 1 0 0
+inv 4 166 1 0 0
+inv 4 15 1 0 1
+inv 4 13 1 0 0
+inv 4 575 1 0 0
+inv 4 699 1 0 1
+inv 4 81 1 0 0
+inv 4 580 1 0 0
+inv 4 190 5 0 0
+bank 4 700 1
+bank 4 700 1
+set 4 group 1
+cache 4 death_location_x s 131
+cache 4 death_location_y i 640
+stat 4 1 28 50
+stat 4 2 38 99
+inv 5 677 1 0 0
+inv 5 1075 1 0 0
+inv 5 4 1 0 0
+inv 5 677 1 0 0
+bank 5 10 1
+dump
+set 0 loggedin 1
+tick 5
+kill p5 p1
+tick 4
+fight p2 p3
+tick 2
+fight p1 n0
+tick 7
+kill p2 n0
+tick 2
+place 1 123 420
+tick
+kill p5 p0
+tick 5
+kill p0 p3
+tick
+bank 4 699 1
+tick 7
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT PLAYER_RANGE_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 120 420 10009
+stat 0 3 30 99
+player 1 121 420 10009
+stat 1 3 99 99
+player 2 120 419 235
+stat 2 3 30 99
+player 3 122 418 10009
+stat 3 3 10 99
+player 4 119 421 203
+stat 4 3 99 99
+watch 120 420
+watch 121 420
+watch 120 419
+watch 122 418
+watch 119 421
+watch 123 420
+watch 121 422
+watch 118 419
+watch 120 648
+dump
+npc 15 125 421 0
+npc 11 120 421 0
+npc 52 121 421 0
+npc 35 121 422 0
+inv 0 189 1 0 0
+inv 0 1213 1 0 0
+inv 0 7 1 0 0
+bank 0 701 1
+set 0 iron 4
+cache 0 famcrest_gauntlets b 1
+stat 0 4 12 99
+inv 1 577 1 0 0
+inv 1 312 1 0 0
+inv 1 189 1 0 0
+bank 1 700 1
+bank 1 700 1
+set 1 skull 1200000
+inv 2 597 1 0 0
+inv 2 9 1 0 0
+inv 2 700 1 0 1
+inv 2 11 2 0 0
+set 2 skull 60000
+quest 2 23 -1
+cache 2 famcrest_gauntlets i 0
+set 2 killtype 2
+stat 2 6 3 99
+inv 3 638 1 0 0
+inv 3 581 1 0 0
+inv 3 828 1 0 0
+inv 3 1013 1000 0 1
+inv 3 28 1 0 0
+inv 3 9 1 0 0
+inv 3 1156 1 0 0
+inv 3 16 1 0 1
+quest 3 23 -1
+set 3 killtype 2
+stat 3 1 10 99
+stat 3 2 43 50
+stat 3 3 20 50
+stat 3 4 16 99
+stat 3 5 1 50
+inv 4 575 1 0 0
+inv 4 20 1 0 0
+inv 4 16 1 0 0
+inv 4 317 1 0 1
+bank 4 699 1
+set 4 iron 3
+cache 4 famcrest_gauntlets i -1
+stat 4 1 5 50
+stat 4 2 40 99
+stat 4 4 17 50
+stat 4 5 19 50
+stat 4 6 38 50
+dump
+kill p2 p0
+tick 5
+kill p0 p1
+tick 2
+kill p3 p2
+tick 5
+kill p2 p0
+tick 6
+kill p4 n2
+tick 5
+fight p2 p1
+tick 5
+inv 3 580 1 0 0
+inv 3 60 1 0 0
+inv 3 16 1 0 0
+inv 3 400 1 0 1
+inv 3 17 1 0 0
+bank 3 698 1
+bank 3 701 1
+tick 7
+place 1 120 249
+tick 5
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT SPELL_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 30 99
+player 1 123 652 10009
+stat 1 3 99 99
+player 2 125 653 235
+stat 2 3 30 99
+player 3 121 654 10009
+stat 3 3 30 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+npc 11 127 651 0
+npc 315 127 656 0
+inv 0 579 1 0 0
+inv 0 700 1 0 0
+inv 0 9 1 0 0
+inv 0 593 1 0 0
+bank 0 699 1
+bank 0 700 1
+pray 0 8 1
+set 0 killtype 0
+stat 0 1 38 50
+stat 0 6 33 99
+inv 1 189 1 0 0
+inv 1 580 1 0 1
+inv 1 316 1 0 0
+bank 1 699 1
+bank 1 701 1
+cache 1 death_location_x i 130
+cache 1 death_location_y i 640
+stat 1 1 50 50
+stat 1 3 19 99
+stat 1 5 8 50
+inv 2 77 1 0 0
+inv 2 831 1 0 0
+inv 2 10 1 1 0
+quest 2 23 -1
+cache 2 famcrest_gauntlets i 1
+cache 2 death_location_x b 1
+cache 2 death_location_y i 640
+stat 2 1 19 50
+stat 2 2 38 99
+stat 2 3 46 99
+stat 2 4 27 99
+stat 2 5 11 50
+stat 2 6 19 99
+inv 3 1278 1 0 0
+inv 3 579 1 0 0
+inv 3 981 1 0 0
+bank 3 701 1
+set 3 skull 1200000
+set 3 iron 2
+stat 3 2 18 99
+stat 3 4 44 50
+stat 3 5 8 99
+stat 3 6 27 99
+dump
+inv 2 308 1 0 0
+inv 2 593 1 0 0
+inv 2 1013 2 0 0
+bank 2 10 1
+tick
+kill p2 p0
+tick 3
+place 1 127 656
+tick 2
+place 1 121 250
+tick 2
+fight p0 n1
+tick 6
+place 1 219 744
+tick 7
+kill p2 -
+tick
+kill p0 p3
+tick 3
+kill p1 n0
+tick 7
+kill p1 -
+tick 5
+fight p0 p1
+tick 6
+kill p0 n1
+tick 2
+kill p3 n1
+tick 5
+fight p1 p3
+tick 2
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT SPELL_NPC OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 216 744 10009
+stat 0 3 30 99
+player 1 217 744 10009
+stat 1 3 30 99
+player 2 216 743 235
+stat 2 3 99 99
+watch 216 744
+watch 217 744
+watch 216 743
+watch 218 745
+watch 215 745
+watch 219 744
+watch 217 746
+watch 214 743
+watch 120 648
+dump
+npc 15 218 746 0
+npc 364 217 746 0
+npc 822 216 744 0
+npc 41 218 745 0
+bank 0 701 1
+bank 0 699 1
+set 0 skull 1200000
+quest 0 23 -1
+stat 0 0 42 50
+stat 0 3 7 99
+stat 0 4 44 50
+stat 0 5 31 99
+inv 1 316 2 1 0
+inv 1 831 1 0 0
+inv 1 20 1 0 0
+bank 1 10 1
+set 1 skull 1200000
+cache 1 famcrest_gauntlets b 1
+stat 1 2 6 50
+stat 1 4 5 50
+stat 1 5 0 50
+inv 2 6 1 0 0
+inv 2 10 2 0 0
+inv 2 579 1 0 0
+set 2 iron 3
+quest 2 23 -1
+stat 2 4 36 50
+stat 2 5 21 99
+stat 2 6 16 50
+dump
+kill p0 p1
+tick 5
+kill p0 p2
+tick 2
+kill p2 -
+tick 3
+set 0 loggedin 1
+tick
+place 2 216 744
+tick 5
+kill p2 p0
+tick
+set 0 loggedin 0
+tick 3
+inv 0 31 2 0 0
+inv 0 1216 1 0 1
+tick 6
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 216 744 10009
+stat 0 3 10 99
+player 1 217 744 10009
+stat 1 3 10 99
+player 2 216 743 235
+stat 2 3 99 99
+player 3 218 745 10009
+stat 3 3 10 99
+player 4 215 745 203
+stat 4 3 30 99
+watch 216 744
+watch 217 744
+watch 216 743
+watch 218 745
+watch 215 745
+watch 219 744
+watch 217 746
+watch 214 743
+watch 120 648
+dump
+npc 40 218 744 0
+npc 822 217 746 0
+npc 19 219 745 0
+inv 0 16 1 0 0
+inv 0 1288 1 0 0
+inv 0 593 1 0 0
+inv 0 581 1 0 0
+set 0 iron 1
+stat 0 0 33 99
+stat 0 1 30 99
+stat 0 4 47 50
+stat 0 5 28 50
+stat 0 6 26 50
+inv 1 373 1 0 1
+inv 1 4 1 0 0
+inv 1 1263 1 0 0
+inv 1 597 1 0 0
+inv 1 24 1 0 0
+inv 1 575 1 0 0
+inv 1 189 1 0 0
+inv 1 93 1 0 1
+inv 1 401 1 0 0
+inv 1 24 1 0 0
+inv 1 60 1 0 0
+inv 1 1288 1 0 0
+inv 1 316 1000 1 0
+inv 1 13 1 0 0
+inv 1 18 2 1 0
+inv 1 308 1 0 1
+inv 1 575 1 0 1
+inv 1 16 1 0 0
+inv 1 9 1 0 0
+inv 1 831 1 0 0
+inv 1 13 1 0 0
+inv 1 9 1 0 0
+inv 1 593 1 0 0
+inv 1 60 1 0 0
+inv 1 594 1 0 0
+inv 1 575 2 1 0
+inv 1 13 1 0 0
+inv 1 45 1 0 0
+inv 1 2 1 0 0
+inv 1 6 1 0 1
+set 1 iron 4
+stat 1 0 11 50
+stat 1 2 50 99
+stat 1 4 16 99
+stat 1 5 1 50
+stat 1 6 44 99
+inv 2 1013 2 0 0
+inv 2 1278 1 0 1
+inv 2 699 1 0 1
+inv 2 677 1 0 1
+inv 2 28 1 0 0
+inv 2 18 1 0 1
+inv 2 190 1 0 0
+inv 2 166 2 1 0
+inv 2 166 1 0 1
+inv 2 45 1 0 0
+inv 2 701 1 0 1
+inv 2 1075 1 0 0
+inv 2 638 2 0 1
+inv 2 8 1 0 0
+bank 2 700 1
+set 2 skull 1200000
+set 2 iron 3
+cache 2 famcrest_gauntlets i 1
+stat 2 0 36 50
+stat 2 6 4 99
+inv 3 5 1 0 0
+inv 3 522 1 0 1
+inv 3 45 1 0 0
+inv 3 576 1 0 0
+inv 3 6 1 0 1
+inv 3 422 1 0 0
+inv 3 593 1 0 1
+inv 3 593 1 0 1
+bank 3 700 1
+set 3 group 0
+set 3 killtype 1
+stat 3 5 17 99
+stat 3 6 46 50
+inv 4 581 1 0 0
+inv 4 1075 1 0 0
+inv 4 1278 1 0 0
+inv 4 24 1 0 0
+inv 4 576 1 0 0
+inv 4 190 1000 1 0
+inv 4 522 1 0 0
+inv 4 31 5 0 1
+bank 4 699 1
+set 4 iron 3
+stat 4 1 3 99
+stat 4 4 11 50
+stat 4 5 3 50
+dump
+fight p1 n2
+tick 5
+kill p1 p0
+tick 7
+kill p0 p1
+tick 5
+kill p4 n2
+tick 2
+kill p2 n1
+tick 5
+kill p1 p3
+tick 4
+inv 2 1 1 0 0
+tick
+kill p4 -
+tick 4
+place 1 125 653
+tick 7
+kill p4 p0
+tick 3
+tick 8
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER ATTACK_NPC ATTACK_PLAYER ESCAPE_NPC COMMAND TIMED_EVENT OP_INV USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 122 650 10009
+stat 0 3 99 99
+player 1 123 652 10009
+stat 1 3 99 99
+player 2 125 653 235
+stat 2 3 30 99
+player 3 121 654 10009
+stat 3 3 30 99
+player 4 126 651 203
+stat 4 3 30 99
+player 5 124 655 10009
+stat 5 3 30 99
+watch 122 650
+watch 123 652
+watch 125 653
+watch 121 654
+watch 126 651
+watch 124 655
+watch 122 648
+watch 127 656
+watch 120 648
+dump
+npc 35 125 655 0
+npc 822 124 651 0
+npc 11 119 656 0
+npc 713 125 653 0
+inv 0 700 1 0 1
+inv 0 4 1 0 0
+inv 0 402 5 1 0
+inv 0 1075 1 0 1
+inv 0 580 1 0 0
+inv 0 0 1 0 0
+inv 0 546 1 0 0
+inv 0 18 1 0 0
+inv 0 597 1 0 0
+inv 0 828 1 0 0
+inv 0 576 1 0 0
+inv 0 581 1 0 0
+inv 0 24 1 0 0
+inv 0 576 1 0 0
+inv 0 575 1 0 0
+inv 0 828 1 0 0
+inv 0 77 2 1 0
+inv 0 698 1 0 0
+inv 0 638 2 0 0
+inv 0 1216 2 1 0
+inv 0 308 1 0 0
+inv 0 317 1 0 0
+inv 0 4 1 0 0
+inv 0 677 1 0 1
+inv 0 81 1 0 1
+inv 0 1278 1 0 0
+inv 0 1156 1 0 0
+inv 0 373 1 0 0
+inv 0 45 1 0 1
+inv 0 13 1 0 0
+bank 0 700 1
+set 0 iron 1
+stat 0 0 8 50
+stat 0 2 36 99
+stat 0 3 48 50
+inv 1 698 1 0 1
+inv 1 81 1 0 0
+inv 1 700 1 0 1
+inv 1 578 1 0 0
+inv 1 1013 5 0 1
+inv 1 5 1 0 0
+inv 1 1156 1 0 0
+inv 1 60 1 0 1
+inv 1 594 1 0 0
+inv 1 1 1 0 0
+inv 1 579 1 0 1
+inv 1 832 1 0 0
+inv 1 701 1 0 0
+inv 1 60 1 0 0
+inv 1 402 1 0 0
+inv 1 700 1 0 0
+inv 1 1 1 0 1
+inv 1 700 1 0 0
+inv 1 593 1 0 0
+inv 1 1213 1 0 0
+inv 1 18 1 0 0
+inv 1 189 1 0 0
+inv 1 7 1 0 0
+inv 1 308 1 0 0
+inv 1 828 1 0 0
+inv 1 593 1 0 1
+inv 1 2 5 1 0
+inv 1 699 1 0 0
+inv 1 580 1 0 0
+inv 1 698 1 0 1
+set 1 skull 1200000
+quest 1 23 -1
+cache 1 famcrest_gauntlets b 1
+stat 1 0 4 99
+stat 1 6 41 50
+inv 2 7 1 0 0
+bank 2 700 1
+set 2 skull 1200000
+set 2 iron 3
+cache 2 death_location_x b 1
+cache 2 death_location_y i 640
+stat 2 0 43 50
+stat 2 1 24 50
+stat 2 4 26 50
+stat 2 6 26 50
+inv 3 93 1 0 1
+inv 3 832 1 0 0
+inv 3 1 1 0 0
+inv 3 981 1 0 0
+inv 3 701 1 0 0
+inv 3 81 2 1 0
+inv 3 576 1 0 1
+inv 3 93 1 0 0
+inv 3 832 1 0 0
+inv 3 699 1 0 0
+inv 3 4 2 1 0
+inv 3 312 1 0 1
+inv 3 699 1 0 0
+inv 3 700 1 0 0
+bank 3 698 1
+bank 3 699 1
+set 3 iron 3
+set 3 killtype 2
+stat 3 0 14 99
+stat 3 3 44 99
+stat 3 4 21 50
+stat 3 6 47 99
+inv 4 400 1 0 0
+inv 4 576 1 0 0
+inv 4 700 1 0 0
+inv 4 1 1 0 0
+inv 4 317 1 0 0
+inv 4 1075 1 0 0
+inv 4 75 1 0 0
+inv 4 14 1 0 1
+bank 4 701 1
+pray 4 8 1
+stat 4 1 15 50
+stat 4 5 13 50
+inv 5 14 1 0 0
+inv 5 400 1 0 0
+inv 5 31 1000 0 0
+inv 5 317 1 0 0
+inv 5 578 1 0 0
+bank 5 698 1
+bank 5 10 1
+cache 5 famcrest_gauntlets i -1
+set 5 group 0
+stat 5 4 18 50
+dump
+kill p5 p2
+tick 2
+place 2 122 251
+tick 4
+kill p2 p1
+tick 2
+kill p5 n1
+tick 2
+kill p3 n2
+tick
+kill p0 p5
+tick 6
+kill p0 n1
+tick 4
+inv 0 373 1 0 1
+inv 0 1288 1 0 0
+inv 0 189 1 0 0
+inv 0 638 2 0 0
+inv 0 581 1 0 0
+inv 0 9 1 0 0
+inv 0 93 1 0 0
+inv 0 6 1 0 1
+inv 0 400 1 0 1
+inv 0 594 1 0 0
+inv 0 1156 1 0 0
+inv 0 593 1 0 0
+inv 0 93 2 1 0
+inv 0 0 1 0 0
+tick 5
+kill p2 p4
+tick 6
+kill p2 p5
+tick 5
+tick 8

@@ -18,6 +18,10 @@ impl Host for Lab {
         "npc"
     }
 
+    fn thing_kind(&self, _: u8) -> Option<u16> {
+        None
+    }
+
     fn bot(&mut self, _: &mut Cx<u32>, name: Name, _: Option<&[Value<u32>]>) -> Value<u32> {
         if name == Name::Y {
             self.aside += self.route;
@@ -277,4 +281,37 @@ export function onTick(): Action {
     assert_eq!(looped.0.file, lib);
     assert!(looped.1 > count * 8 / 10);
     assert_eq!(r.outermost("onTick"), r.work);
+}
+
+#[test]
+fn a_remainder_costs_rem_beside_its_node_and_rem_far_where_its_numbers_lie_far_apart() {
+    use bot_lang::api::{REM, REM_FAR, rem_cost};
+    let r = ran(&[(
+        "main.ts",
+        "export function onTick(): Action {
+    const k = bot.y;
+    const big = k * 1e300;
+    const int = k * 1e15;
+    const sum = big + k;
+    const near = int % 3;
+    const far = big % 3;
+    const tiny = k % 1e-310;
+    const none = big % 0;
+    return near + far + tiny + none + sum > 0 ? idle() : done();
+}
+",
+    )]);
+    let plain = r.stmt("const sum = big + k");
+    assert_eq!(r.stmt("const near = int % 3"), plain + REM, "5e15 by 3: 51 bits apart");
+    assert_eq!(r.stmt("const far = big % 3"), plain + REM_FAR, "5e300 by 3");
+    assert_eq!(r.stmt("const tiny = k % 1e-310"), plain + REM_FAR, "a subnormal's exponent its leading bit's");
+    assert_eq!(r.stmt("const none = big % 0"), plain + REM);
+    // At the edge: 2^53 by 1 lies 53 apart, 2^54 by 1 54; the least subnormal 2^-1074 against 2^-1021 53, 2^-1020 54.
+    assert_eq!(rem_cost(2f64.powi(53), 1.0), REM);
+    assert_eq!(rem_cost(-2f64.powi(54), 1.5), REM_FAR);
+    assert_eq!(rem_cost(2f64.powi(-1021), 5e-324), REM);
+    assert_eq!(rem_cost(2f64.powi(-1020), 5e-324), REM_FAR);
+    assert_eq!(rem_cost(3.0, 1e300), REM, "the smaller by the larger");
+    assert_eq!(rem_cost(f64::INFINITY, 3.0), REM);
+    assert_eq!(rem_cost(f64::NAN, 3.0), REM);
 }

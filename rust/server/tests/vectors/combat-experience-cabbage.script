@@ -1,0 +1,2635 @@
+world rsccabbage.conf 0 want_experience_cap=false
+player 0 133 657
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+ip p0 10.0.0.0
+wear p0 1511
+player 1 141 654
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+iron p1 2
+player 2 120 664
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+player 3 135 313
+ip p3 10.0.0.3
+stat p3 0 98 98 384160
+stat p3 1 98 98 384160
+stat p3 2 98 98 384160
+stat p3 3 98 98 384160
+stat p3 4 98 98 384160
+stat p3 5 98 98 384160
+stat p3 6 98 98 384160
+cache p3 freezexp 1
+player 4 136 661
+ip p4 10.0.0.4
+stat p4 0 1 1 40
+stat p4 1 1 1 40
+stat p4 2 1 1 40
+stat p4 3 10 10 4000
+stat p4 4 1 1 40
+stat p4 5 1 1 40
+stat p4 6 1 1 40
+skull p0 p1
+xp p0 17 30000000 0 0
+rng
+setxp p3 7 83
+rng
+stat p3 2 99 98 -294967396
+rng
+stat p0 13 99 98 0
+rng
+setxp p3 3 2147483647
+rng
+setxp p0 10 83
+rng
+stat p1 6 1 1 0
+rng
+xp p0 2 400 0 0
+rng
+stat p1 3 50 1 13034400
+rng
+setlevel p0 4 55 1
+rng
+xp p0 7 30000000 1 0
+rng
+stat p2 0 50 99 2147483600
+rng
+xp p2 1 25 0 0
+rng
+setxp p3 4 83
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=exponential party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0
+player 0 131 671
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+cache p0 onexp_mode 1
+wear p0 1511
+player 1 123 652
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+wear p1 1511
+player 2 144 670
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+ip p2 10.0.0.0
+fatigue p2 149000
+wear p2 1511
+party p0 p1 p2
+xp p1 6 1 0 0
+rng
+xpd p1 0 1 1 1 1 0
+rng
+xp p1 12 -40 0 0
+rng
+xp p0 13 0 1 0
+rng
+xpd p0 600000000 0 0 0 1 1
+rng
+stat p2 12 50 99 83
+rng
+xp p2 5 3 1 0
+rng
+setlevel p2 1 0 0
+rng
+xp p0 15 400 0 0
+rng
+stat p0 2 1 50 83
+rng
+xpd p1 4000 1 1 1 1 0
+rng
+xp p0 1 0 0 0
+rng
+setlevel p0 16 0 1
+rng
+xp p0 1 250000 1 0
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 132 319
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+wear p0 1511
+player 1 145 651
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+player 2 124 313
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+iron p2 1
+player 3 121 654
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+ip p3 10.0.0.0
+stat p3 0 1 50 2147483647
+rng
+setxp p2 12 9000000000
+rng
+xp p2 2 -40 1 0
+rng
+xp p2 10 1 0 0
+rng
+xp p0 4 400 1 1
+rng
+xp p0 6 400 1 0
+rng
+setxp p0 5 4294967295
+rng
+xp p2 4 25 1 0
+rng
+xp p0 15 0 0 0
+rng
+xp p0 2 -40 0 0
+rng
+xp p2 12 1 1 0
+rng
+xp p0 2 9000 1 0
+rng
+xp p2 16 25 0 0
+rng
+stat p1 10 98 1 2147483647
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0 want_fatigue=false
+player 0 122 322
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+wear p0 1511
+player 1 125 657
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+ip p1 10.0.0.0
+party p0
+setxp p1 15 56000000
+rng
+xp p1 5 9000 1 0
+rng
+xp p0 3 30000000 0 0
+rng
+xp p0 0 30000000 1 0
+rng
+setxp p1 10 400
+rng
+xpd p0 7 1 1 1 1 0
+rng
+xpd p1 4000 1 1 1 1 1
+rng
+xpd p0 4000 0 3 0 1 1
+rng
+xpd p1 4000 1 1 1 1 1
+rng
+xpd p0 4000 0 0 3 1 0
+rng
+setlevel p0 0 120 0
+rng
+xpd p0 150 1 1 1 1 1
+rng
+xp p0 15 400 1 0
+rng
+xpd p1 0 0 0 0 1 1
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 130 661
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+wear p0 1511
+player 1 129 316
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+cache p1 freezexp 1
+wear p1 1511
+player 2 127 669
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+cache p2 onexp_mode 1
+wear p2 1511
+setlevel p1 15 120 0
+rng
+setlevel p0 16 0 1
+rng
+xpd p2 7 0 3 0 1 1
+rng
+setxp p0 3 2147483647
+rng
+xp p2 3 0 0 0
+rng
+setxp p0 2 400
+rng
+xp p0 6 9000 1 0
+rng
+setlevel p0 2 1 1
+rng
+xp p2 16 -40 1 0
+rng
+xpd p2 150 0 3 0 1 0
+rng
+setxp p1 6 4294967295
+rng
+xp p1 2 250000 0 0
+rng
+xp p1 12 3 0 0
+rng
+setxp p1 16 4294967295
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=exponential party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=true party_max_size_for_additional_xp=4 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0 want_experience_cap=false want_openpk_points=true
+player 0 144 667
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+fatigue p0 150000
+player 1 121 674
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+party p0 p1
+xp p1 5 2000000000 1 1
+rng
+xpd p0 150 1 1 1 1 0
+rng
+xp p0 4 2000000000 1 0
+rng
+xp p0 13 -40 0 0
+rng
+xp p1 13 -40 1 0
+rng
+setlevel p0 13 -3 1
+rng
+xp p1 12 25 0 1
+rng
+xp p1 2 9000 1 1
+rng
+xp p0 6 250000 0 0
+rng
+xp p1 17 400 1 1
+rng
+xp p1 10 9000 1 1
+rng
+xp p0 2 30000000 1 0
+rng
+xpd p1 0 3 0 0 1 1
+rng
+xp p0 0 30000000 1 1
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 129 670
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+player 1 129 655
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+iron p1 4
+wear p1 1511
+player 2 142 655
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+iron p2 4
+wear p2 1511
+player 3 127 664
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+fatigue p3 149000
+cache p3 onexp_mode 1
+wear p3 1511
+player 4 134 674
+ip p4 10.0.0.4
+stat p4 0 30 30 36000
+stat p4 1 30 30 36000
+stat p4 2 30 30 36000
+stat p4 3 30 30 36000
+stat p4 4 30 30 36000
+stat p4 5 30 30 36000
+stat p4 6 30 30 36000
+ip p4 10.0.0.0
+fatigue p4 140000
+cache p4 freezexp 1
+wear p4 1511
+skull p0 p1
+xp p0 4 1 0 0
+rng
+xpd p3 4000 1 1 1 1 0
+rng
+stat p2 2 50 1 2147483600
+rng
+xp p1 6 3 1 0
+rng
+setlevel p0 1 -3 0
+rng
+stat p0 0 99 1 9223372036854775000
+rng
+xp p3 0 30000000 0 0
+rng
+setxp p0 10 13034431
+rng
+xp p0 16 400 0 0
+rng
+stat p1 12 98 1 4294967000
+rng
+xp p4 0 0 0 0
+rng
+xpd p4 7 0 0 0 1 0
+rng
+xp p3 4 2000000000 1 0
+rng
+xp p3 7 400 0 0
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=other party_share_infinite_range=false party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.95
+player 0 123 653
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+wear p0 1511
+player 1 125 673
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+iron p1 3
+player 2 121 674
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+fatigue p2 150000
+wear p2 1511
+party p0 p1 p2
+xp p2 13 0 1 0
+rng
+setlevel p1 12 1 0
+rng
+xpd p0 4000 0 3 0 1 0
+rng
+stat p1 2 98 1 2147483647
+rng
+xp p1 0 9000 1 1
+rng
+xpd p0 150 1 1 1 1 1
+rng
+stat p0 15 50 1 -294967396
+rng
+xp p2 13 400 0 0
+rng
+xpd p0 600000000 3 0 0 1 1
+rng
+xpd p0 600000000 0 0 3 1 0
+rng
+xp p1 2 -40 0 0
+rng
+setxp p2 10 4294967295
+rng
+xp p2 7 9000 1 0
+rng
+xp p1 17 9000 0 0
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 134 665
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+ip p0 10.0.0.0
+wear p0 1511
+player 1 134 651
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+fatigue p1 140000
+wear p1 1511
+player 2 139 653
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+wear p2 1511
+player 3 129 652
+ip p3 10.0.0.3
+stat p3 0 30 30 36000
+stat p3 1 30 30 36000
+stat p3 2 30 30 36000
+stat p3 3 30 30 36000
+stat p3 4 30 30 36000
+stat p3 5 30 30 36000
+stat p3 6 30 30 36000
+ip p3 10.0.0.0
+wear p3 1511
+player 4 130 668
+ip p4 10.0.0.4
+stat p4 0 30 30 36000
+stat p4 1 30 30 36000
+stat p4 2 30 30 36000
+stat p4 3 30 30 36000
+stat p4 4 30 30 36000
+stat p4 5 30 30 36000
+stat p4 6 30 30 36000
+xp p1 16 -40 0 1
+rng
+xpd p1 600000000 3 0 0 1 1
+rng
+xp p3 15 1 1 0
+rng
+xp p1 4 -40 1 0
+rng
+xp p3 5 30000000 0 1
+rng
+xp p3 12 250000 0 0
+rng
+setlevel p4 10 55 0
+rng
+xp p0 3 -40 1 0
+rng
+setxp p1 10 0
+rng
+setlevel p1 2 55 1
+rng
+xp p2 0 1 0 0
+rng
+stat p0 5 50 1 0
+rng
+setlevel p3 13 55 0
+rng
+setxp p2 0 0
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=exponential party_share_infinite_range=false party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.95
+player 0 120 312
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+player 1 120 675
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+ip p1 10.0.0.0
+cache p1 freezexp 1
+wear p1 1511
+player 2 128 307
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+player 3 137 663
+ip p3 10.0.0.3
+stat p3 0 30 30 36000
+stat p3 1 30 30 36000
+stat p3 2 30 30 36000
+stat p3 3 30 30 36000
+stat p3 4 30 30 36000
+stat p3 5 30 30 36000
+stat p3 6 30 30 36000
+iron p3 1
+fatigue p3 140000
+player 4 121 661
+ip p4 10.0.0.4
+stat p4 0 98 98 384160
+stat p4 1 98 98 384160
+stat p4 2 98 98 384160
+stat p4 3 98 98 384160
+stat p4 4 98 98 384160
+stat p4 5 98 98 384160
+stat p4 6 98 98 384160
+iron p4 4
+fatigue p4 149000
+party p0 p1 p2 p3 p4
+setxp p0 6 56000000
+rng
+xp p3 0 25 0 0
+rng
+setxp p4 6 13034431
+rng
+xp p4 3 25 0 0
+rng
+xpd p2 0 0 0 3 1 0
+rng
+xpd p4 150 3 0 0 1 1
+rng
+xpd p1 600000000 0 3 0 1 1
+rng
+xp p0 7 2000000000 1 1
+rng
+xp p3 13 3 1 0
+rng
+xp p4 7 25 0 0
+rng
+xp p3 12 0 1 0
+rng
+xp p2 13 3 0 1
+rng
+xpd p0 150 0 3 0 1 0
+rng
+stat p3 5 1 99 -100
+rng
+state
+events
+world rsccabbage.conf 0 want_experience_cap=true want_fatigue=false
+player 0 131 655
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+ip p0 10.0.0.0
+player 1 134 673
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+ip p1 10.0.0.0
+iron p1 1
+fatigue p1 140000
+wear p1 1511
+xp p0 1 400 0 0
+rng
+setlevel p1 10 120 0
+rng
+stat p1 4 50 99 -294967396
+rng
+xp p0 13 250000 0 0
+rng
+setlevel p0 12 120 0
+rng
+xp p1 10 25 0 0
+rng
+setxp p0 10 13034431
+rng
+xpd p1 150 0 0 3 1 1
+rng
+xp p1 10 25 1 0
+rng
+xp p1 17 1 1 0
+rng
+xpd p0 150 1 1 1 1 1
+rng
+setlevel p0 1 1 0
+rng
+setxp p0 16 0
+rng
+xp p0 0 250000 1 0
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=other party_share_infinite_range=false party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.4
+player 0 143 319
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+iron p0 3
+player 1 130 323
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+party p0
+xp p1 13 30000000 1 0
+rng
+xp p1 0 0 0 0
+rng
+xp p1 5 9000 0 0
+rng
+xp p0 6 30000000 0 0
+rng
+xp p0 2 30000000 1 0
+rng
+xpd p1 150 0 3 0 1 1
+rng
+xp p0 16 30000000 1 0
+rng
+setxp p1 6 0
+rng
+xp p1 3 3 1 0
+rng
+xpd p1 150 0 0 3 1 1
+rng
+stat p0 4 1 99 0
+rng
+setlevel p1 7 0 1
+rng
+xp p1 5 30000000 1 0
+rng
+setlevel p0 6 -3 0
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 121 673
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+fatigue p0 140000
+wear p0 1511
+player 1 137 655
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+skull p0 p1
+xp p1 12 2000000000 0 0
+rng
+setlevel p1 3 55 1
+rng
+stat p1 6 98 1 0
+rng
+xpd p0 600000000 0 0 0 1 1
+rng
+xp p0 0 0 0 0
+rng
+setxp p1 7 -5
+rng
+stat p1 6 98 98 2147483647
+rng
+xp p0 16 1 1 0
+rng
+xpd p1 150 0 0 3 1 1
+rng
+stat p0 16 98 99 83
+rng
+setxp p1 5 13034431
+rng
+xpd p0 0 0 3 0 1 0
+rng
+stat p0 1 99 1 83
+rng
+xpd p1 150 0 0 0 1 1
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.95
+player 0 121 325
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+wear p0 1511
+player 1 125 655
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+party
+setlevel p1 0 55 1
+rng
+xp p1 0 25 1 0
+rng
+stat p0 17 98 1 -100
+rng
+xp p0 16 1 1 0
+rng
+xpd p0 4000 0 0 0 1 0
+rng
+setxp p0 13 13034431
+rng
+xp p1 17 9000 1 0
+rng
+xp p0 1 3 1 1
+rng
+xp p0 6 1 1 0
+rng
+xp p0 16 1 1 0
+rng
+setxp p1 3 2147483647
+rng
+stat p0 6 98 1 0
+rng
+stat p0 4 50 98 0
+rng
+xpd p1 4000 1 1 1 1 0
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 126 663
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 135 659
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+iron p1 4
+player 2 125 660
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+ip p2 10.0.0.0
+wear p2 1511
+player 3 121 666
+ip p3 10.0.0.3
+stat p3 0 98 98 384160
+stat p3 1 98 98 384160
+stat p3 2 98 98 384160
+stat p3 3 98 98 384160
+stat p3 4 98 98 384160
+stat p3 5 98 98 384160
+stat p3 6 98 98 384160
+player 4 138 670
+ip p4 10.0.0.4
+stat p4 0 30 30 36000
+stat p4 1 30 30 36000
+stat p4 2 30 30 36000
+stat p4 3 30 30 36000
+stat p4 4 30 30 36000
+stat p4 5 30 30 36000
+stat p4 6 30 30 36000
+xp p0 12 3 1 0
+rng
+xpd p4 150 1 1 1 1 0
+rng
+xp p1 12 400 1 0
+rng
+setxp p1 17 56000000
+rng
+setxp p0 1 400
+rng
+setlevel p0 17 1 0
+rng
+xp p4 17 25 0 0
+rng
+xp p2 10 400 0 0
+rng
+xpd p1 600000000 1 1 1 1 1
+rng
+setlevel p0 13 1 0
+rng
+setxp p4 16 400
+rng
+xp p0 13 30000000 1 0
+rng
+xpd p1 600000000 0 0 3 1 1
+rng
+xp p4 2 3 1 0
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.4 want_experience_cap=false
+player 0 126 650
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+fatigue p0 149000
+player 1 142 661
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+wear p1 1511
+party p0 p1
+stat p1 2 98 50 2147483647
+rng
+stat p0 1 1 98 13034400
+rng
+stat p0 1 1 1 2147483647
+rng
+xp p1 5 9000 0 0
+rng
+xp p1 15 400 0 0
+rng
+stat p0 7 50 1 2147483647
+rng
+xp p0 5 25 1 0
+rng
+xp p1 3 1 1 0
+rng
+setlevel p1 13 0 0
+rng
+xpd p1 4000 1 1 1 1 1
+rng
+xp p0 1 2000000000 0 0
+rng
+xp p1 16 250000 1 0
+rng
+xp p1 15 2000000000 0 0
+rng
+xp p1 5 1 0 0
+rng
+state
+events
+world rsccabbage.conf 0 want_openpk_points=true
+player 0 144 671
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+wear p0 1511
+player 1 124 660
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+ip p1 10.0.0.0
+iron p1 3
+cache p1 onexp_mode 1
+wear p1 1511
+player 2 139 669
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+stat p2 12 1 1 0
+rng
+xpd p0 0 0 3 0 1 0
+rng
+xp p2 0 250000 0 0
+rng
+xp p2 0 250000 0 0
+rng
+xp p2 4 30000000 0 0
+rng
+xp p0 1 1 1 0
+rng
+setlevel p1 6 0 0
+rng
+xp p1 15 25 1 0
+rng
+setxp p2 17 13034431
+rng
+setlevel p0 17 -3 0
+rng
+stat p1 16 98 50 2147483647
+rng
+xp p0 4 0 0 0
+rng
+xpd p2 4000 0 0 3 1 0
+rng
+xpd p2 600000000 3 0 0 1 0
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=exponential party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.4 want_fatigue=false
+player 0 133 311
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+cache p0 onexp_mode 1
+wear p0 1511
+player 1 145 321
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+wear p1 1511
+player 2 141 316
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+fatigue p2 150000
+player 3 131 665
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+ip p3 10.0.0.0
+iron p3 4
+party p1 p2 p3
+setlevel p3 13 1 0
+rng
+xp p0 6 400 1 0
+rng
+xp p0 2 0 0 0
+rng
+xp p0 13 1 0 1
+rng
+xp p0 5 250000 1 0
+rng
+xp p2 7 -40 1 1
+rng
+xp p3 4 9000 1 0
+rng
+setlevel p2 4 120 1
+rng
+xpd p1 600000000 0 0 3 1 0
+rng
+setlevel p0 1 1 1
+rng
+setxp p0 12 9000000000
+rng
+setxp p1 10 -5
+rng
+xp p0 16 1 1 0
+rng
+setxp p3 1 400
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 126 651
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 125 315
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+skull p0 p1
+setxp p0 16 0
+rng
+stat p0 7 50 1 4294967295
+rng
+xp p0 16 30000000 0 0
+rng
+xp p0 2 400 1 0
+rng
+setxp p0 16 56000000
+rng
+stat p0 16 99 99 4294967000
+rng
+setxp p1 15 0
+rng
+xpd p1 0 1 1 1 1 0
+rng
+xp p1 16 2000000000 1 0
+rng
+stat p1 3 98 98 9223372036854775000
+rng
+xpd p1 600000000 3 0 0 1 0
+rng
+xp p1 13 400 1 0
+rng
+xpd p1 0 0 0 3 1 1
+rng
+xp p0 5 30000000 1 0
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=exponential party_share_infinite_range=false party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.4
+player 0 139 316
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+iron p0 3
+player 1 141 651
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+player 2 135 668
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+ip p2 10.0.0.0
+iron p2 3
+wear p2 1511
+party p1
+setlevel p1 4 120 0
+rng
+xpd p1 600000000 0 0 3 1 1
+rng
+setxp p0 4 9000000000
+rng
+xp p2 4 -40 1 0
+rng
+setlevel p2 7 55 1
+rng
+xp p2 17 25 0 0
+rng
+setxp p2 15 9000000000
+rng
+stat p0 15 50 50 9223372036854775000
+rng
+xp p0 4 250000 0 0
+rng
+xp p0 5 400 1 1
+rng
+xp p0 3 25 0 0
+rng
+setxp p2 3 -5
+rng
+setlevel p1 15 55 0
+rng
+setxp p1 5 83
+rng
+state
+events
+world rsccabbage.conf 0 want_experience_cap=true
+player 0 129 669
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+wear p0 1511
+player 1 141 671
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+wear p1 1511
+xpd p0 7 1 1 1 1 0
+rng
+xp p0 1 2000000000 1 0
+rng
+xp p0 1 9000 1 0
+rng
+setlevel p0 4 55 0
+rng
+stat p0 6 99 98 9223372036854775000
+rng
+xp p0 15 400 0 0
+rng
+stat p1 5 50 99 2147483600
+rng
+xp p0 2 2000000000 0 0
+rng
+xpd p0 4000 0 0 0 1 0
+rng
+stat p0 16 98 99 -294967396
+rng
+setlevel p0 3 1 1
+rng
+setlevel p0 2 1 1
+rng
+xp p1 7 2000000000 0 0
+rng
+xp p0 3 1 1 0
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.95
+player 0 145 666
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+iron p0 2
+player 1 134 672
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+player 2 120 657
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+player 3 134 667
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+ip p3 10.0.0.0
+iron p3 3
+wear p3 1511
+party p0 p1 p2 p3
+xp p1 12 25 0 0
+rng
+xpd p0 600000000 0 0 0 1 0
+rng
+stat p0 1 98 98 13034400
+rng
+xp p0 15 250000 1 0
+rng
+xpd p2 4000 0 0 0 1 1
+rng
+setxp p2 1 0
+rng
+setlevel p0 15 -3 1
+rng
+xp p0 10 -40 0 0
+rng
+setxp p2 1 13034431
+rng
+xp p3 7 400 1 0
+rng
+xp p0 15 9000 1 0
+rng
+stat p2 7 98 1 83
+rng
+stat p1 4 98 50 4294967000
+rng
+xpd p2 7 0 0 0 1 1
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 124 651
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+wear p0 1511
+player 1 135 655
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+setlevel p0 0 0 0
+rng
+setlevel p0 0 120 0
+rng
+setxp p0 12 56000000
+rng
+xp p1 4 0 0 0
+rng
+xp p0 12 1 1 0
+rng
+xp p1 10 1 0 0
+rng
+xpd p1 0 1 1 1 1 0
+rng
+setlevel p0 6 120 0
+rng
+xp p1 6 -40 0 1
+rng
+setxp p0 16 83
+rng
+setlevel p1 13 55 1
+rng
+xp p0 5 2000000000 1 0
+rng
+xp p0 10 400 1 0
+rng
+setxp p0 10 56000000
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0
+player 0 143 668
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+iron p0 1
+wear p0 1511
+player 1 130 674
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+ip p1 10.0.0.0
+player 2 124 663
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+fatigue p2 140000
+player 3 133 312
+ip p3 10.0.0.3
+stat p3 0 98 98 384160
+stat p3 1 98 98 384160
+stat p3 2 98 98 384160
+stat p3 3 98 98 384160
+stat p3 4 98 98 384160
+stat p3 5 98 98 384160
+stat p3 6 98 98 384160
+cache p3 freezexp 1
+cache p3 onexp_mode 1
+player 4 135 652
+ip p4 10.0.0.4
+stat p4 0 98 98 384160
+stat p4 1 98 98 384160
+stat p4 2 98 98 384160
+stat p4 3 98 98 384160
+stat p4 4 98 98 384160
+stat p4 5 98 98 384160
+stat p4 6 98 98 384160
+ip p4 10.0.0.0
+party p0 p1 p2 p3 p4
+xp p0 15 1 0 0
+rng
+stat p1 7 50 1 2147483647
+rng
+xp p0 17 30000000 1 0
+rng
+xpd p3 0 1 1 1 1 0
+rng
+xp p1 17 30000000 1 0
+rng
+xp p1 17 2000000000 1 0
+rng
+xp p4 1 1 0 0
+rng
+xp p2 1 30000000 1 0
+rng
+xpd p2 0 1 1 1 1 1
+rng
+xp p2 17 9000 0 0
+rng
+xp p0 12 25 1 0
+rng
+setlevel p2 13 55 1
+rng
+xp p0 1 -40 1 0
+rng
+stat p4 17 1 50 2147483600
+rng
+state
+events
+world rsccabbage.conf 0 want_fatigue=false
+player 0 134 665
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+fatigue p0 149000
+player 1 121 304
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+ip p1 10.0.0.0
+fatigue p1 150000
+player 2 142 653
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+cache p2 onexp_mode 1
+player 3 121 305
+ip p3 10.0.0.3
+stat p3 0 30 30 36000
+stat p3 1 30 30 36000
+stat p3 2 30 30 36000
+stat p3 3 30 30 36000
+stat p3 4 30 30 36000
+stat p3 5 30 30 36000
+stat p3 6 30 30 36000
+cache p3 onexp_mode 1
+skull p0 p1
+xp p3 1 3 1 0
+rng
+setxp p1 2 -5
+rng
+setlevel p0 2 0 1
+rng
+setlevel p0 3 1 0
+rng
+xp p0 4 1 0 0
+rng
+xpd p0 7 3 0 0 1 1
+rng
+xp p1 13 1 1 1
+rng
+xp p0 4 2000000000 1 0
+rng
+setxp p2 1 2147483647
+rng
+xp p0 17 2000000000 0 1
+rng
+xp p0 12 25 1 0
+rng
+xp p0 1 9000 1 0
+rng
+xp p2 12 2000000000 0 1
+rng
+stat p1 7 50 1 4294967295
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=1 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0 want_experience_cap=false
+player 0 136 672
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+ip p0 10.0.0.0
+player 1 131 651
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+fatigue p1 149000
+cache p1 freezexp 1
+player 2 124 667
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+player 3 145 664
+ip p3 10.0.0.3
+stat p3 0 30 30 36000
+stat p3 1 30 30 36000
+stat p3 2 30 30 36000
+stat p3 3 30 30 36000
+stat p3 4 30 30 36000
+stat p3 5 30 30 36000
+stat p3 6 30 30 36000
+player 4 120 659
+ip p4 10.0.0.4
+stat p4 0 1 1 40
+stat p4 1 1 1 40
+stat p4 2 1 1 40
+stat p4 3 10 10 4000
+stat p4 4 1 1 40
+stat p4 5 1 1 40
+stat p4 6 1 1 40
+ip p4 10.0.0.0
+wear p4 1511
+party p0 p1 p2 p3 p4
+xp p3 12 0 0 0
+rng
+xp p1 6 30000000 1 0
+rng
+stat p2 0 1 98 -294967396
+rng
+setxp p3 1 4294967295
+rng
+xp p0 17 9000 1 0
+rng
+setxp p2 6 400
+rng
+stat p4 1 98 50 -294967396
+rng
+setlevel p0 3 0 1
+rng
+setxp p0 13 4294967295
+rng
+setlevel p3 5 1 0
+rng
+setxp p4 16 4294967295
+rng
+setlevel p2 13 120 0
+rng
+setlevel p3 13 -3 1
+rng
+xp p3 12 3 0 1
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 133 320
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+player 1 138 317
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+cache p1 freezexp 1
+player 2 129 325
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+ip p2 10.0.0.0
+wear p2 1511
+player 3 139 654
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+ip p3 10.0.0.0
+fatigue p3 140000
+wear p3 1511
+setlevel p1 17 55 1
+rng
+xp p2 1 400 0 0
+rng
+stat p2 12 50 1 -100
+rng
+xpd p1 0 1 1 1 1 1
+rng
+xp p2 5 25 0 0
+rng
+xp p2 7 30000000 1 0
+rng
+setlevel p1 16 0 0
+rng
+xpd p0 600000000 0 0 3 1 0
+rng
+stat p1 5 99 50 9223372036854775000
+rng
+xp p2 16 3 1 0
+rng
+xp p3 7 250000 1 0
+rng
+xp p2 3 0 1 0
+rng
+xp p1 6 2000000000 0 0
+rng
+setlevel p0 2 0 1
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=exponential party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=false party_iron_man_can_share=true party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.95 want_openpk_points=true
+player 0 121 316
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 137 662
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+wear p1 1511
+player 2 145 667
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+ip p2 10.0.0.0
+fatigue p2 140000
+wear p2 1511
+party p0 p1
+xp p1 4 1 1 0
+rng
+xp p2 7 250000 0 1
+rng
+xp p1 0 400 1 0
+rng
+xpd p1 0 0 3 0 1 0
+rng
+xpd p2 600000000 1 1 1 1 0
+rng
+stat p2 2 50 1 -100
+rng
+stat p2 5 50 98 -294967396
+rng
+xp p1 4 2000000000 1 0
+rng
+xp p1 6 250000 0 0
+rng
+xp p0 5 1 0 0
+rng
+stat p1 12 1 1 -100
+rng
+xpd p1 150 0 0 3 1 0
+rng
+xpd p1 4000 3 0 0 1 0
+rng
+xpd p0 150 0 0 3 1 0
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 123 657
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+ip p0 10.0.0.0
+player 1 126 657
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+cache p1 freezexp 1
+player 2 138 311
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+player 3 136 666
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+iron p3 1
+wear p3 1511
+player 4 133 310
+ip p4 10.0.0.4
+stat p4 0 30 30 36000
+stat p4 1 30 30 36000
+stat p4 2 30 30 36000
+stat p4 3 30 30 36000
+stat p4 4 30 30 36000
+stat p4 5 30 30 36000
+stat p4 6 30 30 36000
+setlevel p2 13 0 0
+rng
+setlevel p2 4 120 0
+rng
+xp p1 1 30000000 0 0
+rng
+xp p4 17 2000000000 1 0
+rng
+xp p3 5 250000 1 0
+rng
+xp p1 1 400 0 0
+rng
+setxp p4 2 13034431
+rng
+stat p2 5 50 50 -100
+rng
+setxp p0 17 13034431
+rng
+xp p2 0 3 1 0
+rng
+xp p3 3 9000 1 0
+rng
+xpd p1 150 1 1 1 1 0
+rng
+xpd p4 600000000 3 0 0 1 1
+rng
+xpd p1 4000 3 0 0 1 1
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=exponential party_share_infinite_range=false party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.4
+player 0 130 661
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+wear p0 1511
+player 1 142 654
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+player 2 144 312
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+cache p2 freezexp 1
+wear p2 1511
+player 3 134 667
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+wear p3 1511
+player 4 137 651
+ip p4 10.0.0.4
+stat p4 0 98 98 384160
+stat p4 1 98 98 384160
+stat p4 2 98 98 384160
+stat p4 3 98 98 384160
+stat p4 4 98 98 384160
+stat p4 5 98 98 384160
+stat p4 6 98 98 384160
+wear p4 1511
+party p0 p1 p3 p4
+xp p3 4 2000000000 1 0
+rng
+xp p4 12 250000 0 0
+rng
+xpd p2 4000 3 0 0 1 0
+rng
+setlevel p0 6 55 1
+rng
+xp p4 0 30000000 0 0
+rng
+setxp p4 1 9000000000
+rng
+stat p1 16 1 1 -294967396
+rng
+xp p1 6 2000000000 1 1
+rng
+xp p1 3 25 1 0
+rng
+xp p1 16 3 1 0
+rng
+xp p0 0 3 0 0
+rng
+stat p0 2 99 1 0
+rng
+xp p2 13 25 0 0
+rng
+stat p4 17 50 98 4294967295
+rng
+state
+events
+world rsccabbage.conf 0 want_experience_cap=true
+player 0 129 316
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+iron p0 2
+fatigue p0 149000
+player 1 122 670
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+wear p1 1511
+player 2 141 672
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+iron p2 3
+wear p2 1511
+skull p0 p1
+xp p0 5 9000 1 0
+rng
+xpd p1 150 0 0 0 1 1
+rng
+setlevel p2 1 55 1
+rng
+setxp p1 5 83
+rng
+xp p0 5 2000000000 1 0
+rng
+stat p0 13 50 98 4294967295
+rng
+xpd p1 4000 0 0 0 1 0
+rng
+xp p2 2 3 0 0
+rng
+xp p0 15 1 1 0
+rng
+setxp p0 5 400
+rng
+stat p0 5 99 1 83
+rng
+setlevel p2 16 120 1
+rng
+setlevel p0 13 1 1
+rng
+xpd p0 600000000 3 0 0 1 0
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=other party_share_infinite_range=false party_share_with_same_ip=true party_iron_man_can_share=true party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.06 party_distance_percent_decrease=0.07 party_save_xp_for_skiller_percent=0.4 want_fatigue=false
+player 0 120 665
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+player 1 126 665
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+ip p1 10.0.0.0
+player 2 121 654
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+ip p2 10.0.0.0
+iron p2 2
+fatigue p2 140000
+cache p2 freezexp 1
+wear p2 1511
+party p0 p1 p2
+xp p1 5 1 1 0
+rng
+setlevel p2 1 0 1
+rng
+xp p0 17 9000 0 0
+rng
+xp p2 7 25 1 0
+rng
+xp p2 7 250000 0 0
+rng
+xp p1 17 400 1 0
+rng
+setxp p2 1 13034431
+rng
+xp p0 1 25 1 0
+rng
+xp p2 0 400 1 0
+rng
+setxp p1 3 400
+rng
+xp p1 3 250000 0 0
+rng
+xp p2 17 3 1 0
+rng
+stat p0 13 98 50 9223372036854775000
+rng
+xp p0 15 400 1 0
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 131 660
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+iron p0 1
+wear p0 1511
+player 1 133 670
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+cache p1 onexp_mode 1
+wear p1 1511
+player 2 121 672
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+wear p2 1511
+xp p1 7 250000 1 0
+rng
+xp p2 10 25 0 0
+rng
+xpd p1 0 0 3 0 1 1
+rng
+setlevel p2 3 0 1
+rng
+xp p1 3 30000000 0 0
+rng
+xp p0 6 1 1 0
+rng
+xp p1 0 2000000000 0 0
+rng
+xp p0 5 1 1 0
+rng
+xp p1 12 9000 1 0
+rng
+xpd p1 150 3 0 0 1 0
+rng
+setxp p0 4 2147483647
+rng
+stat p0 16 1 98 4294967000
+rng
+xp p0 16 2000000000 1 0
+rng
+xpd p0 7 0 0 3 1 1
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=linear party_share_infinite_range=false party_share_with_same_ip=false party_iron_man_can_share=false party_max_size_for_additional_xp=2 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.95
+player 0 139 671
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+wear p0 1511
+player 1 139 674
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+player 2 120 656
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+wear p2 1511
+player 3 123 662
+ip p3 10.0.0.3
+stat p3 0 98 98 384160
+stat p3 1 98 98 384160
+stat p3 2 98 98 384160
+stat p3 3 98 98 384160
+stat p3 4 98 98 384160
+stat p3 5 98 98 384160
+stat p3 6 98 98 384160
+party p0 p1 p2 p3
+xp p0 12 25 1 0
+rng
+xp p3 5 -40 0 1
+rng
+stat p0 16 99 99 9223372036854775000
+rng
+xp p2 7 1 0 0
+rng
+setxp p2 12 2147483647
+rng
+xpd p1 150 0 0 3 1 1
+rng
+xpd p1 0 3 0 0 1 1
+rng
+setxp p3 4 83
+rng
+xpd p0 150 0 0 3 1 0
+rng
+xpd p3 0 1 1 1 1 1
+rng
+xp p1 0 -40 0 0
+rng
+xpd p1 4000 0 0 0 1 0
+rng
+xp p1 13 -40 1 0
+rng
+stat p2 13 99 98 -100
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 122 309
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+ip p0 10.0.0.0
+player 1 124 307
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+wear p1 1511
+player 2 145 669
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+cache p2 freezexp 1
+wear p2 1511
+stat p0 5 98 98 2147483600
+rng
+xp p2 17 25 1 0
+rng
+xp p0 7 9000 0 0
+rng
+setlevel p1 5 -3 1
+rng
+xpd p1 0 3 0 0 1 1
+rng
+xpd p1 600000000 0 0 0 1 1
+rng
+xp p2 2 30000000 1 0
+rng
+xpd p1 600000000 0 0 3 1 1
+rng
+xp p0 2 30000000 0 0
+rng
+xp p0 6 30000000 0 0
+rng
+stat p1 6 50 99 4294967295
+rng
+stat p2 13 50 1 4294967000
+rng
+stat p0 17 98 99 4294967295
+rng
+setxp p0 7 56000000
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=linear party_share_distance_algorithm=other party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.9 party_save_xp_for_skiller_percent=0.95 want_experience_cap=true
+player 0 142 650
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 124 661
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+ip p1 10.0.0.0
+player 2 121 672
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+cache p2 freezexp 1
+wear p2 1511
+party p0 p1 p2
+setlevel p2 0 1 1
+rng
+xp p1 17 400 0 0
+rng
+xp p0 17 400 1 0
+rng
+stat p2 7 1 99 2147483600
+rng
+xp p2 6 30000000 0 0
+rng
+xp p2 0 1 1 0
+rng
+xp p2 3 400 1 1
+rng
+xp p1 1 2000000000 1 1
+rng
+xp p0 12 400 1 0
+rng
+setlevel p2 3 1 1
+rng
+xp p2 7 250000 1 0
+rng
+stat p2 12 50 99 13034400
+rng
+xpd p1 600000000 0 0 0 1 1
+rng
+xpd p0 4000 0 3 0 1 1
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 138 650
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+player 1 123 656
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+wear p1 1511
+player 2 136 659
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+ip p2 10.0.0.0
+skull p0 p1
+stat p0 16 98 98 83
+rng
+stat p0 5 99 99 83
+rng
+xp p2 13 3 1 1
+rng
+xp p1 4 250000 1 0
+rng
+xp p1 7 30000000 0 0
+rng
+xp p0 7 250000 1 0
+rng
+stat p2 6 98 98 2147483600
+rng
+xp p1 12 0 0 0
+rng
+xp p2 3 25 1 0
+rng
+xp p2 10 25 0 0
+rng
+xp p2 3 25 1 1
+rng
+xp p2 4 30000000 0 0
+rng
+xp p0 10 9000 1 0
+rng
+setxp p1 7 -5
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=linear party_share_infinite_range=false party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.5 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0.95
+player 0 144 663
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+wear p0 1511
+player 1 124 675
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+player 2 126 656
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+cache p2 freezexp 1
+wear p2 1511
+party p0 p1
+setxp p0 2 -5
+rng
+setxp p0 16 13034431
+rng
+xpd p1 4000 1 1 1 1 0
+rng
+xp p2 5 9000 0 0
+rng
+xp p1 12 400 1 0
+rng
+xp p0 6 2000000000 0 1
+rng
+xp p1 16 400 0 0
+rng
+xp p1 16 250000 1 0
+rng
+xpd p0 150 0 0 3 1 0
+rng
+xpd p2 150 3 0 0 1 1
+rng
+stat p0 17 98 50 0
+rng
+xp p2 7 0 0 0
+rng
+setxp p1 2 13034431
+rng
+xp p1 6 -40 1 0
+rng
+state
+events
+world rsccabbage.conf 0 want_fatigue=true want_openpk_points=true
+player 0 145 303
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+wear p0 1511
+player 1 145 656
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+player 2 136 660
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+iron p2 3
+wear p2 1511
+player 3 131 658
+ip p3 10.0.0.3
+stat p3 0 1 1 40
+stat p3 1 1 1 40
+stat p3 2 1 1 40
+stat p3 3 10 10 4000
+stat p3 4 1 1 40
+stat p3 5 1 1 40
+stat p3 6 1 1 40
+setlevel p0 1 55 1
+rng
+setxp p0 1 -5
+rng
+xp p2 7 250000 0 0
+rng
+setlevel p2 3 1 0
+rng
+setxp p1 15 0
+rng
+xp p2 10 30000000 1 0
+rng
+xp p1 3 2000000000 1 0
+rng
+xp p2 17 1 0 0
+rng
+xpd p2 4000 0 0 3 1 0
+rng
+xp p1 6 0 1 0
+rng
+xp p0 2 25 1 0
+rng
+setxp p1 12 83
+rng
+xp p1 10 3 1 0
+rng
+xp p3 16 400 0 1
+rng
+state
+events
+world rsccabbage.conf 0 want_party_xp_share=true party_share_size_algorithm=other party_share_distance_algorithm=linear party_share_infinite_range=true party_share_with_same_ip=true party_iron_man_can_share=false party_max_size_for_additional_xp=3 party_additional_xp_percent_per_player=0.013 party_distance_percent_decrease=0.2 party_save_xp_for_skiller_percent=0
+player 0 120 660
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+ip p0 10.0.0.0
+iron p0 3
+wear p0 1511
+player 1 141 302
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+ip p1 10.0.0.0
+iron p1 4
+fatigue p1 149000
+wear p1 1511
+party p0 p1
+xp p0 2 250000 0 0
+rng
+setxp p1 10 4294967295
+rng
+setlevel p1 3 1 0
+rng
+setlevel p1 6 1 1
+rng
+stat p1 1 98 99 4294967295
+rng
+xp p1 16 -40 0 0
+rng
+setlevel p1 12 1 1
+rng
+setxp p1 4 9000000000
+rng
+stat p1 6 50 50 13034400
+rng
+xp p1 12 3 0 0
+rng
+xp p0 1 -40 0 0
+rng
+setxp p0 4 56000000
+rng
+xp p0 6 30000000 0 0
+rng
+xp p1 6 3 1 0
+rng
+state
+events

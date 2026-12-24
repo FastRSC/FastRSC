@@ -50,31 +50,86 @@ final class Sources {
     /** The qualified name of every type the plugin tree declares, nested types included. */
     final Set<String> pluginTypes = new HashSet<>();
 
+    /** The roots {@link #load} parses as core: {@link #core}, and for fastrsc's own tree the generated API beside it. */
+    final List<Path> coreRoots;
+
     Sources(Path server) throws IOException {
+        this(server, List.of(server.resolve("src")), server.resolve("plugins"), List.of(), jarsOf(server.resolve("lib")),
+                ParserConfiguration.LanguageLevel.JAVA_8);
+    }
+
+    /**
+     * fastrsc's own content: the plugins of {@code content}, with {@code content-api}'s two roots as the core and the
+     * engine's modules resolved but not parsed up front. The translator to Rust reads this tree.
+     *
+     * @param jars the libraries the content API names in its signatures
+     */
+    static Sources ofFastrsc(Path checkout, List<Path> jars) throws IOException {
+        return new Sources(checkout,
+                List.of(checkout.resolve("content-api/src/main/java"), checkout.resolve("content-api/src/generated/java")),
+                checkout.resolve("content/src/main/java"),
+                List.of(checkout.resolve("server/src/main/java"), checkout.resolve("world/src/main/java"),
+                        checkout.resolve("net/src/main/java"), checkout.resolve("prelogin/src/main/java")),
+                jars, ParserConfiguration.LanguageLevel.RAW);
+    }
+
+    /**
+     * {@code level} set on {@code c}. The parser's newest level refuses the unnamed variable ({@code var _}) fastrsc's
+     * own tree uses, so that tree parses raw, with no validation, and with the one post-processing step its sources
+     * need: {@code var} as a type of its own.
+     */
+    private static ParserConfiguration configured(ParserConfiguration c, ParserConfiguration.LanguageLevel level) {
+        c.setLanguageLevel(level);
+        if (level == ParserConfiguration.LanguageLevel.RAW) {
+            com.github.javaparser.ast.validator.postprocessors.Java10PostProcessor var =
+                    new com.github.javaparser.ast.validator.postprocessors.Java10PostProcessor();
+            c.getProcessors().add(() -> new com.github.javaparser.Processor() {
+                @Override
+                public void postProcess(ParseResult<? extends com.github.javaparser.ast.Node> result, ParserConfiguration configuration) {
+                    var.postProcess(result, configuration);
+                }
+            });
+        }
+        return c;
+    }
+
+    private static List<Path> jarsOf(Path lib) throws IOException {
+        try (Stream<Path> jars = Files.list(lib)) {
+            return jars.filter(p -> p.toString().endsWith(".jar")).sorted().toList();
+        }
+    }
+
+    private Sources(Path server, List<Path> coreRoots, Path plugins, List<Path> resolvedOnly, List<Path> jars,
+            ParserConfiguration.LanguageLevel level) throws IOException {
         this.server = server;
-        this.core = server.resolve("src");
-        this.plugins = server.resolve("plugins");
+        this.coreRoots = coreRoots;
+        this.core = coreRoots.get(0);
+        this.plugins = plugins;
         CombinedTypeSolver types = new CombinedTypeSolver();
         this.types = types;
         types.add(new ReflectionTypeSolver(true));
         types.add(parsed);
-        ParserConfiguration parse = new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_8);
-        types.add(new JavaParserTypeSolver(core, parse));
+        ParserConfiguration parse = configured(new ParserConfiguration(), level);
+        for (Path root : coreRoots) {
+            types.add(new JavaParserTypeSolver(root, parse));
+        }
         types.add(new JavaParserTypeSolver(plugins, parse));
-        try (Stream<Path> jars = Files.list(server.resolve("lib"))) {
-            for (Path jar : jars.filter(p -> p.toString().endsWith(".jar")).sorted().toList()) {
-                types.add(new JarTypeSolver(jar));
+        for (Path root : resolvedOnly) {
+            if (Files.isDirectory(root)) {
+                types.add(new JavaParserTypeSolver(root, parse));
             }
+        }
+        for (Path jar : jars) {
+            types.add(new JarTypeSolver(jar));
         }
         JavaSymbolSolver solver = new JavaSymbolSolver(types);
         // The type solvers' own parses resolve too: a declaration reached through toAst() is one of them.
         parse.setSymbolResolver(solver);
-        this.config = new ParserConfiguration()
-                .setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_8)
-                .setStoreTokens(false)
+        // The translation to Rust keeps comments, which a parse without tokens drops.
+        this.config = configured(new ParserConfiguration(), level)
+                .setStoreTokens(level == ParserConfiguration.LanguageLevel.RAW)
                 .setSymbolResolver(solver);
-        this.lexical = new ParserConfiguration()
-                .setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_8)
+        this.lexical = configured(new ParserConfiguration(), level)
                 .setSymbolResolver(solver);
     }
 
@@ -94,10 +149,12 @@ final class Sources {
             parsed.add(cu);
         }
         if (withCore) {
-            for (Path p : javaFiles(core)) {
-                CompilationUnit cu = parse(parser, p);
-                coreUnits.put(core.relativize(p).toString(), cu);
-                parsed.add(cu);
+            for (Path root : coreRoots) {
+                for (Path p : javaFiles(root)) {
+                    CompilationUnit cu = parse(parser, p);
+                    coreUnits.put(root.relativize(p).toString(), cu);
+                    parsed.add(cu);
+                }
             }
         }
         return this;

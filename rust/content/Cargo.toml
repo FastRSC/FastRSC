@@ -1,0 +1,23 @@
+# Written by tools/content-tools (RustPort); not edited by hand.
+[package]
+name = "fastrsc-content"
+description = "The content plugins, translated from the Java plugins by tools/content-tools (RustPort): the table of them all."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+fastrsc-content-api = { path = "../content-api" }
+fastrsc-content-authentic-commands = { path = "crates/authentic-commands" }
+fastrsc-content-authentic-defaults = { path = "crates/authentic-defaults" }
+fastrsc-content-authentic-itemactions = { path = "crates/authentic-itemactions" }
+fastrsc-content-authentic-minigames = { path = "crates/authentic-minigames" }
+fastrsc-content-authentic-misc = { path = "crates/authentic-misc" }
+fastrsc-content-authentic-npcs = { path = "crates/authentic-npcs" }
+fastrsc-content-authentic-quests-free = { path = "crates/authentic-quests-free" }
+fastrsc-content-authentic-quests-members = { path = "crates/authentic-quests-members" }
+fastrsc-content-authentic-skills = { path = "crates/authentic-skills" }
+fastrsc-content-common = { path = "crates/common" }
+fastrsc-content-custom = { path = "crates/custom" }
+fastrsc-content-retro = { path = "crates/retro" }

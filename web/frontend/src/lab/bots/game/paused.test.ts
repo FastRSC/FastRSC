@@ -1,6 +1,6 @@
-// A paused run's edits of a bot's character: each made at the tick boundary the run is paused at and shown at once, to
-// the panel and to what the bot's engine has of the world, with no tick taken; the script's first tick on resuming reads
-// them.
+// A paused run's edits of a bot's character, and an NPC spawned: each made at the tick boundary the run is paused at and
+// shown at once, to the panel and to what the bot's engine has of the world, with no tick taken; the script's first tick
+// on resuming reads them.
 import assert from "node:assert/strict";
 import {REALMS} from "../lang/api.ts";
 import type {StaffEdit} from "../../../staff/api.ts";
@@ -102,3 +102,37 @@ for (const realm of REALMS) {
         },
     );
 }
+
+/** A chicken (NpcDefs.json, id 3). */
+const CHICKEN = 3;
+
+void worldTest(
+    "an NPC spawned while the run is paused is in the bot's view at once, and stays on the next tick",
+    async () => {
+        const s = await LabSession.start(nodeWorldSource("radium"), {
+            seed: "12",
+            ...oneFile(READER),
+            bots: [{name: "Reader", entry: "script.ts"}],
+        });
+        await s.step();
+        const b = s.bot("Reader");
+        const r = b?.report;
+        assert.ok(b && r?.inWorld, "logged in");
+        const at = {x: r.at[0], y: r.at[1] + 2};
+        const chickens = () => (b.report?.view?.npcs ?? []).filter(([, id]) => id === CHICKEN);
+        const before = chickens().length;
+        const tick = s.tick;
+        assert.equal(s.input({k: "poke", name: "Reader", poke: {k: "spawnNpc", id: CHICKEN, ...at}}), null);
+        await s.applyInputs();
+        assert.equal(s.tick, tick, "no world tick taken");
+        const spawned = chickens().filter(([, , x, y]) => x === at.x && y === at.y);
+        assert.equal(spawned.length, 1, `the chicken in view: ${JSON.stringify(b.report?.view?.npcs)}`);
+        assert.equal(chickens().length, before + 1);
+        await s.step();
+        assert.ok(
+            chickens().some(([i]) => i === spawned[0][0]),
+            `the same chicken a tick on: ${JSON.stringify(b.report?.view?.npcs)}`,
+        );
+        s.close();
+    },
+);

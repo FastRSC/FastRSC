@@ -1,0 +1,6373 @@
+read	0	ok	0
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	true
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	0
+node		asString(d)	ok	0
+node		asInt()	ok	0
+node		asInt(-1)	ok	0
+node		asLong()	ok	0
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	false
+node		toString	ok	0
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	-1	ok	-1
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	true
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	-1
+node		asString(d)	ok	-1
+node		asInt()	ok	-1
+node		asInt(-1)	ok	-1
+node		asLong()	ok	-1
+node		asLong(0)	ok	-1
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	-1
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	7	ok	7
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	true
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	7
+node		asString(d)	ok	7
+node		asInt()	ok	7
+node		asInt(-1)	ok	7
+node		asLong()	ok	7
+node		asLong(0)	ok	7
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	7
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	2147483647	ok	2147483647
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	true
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	2147483647
+node		asString(d)	ok	2147483647
+node		asInt()	ok	2147483647
+node		asInt(-1)	ok	2147483647
+node		asLong()	ok	2147483647
+node		asLong(0)	ok	2147483647
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	2147483647
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	2147483648	ok	2147483648
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	false
+node		isLong	ok	true
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	2147483648
+node		asString(d)	ok	2147483648
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	ok	2147483648
+node		asLong(0)	ok	2147483648
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	2147483648
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	-2147483648	ok	-2147483648
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	true
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	-2147483648
+node		asString(d)	ok	-2147483648
+node		asInt()	ok	-2147483648
+node		asInt(-1)	ok	-2147483648
+node		asLong()	ok	-2147483648
+node		asLong(0)	ok	-2147483648
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	-2147483648
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	-2147483649	ok	-2147483649
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	false
+node		isLong	ok	true
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	-2147483649
+node		asString(d)	ok	-2147483649
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	ok	-2147483649
+node		asLong(0)	ok	-2147483649
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	-2147483649
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	9223372036854775807	ok	9223372036854775807
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	false
+node		isLong	ok	true
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	9223372036854775807
+node		asString(d)	ok	9223372036854775807
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	ok	9223372036854775807
+node		asLong(0)	ok	9223372036854775807
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	9223372036854775807
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	9223372036854775808	ok	9223372036854775808
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	9223372036854775808
+node		asString(d)	ok	9223372036854775808
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	9223372036854775808
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	-9223372036854775809	ok	-9223372036854775809
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	-9223372036854775809
+node		asString(d)	ok	-9223372036854775809
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	-9223372036854775809
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	123456789012345678901234567890	ok	123456789012345678901234567890
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	123456789012345678901234567890
+node		asString(d)	ok	123456789012345678901234567890
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	123456789012345678901234567890
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	1.5	ok	1.5
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	1.5
+node		asString(d)	ok	1.5
+node		asInt()	ok	1
+node		asInt(-1)	ok	1
+node		asLong()	ok	1
+node		asLong(0)	ok	1
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	1.5
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	-1.5	ok	-1.5
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	-1.5
+node		asString(d)	ok	-1.5
+node		asInt()	ok	-1
+node		asInt(-1)	ok	-1
+node		asLong()	ok	-1
+node		asLong(0)	ok	-1
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	-1.5
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	2.0	ok	2.0
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	2.0
+node		asString(d)	ok	2.0
+node		asInt()	ok	2
+node		asInt(-1)	ok	2
+node		asLong()	ok	2
+node		asLong(0)	ok	2
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	2.0
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	1e3	ok	1000.0
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	1000.0
+node		asString(d)	ok	1000.0
+node		asInt()	ok	1000
+node		asInt(-1)	ok	1000
+node		asLong()	ok	1000
+node		asLong(0)	ok	1000
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	1000.0
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	1E-2	ok	0.01
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	0.01
+node		asString(d)	ok	0.01
+node		asInt()	ok	0
+node		asInt(-1)	ok	0
+node		asLong()	ok	0
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	0.01
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	-0	ok	0
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	true
+node		isInt	ok	true
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	0
+node		asString(d)	ok	0
+node		asInt()	ok	0
+node		asInt(-1)	ok	0
+node		asLong()	ok	0
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	false
+node		toString	ok	0
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	-0.0	ok	-0.0
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	-0.0
+node		asString(d)	ok	-0.0
+node		asInt()	ok	0
+node		asInt(-1)	ok	0
+node		asLong()	ok	0
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	-0.0
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	0.1	ok	0.1
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	0.1
+node		asString(d)	ok	0.1
+node		asInt()	ok	0
+node		asInt(-1)	ok	0
+node		asLong()	ok	0
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	0.1
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	1e400	ok	"Infinity"
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	Infinity
+node		asString(d)	ok	Infinity
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	"Infinity"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	3.9999999999999999	ok	4.0
+node		kind	ok	NUMBER
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	4.0
+node		asString(d)	ok	4.0
+node		asInt()	ok	4
+node		asInt(-1)	ok	4
+node		asLong()	ok	4
+node		asLong(0)	ok	4
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	4.0
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"5"	ok	"5"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	5
+node		asString(d)	ok	5
+node		asInt()	ok	5
+node		asInt(-1)	ok	5
+node		asLong()	ok	5
+node		asLong(0)	ok	5
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	"5"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"-12"	ok	"-12"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	-12
+node		asString(d)	ok	-12
+node		asInt()	ok	-12
+node		asInt(-1)	ok	-12
+node		asLong()	ok	-12
+node		asLong(0)	ok	-12
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	"-12"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"abc"	ok	"abc"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	abc
+node		asString(d)	ok	abc
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	"abc"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	""	ok	""
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	
+node		asString(d)	ok	
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	""
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"true"	ok	"true"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	true
+node		asString(d)	ok	true
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	"true"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"false"	ok	"false"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	false
+node		asString(d)	ok	false
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	false
+node		toString	ok	"false"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"TRUE"	ok	"TRUE"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	TRUE
+node		asString(d)	ok	TRUE
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	"TRUE"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"1.5"	ok	"1.5"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	1.5
+node		asString(d)	ok	1.5
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	"1.5"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	" 5"	ok	" 5"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	 5
+node		asString(d)	ok	 5
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	" 5"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"0x10"	ok	"0x10"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	0x10
+node		asString(d)	ok	0x10
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	"0x10"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"9223372036854775808"	ok	"9223372036854775808"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	9223372036854775808
+node		asString(d)	ok	9223372036854775808
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	"9223372036854775808"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	true	ok	true
+node		kind	ok	BOOLEAN
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	true
+node		size	ok	0
+node		asString()	ok	true
+node		asString(d)	ok	true
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	true
+node		asBoolean(true)	ok	true
+node		toString	ok	true
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	false	ok	false
+node		kind	ok	BOOLEAN
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	true
+node		size	ok	0
+node		asString()	ok	false
+node		asString(d)	ok	false
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	false
+node		toString	ok	false
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	null	ok	null
+node		kind	ok	NULL
+node		isNull	ok	true
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	
+node		asString(d)	ok	D
+node		asInt()	ok	0
+node		asInt(-1)	ok	-1
+node		asLong()	ok	0
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	null
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	[]	ok	[]
+node		kind	ok	ARRAY
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	true
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	[]
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	{}	ok	{}
+node		kind	ok	OBJECT
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	true
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	{}
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	[1,"a",null,true,1.5,[2],{"b":3}]	ok	[1,"a",null,true,1.5,[2],{"b":3}]
+node		kind	ok	ARRAY
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	true
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	7
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	[1,"a",null,true,1.5,[2],{"b":3}]
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	1
+node		iterate	ok	1;"a";null;true;1.5;[2];{"b":3};
+node	/0	kind	ok	NUMBER
+node	/0	isNull	ok	false
+node	/0	isMissingNode	ok	false
+node	/0	isArray	ok	false
+node	/0	isObject	ok	false
+node	/0	isIntegralNumber	ok	true
+node	/0	isInt	ok	true
+node	/0	isLong	ok	false
+node	/0	isString	ok	false
+node	/0	isBoolean	ok	false
+node	/0	size	ok	0
+node	/0	asString()	ok	1
+node	/0	asString(d)	ok	1
+node	/0	asInt()	ok	1
+node	/0	asInt(-1)	ok	1
+node	/0	asLong()	ok	1
+node	/0	asLong(0)	ok	1
+node	/0	asBoolean(false)	ok	true
+node	/0	asBoolean(true)	ok	true
+node	/0	toString	ok	1
+node	/0	has(a)	ok	false
+node	/0	hasNonNull(a)	ok	false
+node	/0	get(a)	ok	null
+node	/0	get(0)	ok	null
+node	/0	iterate	ok	
+node	/1	kind	ok	STRING
+node	/1	isNull	ok	false
+node	/1	isMissingNode	ok	false
+node	/1	isArray	ok	false
+node	/1	isObject	ok	false
+node	/1	isIntegralNumber	ok	false
+node	/1	isInt	ok	false
+node	/1	isLong	ok	false
+node	/1	isString	ok	true
+node	/1	isBoolean	ok	false
+node	/1	size	ok	0
+node	/1	asString()	ok	a
+node	/1	asString(d)	ok	a
+node	/1	asInt()	fails	JsonNodeException
+node	/1	asInt(-1)	ok	-1
+node	/1	asLong()	fails	JsonNodeException
+node	/1	asLong(0)	ok	0
+node	/1	asBoolean(false)	ok	false
+node	/1	asBoolean(true)	ok	true
+node	/1	toString	ok	"a"
+node	/1	has(a)	ok	false
+node	/1	hasNonNull(a)	ok	false
+node	/1	get(a)	ok	null
+node	/1	get(0)	ok	null
+node	/1	iterate	ok	
+node	/2	kind	ok	NULL
+node	/2	isNull	ok	true
+node	/2	isMissingNode	ok	false
+node	/2	isArray	ok	false
+node	/2	isObject	ok	false
+node	/2	isIntegralNumber	ok	false
+node	/2	isInt	ok	false
+node	/2	isLong	ok	false
+node	/2	isString	ok	false
+node	/2	isBoolean	ok	false
+node	/2	size	ok	0
+node	/2	asString()	ok	
+node	/2	asString(d)	ok	D
+node	/2	asInt()	ok	0
+node	/2	asInt(-1)	ok	-1
+node	/2	asLong()	ok	0
+node	/2	asLong(0)	ok	0
+node	/2	asBoolean(false)	ok	false
+node	/2	asBoolean(true)	ok	true
+node	/2	toString	ok	null
+node	/2	has(a)	ok	false
+node	/2	hasNonNull(a)	ok	false
+node	/2	get(a)	ok	null
+node	/2	get(0)	ok	null
+node	/2	iterate	ok	
+node	/3	kind	ok	BOOLEAN
+node	/3	isNull	ok	false
+node	/3	isMissingNode	ok	false
+node	/3	isArray	ok	false
+node	/3	isObject	ok	false
+node	/3	isIntegralNumber	ok	false
+node	/3	isInt	ok	false
+node	/3	isLong	ok	false
+node	/3	isString	ok	false
+node	/3	isBoolean	ok	true
+node	/3	size	ok	0
+node	/3	asString()	ok	true
+node	/3	asString(d)	ok	true
+node	/3	asInt()	fails	JsonNodeException
+node	/3	asInt(-1)	ok	-1
+node	/3	asLong()	fails	JsonNodeException
+node	/3	asLong(0)	ok	0
+node	/3	asBoolean(false)	ok	true
+node	/3	asBoolean(true)	ok	true
+node	/3	toString	ok	true
+node	/3	has(a)	ok	false
+node	/3	hasNonNull(a)	ok	false
+node	/3	get(a)	ok	null
+node	/3	get(0)	ok	null
+node	/3	iterate	ok	
+node	/4	kind	ok	NUMBER
+node	/4	isNull	ok	false
+node	/4	isMissingNode	ok	false
+node	/4	isArray	ok	false
+node	/4	isObject	ok	false
+node	/4	isIntegralNumber	ok	false
+node	/4	isInt	ok	false
+node	/4	isLong	ok	false
+node	/4	isString	ok	false
+node	/4	isBoolean	ok	false
+node	/4	size	ok	0
+node	/4	asString()	ok	1.5
+node	/4	asString(d)	ok	1.5
+node	/4	asInt()	ok	1
+node	/4	asInt(-1)	ok	1
+node	/4	asLong()	ok	1
+node	/4	asLong(0)	ok	1
+node	/4	asBoolean(false)	ok	false
+node	/4	asBoolean(true)	ok	true
+node	/4	toString	ok	1.5
+node	/4	has(a)	ok	false
+node	/4	hasNonNull(a)	ok	false
+node	/4	get(a)	ok	null
+node	/4	get(0)	ok	null
+node	/4	iterate	ok	
+node	/5	kind	ok	ARRAY
+node	/5	isNull	ok	false
+node	/5	isMissingNode	ok	false
+node	/5	isArray	ok	true
+node	/5	isObject	ok	false
+node	/5	isIntegralNumber	ok	false
+node	/5	isInt	ok	false
+node	/5	isLong	ok	false
+node	/5	isString	ok	false
+node	/5	isBoolean	ok	false
+node	/5	size	ok	1
+node	/5	asString()	fails	JsonNodeException
+node	/5	asString(d)	ok	D
+node	/5	asInt()	fails	JsonNodeException
+node	/5	asInt(-1)	ok	-1
+node	/5	asLong()	fails	JsonNodeException
+node	/5	asLong(0)	ok	0
+node	/5	asBoolean(false)	ok	false
+node	/5	asBoolean(true)	ok	true
+node	/5	toString	ok	[2]
+node	/5	has(a)	ok	false
+node	/5	hasNonNull(a)	ok	false
+node	/5	get(a)	ok	null
+node	/5	get(0)	ok	2
+node	/5	iterate	ok	2;
+node	/5/0	kind	ok	NUMBER
+node	/5/0	isNull	ok	false
+node	/5/0	isMissingNode	ok	false
+node	/5/0	isArray	ok	false
+node	/5/0	isObject	ok	false
+node	/5/0	isIntegralNumber	ok	true
+node	/5/0	isInt	ok	true
+node	/5/0	isLong	ok	false
+node	/5/0	isString	ok	false
+node	/5/0	isBoolean	ok	false
+node	/5/0	size	ok	0
+node	/5/0	asString()	ok	2
+node	/5/0	asString(d)	ok	2
+node	/5/0	asInt()	ok	2
+node	/5/0	asInt(-1)	ok	2
+node	/5/0	asLong()	ok	2
+node	/5/0	asLong(0)	ok	2
+node	/5/0	asBoolean(false)	ok	true
+node	/5/0	asBoolean(true)	ok	true
+node	/5/0	toString	ok	2
+node	/5/0	has(a)	ok	false
+node	/5/0	hasNonNull(a)	ok	false
+node	/5/0	get(a)	ok	null
+node	/5/0	get(0)	ok	null
+node	/5/0	iterate	ok	
+node	/6	kind	ok	OBJECT
+node	/6	isNull	ok	false
+node	/6	isMissingNode	ok	false
+node	/6	isArray	ok	false
+node	/6	isObject	ok	true
+node	/6	isIntegralNumber	ok	false
+node	/6	isInt	ok	false
+node	/6	isLong	ok	false
+node	/6	isString	ok	false
+node	/6	isBoolean	ok	false
+node	/6	size	ok	1
+node	/6	asString()	fails	JsonNodeException
+node	/6	asString(d)	ok	D
+node	/6	asInt()	fails	JsonNodeException
+node	/6	asInt(-1)	ok	-1
+node	/6	asLong()	fails	JsonNodeException
+node	/6	asLong(0)	ok	0
+node	/6	asBoolean(false)	ok	false
+node	/6	asBoolean(true)	ok	true
+node	/6	toString	ok	{"b":3}
+node	/6	has(a)	ok	false
+node	/6	hasNonNull(a)	ok	false
+node	/6	get(a)	ok	null
+node	/6	get(0)	ok	null
+node	/6	iterate	ok	3;
+node	/6/b	kind	ok	NUMBER
+node	/6/b	isNull	ok	false
+node	/6/b	isMissingNode	ok	false
+node	/6/b	isArray	ok	false
+node	/6/b	isObject	ok	false
+node	/6/b	isIntegralNumber	ok	true
+node	/6/b	isInt	ok	true
+node	/6/b	isLong	ok	false
+node	/6/b	isString	ok	false
+node	/6/b	isBoolean	ok	false
+node	/6/b	size	ok	0
+node	/6/b	asString()	ok	3
+node	/6/b	asString(d)	ok	3
+node	/6/b	asInt()	ok	3
+node	/6/b	asInt(-1)	ok	3
+node	/6/b	asLong()	ok	3
+node	/6/b	asLong(0)	ok	3
+node	/6/b	asBoolean(false)	ok	true
+node	/6/b	asBoolean(true)	ok	true
+node	/6/b	toString	ok	3
+node	/6/b	has(a)	ok	false
+node	/6/b	hasNonNull(a)	ok	false
+node	/6/b	get(a)	ok	null
+node	/6/b	get(0)	ok	null
+node	/6/b	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	NUMBER
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	false
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	true
+node	/0x	isInt	ok	true
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	1
+node	/0x	asString(d)	ok	1
+node	/0x	asInt()	ok	1
+node	/0x	asInt(-1)	ok	1
+node	/0x	asLong()	ok	1
+node	/0x	asLong(0)	ok	1
+node	/0x	asBoolean(false)	ok	true
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	1
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	{"a":1,"b":"x","c":null,"d":[1,2],"e":{"f":true}}	ok	{"a":1,"b":"x","c":null,"d":[1,2],"e":{"f":true}}
+node		kind	ok	OBJECT
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	true
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	5
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	{"a":1,"b":"x","c":null,"d":[1,2],"e":{"f":true}}
+node		has(a)	ok	true
+node		hasNonNull(a)	ok	true
+node		get(a)	ok	1
+node		get(0)	ok	null
+node		iterate	ok	1;"x";null;[1,2];{"f":true};
+node	/a	kind	ok	NUMBER
+node	/a	isNull	ok	false
+node	/a	isMissingNode	ok	false
+node	/a	isArray	ok	false
+node	/a	isObject	ok	false
+node	/a	isIntegralNumber	ok	true
+node	/a	isInt	ok	true
+node	/a	isLong	ok	false
+node	/a	isString	ok	false
+node	/a	isBoolean	ok	false
+node	/a	size	ok	0
+node	/a	asString()	ok	1
+node	/a	asString(d)	ok	1
+node	/a	asInt()	ok	1
+node	/a	asInt(-1)	ok	1
+node	/a	asLong()	ok	1
+node	/a	asLong(0)	ok	1
+node	/a	asBoolean(false)	ok	true
+node	/a	asBoolean(true)	ok	true
+node	/a	toString	ok	1
+node	/a	has(a)	ok	false
+node	/a	hasNonNull(a)	ok	false
+node	/a	get(a)	ok	null
+node	/a	get(0)	ok	null
+node	/a	iterate	ok	
+node	/b	kind	ok	STRING
+node	/b	isNull	ok	false
+node	/b	isMissingNode	ok	false
+node	/b	isArray	ok	false
+node	/b	isObject	ok	false
+node	/b	isIntegralNumber	ok	false
+node	/b	isInt	ok	false
+node	/b	isLong	ok	false
+node	/b	isString	ok	true
+node	/b	isBoolean	ok	false
+node	/b	size	ok	0
+node	/b	asString()	ok	x
+node	/b	asString(d)	ok	x
+node	/b	asInt()	fails	JsonNodeException
+node	/b	asInt(-1)	ok	-1
+node	/b	asLong()	fails	JsonNodeException
+node	/b	asLong(0)	ok	0
+node	/b	asBoolean(false)	ok	false
+node	/b	asBoolean(true)	ok	true
+node	/b	toString	ok	"x"
+node	/b	has(a)	ok	false
+node	/b	hasNonNull(a)	ok	false
+node	/b	get(a)	ok	null
+node	/b	get(0)	ok	null
+node	/b	iterate	ok	
+node	/c	kind	ok	NULL
+node	/c	isNull	ok	true
+node	/c	isMissingNode	ok	false
+node	/c	isArray	ok	false
+node	/c	isObject	ok	false
+node	/c	isIntegralNumber	ok	false
+node	/c	isInt	ok	false
+node	/c	isLong	ok	false
+node	/c	isString	ok	false
+node	/c	isBoolean	ok	false
+node	/c	size	ok	0
+node	/c	asString()	ok	
+node	/c	asString(d)	ok	D
+node	/c	asInt()	ok	0
+node	/c	asInt(-1)	ok	-1
+node	/c	asLong()	ok	0
+node	/c	asLong(0)	ok	0
+node	/c	asBoolean(false)	ok	false
+node	/c	asBoolean(true)	ok	true
+node	/c	toString	ok	null
+node	/c	has(a)	ok	false
+node	/c	hasNonNull(a)	ok	false
+node	/c	get(a)	ok	null
+node	/c	get(0)	ok	null
+node	/c	iterate	ok	
+node	/d	kind	ok	ARRAY
+node	/d	isNull	ok	false
+node	/d	isMissingNode	ok	false
+node	/d	isArray	ok	true
+node	/d	isObject	ok	false
+node	/d	isIntegralNumber	ok	false
+node	/d	isInt	ok	false
+node	/d	isLong	ok	false
+node	/d	isString	ok	false
+node	/d	isBoolean	ok	false
+node	/d	size	ok	2
+node	/d	asString()	fails	JsonNodeException
+node	/d	asString(d)	ok	D
+node	/d	asInt()	fails	JsonNodeException
+node	/d	asInt(-1)	ok	-1
+node	/d	asLong()	fails	JsonNodeException
+node	/d	asLong(0)	ok	0
+node	/d	asBoolean(false)	ok	false
+node	/d	asBoolean(true)	ok	true
+node	/d	toString	ok	[1,2]
+node	/d	has(a)	ok	false
+node	/d	hasNonNull(a)	ok	false
+node	/d	get(a)	ok	null
+node	/d	get(0)	ok	1
+node	/d	iterate	ok	1;2;
+node	/d/0	kind	ok	NUMBER
+node	/d/0	isNull	ok	false
+node	/d/0	isMissingNode	ok	false
+node	/d/0	isArray	ok	false
+node	/d/0	isObject	ok	false
+node	/d/0	isIntegralNumber	ok	true
+node	/d/0	isInt	ok	true
+node	/d/0	isLong	ok	false
+node	/d/0	isString	ok	false
+node	/d/0	isBoolean	ok	false
+node	/d/0	size	ok	0
+node	/d/0	asString()	ok	1
+node	/d/0	asString(d)	ok	1
+node	/d/0	asInt()	ok	1
+node	/d/0	asInt(-1)	ok	1
+node	/d/0	asLong()	ok	1
+node	/d/0	asLong(0)	ok	1
+node	/d/0	asBoolean(false)	ok	true
+node	/d/0	asBoolean(true)	ok	true
+node	/d/0	toString	ok	1
+node	/d/0	has(a)	ok	false
+node	/d/0	hasNonNull(a)	ok	false
+node	/d/0	get(a)	ok	null
+node	/d/0	get(0)	ok	null
+node	/d/0	iterate	ok	
+node	/d/1	kind	ok	NUMBER
+node	/d/1	isNull	ok	false
+node	/d/1	isMissingNode	ok	false
+node	/d/1	isArray	ok	false
+node	/d/1	isObject	ok	false
+node	/d/1	isIntegralNumber	ok	true
+node	/d/1	isInt	ok	true
+node	/d/1	isLong	ok	false
+node	/d/1	isString	ok	false
+node	/d/1	isBoolean	ok	false
+node	/d/1	size	ok	0
+node	/d/1	asString()	ok	2
+node	/d/1	asString(d)	ok	2
+node	/d/1	asInt()	ok	2
+node	/d/1	asInt(-1)	ok	2
+node	/d/1	asLong()	ok	2
+node	/d/1	asLong(0)	ok	2
+node	/d/1	asBoolean(false)	ok	true
+node	/d/1	asBoolean(true)	ok	true
+node	/d/1	toString	ok	2
+node	/d/1	has(a)	ok	false
+node	/d/1	hasNonNull(a)	ok	false
+node	/d/1	get(a)	ok	null
+node	/d/1	get(0)	ok	null
+node	/d/1	iterate	ok	
+node	/e	kind	ok	OBJECT
+node	/e	isNull	ok	false
+node	/e	isMissingNode	ok	false
+node	/e	isArray	ok	false
+node	/e	isObject	ok	true
+node	/e	isIntegralNumber	ok	false
+node	/e	isInt	ok	false
+node	/e	isLong	ok	false
+node	/e	isString	ok	false
+node	/e	isBoolean	ok	false
+node	/e	size	ok	1
+node	/e	asString()	fails	JsonNodeException
+node	/e	asString(d)	ok	D
+node	/e	asInt()	fails	JsonNodeException
+node	/e	asInt(-1)	ok	-1
+node	/e	asLong()	fails	JsonNodeException
+node	/e	asLong(0)	ok	0
+node	/e	asBoolean(false)	ok	false
+node	/e	asBoolean(true)	ok	true
+node	/e	toString	ok	{"f":true}
+node	/e	has(a)	ok	false
+node	/e	hasNonNull(a)	ok	false
+node	/e	get(a)	ok	null
+node	/e	get(0)	ok	null
+node	/e	iterate	ok	true;
+node	/e/f	kind	ok	BOOLEAN
+node	/e/f	isNull	ok	false
+node	/e/f	isMissingNode	ok	false
+node	/e/f	isArray	ok	false
+node	/e/f	isObject	ok	false
+node	/e/f	isIntegralNumber	ok	false
+node	/e/f	isInt	ok	false
+node	/e/f	isLong	ok	false
+node	/e/f	isString	ok	false
+node	/e/f	isBoolean	ok	true
+node	/e/f	size	ok	0
+node	/e/f	asString()	ok	true
+node	/e/f	asString(d)	ok	true
+node	/e/f	asInt()	fails	JsonNodeException
+node	/e/f	asInt(-1)	ok	-1
+node	/e/f	asLong()	fails	JsonNodeException
+node	/e/f	asLong(0)	ok	0
+node	/e/f	asBoolean(false)	ok	true
+node	/e/f	asBoolean(true)	ok	true
+node	/e/f	toString	ok	true
+node	/e/f	has(a)	ok	false
+node	/e/f	hasNonNull(a)	ok	false
+node	/e/f	get(a)	ok	null
+node	/e/f	get(0)	ok	null
+node	/e/f	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	{"a":1,"a":2}	ok	{"a":2}
+node		kind	ok	OBJECT
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	true
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	1
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	{"a":2}
+node		has(a)	ok	true
+node		hasNonNull(a)	ok	true
+node		get(a)	ok	2
+node		get(0)	ok	null
+node		iterate	ok	2;
+node	/a	kind	ok	NUMBER
+node	/a	isNull	ok	false
+node	/a	isMissingNode	ok	false
+node	/a	isArray	ok	false
+node	/a	isObject	ok	false
+node	/a	isIntegralNumber	ok	true
+node	/a	isInt	ok	true
+node	/a	isLong	ok	false
+node	/a	isString	ok	false
+node	/a	isBoolean	ok	false
+node	/a	size	ok	0
+node	/a	asString()	ok	2
+node	/a	asString(d)	ok	2
+node	/a	asInt()	ok	2
+node	/a	asInt(-1)	ok	2
+node	/a	asLong()	ok	2
+node	/a	asLong(0)	ok	2
+node	/a	asBoolean(false)	ok	true
+node	/a	asBoolean(true)	ok	true
+node	/a	toString	ok	2
+node	/a	has(a)	ok	false
+node	/a	hasNonNull(a)	ok	false
+node	/a	get(a)	ok	null
+node	/a	get(0)	ok	null
+node	/a	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	{"b":1,"a":2,"b":3}	ok	{"b":3,"a":2}
+node		kind	ok	OBJECT
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	true
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	2
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	{"b":3,"a":2}
+node		has(a)	ok	true
+node		hasNonNull(a)	ok	true
+node		get(a)	ok	2
+node		get(0)	ok	null
+node		iterate	ok	3;2;
+node	/b	kind	ok	NUMBER
+node	/b	isNull	ok	false
+node	/b	isMissingNode	ok	false
+node	/b	isArray	ok	false
+node	/b	isObject	ok	false
+node	/b	isIntegralNumber	ok	true
+node	/b	isInt	ok	true
+node	/b	isLong	ok	false
+node	/b	isString	ok	false
+node	/b	isBoolean	ok	false
+node	/b	size	ok	0
+node	/b	asString()	ok	3
+node	/b	asString(d)	ok	3
+node	/b	asInt()	ok	3
+node	/b	asInt(-1)	ok	3
+node	/b	asLong()	ok	3
+node	/b	asLong(0)	ok	3
+node	/b	asBoolean(false)	ok	true
+node	/b	asBoolean(true)	ok	true
+node	/b	toString	ok	3
+node	/b	has(a)	ok	false
+node	/b	hasNonNull(a)	ok	false
+node	/b	get(a)	ok	null
+node	/b	get(0)	ok	null
+node	/b	iterate	ok	
+node	/a	kind	ok	NUMBER
+node	/a	isNull	ok	false
+node	/a	isMissingNode	ok	false
+node	/a	isArray	ok	false
+node	/a	isObject	ok	false
+node	/a	isIntegralNumber	ok	true
+node	/a	isInt	ok	true
+node	/a	isLong	ok	false
+node	/a	isString	ok	false
+node	/a	isBoolean	ok	false
+node	/a	size	ok	0
+node	/a	asString()	ok	2
+node	/a	asString(d)	ok	2
+node	/a	asInt()	ok	2
+node	/a	asInt(-1)	ok	2
+node	/a	asLong()	ok	2
+node	/a	asLong(0)	ok	2
+node	/a	asBoolean(false)	ok	true
+node	/a	asBoolean(true)	ok	true
+node	/a	toString	ok	2
+node	/a	has(a)	ok	false
+node	/a	hasNonNull(a)	ok	false
+node	/a	get(a)	ok	null
+node	/a	get(0)	ok	null
+node	/a	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"\\u00e9\\n\\t\\"\\\\\\/\\b\\f\\r\\u0001\\u001f\\u007f\\u2028"	ok	"é\\n\\t\\"\\\\/\\b\\f\\r\\u0001\\u001F\u007f "
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	é\u000a\u0009"\\/\u0008\u000c\u000d\u0001\u001f\u007f 
+node		asString(d)	ok	é\u000a\u0009"\\/\u0008\u000c\u000d\u0001\u001f\u007f 
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	"é\\n\\t\\"\\\\/\\b\\f\\r\\u0001\\u001F\u007f "
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"\\ud83d\\ude00"	ok	"\ud83d\ude00"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	\ud83d\ude00
+node		asString(d)	ok	\ud83d\ude00
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	"\ud83d\ude00"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	"é中"	ok	"é中"
+node		kind	ok	STRING
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	true
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	é中
+node		asString(d)	ok	é中
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	"é中"
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	 [ 1 , 2 ] 	ok	[1,2]
+node		kind	ok	ARRAY
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	true
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	2
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	[1,2]
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	1
+node		iterate	ok	1;2;
+node	/0	kind	ok	NUMBER
+node	/0	isNull	ok	false
+node	/0	isMissingNode	ok	false
+node	/0	isArray	ok	false
+node	/0	isObject	ok	false
+node	/0	isIntegralNumber	ok	true
+node	/0	isInt	ok	true
+node	/0	isLong	ok	false
+node	/0	isString	ok	false
+node	/0	isBoolean	ok	false
+node	/0	size	ok	0
+node	/0	asString()	ok	1
+node	/0	asString(d)	ok	1
+node	/0	asInt()	ok	1
+node	/0	asInt(-1)	ok	1
+node	/0	asLong()	ok	1
+node	/0	asLong(0)	ok	1
+node	/0	asBoolean(false)	ok	true
+node	/0	asBoolean(true)	ok	true
+node	/0	toString	ok	1
+node	/0	has(a)	ok	false
+node	/0	hasNonNull(a)	ok	false
+node	/0	get(a)	ok	null
+node	/0	get(0)	ok	null
+node	/0	iterate	ok	
+node	/1	kind	ok	NUMBER
+node	/1	isNull	ok	false
+node	/1	isMissingNode	ok	false
+node	/1	isArray	ok	false
+node	/1	isObject	ok	false
+node	/1	isIntegralNumber	ok	true
+node	/1	isInt	ok	true
+node	/1	isLong	ok	false
+node	/1	isString	ok	false
+node	/1	isBoolean	ok	false
+node	/1	size	ok	0
+node	/1	asString()	ok	2
+node	/1	asString(d)	ok	2
+node	/1	asInt()	ok	2
+node	/1	asInt(-1)	ok	2
+node	/1	asLong()	ok	2
+node	/1	asLong(0)	ok	2
+node	/1	asBoolean(false)	ok	true
+node	/1	asBoolean(true)	ok	true
+node	/1	toString	ok	2
+node	/1	has(a)	ok	false
+node	/1	hasNonNull(a)	ok	false
+node	/1	get(a)	ok	null
+node	/1	get(0)	ok	null
+node	/1	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	NUMBER
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	false
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	true
+node	/0x	isInt	ok	true
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	1
+node	/0x	asString(d)	ok	1
+node	/0x	asInt()	ok	1
+node	/0x	asInt(-1)	ok	1
+node	/0x	asLong()	ok	1
+node	/0x	asLong(0)	ok	1
+node	/0x	asBoolean(false)	ok	true
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	1
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	1 2	fails	MismatchedInputException
+read	[1,]	fails	StreamReadException
+read	{"a":1,}	fails	StreamReadException
+read	{a:1}	fails	StreamReadException
+read	'a'	fails	StreamReadException
+read		ok	
+node		kind	ok	MISSING
+node		isNull	ok	false
+node		isMissingNode	ok	true
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	
+node		asString(d)	ok	D
+node		asInt()	ok	0
+node		asInt(-1)	ok	-1
+node		asLong()	ok	0
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	   	ok	
+node		kind	ok	MISSING
+node		isNull	ok	false
+node		isMissingNode	ok	true
+node		isArray	ok	false
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	0
+node		asString()	ok	
+node		asString(d)	ok	D
+node		asInt()	ok	0
+node		asInt(-1)	ok	-1
+node		asLong()	ok	0
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	[1	fails	UnexpectedEndOfInputException
+read	{"a"	fails	UnexpectedEndOfInputException
+read	nul	fails	StreamReadException
+read	01	fails	StreamReadException
+read	1.	fails	StreamReadException
+read	.5	fails	StreamReadException
+read	+1	fails	StreamReadException
+read	NaN	fails	StreamReadException
+read	"\\x"	fails	StreamReadException
+read	"a\u000ab"	fails	StreamReadException
+read	[[[[[[[[[[1]]]]]]]]]]	ok	[[[[[[[[[[1]]]]]]]]]]
+node		kind	ok	ARRAY
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	true
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	1
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	[[[[[[[[[[1]]]]]]]]]]
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	[[[[[[[[[1]]]]]]]]]
+node		iterate	ok	[[[[[[[[[1]]]]]]]]];
+node	/0	kind	ok	ARRAY
+node	/0	isNull	ok	false
+node	/0	isMissingNode	ok	false
+node	/0	isArray	ok	true
+node	/0	isObject	ok	false
+node	/0	isIntegralNumber	ok	false
+node	/0	isInt	ok	false
+node	/0	isLong	ok	false
+node	/0	isString	ok	false
+node	/0	isBoolean	ok	false
+node	/0	size	ok	1
+node	/0	asString()	fails	JsonNodeException
+node	/0	asString(d)	ok	D
+node	/0	asInt()	fails	JsonNodeException
+node	/0	asInt(-1)	ok	-1
+node	/0	asLong()	fails	JsonNodeException
+node	/0	asLong(0)	ok	0
+node	/0	asBoolean(false)	ok	false
+node	/0	asBoolean(true)	ok	true
+node	/0	toString	ok	[[[[[[[[[1]]]]]]]]]
+node	/0	has(a)	ok	false
+node	/0	hasNonNull(a)	ok	false
+node	/0	get(a)	ok	null
+node	/0	get(0)	ok	[[[[[[[[1]]]]]]]]
+node	/0	iterate	ok	[[[[[[[[1]]]]]]]];
+node	/0/0	kind	ok	ARRAY
+node	/0/0	isNull	ok	false
+node	/0/0	isMissingNode	ok	false
+node	/0/0	isArray	ok	true
+node	/0/0	isObject	ok	false
+node	/0/0	isIntegralNumber	ok	false
+node	/0/0	isInt	ok	false
+node	/0/0	isLong	ok	false
+node	/0/0	isString	ok	false
+node	/0/0	isBoolean	ok	false
+node	/0/0	size	ok	1
+node	/0/0	asString()	fails	JsonNodeException
+node	/0/0	asString(d)	ok	D
+node	/0/0	asInt()	fails	JsonNodeException
+node	/0/0	asInt(-1)	ok	-1
+node	/0/0	asLong()	fails	JsonNodeException
+node	/0/0	asLong(0)	ok	0
+node	/0/0	asBoolean(false)	ok	false
+node	/0/0	asBoolean(true)	ok	true
+node	/0/0	toString	ok	[[[[[[[[1]]]]]]]]
+node	/0/0	has(a)	ok	false
+node	/0/0	hasNonNull(a)	ok	false
+node	/0/0	get(a)	ok	null
+node	/0/0	get(0)	ok	[[[[[[[1]]]]]]]
+node	/0/0	iterate	ok	[[[[[[[1]]]]]]];
+node	/0/0/0	kind	ok	ARRAY
+node	/0/0/0	isNull	ok	false
+node	/0/0/0	isMissingNode	ok	false
+node	/0/0/0	isArray	ok	true
+node	/0/0/0	isObject	ok	false
+node	/0/0/0	isIntegralNumber	ok	false
+node	/0/0/0	isInt	ok	false
+node	/0/0/0	isLong	ok	false
+node	/0/0/0	isString	ok	false
+node	/0/0/0	isBoolean	ok	false
+node	/0/0/0	size	ok	1
+node	/0/0/0	asString()	fails	JsonNodeException
+node	/0/0/0	asString(d)	ok	D
+node	/0/0/0	asInt()	fails	JsonNodeException
+node	/0/0/0	asInt(-1)	ok	-1
+node	/0/0/0	asLong()	fails	JsonNodeException
+node	/0/0/0	asLong(0)	ok	0
+node	/0/0/0	asBoolean(false)	ok	false
+node	/0/0/0	asBoolean(true)	ok	true
+node	/0/0/0	toString	ok	[[[[[[[1]]]]]]]
+node	/0/0/0	has(a)	ok	false
+node	/0/0/0	hasNonNull(a)	ok	false
+node	/0/0/0	get(a)	ok	null
+node	/0/0/0	get(0)	ok	[[[[[[1]]]]]]
+node	/0/0/0	iterate	ok	[[[[[[1]]]]]];
+node	/0/0/0/0	kind	ok	ARRAY
+node	/0/0/0/0	isNull	ok	false
+node	/0/0/0/0	isMissingNode	ok	false
+node	/0/0/0/0	isArray	ok	true
+node	/0/0/0/0	isObject	ok	false
+node	/0/0/0/0	isIntegralNumber	ok	false
+node	/0/0/0/0	isInt	ok	false
+node	/0/0/0/0	isLong	ok	false
+node	/0/0/0/0	isString	ok	false
+node	/0/0/0/0	isBoolean	ok	false
+node	/0/0/0/0	size	ok	1
+node	/0/0/0/0	asString()	fails	JsonNodeException
+node	/0/0/0/0	asString(d)	ok	D
+node	/0/0/0/0	asInt()	fails	JsonNodeException
+node	/0/0/0/0	asInt(-1)	ok	-1
+node	/0/0/0/0	asLong()	fails	JsonNodeException
+node	/0/0/0/0	asLong(0)	ok	0
+node	/0/0/0/0	asBoolean(false)	ok	false
+node	/0/0/0/0	asBoolean(true)	ok	true
+node	/0/0/0/0	toString	ok	[[[[[[1]]]]]]
+node	/0/0/0/0	has(a)	ok	false
+node	/0/0/0/0	hasNonNull(a)	ok	false
+node	/0/0/0/0	get(a)	ok	null
+node	/0/0/0/0	get(0)	ok	[[[[[1]]]]]
+node	/0/0/0/0	iterate	ok	[[[[[1]]]]];
+node	/0/0/0/0/0	kind	ok	ARRAY
+node	/0/0/0/0/0	isNull	ok	false
+node	/0/0/0/0/0	isMissingNode	ok	false
+node	/0/0/0/0/0	isArray	ok	true
+node	/0/0/0/0/0	isObject	ok	false
+node	/0/0/0/0/0	isIntegralNumber	ok	false
+node	/0/0/0/0/0	isInt	ok	false
+node	/0/0/0/0/0	isLong	ok	false
+node	/0/0/0/0/0	isString	ok	false
+node	/0/0/0/0/0	isBoolean	ok	false
+node	/0/0/0/0/0	size	ok	1
+node	/0/0/0/0/0	asString()	fails	JsonNodeException
+node	/0/0/0/0/0	asString(d)	ok	D
+node	/0/0/0/0/0	asInt()	fails	JsonNodeException
+node	/0/0/0/0/0	asInt(-1)	ok	-1
+node	/0/0/0/0/0	asLong()	fails	JsonNodeException
+node	/0/0/0/0/0	asLong(0)	ok	0
+node	/0/0/0/0/0	asBoolean(false)	ok	false
+node	/0/0/0/0/0	asBoolean(true)	ok	true
+node	/0/0/0/0/0	toString	ok	[[[[[1]]]]]
+node	/0/0/0/0/0	has(a)	ok	false
+node	/0/0/0/0/0	hasNonNull(a)	ok	false
+node	/0/0/0/0/0	get(a)	ok	null
+node	/0/0/0/0/0	get(0)	ok	[[[[1]]]]
+node	/0/0/0/0/0	iterate	ok	[[[[1]]]];
+node	/0/0/0/0/0/0	kind	ok	ARRAY
+node	/0/0/0/0/0/0	isNull	ok	false
+node	/0/0/0/0/0/0	isMissingNode	ok	false
+node	/0/0/0/0/0/0	isArray	ok	true
+node	/0/0/0/0/0/0	isObject	ok	false
+node	/0/0/0/0/0/0	isIntegralNumber	ok	false
+node	/0/0/0/0/0/0	isInt	ok	false
+node	/0/0/0/0/0/0	isLong	ok	false
+node	/0/0/0/0/0/0	isString	ok	false
+node	/0/0/0/0/0/0	isBoolean	ok	false
+node	/0/0/0/0/0/0	size	ok	1
+node	/0/0/0/0/0/0	asString()	fails	JsonNodeException
+node	/0/0/0/0/0/0	asString(d)	ok	D
+node	/0/0/0/0/0/0	asInt()	fails	JsonNodeException
+node	/0/0/0/0/0/0	asInt(-1)	ok	-1
+node	/0/0/0/0/0/0	asLong()	fails	JsonNodeException
+node	/0/0/0/0/0/0	asLong(0)	ok	0
+node	/0/0/0/0/0/0	asBoolean(false)	ok	false
+node	/0/0/0/0/0/0	asBoolean(true)	ok	true
+node	/0/0/0/0/0/0	toString	ok	[[[[1]]]]
+node	/0/0/0/0/0/0	has(a)	ok	false
+node	/0/0/0/0/0/0	hasNonNull(a)	ok	false
+node	/0/0/0/0/0/0	get(a)	ok	null
+node	/0/0/0/0/0/0	get(0)	ok	[[[1]]]
+node	/0/0/0/0/0/0	iterate	ok	[[[1]]];
+node	/0/0/0/0/0/0/0	kind	ok	ARRAY
+node	/0/0/0/0/0/0/0	isNull	ok	false
+node	/0/0/0/0/0/0/0	isMissingNode	ok	false
+node	/0/0/0/0/0/0/0	isArray	ok	true
+node	/0/0/0/0/0/0/0	isObject	ok	false
+node	/0/0/0/0/0/0/0	isIntegralNumber	ok	false
+node	/0/0/0/0/0/0/0	isInt	ok	false
+node	/0/0/0/0/0/0/0	isLong	ok	false
+node	/0/0/0/0/0/0/0	isString	ok	false
+node	/0/0/0/0/0/0/0	isBoolean	ok	false
+node	/0/0/0/0/0/0/0	size	ok	1
+node	/0/0/0/0/0/0/0	asString()	fails	JsonNodeException
+node	/0/0/0/0/0/0/0	asString(d)	ok	D
+node	/0/0/0/0/0/0/0	asInt()	fails	JsonNodeException
+node	/0/0/0/0/0/0/0	asInt(-1)	ok	-1
+node	/0/0/0/0/0/0/0	asLong()	fails	JsonNodeException
+node	/0/0/0/0/0/0/0	asLong(0)	ok	0
+node	/0/0/0/0/0/0/0	asBoolean(false)	ok	false
+node	/0/0/0/0/0/0/0	asBoolean(true)	ok	true
+node	/0/0/0/0/0/0/0	toString	ok	[[[1]]]
+node	/0/0/0/0/0/0/0	has(a)	ok	false
+node	/0/0/0/0/0/0/0	hasNonNull(a)	ok	false
+node	/0/0/0/0/0/0/0	get(a)	ok	null
+node	/0/0/0/0/0/0/0	get(0)	ok	[[1]]
+node	/0/0/0/0/0/0/0	iterate	ok	[[1]];
+node	/0/0/0/0/0/0/0/0	kind	ok	ARRAY
+node	/0/0/0/0/0/0/0/0	isNull	ok	false
+node	/0/0/0/0/0/0/0/0	isMissingNode	ok	false
+node	/0/0/0/0/0/0/0/0	isArray	ok	true
+node	/0/0/0/0/0/0/0/0	isObject	ok	false
+node	/0/0/0/0/0/0/0/0	isIntegralNumber	ok	false
+node	/0/0/0/0/0/0/0/0	isInt	ok	false
+node	/0/0/0/0/0/0/0/0	isLong	ok	false
+node	/0/0/0/0/0/0/0/0	isString	ok	false
+node	/0/0/0/0/0/0/0/0	isBoolean	ok	false
+node	/0/0/0/0/0/0/0/0	size	ok	1
+node	/0/0/0/0/0/0/0/0	asString()	fails	JsonNodeException
+node	/0/0/0/0/0/0/0/0	asString(d)	ok	D
+node	/0/0/0/0/0/0/0/0	asInt()	fails	JsonNodeException
+node	/0/0/0/0/0/0/0/0	asInt(-1)	ok	-1
+node	/0/0/0/0/0/0/0/0	asLong()	fails	JsonNodeException
+node	/0/0/0/0/0/0/0/0	asLong(0)	ok	0
+node	/0/0/0/0/0/0/0/0	asBoolean(false)	ok	false
+node	/0/0/0/0/0/0/0/0	asBoolean(true)	ok	true
+node	/0/0/0/0/0/0/0/0	toString	ok	[[1]]
+node	/0/0/0/0/0/0/0/0	has(a)	ok	false
+node	/0/0/0/0/0/0/0/0	hasNonNull(a)	ok	false
+node	/0/0/0/0/0/0/0/0	get(a)	ok	null
+node	/0/0/0/0/0/0/0/0	get(0)	ok	[1]
+node	/0/0/0/0/0/0/0/0	iterate	ok	[1];
+node	/0/0/0/0/0/0/0/0/0	kind	ok	ARRAY
+node	/0/0/0/0/0/0/0/0/0	isNull	ok	false
+node	/0/0/0/0/0/0/0/0/0	isMissingNode	ok	false
+node	/0/0/0/0/0/0/0/0/0	isArray	ok	true
+node	/0/0/0/0/0/0/0/0/0	isObject	ok	false
+node	/0/0/0/0/0/0/0/0/0	isIntegralNumber	ok	false
+node	/0/0/0/0/0/0/0/0/0	isInt	ok	false
+node	/0/0/0/0/0/0/0/0/0	isLong	ok	false
+node	/0/0/0/0/0/0/0/0/0	isString	ok	false
+node	/0/0/0/0/0/0/0/0/0	isBoolean	ok	false
+node	/0/0/0/0/0/0/0/0/0	size	ok	1
+node	/0/0/0/0/0/0/0/0/0	asString()	fails	JsonNodeException
+node	/0/0/0/0/0/0/0/0/0	asString(d)	ok	D
+node	/0/0/0/0/0/0/0/0/0	asInt()	fails	JsonNodeException
+node	/0/0/0/0/0/0/0/0/0	asInt(-1)	ok	-1
+node	/0/0/0/0/0/0/0/0/0	asLong()	fails	JsonNodeException
+node	/0/0/0/0/0/0/0/0/0	asLong(0)	ok	0
+node	/0/0/0/0/0/0/0/0/0	asBoolean(false)	ok	false
+node	/0/0/0/0/0/0/0/0/0	asBoolean(true)	ok	true
+node	/0/0/0/0/0/0/0/0/0	toString	ok	[1]
+node	/0/0/0/0/0/0/0/0/0	has(a)	ok	false
+node	/0/0/0/0/0/0/0/0/0	hasNonNull(a)	ok	false
+node	/0/0/0/0/0/0/0/0/0	get(a)	ok	null
+node	/0/0/0/0/0/0/0/0/0	get(0)	ok	1
+node	/0/0/0/0/0/0/0/0/0	iterate	ok	1;
+node	/0/0/0/0/0/0/0/0/0/0	kind	ok	NUMBER
+node	/0/0/0/0/0/0/0/0/0/0	isNull	ok	false
+node	/0/0/0/0/0/0/0/0/0/0	isMissingNode	ok	false
+node	/0/0/0/0/0/0/0/0/0/0	isArray	ok	false
+node	/0/0/0/0/0/0/0/0/0/0	isObject	ok	false
+node	/0/0/0/0/0/0/0/0/0/0	isIntegralNumber	ok	true
+node	/0/0/0/0/0/0/0/0/0/0	isInt	ok	true
+node	/0/0/0/0/0/0/0/0/0/0	isLong	ok	false
+node	/0/0/0/0/0/0/0/0/0/0	isString	ok	false
+node	/0/0/0/0/0/0/0/0/0/0	isBoolean	ok	false
+node	/0/0/0/0/0/0/0/0/0/0	size	ok	0
+node	/0/0/0/0/0/0/0/0/0/0	asString()	ok	1
+node	/0/0/0/0/0/0/0/0/0/0	asString(d)	ok	1
+node	/0/0/0/0/0/0/0/0/0/0	asInt()	ok	1
+node	/0/0/0/0/0/0/0/0/0/0	asInt(-1)	ok	1
+node	/0/0/0/0/0/0/0/0/0/0	asLong()	ok	1
+node	/0/0/0/0/0/0/0/0/0/0	asLong(0)	ok	1
+node	/0/0/0/0/0/0/0/0/0/0	asBoolean(false)	ok	true
+node	/0/0/0/0/0/0/0/0/0/0	asBoolean(true)	ok	true
+node	/0/0/0/0/0/0/0/0/0/0	toString	ok	1
+node	/0/0/0/0/0/0/0/0/0/0	has(a)	ok	false
+node	/0/0/0/0/0/0/0/0/0/0	hasNonNull(a)	ok	false
+node	/0/0/0/0/0/0/0/0/0/0	get(a)	ok	null
+node	/0/0/0/0/0/0/0/0/0/0	get(0)	ok	null
+node	/0/0/0/0/0/0/0/0/0/0	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	ARRAY
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	false
+node	/0x	isArray	ok	true
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	1
+node	/0x	asString()	fails	JsonNodeException
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	fails	JsonNodeException
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	fails	JsonNodeException
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	[[[[[[[[[1]]]]]]]]]
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	[[[[[[[[1]]]]]]]]
+node	/0x	iterate	ok	[[[[[[[[1]]]]]]]];
+node	/0x/0	kind	ok	ARRAY
+node	/0x/0	isNull	ok	false
+node	/0x/0	isMissingNode	ok	false
+node	/0x/0	isArray	ok	true
+node	/0x/0	isObject	ok	false
+node	/0x/0	isIntegralNumber	ok	false
+node	/0x/0	isInt	ok	false
+node	/0x/0	isLong	ok	false
+node	/0x/0	isString	ok	false
+node	/0x/0	isBoolean	ok	false
+node	/0x/0	size	ok	1
+node	/0x/0	asString()	fails	JsonNodeException
+node	/0x/0	asString(d)	ok	D
+node	/0x/0	asInt()	fails	JsonNodeException
+node	/0x/0	asInt(-1)	ok	-1
+node	/0x/0	asLong()	fails	JsonNodeException
+node	/0x/0	asLong(0)	ok	0
+node	/0x/0	asBoolean(false)	ok	false
+node	/0x/0	asBoolean(true)	ok	true
+node	/0x/0	toString	ok	[[[[[[[[1]]]]]]]]
+node	/0x/0	has(a)	ok	false
+node	/0x/0	hasNonNull(a)	ok	false
+node	/0x/0	get(a)	ok	null
+node	/0x/0	get(0)	ok	[[[[[[[1]]]]]]]
+node	/0x/0	iterate	ok	[[[[[[[1]]]]]]];
+node	/0x/0/0	kind	ok	ARRAY
+node	/0x/0/0	isNull	ok	false
+node	/0x/0/0	isMissingNode	ok	false
+node	/0x/0/0	isArray	ok	true
+node	/0x/0/0	isObject	ok	false
+node	/0x/0/0	isIntegralNumber	ok	false
+node	/0x/0/0	isInt	ok	false
+node	/0x/0/0	isLong	ok	false
+node	/0x/0/0	isString	ok	false
+node	/0x/0/0	isBoolean	ok	false
+node	/0x/0/0	size	ok	1
+node	/0x/0/0	asString()	fails	JsonNodeException
+node	/0x/0/0	asString(d)	ok	D
+node	/0x/0/0	asInt()	fails	JsonNodeException
+node	/0x/0/0	asInt(-1)	ok	-1
+node	/0x/0/0	asLong()	fails	JsonNodeException
+node	/0x/0/0	asLong(0)	ok	0
+node	/0x/0/0	asBoolean(false)	ok	false
+node	/0x/0/0	asBoolean(true)	ok	true
+node	/0x/0/0	toString	ok	[[[[[[[1]]]]]]]
+node	/0x/0/0	has(a)	ok	false
+node	/0x/0/0	hasNonNull(a)	ok	false
+node	/0x/0/0	get(a)	ok	null
+node	/0x/0/0	get(0)	ok	[[[[[[1]]]]]]
+node	/0x/0/0	iterate	ok	[[[[[[1]]]]]];
+node	/0x/0/0/0	kind	ok	ARRAY
+node	/0x/0/0/0	isNull	ok	false
+node	/0x/0/0/0	isMissingNode	ok	false
+node	/0x/0/0/0	isArray	ok	true
+node	/0x/0/0/0	isObject	ok	false
+node	/0x/0/0/0	isIntegralNumber	ok	false
+node	/0x/0/0/0	isInt	ok	false
+node	/0x/0/0/0	isLong	ok	false
+node	/0x/0/0/0	isString	ok	false
+node	/0x/0/0/0	isBoolean	ok	false
+node	/0x/0/0/0	size	ok	1
+node	/0x/0/0/0	asString()	fails	JsonNodeException
+node	/0x/0/0/0	asString(d)	ok	D
+node	/0x/0/0/0	asInt()	fails	JsonNodeException
+node	/0x/0/0/0	asInt(-1)	ok	-1
+node	/0x/0/0/0	asLong()	fails	JsonNodeException
+node	/0x/0/0/0	asLong(0)	ok	0
+node	/0x/0/0/0	asBoolean(false)	ok	false
+node	/0x/0/0/0	asBoolean(true)	ok	true
+node	/0x/0/0/0	toString	ok	[[[[[[1]]]]]]
+node	/0x/0/0/0	has(a)	ok	false
+node	/0x/0/0/0	hasNonNull(a)	ok	false
+node	/0x/0/0/0	get(a)	ok	null
+node	/0x/0/0/0	get(0)	ok	[[[[[1]]]]]
+node	/0x/0/0/0	iterate	ok	[[[[[1]]]]];
+node	/0x/0/0/0/0	kind	ok	ARRAY
+node	/0x/0/0/0/0	isNull	ok	false
+node	/0x/0/0/0/0	isMissingNode	ok	false
+node	/0x/0/0/0/0	isArray	ok	true
+node	/0x/0/0/0/0	isObject	ok	false
+node	/0x/0/0/0/0	isIntegralNumber	ok	false
+node	/0x/0/0/0/0	isInt	ok	false
+node	/0x/0/0/0/0	isLong	ok	false
+node	/0x/0/0/0/0	isString	ok	false
+node	/0x/0/0/0/0	isBoolean	ok	false
+node	/0x/0/0/0/0	size	ok	1
+node	/0x/0/0/0/0	asString()	fails	JsonNodeException
+node	/0x/0/0/0/0	asString(d)	ok	D
+node	/0x/0/0/0/0	asInt()	fails	JsonNodeException
+node	/0x/0/0/0/0	asInt(-1)	ok	-1
+node	/0x/0/0/0/0	asLong()	fails	JsonNodeException
+node	/0x/0/0/0/0	asLong(0)	ok	0
+node	/0x/0/0/0/0	asBoolean(false)	ok	false
+node	/0x/0/0/0/0	asBoolean(true)	ok	true
+node	/0x/0/0/0/0	toString	ok	[[[[[1]]]]]
+node	/0x/0/0/0/0	has(a)	ok	false
+node	/0x/0/0/0/0	hasNonNull(a)	ok	false
+node	/0x/0/0/0/0	get(a)	ok	null
+node	/0x/0/0/0/0	get(0)	ok	[[[[1]]]]
+node	/0x/0/0/0/0	iterate	ok	[[[[1]]]];
+node	/0x/0/0/0/0/0	kind	ok	ARRAY
+node	/0x/0/0/0/0/0	isNull	ok	false
+node	/0x/0/0/0/0/0	isMissingNode	ok	false
+node	/0x/0/0/0/0/0	isArray	ok	true
+node	/0x/0/0/0/0/0	isObject	ok	false
+node	/0x/0/0/0/0/0	isIntegralNumber	ok	false
+node	/0x/0/0/0/0/0	isInt	ok	false
+node	/0x/0/0/0/0/0	isLong	ok	false
+node	/0x/0/0/0/0/0	isString	ok	false
+node	/0x/0/0/0/0/0	isBoolean	ok	false
+node	/0x/0/0/0/0/0	size	ok	1
+node	/0x/0/0/0/0/0	asString()	fails	JsonNodeException
+node	/0x/0/0/0/0/0	asString(d)	ok	D
+node	/0x/0/0/0/0/0	asInt()	fails	JsonNodeException
+node	/0x/0/0/0/0/0	asInt(-1)	ok	-1
+node	/0x/0/0/0/0/0	asLong()	fails	JsonNodeException
+node	/0x/0/0/0/0/0	asLong(0)	ok	0
+node	/0x/0/0/0/0/0	asBoolean(false)	ok	false
+node	/0x/0/0/0/0/0	asBoolean(true)	ok	true
+node	/0x/0/0/0/0/0	toString	ok	[[[[1]]]]
+node	/0x/0/0/0/0/0	has(a)	ok	false
+node	/0x/0/0/0/0/0	hasNonNull(a)	ok	false
+node	/0x/0/0/0/0/0	get(a)	ok	null
+node	/0x/0/0/0/0/0	get(0)	ok	[[[1]]]
+node	/0x/0/0/0/0/0	iterate	ok	[[[1]]];
+node	/0x/0/0/0/0/0/0	kind	ok	ARRAY
+node	/0x/0/0/0/0/0/0	isNull	ok	false
+node	/0x/0/0/0/0/0/0	isMissingNode	ok	false
+node	/0x/0/0/0/0/0/0	isArray	ok	true
+node	/0x/0/0/0/0/0/0	isObject	ok	false
+node	/0x/0/0/0/0/0/0	isIntegralNumber	ok	false
+node	/0x/0/0/0/0/0/0	isInt	ok	false
+node	/0x/0/0/0/0/0/0	isLong	ok	false
+node	/0x/0/0/0/0/0/0	isString	ok	false
+node	/0x/0/0/0/0/0/0	isBoolean	ok	false
+node	/0x/0/0/0/0/0/0	size	ok	1
+node	/0x/0/0/0/0/0/0	asString()	fails	JsonNodeException
+node	/0x/0/0/0/0/0/0	asString(d)	ok	D
+node	/0x/0/0/0/0/0/0	asInt()	fails	JsonNodeException
+node	/0x/0/0/0/0/0/0	asInt(-1)	ok	-1
+node	/0x/0/0/0/0/0/0	asLong()	fails	JsonNodeException
+node	/0x/0/0/0/0/0/0	asLong(0)	ok	0
+node	/0x/0/0/0/0/0/0	asBoolean(false)	ok	false
+node	/0x/0/0/0/0/0/0	asBoolean(true)	ok	true
+node	/0x/0/0/0/0/0/0	toString	ok	[[[1]]]
+node	/0x/0/0/0/0/0/0	has(a)	ok	false
+node	/0x/0/0/0/0/0/0	hasNonNull(a)	ok	false
+node	/0x/0/0/0/0/0/0	get(a)	ok	null
+node	/0x/0/0/0/0/0/0	get(0)	ok	[[1]]
+node	/0x/0/0/0/0/0/0	iterate	ok	[[1]];
+node	/0x/0/0/0/0/0/0/0	kind	ok	ARRAY
+node	/0x/0/0/0/0/0/0/0	isNull	ok	false
+node	/0x/0/0/0/0/0/0/0	isMissingNode	ok	false
+node	/0x/0/0/0/0/0/0/0	isArray	ok	true
+node	/0x/0/0/0/0/0/0/0	isObject	ok	false
+node	/0x/0/0/0/0/0/0/0	isIntegralNumber	ok	false
+node	/0x/0/0/0/0/0/0/0	isInt	ok	false
+node	/0x/0/0/0/0/0/0/0	isLong	ok	false
+node	/0x/0/0/0/0/0/0/0	isString	ok	false
+node	/0x/0/0/0/0/0/0/0	isBoolean	ok	false
+node	/0x/0/0/0/0/0/0/0	size	ok	1
+node	/0x/0/0/0/0/0/0/0	asString()	fails	JsonNodeException
+node	/0x/0/0/0/0/0/0/0	asString(d)	ok	D
+node	/0x/0/0/0/0/0/0/0	asInt()	fails	JsonNodeException
+node	/0x/0/0/0/0/0/0/0	asInt(-1)	ok	-1
+node	/0x/0/0/0/0/0/0/0	asLong()	fails	JsonNodeException
+node	/0x/0/0/0/0/0/0/0	asLong(0)	ok	0
+node	/0x/0/0/0/0/0/0/0	asBoolean(false)	ok	false
+node	/0x/0/0/0/0/0/0/0	asBoolean(true)	ok	true
+node	/0x/0/0/0/0/0/0/0	toString	ok	[[1]]
+node	/0x/0/0/0/0/0/0/0	has(a)	ok	false
+node	/0x/0/0/0/0/0/0/0	hasNonNull(a)	ok	false
+node	/0x/0/0/0/0/0/0/0	get(a)	ok	null
+node	/0x/0/0/0/0/0/0/0	get(0)	ok	[1]
+node	/0x/0/0/0/0/0/0/0	iterate	ok	[1];
+node	/0x/0/0/0/0/0/0/0/0	kind	ok	ARRAY
+node	/0x/0/0/0/0/0/0/0/0	isNull	ok	false
+node	/0x/0/0/0/0/0/0/0/0	isMissingNode	ok	false
+node	/0x/0/0/0/0/0/0/0/0	isArray	ok	true
+node	/0x/0/0/0/0/0/0/0/0	isObject	ok	false
+node	/0x/0/0/0/0/0/0/0/0	isIntegralNumber	ok	false
+node	/0x/0/0/0/0/0/0/0/0	isInt	ok	false
+node	/0x/0/0/0/0/0/0/0/0	isLong	ok	false
+node	/0x/0/0/0/0/0/0/0/0	isString	ok	false
+node	/0x/0/0/0/0/0/0/0/0	isBoolean	ok	false
+node	/0x/0/0/0/0/0/0/0/0	size	ok	1
+node	/0x/0/0/0/0/0/0/0/0	asString()	fails	JsonNodeException
+node	/0x/0/0/0/0/0/0/0/0	asString(d)	ok	D
+node	/0x/0/0/0/0/0/0/0/0	asInt()	fails	JsonNodeException
+node	/0x/0/0/0/0/0/0/0/0	asInt(-1)	ok	-1
+node	/0x/0/0/0/0/0/0/0/0	asLong()	fails	JsonNodeException
+node	/0x/0/0/0/0/0/0/0/0	asLong(0)	ok	0
+node	/0x/0/0/0/0/0/0/0/0	asBoolean(false)	ok	false
+node	/0x/0/0/0/0/0/0/0/0	asBoolean(true)	ok	true
+node	/0x/0/0/0/0/0/0/0/0	toString	ok	[1]
+node	/0x/0/0/0/0/0/0/0/0	has(a)	ok	false
+node	/0x/0/0/0/0/0/0/0/0	hasNonNull(a)	ok	false
+node	/0x/0/0/0/0/0/0/0/0	get(a)	ok	null
+node	/0x/0/0/0/0/0/0/0/0	get(0)	ok	1
+node	/0x/0/0/0/0/0/0/0/0	iterate	ok	1;
+node	/0x/0/0/0/0/0/0/0/0/0	kind	ok	NUMBER
+node	/0x/0/0/0/0/0/0/0/0/0	isNull	ok	false
+node	/0x/0/0/0/0/0/0/0/0/0	isMissingNode	ok	false
+node	/0x/0/0/0/0/0/0/0/0/0	isArray	ok	false
+node	/0x/0/0/0/0/0/0/0/0/0	isObject	ok	false
+node	/0x/0/0/0/0/0/0/0/0/0	isIntegralNumber	ok	true
+node	/0x/0/0/0/0/0/0/0/0/0	isInt	ok	true
+node	/0x/0/0/0/0/0/0/0/0/0	isLong	ok	false
+node	/0x/0/0/0/0/0/0/0/0/0	isString	ok	false
+node	/0x/0/0/0/0/0/0/0/0/0	isBoolean	ok	false
+node	/0x/0/0/0/0/0/0/0/0/0	size	ok	0
+node	/0x/0/0/0/0/0/0/0/0/0	asString()	ok	1
+node	/0x/0/0/0/0/0/0/0/0/0	asString(d)	ok	1
+node	/0x/0/0/0/0/0/0/0/0/0	asInt()	ok	1
+node	/0x/0/0/0/0/0/0/0/0/0	asInt(-1)	ok	1
+node	/0x/0/0/0/0/0/0/0/0/0	asLong()	ok	1
+node	/0x/0/0/0/0/0/0/0/0/0	asLong(0)	ok	1
+node	/0x/0/0/0/0/0/0/0/0/0	asBoolean(false)	ok	true
+node	/0x/0/0/0/0/0/0/0/0/0	asBoolean(true)	ok	true
+node	/0x/0/0/0/0/0/0/0/0/0	toString	ok	1
+node	/0x/0/0/0/0/0/0/0/0/0	has(a)	ok	false
+node	/0x/0/0/0/0/0/0/0/0/0	hasNonNull(a)	ok	false
+node	/0x/0/0/0/0/0/0/0/0/0	get(a)	ok	null
+node	/0x/0/0/0/0/0/0/0/0/0	get(0)	ok	null
+node	/0x/0/0/0/0/0/0/0/0/0	iterate	ok	
+read	{"op":"inspect","key":12}	ok	{"op":"inspect","key":12}
+node		kind	ok	OBJECT
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	true
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	2
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	{"op":"inspect","key":12}
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	"inspect";12;
+node	/op	kind	ok	STRING
+node	/op	isNull	ok	false
+node	/op	isMissingNode	ok	false
+node	/op	isArray	ok	false
+node	/op	isObject	ok	false
+node	/op	isIntegralNumber	ok	false
+node	/op	isInt	ok	false
+node	/op	isLong	ok	false
+node	/op	isString	ok	true
+node	/op	isBoolean	ok	false
+node	/op	size	ok	0
+node	/op	asString()	ok	inspect
+node	/op	asString(d)	ok	inspect
+node	/op	asInt()	fails	JsonNodeException
+node	/op	asInt(-1)	ok	-1
+node	/op	asLong()	fails	JsonNodeException
+node	/op	asLong(0)	ok	0
+node	/op	asBoolean(false)	ok	false
+node	/op	asBoolean(true)	ok	true
+node	/op	toString	ok	"inspect"
+node	/op	has(a)	ok	false
+node	/op	hasNonNull(a)	ok	false
+node	/op	get(a)	ok	null
+node	/op	get(0)	ok	null
+node	/op	iterate	ok	
+node	/key	kind	ok	NUMBER
+node	/key	isNull	ok	false
+node	/key	isMissingNode	ok	false
+node	/key	isArray	ok	false
+node	/key	isObject	ok	false
+node	/key	isIntegralNumber	ok	true
+node	/key	isInt	ok	true
+node	/key	isLong	ok	false
+node	/key	isString	ok	false
+node	/key	isBoolean	ok	false
+node	/key	size	ok	0
+node	/key	asString()	ok	12
+node	/key	asString(d)	ok	12
+node	/key	asInt()	ok	12
+node	/key	asInt(-1)	ok	12
+node	/key	asLong()	ok	12
+node	/key	asLong(0)	ok	12
+node	/key	asBoolean(false)	ok	true
+node	/key	asBoolean(true)	ok	true
+node	/key	toString	ok	12
+node	/key	has(a)	ok	false
+node	/key	hasNonNull(a)	ok	false
+node	/key	get(a)	ok	null
+node	/key	get(0)	ok	null
+node	/key	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	{"op":"follow","name":null}	ok	{"op":"follow","name":null}
+node		kind	ok	OBJECT
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	true
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	2
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	{"op":"follow","name":null}
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	"follow";null;
+node	/op	kind	ok	STRING
+node	/op	isNull	ok	false
+node	/op	isMissingNode	ok	false
+node	/op	isArray	ok	false
+node	/op	isObject	ok	false
+node	/op	isIntegralNumber	ok	false
+node	/op	isInt	ok	false
+node	/op	isLong	ok	false
+node	/op	isString	ok	true
+node	/op	isBoolean	ok	false
+node	/op	size	ok	0
+node	/op	asString()	ok	follow
+node	/op	asString(d)	ok	follow
+node	/op	asInt()	fails	JsonNodeException
+node	/op	asInt(-1)	ok	-1
+node	/op	asLong()	fails	JsonNodeException
+node	/op	asLong(0)	ok	0
+node	/op	asBoolean(false)	ok	false
+node	/op	asBoolean(true)	ok	true
+node	/op	toString	ok	"follow"
+node	/op	has(a)	ok	false
+node	/op	hasNonNull(a)	ok	false
+node	/op	get(a)	ok	null
+node	/op	get(0)	ok	null
+node	/op	iterate	ok	
+node	/name	kind	ok	NULL
+node	/name	isNull	ok	true
+node	/name	isMissingNode	ok	false
+node	/name	isArray	ok	false
+node	/name	isObject	ok	false
+node	/name	isIntegralNumber	ok	false
+node	/name	isInt	ok	false
+node	/name	isLong	ok	false
+node	/name	isString	ok	false
+node	/name	isBoolean	ok	false
+node	/name	size	ok	0
+node	/name	asString()	ok	
+node	/name	asString(d)	ok	D
+node	/name	asInt()	ok	0
+node	/name	asInt(-1)	ok	-1
+node	/name	asLong()	ok	0
+node	/name	asLong(0)	ok	0
+node	/name	asBoolean(false)	ok	false
+node	/name	asBoolean(true)	ok	true
+node	/name	toString	ok	null
+node	/name	has(a)	ok	false
+node	/name	hasNonNull(a)	ok	false
+node	/name	get(a)	ok	null
+node	/name	get(0)	ok	null
+node	/name	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	{"op":"follow"}	ok	{"op":"follow"}
+node		kind	ok	OBJECT
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	true
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	1
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	{"op":"follow"}
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	"follow";
+node	/op	kind	ok	STRING
+node	/op	isNull	ok	false
+node	/op	isMissingNode	ok	false
+node	/op	isArray	ok	false
+node	/op	isObject	ok	false
+node	/op	isIntegralNumber	ok	false
+node	/op	isInt	ok	false
+node	/op	isLong	ok	false
+node	/op	isString	ok	true
+node	/op	isBoolean	ok	false
+node	/op	size	ok	0
+node	/op	asString()	ok	follow
+node	/op	asString(d)	ok	follow
+node	/op	asInt()	fails	JsonNodeException
+node	/op	asInt(-1)	ok	-1
+node	/op	asLong()	fails	JsonNodeException
+node	/op	asLong(0)	ok	0
+node	/op	asBoolean(false)	ok	false
+node	/op	asBoolean(true)	ok	true
+node	/op	toString	ok	"follow"
+node	/op	has(a)	ok	false
+node	/op	hasNonNull(a)	ok	false
+node	/op	get(a)	ok	null
+node	/op	get(0)	ok	null
+node	/op	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	{"id":5,"user":7,"store":"bot","characterId":3,"character":"Al","edits":[{"k":"a","v":1.50}],"version":"00000000000000ab"}	ok	{"id":5,"user":7,"store":"bot","characterId":3,"character":"Al","edits":[{"k":"a","v":1.5}],"version":"00000000000000ab"}
+node		kind	ok	OBJECT
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	true
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	7
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	{"id":5,"user":7,"store":"bot","characterId":3,"character":"Al","edits":[{"k":"a","v":1.5}],"version":"00000000000000ab"}
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	5;7;"bot";3;"Al";[{"k":"a","v":1.5}];"00000000000000ab";
+node	/id	kind	ok	NUMBER
+node	/id	isNull	ok	false
+node	/id	isMissingNode	ok	false
+node	/id	isArray	ok	false
+node	/id	isObject	ok	false
+node	/id	isIntegralNumber	ok	true
+node	/id	isInt	ok	true
+node	/id	isLong	ok	false
+node	/id	isString	ok	false
+node	/id	isBoolean	ok	false
+node	/id	size	ok	0
+node	/id	asString()	ok	5
+node	/id	asString(d)	ok	5
+node	/id	asInt()	ok	5
+node	/id	asInt(-1)	ok	5
+node	/id	asLong()	ok	5
+node	/id	asLong(0)	ok	5
+node	/id	asBoolean(false)	ok	true
+node	/id	asBoolean(true)	ok	true
+node	/id	toString	ok	5
+node	/id	has(a)	ok	false
+node	/id	hasNonNull(a)	ok	false
+node	/id	get(a)	ok	null
+node	/id	get(0)	ok	null
+node	/id	iterate	ok	
+node	/user	kind	ok	NUMBER
+node	/user	isNull	ok	false
+node	/user	isMissingNode	ok	false
+node	/user	isArray	ok	false
+node	/user	isObject	ok	false
+node	/user	isIntegralNumber	ok	true
+node	/user	isInt	ok	true
+node	/user	isLong	ok	false
+node	/user	isString	ok	false
+node	/user	isBoolean	ok	false
+node	/user	size	ok	0
+node	/user	asString()	ok	7
+node	/user	asString(d)	ok	7
+node	/user	asInt()	ok	7
+node	/user	asInt(-1)	ok	7
+node	/user	asLong()	ok	7
+node	/user	asLong(0)	ok	7
+node	/user	asBoolean(false)	ok	true
+node	/user	asBoolean(true)	ok	true
+node	/user	toString	ok	7
+node	/user	has(a)	ok	false
+node	/user	hasNonNull(a)	ok	false
+node	/user	get(a)	ok	null
+node	/user	get(0)	ok	null
+node	/user	iterate	ok	
+node	/store	kind	ok	STRING
+node	/store	isNull	ok	false
+node	/store	isMissingNode	ok	false
+node	/store	isArray	ok	false
+node	/store	isObject	ok	false
+node	/store	isIntegralNumber	ok	false
+node	/store	isInt	ok	false
+node	/store	isLong	ok	false
+node	/store	isString	ok	true
+node	/store	isBoolean	ok	false
+node	/store	size	ok	0
+node	/store	asString()	ok	bot
+node	/store	asString(d)	ok	bot
+node	/store	asInt()	fails	JsonNodeException
+node	/store	asInt(-1)	ok	-1
+node	/store	asLong()	fails	JsonNodeException
+node	/store	asLong(0)	ok	0
+node	/store	asBoolean(false)	ok	false
+node	/store	asBoolean(true)	ok	true
+node	/store	toString	ok	"bot"
+node	/store	has(a)	ok	false
+node	/store	hasNonNull(a)	ok	false
+node	/store	get(a)	ok	null
+node	/store	get(0)	ok	null
+node	/store	iterate	ok	
+node	/characterId	kind	ok	NUMBER
+node	/characterId	isNull	ok	false
+node	/characterId	isMissingNode	ok	false
+node	/characterId	isArray	ok	false
+node	/characterId	isObject	ok	false
+node	/characterId	isIntegralNumber	ok	true
+node	/characterId	isInt	ok	true
+node	/characterId	isLong	ok	false
+node	/characterId	isString	ok	false
+node	/characterId	isBoolean	ok	false
+node	/characterId	size	ok	0
+node	/characterId	asString()	ok	3
+node	/characterId	asString(d)	ok	3
+node	/characterId	asInt()	ok	3
+node	/characterId	asInt(-1)	ok	3
+node	/characterId	asLong()	ok	3
+node	/characterId	asLong(0)	ok	3
+node	/characterId	asBoolean(false)	ok	true
+node	/characterId	asBoolean(true)	ok	true
+node	/characterId	toString	ok	3
+node	/characterId	has(a)	ok	false
+node	/characterId	hasNonNull(a)	ok	false
+node	/characterId	get(a)	ok	null
+node	/characterId	get(0)	ok	null
+node	/characterId	iterate	ok	
+node	/character	kind	ok	STRING
+node	/character	isNull	ok	false
+node	/character	isMissingNode	ok	false
+node	/character	isArray	ok	false
+node	/character	isObject	ok	false
+node	/character	isIntegralNumber	ok	false
+node	/character	isInt	ok	false
+node	/character	isLong	ok	false
+node	/character	isString	ok	true
+node	/character	isBoolean	ok	false
+node	/character	size	ok	0
+node	/character	asString()	ok	Al
+node	/character	asString(d)	ok	Al
+node	/character	asInt()	fails	JsonNodeException
+node	/character	asInt(-1)	ok	-1
+node	/character	asLong()	fails	JsonNodeException
+node	/character	asLong(0)	ok	0
+node	/character	asBoolean(false)	ok	false
+node	/character	asBoolean(true)	ok	true
+node	/character	toString	ok	"Al"
+node	/character	has(a)	ok	false
+node	/character	hasNonNull(a)	ok	false
+node	/character	get(a)	ok	null
+node	/character	get(0)	ok	null
+node	/character	iterate	ok	
+node	/edits	kind	ok	ARRAY
+node	/edits	isNull	ok	false
+node	/edits	isMissingNode	ok	false
+node	/edits	isArray	ok	true
+node	/edits	isObject	ok	false
+node	/edits	isIntegralNumber	ok	false
+node	/edits	isInt	ok	false
+node	/edits	isLong	ok	false
+node	/edits	isString	ok	false
+node	/edits	isBoolean	ok	false
+node	/edits	size	ok	1
+node	/edits	asString()	fails	JsonNodeException
+node	/edits	asString(d)	ok	D
+node	/edits	asInt()	fails	JsonNodeException
+node	/edits	asInt(-1)	ok	-1
+node	/edits	asLong()	fails	JsonNodeException
+node	/edits	asLong(0)	ok	0
+node	/edits	asBoolean(false)	ok	false
+node	/edits	asBoolean(true)	ok	true
+node	/edits	toString	ok	[{"k":"a","v":1.5}]
+node	/edits	has(a)	ok	false
+node	/edits	hasNonNull(a)	ok	false
+node	/edits	get(a)	ok	null
+node	/edits	get(0)	ok	{"k":"a","v":1.5}
+node	/edits	iterate	ok	{"k":"a","v":1.5};
+node	/edits/0	kind	ok	OBJECT
+node	/edits/0	isNull	ok	false
+node	/edits/0	isMissingNode	ok	false
+node	/edits/0	isArray	ok	false
+node	/edits/0	isObject	ok	true
+node	/edits/0	isIntegralNumber	ok	false
+node	/edits/0	isInt	ok	false
+node	/edits/0	isLong	ok	false
+node	/edits/0	isString	ok	false
+node	/edits/0	isBoolean	ok	false
+node	/edits/0	size	ok	2
+node	/edits/0	asString()	fails	JsonNodeException
+node	/edits/0	asString(d)	ok	D
+node	/edits/0	asInt()	fails	JsonNodeException
+node	/edits/0	asInt(-1)	ok	-1
+node	/edits/0	asLong()	fails	JsonNodeException
+node	/edits/0	asLong(0)	ok	0
+node	/edits/0	asBoolean(false)	ok	false
+node	/edits/0	asBoolean(true)	ok	true
+node	/edits/0	toString	ok	{"k":"a","v":1.5}
+node	/edits/0	has(a)	ok	false
+node	/edits/0	hasNonNull(a)	ok	false
+node	/edits/0	get(a)	ok	null
+node	/edits/0	get(0)	ok	null
+node	/edits/0	iterate	ok	"a";1.5;
+node	/edits/0/k	kind	ok	STRING
+node	/edits/0/k	isNull	ok	false
+node	/edits/0/k	isMissingNode	ok	false
+node	/edits/0/k	isArray	ok	false
+node	/edits/0/k	isObject	ok	false
+node	/edits/0/k	isIntegralNumber	ok	false
+node	/edits/0/k	isInt	ok	false
+node	/edits/0/k	isLong	ok	false
+node	/edits/0/k	isString	ok	true
+node	/edits/0/k	isBoolean	ok	false
+node	/edits/0/k	size	ok	0
+node	/edits/0/k	asString()	ok	a
+node	/edits/0/k	asString(d)	ok	a
+node	/edits/0/k	asInt()	fails	JsonNodeException
+node	/edits/0/k	asInt(-1)	ok	-1
+node	/edits/0/k	asLong()	fails	JsonNodeException
+node	/edits/0/k	asLong(0)	ok	0
+node	/edits/0/k	asBoolean(false)	ok	false
+node	/edits/0/k	asBoolean(true)	ok	true
+node	/edits/0/k	toString	ok	"a"
+node	/edits/0/k	has(a)	ok	false
+node	/edits/0/k	hasNonNull(a)	ok	false
+node	/edits/0/k	get(a)	ok	null
+node	/edits/0/k	get(0)	ok	null
+node	/edits/0/k	iterate	ok	
+node	/edits/0/v	kind	ok	NUMBER
+node	/edits/0/v	isNull	ok	false
+node	/edits/0/v	isMissingNode	ok	false
+node	/edits/0/v	isArray	ok	false
+node	/edits/0/v	isObject	ok	false
+node	/edits/0/v	isIntegralNumber	ok	false
+node	/edits/0/v	isInt	ok	false
+node	/edits/0/v	isLong	ok	false
+node	/edits/0/v	isString	ok	false
+node	/edits/0/v	isBoolean	ok	false
+node	/edits/0/v	size	ok	0
+node	/edits/0/v	asString()	ok	1.5
+node	/edits/0/v	asString(d)	ok	1.5
+node	/edits/0/v	asInt()	ok	1
+node	/edits/0/v	asInt(-1)	ok	1
+node	/edits/0/v	asLong()	ok	1
+node	/edits/0/v	asLong(0)	ok	1
+node	/edits/0/v	asBoolean(false)	ok	false
+node	/edits/0/v	asBoolean(true)	ok	true
+node	/edits/0/v	toString	ok	1.5
+node	/edits/0/v	has(a)	ok	false
+node	/edits/0/v	hasNonNull(a)	ok	false
+node	/edits/0/v	get(a)	ok	null
+node	/edits/0/v	get(0)	ok	null
+node	/edits/0/v	iterate	ok	
+node	/version	kind	ok	STRING
+node	/version	isNull	ok	false
+node	/version	isMissingNode	ok	false
+node	/version	isArray	ok	false
+node	/version	isObject	ok	false
+node	/version	isIntegralNumber	ok	false
+node	/version	isInt	ok	false
+node	/version	isLong	ok	false
+node	/version	isString	ok	true
+node	/version	isBoolean	ok	false
+node	/version	size	ok	0
+node	/version	asString()	ok	00000000000000ab
+node	/version	asString(d)	ok	00000000000000ab
+node	/version	asInt()	fails	JsonNodeException
+node	/version	asInt(-1)	ok	-1
+node	/version	asLong()	fails	JsonNodeException
+node	/version	asLong(0)	ok	0
+node	/version	asBoolean(false)	ok	false
+node	/version	asBoolean(true)	ok	true
+node	/version	toString	ok	"00000000000000ab"
+node	/version	has(a)	ok	false
+node	/version	hasNonNull(a)	ok	false
+node	/version	get(a)	ok	null
+node	/version	get(0)	ok	null
+node	/version	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	{"e":"tick","d":{"tick":1,"full":true,"players":{"u":[[1,0,120,650,"Alpha",2,null,10,10,3,"look"]]}}}	ok	{"e":"tick","d":{"tick":1,"full":true,"players":{"u":[[1,0,120,650,"Alpha",2,null,10,10,3,"look"]]}}}
+node		kind	ok	OBJECT
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	false
+node		isObject	ok	true
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	2
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	{"e":"tick","d":{"tick":1,"full":true,"players":{"u":[[1,0,120,650,"Alpha",2,null,10,10,3,"look"]]}}}
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	null
+node		iterate	ok	"tick";{"tick":1,"full":true,"players":{"u":[[1,0,120,650,"Alpha",2,null,10,10,3,"look"]]}};
+node	/e	kind	ok	STRING
+node	/e	isNull	ok	false
+node	/e	isMissingNode	ok	false
+node	/e	isArray	ok	false
+node	/e	isObject	ok	false
+node	/e	isIntegralNumber	ok	false
+node	/e	isInt	ok	false
+node	/e	isLong	ok	false
+node	/e	isString	ok	true
+node	/e	isBoolean	ok	false
+node	/e	size	ok	0
+node	/e	asString()	ok	tick
+node	/e	asString(d)	ok	tick
+node	/e	asInt()	fails	JsonNodeException
+node	/e	asInt(-1)	ok	-1
+node	/e	asLong()	fails	JsonNodeException
+node	/e	asLong(0)	ok	0
+node	/e	asBoolean(false)	ok	false
+node	/e	asBoolean(true)	ok	true
+node	/e	toString	ok	"tick"
+node	/e	has(a)	ok	false
+node	/e	hasNonNull(a)	ok	false
+node	/e	get(a)	ok	null
+node	/e	get(0)	ok	null
+node	/e	iterate	ok	
+node	/d	kind	ok	OBJECT
+node	/d	isNull	ok	false
+node	/d	isMissingNode	ok	false
+node	/d	isArray	ok	false
+node	/d	isObject	ok	true
+node	/d	isIntegralNumber	ok	false
+node	/d	isInt	ok	false
+node	/d	isLong	ok	false
+node	/d	isString	ok	false
+node	/d	isBoolean	ok	false
+node	/d	size	ok	3
+node	/d	asString()	fails	JsonNodeException
+node	/d	asString(d)	ok	D
+node	/d	asInt()	fails	JsonNodeException
+node	/d	asInt(-1)	ok	-1
+node	/d	asLong()	fails	JsonNodeException
+node	/d	asLong(0)	ok	0
+node	/d	asBoolean(false)	ok	false
+node	/d	asBoolean(true)	ok	true
+node	/d	toString	ok	{"tick":1,"full":true,"players":{"u":[[1,0,120,650,"Alpha",2,null,10,10,3,"look"]]}}
+node	/d	has(a)	ok	false
+node	/d	hasNonNull(a)	ok	false
+node	/d	get(a)	ok	null
+node	/d	get(0)	ok	null
+node	/d	iterate	ok	1;true;{"u":[[1,0,120,650,"Alpha",2,null,10,10,3,"look"]]};
+node	/d/tick	kind	ok	NUMBER
+node	/d/tick	isNull	ok	false
+node	/d/tick	isMissingNode	ok	false
+node	/d/tick	isArray	ok	false
+node	/d/tick	isObject	ok	false
+node	/d/tick	isIntegralNumber	ok	true
+node	/d/tick	isInt	ok	true
+node	/d/tick	isLong	ok	false
+node	/d/tick	isString	ok	false
+node	/d/tick	isBoolean	ok	false
+node	/d/tick	size	ok	0
+node	/d/tick	asString()	ok	1
+node	/d/tick	asString(d)	ok	1
+node	/d/tick	asInt()	ok	1
+node	/d/tick	asInt(-1)	ok	1
+node	/d/tick	asLong()	ok	1
+node	/d/tick	asLong(0)	ok	1
+node	/d/tick	asBoolean(false)	ok	true
+node	/d/tick	asBoolean(true)	ok	true
+node	/d/tick	toString	ok	1
+node	/d/tick	has(a)	ok	false
+node	/d/tick	hasNonNull(a)	ok	false
+node	/d/tick	get(a)	ok	null
+node	/d/tick	get(0)	ok	null
+node	/d/tick	iterate	ok	
+node	/d/full	kind	ok	BOOLEAN
+node	/d/full	isNull	ok	false
+node	/d/full	isMissingNode	ok	false
+node	/d/full	isArray	ok	false
+node	/d/full	isObject	ok	false
+node	/d/full	isIntegralNumber	ok	false
+node	/d/full	isInt	ok	false
+node	/d/full	isLong	ok	false
+node	/d/full	isString	ok	false
+node	/d/full	isBoolean	ok	true
+node	/d/full	size	ok	0
+node	/d/full	asString()	ok	true
+node	/d/full	asString(d)	ok	true
+node	/d/full	asInt()	fails	JsonNodeException
+node	/d/full	asInt(-1)	ok	-1
+node	/d/full	asLong()	fails	JsonNodeException
+node	/d/full	asLong(0)	ok	0
+node	/d/full	asBoolean(false)	ok	true
+node	/d/full	asBoolean(true)	ok	true
+node	/d/full	toString	ok	true
+node	/d/full	has(a)	ok	false
+node	/d/full	hasNonNull(a)	ok	false
+node	/d/full	get(a)	ok	null
+node	/d/full	get(0)	ok	null
+node	/d/full	iterate	ok	
+node	/d/players	kind	ok	OBJECT
+node	/d/players	isNull	ok	false
+node	/d/players	isMissingNode	ok	false
+node	/d/players	isArray	ok	false
+node	/d/players	isObject	ok	true
+node	/d/players	isIntegralNumber	ok	false
+node	/d/players	isInt	ok	false
+node	/d/players	isLong	ok	false
+node	/d/players	isString	ok	false
+node	/d/players	isBoolean	ok	false
+node	/d/players	size	ok	1
+node	/d/players	asString()	fails	JsonNodeException
+node	/d/players	asString(d)	ok	D
+node	/d/players	asInt()	fails	JsonNodeException
+node	/d/players	asInt(-1)	ok	-1
+node	/d/players	asLong()	fails	JsonNodeException
+node	/d/players	asLong(0)	ok	0
+node	/d/players	asBoolean(false)	ok	false
+node	/d/players	asBoolean(true)	ok	true
+node	/d/players	toString	ok	{"u":[[1,0,120,650,"Alpha",2,null,10,10,3,"look"]]}
+node	/d/players	has(a)	ok	false
+node	/d/players	hasNonNull(a)	ok	false
+node	/d/players	get(a)	ok	null
+node	/d/players	get(0)	ok	null
+node	/d/players	iterate	ok	[[1,0,120,650,"Alpha",2,null,10,10,3,"look"]];
+node	/d/players/u	kind	ok	ARRAY
+node	/d/players/u	isNull	ok	false
+node	/d/players/u	isMissingNode	ok	false
+node	/d/players/u	isArray	ok	true
+node	/d/players/u	isObject	ok	false
+node	/d/players/u	isIntegralNumber	ok	false
+node	/d/players/u	isInt	ok	false
+node	/d/players/u	isLong	ok	false
+node	/d/players/u	isString	ok	false
+node	/d/players/u	isBoolean	ok	false
+node	/d/players/u	size	ok	1
+node	/d/players/u	asString()	fails	JsonNodeException
+node	/d/players/u	asString(d)	ok	D
+node	/d/players/u	asInt()	fails	JsonNodeException
+node	/d/players/u	asInt(-1)	ok	-1
+node	/d/players/u	asLong()	fails	JsonNodeException
+node	/d/players/u	asLong(0)	ok	0
+node	/d/players/u	asBoolean(false)	ok	false
+node	/d/players/u	asBoolean(true)	ok	true
+node	/d/players/u	toString	ok	[[1,0,120,650,"Alpha",2,null,10,10,3,"look"]]
+node	/d/players/u	has(a)	ok	false
+node	/d/players/u	hasNonNull(a)	ok	false
+node	/d/players/u	get(a)	ok	null
+node	/d/players/u	get(0)	ok	[1,0,120,650,"Alpha",2,null,10,10,3,"look"]
+node	/d/players/u	iterate	ok	[1,0,120,650,"Alpha",2,null,10,10,3,"look"];
+node	/d/players/u/0	kind	ok	ARRAY
+node	/d/players/u/0	isNull	ok	false
+node	/d/players/u/0	isMissingNode	ok	false
+node	/d/players/u/0	isArray	ok	true
+node	/d/players/u/0	isObject	ok	false
+node	/d/players/u/0	isIntegralNumber	ok	false
+node	/d/players/u/0	isInt	ok	false
+node	/d/players/u/0	isLong	ok	false
+node	/d/players/u/0	isString	ok	false
+node	/d/players/u/0	isBoolean	ok	false
+node	/d/players/u/0	size	ok	11
+node	/d/players/u/0	asString()	fails	JsonNodeException
+node	/d/players/u/0	asString(d)	ok	D
+node	/d/players/u/0	asInt()	fails	JsonNodeException
+node	/d/players/u/0	asInt(-1)	ok	-1
+node	/d/players/u/0	asLong()	fails	JsonNodeException
+node	/d/players/u/0	asLong(0)	ok	0
+node	/d/players/u/0	asBoolean(false)	ok	false
+node	/d/players/u/0	asBoolean(true)	ok	true
+node	/d/players/u/0	toString	ok	[1,0,120,650,"Alpha",2,null,10,10,3,"look"]
+node	/d/players/u/0	has(a)	ok	false
+node	/d/players/u/0	hasNonNull(a)	ok	false
+node	/d/players/u/0	get(a)	ok	null
+node	/d/players/u/0	get(0)	ok	1
+node	/d/players/u/0	iterate	ok	1;0;120;650;"Alpha";2;null;10;10;3;"look";
+node	/d/players/u/0/0	kind	ok	NUMBER
+node	/d/players/u/0/0	isNull	ok	false
+node	/d/players/u/0/0	isMissingNode	ok	false
+node	/d/players/u/0/0	isArray	ok	false
+node	/d/players/u/0/0	isObject	ok	false
+node	/d/players/u/0/0	isIntegralNumber	ok	true
+node	/d/players/u/0/0	isInt	ok	true
+node	/d/players/u/0/0	isLong	ok	false
+node	/d/players/u/0/0	isString	ok	false
+node	/d/players/u/0/0	isBoolean	ok	false
+node	/d/players/u/0/0	size	ok	0
+node	/d/players/u/0/0	asString()	ok	1
+node	/d/players/u/0/0	asString(d)	ok	1
+node	/d/players/u/0/0	asInt()	ok	1
+node	/d/players/u/0/0	asInt(-1)	ok	1
+node	/d/players/u/0/0	asLong()	ok	1
+node	/d/players/u/0/0	asLong(0)	ok	1
+node	/d/players/u/0/0	asBoolean(false)	ok	true
+node	/d/players/u/0/0	asBoolean(true)	ok	true
+node	/d/players/u/0/0	toString	ok	1
+node	/d/players/u/0/0	has(a)	ok	false
+node	/d/players/u/0/0	hasNonNull(a)	ok	false
+node	/d/players/u/0/0	get(a)	ok	null
+node	/d/players/u/0/0	get(0)	ok	null
+node	/d/players/u/0/0	iterate	ok	
+node	/d/players/u/0/1	kind	ok	NUMBER
+node	/d/players/u/0/1	isNull	ok	false
+node	/d/players/u/0/1	isMissingNode	ok	false
+node	/d/players/u/0/1	isArray	ok	false
+node	/d/players/u/0/1	isObject	ok	false
+node	/d/players/u/0/1	isIntegralNumber	ok	true
+node	/d/players/u/0/1	isInt	ok	true
+node	/d/players/u/0/1	isLong	ok	false
+node	/d/players/u/0/1	isString	ok	false
+node	/d/players/u/0/1	isBoolean	ok	false
+node	/d/players/u/0/1	size	ok	0
+node	/d/players/u/0/1	asString()	ok	0
+node	/d/players/u/0/1	asString(d)	ok	0
+node	/d/players/u/0/1	asInt()	ok	0
+node	/d/players/u/0/1	asInt(-1)	ok	0
+node	/d/players/u/0/1	asLong()	ok	0
+node	/d/players/u/0/1	asLong(0)	ok	0
+node	/d/players/u/0/1	asBoolean(false)	ok	false
+node	/d/players/u/0/1	asBoolean(true)	ok	false
+node	/d/players/u/0/1	toString	ok	0
+node	/d/players/u/0/1	has(a)	ok	false
+node	/d/players/u/0/1	hasNonNull(a)	ok	false
+node	/d/players/u/0/1	get(a)	ok	null
+node	/d/players/u/0/1	get(0)	ok	null
+node	/d/players/u/0/1	iterate	ok	
+node	/d/players/u/0/2	kind	ok	NUMBER
+node	/d/players/u/0/2	isNull	ok	false
+node	/d/players/u/0/2	isMissingNode	ok	false
+node	/d/players/u/0/2	isArray	ok	false
+node	/d/players/u/0/2	isObject	ok	false
+node	/d/players/u/0/2	isIntegralNumber	ok	true
+node	/d/players/u/0/2	isInt	ok	true
+node	/d/players/u/0/2	isLong	ok	false
+node	/d/players/u/0/2	isString	ok	false
+node	/d/players/u/0/2	isBoolean	ok	false
+node	/d/players/u/0/2	size	ok	0
+node	/d/players/u/0/2	asString()	ok	120
+node	/d/players/u/0/2	asString(d)	ok	120
+node	/d/players/u/0/2	asInt()	ok	120
+node	/d/players/u/0/2	asInt(-1)	ok	120
+node	/d/players/u/0/2	asLong()	ok	120
+node	/d/players/u/0/2	asLong(0)	ok	120
+node	/d/players/u/0/2	asBoolean(false)	ok	true
+node	/d/players/u/0/2	asBoolean(true)	ok	true
+node	/d/players/u/0/2	toString	ok	120
+node	/d/players/u/0/2	has(a)	ok	false
+node	/d/players/u/0/2	hasNonNull(a)	ok	false
+node	/d/players/u/0/2	get(a)	ok	null
+node	/d/players/u/0/2	get(0)	ok	null
+node	/d/players/u/0/2	iterate	ok	
+node	/d/players/u/0/3	kind	ok	NUMBER
+node	/d/players/u/0/3	isNull	ok	false
+node	/d/players/u/0/3	isMissingNode	ok	false
+node	/d/players/u/0/3	isArray	ok	false
+node	/d/players/u/0/3	isObject	ok	false
+node	/d/players/u/0/3	isIntegralNumber	ok	true
+node	/d/players/u/0/3	isInt	ok	true
+node	/d/players/u/0/3	isLong	ok	false
+node	/d/players/u/0/3	isString	ok	false
+node	/d/players/u/0/3	isBoolean	ok	false
+node	/d/players/u/0/3	size	ok	0
+node	/d/players/u/0/3	asString()	ok	650
+node	/d/players/u/0/3	asString(d)	ok	650
+node	/d/players/u/0/3	asInt()	ok	650
+node	/d/players/u/0/3	asInt(-1)	ok	650
+node	/d/players/u/0/3	asLong()	ok	650
+node	/d/players/u/0/3	asLong(0)	ok	650
+node	/d/players/u/0/3	asBoolean(false)	ok	true
+node	/d/players/u/0/3	asBoolean(true)	ok	true
+node	/d/players/u/0/3	toString	ok	650
+node	/d/players/u/0/3	has(a)	ok	false
+node	/d/players/u/0/3	hasNonNull(a)	ok	false
+node	/d/players/u/0/3	get(a)	ok	null
+node	/d/players/u/0/3	get(0)	ok	null
+node	/d/players/u/0/3	iterate	ok	
+node	/d/players/u/0/4	kind	ok	STRING
+node	/d/players/u/0/4	isNull	ok	false
+node	/d/players/u/0/4	isMissingNode	ok	false
+node	/d/players/u/0/4	isArray	ok	false
+node	/d/players/u/0/4	isObject	ok	false
+node	/d/players/u/0/4	isIntegralNumber	ok	false
+node	/d/players/u/0/4	isInt	ok	false
+node	/d/players/u/0/4	isLong	ok	false
+node	/d/players/u/0/4	isString	ok	true
+node	/d/players/u/0/4	isBoolean	ok	false
+node	/d/players/u/0/4	size	ok	0
+node	/d/players/u/0/4	asString()	ok	Alpha
+node	/d/players/u/0/4	asString(d)	ok	Alpha
+node	/d/players/u/0/4	asInt()	fails	JsonNodeException
+node	/d/players/u/0/4	asInt(-1)	ok	-1
+node	/d/players/u/0/4	asLong()	fails	JsonNodeException
+node	/d/players/u/0/4	asLong(0)	ok	0
+node	/d/players/u/0/4	asBoolean(false)	ok	false
+node	/d/players/u/0/4	asBoolean(true)	ok	true
+node	/d/players/u/0/4	toString	ok	"Alpha"
+node	/d/players/u/0/4	has(a)	ok	false
+node	/d/players/u/0/4	hasNonNull(a)	ok	false
+node	/d/players/u/0/4	get(a)	ok	null
+node	/d/players/u/0/4	get(0)	ok	null
+node	/d/players/u/0/4	iterate	ok	
+node	/d/players/u/0/5	kind	ok	NUMBER
+node	/d/players/u/0/5	isNull	ok	false
+node	/d/players/u/0/5	isMissingNode	ok	false
+node	/d/players/u/0/5	isArray	ok	false
+node	/d/players/u/0/5	isObject	ok	false
+node	/d/players/u/0/5	isIntegralNumber	ok	true
+node	/d/players/u/0/5	isInt	ok	true
+node	/d/players/u/0/5	isLong	ok	false
+node	/d/players/u/0/5	isString	ok	false
+node	/d/players/u/0/5	isBoolean	ok	false
+node	/d/players/u/0/5	size	ok	0
+node	/d/players/u/0/5	asString()	ok	2
+node	/d/players/u/0/5	asString(d)	ok	2
+node	/d/players/u/0/5	asInt()	ok	2
+node	/d/players/u/0/5	asInt(-1)	ok	2
+node	/d/players/u/0/5	asLong()	ok	2
+node	/d/players/u/0/5	asLong(0)	ok	2
+node	/d/players/u/0/5	asBoolean(false)	ok	true
+node	/d/players/u/0/5	asBoolean(true)	ok	true
+node	/d/players/u/0/5	toString	ok	2
+node	/d/players/u/0/5	has(a)	ok	false
+node	/d/players/u/0/5	hasNonNull(a)	ok	false
+node	/d/players/u/0/5	get(a)	ok	null
+node	/d/players/u/0/5	get(0)	ok	null
+node	/d/players/u/0/5	iterate	ok	
+node	/d/players/u/0/6	kind	ok	NULL
+node	/d/players/u/0/6	isNull	ok	true
+node	/d/players/u/0/6	isMissingNode	ok	false
+node	/d/players/u/0/6	isArray	ok	false
+node	/d/players/u/0/6	isObject	ok	false
+node	/d/players/u/0/6	isIntegralNumber	ok	false
+node	/d/players/u/0/6	isInt	ok	false
+node	/d/players/u/0/6	isLong	ok	false
+node	/d/players/u/0/6	isString	ok	false
+node	/d/players/u/0/6	isBoolean	ok	false
+node	/d/players/u/0/6	size	ok	0
+node	/d/players/u/0/6	asString()	ok	
+node	/d/players/u/0/6	asString(d)	ok	D
+node	/d/players/u/0/6	asInt()	ok	0
+node	/d/players/u/0/6	asInt(-1)	ok	-1
+node	/d/players/u/0/6	asLong()	ok	0
+node	/d/players/u/0/6	asLong(0)	ok	0
+node	/d/players/u/0/6	asBoolean(false)	ok	false
+node	/d/players/u/0/6	asBoolean(true)	ok	true
+node	/d/players/u/0/6	toString	ok	null
+node	/d/players/u/0/6	has(a)	ok	false
+node	/d/players/u/0/6	hasNonNull(a)	ok	false
+node	/d/players/u/0/6	get(a)	ok	null
+node	/d/players/u/0/6	get(0)	ok	null
+node	/d/players/u/0/6	iterate	ok	
+node	/d/players/u/0/7	kind	ok	NUMBER
+node	/d/players/u/0/7	isNull	ok	false
+node	/d/players/u/0/7	isMissingNode	ok	false
+node	/d/players/u/0/7	isArray	ok	false
+node	/d/players/u/0/7	isObject	ok	false
+node	/d/players/u/0/7	isIntegralNumber	ok	true
+node	/d/players/u/0/7	isInt	ok	true
+node	/d/players/u/0/7	isLong	ok	false
+node	/d/players/u/0/7	isString	ok	false
+node	/d/players/u/0/7	isBoolean	ok	false
+node	/d/players/u/0/7	size	ok	0
+node	/d/players/u/0/7	asString()	ok	10
+node	/d/players/u/0/7	asString(d)	ok	10
+node	/d/players/u/0/7	asInt()	ok	10
+node	/d/players/u/0/7	asInt(-1)	ok	10
+node	/d/players/u/0/7	asLong()	ok	10
+node	/d/players/u/0/7	asLong(0)	ok	10
+node	/d/players/u/0/7	asBoolean(false)	ok	true
+node	/d/players/u/0/7	asBoolean(true)	ok	true
+node	/d/players/u/0/7	toString	ok	10
+node	/d/players/u/0/7	has(a)	ok	false
+node	/d/players/u/0/7	hasNonNull(a)	ok	false
+node	/d/players/u/0/7	get(a)	ok	null
+node	/d/players/u/0/7	get(0)	ok	null
+node	/d/players/u/0/7	iterate	ok	
+node	/d/players/u/0/8	kind	ok	NUMBER
+node	/d/players/u/0/8	isNull	ok	false
+node	/d/players/u/0/8	isMissingNode	ok	false
+node	/d/players/u/0/8	isArray	ok	false
+node	/d/players/u/0/8	isObject	ok	false
+node	/d/players/u/0/8	isIntegralNumber	ok	true
+node	/d/players/u/0/8	isInt	ok	true
+node	/d/players/u/0/8	isLong	ok	false
+node	/d/players/u/0/8	isString	ok	false
+node	/d/players/u/0/8	isBoolean	ok	false
+node	/d/players/u/0/8	size	ok	0
+node	/d/players/u/0/8	asString()	ok	10
+node	/d/players/u/0/8	asString(d)	ok	10
+node	/d/players/u/0/8	asInt()	ok	10
+node	/d/players/u/0/8	asInt(-1)	ok	10
+node	/d/players/u/0/8	asLong()	ok	10
+node	/d/players/u/0/8	asLong(0)	ok	10
+node	/d/players/u/0/8	asBoolean(false)	ok	true
+node	/d/players/u/0/8	asBoolean(true)	ok	true
+node	/d/players/u/0/8	toString	ok	10
+node	/d/players/u/0/8	has(a)	ok	false
+node	/d/players/u/0/8	hasNonNull(a)	ok	false
+node	/d/players/u/0/8	get(a)	ok	null
+node	/d/players/u/0/8	get(0)	ok	null
+node	/d/players/u/0/8	iterate	ok	
+node	/d/players/u/0/9	kind	ok	NUMBER
+node	/d/players/u/0/9	isNull	ok	false
+node	/d/players/u/0/9	isMissingNode	ok	false
+node	/d/players/u/0/9	isArray	ok	false
+node	/d/players/u/0/9	isObject	ok	false
+node	/d/players/u/0/9	isIntegralNumber	ok	true
+node	/d/players/u/0/9	isInt	ok	true
+node	/d/players/u/0/9	isLong	ok	false
+node	/d/players/u/0/9	isString	ok	false
+node	/d/players/u/0/9	isBoolean	ok	false
+node	/d/players/u/0/9	size	ok	0
+node	/d/players/u/0/9	asString()	ok	3
+node	/d/players/u/0/9	asString(d)	ok	3
+node	/d/players/u/0/9	asInt()	ok	3
+node	/d/players/u/0/9	asInt(-1)	ok	3
+node	/d/players/u/0/9	asLong()	ok	3
+node	/d/players/u/0/9	asLong(0)	ok	3
+node	/d/players/u/0/9	asBoolean(false)	ok	true
+node	/d/players/u/0/9	asBoolean(true)	ok	true
+node	/d/players/u/0/9	toString	ok	3
+node	/d/players/u/0/9	has(a)	ok	false
+node	/d/players/u/0/9	hasNonNull(a)	ok	false
+node	/d/players/u/0/9	get(a)	ok	null
+node	/d/players/u/0/9	get(0)	ok	null
+node	/d/players/u/0/9	iterate	ok	
+node	/d/players/u/0/10	kind	ok	STRING
+node	/d/players/u/0/10	isNull	ok	false
+node	/d/players/u/0/10	isMissingNode	ok	false
+node	/d/players/u/0/10	isArray	ok	false
+node	/d/players/u/0/10	isObject	ok	false
+node	/d/players/u/0/10	isIntegralNumber	ok	false
+node	/d/players/u/0/10	isInt	ok	false
+node	/d/players/u/0/10	isLong	ok	false
+node	/d/players/u/0/10	isString	ok	true
+node	/d/players/u/0/10	isBoolean	ok	false
+node	/d/players/u/0/10	size	ok	0
+node	/d/players/u/0/10	asString()	ok	look
+node	/d/players/u/0/10	asString(d)	ok	look
+node	/d/players/u/0/10	asInt()	fails	JsonNodeException
+node	/d/players/u/0/10	asInt(-1)	ok	-1
+node	/d/players/u/0/10	asLong()	fails	JsonNodeException
+node	/d/players/u/0/10	asLong(0)	ok	0
+node	/d/players/u/0/10	asBoolean(false)	ok	false
+node	/d/players/u/0/10	asBoolean(true)	ok	true
+node	/d/players/u/0/10	toString	ok	"look"
+node	/d/players/u/0/10	has(a)	ok	false
+node	/d/players/u/0/10	hasNonNull(a)	ok	false
+node	/d/players/u/0/10	get(a)	ok	null
+node	/d/players/u/0/10	get(0)	ok	null
+node	/d/players/u/0/10	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	MISSING
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	true
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	
+node	/0x	asString(d)	ok	D
+node	/0x	asInt()	ok	0
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	0
+node	/0x	asLong(0)	ok	0
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	[1.0,1.10,100.0,1e7,1.0e-5,123456789.123,0.000123,1e21,1e-7]	ok	[1.0,1.1,100.0,1.0E7,1.0E-5,1.23456789123E8,1.23E-4,1.0E21,1.0E-7]
+node		kind	ok	ARRAY
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	true
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	9
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	[1.0,1.1,100.0,1.0E7,1.0E-5,1.23456789123E8,1.23E-4,1.0E21,1.0E-7]
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	1.0
+node		iterate	ok	1.0;1.1;100.0;1.0E7;1.0E-5;1.23456789123E8;1.23E-4;1.0E21;1.0E-7;
+node	/0	kind	ok	NUMBER
+node	/0	isNull	ok	false
+node	/0	isMissingNode	ok	false
+node	/0	isArray	ok	false
+node	/0	isObject	ok	false
+node	/0	isIntegralNumber	ok	false
+node	/0	isInt	ok	false
+node	/0	isLong	ok	false
+node	/0	isString	ok	false
+node	/0	isBoolean	ok	false
+node	/0	size	ok	0
+node	/0	asString()	ok	1.0
+node	/0	asString(d)	ok	1.0
+node	/0	asInt()	ok	1
+node	/0	asInt(-1)	ok	1
+node	/0	asLong()	ok	1
+node	/0	asLong(0)	ok	1
+node	/0	asBoolean(false)	ok	false
+node	/0	asBoolean(true)	ok	true
+node	/0	toString	ok	1.0
+node	/0	has(a)	ok	false
+node	/0	hasNonNull(a)	ok	false
+node	/0	get(a)	ok	null
+node	/0	get(0)	ok	null
+node	/0	iterate	ok	
+node	/1	kind	ok	NUMBER
+node	/1	isNull	ok	false
+node	/1	isMissingNode	ok	false
+node	/1	isArray	ok	false
+node	/1	isObject	ok	false
+node	/1	isIntegralNumber	ok	false
+node	/1	isInt	ok	false
+node	/1	isLong	ok	false
+node	/1	isString	ok	false
+node	/1	isBoolean	ok	false
+node	/1	size	ok	0
+node	/1	asString()	ok	1.1
+node	/1	asString(d)	ok	1.1
+node	/1	asInt()	ok	1
+node	/1	asInt(-1)	ok	1
+node	/1	asLong()	ok	1
+node	/1	asLong(0)	ok	1
+node	/1	asBoolean(false)	ok	false
+node	/1	asBoolean(true)	ok	true
+node	/1	toString	ok	1.1
+node	/1	has(a)	ok	false
+node	/1	hasNonNull(a)	ok	false
+node	/1	get(a)	ok	null
+node	/1	get(0)	ok	null
+node	/1	iterate	ok	
+node	/2	kind	ok	NUMBER
+node	/2	isNull	ok	false
+node	/2	isMissingNode	ok	false
+node	/2	isArray	ok	false
+node	/2	isObject	ok	false
+node	/2	isIntegralNumber	ok	false
+node	/2	isInt	ok	false
+node	/2	isLong	ok	false
+node	/2	isString	ok	false
+node	/2	isBoolean	ok	false
+node	/2	size	ok	0
+node	/2	asString()	ok	100.0
+node	/2	asString(d)	ok	100.0
+node	/2	asInt()	ok	100
+node	/2	asInt(-1)	ok	100
+node	/2	asLong()	ok	100
+node	/2	asLong(0)	ok	100
+node	/2	asBoolean(false)	ok	false
+node	/2	asBoolean(true)	ok	true
+node	/2	toString	ok	100.0
+node	/2	has(a)	ok	false
+node	/2	hasNonNull(a)	ok	false
+node	/2	get(a)	ok	null
+node	/2	get(0)	ok	null
+node	/2	iterate	ok	
+node	/3	kind	ok	NUMBER
+node	/3	isNull	ok	false
+node	/3	isMissingNode	ok	false
+node	/3	isArray	ok	false
+node	/3	isObject	ok	false
+node	/3	isIntegralNumber	ok	false
+node	/3	isInt	ok	false
+node	/3	isLong	ok	false
+node	/3	isString	ok	false
+node	/3	isBoolean	ok	false
+node	/3	size	ok	0
+node	/3	asString()	ok	1.0E7
+node	/3	asString(d)	ok	1.0E7
+node	/3	asInt()	ok	10000000
+node	/3	asInt(-1)	ok	10000000
+node	/3	asLong()	ok	10000000
+node	/3	asLong(0)	ok	10000000
+node	/3	asBoolean(false)	ok	false
+node	/3	asBoolean(true)	ok	true
+node	/3	toString	ok	1.0E7
+node	/3	has(a)	ok	false
+node	/3	hasNonNull(a)	ok	false
+node	/3	get(a)	ok	null
+node	/3	get(0)	ok	null
+node	/3	iterate	ok	
+node	/4	kind	ok	NUMBER
+node	/4	isNull	ok	false
+node	/4	isMissingNode	ok	false
+node	/4	isArray	ok	false
+node	/4	isObject	ok	false
+node	/4	isIntegralNumber	ok	false
+node	/4	isInt	ok	false
+node	/4	isLong	ok	false
+node	/4	isString	ok	false
+node	/4	isBoolean	ok	false
+node	/4	size	ok	0
+node	/4	asString()	ok	1.0E-5
+node	/4	asString(d)	ok	1.0E-5
+node	/4	asInt()	ok	0
+node	/4	asInt(-1)	ok	0
+node	/4	asLong()	ok	0
+node	/4	asLong(0)	ok	0
+node	/4	asBoolean(false)	ok	false
+node	/4	asBoolean(true)	ok	true
+node	/4	toString	ok	1.0E-5
+node	/4	has(a)	ok	false
+node	/4	hasNonNull(a)	ok	false
+node	/4	get(a)	ok	null
+node	/4	get(0)	ok	null
+node	/4	iterate	ok	
+node	/5	kind	ok	NUMBER
+node	/5	isNull	ok	false
+node	/5	isMissingNode	ok	false
+node	/5	isArray	ok	false
+node	/5	isObject	ok	false
+node	/5	isIntegralNumber	ok	false
+node	/5	isInt	ok	false
+node	/5	isLong	ok	false
+node	/5	isString	ok	false
+node	/5	isBoolean	ok	false
+node	/5	size	ok	0
+node	/5	asString()	ok	1.23456789123E8
+node	/5	asString(d)	ok	1.23456789123E8
+node	/5	asInt()	ok	123456789
+node	/5	asInt(-1)	ok	123456789
+node	/5	asLong()	ok	123456789
+node	/5	asLong(0)	ok	123456789
+node	/5	asBoolean(false)	ok	false
+node	/5	asBoolean(true)	ok	true
+node	/5	toString	ok	1.23456789123E8
+node	/5	has(a)	ok	false
+node	/5	hasNonNull(a)	ok	false
+node	/5	get(a)	ok	null
+node	/5	get(0)	ok	null
+node	/5	iterate	ok	
+node	/6	kind	ok	NUMBER
+node	/6	isNull	ok	false
+node	/6	isMissingNode	ok	false
+node	/6	isArray	ok	false
+node	/6	isObject	ok	false
+node	/6	isIntegralNumber	ok	false
+node	/6	isInt	ok	false
+node	/6	isLong	ok	false
+node	/6	isString	ok	false
+node	/6	isBoolean	ok	false
+node	/6	size	ok	0
+node	/6	asString()	ok	1.23E-4
+node	/6	asString(d)	ok	1.23E-4
+node	/6	asInt()	ok	0
+node	/6	asInt(-1)	ok	0
+node	/6	asLong()	ok	0
+node	/6	asLong(0)	ok	0
+node	/6	asBoolean(false)	ok	false
+node	/6	asBoolean(true)	ok	true
+node	/6	toString	ok	1.23E-4
+node	/6	has(a)	ok	false
+node	/6	hasNonNull(a)	ok	false
+node	/6	get(a)	ok	null
+node	/6	get(0)	ok	null
+node	/6	iterate	ok	
+node	/7	kind	ok	NUMBER
+node	/7	isNull	ok	false
+node	/7	isMissingNode	ok	false
+node	/7	isArray	ok	false
+node	/7	isObject	ok	false
+node	/7	isIntegralNumber	ok	false
+node	/7	isInt	ok	false
+node	/7	isLong	ok	false
+node	/7	isString	ok	false
+node	/7	isBoolean	ok	false
+node	/7	size	ok	0
+node	/7	asString()	ok	1.0E21
+node	/7	asString(d)	ok	1.0E21
+node	/7	asInt()	fails	JsonNodeException
+node	/7	asInt(-1)	ok	-1
+node	/7	asLong()	fails	JsonNodeException
+node	/7	asLong(0)	ok	0
+node	/7	asBoolean(false)	ok	false
+node	/7	asBoolean(true)	ok	true
+node	/7	toString	ok	1.0E21
+node	/7	has(a)	ok	false
+node	/7	hasNonNull(a)	ok	false
+node	/7	get(a)	ok	null
+node	/7	get(0)	ok	null
+node	/7	iterate	ok	
+node	/8	kind	ok	NUMBER
+node	/8	isNull	ok	false
+node	/8	isMissingNode	ok	false
+node	/8	isArray	ok	false
+node	/8	isObject	ok	false
+node	/8	isIntegralNumber	ok	false
+node	/8	isInt	ok	false
+node	/8	isLong	ok	false
+node	/8	isString	ok	false
+node	/8	isBoolean	ok	false
+node	/8	size	ok	0
+node	/8	asString()	ok	1.0E-7
+node	/8	asString(d)	ok	1.0E-7
+node	/8	asInt()	ok	0
+node	/8	asInt(-1)	ok	0
+node	/8	asLong()	ok	0
+node	/8	asLong(0)	ok	0
+node	/8	asBoolean(false)	ok	false
+node	/8	asBoolean(true)	ok	true
+node	/8	toString	ok	1.0E-7
+node	/8	has(a)	ok	false
+node	/8	hasNonNull(a)	ok	false
+node	/8	get(a)	ok	null
+node	/8	get(0)	ok	null
+node	/8	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	NUMBER
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	false
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	false
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	false
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	1.0
+node	/0x	asString(d)	ok	1.0
+node	/0x	asInt()	ok	1
+node	/0x	asInt(-1)	ok	1
+node	/0x	asLong()	ok	1
+node	/0x	asLong(0)	ok	1
+node	/0x	asBoolean(false)	ok	false
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	1.0
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+read	[9007199254740993,4.9e-324,1.7976931348623157e308]	ok	[9007199254740993,4.9E-324,1.7976931348623157E308]
+node		kind	ok	ARRAY
+node		isNull	ok	false
+node		isMissingNode	ok	false
+node		isArray	ok	true
+node		isObject	ok	false
+node		isIntegralNumber	ok	false
+node		isInt	ok	false
+node		isLong	ok	false
+node		isString	ok	false
+node		isBoolean	ok	false
+node		size	ok	3
+node		asString()	fails	JsonNodeException
+node		asString(d)	ok	D
+node		asInt()	fails	JsonNodeException
+node		asInt(-1)	ok	-1
+node		asLong()	fails	JsonNodeException
+node		asLong(0)	ok	0
+node		asBoolean(false)	ok	false
+node		asBoolean(true)	ok	true
+node		toString	ok	[9007199254740993,4.9E-324,1.7976931348623157E308]
+node		has(a)	ok	false
+node		hasNonNull(a)	ok	false
+node		get(a)	ok	null
+node		get(0)	ok	9007199254740993
+node		iterate	ok	9007199254740993;4.9E-324;1.7976931348623157E308;
+node	/0	kind	ok	NUMBER
+node	/0	isNull	ok	false
+node	/0	isMissingNode	ok	false
+node	/0	isArray	ok	false
+node	/0	isObject	ok	false
+node	/0	isIntegralNumber	ok	true
+node	/0	isInt	ok	false
+node	/0	isLong	ok	true
+node	/0	isString	ok	false
+node	/0	isBoolean	ok	false
+node	/0	size	ok	0
+node	/0	asString()	ok	9007199254740993
+node	/0	asString(d)	ok	9007199254740993
+node	/0	asInt()	fails	JsonNodeException
+node	/0	asInt(-1)	ok	-1
+node	/0	asLong()	ok	9007199254740993
+node	/0	asLong(0)	ok	9007199254740993
+node	/0	asBoolean(false)	ok	true
+node	/0	asBoolean(true)	ok	true
+node	/0	toString	ok	9007199254740993
+node	/0	has(a)	ok	false
+node	/0	hasNonNull(a)	ok	false
+node	/0	get(a)	ok	null
+node	/0	get(0)	ok	null
+node	/0	iterate	ok	
+node	/1	kind	ok	NUMBER
+node	/1	isNull	ok	false
+node	/1	isMissingNode	ok	false
+node	/1	isArray	ok	false
+node	/1	isObject	ok	false
+node	/1	isIntegralNumber	ok	false
+node	/1	isInt	ok	false
+node	/1	isLong	ok	false
+node	/1	isString	ok	false
+node	/1	isBoolean	ok	false
+node	/1	size	ok	0
+node	/1	asString()	ok	4.9E-324
+node	/1	asString(d)	ok	4.9E-324
+node	/1	asInt()	ok	0
+node	/1	asInt(-1)	ok	0
+node	/1	asLong()	ok	0
+node	/1	asLong(0)	ok	0
+node	/1	asBoolean(false)	ok	false
+node	/1	asBoolean(true)	ok	true
+node	/1	toString	ok	4.9E-324
+node	/1	has(a)	ok	false
+node	/1	hasNonNull(a)	ok	false
+node	/1	get(a)	ok	null
+node	/1	get(0)	ok	null
+node	/1	iterate	ok	
+node	/2	kind	ok	NUMBER
+node	/2	isNull	ok	false
+node	/2	isMissingNode	ok	false
+node	/2	isArray	ok	false
+node	/2	isObject	ok	false
+node	/2	isIntegralNumber	ok	false
+node	/2	isInt	ok	false
+node	/2	isLong	ok	false
+node	/2	isString	ok	false
+node	/2	isBoolean	ok	false
+node	/2	size	ok	0
+node	/2	asString()	ok	1.7976931348623157E308
+node	/2	asString(d)	ok	1.7976931348623157E308
+node	/2	asInt()	fails	JsonNodeException
+node	/2	asInt(-1)	ok	-1
+node	/2	asLong()	fails	JsonNodeException
+node	/2	asLong(0)	ok	0
+node	/2	asBoolean(false)	ok	false
+node	/2	asBoolean(true)	ok	true
+node	/2	toString	ok	1.7976931348623157E308
+node	/2	has(a)	ok	false
+node	/2	hasNonNull(a)	ok	false
+node	/2	get(a)	ok	null
+node	/2	get(0)	ok	null
+node	/2	iterate	ok	
+node	/missing	kind	ok	MISSING
+node	/missing	isNull	ok	false
+node	/missing	isMissingNode	ok	true
+node	/missing	isArray	ok	false
+node	/missing	isObject	ok	false
+node	/missing	isIntegralNumber	ok	false
+node	/missing	isInt	ok	false
+node	/missing	isLong	ok	false
+node	/missing	isString	ok	false
+node	/missing	isBoolean	ok	false
+node	/missing	size	ok	0
+node	/missing	asString()	ok	
+node	/missing	asString(d)	ok	D
+node	/missing	asInt()	ok	0
+node	/missing	asInt(-1)	ok	-1
+node	/missing	asLong()	ok	0
+node	/missing	asLong(0)	ok	0
+node	/missing	asBoolean(false)	ok	false
+node	/missing	asBoolean(true)	ok	true
+node	/missing	toString	ok	
+node	/missing	has(a)	ok	false
+node	/missing	hasNonNull(a)	ok	false
+node	/missing	get(a)	ok	null
+node	/missing	get(0)	ok	null
+node	/missing	iterate	ok	
+node	/0x	kind	ok	NUMBER
+node	/0x	isNull	ok	false
+node	/0x	isMissingNode	ok	false
+node	/0x	isArray	ok	false
+node	/0x	isObject	ok	false
+node	/0x	isIntegralNumber	ok	true
+node	/0x	isInt	ok	false
+node	/0x	isLong	ok	true
+node	/0x	isString	ok	false
+node	/0x	isBoolean	ok	false
+node	/0x	size	ok	0
+node	/0x	asString()	ok	9007199254740993
+node	/0x	asString(d)	ok	9007199254740993
+node	/0x	asInt()	fails	JsonNodeException
+node	/0x	asInt(-1)	ok	-1
+node	/0x	asLong()	ok	9007199254740993
+node	/0x	asLong(0)	ok	9007199254740993
+node	/0x	asBoolean(false)	ok	true
+node	/0x	asBoolean(true)	ok	true
+node	/0x	toString	ok	9007199254740993
+node	/0x	has(a)	ok	false
+node	/0x	hasNonNull(a)	ok	false
+node	/0x	get(a)	ok	null
+node	/0x	get(0)	ok	null
+node	/0x	iterate	ok	
+write	String	plain	"plain"
+write	String		""
+write	String	é中	"é中"
+write	String	"\\/	"\\"\\\\/"
+write	String	\u0008\u000c\u000a\u000d\u0009	"\\b\\f\\n\\r\\t"
+write	String	\u0000\u0001\u001f\u007f  	"\\u0000\\u0001\\u001F\u007f  "
+write	String	\ud83d\ude00	"\ud83d\ude00"
+write	String	\ud83d	"\ud83d"
+write	String	</script>	"</script>"
+write	Integer	0	0
+write	Integer	-1	-1
+write	Integer	2147483647	2147483647
+write	Long	-9223372036854775808	-9223372036854775808
+write	Long	0	0
+write	Boolean	true	true
+write	Boolean	false	false
+write	Double	1.0	1.0
+write	Double	1.5	1.5
+write	Double	-0.0	-0.0
+write	Double	1.0E21	1.0E21
+write	Double	1.0E-7	1.0E-7
+write	Double	1.23456789123E8	1.23456789123E8
+write	Double	0.1	0.1
+write	Double	100.0	100.0
+write	Double	1.0E7	1.0E7
+write	Double	4.9E-324	4.9E-324
+write	Double	1.7976931348623157E308	1.7976931348623157E308
+write	Map	-	{"b":1,"a":[true,"x",2],"n":null,"c":[[1,2,3],{"k":"v"}]}

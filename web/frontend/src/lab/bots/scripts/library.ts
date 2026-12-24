@@ -17,7 +17,9 @@ export function lowHP() {
 /**
  * Poisoned: the game took hits for poison in the last 32 ticks, the time
  * between two, and no cure poison or antidote was drunk since. Past the last
- * hit of a poison, and for up to 32 ticks after a death, it says so still.
+ * hit of a poison, and for up to 32 ticks after a death, it says so still:
+ * the game tells the client of poison by that line alone, and of its cure by
+ * nothing (PoisonEvent.java:16, :32; Mob.java:896-908).
  */
 export function poisoned() {
     const hit = bot.heardAt("You are poisioned!");
@@ -29,58 +31,9 @@ export function poisoned() {
     );
 }
 
-/**
- * Walks to the tile by the cheapest route (`bot.route`): through doors and
- * gates, up and down stairs and ladders, over the crossings on the way. In a
- * fight the walk is sent all the same, and the game breaks the fight off once
- * it lets it, after the opponent's third swing; on the tile, by a step onto
- * it. Done when standing on it out of a fight; a warning when no route goes
- * there. An NPC blocking the way, with no short walk round it, is attacked.
- *
- * `bot.route` plans one tile a tick: another tile asked after one planned
- * that tick waits for the next, so that `walkTo(a) ?? walkTo(b)` where `a`
- * has no route walks to `b` from the tick after `a` was planned.
- */
-export function walkTo(x: number, y: number): Action {
-    if (bot.x == x && bot.y == y && !fighting()) return done();
-    const route = bot.route(x, y);
-    if (!route) return done(WARNING);
-    switch (route.kind) {
-        case "walk":
-            return route.door
-                ? [
-                      bot.walk(route.tiles),
-                      bot.interact(route.door, route.command),
-                  ]
-                : bot.walk(route.tiles);
-        case "npcBlocking":
-            return bot.attack(route.npc);
-        case "interact":
-            return bot.interact(route.target, route.command);
-        case "talk":
-            return bot.talkTo(route.npc);
-        case "use":
-            return bot.use(route.item, route.on);
-        case "equip":
-            return bot.equip(route.item);
-        case "unequip":
-            return bot.unequip(route.item);
-        case "answer":
-            return bot.answer(route.option);
-        case "cast":
-            return route.on
-                ? bot.cast(route.spell, route.on)
-                : bot.cast(route.spell);
-        case "itemCommand":
-            return bot.itemCommand(route.item, route.command);
-        case "wait":
-            return idle();
-    }
-}
-
-/** Walks toward the tile until one of `npcs` is in view. Done when one is. */
+/** Walks toward the tile until it can get to one of `npcs`. Done when it can. */
 export function walkNear(npcs: NpcDefs, x: number, y: number): Action {
-    return bot.nearestNpc(npcs) ? done() : walkTo(x, y);
+    return bot.nearestNpc(npcs) ? done() : bot.walkTo(x, y);
 }
 
 /**
@@ -116,17 +69,10 @@ export function moveOn(): Action {
         !(logoutNear() && foe && !noRetreat(foe) && bot.combatRounds >= 3)
     )
         return done();
-    return (
-        stepTo(bot.x + 1, bot.y) ??
-        stepTo(bot.x - 1, bot.y) ??
-        stepTo(bot.x, bot.y + 1) ??
-        stepTo(bot.x, bot.y - 1) ??
-        stepTo(bot.x + 1, bot.y + 1) ??
-        stepTo(bot.x - 1, bot.y - 1) ??
-        stepTo(bot.x + 1, bot.y - 1) ??
-        stepTo(bot.x - 1, bot.y + 1) ??
-        done(WARNING, "No free tile beside it")
-    );
+    const tile = bot.freeTileBeside;
+    return tile
+        ? bot.walk(tile.x, tile.y)
+        : done(WARNING, "No free tile beside it");
 }
 
 /**
@@ -163,10 +109,6 @@ function logoutNear() {
         at !== undefined &&
         !bot.now.isBefore(at.before(margin))
     );
-}
-
-function stepTo(x: number, y: number): Action {
-    return !bot.blocked(x, y) && bot.reachable(x, y) ? bot.walk(x, y) : done();
 }
 
 /**
@@ -214,22 +156,6 @@ export function sleep(): Action {
     return cutIn(bot.itemCommand(bag));
 }
 
-/**
- * A sleeping bag, taken while the bank is open, on Radium: Radium keeps
- * fatigue and Kimchi does not, and nothing seen tells it before fatigue has
- * built. Done when holding one, or with none banked.
- */
-export function bagFromBank(): Action {
-    if (
-        bot.realm != "radium" ||
-        !bot.bankOpen ||
-        bot.count(ItemId.SLEEPING_BAG) > 0 ||
-        bot.banked(ItemId.SLEEPING_BAG) <= 0
-    )
-        return done();
-    return have(1, ItemId.SLEEPING_BAG, false);
-}
-
 // The server drops a busy player's commands, and a walk is the one command that
 // ends a batch, after its attempt: with the walk in front, the click lands the
 // tick the batch ends.
@@ -237,101 +163,238 @@ function cutIn(click: Action): Action {
     return bot.batching ? [bot.walk(bot.x, bot.y), click] : click;
 }
 
-/**
- * Opens the bank: talks to the nearest banker and asks for it. Done when it is
- * open.
- */
-export function openBank(): Action {
-    if (bot.bankOpen) return done();
-    if (bot.menu.length > 0) return bot.answer("access my bank");
-    // Al Kharid's and Shilo Village's bankers are defs of their own.
-    const banker = bot.nearestNpc([
-        NpcId.BANKER,
-        NpcId.BANKER_ALKHARID,
-        NpcId.JUNGLE_BANKER,
-    ]);
-    if (!banker) return done(WARNING);
-    return cutIn(bot.talkTo(banker));
+/** The banks, by name: those of bankers and the bank chests. */
+export interface Banks {
+    readonly AL_KHARID: Bank;
+    readonly ARDOUGNE_NORTH: Bank;
+    readonly ARDOUGNE_SOUTH: Bank;
+    readonly CATHERBY: Bank;
+    readonly CRAFTING_GUILD: Bank;
+    readonly DRAYNOR: Bank;
+    readonly EDGEVILLE: Bank;
+    readonly FALADOR_EAST: Bank;
+    readonly FALADOR_WEST: Bank;
+    readonly FISHING_GUILD: Bank;
+    readonly GRAND_TREE: Bank;
+    readonly LEGENDS_GUILD: Bank;
+    readonly MAGE_ARENA: Bank;
+    readonly SEERS_VILLAGE: Bank;
+    readonly SHANTAY_PASS: Bank;
+    readonly SHILO_VILLAGE: Bank;
+    readonly TREE_GNOME_STRONGHOLD: Bank;
+    readonly VARROCK_EAST: Bank;
+    readonly VARROCK_WEST: Bank;
+    readonly YANILLE: Bank;
+    readonly ZANARIS: Bank;
 }
+
+/** The banks: `Bank.VARROCK_WEST`. */
+export const Bank: Banks = {
+    AL_KHARID: {
+        name: "Al Kharid",
+        x: 89,
+        y: 695,
+        x0: 87,
+        y0: 689,
+        x1: 93,
+        y1: 700,
+    },
+    ARDOUGNE_NORTH: {
+        name: "East Ardougne north",
+        x: 581,
+        y: 574,
+        x0: 577,
+        y0: 572,
+        x1: 585,
+        y1: 576,
+    },
+    ARDOUGNE_SOUTH: {
+        name: "East Ardougne south",
+        x: 552,
+        y: 613,
+        x0: 551,
+        y0: 609,
+        x1: 554,
+        y1: 616,
+    },
+    CATHERBY: {
+        name: "Catherby",
+        x: 440,
+        y: 492,
+        x0: 437,
+        y0: 491,
+        x1: 443,
+        y1: 496,
+    },
+    CRAFTING_GUILD: {
+        name: "Crafting Guild",
+        x: 345,
+        y: 609,
+        x0: 345,
+        y0: 609,
+        x1: 345,
+        y1: 609,
+    },
+    DRAYNOR: {
+        name: "Draynor",
+        x: 220,
+        y: 635,
+        x0: 216,
+        y0: 634,
+        x1: 223,
+        y1: 638,
+    },
+    EDGEVILLE: {
+        name: "Edgeville",
+        x: 219,
+        y: 449,
+        x0: 212,
+        y0: 448,
+        x1: 220,
+        y1: 453,
+    },
+    FALADOR_EAST: {
+        name: "Falador east",
+        x: 283,
+        y: 567,
+        x0: 280,
+        y0: 564,
+        x1: 286,
+        y1: 573,
+    },
+    FALADOR_WEST: {
+        name: "Falador west",
+        x: 332,
+        y: 553,
+        x0: 328,
+        y0: 549,
+        x1: 334,
+        y1: 557,
+    },
+    FISHING_GUILD: {
+        name: "Fishing Guild",
+        x: 604,
+        y: 505,
+        x0: 604,
+        y0: 505,
+        x1: 604,
+        y1: 505,
+    },
+    GRAND_TREE: {
+        name: "Grand Tree",
+        x: 715,
+        y: 1401,
+        x0: 714,
+        y0: 1399,
+        x1: 718,
+        y1: 1403,
+    },
+    LEGENDS_GUILD: {
+        name: "Legends' Guild",
+        x: 514,
+        y: 2423,
+        x0: 508,
+        y0: 2421,
+        x1: 517,
+        y1: 2423,
+    },
+    MAGE_ARENA: {
+        name: "Mage Arena",
+        x: 454,
+        y: 3378,
+        x0: 451,
+        y0: 3376,
+        x1: 457,
+        y1: 3380,
+    },
+    SEERS_VILLAGE: {
+        name: "Seers' Village",
+        x: 501,
+        y: 450,
+        x0: 498,
+        y0: 447,
+        x1: 504,
+        y1: 453,
+    },
+    SHANTAY_PASS: {
+        name: "Shantay Pass",
+        x: 59,
+        y: 731,
+        x0: 59,
+        y0: 731,
+        x1: 59,
+        y1: 731,
+    },
+    SHILO_VILLAGE: {
+        name: "Shilo Village",
+        x: 402,
+        y: 851,
+        x0: 399,
+        y0: 848,
+        x1: 404,
+        y1: 854,
+    },
+    TREE_GNOME_STRONGHOLD: {
+        name: "Tree Gnome Stronghold",
+        x: 714,
+        y: 1453,
+        x0: 712,
+        y0: 1440,
+        x1: 716,
+        y1: 1464,
+    },
+    VARROCK_EAST: {
+        name: "Varrock east",
+        x: 102,
+        y: 513,
+        x0: 98,
+        y0: 510,
+        x1: 106,
+        y1: 515,
+    },
+    VARROCK_WEST: {
+        name: "Varrock west",
+        x: 151,
+        y: 505,
+        x0: 147,
+        y0: 498,
+        x1: 153,
+        y1: 506,
+    },
+    YANILLE: {
+        name: "Yanille",
+        x: 587,
+        y: 754,
+        x0: 585,
+        y0: 750,
+        x1: 590,
+        y1: 758,
+    },
+    ZANARIS: {
+        name: "Zanaris",
+        x: 173,
+        y: 3524,
+        x0: 172,
+        y0: 3521,
+        x1: 176,
+        y1: 3528,
+    },
+};
 
 /**
- * Banks every one of `items` in the inventory, keeping what is worn. Done when
- * none are.
- */
-export function bankDeposit(items: Items): Action {
-    if (packed(items) == 0) return done();
-    if (!bot.bankOpen) return openBank();
-    // Every item in one tick: the server takes them in order.
-    const deposits: Action[] = [];
-    for (const item of list(items)) {
-        const n = packed(item);
-        if (n > 0) {
-            // A deposit takes the item's last slots first, a worn one among
-            // them (BankPackets.java:239-288): one worn in the inventory past a
-            // carried one is worn from the first slot instead, which the
-            // deposit leaves. Only Radium wears in the inventory: Kimchi's
-            // equipment tab keeps what is worn out of it.
-            if (bot.realm == "radium" && bot.wearing(item)) {
-                const first = bot.item(item);
-                if (first && !first.worn) return bot.equip(first);
-            }
-            deposits.push(bot.deposit(item, n));
-        }
-    }
-    return deposits;
-}
-
-/** How many of `items` the inventory holds unworn. */
-export function packed(items: Items): number {
-    return bot.count(items, {worn: false});
-}
-
-/** Takes `n` of `items` out of the bank. Done when holding them. */
-export function bankWithdraw(n: number, items: Items): Action {
-    const held = bot.count(items);
-    if (held >= n) return done();
-    if (bot.banked(items) == 0) return done(WARNING);
-    if (!bot.bankOpen) return openBank();
-    for (const item of list(items)) {
-        const banked = bot.banked(item);
-        if (banked > 0) return bot.withdraw(item, Math.min(n - held, banked));
-    }
-    return done(WARNING, "Nothing to withdraw");
-}
-
-/** Opens the shop of the nearest of `keepers`. Done when it is open. */
-export function openShop(keepers: NpcDefs): Action {
-    if (bot.shopOpen) return done();
-    if (bot.menu.length > 0) return bot.answer(shopOption());
-    const keeper = bot.nearestNpc(keepers);
-    if (!keeper) return done(WARNING);
-    return cutIn(bot.talkTo(keeper));
-}
-
-/**
- * The keeper's option that opens the shop: "what are you selling?", or "Yes
- * please!" to seeing its items.
- */
-function shopOption(): string {
-    for (const option of bot.menu) {
-        if (option.includes("sell")) return "sell";
-    }
-    return "Yes please";
-}
-
-/**
- * Buys `n` of `items`, one at a time: the first the shop has and the bot can
- * pay for. Done when holding them.
+ * Buys `n` of `items`, as many a tick as the game sells: of the first the shop
+ * has and the bot can pay one of, what it still lacks. Done when holding them.
  */
 export function shopBuy(n: number, items: Items, keepers: NpcDefs): Action {
-    if (bot.count(items) >= n) return done();
-    if (!bot.shopOpen) return openShop(keepers);
+    const have = bot.count(items);
+    if (have >= n) return done();
+    if (!bot.shopOpen) return bot.openShop(keepers);
     for (const item of list(items)) {
         if (
             bot.shopStock(item) > 0 &&
             bot.shopPrice(item) <= bot.count(ItemId.COINS)
         )
-            return bot.buy(item);
+            return bot.buy(item, n - have);
     }
     return done(WARNING, "Nothing to buy");
 }
@@ -341,33 +404,15 @@ export function shopBuy(n: number, items: Items, keepers: NpcDefs): Action {
  * has room for. Done when none is.
  */
 export function pickUp(items: Items, x: number, y: number, r: number): Action {
-    let nearest: GroundItem | undefined;
-    for (const item of bot.groundItems(items)) {
-        if (
-            (nearest == undefined || item.distance < nearest.distance) &&
-            lootable(item, x, y, r)
-        )
-            nearest = item;
-    }
-    return nearest ? bot.take(nearest) : done();
-}
-
-function lootable(item: GroundItem, x: number, y: number, r: number): boolean {
-    if (Math.max(Math.abs(item.x - x), Math.abs(item.y - y)) > r) return false;
-    // A full pack still takes coins onto the stack it holds.
-    if (
-        inventoryFull() &&
-        !(item.def == ItemId.COINS && bot.count(ItemId.COINS) > 0)
-    )
-        return false;
-    return bot.reachable(item.x, item.y);
+    const item = bot.nearestGroundItem(items, {within: {x, y, r}, fits: true});
+    return item ? bot.take(item) : done();
 }
 
 /**
  * Gets `amount` coins: picks them up, or fights goblins for them. Done when
  * holding them.
  */
-export function haveCoins(amount: number): Action {
+function haveCoins(amount: number): Action {
     if (bot.count(ItemId.COINS) >= amount) return done();
     if (fighting()) return idle();
     const coins = bot.nearestGroundItem(ItemId.COINS);
@@ -408,17 +453,6 @@ export function buyOne(
         shopBuy(1, items, keeper) ??
         idle()
     );
-}
-
-/**
- * Gets `n` of `items` from the bank, and wears one if `worn`. Done when holding
- * them, and wearing one if `worn`.
- */
-export function have(n: number, items: Items, worn: boolean): Action {
-    if (bot.count(items) < n) return bankWithdraw(n, items);
-    if (!worn || bot.wearing(items)) return done();
-    const item = bot.item(items, {worn: false});
-    return item ? bot.equip(item) : done(WARNING);
 }
 
 /** Eats the first of `food` carried. */

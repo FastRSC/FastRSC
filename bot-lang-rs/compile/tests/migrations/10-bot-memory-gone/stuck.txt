@@ -1,0 +1,1 @@
+bot.botMemory: bot.botMemory is gone: share through bot.worldMemory

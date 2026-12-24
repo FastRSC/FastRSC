@@ -4,7 +4,7 @@
 // CHROMIUM names the browser (default `chromium`), CHROMIUM_FLAGS adds flags to it (`--no-sandbox` in a container,
 // `--use-angle=vulkan --enable-gpu` for a GPU); CDP_PORT attaches to a browser already running instead.
 
-import {spawn} from "node:child_process";
+import {execFileSync, spawn} from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -22,23 +22,45 @@ export function option(args, name, fallback) {
     return value;
 }
 
+/** Whether `setpriv --pdeathsig` (util-linux) is there to tie a browser's life to this process's. */
+const DEATH_SIGNAL = (() => {
+    try {
+        return process.platform === "linux" && execFileSync("setpriv", ["--help"], {encoding: "utf8"}).includes("--pdeathsig");
+    } catch {
+        return false;
+    }
+})();
+
+/** The browsers this process started that are still running, ended when it exits or is told to stop. */
+const LIVE = new Set();
+process.once("exit", () => LIVE.forEach((c) => c.kill("SIGKILL")));
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+    process.once(signal, () => {
+        LIVE.forEach((c) => c.kill("SIGKILL"));
+        process.kill(process.pid, signal);
+    });
+}
+
 /** A browser to drive, with `extra` flags: its DevTools port, and `close`. */
 export async function browser(extra = []) {
     if (process.env.CDP_PORT) return {port: Number(process.env.CDP_PORT), close: () => undefined};
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), "map-e2e-"));
     const flags = [...(process.env.CHROMIUM_FLAGS ?? "").split(/\s+/).filter(Boolean), ...extra];
-    const child = spawn(
+    const command = [
         process.env.CHROMIUM ?? "chromium",
-        [
-            "--headless=new",
-            "--remote-debugging-port=0",
-            `--user-data-dir=${profile}`,
-            `--window-size=${WIDTH},${HEIGHT}`,
-            ...flags,
-            "about:blank",
-        ],
-        {stdio: "ignore"},
-    );
+        "--headless=new",
+        "--remote-debugging-port=0",
+        `--user-data-dir=${profile}`,
+        `--window-size=${WIDTH},${HEIGHT}`,
+        ...flags,
+        "about:blank",
+    ];
+    // The browser dies with this process however it ends, a SIGKILL or a crash included: else a script that never
+    // reaches `close` leaves it running.
+    if (DEATH_SIGNAL) command.unshift("setpriv", "--pdeathsig", "KILL", "--");
+    const child = spawn(command[0], command.slice(1), {stdio: "ignore"});
+    LIVE.add(child);
+    child.once("exit", () => LIVE.delete(child));
     const portFile = path.join(profile, "DevToolsActivePort");
     for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await sleep(100);
     const port = Number(fs.readFileSync(portFile, "utf8").split("\n")[0]);

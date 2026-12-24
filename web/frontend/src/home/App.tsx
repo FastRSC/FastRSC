@@ -28,6 +28,10 @@ import {SiteTabBar, SiteTopBar, type SiteTab} from "./SiteBar";
 import {usePoll} from "./useData";
 import {Welcome} from "./Welcome";
 import {StaffToCome} from "../staff/toCome";
+import {BotPage} from "./bots/Bot";
+import {Bots} from "./bots/Bots";
+import {parseStoreParam} from "./bots/logic";
+import {Memory} from "./bots/Memory";
 import "../staff/staff.css";
 
 // The staff pages' code, loaded only when one is shown; their styles are the page's, for what shows while it comes.
@@ -46,6 +50,10 @@ function tabOf(r: Route): SiteTab {
             return "hiscores";
         case "auctions":
             return "auctions";
+        case "bots":
+        case "bot":
+        case "memory":
+            return "bots";
         case "info":
             return r.path === "/rules" ? "rules" : "faq";
         case "worlds":
@@ -159,7 +167,10 @@ export function App({realms}: {realms: Realm[]}) {
         route.page === "welcome" ||
         route.page === "client" ||
         route.page === "staff" ||
-        route.page === "link";
+        route.page === "link" ||
+        route.page === "bots" ||
+        route.page === "bot" ||
+        route.page === "memory";
     // Signed out, a page of the user's goes to the login page, which comes back to it.
     useEffect(() => {
         if (needsUser && signedOut) navigate(`/login?return=${encodeURIComponent(asked + location.hash)}`, true);
@@ -282,6 +293,25 @@ export function App({realms}: {realms: Realm[]}) {
         );
     } else if (route.page === "link") {
         page = <LinkApprove />;
+    } else if (route.page === "bots") {
+        page = <Bots me={user} realms={realms} realm={route.realm} />;
+    } else if (route.page === "bot") {
+        page = (
+            <BotPage
+                key={`${route.realm}\n${route.name}`}
+                me={user}
+                realms={realms}
+                realm={route.realm}
+                name={route.name}
+            />
+        );
+    } else if (route.page === "memory") {
+        const realm = route.realm ?? realms.at(0)?.key ?? null;
+        page = realm ? (
+            <Memory realms={realms} realm={realm} store={parseStoreParam(query.get("store"))} />
+        ) : (
+            <main className="hm-wait" />
+        );
     } else {
         page = <main className="hm-wait" />;
     }

@@ -1,0 +1,117 @@
+# The audit log's lines of every kind, its hour files and their compression (AuditVectors.java, tests/audit.rs).
+clock 1798102801234
+boot test_world Test\sWorld 3 1
+player a 100 alice
+player b 101 Bob\sSmith
+player c 102 Zo\x{eb}\n\rX
+player d -5 \x{1f600}\x{7f}tab-free\x{0}
+inv a 10 1000 0
+inv a 546 5 1
+equip a 4 81 1 0
+equip a 13 11 2147483647 0
+bank a 10 -7 0
+bank a 546 300 1
+inv c 10 -2147483648 0
+inv c 10 -2147483648 1
+equip c 0 0 2147483647 1
+sum a
+sum b
+sum c
+pass 1
+side a I 10 0 -100 trade 7
+side b I 10 0 100 trade 7
+side a I 10 1 -9223372036854775808 stake -9223372036854775808
+side b B 10 0 9223372036854775807 fastrsc.server.event.DropEvent$Inner 0
+side c E 0 0 0 auction-pay 42
+side d Z -1 1 -1 \e -1
+side d I 2147483647 0 1 fastrsc.server.content.Script.onUse 3
+side d I -2147483648 0 1 fastrsc.Thing$Deep.onUse 3
+moved a I 10 0 500
+scope fastrsc.server.net.Packet$Op33
+moved a I 10 0 -1
+scope 104
+moved a B 546 1 3
+running fastrsc.content.plugins.skills.Mining.onOpLoc
+moved a I 436 0 1
+running fastrsc.content.plugins.Foo$Bar.onX
+moved a I 436 0 1
+running fastrsc
+moved a I 436 0 1
+running fastrsc.
+moved a I 436 0 1
+running fastrscX.a.B
+moved a I 436 0 1
+running \e
+moved a I 436 0 1
+running other.pkg.Thing$X
+moved a I 436 0 1
+running fastrsc.a$b.c
+moved a I 436 0 1
+running fastrsc.$x
+moved a I 436 0 1
+running fastrsc.\x{e9}t\x{e9}.Caf\x{e9}$\x{1f600}
+moved c I 436 0 1
+running -
+moved a I 436 0 1
+scope -
+moved b E 81 0 -1
+moved d E 81 1 -9223372036854775808
+flush
+pass 2
+text T 2 100\talice\tsave\t0\t\t{sum:a}
+text T 2 101\tBob\sSmith\tautosave\t900\t100,101\t{sum:b}
+text T 2 102\tZo\x{eb}\n\rX\tlogout\t0\t\t{sum:c}
+text A 2 100\talice\tcommitted\t900\t
+text A 2 101\tBob\sSmith\trefused\t900\tstore\sdown
+text C 2 900\tsplit\t100\t101
+flagged a 1 7 100 101 10 0 100 trade 900
+flagged b 1 7 100 101 10 0 100 trade 900
+flagged c 3 8 5 102 10 1 -9223372036854775808 \x{e9}t\x{e9} -1
+flagged d 9223372036854775807 -1 -5 -5 2147483647 1 9223372036854775807 fastrsc.x.Y -9223372036854775808
+text Q -9223372036854775808 x\x{100}y\nz\r\x{1f600}
+text B 0 \t\t
+flush
+flush
+clock 1798106400000
+moved a I 10 0 1
+flush
+compress 1000000
+clock 1798106399999
+side a I 10 0 1 take 9
+flush
+clock 1798113600005
+text T 3 100\talice\tsave\t0\t\t{sum:a}
+flush
+close
+close
+text Z 0 after-close
+flush
+clock 1798113660000
+boot test_world Test\sWorld 3 0
+moved a I 10 0 5
+side a I 10 0 5 laid 11
+text A 0 x
+die
+clock 1798117200001
+boot test_world Test\sWorld 3 1
+moved a I 10 0 5
+compress 40
+compress 40
+keep test_world-20261224-10.audit
+compress 1000000
+putback test_world-20261224-10.audit
+held test_world-20261224-10.audit
+halt
+clock 1798106400100
+boot test_world Test\sWorld 3 1
+moved b I 10 0 7
+flush
+clock 1798117300000
+moved b I 10 0 8
+flush
+keep test_world-20261224-10.audit
+compress 1000000
+putback test_world-20261224-10.audit
+held test_world-20261224-10.audit
+halt
+halt

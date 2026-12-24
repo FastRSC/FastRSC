@@ -1,0 +1,103 @@
+# Bank PIN requests through the logins' pass: verified with none kept, set, verified right and wrong, changed,
+# refused each way, removed; the account's data missing or refused; several players' at once; one IP's many.
+world default.conf
+player 0 alice
+player 1 bob
+player 2 carol
+player 3 dave
+ip 0 10.0.0.1
+ip 1 10.0.0.2
+ip 2 10.0.0.3
+ip 3 10.0.0.4
+ip 0 10.1.0.1
+pin 0 1234
+run
+ip 0 10.1.0.2
+pin 0 1234
+run
+ip 1 10.1.0.3
+pinchange 1 - 1234
+run
+unpin 1
+ip 1 10.1.0.4
+pin 1 1234
+run
+unpin 1
+ip 1 10.1.0.5
+pin 1 9999
+run
+ip 1 10.1.0.6
+pinchange 1 1234 4321
+run
+unpin 1
+ip 1 10.1.0.7
+pin 1 4321
+run
+ip 1 10.1.0.8
+pinchange 1 9999 1111
+run
+ip 1 10.1.0.9
+pinchange 1 4321 -
+run
+ip 2 10.1.0.10
+pinchange 2 - -
+ip 2 10.1.0.11
+pinchange 2 1234 -
+ip 2 10.1.0.12
+pinchange 2 1111 2222
+run
+pincache 3 notahash
+ip 3 10.1.0.13
+pinchange 3 - 1234
+ip 3 10.1.0.14
+pin 3 1234
+run
+data 2 none
+ip 2 10.1.0.15
+pin 2 1111
+ip 2 10.1.0.16
+pinchange 2 - 1111
+run
+data 2 fail
+ip 2 10.1.0.17
+pin 2 1111
+ip 2 10.1.0.18
+pinchange 2 - 1111
+run
+data 2 salt
+ip 2 10.1.0.19
+pinchange 2 - 2468
+ip 0 10.1.0.20
+pinchange 0 - 1357
+unpin 0
+ip 0 10.1.0.21
+pin 0 0000
+ip 3 10.1.0.22
+pin 3 0000
+run
+unpin 2
+ip 2 10.1.0.23
+pin 2 2468
+run
+ip 0 10.0.0.9
+ip 1 10.0.0.9
+ip 2 10.0.0.9
+ip 3 10.0.0.9
+unpin 0
+unpin 1
+unpin 2
+unpin 3
+pin 0 1
+pin 1 2
+pin 2 3
+pin 3 4
+pin 0 5
+pin 1 6
+pin 2 7
+pin 3 8
+pin 0 9
+pin 1 10
+pin 2 11
+pin 3 12
+run
+run

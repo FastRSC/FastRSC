@@ -1,0 +1,6 @@
+export function onTick() { return bot.walk(1, 2); }
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+
+export function onTick(): Action {
+return done();
+}

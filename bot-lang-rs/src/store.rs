@@ -18,7 +18,7 @@
 //!
 //! Everything here is on one thread: a user's bots on a world run one after another.
 
-use crate::api::{HOLD, KEEP_LIST, MAX_MEMORY, MAX_SHARED, STEP, STORE_OBJECT, STORE_REF};
+use crate::api::{HOLD, KEEP_LIST, MAX_MEMORY, MAX_SHARED, SAVE_SHIFT, STEP, STORE_OBJECT, STORE_REF};
 use crate::coll;
 use crate::coll::CollData;
 use crate::mem::{self, Change, Image, Kv, Save};
@@ -206,7 +206,7 @@ impl<P: Clone> Table<P> {
         e
     }
 
-    fn next_serial(&self) -> u32 {
+    pub(crate) fn next_serial(&self) -> u32 {
         let n = self.serial.get().wrapping_add(1);
         self.serial.set(n);
         n
@@ -568,15 +568,9 @@ impl<P> Store<P> {
         self.root.borrow().clone()
     }
 
-    /// Its name in a fault, as the bot `acct` writing it reads it.
-    pub(crate) fn label(&self, acct: u32) -> String {
-        if self.id == WORLD {
-            "bot.worldMemory".to_owned()
-        } else if self.owner.get() == acct {
-            "bot.memory".to_owned()
-        } else {
-            format!("bot.botMemory(\"{}\")", self.name)
-        }
+    /// Its name in a fault.
+    pub(crate) fn label(&self) -> &'static str {
+        if self.id == WORLD { "bot.worldMemory" } else { "bot.memory" }
     }
 
     pub(crate) fn table(&self) -> Rc<Table<P>> {
@@ -621,7 +615,7 @@ fn unregister<P>(list: &RefCell<Vec<Rc<Obj<P>>>>, o: &Obj<P>) {
 pub(crate) fn unhomed<P>(x: &Value<P>, shared: bool) -> bool {
     match x {
         Value::Text { .. } | Value::List(_) | Value::Cmd(_) => true,
-        Value::Lit(_) => shared,
+        Value::Lit(_) | Value::Sym { .. } => shared,
         _ => false,
     }
 }
@@ -980,10 +974,9 @@ impl<'a, P: Clone> Keep<'a, P> {
 
     /// Whether object `o`, with no home, can move into store `s` with the objects without a home it reaches: none of
     /// them reaches an object of another store. Its values made their own as a store's are on the way (`homed`), and
-    /// the move paid for: `KEEP_LIST` and `STORE_OBJECT` an object, a `STEP` a value, `STORE_REF` one an object, and
-    /// a `STEP` and its cost a text.
-    /// Refused where one of them is what a store cannot
-    /// hold.
+    /// the move paid for: `KEEP_LIST` and `STORE_OBJECT` an object, a `STEP` a value, `STORE_REF` one an object,
+    /// a `STEP` and its cost a text, and a `STEP` per 2^`SAVE_SHIFT` bytes of each object's record as its save writes it
+    /// (`mem::slot_bytes`). Refused where one of them is what a store cannot hold.
     pub(crate) fn movable(&mut self, o: &Rc<Obj<P>>, s: u32) -> Result<bool, Halt> {
         let mut seen: HashSet<*const Obj<P>> = HashSet::new();
         seen.insert(Rc::as_ptr(o));
@@ -992,7 +985,10 @@ impl<'a, P: Clone> Keep<'a, P> {
             spend(self.work, KEEP_LIST + STORE_OBJECT)?;
             let mut data = o.data.borrow_mut();
             let (x, y) = parts(&mut data);
+            // Its record's tag and count at their longest, then its items.
+            let mut bytes = 4u64;
             for x in x.iter_mut().chain(y.iter_mut()) {
+                bytes += mem::slot_bytes(self.prog, self.heap, x);
                 spend(self.work, STEP)?;
                 if let Some(why) = mem::refused(x) {
                     return Err(Halt::Refused(why));
@@ -1016,6 +1012,7 @@ impl<'a, P: Clone> Keep<'a, P> {
                     }
                 }
             }
+            spend(self.work, ((bytes >> SAVE_SHIFT) * STEP as u64).min(u32::MAX as u64) as u32)?;
         }
         Ok(true)
     }

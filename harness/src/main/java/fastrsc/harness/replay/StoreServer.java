@@ -20,9 +20,12 @@ public final class StoreServer implements AutoCloseable {
     static final String USER_PROPERTY = "fastrsc.store.user";
 
     private final LocalPostgres postgres;
+    /** Whether this JVM's targets were pointed at the server through the system properties. */
+    private final boolean named;
 
-    private StoreServer(LocalPostgres postgres) {
+    private StoreServer(LocalPostgres postgres, boolean named) {
         this.postgres = postgres;
+        this.named = named;
     }
 
     /** An embedded Postgres when any of {@code jars} asks for one, with the targets pointed at it; else null. */
@@ -37,7 +40,22 @@ public final class StoreServer implements AutoCloseable {
         LocalPostgres pg = LocalPostgres.start();
         System.setProperty(HOST_PROPERTY, pg.host());
         System.setProperty(USER_PROPERTY, pg.user());
-        return new StoreServer(pg);
+        return new StoreServer(pg, true);
+    }
+
+    /** An embedded Postgres for targets in processes of their own, each told of it by the harness ({@link #host}). */
+    public static StoreServer forProcesses() {
+        return new StoreServer(LocalPostgres.start(), false);
+    }
+
+    /** The server's {@code host:port}. */
+    public String host() {
+        return postgres.host();
+    }
+
+    /** The user the server is reached as. */
+    public String user() {
+        return postgres.user();
     }
 
     /** The store {@code jar}'s manifest asks its host for, or null. */
@@ -55,8 +73,10 @@ public final class StoreServer implements AutoCloseable {
 
     @Override
     public void close() {
-        System.clearProperty(HOST_PROPERTY);
-        System.clearProperty(USER_PROPERTY);
+        if (named) {
+            System.clearProperty(HOST_PROPERTY);
+            System.clearProperty(USER_PROPERTY);
+        }
         postgres.close();
     }
 }

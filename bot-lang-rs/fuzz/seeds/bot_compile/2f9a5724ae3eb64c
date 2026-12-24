@@ -1,0 +1,5 @@
+import {gather, inventoryFull, lowHP, walkNear} from "@fastrsc/library";
+
+export function onTick(): Action {
+return bot.nearestNpc(NpcId.GOBLIN_LVL7, {inCombat: bot.inCombat}) ? done() : idle();
+}

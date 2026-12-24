@@ -4,8 +4,13 @@
 //! list of literals is made once. One `Program` serves every bot that runs the script.
 
 use crate::api::{Command, CompareOp, MAIN, MathFn, Name, def_kind};
+use crate::sets::Set;
 use serde_json::Value as Json;
 use std::collections::HashMap;
+
+/// What `typeof` answers of a value, by `Program::typeofs`' order: of no value, an object (a list, a Set, a Map, a thing,
+/// a def, a command, a Tick, an action's `done()`), a boolean, a number and a text.
+pub(crate) const TYPEOFS: [&str; 5] = ["undefined", "object", "boolean", "number", "string"];
 
 /// No node: an absent optional child.
 pub(crate) const NONE: u32 = u32::MAX;
@@ -49,6 +54,8 @@ pub(crate) enum X {
     Memory(u8),
     Num(f64),
     Str(u32),
+    /// A literal of a fixed set's name (sets.rs).
+    Sym(Set, u16),
     Bool(bool),
     /// A list of literals: its items in `Program::pool`, and as nodes from `items`.
     ConstList {
@@ -62,11 +69,24 @@ pub(crate) enum X {
         len: u32,
     },
     Spread(u32),
+    /// A template: `t` its index in the program's table (the IR's `templates`), NONE for none.
     Tmpl {
         head: u32,
         parts: u32,
         len: u32,
+        t: u32,
     },
+    /// `bot.setStatus(arg)` or `bot.log(arg)` (`log`), `md` its markdown: `n` 0 for one value `arg`, a template or any;
+    /// else a status's `n` lines from `arg`, side by side (an array literal).
+    Note {
+        log: bool,
+        md: bool,
+        arg: u32,
+        n: u32,
+    },
+    /// A value of a template kept for a note (the compiler's `hole`): `e`, written as text where it is a list or an
+    /// object, as a template shows it then.
+    Hole(u32),
     Local {
         slot: u32,
         name: u32,
@@ -75,6 +95,8 @@ pub(crate) enum X {
     Not(u32),
     Neg(u32),
     Pos(u32),
+    /// `typeof e`: one of `TYPEOFS`.
+    TypeOf(u32),
     And(u32, u32),
     Or(u32, u32),
     Nullish(u32, u32),
@@ -124,6 +146,13 @@ pub(crate) enum X {
         n: u32,
         has: bool,
         opt: bool,
+    },
+    /// A def's fact the compiler knows (compile's `Expr::Known`): `e.name`, `e` the def, answered as `v`, a literal,
+    /// for its node alone.
+    Known {
+        e: u32,
+        name: Name,
+        v: u32,
     },
     /// A chain with a `?.` in it.
     Chain(u32),
@@ -265,6 +294,7 @@ pub(crate) struct Case {
 pub(crate) enum ConstVal {
     Num(f64),
     Str(u32),
+    Sym(Set, u16),
     Bool(bool),
 }
 
@@ -316,6 +346,8 @@ pub struct Program {
     /// The string ids of "onTick" and of each command's name, by `Command as usize`.
     pub(crate) main_name: u32,
     pub(crate) cmd_names: Vec<u32>,
+    /// The string ids of `TYPEOFS`, in its order.
+    pub(crate) typeofs: [u32; TYPEOFS.len()],
     /// The facts as asked (`Lower::askable`) whose value is used only as a test (`if`, `while`, `?:`, `!`, and `&&`
     /// and `||` in one), a bit a node: whether it is truthy is all a run takes of them, the host told so
     /// (`Test::Truthy`).
@@ -339,7 +371,7 @@ fn set_bit(bits: &mut Vec<u64>, e: u32) {
 
 /// The facts whose answer is a Tick: compared by their methods, never as numbers.
 pub(crate) fn tick_fact(name: Name) -> bool {
-    matches!(name, Name::Now | Name::MovedAt | Name::HeardAt | Name::IdleLogoutAt | Name::Arrives)
+    matches!(name, Name::Now | Name::MovedAt | Name::HeardAt | Name::IdleLogoutAt)
 }
 
 impl Program {
@@ -440,6 +472,12 @@ fn u32_of(j: &Json, k: &str) -> R<u32> {
     get(j, k)?.as_u64().and_then(|v| u32::try_from(v).ok()).ok_or_else(|| format!("`{k}` is not a u32 in {}", short(j)))
 }
 
+/// A literal's name of the fixed set its `set` names, where it has one: its text, where the set has no such name.
+fn sym(e: &Json, s: &str) -> Option<(Set, u16)> {
+    let set = Set::of(e.get("set")?.as_str()?)?;
+    Some((set, set.id(s)?))
+}
+
 fn str_of<'a>(j: &'a Json, k: &str) -> R<&'a str> {
     get(j, k)?.as_str().ok_or_else(|| format!("`{k}` is not text in {}", short(j)))
 }
@@ -493,6 +531,7 @@ impl Lower {
                     x[i as usize],
                     X::Num(_)
                         | X::Str(_)
+                        | X::Sym(..)
                         | X::Bool(_)
                         | X::Undef
                         | X::Local { .. }
@@ -572,6 +611,7 @@ impl Lower {
                 main: 0,
                 main_name: 0,
                 cmd_names: Vec::new(),
+                typeofs: [0; TYPEOFS.len()],
                 truthy: Vec::new(),
                 ticked: Vec::new(),
             },
@@ -594,6 +634,7 @@ impl Lower {
     fn run(mut self, ir: &Json) -> R<Program> {
         self.p.main_name = self.intern(MAIN);
         self.p.cmd_names = Command::ALL.iter().map(|c| self.intern(c.as_str())).collect();
+        self.p.typeofs = TYPEOFS.map(|t| self.intern(t));
         for f in arr_of(ir, "files")? {
             self.p.files.push(f.as_str().ok_or("a file is not text")?.into());
         }
@@ -805,7 +846,10 @@ impl Lower {
         let span = span_of(e)?;
         let x = match str_of(e, "k")? {
             "lit" => match get(e, "v")? {
-                Json::String(s) => X::Str(self.intern(s)),
+                Json::String(s) => match sym(e, s) {
+                    Some((set, id)) => X::Sym(set, id),
+                    None => X::Str(self.intern(s)),
+                },
                 Json::Bool(b) => X::Bool(*b),
                 v => X::Num(num_of(v)?),
             },
@@ -815,7 +859,10 @@ impl Lower {
                     let start = self.p.pool.len() as u32;
                     for i in items {
                         let v = match get(i, "v")? {
-                            Json::String(s) => ConstVal::Str(self.intern(s)),
+                            Json::String(s) => match sym(i, s) {
+                                Some((set, id)) => ConstVal::Sym(set, id),
+                                None => ConstVal::Str(self.intern(s)),
+                            },
                             Json::Bool(b) => ConstVal::Bool(*b),
                             v => ConstVal::Num(num_of(v)?),
                         };
@@ -840,8 +887,13 @@ impl Lower {
                 let start = self.p.parts.len() as u32;
                 let len = parts.len() as u32;
                 self.p.parts.extend(parts);
-                X::Tmpl { head, parts: start, len }
+                let t = match e.get("t") {
+                    None => NONE,
+                    Some(_) => u32_of(e, "t")?,
+                };
+                X::Tmpl { head, parts: start, len, t }
             }
+            "hole" => X::Hole(self.expr(get(e, "e")?)?),
             "local" => X::Local { slot: self.slot(e)?, name: self.intern(str_of(e, "name")?) },
             "global" => X::Global(self.global(e)?),
             "un" if str_of(e, "op")? == "delete" => {
@@ -862,6 +914,7 @@ impl Lower {
                     }
                     "-" => X::Neg(x),
                     "+" => X::Pos(x),
+                    "typeof" => X::TypeOf(x),
                     op => return Err(format!("unary {op}")),
                 }
             }
@@ -874,6 +927,7 @@ impl Lower {
                 // `bot.cpu`'s are the runtime's own to answer.
                 let fact = |j: &Json| {
                     matches!(j.get("k").and_then(|k| k.as_str()), Some("bot" | "member"))
+                        && j.get("known").is_none()
                         && j.get("name")
                             .and_then(|n| n.as_str())
                             .and_then(Name::of)
@@ -935,6 +989,26 @@ impl Lower {
                     m => self.expr(m)?,
                 },
             },
+            "bot" if matches!(str_of(e, "name")?, "setStatus" | "log") => {
+                let log = str_of(e, "name")? == "log";
+                let args = arr_of(e, "args")?;
+                let (Some(first), true) = (args.first(), args.len() <= 2) else {
+                    return Err(format!("a note of {} arguments", args.len()));
+                };
+                let md = match args.get(1) {
+                    None => true,
+                    Some(o) => get(o, "v")?.as_bool().ok_or("a note's markdown is not a boolean")?,
+                };
+                if !log && str_of(first, "k")? == "list" {
+                    let (arg, n) = self.exprs(arr_of(first, "items")?)?;
+                    if n == 0 || n as usize > crate::api::NOTE_LINES {
+                        return Err(format!("a status of {n} lines"));
+                    }
+                    X::Note { log, md, arg, n }
+                } else {
+                    X::Note { log, md, arg: self.expr(first)?, n: 0 }
+                }
+            }
             "bot" => {
                 let name = str_of(e, "name")?;
                 let name = Name::of(name).ok_or_else(|| format!("bot has no `{name}`"))?;
@@ -948,6 +1022,16 @@ impl Lower {
                 } else {
                     X::Bot { name, args, n, has }
                 }
+            }
+            "member" if e.get("known").is_some() => {
+                let on = self.expr(get(e, "e")?)?;
+                let text = str_of(e, "name")?;
+                let name = Name::of(text).ok_or_else(|| format!("no fact `{text}` known"))?;
+                let v = self.expr(get(e, "known")?)?;
+                if !matches!(self.p.x[v as usize], X::Num(_) | X::Str(_) | X::Sym(..) | X::Bool(_)) {
+                    return Err(format!("`known` is not a literal in {}", short(e)));
+                }
+                X::Known { e: on, name, v }
             }
             "member" => {
                 let on = self.expr(get(e, "e")?)?;

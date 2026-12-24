@@ -279,10 +279,22 @@ fetch() {
       | [.status, .conclusion,
          ([.jobs[] | select(.name | test("^(Checks / )?Shard "))] | length | tostring),
          "\(.displayTitle): \(.conclusion), \(.url)", .displayTitle,
-         (if ($t | length) > 0 then "\($t | map(.[1] - .[0]) | max) \($t | map(.[1]) | max)" else "-" end)]
-      | join("\t")' 2> /dev/null || true)
-    IFS=$'\t' read -r status conclusion shards line title times <<< "$said"
+         (if ($t | length) > 0 then "\($t | map(.[1] - .[0]) | max) \($t | map(.[1]) | max)" else "-" end),
+         ([.jobs[] | select(.name | test("Lab cache$") | not)] as $rest
+          | if ($rest | all(.status == "completed")) then
+              (if ($rest | any(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out"))
+               then "failure" else "success" end)
+            else "-" end)]
+      | join("\u001f")' 2> /dev/null || true)
+    # A unit separator, not a tab: read folds a run of tabs into one, and a run not ended has an empty conclusion.
+    IFS=$'\x1f' read -r status conclusion shards line title times ended <<< "$said"
     [ "$status" != completed ] || break
+    # The lab cache's upload runs after the shards and may wait in GitHub's queue for long: the results do not.
+    if [ "$settle" = 1 ] && [ "${ended:--}" != - ]; then
+      conclusion=$ended
+      line="$title: $conclusion (lab cache upload still queued)"
+      break
+    fi
     tries=$((tries + 1))
     [ "$settle" = 1 ] && [ "$tries" -lt 60 ] || die "run $run is ${status:-unknown}, not completed: $TOOL watch $run, then $TOOL fetch $run"
     sleep 1
@@ -541,7 +553,7 @@ run() {
     fetch "$run" "${out[@]}"
     return
   fi
-  await_shards "$run" "$shards" "${POLL:-10}"
+  await_shards "$run" "$shards" "${POLL:-30}"
   [ -z "$guard" ] || kill "$guard" 2> /dev/null || true
   fetch "$run" --settle ${out[@]+"${out[@]}"}
 }
@@ -591,7 +603,7 @@ quick() {
   set +e
   (
     set -e
-    POLL=2 run --budget "$budget" --share "$share" --most "$most" --cancel-at $((start + wait)) "${passed[@]}"
+    POLL=10 run --budget "$budget" --share "$share" --most "$most" --cancel-at $((start + wait)) "${passed[@]}"
   )
   rc=$?
   set -e

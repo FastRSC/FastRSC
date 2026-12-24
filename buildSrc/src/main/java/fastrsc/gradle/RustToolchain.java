@@ -22,7 +22,7 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
 /**
- * The Rust of rust-toolchain.toml, and the targets named, installed by rustup where they are missing. What is there is
+ * The Rust of rust-toolchain.toml, and the targets and components named, installed by rustup where they are missing. What is there is
  * read from rustup's own lists, which need no network; an install runs at most {@link #TRIES} times, each stopped after
  * {@link #LIMIT_SECONDS}, since a download from rustup's servers can stall for good. A check's runner has them already
  * (the workflow's Rust step, .github/workflows/checks.yml), so there this does nothing.
@@ -43,8 +43,14 @@ public abstract class RustToolchain extends DefaultTask {
     @Input
     public abstract ListProperty<String> getTargets();
 
+    /** The components beside the toolchain's profile's (clippy, rustfmt). */
+    @Input
+    public abstract ListProperty<String> getComponents();
+
     public RustToolchain() {
         getOutputs().upToDateWhen(t -> false);
+        getTargets().convention(List.of());
+        getComponents().convention(List.of());
     }
 
     @TaskAction
@@ -68,6 +74,12 @@ public abstract class RustToolchain extends DefaultTask {
             if (!run(dir, List.of("rustup", "target", "list", "--installed", "--toolchain", channel), null)
                     .lines().anyMatch(target::equals)) {
                 run(dir, List.of("rustup", "target", "add", "--toolchain", channel, target), "Rust's target " + target);
+            }
+        }
+        for (String component : getComponents().get()) {
+            if (!run(dir, List.of("rustup", "component", "list", "--installed", "--toolchain", channel), null)
+                    .lines().anyMatch(l -> l.equals(component) || l.startsWith(component + "-"))) {
+                run(dir, List.of("rustup", "component", "add", "--toolchain", channel, component), "Rust's " + component);
             }
         }
     }

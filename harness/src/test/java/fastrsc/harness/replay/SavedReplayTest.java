@@ -43,7 +43,7 @@ class SavedReplayTest {
     Path dir;
 
     /** A stub contract jar; {@code saved} adds {@code saved()}, which returns the data root's {@code saved.bin}. */
-    private Path stubJar(String name, boolean saved) throws IOException {
+    Path stubJar(String name, boolean saved) throws IOException {
         return StubContract.jar(dir, name, """
                     public boolean tickOnce(long timeoutMs) { return true; }
                     public byte[] digest() throws Exception { return Files.readAllBytes(root.resolve("digest.bin")); }
@@ -51,7 +51,7 @@ class SavedReplayTest {
     }
 
     /** The data root the stub reads: its INIT digest, and {@link #SAVED} as {@code saved()} encodes it. */
-    private Path dataRoot() throws IOException {
+    Path dataRoot() throws IOException {
         Path root = Files.createDirectories(dir.resolve("root"));
         Files.write(root.resolve("digest.bin"), RecordCodec.encodeServerDigest(new RecordCodec.ServerDigest(2, 0, 0, INIT, List.of())));
         Files.write(root.resolve("saved.bin"), RecordCodec.encodeSaved(SAVED));
@@ -59,7 +59,7 @@ class SavedReplayTest {
     }
 
     /** A recording with no ticks that {@code recordTo(null)} closed: META, INIT, SAVED, END. */
-    private Path recording(String name, String endReason) throws IOException {
+    Path recording(String name, String endReason) throws IOException {
         Path file = dir.resolve(name);
         RrecWriter w = new RrecWriter(file, 0, RrecWriter.Options.recording());
         w.write(new Rec.Meta(Leases.META));

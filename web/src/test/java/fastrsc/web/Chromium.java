@@ -16,6 +16,7 @@ import java.util.Base64;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
@@ -62,6 +63,16 @@ final class Chromium implements AutoCloseable {
     private final Deque<String> logged = new ArrayDeque<>();
     private static final int LOGGED = 40;
 
+    /** The browsers this JVM started that are still running, ended if it exits without closing them. */
+    private static final Set<Process> LIVE = ConcurrentHashMap.newKeySet();
+
+    static {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> LIVE.forEach(p -> {
+            p.descendants().forEach(ProcessHandle::destroyForcibly);
+            p.destroyForcibly();
+        }), "chromium-reaper"));
+    }
+
     private Chromium(Process process, HttpClient http, int port, String target, boolean owner) {
         this.process = process;
         this.http = http;
@@ -93,6 +104,7 @@ final class Chromium implements AutoCloseable {
                 .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start();
+        LIVE.add(p);
         try {
             Path portFile = profile.resolve("DevToolsActivePort");
             long end = System.nanoTime() + WAIT.toNanos();
@@ -113,6 +125,7 @@ final class Chromium implements AutoCloseable {
             return c;
         } catch (Exception e) {
             p.destroyForcibly();
+            LIVE.remove(p);
             http.close();
             throw e;
         }
@@ -398,6 +411,8 @@ final class Chromium implements AutoCloseable {
             Thread.currentThread().interrupt();
         } catch (ExecutionException | TimeoutException e) {
             throw new IllegalStateException("the browser's processes did not exit", e);
+        } finally {
+            LIVE.remove(process);
         }
     }
 }

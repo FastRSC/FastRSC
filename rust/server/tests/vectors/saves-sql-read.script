@@ -1,0 +1,14 @@
+# The SQL lane beside a staff read: content's work asked for in a tick runs at the tick's boundary, a read asked after it
+# in the same tick is answered where it is asked, before the work; a read the work makes is answered on the work.
+world default.conf
+player 0 alice
+sql log work-one
+sqlread asked-after
+sql read on-work
+sql log work-two
+sqlread asked-last
+sqlrun
+sqlread next-tick
+sql log work-three
+ticks 1
+sqlrun

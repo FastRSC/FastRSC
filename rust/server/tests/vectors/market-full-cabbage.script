@@ -1,0 +1,70 @@
+# Full inventories and banks: where a purchase, a cancel and a collection go, and what is refused for room.
+world rsccabbage.conf want_custom_banks=false
+player 0 alice 10009 10000 10
+player 1 bob 10009 10000 10
+player 2 carol 235 1289 10
+player 3 dave 10009 10000 10
+inv 0 81 1
+inv 0 81 1
+inv 0 81 1
+inv 0 81 1
+inv 0 11 1000
+inv 0 1299 1
+inv 0 400 5 n
+inv 1 10 1000000
+fill 1 14 1 28
+inv 2 10 1000000
+fill 2 14 1 29
+fillbank 2 2000 192
+inv 3 10 2147483647
+inv 3 11 2147483647
+banked 3 11 2147483600
+banked 3 10 2147483647
+fillbank 3 3000 191
+market
+sell 0 81 1 100
+sell 0 81 3 300
+sell 0 11 1000 500
+sell 0 1299 1 50
+sell 0 400 5 500
+process
+# The last inventory slot, then the bank; a full inventory and a full bank refuse.
+buy 1 1 1
+process
+buy 1 2 2
+process
+buy 2 2 1
+process
+bankdel 2 0
+buy 2 2 1
+process
+# A stack past the int's maximum opens a second stack in a full bank.
+buy 3 3 100
+process
+buy 3 4 1
+process
+# The seller's own cancels: no room at all, then into the bank, then the inventory.
+fill 0 14 1 30
+fillbank 0 4000 192
+cancel 0 5
+process
+bankdel 0 0
+cancel 0 5
+process
+invdel 0 0
+invdel 0 0
+cancel 0 3
+process
+# Collections: all, some, none for room.
+collect 0
+process
+bankdel 0 5
+collect 0
+process
+bankdel 0 5
+bankdel 0 5
+bankdel 0 5
+collect 0
+process
+collect 0
+process

@@ -3,7 +3,7 @@
 //! `Record<string, [number, number]>` of argument counts or a `new Set([...])` of names; any other form fails the build.
 //!
 //! The defs a script names, from the lab's `gamedata/defs.ts` (gamedata/make.ts writes it, a row a line): each kind's
-//! names, commands and constants, both realms', as `$OUT_DIR/defs.rs`'s `DEF_TABLES`.
+//! names, commands, facts and constants, both realms', as `$OUT_DIR/defs.rs`'s `DEF_TABLES`.
 
 use std::env;
 use std::fs;
@@ -19,9 +19,11 @@ const ARITIES: &[&str] = &[
     "BUILTINS",
     "BOT_METHODS",
     "CPU_METHODS",
+    "PACKETS",
     "MEMBER_METHODS",
     "MATH",
     "OBJECT_FNS",
+    "ARRAY_FNS",
     "DEF_LOOKUPS",
     "COLLECTIONS",
 ];
@@ -73,6 +75,39 @@ fn stock(src: &str) -> serde_json::Value {
     serde_json::from_str(line.trim_end_matches(';')).expect("defs.ts's STOCK, as JSON")
 }
 
+/// A row's facts the compiler answers in place of the host (`DefTable::known`), as the engine's data.rs reads them: an
+/// item's flags, price, heals and, of one worn, its wield level and skill; an NPC's stats but its max hit, which the
+/// host works out; scenery's size; a prayer's or a spell's level; and every def's name.
+fn facts(kind: &str, row: &serde_json::Value) -> String {
+    let num = |i: usize| format!("Fact::Num({:?})", row[i].as_f64().expect("a number"));
+    let flag = |i: usize| format!("Fact::Bool({})", row[i].as_bool().expect("a flag"));
+    let mut out: Vec<(&str, String)> = match kind {
+        "item" => {
+            let mut f = vec![("stackable", flag(2)), ("members", flag(3)), ("wearable", flag(4)), ("value", num(5))];
+            if row[4].as_bool().expect("wearable") {
+                f.push(("wieldLevel", num(6)));
+                f.push(("wieldSkill", format!("Fact::Skill({})", row[7].as_u64().expect("a skill"))));
+            } else {
+                f.push(("wieldSkill", "Fact::Text(\"\")".to_owned()));
+            }
+            f.push(("heals", num(8)));
+            f
+        }
+        "npc" => vec![
+            ("attack", num(3)),
+            ("strength", num(4)),
+            ("defense", num(5)),
+            ("hits", num(6)),
+            ("combatLevel", num(7)),
+        ],
+        "scenery" => vec![("width", num(3)), ("height", num(4))],
+        "wall" => vec![],
+        _ => vec![("level", num(1))],
+    };
+    out.push(("name", format!("Fact::Text({:?})", row[0].as_str().expect("a name"))));
+    out.iter().map(|(n, f)| format!("({n:?}, {f}),")).collect()
+}
+
 fn defs(src: &str) -> String {
     let stocks = stock(src);
     let mut out = String::from("pub const DEF_TABLES: &[DefTable] = &[\n");
@@ -95,6 +130,16 @@ fn defs(src: &str) -> String {
         if !kimchi.is_empty() {
             for r in rows(src, kimchi) {
                 out += &format!("({}, &{:?}),", r[0], commands(&r[1], list));
+            }
+        }
+        out += "],\n        facts: &[";
+        for r in &all {
+            out += &format!("&[{}],", facts(kind, r));
+        }
+        out += "],\n        kimchi_facts: &[";
+        if !kimchi.is_empty() {
+            for r in rows(src, kimchi) {
+                out += &format!("({}, &[{}]),", r[0], facts(kind, &r[1]));
             }
         }
         out += "],\n        constants: &[";

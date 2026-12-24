@@ -1,0 +1,227 @@
+> world default.conf
+> player 0 alice
+> player 1 bob
+> player 2 carol
+> player 3 dave
+> player 4 erin
+> player 5 frank
+> pass 0 1 10 5
+alice joint=- hand=0 committed=-1 x=120 cache=[]
+bob joint=- hand=1 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 0 draws 0
+> link 0 1
+alice joint=alice+bob hand=0 committed=-1 x=120 cache=[]
+bob joint=alice+bob hand=1 committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 0 draws 0
+> logout 1
+alice joint=alice+bob hand=0 committed=-1 x=120 cache=[]
+bob joint=alice+bob hand=1 saving durable committed=-1 x=121 cache=[]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 0 draws 0
+saveAll 2
+  bob release group=1 joint=1 x=121 cache=[last_spell_cast] rides=0/1/100>101/10*5/test -> written
+  alice periodic group=1 joint=1 x=120 cache=[last_spell_cast] rides=-> written
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 1 draws 0
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=0 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 2 draws 0
+> pass 2 3 10 5
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 committed=-1 x=122 cache=[]
+dave joint=- hand=1 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 2 draws 0
+> link 2 3
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=1 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 2 draws 0
+> logout 2
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 saving durable committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=1 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 2 draws 0
+> fail 2 refused
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 saving durable committed=-1 x=122 cache=[]
+dave joint=carol+dave hand=1 committed=-1 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 2 draws 0
+saveAll 2
+  carol release group=2 joint=1 x=122 cache=[last_spell_cast] rides=-> refused
+  dave periodic group=2 joint=1 x=123 cache=[last_spell_cast] rides=2/3/102>103/10*5/test -> written
+log ALERT could not save carol, asking again in 10 s; it stays at its last save meanwhile, and what it gave away since may be duplicated if this world dies: 
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 saving removed departing committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 committed=2 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 3 draws 0
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 saving removed departing committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 committed=2 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 4 draws 0
+> ticks 20
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 saving removed departing committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 committed=2 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 4 draws 0
+saveAll 0
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=carol+dave hand=0 saving durable removed departing committed=-1 x=122 cache=[last_spell_cast]
+dave joint=carol+dave hand=0 saving durable committed=2 x=123 cache=[]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 5 draws 0
+saveAll 2
+  dave group=3 joint=1 x=123 cache=[last_spell_cast] rides=-> written
+  carol release group=3 joint=1 x=122 cache=[last_spell_cast] rides=-> written
+log saved carol after its save had failed
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 6 draws 1
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 7 draws 1
+> logout 4
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 saving durable committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 7 draws 1
+> fail 4 refused
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 saving durable committed=-1 x=124 cache=[]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 7 draws 1
+saveAll 1
+  erin release group=0 joint=0 x=124 cache=[last_spell_cast] rides=-> refused
+log ALERT could not save erin, asking again in 10 s; it stays at its last save meanwhile, and what it gave away since may be duplicated if this world dies: 
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 saving removed departing committed=-1 x=124 cache=[last_spell_cast]
+frank joint=- hand=0 committed=-1 x=125 cache=[]
+pass 8 draws 1
+> together 4 5
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=erin+frank hand=0 saving removed departing committed=-1 x=124 cache=[last_spell_cast]
+frank joint=erin+frank hand=0 committed=-1 x=125 cache=[]
+pass 8 draws 1
+> save 5
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=erin+frank hand=0 saving removed departing committed=-1 x=124 cache=[last_spell_cast]
+frank joint=erin+frank hand=0 saving durable committed=-1 x=125 cache=[]
+pass 8 draws 1
+saveAll 0
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=erin+frank hand=0 saving removed departing committed=-1 x=124 cache=[last_spell_cast]
+frank joint=erin+frank hand=0 saving durable committed=-1 x=125 cache=[]
+pass 9 draws 1
+> ticks 20
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=erin+frank hand=0 saving removed departing committed=-1 x=124 cache=[last_spell_cast]
+frank joint=erin+frank hand=0 saving durable committed=-1 x=125 cache=[]
+pass 9 draws 1
+saveAll 2
+  erin release group=4 joint=1 x=124 cache=[last_spell_cast] rides=-> written
+  frank group=4 joint=1 x=125 cache=[last_spell_cast] rides=-> written
+log saved erin after its save had failed
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 removed committed=9 x=124 cache=[last_spell_cast]
+frank joint=- hand=0 committed=9 x=125 cache=[last_spell_cast]
+pass 10 draws 2
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 removed committed=9 x=124 cache=[last_spell_cast]
+frank joint=- hand=0 committed=9 x=125 cache=[last_spell_cast]
+pass 11 draws 2
+> run
+alice joint=- hand=0 committed=0 x=120 cache=[]
+bob joint=- hand=0 removed committed=0 x=121 cache=[last_spell_cast]
+carol joint=- hand=0 removed committed=5 x=122 cache=[last_spell_cast]
+dave joint=- hand=0 committed=5 x=123 cache=[last_spell_cast]
+erin joint=- hand=0 removed committed=9 x=124 cache=[last_spell_cast]
+frank joint=- hand=0 committed=9 x=125 cache=[last_spell_cast]
+pass 12 draws 2

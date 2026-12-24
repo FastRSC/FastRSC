@@ -2,7 +2,7 @@
 // A value Kimchi's conf changes is either realm's.
 // Kimchi's own are in @fastrsc/kimchi's defs/npcs.d.ts.
 // @cost 42 CPU to name a def or read one of its fields; a list field
-// (`commands`) +84 CPU per item.
+// (`commands`) +126 CPU per item.
 
 /** An NPC, as the game names it. */
 type NpcName = keyof NpcNames & string;
@@ -606,6 +606,7 @@ interface NpcIds {
         strength: 23;
         defense: 23;
         hits: 19;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BOB: {
@@ -618,6 +619,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHEEP: {
@@ -630,6 +632,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHICKEN: {
@@ -642,6 +645,7 @@ interface NpcIds {
         strength: 4;
         defense: 4;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GOBLIN_LVL13: {
@@ -654,6 +658,7 @@ interface NpcIds {
         strength: 13;
         defense: 14;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HANS: {
@@ -666,6 +671,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly COW_ATTACKABLE: {
@@ -678,6 +684,7 @@ interface NpcIds {
         strength: 9;
         defense: 8;
         hits: 8;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly COOK: {
@@ -690,6 +697,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BEAR_LVL24: {
@@ -702,6 +710,7 @@ interface NpcIds {
         strength: 26;
         defense: 23;
         hits: 25;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PRIEST: {
@@ -714,6 +723,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly URHNEY: {
@@ -726,6 +736,7 @@ interface NpcIds {
         strength: 10;
         defense: 10;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MAN: {
@@ -738,6 +749,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARTENDER_VARROCK: {
@@ -750,6 +762,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CAMEL: {
@@ -762,6 +775,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GYPSY: {
@@ -774,6 +788,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GHOST_RESTLESS: {
@@ -786,6 +801,7 @@ interface NpcIds {
         strength: 15;
         defense: 15;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIR_PRYSIN: {
@@ -798,6 +814,7 @@ interface NpcIds {
         strength: 20;
         defense: 60;
         hits: 50;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TRAIBORN_THE_WIZARD: {
@@ -810,6 +827,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CAPTAIN_ROVIN: {
@@ -822,6 +840,7 @@ interface NpcIds {
         strength: 30;
         defense: 70;
         hits: 65;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RAT_LVL8: {
@@ -834,6 +853,7 @@ interface NpcIds {
         strength: 10;
         defense: 10;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RELDO: {
@@ -846,6 +866,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MUGGER: {
@@ -858,6 +879,7 @@ interface NpcIds {
         strength: 8;
         defense: 10;
         hits: 8;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LESSER_DEMON: {
@@ -870,6 +892,7 @@ interface NpcIds {
         strength: 80;
         defense: 79;
         hits: 79;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GIANT_SPIDER_LVL8: {
@@ -882,6 +905,7 @@ interface NpcIds {
         strength: 10;
         defense: 10;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly STRAVEN: {
@@ -894,6 +918,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JONNY_THE_BEARD: {
@@ -906,6 +931,7 @@ interface NpcIds {
         strength: 5;
         defense: 20;
         hits: 8;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARAEK: {
@@ -918,6 +944,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KATRINE: {
@@ -930,6 +957,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TRAMP: {
@@ -942,6 +970,7 @@ interface NpcIds {
         strength: 7;
         defense: 8;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RAT_WITCHES_POTION: {
@@ -954,6 +983,7 @@ interface NpcIds {
         strength: 2;
         defense: 4;
         hits: 2;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ROMEO: {
@@ -966,6 +996,7 @@ interface NpcIds {
         strength: 40;
         defense: 60;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JULIET: {
@@ -978,6 +1009,7 @@ interface NpcIds {
         strength: 2;
         defense: 4;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FATHER_LAWRENCE: {
@@ -990,6 +1022,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly APOTHECARY: {
@@ -1002,6 +1035,7 @@ interface NpcIds {
         strength: 5;
         defense: 5;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SPIDER: {
@@ -1014,6 +1048,7 @@ interface NpcIds {
         strength: 1;
         defense: 2;
         hits: 2;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DELRITH: {
@@ -1026,6 +1061,7 @@ interface NpcIds {
         strength: 37;
         defense: 35;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly VERONICA: {
@@ -1038,6 +1074,7 @@ interface NpcIds {
         strength: 1;
         defense: 1;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WEAPONSMASTER: {
@@ -1050,6 +1087,7 @@ interface NpcIds {
         strength: 28;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PROFESSOR_ODDENSTEIN: {
@@ -1062,6 +1100,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CURATOR: {
@@ -1074,6 +1113,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKELETON_LVL21: {
@@ -1086,6 +1126,7 @@ interface NpcIds {
         strength: 23;
         defense: 20;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZOMBIE_LVL24_GEN: {
@@ -1098,6 +1139,7 @@ interface NpcIds {
         strength: 23;
         defense: 28;
         hits: 24;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KING: {
@@ -1110,6 +1152,7 @@ interface NpcIds {
         strength: 15;
         defense: 60;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GIANT_BAT: {
@@ -1122,6 +1165,7 @@ interface NpcIds {
         strength: 32;
         defense: 32;
         hits: 32;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARTENDER_OUTSIDE_VARROCK: {
@@ -1134,6 +1178,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKELETON_LVL31: {
@@ -1146,6 +1191,7 @@ interface NpcIds {
         strength: 35;
         defense: 30;
         hits: 29;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKELETON_LVL25: {
@@ -1158,6 +1204,7 @@ interface NpcIds {
         strength: 28;
         defense: 24;
         hits: 24;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RAT_LVL13: {
@@ -1170,6 +1217,7 @@ interface NpcIds {
         strength: 15;
         defense: 12;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HORVIK_THE_ARMOURER: {
@@ -1182,6 +1230,7 @@ interface NpcIds {
         strength: 6;
         defense: 22;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BEAR: {
@@ -1194,6 +1243,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKELETON_RESTLESS: {
@@ -1206,6 +1256,7 @@ interface NpcIds {
         strength: 21;
         defense: 18;
         hits: 18;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOPKEEPER_VARROCK: {
@@ -1218,6 +1269,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZOMBIE_LVL19: {
@@ -1230,6 +1282,7 @@ interface NpcIds {
         strength: 19;
         defense: 20;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GHOST: {
@@ -1242,6 +1295,7 @@ interface NpcIds {
         strength: 23;
         defense: 30;
         hits: 25;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly AUBURY: {
@@ -1254,6 +1308,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOPKEEPER_LUMBRIDGE: {
@@ -1266,6 +1321,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOPKEEPER_VARROCK_SWORD: {
@@ -1278,6 +1334,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DARKWIZARD_LVL13: {
@@ -1290,6 +1347,7 @@ interface NpcIds {
         strength: 12;
         defense: 15;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LOWE: {
@@ -1302,6 +1360,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly THESSALIA: {
@@ -1314,6 +1373,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DARKWIZARD_LVL25: {
@@ -1326,6 +1386,7 @@ interface NpcIds {
         strength: 27;
         defense: 24;
         hits: 24;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GIANT: {
@@ -1338,6 +1399,7 @@ interface NpcIds {
         strength: 40;
         defense: 36;
         hits: 35;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GOBLIN_LVL7: {
@@ -1350,6 +1412,7 @@ interface NpcIds {
         strength: 9;
         defense: 9;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FARMER: {
@@ -1362,6 +1425,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly THIEF: {
@@ -1374,6 +1438,7 @@ interface NpcIds {
         strength: 23;
         defense: 22;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD: {
@@ -1386,6 +1451,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLACK_KNIGHT: {
@@ -1398,6 +1464,7 @@ interface NpcIds {
         strength: 48;
         defense: 50;
         hits: 42;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HOBGOBLIN_LVL32: {
@@ -1410,6 +1477,7 @@ interface NpcIds {
         strength: 34;
         defense: 34;
         hits: 29;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZOMBIE_LVL32: {
@@ -1422,6 +1490,7 @@ interface NpcIds {
         strength: 35;
         defense: 31;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZAFF: {
@@ -1434,6 +1503,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SCORPION: {
@@ -1446,6 +1516,7 @@ interface NpcIds {
         strength: 22;
         defense: 24;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SILK_TRADER: {
@@ -1458,6 +1529,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MAN_ALKHARID: {
@@ -1470,6 +1542,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUIDE: {
@@ -1482,6 +1555,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GIANT_SPIDER_LVL31: {
@@ -1494,6 +1568,7 @@ interface NpcIds {
         strength: 34;
         defense: 31;
         hits: 32;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PEKSA: {
@@ -1506,6 +1581,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARBARIAN: {
@@ -1518,6 +1594,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FRED_THE_FARMER: {
@@ -1530,6 +1607,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUNTHOR_THE_BRAVE: {
@@ -1542,6 +1620,7 @@ interface NpcIds {
         strength: 38;
         defense: 40;
         hits: 35;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WITCH: {
@@ -1554,6 +1633,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GHOST_DRAYNOR_MANOR: {
@@ -1566,6 +1646,7 @@ interface NpcIds {
         strength: 23;
         defense: 30;
         hits: 25;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WIZARD: {
@@ -1578,6 +1659,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOP_ASSISTANT_VARROCK: {
@@ -1590,6 +1672,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOP_ASSISTANT_LUMBRIDGE: {
@@ -1602,6 +1685,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZEKE: {
@@ -1614,6 +1698,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LOUIE_LEGS: {
@@ -1626,6 +1711,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ALKHARID_WARRIOR: {
@@ -1638,6 +1724,7 @@ interface NpcIds {
         strength: 18;
         defense: 17;
         hits: 19;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOPKEEPER_ALKHARID: {
@@ -1650,6 +1737,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOP_ASSISTANT_ALKHARID: {
@@ -1662,6 +1750,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HIGHWAYMAN: {
@@ -1674,6 +1763,7 @@ interface NpcIds {
         strength: 13;
         defense: 15;
         hits: 13;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KEBAB_SELLER: {
@@ -1686,6 +1776,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ERNEST_CHICKEN: {
@@ -1698,6 +1789,7 @@ interface NpcIds {
         strength: 4;
         defense: 4;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ERNEST: {
@@ -1710,6 +1802,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MONK: {
@@ -1722,6 +1815,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DWARF: {
@@ -1734,6 +1828,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BANKER: {
@@ -1746,6 +1841,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly COUNT_DRAYNOR: {
@@ -1758,6 +1854,7 @@ interface NpcIds {
         strength: 35;
         defense: 65;
         hits: 35;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MORGAN: {
@@ -1770,6 +1867,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DR_HARLOW: {
@@ -1782,6 +1880,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DEADLY_RED_SPIDER: {
@@ -1794,6 +1893,7 @@ interface NpcIds {
         strength: 35;
         defense: 36;
         hits: 35;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_FORTRESS: {
@@ -1806,6 +1906,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CASSIE: {
@@ -1818,6 +1919,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WHITE_KNIGHT: {
@@ -1830,6 +1932,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RANAEL: {
@@ -1842,6 +1945,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOSS_GIANT: {
@@ -1854,6 +1958,7 @@ interface NpcIds {
         strength: 65;
         defense: 61;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOPKEEPER_FALADOR: {
@@ -1866,6 +1971,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOP_ASSISTANT_FALADOR: {
@@ -1878,6 +1984,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WITCH_FORTRESS: {
@@ -1890,6 +1997,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLACK_KNIGHT_FORTRESS: {
@@ -1902,6 +2010,7 @@ interface NpcIds {
         strength: 48;
         defense: 50;
         hits: 42;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GRELDO: {
@@ -1914,6 +2023,7 @@ interface NpcIds {
         strength: 9;
         defense: 9;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIR_AMIK_VARZE: {
@@ -1926,6 +2036,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUILDMASTER: {
@@ -1938,6 +2049,7 @@ interface NpcIds {
         strength: 40;
         defense: 40;
         hits: 40;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly VALAINE: {
@@ -1950,6 +2062,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DROGO: {
@@ -1962,6 +2075,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly IMP: {
@@ -1974,6 +2088,7 @@ interface NpcIds {
         strength: 5;
         defense: 4;
         hits: 8;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FLYNN: {
@@ -1986,6 +2101,7 @@ interface NpcIds {
         strength: 6;
         defense: 22;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WYSON_THE_GARDENER: {
@@ -1998,6 +2114,7 @@ interface NpcIds {
         strength: 8;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WIZARD_MIZGOG: {
@@ -2010,6 +2127,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PRINCE_ALI: {
@@ -2022,6 +2140,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HASSAN: {
@@ -2034,6 +2153,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OSMAN: {
@@ -2046,6 +2166,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JOE: {
@@ -2058,6 +2179,7 @@ interface NpcIds {
         strength: 40;
         defense: 40;
         hits: 40;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LEELA: {
@@ -2070,6 +2192,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LADY_KELI: {
@@ -2082,6 +2205,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NED: {
@@ -2094,6 +2218,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly AGGIE: {
@@ -2106,6 +2231,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PRINCE_ALI_DISGUISE: {
@@ -2118,6 +2244,7 @@ interface NpcIds {
         strength: 10;
         defense: 10;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JAILGUARD: {
@@ -2130,6 +2257,7 @@ interface NpcIds {
         strength: 36;
         defense: 34;
         hits: 32;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly REDBEARD_FRANK: {
@@ -2142,6 +2270,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WYDIN: {
@@ -2154,6 +2283,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOP_ASSISTANT_VARROCK_SWORD: {
@@ -2166,6 +2296,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BRIAN: {
@@ -2178,6 +2309,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SQUIRE: {
@@ -2190,6 +2322,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HEAD_CHEF: {
@@ -2202,6 +2335,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly THURGO: {
@@ -2214,6 +2348,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ICE_GIANT: {
@@ -2226,6 +2361,7 @@ interface NpcIds {
         strength: 70;
         defense: 66;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KING_SCORPION: {
@@ -2238,6 +2374,7 @@ interface NpcIds {
         strength: 39;
         defense: 38;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PIRATE_LVL27: {
@@ -2250,6 +2387,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIR_VYVIN: {
@@ -2262,6 +2400,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MONK_OF_ZAMORAK_MACE: {
@@ -2274,6 +2413,7 @@ interface NpcIds {
         strength: 28;
         defense: 32;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MONK_OF_ZAMORAK: {
@@ -2286,6 +2426,7 @@ interface NpcIds {
         strength: 18;
         defense: 22;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WAYNE: {
@@ -2298,6 +2439,7 @@ interface NpcIds {
         strength: 6;
         defense: 22;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARMAID: {
@@ -2310,6 +2452,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DWARVEN_SHOPKEEPER: {
@@ -2322,6 +2465,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DORIC: {
@@ -2334,6 +2478,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOPKEEPER_RIMMINGTON: {
@@ -2346,6 +2491,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOP_ASSISTANT_RIMMINGTON: {
@@ -2358,6 +2504,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUIDE_FEMALE: {
@@ -2370,6 +2517,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HETTY: {
@@ -2382,6 +2530,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BETTY: {
@@ -2394,6 +2543,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARTENDER_PORTSARIM: {
@@ -2406,6 +2556,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GENERAL_WARTFACE: {
@@ -2418,6 +2569,7 @@ interface NpcIds {
         strength: 13;
         defense: 14;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GENERAL_BENTNOZE: {
@@ -2430,6 +2582,7 @@ interface NpcIds {
         strength: 13;
         defense: 14;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GOBLIN_RED_ARMOUR_LVL13: {
@@ -2442,6 +2595,7 @@ interface NpcIds {
         strength: 13;
         defense: 14;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GOBLIN_GREEN_ARMOUR_LVL13: {
@@ -2454,6 +2608,7 @@ interface NpcIds {
         strength: 13;
         defense: 14;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HERQUIN: {
@@ -2466,6 +2621,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ROMMIK: {
@@ -2478,6 +2634,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GRUM: {
@@ -2490,6 +2647,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ICE_WARRIOR: {
@@ -2502,6 +2660,7 @@ interface NpcIds {
         strength: 59;
         defense: 56;
         hits: 59;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WARRIOR_VARROCK: {
@@ -2514,6 +2673,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly THRANDER: {
@@ -2526,6 +2686,7 @@ interface NpcIds {
         strength: 6;
         defense: 22;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BORDER_GUARD_LUMBRIDGE: {
@@ -2538,6 +2699,7 @@ interface NpcIds {
         strength: 18;
         defense: 17;
         hits: 19;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BORDER_GUARD_ALKHARID: {
@@ -2550,6 +2712,7 @@ interface NpcIds {
         strength: 18;
         defense: 17;
         hits: 19;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CUSTOMS_OFFICER: {
@@ -2562,6 +2725,7 @@ interface NpcIds {
         strength: 14;
         defense: 12;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LUTHAS: {
@@ -2574,6 +2738,7 @@ interface NpcIds {
         strength: 14;
         defense: 12;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZAMBO: {
@@ -2586,6 +2751,7 @@ interface NpcIds {
         strength: 14;
         defense: 12;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CAPTAIN_TOBIAS: {
@@ -2598,6 +2764,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GERRANT: {
@@ -2610,6 +2777,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOPKEEPER_KARAMJA: {
@@ -2622,6 +2790,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOP_ASSISTANT_KARAMJA: {
@@ -2634,6 +2803,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SEAMAN_LORRIS: {
@@ -2646,6 +2816,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SEAMAN_THRESNOR: {
@@ -2658,6 +2829,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TANNER: {
@@ -2670,6 +2842,7 @@ interface NpcIds {
         strength: 40;
         defense: 60;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DOMMIK: {
@@ -2682,6 +2855,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ABBOT_LANGLEY: {
@@ -2694,6 +2868,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly THORDUR: {
@@ -2706,6 +2881,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BROTHER_JERED: {
@@ -2718,6 +2894,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RAT_WMAZEKEY: {
@@ -2730,6 +2907,7 @@ interface NpcIds {
         strength: 15;
         defense: 12;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GHOST_WMAZEKEY: {
@@ -2742,6 +2920,7 @@ interface NpcIds {
         strength: 23;
         defense: 30;
         hits: 25;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKELETON_WMAZEKEY: {
@@ -2754,6 +2933,7 @@ interface NpcIds {
         strength: 35;
         defense: 30;
         hits: 29;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZOMBIE_WMAZEKEY: {
@@ -2766,6 +2946,7 @@ interface NpcIds {
         strength: 35;
         defense: 31;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LESSER_DEMON_WMAZEKEY: {
@@ -2778,6 +2959,7 @@ interface NpcIds {
         strength: 80;
         defense: 79;
         hits: 79;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MELZAR_THE_MAD: {
@@ -2790,6 +2972,7 @@ interface NpcIds {
         strength: 47;
         defense: 44;
         hits: 44;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SCAVVO: {
@@ -2802,6 +2985,7 @@ interface NpcIds {
         strength: 10;
         defense: 10;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GREATER_DEMON: {
@@ -2814,6 +2998,7 @@ interface NpcIds {
         strength: 88;
         defense: 87;
         hits: 87;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOPKEEPER_EDGEVILLE: {
@@ -2826,6 +3011,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOP_ASSISTANT_EDGEVILLE: {
@@ -2838,6 +3024,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OZIACH: {
@@ -2850,6 +3037,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BEAR_LVL26: {
@@ -2862,6 +3050,7 @@ interface NpcIds {
         strength: 28;
         defense: 25;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLACK_KNIGHT_AGGRESSIVE: {
@@ -2874,6 +3063,7 @@ interface NpcIds {
         strength: 48;
         defense: 50;
         hits: 42;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHAOS_DWARF: {
@@ -2886,6 +3076,7 @@ interface NpcIds {
         strength: 60;
         defense: 59;
         hits: 61;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DWARF_MINING_GUILD: {
@@ -2898,6 +3089,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WORMBRAIN: {
@@ -2910,6 +3102,7 @@ interface NpcIds {
         strength: 9;
         defense: 9;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KLARENSE: {
@@ -2922,6 +3115,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NED_BOAT: {
@@ -2934,6 +3128,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKELETON_LVL54: {
@@ -2946,6 +3141,7 @@ interface NpcIds {
         strength: 55;
         defense: 50;
         hits: 59;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DRAGON: {
@@ -2958,6 +3154,7 @@ interface NpcIds {
         strength: 110;
         defense: 110;
         hits: 110;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ORACLE: {
@@ -2970,6 +3167,7 @@ interface NpcIds {
         strength: 59;
         defense: 56;
         hits: 59;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DUKE_OF_LUMBRIDGE: {
@@ -2982,6 +3180,7 @@ interface NpcIds {
         strength: 15;
         defense: 60;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DARK_WARRIOR: {
@@ -2994,6 +3193,7 @@ interface NpcIds {
         strength: 23;
         defense: 25;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DRUID: {
@@ -3006,6 +3206,7 @@ interface NpcIds {
         strength: 28;
         defense: 32;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RED_DRAGON: {
@@ -3018,6 +3219,7 @@ interface NpcIds {
         strength: 140;
         defense: 140;
         hits: 140;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLUE_DRAGON: {
@@ -3030,6 +3232,7 @@ interface NpcIds {
         strength: 105;
         defense: 105;
         hits: 105;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BABY_BLUE_DRAGON: {
@@ -3042,6 +3245,7 @@ interface NpcIds {
         strength: 50;
         defense: 50;
         hits: 50;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KAQEMEEX: {
@@ -3054,6 +3258,7 @@ interface NpcIds {
         strength: 28;
         defense: 32;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SANFEW: {
@@ -3066,6 +3271,7 @@ interface NpcIds {
         strength: 28;
         defense: 32;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SUIT_OF_ARMOUR: {
@@ -3078,6 +3284,7 @@ interface NpcIds {
         strength: 28;
         defense: 30;
         hits: 29;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ADVENTURER_CLERIC: {
@@ -3090,6 +3297,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ADVENTURER_WIZARD: {
@@ -3102,6 +3310,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ADVENTURER_WARRIOR: {
@@ -3114,6 +3323,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ADVENTURER_ARCHER: {
@@ -3126,6 +3336,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LEPRECHAUN: {
@@ -3138,6 +3349,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MONK_OF_ENTRANA_PORTSARIM: {
@@ -3150,6 +3362,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MONK_OF_ENTRANA_ENTRANA: {
@@ -3162,6 +3375,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZOMBIE_ENTRANA: {
@@ -3174,6 +3388,7 @@ interface NpcIds {
         strength: 35;
         defense: 31;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MONK_OF_ENTRANA_UNRELEASED: {
@@ -3186,6 +3401,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TREE_SPIRIT: {
@@ -3198,6 +3414,7 @@ interface NpcIds {
         strength: 105;
         defense: 90;
         hits: 85;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly COW_DAIRY: {
@@ -3210,6 +3427,7 @@ interface NpcIds {
         strength: 9;
         defense: 8;
         hits: 8;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly IRKSOL: {
@@ -3222,6 +3440,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FAIRY_LUNDERWIN: {
@@ -3234,6 +3453,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JAKUT: {
@@ -3246,6 +3466,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DOORMAN: {
@@ -3258,6 +3479,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FAIRY_SHOPKEEPER: {
@@ -3270,6 +3492,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FAIRY_SHOP_ASSISTANT: {
@@ -3282,6 +3505,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FAIRY_BANKER: {
@@ -3294,6 +3518,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GILES: {
@@ -3306,6 +3531,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MILES: {
@@ -3318,6 +3544,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NILES: {
@@ -3330,6 +3557,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GAIUS: {
@@ -3342,6 +3570,7 @@ interface NpcIds {
         strength: 6;
         defense: 22;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FAIRY_LADDER_ATTENDANT: {
@@ -3354,6 +3583,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JATIX: {
@@ -3366,6 +3596,7 @@ interface NpcIds {
         strength: 28;
         defense: 32;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MASTER_CRAFTER: {
@@ -3378,6 +3609,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BANDIT_AGGRESSIVE: {
@@ -3390,6 +3622,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NOTERAZZO: {
@@ -3402,6 +3635,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BANDIT_PACIFIST: {
@@ -3414,6 +3648,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FAT_TONY: {
@@ -3426,6 +3661,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DONNY_THE_LAD: {
@@ -3438,6 +3674,7 @@ interface NpcIds {
         strength: 36;
         defense: 43;
         hits: 37;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLACK_HEATHER: {
@@ -3450,6 +3687,7 @@ interface NpcIds {
         strength: 36;
         defense: 43;
         hits: 37;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SPEEDY_KEITH: {
@@ -3462,6 +3700,7 @@ interface NpcIds {
         strength: 36;
         defense: 43;
         hits: 37;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WHITE_WOLF_SENTRY: {
@@ -3474,6 +3713,7 @@ interface NpcIds {
         strength: 31;
         defense: 32;
         hits: 34;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BOY: {
@@ -3486,6 +3726,7 @@ interface NpcIds {
         strength: 36;
         defense: 43;
         hits: 37;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RAT_WITCHES_HOUSE: {
@@ -3498,6 +3739,7 @@ interface NpcIds {
         strength: 2;
         defense: 4;
         hits: 2;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NORA_T_HAG: {
@@ -3510,6 +3752,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GREY_WOLF: {
@@ -3522,6 +3765,7 @@ interface NpcIds {
         strength: 65;
         defense: 62;
         hits: 69;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHAPESHIFTER_HUMAN: {
@@ -3534,6 +3778,7 @@ interface NpcIds {
         strength: 20;
         defense: 29;
         hits: 21;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHAPESHIFTER_SPIDER: {
@@ -3546,6 +3791,7 @@ interface NpcIds {
         strength: 30;
         defense: 39;
         hits: 31;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHAPESHIFTER_BEAR: {
@@ -3558,6 +3804,7 @@ interface NpcIds {
         strength: 40;
         defense: 49;
         hits: 41;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHAPESHIFTER_WOLF: {
@@ -3570,6 +3817,7 @@ interface NpcIds {
         strength: 50;
         defense: 59;
         hits: 51;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WHITE_WOLF: {
@@ -3582,6 +3830,7 @@ interface NpcIds {
         strength: 41;
         defense: 42;
         hits: 44;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PACK_LEADER: {
@@ -3594,6 +3843,7 @@ interface NpcIds {
         strength: 71;
         defense: 72;
         hits: 74;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HARRY: {
@@ -3606,6 +3856,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly THUG: {
@@ -3618,6 +3869,7 @@ interface NpcIds {
         strength: 17;
         defense: 20;
         hits: 18;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FIREBIRD: {
@@ -3630,6 +3882,7 @@ interface NpcIds {
         strength: 7;
         defense: 7;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ACHETTIES: {
@@ -3642,6 +3895,7 @@ interface NpcIds {
         strength: 48;
         defense: 50;
         hits: 42;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ICE_QUEEN: {
@@ -3654,6 +3908,7 @@ interface NpcIds {
         strength: 104;
         defense: 101;
         hits: 104;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GRUBOR: {
@@ -3666,6 +3921,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TROBERT: {
@@ -3678,6 +3934,7 @@ interface NpcIds {
         strength: 13;
         defense: 15;
         hits: 13;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GARV: {
@@ -3690,6 +3947,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_PIRATE: {
@@ -3702,6 +3960,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GRIP: {
@@ -3714,6 +3973,7 @@ interface NpcIds {
         strength: 31;
         defense: 60;
         hits: 62;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ALFONSE_THE_WAITER: {
@@ -3726,6 +3986,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHARLIE_THE_COOK: {
@@ -3738,6 +3999,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_DOG: {
@@ -3750,6 +4012,7 @@ interface NpcIds {
         strength: 46;
         defense: 47;
         hits: 49;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ICE_SPIDER: {
@@ -3762,6 +4025,7 @@ interface NpcIds {
         strength: 65;
         defense: 66;
         hits: 65;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PIRATE_LVL30: {
@@ -3774,6 +4038,7 @@ interface NpcIds {
         strength: 33;
         defense: 28;
         hits: 23;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JAILER: {
@@ -3786,6 +4051,7 @@ interface NpcIds {
         strength: 53;
         defense: 55;
         hits: 47;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LORD_DARQUARIUS: {
@@ -3798,6 +4064,7 @@ interface NpcIds {
         strength: 78;
         defense: 80;
         hits: 72;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SETH: {
@@ -3810,6 +4077,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BANKER_ALKHARID: {
@@ -3822,6 +4090,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HELEMOS: {
@@ -3834,6 +4103,7 @@ interface NpcIds {
         strength: 48;
         defense: 50;
         hits: 42;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHAOS_DRUID: {
@@ -3846,6 +4116,7 @@ interface NpcIds {
         strength: 18;
         defense: 22;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly POISON_SCORPION: {
@@ -3858,6 +4129,7 @@ interface NpcIds {
         strength: 27;
         defense: 29;
         hits: 23;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly VELRAK_THE_EXPLORER: {
@@ -3870,6 +4142,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIR_LANCELOT: {
@@ -3882,6 +4155,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIR_GAWAIN: {
@@ -3894,6 +4168,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KING_ARTHUR: {
@@ -3906,6 +4181,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIR_MORDRED: {
@@ -3918,6 +4194,7 @@ interface NpcIds {
         strength: 60;
         defense: 62;
         hits: 54;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RENEGADE_KNIGHT: {
@@ -3930,6 +4207,7 @@ interface NpcIds {
         strength: 53;
         defense: 55;
         hits: 48;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DAVON: {
@@ -3942,6 +4220,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARTENDER_BRIMHAVEN: {
@@ -3954,6 +4233,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ARHEIN: {
@@ -3966,6 +4246,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MORGAN_LE_FAYE: {
@@ -3978,6 +4259,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CANDLEMAKER: {
@@ -3990,6 +4272,7 @@ interface NpcIds {
         strength: 6;
         defense: 22;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LADY_LAKE: {
@@ -4002,6 +4285,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LADY_GROUND: {
@@ -4014,6 +4298,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LADY_UPSTAIRS: {
@@ -4026,6 +4311,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BEGGAR: {
@@ -4038,6 +4324,7 @@ interface NpcIds {
         strength: 7;
         defense: 8;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MERLIN_CRYSTAL: {
@@ -4050,6 +4337,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly THRANTAX: {
@@ -4062,6 +4350,7 @@ interface NpcIds {
         strength: 90;
         defense: 90;
         hits: 90;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HICKTON: {
@@ -4074,6 +4363,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLACK_DEMON: {
@@ -4086,6 +4376,7 @@ interface NpcIds {
         strength: 158;
         defense: 157;
         hits: 157;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLACK_DRAGON: {
@@ -4098,6 +4389,7 @@ interface NpcIds {
         strength: 210;
         defense: 190;
         hits: 190;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly POISON_SPIDER: {
@@ -4110,6 +4402,7 @@ interface NpcIds {
         strength: 68;
         defense: 62;
         hits: 64;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MONK_OF_ZAMORAK_AGGRESSIVE: {
@@ -4122,6 +4415,7 @@ interface NpcIds {
         strength: 48;
         defense: 52;
         hits: 40;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HELLHOUND: {
@@ -4134,6 +4428,7 @@ interface NpcIds {
         strength: 114;
         defense: 112;
         hits: 116;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ANIMATED_AXE: {
@@ -4146,6 +4441,7 @@ interface NpcIds {
         strength: 48;
         defense: 45;
         hits: 44;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLACK_UNICORN: {
@@ -4158,6 +4454,7 @@ interface NpcIds {
         strength: 33;
         defense: 33;
         hits: 29;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FRINCOS: {
@@ -4170,6 +4467,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OTHERWORLDLY_BEING: {
@@ -4182,6 +4480,7 @@ interface NpcIds {
         strength: 66;
         defense: 66;
         hits: 66;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OWEN: {
@@ -4194,6 +4493,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly THORMAC_THE_SORCEROR: {
@@ -4206,6 +4506,7 @@ interface NpcIds {
         strength: 27;
         defense: 24;
         hits: 24;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SEER: {
@@ -4218,6 +4519,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KHARID_SCORPION_TAVERLEY: {
@@ -4230,6 +4532,7 @@ interface NpcIds {
         strength: 22;
         defense: 24;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KHARID_SCORPION_BARBARIAN: {
@@ -4242,6 +4545,7 @@ interface NpcIds {
         strength: 22;
         defense: 24;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KHARID_SCORPION_MONASTERY: {
@@ -4254,6 +4558,7 @@ interface NpcIds {
         strength: 22;
         defense: 24;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARBARIAN_GUARD: {
@@ -4266,6 +4571,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARTENDER_SEERS: {
@@ -4278,6 +4584,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly AVAN: {
@@ -4290,6 +4597,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GEM_TRADER: {
@@ -4302,6 +4610,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DIMINTHEIS: {
@@ -4314,6 +4623,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHEF: {
@@ -4326,6 +4636,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HOBGOBLIN_LVL48: {
@@ -4338,6 +4649,7 @@ interface NpcIds {
         strength: 48;
         defense: 47;
         hits: 49;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE: {
@@ -4350,6 +4662,7 @@ interface NpcIds {
         strength: 70;
         defense: 33;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BOOT_THE_DWARF: {
@@ -4362,6 +4675,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JOHNATHON: {
@@ -4374,6 +4688,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHRONOZON: {
@@ -4386,6 +4701,7 @@ interface NpcIds {
         strength: 182;
         defense: 60;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CAPTAIN_BARNABY: {
@@ -4398,6 +4714,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CUSTOMS_OFFICIAL: {
@@ -4410,6 +4727,7 @@ interface NpcIds {
         strength: 14;
         defense: 12;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MAN_ARDOUGNE: {
@@ -4422,6 +4740,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FARMER_ARDOUGNE: {
@@ -4434,6 +4753,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WARRIOR_ARDOUGNE: {
@@ -4446,6 +4766,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_ARDOUGNE: {
@@ -4458,6 +4779,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KNIGHT: {
@@ -4470,6 +4792,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PALADIN: {
@@ -4482,6 +4805,7 @@ interface NpcIds {
         strength: 88;
         defense: 55;
         hits: 57;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HERO: {
@@ -4494,6 +4818,7 @@ interface NpcIds {
         strength: 88;
         defense: 80;
         hits: 82;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BAKER: {
@@ -4506,6 +4831,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SILK_MERCHANT: {
@@ -4518,6 +4844,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FUR_TRADER: {
@@ -4530,6 +4857,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SILVER_MERCHANT: {
@@ -4542,6 +4870,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SPICE_MERCHANT: {
@@ -4554,6 +4883,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GEM_MERCHANT: {
@@ -4566,6 +4896,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZENESHA: {
@@ -4578,6 +4909,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KANGAI_MAU: {
@@ -4590,6 +4922,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WIZARD_CROMPERTY: {
@@ -4602,6 +4935,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RPDT_EMPLOYEE: {
@@ -4614,6 +4948,7 @@ interface NpcIds {
         strength: 12;
         defense: 12;
         hits: 13;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HORACIO: {
@@ -4626,6 +4961,7 @@ interface NpcIds {
         strength: 8;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly AEMAD: {
@@ -4638,6 +4974,7 @@ interface NpcIds {
         strength: 6;
         defense: 22;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KORTAN: {
@@ -4650,6 +4987,7 @@ interface NpcIds {
         strength: 6;
         defense: 22;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZOO_KEEPER: {
@@ -4662,6 +5000,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MAKE_OVER_MAGE: {
@@ -4674,6 +5013,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARTENDER_ARDOUGNE: {
@@ -4686,6 +5026,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHUCK: {
@@ -4698,6 +5039,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ROGUE: {
@@ -4710,6 +5052,7 @@ interface NpcIds {
         strength: 23;
         defense: 22;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHADOW_SPIDER: {
@@ -4722,6 +5065,7 @@ interface NpcIds {
         strength: 52;
         defense: 51;
         hits: 55;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FIRE_GIANT: {
@@ -4734,6 +5078,7 @@ interface NpcIds {
         strength: 105;
         defense: 112;
         hits: 111;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GRANDPA_JACK: {
@@ -4746,6 +5091,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SINISTER_STRANGER: {
@@ -4758,6 +5104,7 @@ interface NpcIds {
         strength: 35;
         defense: 65;
         hits: 35;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BONZO: {
@@ -4770,6 +5117,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FORESTER: {
@@ -4782,6 +5130,7 @@ interface NpcIds {
         strength: 23;
         defense: 22;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MORRIS: {
@@ -4794,6 +5143,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BROTHER_OMAD: {
@@ -4806,6 +5156,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly THIEF_BLANKET: {
@@ -4818,6 +5169,7 @@ interface NpcIds {
         strength: 23;
         defense: 22;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HEAD_THIEF: {
@@ -4830,6 +5182,7 @@ interface NpcIds {
         strength: 33;
         defense: 32;
         hits: 37;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BIG_DAVE: {
@@ -4842,6 +5195,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JOSHUA: {
@@ -4854,6 +5208,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOUNTAIN_DWARF: {
@@ -4866,6 +5221,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOUNTAIN_DWARF_UNDERGROUND: {
@@ -4878,6 +5234,7 @@ interface NpcIds {
         strength: 30;
         defense: 27;
         hits: 26;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BROTHER_CEDRIC: {
@@ -4890,6 +5247,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NECROMANCER: {
@@ -4902,6 +5260,7 @@ interface NpcIds {
         strength: 28;
         defense: 42;
         hits: 40;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZOMBIE_INVOKED: {
@@ -4914,6 +5273,7 @@ interface NpcIds {
         strength: 23;
         defense: 28;
         hits: 24;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LUCIEN: {
@@ -4926,6 +5286,7 @@ interface NpcIds {
         strength: 23;
         defense: 22;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly THE_FIRE_WARRIOR_OF_LESARKUS: {
@@ -4938,6 +5299,7 @@ interface NpcIds {
         strength: 72;
         defense: 50;
         hits: 59;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARDIAN_OF_ARMADYL_MALE: {
@@ -4950,6 +5312,7 @@ interface NpcIds {
         strength: 58;
         defense: 52;
         hits: 50;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARDIAN_OF_ARMADYL_FEMALE: {
@@ -4962,6 +5325,7 @@ interface NpcIds {
         strength: 58;
         defense: 52;
         hits: 50;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LUCIEN_EDGE: {
@@ -4974,6 +5338,7 @@ interface NpcIds {
         strength: 23;
         defense: 22;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WINELDA: {
@@ -4986,6 +5351,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BROTHER_KOJO: {
@@ -4998,6 +5364,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DUNGEON_RAT: {
@@ -5010,6 +5377,7 @@ interface NpcIds {
         strength: 22;
         defense: 10;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MASTER_FISHER: {
@@ -5022,6 +5390,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ORVEN: {
@@ -5034,6 +5403,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PADIK: {
@@ -5046,6 +5416,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOPKEEPER_FISHING_GUILD: {
@@ -5058,6 +5429,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LADY_SERVIL: {
@@ -5070,6 +5442,7 @@ interface NpcIds {
         strength: 1;
         defense: 1;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_KHAZARD_BYPRISONER: {
@@ -5082,6 +5455,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_KHAZARD_BRIBABLE: {
@@ -5094,6 +5468,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_KHAZARD: {
@@ -5106,6 +5481,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_KHAZARD_MACE: {
@@ -5118,6 +5494,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JEREMY_SERVIL: {
@@ -5130,6 +5507,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JUSTIN_SERVIL: {
@@ -5142,6 +5520,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FIGHTSLAVE_JOE: {
@@ -5154,6 +5533,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FIGHTSLAVE_KELVIN: {
@@ -5166,6 +5546,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LOCAL: {
@@ -5178,6 +5559,7 @@ interface NpcIds {
         strength: 7;
         defense: 8;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KHAZARD_BARTENDER: {
@@ -5190,6 +5572,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GENERAL_KHAZARD: {
@@ -5202,6 +5585,7 @@ interface NpcIds {
         strength: 78;
         defense: 80;
         hits: 170;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KHAZARD_OGRE: {
@@ -5214,6 +5598,7 @@ interface NpcIds {
         strength: 70;
         defense: 33;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_KHAZARD_ARENA_ENTRANCE: {
@@ -5226,6 +5611,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KHAZARD_SCORPION: {
@@ -5238,6 +5624,7 @@ interface NpcIds {
         strength: 49;
         defense: 48;
         hits: 40;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HENGRAD: {
@@ -5250,6 +5637,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BOUNCER: {
@@ -5262,6 +5650,7 @@ interface NpcIds {
         strength: 130;
         defense: 112;
         hits: 116;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly STANKERS: {
@@ -5274,6 +5663,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DOCKY: {
@@ -5286,6 +5676,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOPKEEPER_PORTKHAZARD: {
@@ -5298,6 +5689,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FAIRY_QUEEN: {
@@ -5310,6 +5702,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MERLIN_LIBRARY: {
@@ -5322,6 +5715,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CRONE: {
@@ -5334,6 +5728,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HIGH_PRIEST_OF_ENTRANA: {
@@ -5346,6 +5741,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ELKOY: {
@@ -5358,6 +5754,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly REMSAI: {
@@ -5370,6 +5767,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BOLKOY: {
@@ -5382,6 +5780,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LOCAL_GNOME: {
@@ -5394,6 +5793,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BOLREN: {
@@ -5406,6 +5806,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLACK_KNIGHT_TITAN: {
@@ -5418,6 +5819,7 @@ interface NpcIds {
         strength: 148;
         defense: 150;
         hits: 142;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KALRON: {
@@ -5430,6 +5832,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BROTHER_GALAHAD: {
@@ -5442,6 +5845,7 @@ interface NpcIds {
         strength: 12;
         defense: 13;
         hits: 15;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TRACKER_1: {
@@ -5454,6 +5858,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TRACKER_2: {
@@ -5466,6 +5871,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TRACKER_3: {
@@ -5478,6 +5884,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KHAZARD_TROOP: {
@@ -5490,6 +5897,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly COMMANDER_MONTAI: {
@@ -5502,6 +5910,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_TROOP: {
@@ -5514,6 +5923,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KHAZARD_WARLORD: {
@@ -5526,6 +5936,7 @@ interface NpcIds {
         strength: 78;
         defense: 80;
         hits: 170;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIR_PERCIVAL: {
@@ -5538,6 +5949,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FISHER_KING: {
@@ -5550,6 +5962,7 @@ interface NpcIds {
         strength: 15;
         defense: 60;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MAIDEN: {
@@ -5562,6 +5975,7 @@ interface NpcIds {
         strength: 2;
         defense: 4;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FISHERMAN: {
@@ -5574,6 +5988,7 @@ interface NpcIds {
         strength: 15;
         defense: 60;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KING_PERCIVAL: {
@@ -5586,6 +6001,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly UNHAPPY_PEASANT: {
@@ -5598,6 +6014,7 @@ interface NpcIds {
         strength: 28;
         defense: 26;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HAPPY_PEASANT: {
@@ -5610,6 +6027,7 @@ interface NpcIds {
         strength: 28;
         defense: 26;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CERIL: {
@@ -5622,6 +6040,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BUTLER: {
@@ -5634,6 +6053,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CARNILLEAN_GUARD: {
@@ -5646,6 +6066,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TRIBESMAN: {
@@ -5658,6 +6079,7 @@ interface NpcIds {
         strength: 40;
         defense: 39;
         hits: 39;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HENRYETA: {
@@ -5670,6 +6092,7 @@ interface NpcIds {
         strength: 2;
         defense: 4;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PHILIPE: {
@@ -5682,6 +6105,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CLIVET: {
@@ -5694,6 +6118,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CULT_MEMBER: {
@@ -5706,6 +6131,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LORD_HAZEEL: {
@@ -5718,6 +6144,7 @@ interface NpcIds {
         strength: 78;
         defense: 80;
         hits: 170;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ALOMONE: {
@@ -5730,6 +6157,7 @@ interface NpcIds {
         strength: 56;
         defense: 46;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KHAZARD_COMMANDER: {
@@ -5742,6 +6170,7 @@ interface NpcIds {
         strength: 45;
         defense: 50;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CLAUS: {
@@ -5754,6 +6183,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FIRST_PLAGUE_SHEEP: {
@@ -5766,6 +6196,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SECOND_PLAGUE_SHEEP: {
@@ -5778,6 +6209,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly THIRD_PLAGUE_SHEEP: {
@@ -5790,6 +6222,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FOURTH_PLAGUE_SHEEP: {
@@ -5802,6 +6235,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FARMER_BRUMTY: {
@@ -5814,6 +6248,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DOCTOR_ORBON: {
@@ -5826,6 +6261,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly COUNCILLOR_HALGRIVE: {
@@ -5838,6 +6274,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly EDMOND: {
@@ -5850,6 +6287,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CITIZEN_TIRED: {
@@ -5862,6 +6300,7 @@ interface NpcIds {
         strength: 10;
         defense: 11;
         hits: 13;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CITIZEN_FRIGHTENED: {
@@ -5874,6 +6313,7 @@ interface NpcIds {
         strength: 8;
         defense: 10;
         hits: 13;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CITIZEN_FRUSTRATED: {
@@ -5886,6 +6326,7 @@ interface NpcIds {
         strength: 14;
         defense: 10;
         hits: 13;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CITIZEN_ANGRY: {
@@ -5898,6 +6339,7 @@ interface NpcIds {
         strength: 18;
         defense: 20;
         hits: 23;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CITIZEN_DISILLUSIONED: {
@@ -5910,6 +6352,7 @@ interface NpcIds {
         strength: 20;
         defense: 12;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JETHICK: {
@@ -5922,6 +6365,7 @@ interface NpcIds {
         strength: 20;
         defense: 12;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOURNER_BYALRENA: {
@@ -5934,6 +6378,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOURNER_WESTARDOUGNE: {
@@ -5946,6 +6391,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TED_REHNISON: {
@@ -5958,6 +6404,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MARTHA_REHNISON: {
@@ -5970,6 +6417,7 @@ interface NpcIds {
         strength: 14;
         defense: 10;
         hits: 13;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BILLY_REHNISON: {
@@ -5982,6 +6430,7 @@ interface NpcIds {
         strength: 40;
         defense: 60;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MILLI_REHNISON: {
@@ -5994,6 +6443,7 @@ interface NpcIds {
         strength: 36;
         defense: 43;
         hits: 37;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ALRENA: {
@@ -6006,6 +6456,7 @@ interface NpcIds {
         strength: 1;
         defense: 1;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOURNER_BYENTRANCE: {
@@ -6018,6 +6469,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CLERK: {
@@ -6030,6 +6482,7 @@ interface NpcIds {
         strength: 2;
         defense: 4;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CARLA: {
@@ -6042,6 +6495,7 @@ interface NpcIds {
         strength: 1;
         defense: 1;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BRAVEK: {
@@ -6054,6 +6508,7 @@ interface NpcIds {
         strength: 15;
         defense: 60;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CAROLINE: {
@@ -6066,6 +6521,7 @@ interface NpcIds {
         strength: 1;
         defense: 1;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HOLGART_LAND: {
@@ -6078,6 +6534,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HOLGART_PLATFORM: {
@@ -6090,6 +6547,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HOLGART_ISLAND: {
@@ -6102,6 +6560,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KENT: {
@@ -6114,6 +6573,7 @@ interface NpcIds {
         strength: 40;
         defense: 60;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BAILEY: {
@@ -6126,6 +6586,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KENNITH: {
@@ -6138,6 +6599,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PLATFORM_FISHERMAN_GOLDEN: {
@@ -6150,6 +6612,7 @@ interface NpcIds {
         strength: 15;
         defense: 60;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PLATFORM_FISHERMAN_PURPLE: {
@@ -6162,6 +6625,7 @@ interface NpcIds {
         strength: 15;
         defense: 60;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PLATFORM_FISHERMAN_GRAY: {
@@ -6174,6 +6638,7 @@ interface NpcIds {
         strength: 15;
         defense: 60;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ELENA: {
@@ -6186,6 +6651,7 @@ interface NpcIds {
         strength: 1;
         defense: 1;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JINNO: {
@@ -6198,6 +6664,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WATTO: {
@@ -6210,6 +6677,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RECRUITER: {
@@ -6222,6 +6690,7 @@ interface NpcIds {
         strength: 30;
         defense: 70;
         hits: 65;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HEAD_MOURNER: {
@@ -6234,6 +6703,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ALMERA: {
@@ -6246,6 +6716,7 @@ interface NpcIds {
         strength: 1;
         defense: 1;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HUDON: {
@@ -6258,6 +6729,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HADLEY: {
@@ -6270,6 +6742,7 @@ interface NpcIds {
         strength: 15;
         defense: 60;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RAT_TUTORIAL: {
@@ -6282,6 +6755,7 @@ interface NpcIds {
         strength: 8;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly COMBAT_INSTRUCTOR: {
@@ -6294,6 +6768,7 @@ interface NpcIds {
         strength: 30;
         defense: 70;
         hits: 65;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GOLRIE: {
@@ -6306,6 +6781,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUIDE_STARTING: {
@@ -6318,6 +6794,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KING_BLACK_DRAGON: {
@@ -6330,6 +6807,7 @@ interface NpcIds {
         strength: 250;
         defense: 240;
         hits: 240;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly COOKING_INSTRUCTOR: {
@@ -6342,6 +6820,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FISHING_INSTRUCTOR: {
@@ -6354,6 +6833,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FINANCIAL_ADVISOR: {
@@ -6366,6 +6846,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GERALD: {
@@ -6378,6 +6859,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MINING_INSTRUCTOR: {
@@ -6390,6 +6872,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ELENA_HOUSE: {
@@ -6402,6 +6885,7 @@ interface NpcIds {
         strength: 1;
         defense: 1;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OMART: {
@@ -6414,6 +6898,7 @@ interface NpcIds {
         strength: 15;
         defense: 60;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BANK_ASSISTANT: {
@@ -6426,6 +6911,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JERICO: {
@@ -6438,6 +6924,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KILRON: {
@@ -6450,6 +6937,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUIDORS_WIFE: {
@@ -6462,6 +6950,7 @@ interface NpcIds {
         strength: 1;
         defense: 1;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly QUEST_ADVISOR: {
@@ -6474,6 +6963,7 @@ interface NpcIds {
         strength: 30;
         defense: 70;
         hits: 65;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHEMIST_UNRELEASED: {
@@ -6486,6 +6976,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOURNER_BYENTRANCE2: {
@@ -6498,6 +6989,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOURNER_DOOR: {
@@ -6510,6 +7002,7 @@ interface NpcIds {
         strength: 2;
         defense: 2;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WILDERNESS_GUIDE: {
@@ -6522,6 +7015,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MAGIC_INSTRUCTOR: {
@@ -6534,6 +7028,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOURNER_ILL: {
@@ -6546,6 +7041,7 @@ interface NpcIds {
         strength: 30;
         defense: 20;
         hits: 19;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly COMMUNITY_INSTRUCTOR: {
@@ -6558,6 +7054,7 @@ interface NpcIds {
         strength: 2;
         defense: 4;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BOATMAN: {
@@ -6570,6 +7067,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKELETON_MAGE: {
@@ -6582,6 +7080,7 @@ interface NpcIds {
         strength: 23;
         defense: 20;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CONTROLS_GUIDE: {
@@ -6594,6 +7093,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NURSE_SARAH: {
@@ -6606,6 +7106,7 @@ interface NpcIds {
         strength: 1;
         defense: 1;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TAILOR: {
@@ -6618,6 +7119,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOURNER_ATTACK: {
@@ -6630,6 +7132,7 @@ interface NpcIds {
         strength: 25;
         defense: 20;
         hits: 25;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_VARROCKGATE: {
@@ -6642,6 +7145,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHEMIST: {
@@ -6654,6 +7158,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHANCY: {
@@ -6666,6 +7171,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HOPS: {
@@ -6678,6 +7184,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DEVINCI: {
@@ -6690,6 +7197,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUIDOR: {
@@ -6702,6 +7210,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHANCY_BAR: {
@@ -6714,6 +7223,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HOPS_BAR: {
@@ -6726,6 +7236,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DEVINCI_BAR: {
@@ -6738,6 +7249,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KING_LATHAS: {
@@ -6750,6 +7262,7 @@ interface NpcIds {
         strength: 15;
         defense: 60;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HEAD_WIZARD: {
@@ -6762,6 +7275,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MAGIC_STORE_OWNER: {
@@ -6774,6 +7288,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WIZARD_FRUMSCONE: {
@@ -6786,6 +7301,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TARGET_PRACTICE_ZOMBIE: {
@@ -6798,6 +7314,7 @@ interface NpcIds {
         strength: 23;
         defense: 28;
         hits: 24;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TRUFITUS: {
@@ -6810,6 +7327,7 @@ interface NpcIds {
         strength: 5;
         defense: 5;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly COLONEL_RADICK: {
@@ -6822,6 +7340,7 @@ interface NpcIds {
         strength: 30;
         defense: 70;
         hits: 65;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SOLDIER: {
@@ -6834,6 +7353,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARTENDER_EAST_VARROCK: {
@@ -6846,6 +7366,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JUNGLE_SPIDER: {
@@ -6858,6 +7379,7 @@ interface NpcIds {
         strength: 47;
         defense: 46;
         hits: 50;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JIMINUA: {
@@ -6870,6 +7392,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JOGRE: {
@@ -6882,6 +7405,7 @@ interface NpcIds {
         strength: 70;
         defense: 33;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_GATE_TRAINING_CAMP: {
@@ -6894,6 +7418,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_TRAINING_CAMP: {
@@ -6906,6 +7431,7 @@ interface NpcIds {
         strength: 70;
         defense: 33;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_TRAINING_CAMP_OGRE: {
@@ -6918,6 +7444,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_TRAINING_CAMP_DUMMY: {
@@ -6930,6 +7457,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHOP_KEEPER_TRAINING_CAMP: {
@@ -6942,6 +7470,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BARTENDER_YANILLE: {
@@ -6954,6 +7483,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FRENITA: {
@@ -6966,6 +7496,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_CHIEFTAN: {
@@ -6978,6 +7509,7 @@ interface NpcIds {
         strength: 90;
         defense: 53;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ROMETTI: {
@@ -6990,6 +7522,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RASHILIYIA: {
@@ -7002,6 +7535,7 @@ interface NpcIds {
         strength: 80;
         defense: 80;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLURBERRY: {
@@ -7014,6 +7548,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HECKEL_FUNCH: {
@@ -7026,6 +7561,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ALUFT_GIANNE: {
@@ -7038,6 +7574,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HUDO_GLENFAD: {
@@ -7050,6 +7587,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly IRENA: {
@@ -7062,6 +7600,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 0;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOSOL: {
@@ -7074,6 +7613,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BANKER: {
@@ -7086,6 +7626,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KING_NARNODE_SHAREEN: {
@@ -7098,6 +7639,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly UNDEADONE: {
@@ -7110,6 +7652,7 @@ interface NpcIds {
         strength: 50;
         defense: 59;
         hits: 59;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DRUCAS: {
@@ -7122,6 +7665,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TOURIST: {
@@ -7134,6 +7678,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KING_NARNODE_SHAREEN_UNDERGROUND: {
@@ -7146,6 +7691,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HAZELMERE: {
@@ -7158,6 +7704,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GLOUGH: {
@@ -7170,6 +7717,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHAR: {
@@ -7182,6 +7730,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHANTAY: {
@@ -7194,6 +7743,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHARLIE: {
@@ -7206,6 +7756,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_GUARD_PRISON: {
@@ -7218,6 +7769,7 @@ interface NpcIds {
         strength: 31;
         defense: 31;
         hits: 31;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_PILOT_GRANDTREE: {
@@ -7230,6 +7782,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MEHMAN: {
@@ -7242,6 +7795,7 @@ interface NpcIds {
         strength: 26;
         defense: 33;
         hits: 27;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ANA: {
@@ -7254,6 +7808,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHAOS_DRUID_WARRIOR: {
@@ -7266,6 +7821,7 @@ interface NpcIds {
         strength: 48;
         defense: 42;
         hits: 40;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_PILOT_KARAMJA_BROKEN: {
@@ -7278,6 +7834,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHIPYARD_WORKER_ENTRANCE: {
@@ -7290,6 +7847,7 @@ interface NpcIds {
         strength: 48;
         defense: 42;
         hits: 40;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHIPYARD_WORKER_WHITE: {
@@ -7302,6 +7860,7 @@ interface NpcIds {
         strength: 48;
         defense: 42;
         hits: 40;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHIPYARD_WORKER_BLACK: {
@@ -7314,6 +7873,7 @@ interface NpcIds {
         strength: 48;
         defense: 42;
         hits: 40;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHIPYARD_FOREMAN: {
@@ -7326,6 +7886,7 @@ interface NpcIds {
         strength: 69;
         defense: 60;
         hits: 59;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHIPYARD_FOREMAN_HUT: {
@@ -7338,6 +7899,7 @@ interface NpcIds {
         strength: 69;
         defense: 60;
         hits: 59;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_GUARD: {
@@ -7350,6 +7912,7 @@ interface NpcIds {
         strength: 23;
         defense: 23;
         hits: 23;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FEMI: {
@@ -7362,6 +7925,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FEMI_STRONGHOLD: {
@@ -7374,6 +7938,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ANITA: {
@@ -7386,6 +7951,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GLOUGH_UNDERGROUND: {
@@ -7398,6 +7964,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SALARIN_THE_TWISTED: {
@@ -7410,6 +7977,7 @@ interface NpcIds {
         strength: 68;
         defense: 72;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLACK_DEMON_GRANDTREE: {
@@ -7422,6 +7990,7 @@ interface NpcIds {
         strength: 178;
         defense: 168;
         hits: 160;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_PILOT_KARAMJA: {
@@ -7434,6 +8003,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_PILOT_VARROCK: {
@@ -7446,6 +8016,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_PILOT_ALKHARID: {
@@ -7458,6 +8029,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_PILOT_WHITEMOUNTAIN: {
@@ -7470,6 +8042,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIGBERT_THE_ADVENTURER: {
@@ -7482,6 +8055,7 @@ interface NpcIds {
         strength: 58;
         defense: 60;
         hits: 52;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly YANILLE_WATCHMAN: {
@@ -7494,6 +8068,7 @@ interface NpcIds {
         strength: 41;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TOWER_GUARD: {
@@ -7506,6 +8081,7 @@ interface NpcIds {
         strength: 41;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_TRAINER_ENTRANCE: {
@@ -7518,6 +8094,7 @@ interface NpcIds {
         strength: 11;
         defense: 11;
         hits: 11;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_TRAINER_STARTINGNET: {
@@ -7530,6 +8107,7 @@ interface NpcIds {
         strength: 11;
         defense: 11;
         hits: 11;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_TRAINER_PLATFORM: {
@@ -7542,6 +8120,7 @@ interface NpcIds {
         strength: 11;
         defense: 11;
         hits: 11;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_TRAINER_ENDINGNET: {
@@ -7554,6 +8133,7 @@ interface NpcIds {
         strength: 11;
         defense: 11;
         hits: 11;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLURBERRY_BARMAN: {
@@ -7566,6 +8146,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_WAITER: {
@@ -7578,6 +8159,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_GUARD_GRANDTREE: {
@@ -7590,6 +8172,7 @@ interface NpcIds {
         strength: 17;
         defense: 31;
         hits: 31;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_CHILD_CREAM_PURPLE: {
@@ -7602,6 +8185,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly EARTH_WARRIOR: {
@@ -7614,6 +8198,7 @@ interface NpcIds {
         strength: 54;
         defense: 51;
         hits: 54;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_CHILD_PINK_GREEN: {
@@ -7626,6 +8211,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_CHILD_PURPLE_PINK: {
@@ -7638,6 +8224,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GULLUCK: {
@@ -7650,6 +8237,7 @@ interface NpcIds {
         strength: 11;
         defense: 11;
         hits: 11;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUNNJORN: {
@@ -7662,6 +8250,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ZADIMUS: {
@@ -7674,6 +8263,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 0;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BRIMSTAIL: {
@@ -7686,6 +8276,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_CHILD_GREEN_PURPLE: {
@@ -7698,6 +8289,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_LOCAL_RED: {
@@ -7710,6 +8302,7 @@ interface NpcIds {
         strength: 9;
         defense: 9;
         hits: 9;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_LOCAL_PURPLE: {
@@ -7722,6 +8315,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MOSS_GIANT2: {
@@ -7734,6 +8328,7 @@ interface NpcIds {
         strength: 65;
         defense: 61;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_2XP_OUTER1: {
@@ -7746,6 +8341,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GOALIE: {
@@ -7758,6 +8354,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_1XP_INNER1: {
@@ -7770,6 +8367,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_1XP_INNER2: {
@@ -7782,6 +8380,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_1XP_INNER3: {
@@ -7794,6 +8393,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_2XP_OUTER2: {
@@ -7806,6 +8406,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly REFEREE: {
@@ -7818,6 +8419,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_2XP_OUTER3: {
@@ -7830,6 +8432,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_1XP_OUTER1: {
@@ -7842,6 +8445,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_1XP_OUTER2: {
@@ -7854,6 +8458,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_PASS1: {
@@ -7866,6 +8471,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_PASS2: {
@@ -7878,6 +8484,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_PASS3: {
@@ -7890,6 +8497,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_PASS4: {
@@ -7902,6 +8510,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_TEAMNORTH: {
@@ -7914,6 +8523,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GNOME_BALLER_TEAMSOUTH: {
@@ -7926,6 +8536,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHEERLEADER: {
@@ -7938,6 +8549,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHEERLEADER_UNRELEASED: {
@@ -7950,6 +8562,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NAZASTAROOL_ZOMBIE: {
@@ -7962,6 +8575,7 @@ interface NpcIds {
         strength: 90;
         defense: 70;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NAZASTAROOL_SKELETON: {
@@ -7974,6 +8588,7 @@ interface NpcIds {
         strength: 90;
         defense: 70;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NAZASTAROOL_GHOST: {
@@ -7986,6 +8601,7 @@ interface NpcIds {
         strength: 90;
         defense: 70;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FERNAHEI: {
@@ -7998,6 +8614,7 @@ interface NpcIds {
         strength: 5;
         defense: 5;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JUNGLE_BANKER: {
@@ -8010,6 +8627,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CART_DRIVER_BRIMHAVEN: {
@@ -8022,6 +8640,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CART_DRIVER_SHILO: {
@@ -8034,6 +8653,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OBLI: {
@@ -8046,6 +8666,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KALEB: {
@@ -8058,6 +8679,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly YOHNUS: {
@@ -8070,6 +8692,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SEREVEL: {
@@ -8082,6 +8705,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly YANNI: {
@@ -8094,6 +8718,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OFFICIAL: {
@@ -8106,6 +8731,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOFTIK_ARDOUGNE: {
@@ -8118,6 +8744,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOFTIK_CAVE1: {
@@ -8130,6 +8757,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOFTIK_CAVE2: {
@@ -8142,6 +8770,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOFTIK_CAVE3: {
@@ -8154,6 +8783,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLESSED_VERMEN: {
@@ -8166,6 +8796,7 @@ interface NpcIds {
         strength: 7;
         defense: 7;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BLESSED_SPIDER: {
@@ -8178,6 +8809,7 @@ interface NpcIds {
         strength: 34;
         defense: 31;
         hits: 32;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PALADIN_UNDERGROUND_BEARD: {
@@ -8190,6 +8822,7 @@ interface NpcIds {
         strength: 88;
         defense: 55;
         hits: 57;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PALADIN_UNDERGROUND: {
@@ -8202,6 +8835,7 @@ interface NpcIds {
         strength: 88;
         defense: 55;
         hits: 57;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SLAVE_1: {
@@ -8214,6 +8848,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SLAVE_2: {
@@ -8226,6 +8861,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SLAVE_3: {
@@ -8238,6 +8874,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SLAVE_4: {
@@ -8250,6 +8887,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SLAVE_5: {
@@ -8262,6 +8900,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SLAVE_6: {
@@ -8274,6 +8913,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SLAVE_7: {
@@ -8286,6 +8926,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KALRAG: {
@@ -8298,6 +8939,7 @@ interface NpcIds {
         strength: 78;
         defense: 69;
         hits: 78;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NILOOF: {
@@ -8310,6 +8952,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KARDIA_THE_WITCH: {
@@ -8322,6 +8965,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SOULESS_HUMAN: {
@@ -8334,6 +8978,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OTHAINIAN: {
@@ -8346,6 +8991,7 @@ interface NpcIds {
         strength: 78;
         defense: 78;
         hits: 78;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DOOMION: {
@@ -8358,6 +9004,7 @@ interface NpcIds {
         strength: 98;
         defense: 98;
         hits: 98;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HOLTHION: {
@@ -8370,6 +9017,7 @@ interface NpcIds {
         strength: 78;
         defense: 78;
         hits: 78;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KLANK: {
@@ -8382,6 +9030,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly IBAN: {
@@ -8394,6 +9043,7 @@ interface NpcIds {
         strength: 23;
         defense: 22;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOFTIK_CAVE4: {
@@ -8406,6 +9056,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GOBLIN_GUARD: {
@@ -8418,6 +9069,7 @@ interface NpcIds {
         strength: 51;
         defense: 51;
         hits: 43;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OBSERVATORY_PROFESSOR: {
@@ -8430,6 +9082,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly UGTHANKI: {
@@ -8442,6 +9095,7 @@ interface NpcIds {
         strength: 45;
         defense: 45;
         hits: 45;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OBSERVATORY_ASSISTANT: {
@@ -8454,6 +9108,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SOULESS_UNDEAD: {
@@ -8466,6 +9121,7 @@ interface NpcIds {
         strength: 23;
         defense: 28;
         hits: 24;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DUNGEON_SPIDER: {
@@ -8478,6 +9134,7 @@ interface NpcIds {
         strength: 10;
         defense: 20;
         hits: 35;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KAMEN: {
@@ -8490,6 +9147,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly IBAN_DISCIPLE: {
@@ -8502,6 +9160,7 @@ interface NpcIds {
         strength: 18;
         defense: 22;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOFTIK_RECOVERED: {
@@ -8514,6 +9173,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GOBLIN_OBSERVATORY: {
@@ -8526,6 +9186,7 @@ interface NpcIds {
         strength: 18;
         defense: 20;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHADWELL: {
@@ -8538,6 +9199,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 14;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PROFESSOR: {
@@ -8550,6 +9212,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SAN_TOJALON: {
@@ -8562,6 +9225,7 @@ interface NpcIds {
         strength: 120;
         defense: 120;
         hits: 120;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GHOST_SCORPIUS: {
@@ -8574,6 +9238,7 @@ interface NpcIds {
         strength: 30;
         defense: 33;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SPIRIT_OF_SCORPIUS: {
@@ -8586,6 +9251,7 @@ interface NpcIds {
         strength: 100;
         defense: 100;
         hits: 100;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SCORPION_GRAVE: {
@@ -8598,6 +9264,7 @@ interface NpcIds {
         strength: 22;
         defense: 24;
         hits: 17;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DARK_MAGE: {
@@ -8610,6 +9277,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MERCENARY: {
@@ -8622,6 +9290,7 @@ interface NpcIds {
         strength: 32;
         defense: 60;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MERCENARY_CAPTAIN: {
@@ -8634,6 +9303,7 @@ interface NpcIds {
         strength: 48;
         defense: 80;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MERCENARY_ESCAPEGATES: {
@@ -8646,6 +9316,7 @@ interface NpcIds {
         strength: 32;
         defense: 30;
         hits: 48;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MINING_SLAVE: {
@@ -8658,6 +9329,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WATCHTOWER_WIZARD: {
@@ -8670,6 +9342,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_SHAMAN: {
@@ -8682,6 +9355,7 @@ interface NpcIds {
         strength: 100;
         defense: 100;
         hits: 100;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKAVID_UNRELEASED: {
@@ -8694,6 +9368,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_GUARD_EASTGATE: {
@@ -8706,6 +9381,7 @@ interface NpcIds {
         strength: 90;
         defense: 53;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_GUARD_WESTGATE: {
@@ -8718,6 +9394,7 @@ interface NpcIds {
         strength: 90;
         defense: 53;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_GUARD_BATTLEMENT: {
@@ -8730,6 +9407,7 @@ interface NpcIds {
         strength: 90;
         defense: 53;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKAVID_INITIAL: {
@@ -8742,6 +9420,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKAVID_FINALQUIZ: {
@@ -8754,6 +9433,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OG: {
@@ -8766,6 +9446,7 @@ interface NpcIds {
         strength: 90;
         defense: 53;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GREW: {
@@ -8778,6 +9459,7 @@ interface NpcIds {
         strength: 90;
         defense: 53;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TOBAN: {
@@ -8790,6 +9472,7 @@ interface NpcIds {
         strength: 90;
         defense: 53;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GORAD: {
@@ -8802,6 +9485,7 @@ interface NpcIds {
         strength: 90;
         defense: 53;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_GUARD_CAVE_ENTRANCE: {
@@ -8814,6 +9498,7 @@ interface NpcIds {
         strength: 90;
         defense: 99;
         hits: 99;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly YANILLE_WATCHMAN_UNRELEASED: {
@@ -8826,6 +9511,7 @@ interface NpcIds {
         strength: 41;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_MERCHANT: {
@@ -8838,6 +9524,7 @@ interface NpcIds {
         strength: 70;
         defense: 33;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_TRADER_GENSTORE: {
@@ -8850,6 +9537,7 @@ interface NpcIds {
         strength: 70;
         defense: 33;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_TRADER_ROCKCAKE: {
@@ -8862,6 +9550,7 @@ interface NpcIds {
         strength: 70;
         defense: 33;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_TRADER_FOOD: {
@@ -8874,6 +9563,7 @@ interface NpcIds {
         strength: 70;
         defense: 33;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MERCENARY_LIFTPLATFORM: {
@@ -8886,6 +9576,7 @@ interface NpcIds {
         strength: 32;
         defense: 30;
         hits: 48;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CITY_GUARD: {
@@ -8898,6 +9589,7 @@ interface NpcIds {
         strength: 90;
         defense: 53;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MERCENARY_JAILDOOR: {
@@ -8910,6 +9602,7 @@ interface NpcIds {
         strength: 32;
         defense: 30;
         hits: 48;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LAWGOF: {
@@ -8922,6 +9615,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DWARF_NEAR_COMMANDER: {
@@ -8934,6 +9628,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LOLLK: {
@@ -8946,6 +9641,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKAVID_IG: {
@@ -8958,6 +9654,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_GUARD_BRIDGE: {
@@ -8970,6 +9667,7 @@ interface NpcIds {
         strength: 90;
         defense: 53;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NULODION: {
@@ -8982,6 +9680,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DWARF_NEAR_ENGINEER: {
@@ -8994,6 +9693,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly AL_SHABIM: {
@@ -9006,6 +9706,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BEDABIN_NOMAD: {
@@ -9018,6 +9719,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CAPTAIN_SIAD: {
@@ -9030,6 +9732,7 @@ interface NpcIds {
         strength: 48;
         defense: 48;
         hits: 48;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BEDABIN_NOMAD_GUARD: {
@@ -9042,6 +9745,7 @@ interface NpcIds {
         strength: 70;
         defense: 70;
         hits: 70;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_CITIZEN: {
@@ -9054,6 +9758,7 @@ interface NpcIds {
         strength: 70;
         defense: 33;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ROCK_OF_AGES: {
@@ -9066,6 +9771,7 @@ interface NpcIds {
         strength: 150;
         defense: 150;
         hits: 150;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OGRE_GENERAL: {
@@ -9078,6 +9784,7 @@ interface NpcIds {
         strength: 70;
         defense: 33;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKAVID_AR: {
@@ -9090,6 +9797,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKAVID_CUR: {
@@ -9102,6 +9810,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SKAVID_NOD: {
@@ -9114,6 +9823,7 @@ interface NpcIds {
         strength: 3;
         defense: 3;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DRAFT_MERCENARY_GUARD: {
@@ -9126,6 +9836,7 @@ interface NpcIds {
         strength: 32;
         defense: 60;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MINING_CART_DRIVER: {
@@ -9138,6 +9849,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOLODION: {
@@ -9150,6 +9862,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOLODION_HUMAN: {
@@ -9162,6 +9875,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GERTRUDE: {
@@ -9174,6 +9888,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHILOP: {
@@ -9186,6 +9901,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ROWDY_GUARD: {
@@ -9198,6 +9914,7 @@ interface NpcIds {
         strength: 32;
         defense: 60;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHANTAY_PASS_GUARD_MOVING: {
@@ -9210,6 +9927,7 @@ interface NpcIds {
         strength: 32;
         defense: 32;
         hits: 32;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ROWDY_SLAVE: {
@@ -9222,6 +9940,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHANTAY_PASS_GUARD_STANDING: {
@@ -9234,6 +9953,7 @@ interface NpcIds {
         strength: 32;
         defense: 32;
         hits: 32;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ASSISTANT: {
@@ -9246,6 +9966,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DESERT_WOLF: {
@@ -9258,6 +9979,7 @@ interface NpcIds {
         strength: 31;
         defense: 32;
         hits: 34;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WORKMAN: {
@@ -9270,6 +9992,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly EXAMINER: {
@@ -9282,6 +10005,7 @@ interface NpcIds {
         strength: 1;
         defense: 1;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly STUDENT_PURPLE: {
@@ -9294,6 +10018,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly STUDENT_GREEN: {
@@ -9306,6 +10031,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 20;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DIGSITE_GUIDE: {
@@ -9318,6 +10044,7 @@ interface NpcIds {
         strength: 10;
         defense: 15;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly STUDENT_ORANGE: {
@@ -9330,6 +10057,7 @@ interface NpcIds {
         strength: 18;
         defense: 17;
         hits: 19;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ARCHAEOLOGICAL_EXPERT: {
@@ -9342,6 +10070,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CIVILLIAN_ATTACKABLE: {
@@ -9354,6 +10083,7 @@ interface NpcIds {
         strength: 18;
         defense: 17;
         hits: 19;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CIVILLIAN_UNRELEASED: {
@@ -9366,6 +10096,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CIVILLIAN_APRON: {
@@ -9378,6 +10109,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CIVILLIAN_PICKPOCKET: {
@@ -9390,6 +10122,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MURPHY_LAND: {
@@ -9402,6 +10135,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MURPHY_BOAT: {
@@ -9414,6 +10148,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIR_RADIMUS_ERKLE_HOUSE: {
@@ -9426,6 +10161,7 @@ interface NpcIds {
         strength: 5;
         defense: 20;
         hits: 8;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LEGENDS_GUILD_GUARD: {
@@ -9438,6 +10174,7 @@ interface NpcIds {
         strength: 50;
         defense: 50;
         hits: 50;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ESCAPING_MINING_SLAVE: {
@@ -9450,6 +10187,7 @@ interface NpcIds {
         strength: 18;
         defense: 15;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WORKMAN_UNDERGROUND: {
@@ -9462,6 +10200,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MURPHY_UNRELEASED: {
@@ -9474,6 +10213,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ECHNED_ZEKIN: {
@@ -9486,6 +10226,7 @@ interface NpcIds {
         strength: 50;
         defense: 50;
         hits: 50;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DONOVAN_THE_HANDYMAN: {
@@ -9498,6 +10239,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PIERRE_THE_DOG_HANDLER: {
@@ -9510,6 +10252,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly HOBBES_THE_BUTLER: {
@@ -9522,6 +10265,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LOUISA_THE_COOK: {
@@ -9534,6 +10278,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MARY_THE_MAID: {
@@ -9546,6 +10291,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly STANFORD_THE_GARDENER: {
@@ -9558,6 +10304,7 @@ interface NpcIds {
         strength: 8;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_SINCLAIR_MANSION: {
@@ -9570,6 +10317,7 @@ interface NpcIds {
         strength: 31;
         defense: 30;
         hits: 22;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_DOG_SINCLAIR_MANSION: {
@@ -9582,6 +10330,7 @@ interface NpcIds {
         strength: 46;
         defense: 47;
         hits: 49;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUARD_UNRELEASED: {
@@ -9594,6 +10343,7 @@ interface NpcIds {
         strength: 8;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly MAN_SINCLAIR_MANSION: {
@@ -9606,6 +10356,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ANNA_SINCLAIR: {
@@ -9618,6 +10369,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BOB_SINCLAIR: {
@@ -9630,6 +10382,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CAROL_SINCLAIR: {
@@ -9642,6 +10395,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DAVID_SINCLAIR: {
@@ -9654,6 +10408,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly ELIZABETH_SINCLAIR: {
@@ -9666,6 +10421,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FRANK_SINCLAIR: {
@@ -9678,6 +10434,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOLODION_OGRE: {
@@ -9690,6 +10447,7 @@ interface NpcIds {
         strength: 70;
         defense: 55;
         hits: 65;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOLODION_SPIDER: {
@@ -9702,6 +10460,7 @@ interface NpcIds {
         strength: 78;
         defense: 69;
         hits: 78;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOLODION_SOULESS: {
@@ -9714,6 +10473,7 @@ interface NpcIds {
         strength: 23;
         defense: 28;
         hits: 78;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KOLODION_DEMON: {
@@ -9726,6 +10486,7 @@ interface NpcIds {
         strength: 98;
         defense: 85;
         hits: 107;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly IRVIG_SENAY: {
@@ -9738,6 +10499,7 @@ interface NpcIds {
         strength: 125;
         defense: 125;
         hits: 125;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly RANALPH_DEVERE: {
@@ -9750,6 +10512,7 @@ interface NpcIds {
         strength: 130;
         defense: 130;
         hits: 130;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly POISON_SALESMAN: {
@@ -9762,6 +10525,7 @@ interface NpcIds {
         strength: 7;
         defense: 8;
         hits: 5;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUJUO: {
@@ -9774,6 +10538,7 @@ interface NpcIds {
         strength: 60;
         defense: 60;
         hits: 60;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JUNGLE_FORESTER: {
@@ -9786,6 +10551,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly UNGADULU: {
@@ -9798,6 +10564,7 @@ interface NpcIds {
         strength: 75;
         defense: 75;
         hits: 75;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly EVIL_UNGADULU: {
@@ -9810,6 +10577,7 @@ interface NpcIds {
         strength: 75;
         defense: 75;
         hits: 75;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DEATH_WING: {
@@ -9822,6 +10590,7 @@ interface NpcIds {
         strength: 80;
         defense: 80;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NEZIKCHENED: {
@@ -9834,6 +10603,7 @@ interface NpcIds {
         strength: 178;
         defense: 177;
         hits: 160;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DWARF_CANNON_ENGINEER: {
@@ -9846,6 +10616,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly DWARF_COMMANDER: {
@@ -9858,6 +10629,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly VIYELDI: {
@@ -9870,6 +10642,7 @@ interface NpcIds {
         strength: 80;
         defense: 80;
         hits: 80;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly NURMOF: {
@@ -9882,6 +10655,7 @@ interface NpcIds {
         strength: 20;
         defense: 17;
         hits: 16;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FATIGUE_EXPERT: {
@@ -9894,6 +10668,7 @@ interface NpcIds {
         strength: 8;
         defense: 10;
         hits: 13;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KARAMJA_WOLF: {
@@ -9906,6 +10681,7 @@ interface NpcIds {
         strength: 61;
         defense: 61;
         hits: 61;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly JUNGLE_SAVAGE: {
@@ -9918,6 +10694,7 @@ interface NpcIds {
         strength: 100;
         defense: 60;
         hits: 90;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly OOMLIE_BIRD: {
@@ -9930,6 +10707,7 @@ interface NpcIds {
         strength: 20;
         defense: 20;
         hits: 40;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIDNEY_SMITH: {
@@ -9942,6 +10720,7 @@ interface NpcIds {
         strength: 30;
         defense: 30;
         hits: 30;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIEGFRIED_ERKLE: {
@@ -9954,6 +10733,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly TEA_SELLER: {
@@ -9966,6 +10746,7 @@ interface NpcIds {
         strength: 11;
         defense: 8;
         hits: 7;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly WILOUGH: {
@@ -9978,6 +10759,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PHILOP: {
@@ -9990,6 +10772,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly KANEL: {
@@ -10002,6 +10785,7 @@ interface NpcIds {
         strength: 0;
         defense: 0;
         hits: 3;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly CHAMBER_GUARDIAN: {
@@ -10014,6 +10798,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SIR_RADIMUS_ERKLE_GUILD: {
@@ -10026,6 +10811,7 @@ interface NpcIds {
         strength: 5;
         defense: 20;
         hits: 8;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly PIT_SCORPION: {
@@ -10038,6 +10824,7 @@ interface NpcIds {
         strength: 48;
         defense: 30;
         hits: 32;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly SHADOW_WARRIOR: {
@@ -10050,6 +10837,7 @@ interface NpcIds {
         strength: 61;
         defense: 68;
         hits: 67;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly FIONELLA: {
@@ -10062,6 +10850,7 @@ interface NpcIds {
         strength: 30;
         defense: 25;
         hits: 10;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BATTLE_MAGE_GUTHIX: {
@@ -10074,6 +10863,7 @@ interface NpcIds {
         strength: 0;
         defense: 90;
         hits: 120;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BATTLE_MAGE_ZAMORAK: {
@@ -10086,6 +10876,7 @@ interface NpcIds {
         strength: 0;
         defense: 90;
         hits: 120;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly BATTLE_MAGE_SARADOMIN: {
@@ -10098,6 +10889,7 @@ interface NpcIds {
         strength: 0;
         defense: 90;
         hits: 120;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly GUNDAI: {
@@ -10110,6 +10902,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
     readonly LUNDAIL: {
@@ -10122,6 +10915,7 @@ interface NpcIds {
         strength: 18;
         defense: 16;
         hits: 12;
+        kind: "npcDef";
         [defKind]: "npc";
     };
 }

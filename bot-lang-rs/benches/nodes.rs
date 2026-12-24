@@ -17,6 +17,7 @@
 
 use bot_lang::api::{Command, CompareOp, Name};
 use bot_lang::mem::MemStore;
+use bot_lang::sets::Set;
 use bot_lang::{Cx, Host, Machine, Made, Program, Value};
 use std::hint::black_box;
 use std::time::Instant;
@@ -36,9 +37,17 @@ impl Host for Synth {
         KINDS[kind as usize]
     }
 
+    fn thing_kind(&self, kind: u8) -> Option<u16> {
+        // A table, as a host's is (engine::host `thing_kind`).
+        static IDS: std::sync::LazyLock<Vec<Option<u16>>> = std::sync::LazyLock::new(|| {
+            KINDS.iter().map(|&k| Set::Kind.id(if k == "item" { "groundItem" } else { k })).collect()
+        });
+        IDS[kind as usize]
+    }
+
     fn bot(&mut self, cx: &mut Cx<u32>, name: Name, _: Option<&[Value<u32>]>) -> Value<u32> {
         match name {
-            Name::Realm => cx.text("radium"),
+            Name::Realm => Value::Sym { set: Set::Realm, id: 0 },
             Name::NearestNpc => cx.handle(0, 7),
             Name::NearestScenery => cx.handle(1, 8),
             Name::Inventory | Name::Npcs | Name::Scenery => {
@@ -235,7 +244,18 @@ const CASES: &[Case] = &[
     case("bot fact compared", "", "let x = false;\n    while (true) { x = bot.x > 3; }"),
     case("bot list fact", "", "let x = 0;\n    while (true) { x = bot.inventory.length; }"),
     case("thing's fact", "", "let x = 0;\n    const n = bot.nearestNpc(NpcId.MAN);\n    while (true) { x = n!.x; }"),
-    case("def's fact", "", "let x = 0;\n    while (true) { x = ItemId.LOGS.value; }"),
+    case("def's fact", "", "let x = 0;\n    const d: ItemDef = ItemId.LOGS;\n    while (true) { x = d.value; }"),
+    case("def's fact known", "", "let x = 0;\n    while (true) { x = ItemId.LOGS.value; }"),
+    case(
+        "thing's kind",
+        "",
+        "let k = \"\";\n    const n = bot.nearestNpc(NpcId.MAN);\n    while (true) { k = n!.kind; }",
+    ),
+    case(
+        "typeof, Array.isArray",
+        "",
+        "let t = \"\";\n    let b = false;\n    const a = [1];\n    while (true) { t = typeof a; b = Array.isArray(a); }",
+    ),
     case("command", "", "let c = idle();\n    while (true) { c = bot.walk(1, 2); }"),
     // A tick that spends its budget on one node kind over a big operand, grown first with a few nodes by doubling.
     big(
@@ -422,6 +442,22 @@ const CASES: &[Case] = &[
         "const m = new Map(new Set(bot.players()).entries());\n    while (true) { for (const e of m) {} }",
     ),
     case("list push, pop", "", "const a = [1];\n    while (true) { a.push(2); a.pop(); }"),
+    case("adv list sort numbers, 2^10", SCRAMBLED, "while (true) { const b = [...W]; b.sort((x, y) => x - y); }"),
+    case("adv list sort texts, 2^6 of 260 characters", SCRAMBLED_TEXTS, "while (true) { const b = [...T]; b.sort(); }"),
+    case(
+        "kept list sort numbers, up and down, 2^10",
+        SCRAMBLED,
+        "while (true) { W.sort((x, y) => x - y); W.sort((x, y) => y - x); }",
+    ),
+    case("adv kept list splice at 0, 2^10", LIST, "while (true) { A.splice(0, 1, 5); }"),
+    case(
+        "adv kept list splice 16 at 0, 2^10",
+        LIST,
+        "while (true) { A.splice(0, 16, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16); }",
+    ),
+    case("kept list splice at the end, 2^10", LIST, "while (true) { A.splice(1023, 1, 5); }"),
+    case("adv kept list reverse, 2^10", LIST, "while (true) { A.reverse(); }"),
+    case("adv kept list cut and grown, 2^10", LIST, "while (true) { A.length = 0; A.length = 1024; }"),
     case("kept list push, shift", "let g = [1, 2, 3];", "while (true) { g.push(4); g.shift(); }"),
     case("list item written", "", "const a = [1, 2, 3];\n    let i = 0;\n    while (true) { a[1] = i; i += 1; }"),
     case("set add, delete", "", "const s = new Set([1]);\n    while (true) { s.add(2); s.delete(2); }"),
@@ -607,16 +643,6 @@ const CASES: &[Case] = &[
         "let i = 0;\n    while (true) { i += 1; bot.worldMemory[`w${i % 16}`] = i; }",
     ),
     case(
-        "memory: botMemory, none",
-        "",
-        "let n = 0;\n    while (true) { n += bot.botMemory(\"bot1\") === undefined ? 1 : 0; }",
-    ),
-    case(
-        "memory: botMemory, own",
-        "",
-        "let n = 0;\n    while (true) { n += bot.botMemory(\"bot\") === undefined ? 1 : 0; }",
-    ),
-    case(
         "memory: adv world set, new long keys",
         "const P = \"a key long enough to cost what its text costs, and then some more words\";",
         "let i = 0;\n    while (true) { bot.worldMemory[`${P}${i}`] = i; i += 1; }",
@@ -632,6 +658,8 @@ const CASES: &[Case] = &[
         "let i = 0;\n    while (true) { const r: unknown[] = []; r.push(r); bot.memory.r = r; delete bot.memory.r; bot.memory[`n${i % 512}`] = i; i += 1; }",
     ),
     case("memory: list set items, 2^11", LIST_2K, "let i = 0;\n    while (true) { L[i % 2048] = i; i += 1; }"),
+    case("memory: adv list reverse, 2^11", LIST_2K, "while (true) { L.reverse(); }"),
+    case("memory: adv list splice at 0, 2^11", LIST_2K, "let i = 0;\n    while (true) { L.splice(0, 1, i); i += 1; }"),
     case(
         "memory: list push and shift, 2^11",
         LIST_2K,
@@ -679,6 +707,12 @@ const WRITER: &str = "let held: any = bot.worldMemory.x;\nfunction drop(): numbe
 
 /// A list of 2^11 numbers in `bot.memory`, `L`, made at the top level.
 const LIST_2K: &str = "function numbers(): number[] {\n    let a = [0, 7, 14, 21, 28, 35, 42, 49];\n    while (a.length < 2048) a = [...a, ...a];\n    return a;\n}\nfunction put(k: string, v: unknown): number {\n    bot.memory[k] = v;\n    return 0;\n}\nconst S = put(\"l\", numbers());\nconst L = bot.memory.l;";
+
+/// 2^10 numbers in bit-reversed order, made at the top level: a merge sort's worst, each merge taking turns.
+const SCRAMBLED: &str = "function scrambled(n: number): number[] {\n    let a = [0];\n    while (a.length < n) {\n        const b: number[] = [];\n        for (const x of a) b.push(x * 2);\n        for (const x of a) b.push(x * 2 + 1);\n        a = b;\n    }\n    return a;\n}\nconst W = scrambled(1024);";
+
+/// 2^6 texts of 260 characters in bit-reversed order, the same but for their last 4, made at the top level.
+const SCRAMBLED_TEXTS: &str = "function scrambled(n: number): number[] {\n    let a = [0];\n    while (a.length < n) {\n        const b: number[] = [];\n        for (const x of a) b.push(x * 2);\n        for (const x of a) b.push(x * 2 + 1);\n        a = b;\n    }\n    return a;\n}\nfunction texts(): string[] {\n    let p = \"abcdefgh\";\n    while (p.length < 256) p += p;\n    const a: string[] = [];\n    for (const r of scrambled(64)) a.push(`${p}${1000 + r}`);\n    return a;\n}\nconst T = texts();";
 
 /// A list of 2^10 numbers, made at the top level.
 const LIST: &str = "function numbers(): number[] {\n    const a: number[] = [];\n    let i = 0;\n    while (i < 1024) { a.push(i * 7); i += 1; }\n    return a;\n}\nconst A = numbers();";

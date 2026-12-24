@@ -1,6 +1,6 @@
 //! What a run does with `bot.userMemory` (mem.rs `Kv`): the user's, on every world, each value copied in and out, and
-//! each change a request, answered once the world tick is over. `bot.memory`, `bot.worldMemory` and
-//! `bot.botMemory(name)` are stores of live objects (store.rs).
+//! each change a request, answered once the world tick is over. `bot.memory` and `bot.worldMemory` are stores of live
+//! objects (store.rs).
 
 use super::*;
 use crate::api::{
@@ -95,20 +95,6 @@ impl<H: Host, const T: bool> Run<'_, H, T> {
             }
             _ => lacks(self),
         }
-    }
-
-    /// `bot.botMemory(name)`: the memory of the user's running bot `name` on this world, as live as its own; undefined
-    /// for none.
-    pub(super) fn bot_memory_of(&mut self, e: u32, name: &Value<H::Packet>) -> R<Value<H::Packet>> {
-        let Some(name) = str_of(self.p, &self.m.heap, name).map(str::to_owned) else {
-            return Err(self.fault(self.xspan(e), "bot.botMemory takes a bot's name.".into()));
-        };
-        self.charge(FIND + text_cost(&name), |r| r.xspan(e))?;
-        self.host.read_shared();
-        Ok(match self.table.named(&name) {
-            Some(s) => Value::Obj(s.root()),
-            None => Value::Undef,
-        })
     }
 
     /// A list of texts made, a unit each and its text.

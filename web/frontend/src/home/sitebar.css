@@ -125,7 +125,8 @@ a.hm-user {
         left: 0;
         z-index: 15;
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
         height: calc(60px + env(safe-area-inset-bottom, 0px));
         padding-bottom: env(safe-area-inset-bottom, 0px);
         border-top: 1px solid var(--ov-line);

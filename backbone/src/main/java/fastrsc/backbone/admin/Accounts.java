@@ -960,14 +960,26 @@ public final class Accounts {
      * renewed by each use, and {@code max} after the login at most.
      *
      * @param players every user's logins, not only staff members'
+     * @param operatorSessions whether operator sessions ({@link #operatorSession}) are minted and hold: off, a mint is
+     *     refused and one already minted ends at its next use
      */
-    public record MapPolicy(boolean players, java.time.Duration idle, java.time.Duration max) {
+    public record MapPolicy(boolean players, java.time.Duration idle, java.time.Duration max, boolean operatorSessions) {
         public static final java.time.Duration IDLE = java.time.Duration.ofDays(30);
         public static final java.time.Duration MAX = java.time.Duration.ofDays(90);
 
-        /** Staff's logins alone, or every user's, with the default lengths. */
+        /** A policy with operator sessions off. */
+        public MapPolicy(boolean players, java.time.Duration idle, java.time.Duration max) {
+            this(players, idle, max, false);
+        }
+
+        /** Staff's logins alone, or every user's, with the default lengths, operator sessions off. */
         public static MapPolicy of(boolean players) {
             return new MapPolicy(players, IDLE, MAX);
+        }
+
+        /** This policy with operator sessions on or off. */
+        public MapPolicy withOperatorSessions(boolean on) {
+            return new MapPolicy(players, idle, max, on);
         }
     }
 
@@ -1024,24 +1036,34 @@ public final class Accounts {
         return start(user, login, staff, where, agent, policy);
     }
 
-    /** The provider an operator-minted session shows as ({@link #operatorSession}): {@code via} on the user's Sessions card. */
+    /** The provider an operator session shows as ({@link #operatorSession}): {@code via} on the user's Sessions card. */
     public static final String OPERATOR_VIA = "operator";
-    /** How long an operator-minted session holds unless asked for longer. */
-    public static final java.time.Duration OPERATOR_SESSION = java.time.Duration.ofHours(1);
-    /** The longest an operator-minted session may hold. */
-    public static final java.time.Duration OPERATOR_SESSION_MAX = java.time.Duration.ofHours(24);
+    /** The longest an operator session may hold. */
+    public static final java.time.Duration OPERATOR_SESSION_MAX = java.time.Duration.ofDays(30);
+    /** The longest an operator session's label. */
+    public static final int MAX_OPERATOR_LABEL = 40;
 
     /**
-     * An ordinary website session of user {@code user}, minted by the operator on the box ({@code UsersCli session}): no
-     * login of the user's signs it in, it shows on their Sessions card as the operator's ({@link #OPERATOR_VIA}), they
-     * can revoke it as any other, and it holds for {@code lifetime} (at most {@link #OPERATOR_SESSION_MAX}) whatever its
-     * use, the website's own idle and longest lengths applying too. A staff row ({@code operator_session}) names the user
-     * and the session, never its token. Its token, the cookie's value, is in the answer alone. Refused for a user banned
-     * ({@link Refusal#FORBIDDEN}) and a lifetime out of range ({@link Refusal#RULES}).
+     * An ordinary website session of user {@code user}, minted by the operator (the admin API's {@code POST
+     * /v1/users/{user}/sessions}) while the policy has {@link MapPolicy#operatorSessions} on: no login of the user's signs
+     * it in, it shows on their Sessions card as the operator's ({@link #OPERATOR_VIA}) under {@code label}, they can
+     * revoke it as any other, and it holds for {@code lifetime} (whole hours, 1 h to {@link #OPERATOR_SESSION_MAX})
+     * whatever its use, the website's own idle and longest lengths applying too, and only while the policy keeps operator
+     * sessions on ({@link MapRow#ended}). A staff row ({@code operator_session}) names the user, the session and its label,
+     * never its token. Its token, the cookie's value, is in the answer alone. Refused with operator sessions off and for a
+     * user banned ({@link Refusal#FORBIDDEN}), and for a lifetime or a label out of range ({@link Refusal#RULES}).
      */
-    public MapSession operatorSession(long user, java.time.Duration lifetime) {
-        if (lifetime.isNegative() || lifetime.isZero() || lifetime.compareTo(OPERATOR_SESSION_MAX) > 0) {
-            throw new Refused(Refusal.RULES, "a lifetime up to " + OPERATOR_SESSION_MAX.toHours() + " h");
+    public MapSession operatorSession(long user, java.time.Duration lifetime, String label, MapPolicy policy) {
+        if (!policy.operatorSessions()) {
+            throw new Refused(Refusal.FORBIDDEN, "operator sessions are off (site.operator_sessions)");
+        }
+        if (lifetime.compareTo(java.time.Duration.ofHours(1)) < 0 || lifetime.compareTo(OPERATOR_SESSION_MAX) > 0
+                || lifetime.toMillis() % 3_600_000 != 0) {
+            throw new Refused(Refusal.RULES, "hours is 1 to " + OPERATOR_SESSION_MAX.toHours());
+        }
+        String named = label == null ? "" : label.strip();
+        if (named.isEmpty() || named.length() > MAX_OPERATOR_LABEL || named.chars().anyMatch(java.lang.Character::isISOControl)) {
+            throw new Refused(Refusal.RULES, "label is 1 to " + MAX_OPERATOR_LABEL + " characters");
         }
         String id = sessionId(16);
         String token = token();
@@ -1062,7 +1084,8 @@ public final class Accounts {
                 }
             }
             try (PreparedStatement p = c.prepareStatement("INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff,"
-                    + " created_ms, last_seen_ms, expires_ms, peer, user_agent, operator_until_ms) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, '', '', ?)")) {
+                    + " created_ms, last_seen_ms, expires_ms, peer, user_agent, operator_until_ms, label)"
+                    + " VALUES (?, ?, ?, NULL, ?, ?, ?, ?, '', '', ?, ?)")) {
                 p.setString(1, id);
                 p.setBytes(2, sha256(token));
                 p.setLong(3, user);
@@ -1071,15 +1094,33 @@ public final class Accounts {
                 p.setLong(6, now);
                 p.setLong(7, until);
                 p.setLong(8, until);
+                p.setString(9, named);
                 p.executeUpdate();
             }
-            AccountRows.staffRow(c, 0, null, "operator", null, null, user, "operator_session",
-                    mapDetail("login", id, "until_ms", Long.toString(until)));
+            Map<String, Object> d = new java.util.LinkedHashMap<>();
+            d.put("event", "login");
+            d.put("session", id);
+            d.put("until_ms", Long.toString(until));
+            d.put("label", named);
+            AccountRows.staffRow(c, 0, null, "operator", null, null, user, "operator_session", Json.write(d));
             return null;
         });
         MapSession s = db.snapshot(c -> session(mapRow(c, "s.id = ?", p -> p.setString(1, id), false), null, until, now));
         return new MapSession(s.id(), token, s.expiresMs(), s.username(), s.group(), s.groupName(), s.staff(), s.characters(),
                 s.capabilities(), s.userId(), s.via(), s.banned());
+    }
+
+    /**
+     * The operator's end of user {@code user}'s operator session {@code session} (the admin API's {@code DELETE
+     * /v1/users/{user}/sessions/{id}}), as its user's revoke on the Sessions card ends it ({@link #endSessionOf}): false
+     * for no such operator session of theirs.
+     */
+    public boolean endOperatorSession(long user, String session) {
+        Boolean operator = db.snapshot(c -> {
+            MapRow r = mapRow(c, "s.id = ?", p -> p.setString(1, session), false);
+            return r != null && r.operator();
+        });
+        return operator && endSessionOf(user, session, "revoked by the operator");
     }
 
     /** The provider a View as session shows as ({@link #viewAs}): {@code via} on {@code /api/me}. */
@@ -1487,8 +1528,9 @@ public final class Accounts {
                 fastrsc.server.social.MapSession.key(session), false, atMs)));
     }
 
-    /** A user's live website session, as its own page lists it. */
-    public record UserSession(String id, long createdMs, long lastSeenMs, long expiresMs, String peer, String userAgent, String via) {}
+    /** A user's live website session, as its own page lists it: {@code label} an operator session's, null for any other. */
+    public record UserSession(String id, long createdMs, long lastSeenMs, long expiresMs, String peer, String userAgent, String via,
+            String label) {}
 
     /** The user's website sessions that hold now, newest first; a View as session is staff's, and not among them. */
     public List<UserSession> sessionsOf(long user, MapPolicy policy) {
@@ -1498,7 +1540,7 @@ public final class Accounts {
             for (MapRow r : mapRows(c, "s.user_id = ? AND s.viewed_by IS NULL", p -> p.setLong(1, user), false)) {
                 if (r.ended(now, policy) == null) {
                     out.add(new UserSession(r.id(), r.createdMs(), r.lastSeenMs(), r.expiresMs(), r.peer(), r.userAgent(),
-                            r.provider()));
+                            r.provider(), r.label()));
                 }
             }
             out.sort(java.util.Comparator.comparingLong(UserSession::createdMs).reversed());
@@ -1514,7 +1556,12 @@ public final class Accounts {
      */
     private record MapRow(String id, long user, String provider, boolean staffAtLogin, long createdMs, long lastSeenMs,
             long expiresMs, String username, int rank, long banned, String peer, String userAgent, List<String> characters,
-            boolean groupStaff, java.util.Set<StaffRules.Capability> capabilities, long operatorUntil, Viewer viewer) {
+            boolean groupStaff, java.util.Set<StaffRules.Capability> capabilities, long operatorUntil, Viewer viewer, String label) {
+
+        /** Whether the operator minted it ({@link #operatorSession}): no login of the user's, and no View as. */
+        boolean operator() {
+            return viewer == null && OPERATOR_VIA.equals(provider);
+        }
 
         /** Whether the session is staff's at {@code now}: its rank's, and no ban holding the user. */
         boolean staff(long now) {
@@ -1525,6 +1572,9 @@ public final class Accounts {
         String ended(long now, MapPolicy policy) {
             if (now >= expiresMs || now >= createdMs + policy.max().toMillis() || operatorUntil != 0 && now >= operatorUntil) {
                 return "expired";
+            }
+            if (operator() && !policy.operatorSessions()) {
+                return "revoked: operator sessions off";
             }
             if (viewer != null && (!viewer.holds() || until(viewer.banned(), now) || !viewable(viewer.rank(), rank))) {
                 return "revoked: View as no longer allowed";
@@ -1564,7 +1614,7 @@ public final class Accounts {
                 + " s.peer, s.user_agent, ARRAY(SELECT o.username FROM accounts o WHERE o.user_id = s.user_id ORDER BY lower(o.username)),"
                 + " coalesce(s.operator_until_ms, 0), s.viewed_by,"
                 + " coalesce((SELECT coalesce(nullif(x.display_name, ''), nullif(x.username, '')) FROM user_logins x WHERE x.user_id = v.id"
-                + " ORDER BY x.provider LIMIT 1), v.label), v.rank, v.banned_until_ms"
+                + " ORDER BY x.provider LIMIT 1), v.label), v.rank, v.banned_until_ms, s.label"
                 + " FROM website_sessions s JOIN users u ON u.id = s.user_id LEFT JOIN user_logins l ON l.id = s.login_id"
                 + " LEFT JOIN users v ON v.id = s.viewed_by"
                 + " WHERE " + where + " ORDER BY s.id" + (lock ? " FOR UPDATE OF s" : ""))) {
@@ -1581,7 +1631,8 @@ public final class Accounts {
                             rules.allows(rs.getInt(17), StaffRules.Capability.VIEW_AS));
                     out.add(new MapRow(rs.getString(1), rs.getLong(2), rs.getString(3), rs.getBoolean(4), rs.getLong(5), rs.getLong(6),
                             rs.getLong(7), rs.getString(8), rank, rs.getLong(10), rs.getString(11), rs.getString(12),
-                            List.of((String[]) rs.getArray(13).getArray()), rules.staff(rank), rules.held(rank), rs.getLong(14), viewer));
+                            List.of((String[]) rs.getArray(13).getArray()), rules.staff(rank), rules.held(rank), rs.getLong(14), viewer,
+                            rs.getString(19)));
                 }
             }
         }

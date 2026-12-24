@@ -1,0 +1,12 @@
+# Written by tools/content-tools (RustPort); not edited by hand.
+[package]
+name = "fastrsc-content-common"
+description = "Content plugins translated from the Java plugins by tools/content-tools (RustPort): common."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+fastrsc-content-api = { path = "../../../content-api" }
+fastrsc-java = { path = "../../../java" }

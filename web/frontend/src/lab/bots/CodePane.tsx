@@ -12,6 +12,7 @@ import type {TickResult} from "./lang/value.ts";
 import {API_FILES, LIBRARY_ITEMS, LIBRARY_SOURCE} from "./scriptSources.ts";
 import {isExample} from "./examples.ts";
 import {DataTips, Tooltip} from "@rsc-map-renderer/world3d";
+import {PageIcon} from "../../home/icons";
 import "./code.css";
 import {History, type Place} from "./history.ts";
 import {costDecorations, NoteLayer} from "./traceMarks.ts";
@@ -329,9 +330,13 @@ export function CodePane(props: {
     /** A tab dragged to `to`, the place among the tabs it is to have. */
     onMove: (tab: string, to: number) => void;
     onText: (path: string, text: string) => void;
-    /** The scripts, and the editor's "Run this script" on one. */
+    /** The scripts, the one the run is of, and the editor's "Run this file" on another. */
     scripts: ReadonlySet<string>;
+    running: string | null;
     onRunScript: (path: string) => void;
+    /** Whether the files' tree shows, and its toggle. */
+    tree: boolean;
+    onTree: () => void;
     errors: readonly FileError[];
     /** The latest tick, and the program that ran it: its files are marked where they are as it had them. */
     run: TickResult | null;
@@ -375,7 +380,7 @@ export function CodePane(props: {
     const viewsRef = useRef(new Map<string, monaco.editor.ICodeEditorViewState | null>());
     /** The tab the editor shows, and where to put it in the file once it shows: a ctrl-click's target. */
     const shownRef = useRef<string | null>(null);
-    const whereRef = useRef<{tab: string; where: monaco.IRange | monaco.IPosition} | null>(null);
+    const whereRef = useRef<{tab: string; where: monaco.IRange | monaco.IPosition; top?: number} | null>(null);
     const [shown, setShown] = useState<string | null>(null);
     /** The folder's text being compared, while it is the conflict's. */
     const [comparing, setComparing] = useState<string | null>(null);
@@ -434,7 +439,7 @@ export function CodePane(props: {
         const views = viewsRef.current;
         const place = (): Place => {
             const p = editor.getPosition() ?? {lineNumber: 1, column: 1};
-            return {file: shownRef.current ?? "", line: p.lineNumber, column: p.column};
+            return {file: shownRef.current ?? "", line: p.lineNumber, column: p.column, top: editor.getScrollTop()};
         };
         const showNav = () => setNav({back: history.canBack, forward: history.canForward});
         // While the editor is moved here, its cursor moves are not the user's.
@@ -451,6 +456,9 @@ export function CodePane(props: {
         showRef.current = (tab) => {
             const model = tab === null ? null : modelOf(tab);
             moving = true;
+            const w = whereRef.current;
+            // Going to a place in the file: where it opens is no stop on the way, and back never lands there.
+            const going = model !== null && w?.tab === tab;
             if (editor.getModel() !== model) {
                 const from = shownRef.current;
                 if (from !== null && editor.getModel()) views.set(from, editor.saveViewState());
@@ -462,12 +470,12 @@ export function CodePane(props: {
                 shownRef.current = model ? tab : null;
                 setShown(shownRef.current);
                 if (model && first) history.clear();
-                if (model) history.moved(place());
+                if (model && !going) history.moved(place());
             }
-            const w = whereRef.current;
-            if (model && w?.tab === tab) {
+            if (going) {
                 whereRef.current = null;
                 at(w.where);
+                if (w.top !== undefined) editor.setScrollTop(w.top);
                 history.moved(place());
             }
             moving = false;
@@ -479,9 +487,11 @@ export function CodePane(props: {
             else onOpenRef.current(tab);
         };
         stepRef.current = (back) => {
+            // Where it is now, scrolled as it is now, for the way back here.
+            if (shownRef.current !== null) history.settle(place());
             const p = back ? history.goBack() : history.goForward();
             if (p) {
-                whereRef.current = {tab: p.file, where: {lineNumber: p.line, column: p.column}};
+                whereRef.current = {tab: p.file, where: {lineNumber: p.line, column: p.column}, top: p.top};
                 if (p.file === shownRef.current) showRef.current?.(p.file);
                 else onOpenRef.current(p.file);
             }
@@ -507,7 +517,7 @@ export function CodePane(props: {
         scriptKeyRef.current = scriptKey;
         const runAction = editor.addAction({
             id: "fastrsc.runScript",
-            label: "Run this script",
+            label: "Run this file",
             precondition: "fastrscScript",
             contextMenuGroupId: "navigation",
             contextMenuOrder: 0,
@@ -731,6 +741,15 @@ export function CodePane(props: {
     return (
         <div className="bl-code" style={props.hidden ? {display: "none"} : undefined}>
             <nav className="bl-files" aria-label="Open files">
+                <button
+                    type="button"
+                    className={`bl-tree-toggle${props.tree ? " on" : ""}`}
+                    aria-label="Files"
+                    aria-expanded={props.tree}
+                    onClick={props.onTree}
+                >
+                    <PageIcon name="sidebar" />
+                </button>
                 <div
                     className="bl-tabstrip"
                     role="tablist"
@@ -745,7 +764,7 @@ export function CodePane(props: {
                             role="tab"
                             aria-selected={t === active}
                             data-tab={t}
-                            className={`bl-tab${t === active ? " on" : ""}${dragged === t ? " dragged" : ""}`}
+                            className={`bl-tab${t === active ? " on" : ""}${dragged === t ? " dragged" : ""}${t === props.running ? " running" : ""}`}
                             draggable
                             onDragStart={(e) => {
                                 setDragged(t);
@@ -815,6 +834,23 @@ export function CodePane(props: {
                     </button>
                 )}
             </nav>
+            {open !== null && props.scripts.has(open) && open !== props.running && (
+                <div className="bl-notrun">
+                    <span>
+                        Not running
+                        {props.running !== null && (
+                            <>
+                                {" "}
+                                · the run is <b>{props.running}</b>
+                            </>
+                        )}
+                    </span>
+                    <button type="button" className="bl-run-this" onClick={() => props.onRunScript(open)}>
+                        <PageIcon name="play" size={14} />
+                        Run this file
+                    </button>
+                </div>
+            )}
             {conflict && open !== null && (
                 <div className="bl-conflict" role="alert">
                     <span>
@@ -839,6 +875,7 @@ export function CodePane(props: {
             )}
             {/* monaco-component: Monaco scopes its theme colours to it, and draws its menus outside the editor. */}
             <div className="bl-monaco monaco-component" ref={hostAt} hidden={compare} />
+            {active === null && !compare && <p className="bl-code-empty">No file open</p>}
             <DataTips root={tipRoot} />
             {compare && <div className="bl-monaco monaco-component" ref={diffHostRef} />}
         </div>

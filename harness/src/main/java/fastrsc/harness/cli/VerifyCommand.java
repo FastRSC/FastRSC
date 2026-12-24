@@ -24,7 +24,11 @@ import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** {@code rrec verify}: each recording replayed into a fresh server of the target jar, several at once. */
+/**
+ * {@code rrec verify}: each recording replayed into a fresh server of the target, several at once. The target is a
+ * contract jar, loaded into this JVM, or {@code process:<executable>}, started with each {@code --target-arg} and asked
+ * over its standard streams ({@link fastrsc.harness.replay.ControlProtocol}).
+ */
 final class VerifyCommand {
 
     /**
@@ -41,15 +45,33 @@ final class VerifyCommand {
 
     private VerifyCommand() {}
 
+    /** {@code --target}'s jar, or its process with {@code --target-arg}'s arguments. */
+    static Verifier.TargetSpec target(String name, List<String> arguments) {
+        if (name.startsWith(Verifier.TargetSpec.PREFIX)) {
+            Path executable = Path.of(name.substring(Verifier.TargetSpec.PREFIX.length()));
+            if (!Files.isExecutable(executable) || Files.isDirectory(executable)) {
+                throw new Args.UsageException("no target executable at " + executable);
+            }
+            List<String> command = new ArrayList<>(List.of(executable.toAbsolutePath().toString()));
+            command.addAll(arguments);
+            return new Verifier.TargetSpec.Process(command);
+        }
+        if (!arguments.isEmpty()) {
+            throw new Args.UsageException("--target-arg goes with --target " + Verifier.TargetSpec.PREFIX + "<executable>");
+        }
+        Path jar = Path.of(name);
+        if (!Files.isRegularFile(jar)) {
+            throw new Args.UsageException("no target jar at " + jar);
+        }
+        return new Verifier.TargetSpec.Jar(jar);
+    }
+
     static int run(List<String> argv, PrintStream out, PrintStream err) throws IOException {
         Args args = new Args(argv,
-                Set.of("target", "data-root", "jobs", "out", "log-dir", "reference", "shuffle", "tick-timeout", "read-timeout", "relabel",
-                        "relabel-seed", "relabel-allow", "relabel-interests"),
+                Set.of("target", "target-arg", "data-root", "jobs", "out", "log-dir", "reference", "shuffle", "tick-timeout", "read-timeout",
+                        "relabel", "relabel-seed", "relabel-allow", "relabel-interests"),
                 Set.of("no-data-check", "no-dump", "fresh-loaders", "live-view"));
-        Path target = Path.of(args.required("target"));
-        if (!Files.isRegularFile(target)) {
-            throw new Args.UsageException("no target jar at " + target);
-        }
+        Verifier.TargetSpec target = target(args.required("target"), args.all("target-arg"));
         List<Path> roots = args.all("data-root").stream().map(Path::of).toList();
         for (Path r : roots) {
             if (!Files.isDirectory(r)) {
@@ -112,7 +134,20 @@ final class VerifyCommand {
         System.setOut(servers);
         System.setErr(servers);
         ExecutorService pool = Executors.newFixedThreadPool(jobs);
-        Verifier verifier = new Verifier(config);
+        Verifier verifier;
+        try {
+            verifier = new Verifier(config);
+        } catch (IOException | RuntimeException e) {
+            pool.shutdownNow();
+            System.setOut(savedOut);
+            System.setErr(savedErr);
+            servers.close();
+            if (e instanceof fastrsc.harness.replay.ProcessTarget.Gone gone) {
+                err.println("rrec: " + gone.getMessage());
+                return 1;
+            }
+            throw e;
+        }
         if (verifier.storeUrl() != null) {
             out.println("the worlds keep their rows on an embedded Postgres, " + verifier.storeUrl());
         }

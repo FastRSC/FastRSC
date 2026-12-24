@@ -1,0 +1,124 @@
+valid ? null
+= false
+valid ? 
+= false
+valid ? a
+= true
+valid ? A
+= true
+valid ? _
+= true
+valid ? .
+= false
+valid ?  
+= false
+valid ? a/b
+= true
+valid ? /a
+= false
+valid ? a/
+= false
+valid ? a//b
+= false
+valid ? .a
+= false
+valid ?  a
+= false
+valid ? a.
+= true
+valid ? a 
+= true
+valid ? _a
+= true
+valid ? a b
+= true
+valid ? a.b(c)-d
+= true
+valid ? scripts/old-cooker.ts
+= true
+valid ? a/b/c/d/e/f/g/h
+= true
+valid ? a/b/c/d/e/f/g/h/i
+= false
+valid ? xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+= true
+valid ? xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+= false
+valid ? xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz/wwwww
+= true
+valid ? xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz/wwwwww
+= false
+valid ? é
+= false
+valid ? aé
+= false
+valid ? a\x00
+= false
+valid ? a\\b
+= false
+valid ? a?b
+= false
+valid ? a*b
+= false
+valid ? a:b
+= false
+valid ? a\x09b
+= false
+valid ? a\nb
+= false
+valid ? -a
+= false
+valid ? (a)
+= false
+valid ? a/.b
+= false
+valid ? a/ b
+= false
+valid ? a/_b
+= true
+valid ? 😀
+= false
+valid ? a b
+= false
+valid ? ٣
+= false
+write api_negative
+! 400 rules api is a bot API version, 0 to 10 {}
+write api_next
+! 400 rules api is a bot API version, 0 to 10 {}
+write api_now
+= passed
+write api_zero
+= passed
+write bad_path
+! 400 rules not a file's path: segments of letters, digits, _ . ( ) - and spaces, at most 8 of them and 200 bytes {}
+write bad_path_and_text
+! 400 rules not a file's path: segments of letters, digits, _ . ( ) - and spaces, at most 8 of them and 200 bytes {}
+write empty_text
+= passed
+write most_bytes
+= passed
+write most_multibyte
+= passed
+write nul_text
+! 400 rules a file's text is text, with no NUL {}
+write null_path
+! 400 rules not a file's path: segments of letters, digits, _ . ( ) - and spaces, at most 8 of them and 200 bytes {}
+write null_text
+! 400 rules a file's text is text, with no NUL {}
+write past_most_bytes
+! 413 too_big a file is at most 131072 bytes; this is 131073 {fileMost=131072, userFiles=256, userMost=2097152}
+write past_most_multibyte
+! 413 too_big a file is at most 131072 bytes; this is 131074 {fileMost=131072, userFiles=256, userMost=2097152}
+rename bad_from
+! 400 rules not a file's path: segments of letters, digits, _ . ( ) - and spaces, at most 8 of them and 200 bytes {}
+rename bad_to
+! 400 rules not a file's path: segments of letters, digits, _ . ( ) - and spaces, at most 8 of them and 200 bytes {}
+rename case
+= passed
+rename null_to
+! 400 rules not a file's path: segments of letters, digits, _ . ( ) - and spaces, at most 8 of them and 200 bytes {}
+rename other
+= passed
+rename same
+! 400 rules a rename to the path it has {}

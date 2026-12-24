@@ -1,0 +1,494 @@
+//! `fastrsc.backbone.WorldNode`: one booted world's place in its deployment: its number, name and realm, the
+//! instance this boot holds, and its endpoint on the bus. Its heartbeat keeps the instance up; a heartbeat that finds
+//! the instance down (reaped while this world could not reach the database, or replaced by a newer boot) fences the
+//! world, which must then stop without saving anyone.
+//!
+//! A live heartbeat reaps nobody for one expiry after its world boots, and again after each beat of its own that
+//! comes late: a world that could not reach the database for a while cannot tell whether the others could, and after
+//! an outage of the database itself every instance's heartbeat is stale at once. Each world back from it refreshes its
+//! own before any judges another, so they all resume. A world cut off alone is still reaped by the others, whose beats
+//! never stopped, and then finds itself fenced.
+//!
+//! The heartbeat runs on a thread of its own and a connection of its own, outside the pool, opened again at the first
+//! beat after the server ended it: each world's first beat back then comes within a beat of the database answering
+//! again, which the grace relies on.
+//!
+//! The metrics endpoint is not built: [`Node::metrics`] gives what it would show.
+
+use crate::bus::endpoint::{Endpoint, Log};
+use crate::database::{Database, Own};
+use crate::deployment::{Deployment, seconds};
+use crate::outage::Outage;
+use crate::partitions::{self, DAY};
+use crate::sql::{P, get};
+use fastrsc_server::persist::StoreError;
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// What the metrics endpoint shows of a world's place in the deployment, while its heartbeat beats live.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Metrics {
+    /// `fastrsc_database_up`: whether the world's last heartbeat reached the database.
+    pub database_up: bool,
+    /// `fastrsc_heartbeat_age_seconds`.
+    pub heartbeat_age_seconds: f64,
+    /// `fastrsc_fenced`.
+    pub fenced: bool,
+    /// `fastrsc_worlds_reaped_total`.
+    pub worlds_reaped_total: u64,
+    /// `fastrsc_bus_lag_messages` and `fastrsc_bus_lag_seconds`, at the last heartbeat.
+    pub bus_lag_messages: i64,
+    pub bus_lag_seconds: f64,
+}
+
+/// What runs after each beat.
+type AfterBeat = Arc<dyn Fn() + Send + Sync>;
+
+/// The partitions' upkeep's state, under its lock: whether a pass runs, whether another was asked for while it ran,
+/// and the wall clock's day the last pass began in: [`NO_DAY`] for none or for a pass without the clock, and again
+/// after one could not reach the database.
+struct Upkeep {
+    upkeeping: bool,
+    again: bool,
+    day: i64,
+}
+
+/// The upkeep's day before its first pass, for a pass without the wall clock, and after one could not reach the
+/// database: with no clock, only a due beat passes.
+const NO_DAY: i64 = i64::MIN;
+
+fn upkeep_day(seconds: Option<i64>) -> i64 {
+    seconds.map_or(NO_DAY, |s| s.div_euclid(DAY))
+}
+
+/// The heartbeat's own: its connection, its count of beats, and when its last beat went through and before when it
+/// reaps nobody, on the monotonic clock.
+struct Beat {
+    line: Own,
+    beats: u64,
+    last_beat: Instant,
+}
+
+struct State {
+    log: Mutex<Log>,
+    beat: Mutex<Beat>,
+    fenced: AtomicBool,
+    closed: AtomicBool,
+    /// Wakes the heartbeat's sleep at a close.
+    wake: (Mutex<()>, Condvar),
+    beating: Mutex<Option<std::thread::JoinHandle<()>>>,
+    outage: Outage,
+    /// The live heartbeat's interval; none while the world beats only when its host asks.
+    every: Mutex<Option<Duration>>,
+    /// Before this a live heartbeat reaps nobody.
+    reap_from: Mutex<Instant>,
+    reaching: AtomicBool,
+    last_beat_seen: Mutex<Instant>,
+    reaped_total: AtomicU64,
+    after_beats: Mutex<Vec<(u64, AfterBeat)>>,
+    after_beat_numbers: AtomicU64,
+    bus_lag_messages: AtomicI64,
+    bus_lag_seconds: Mutex<f64>,
+    /// The world's wall clock (ms), once its store has booted: the days `game_log`'s partitions are of.
+    wall_clock: Mutex<Option<Arc<dyn Fn() -> i64 + Send + Sync>>>,
+    game_log_retention: Mutex<Option<i32>>,
+    login_history_retention: Mutex<Option<i32>>,
+    upkeep: Mutex<Upkeep>,
+}
+
+/// One booted world's place in its deployment. Each copy is the same node.
+#[derive(Clone)]
+pub struct Node {
+    pub deployment: Deployment,
+    pub number: i32,
+    pub name: String,
+    pub realm: String,
+    /// The realm's id in the schema (`realms.id`).
+    pub realm_id: i16,
+    pub instance: i64,
+    pub endpoint: Arc<dyn Endpoint>,
+    state: Arc<State>,
+}
+
+impl Node {
+    pub(crate) fn new(
+        deployment: Deployment,
+        number: i32,
+        name: &str,
+        realm: &str,
+        realm_id: i16,
+        instance: i64,
+        endpoint: Arc<dyn Endpoint>,
+    ) -> Node {
+        let line = deployment.db().own(&format!("heartbeat {number}"), None);
+        let now = Instant::now();
+        let state = Arc::new(State {
+            log: Mutex::new(Arc::new(|line| eprintln!("{line}"))),
+            beat: Mutex::new(Beat { line, beats: 0, last_beat: now }),
+            fenced: AtomicBool::new(false),
+            closed: AtomicBool::new(false),
+            wake: (Mutex::new(()), Condvar::new()),
+            beating: Mutex::new(None),
+            outage: Outage::stderr(&format!("heartbeat of world {number}")),
+            every: Mutex::new(None),
+            reap_from: Mutex::new(now),
+            reaching: AtomicBool::new(true),
+            last_beat_seen: Mutex::new(now),
+            reaped_total: AtomicU64::new(0),
+            after_beats: Mutex::new(Vec::new()),
+            after_beat_numbers: AtomicU64::new(0),
+            bus_lag_messages: AtomicI64::new(0),
+            bus_lag_seconds: Mutex::new(0.0),
+            wall_clock: Mutex::new(None),
+            game_log_retention: Mutex::new(None),
+            login_history_retention: Mutex::new(None),
+            upkeep: Mutex::new(Upkeep { upkeeping: false, again: false, day: NO_DAY }),
+        });
+        Node {
+            deployment,
+            number,
+            name: name.to_string(),
+            realm: realm.to_string(),
+            realm_id,
+            instance,
+            endpoint,
+            state,
+        }
+    }
+
+    pub fn db(&self) -> &Database {
+        self.deployment.db()
+    }
+
+    /// A line for the world's log.
+    pub fn log_line(&self, line: &str) {
+        let log = lock(&self.state.log).clone();
+        log(line);
+    }
+
+    /// Where the world's backbone logs: standard error until the world has booted, then the world's log.
+    pub fn set_log(&self, log: Log) {
+        *lock(&self.state.log) = log.clone();
+        self.state.outage.log(log);
+    }
+
+    /// The world's wall clock in ms, which the partitions' upkeep keeps `game_log`'s days by; given as its store
+    /// boots, when a live world's upkeep makes today's partition at once, before any line can be written.
+    pub fn wall_clock(&self, ms: Arc<dyn Fn() -> i64 + Send + Sync>) {
+        *lock(&self.state.wall_clock) = Some(ms);
+        if lock(&self.state.every).is_some() {
+            self.upkeep(true);
+        }
+    }
+
+    /// `game_log_retention_days`: how many days before today the partitions' upkeep keeps; none keeps every day.
+    pub fn game_log_retention(&self, days: Option<i32>) {
+        *lock(&self.state.game_log_retention) = days;
+    }
+
+    /// `login_history_retention_days`: how many days the login history keeps; none keeps every month.
+    pub fn login_history_retention(&self, days: Option<i32>) {
+        *lock(&self.state.login_history_retention) = days;
+    }
+
+    /// Whether this instance has been declared down: nothing it writes is accepted any more.
+    pub fn fenced(&self) -> bool {
+        self.state.fenced.load(Ordering::SeqCst) || self.endpoint.fenced()
+    }
+
+    /// One heartbeat: this instance's, then a sweep that reaps every other instance whose heartbeat has gone stale,
+    /// and every hundredth beat the bus's pruning. A live heartbeat sweeps only once its world has beaten on time for
+    /// an expiry, and starts a pass of the partitions' upkeep at its first beat, at every hundredth and when the wall
+    /// clock's day has changed. The worlds this beat reaped.
+    pub fn heartbeat(&self) -> Result<Vec<i32>, StoreError> {
+        let (number, instance) = (self.number, self.instance);
+        let mut beat = lock(&self.state.beat);
+        let up = beat.line.tx(|c| {
+            // A beat lost to a crash of the database is a second older, against an expiry of many (docs/schema.md
+            // §5, decision 5): it commits without waiting for the flush.
+            c.update("SET LOCAL synchronous_commit = off", &[])?;
+            Ok(c.update(
+                "UPDATE worlds SET heartbeat = now() WHERE number = ? AND instance = ? AND up",
+                &[P::Int(number), P::Long(instance)],
+            )? == 1)
+        })?;
+        if !up {
+            self.state.fenced.store(true, Ordering::SeqCst);
+            return Ok(Vec::new());
+        }
+        drop(beat);
+        let after: Vec<_> = lock(&self.state.after_beats).iter().map(|(_, f)| f.clone()).collect();
+        for f in after {
+            f();
+        }
+        let mut beat = lock(&self.state.beat);
+        let interval = *lock(&self.state.every);
+        let now = Instant::now();
+        let since = now.duration_since(beat.last_beat);
+        if let Some(i) = interval
+            && since > i * 3 / 2
+        {
+            *lock(&self.state.reap_from) = now + self.deployment.expiry();
+            self.state.outage.line(&format!(
+                "beat again after {} s: reaping no world for the next {} s, so that every world back from the same outage beats first",
+                since.as_secs(),
+                self.deployment.expiry().as_secs()
+            ));
+        }
+        beat.last_beat = now;
+        let reaped =
+            if interval.is_none() || now >= *lock(&self.state.reap_from) { self.reap(&mut beat)? } else { Vec::new() };
+        self.state.reaped_total.fetch_add(reaped.len() as u64, Ordering::SeqCst);
+        beat.beats += 1;
+        let beats = beat.beats;
+        if beats.is_multiple_of(100) && self.deployment.bus().in_database() {
+            let keep = self.deployment.bus_retention();
+            beat.line.tx(|c| Ok(crate::bus::pg_bus::prune(c, keep)?))?;
+        }
+        if interval.is_some() {
+            self.upkeep(beats % 100 == 1);
+        }
+        if interval.is_some() && self.deployment.bus().in_database() {
+            self.bus_lag(&mut beat)?;
+        }
+        Ok(reaped)
+    }
+
+    /// A pass of the partitions' upkeep on a thread of its own, so a closed day's index, which reads the whole day,
+    /// never holds up a beat: when `due`, or when the wall clock's day has changed since the last pass began. One
+    /// asked for while one runs follows it.
+    fn upkeep(&self, due: bool) {
+        let day = upkeep_day(self.wall_seconds());
+        {
+            let mut u = lock(&self.state.upkeep);
+            if !due && u.day == day {
+                return;
+            }
+            if u.upkeeping {
+                u.again = true;
+                return;
+            }
+            u.upkeeping = true;
+        }
+        let node = self.clone();
+        std::thread::Builder::new()
+            .name(format!("partitions {}", self.number))
+            .spawn(move || node.upkeep_passes())
+            .expect("the partitions' thread");
+    }
+
+    fn upkeep_passes(&self) {
+        loop {
+            let (seconds, retention, login_retention) = {
+                let mut u = lock(&self.state.upkeep);
+                let seconds = self.wall_seconds();
+                u.day = upkeep_day(seconds);
+                u.again = false;
+                (seconds, *lock(&self.state.game_log_retention), *lock(&self.state.login_history_retention))
+            };
+            let log = lock(&self.state.log).clone();
+            match partitions::upkeep(self.db(), seconds, retention, login_retention, &*log) {
+                Ok(p) => {
+                    if !p.made.is_empty() || !p.indexed.is_empty() || !p.dropped.is_empty() || p.closed > 0 {
+                        log(&format!(
+                            "partitions: made {}, indexed {}, dropped {}{}",
+                            java_list(&p.made),
+                            java_list(&p.indexed),
+                            java_list(&p.dropped),
+                            if p.closed > 0 {
+                                format!(", closed {} login sessions of instances down", p.closed)
+                            } else {
+                                String::new()
+                            }
+                        ));
+                    }
+                }
+                Err(e) => {
+                    let e = StoreError::from(e);
+                    if Outage::out_of_reach(&e) {
+                        // The heartbeat logs the outage; the first beat that reaches the database again passes again.
+                        lock(&self.state.upkeep).day = NO_DAY;
+                    } else {
+                        log(&format!("partitions: a pass failed, trying again at a later beat: {e}"));
+                    }
+                }
+            }
+            let mut u = lock(&self.state.upkeep);
+            if !u.again {
+                u.upkeeping = false;
+                return;
+            }
+        }
+    }
+
+    /// The world's wall clock in seconds, none before its store has booted.
+    fn wall_seconds(&self) -> Option<i64> {
+        lock(&self.state.wall_clock).as_ref().map(|clock| clock().div_euclid(1000))
+    }
+
+    /// The messages for this world past what its bus reader has read: how many, and how long the oldest has waited.
+    fn bus_lag(&self, beat: &mut Beat) -> Result<(), StoreError> {
+        let through = self.endpoint.read_through();
+        if through < 0 {
+            return Ok(());
+        }
+        let number = self.number;
+        let (messages, lag) = beat.line.tx(|c| {
+            let rows = c.query(
+                "SELECT count(*), coalesce(extract(epoch FROM now() - min(posted_at)), 0) FROM bus_messages WHERE id > ? AND (to_world = -1 OR (to_world = 0 OR to_world = ?) AND from_world <> ?)",
+                &[P::Long(through), P::Int(number), P::Int(number)],
+            )?;
+            Ok((get::long(&rows[0], 1)?, get::double(&rows[0], 2)?))
+        })?;
+        self.state.bus_lag_messages.store(messages, Ordering::SeqCst);
+        *lock(&self.state.bus_lag_seconds) = lag;
+        Ok(())
+    }
+
+    /// What the metrics endpoint would show of this world.
+    pub fn metrics(&self) -> Metrics {
+        Metrics {
+            database_up: self.state.reaching.load(Ordering::SeqCst),
+            heartbeat_age_seconds: lock(&self.state.last_beat_seen).elapsed().as_secs_f64(),
+            fenced: self.fenced(),
+            worlds_reaped_total: self.state.reaped_total.load(Ordering::SeqCst),
+            bus_lag_messages: self.state.bus_lag_messages.load(Ordering::SeqCst),
+            bus_lag_seconds: *lock(&self.state.bus_lag_seconds),
+        }
+    }
+
+    /// Whether this world may reap another now: stepped, always; live, once it has beaten on time for an expiry
+    /// since it booted or came back from an outage, so a world back from the same outage beats before it is reaped.
+    pub fn reaps(&self) -> bool {
+        lock(&self.state.every).is_none() || Instant::now() >= *lock(&self.state.reap_from)
+    }
+
+    /// Marks down every instance whose heartbeat is older than the deployment's expiry.
+    fn reap(&self, beat: &mut Beat) -> Result<Vec<i32>, StoreError> {
+        let expiry = self.deployment.expiry();
+        let deployment = self.deployment.clone();
+        let dead = beat.line.tx(|c| {
+            let mut out = Vec::new();
+            for r in c.query(
+                "SELECT number, instance FROM worlds WHERE up AND heartbeat < now() - make_interval(secs => ?) ORDER BY number FOR UPDATE SKIP LOCKED",
+                &[P::Double(seconds(expiry))],
+            )? {
+                out.push((get::int(&r, 1)?, get::long(&r, 2)?));
+            }
+            for &(world, instance) in &out {
+                deployment.down(c, world, instance)?;
+            }
+            Ok(out)
+        })?;
+        let mut numbers = Vec::with_capacity(dead.len());
+        for (world, instance) in dead {
+            self.deployment.down_after_commit(world, instance);
+            numbers.push(world);
+        }
+        Ok(numbers)
+    }
+
+    /// `then` after each beat that reached the database, on the heartbeat's thread, until the returned stop runs:
+    /// for work that waits for the database to answer again, which must not block the beat.
+    pub fn after_each_beat(&self, then: Arc<dyn Fn() + Send + Sync>) -> impl Fn() + Send + Sync + 'static {
+        let number = self.state.after_beat_numbers.fetch_add(1, Ordering::SeqCst);
+        lock(&self.state.after_beats).push((number, then));
+        let state = self.state.clone();
+        move || lock(&state.after_beats).retain(|(n, _)| *n != number)
+    }
+
+    /// Live: a heartbeat every `every` on a thread of its own, until close; no world reaped for an expiry first.
+    pub fn start_heartbeat(&self, every: Duration) {
+        let now = Instant::now();
+        lock(&self.state.beat).last_beat = now;
+        *lock(&self.state.reap_from) = now + self.deployment.expiry();
+        *lock(&self.state.every) = Some(every);
+        let node = self.clone();
+        let thread = std::thread::Builder::new()
+            .name(format!("heartbeat {}", self.number))
+            .spawn(move || {
+                node.beat_live(every);
+                lock(&node.state.beat).line.close();
+            })
+            .expect("the heartbeat's thread");
+        *lock(&self.state.beating) = Some(thread);
+    }
+
+    /// Beats every `every` until the node closes or the world is fenced.
+    fn beat_live(&self, every: Duration) {
+        while !self.state.closed.load(Ordering::SeqCst) && !self.state.fenced.load(Ordering::SeqCst) {
+            match self.heartbeat() {
+                Ok(_) => {
+                    self.state.outage.reached();
+                    self.state.reaching.store(true, Ordering::SeqCst);
+                    *lock(&self.state.last_beat_seen) = Instant::now();
+                }
+                Err(e) => {
+                    // Out of reach, the instance stays up until its heartbeat expires; a beat that fails otherwise
+                    // is beaten again, each failure logged.
+                    if !self.state.outage.wait_out(&e) {
+                        self.state.outage.line(&format!("a beat failed: {e}"));
+                    } else {
+                        self.state.reaching.store(false, Ordering::SeqCst);
+                    }
+                }
+            }
+            let (m, wake) = &self.state.wake;
+            let guard = lock(m);
+            if self.state.closed.load(Ordering::SeqCst) {
+                return;
+            }
+            let _ = wake.wait_timeout(guard, every);
+        }
+    }
+
+    /// A clean stop, after the world's final saves: the instance marked down, so its sessions are free and every
+    /// world sees its players go.
+    pub fn close(&self) {
+        if self.state.closed.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        {
+            let _guard = lock(&self.state.wake.0);
+            self.state.wake.1.notify_all();
+        }
+        match lock(&self.state.beating).take() {
+            // The thread closes its connection as it ends.
+            Some(t) => {
+                let _ = t.join();
+            }
+            None => lock(&self.state.beat).line.close(),
+        }
+        if !self.fenced() {
+            let (number, instance) = (self.number, self.instance);
+            let deployment = self.deployment.clone();
+            let marked = self.db().tx(|c| {
+                let rows = c.query(
+                    "SELECT 1 FROM worlds WHERE number = ? AND instance = ? AND up FOR UPDATE",
+                    &[P::Int(number), P::Long(instance)],
+                )?;
+                if rows.is_empty() {
+                    return Ok(false);
+                }
+                deployment.down(c, number, instance)?;
+                Ok(true)
+            });
+            match marked {
+                Ok(_) => self.deployment.down_after_commit(number, instance),
+                // The heartbeat expires and another world reaps the instance.
+                Err(e) => self.state.outage.line(&format!("could not mark the instance down at its stop: {e}")),
+            }
+        }
+        self.endpoint.close();
+    }
+}
+
+/// `List.toString`: `[a, b]`.
+fn java_list(v: &[String]) -> String {
+    format!("[{}]", v.join(", "))
+}

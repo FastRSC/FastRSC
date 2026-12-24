@@ -1,0 +1,50 @@
+/* A picker (Picker.tsx): its button as the page's fields, its list over the page (popup.css), a search on top. */
+.ov .pk-trigger {
+    justify-content: space-between;
+    min-width: 0;
+}
+.ov .pk-pop {
+    width: max(var(--anchor-width), 280px);
+    max-height: min(420px, var(--available-height));
+}
+.ov .pk-find {
+    flex: none;
+    margin: 6px;
+}
+.ov .pk-find input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    outline: none;
+}
+.ov .pk-list {
+    min-height: 0;
+    padding-bottom: 6px;
+    overflow-y: auto;
+    outline: none;
+    scrollbar-width: thin;
+}
+.ov .pk-sep {
+    margin: 8px 14px 4px;
+    color: var(--ov-text-3);
+    font-size: var(--ov-fs-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.ov .pk-row {
+    outline: none;
+    user-select: none;
+}
+.ov .pk-row[data-highlighted] {
+    background: var(--ov-press);
+}
+.ov .pk-row[data-selected] {
+    background: var(--ov-selected);
+}
+.ov .pk-none {
+    padding: 8px 14px;
+}

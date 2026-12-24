@@ -9,10 +9,6 @@ import fastrsc.server.protocol.Reference;
 import java.io.ByteArrayOutputStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.interfaces.RSAPrivateKey;
-import java.security.interfaces.RSAPublicKey;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -35,20 +31,16 @@ import org.junit.jupiter.api.Test;
  * long ones either side of the two-byte frame length.
  */
 @Tag("differential")
-class ParserDifferentialTest {
+public class ParserDifferentialTest {
 
     private static Reference ref;
     private static BothParsers both;
-    private static RsaKeys keys;
+    private static RsaKeys keys = fastrsc.server.protocol.ProtocolVectors.keys();
 
     @BeforeAll
     static void load() throws Exception {
         ref = new Reference(Reference.jar());
         both = new BothParsers(ref);
-        KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
-        g.initialize(512);
-        KeyPair pair = g.generateKeyPair();
-        keys = new RsaKeys((RSAPublicKey) pair.getPublic(), (RSAPrivateKey) pair.getPrivate());
         both.keys(keys);
     }
 
@@ -111,7 +103,7 @@ class ParserDifferentialTest {
     }
 
     /** The custom client's own shapes: newline-terminated strings, and every interface option with each sub-option. */
-    private static List<byte[]> customPayloads(int op, Random r) {
+    public static List<byte[]> customPayloads(int op, Random r) {
         List<byte[]> out = new ArrayList<>();
         String[] names = {"", "a", "Zezima", "name with space", "x".repeat(20)};
         switch (op) {
@@ -177,7 +169,7 @@ class ParserDifferentialTest {
         return concat(s.getBytes(StandardCharsets.ISO_8859_1), new byte[] {10});
     }
 
-    private static List<byte[]> payloads(int op, Random r) {
+    public static List<byte[]> payloads(int op, Random r) {
         List<byte[]> out = new ArrayList<>();
         for (int n = 0; n <= 16; n++) {
             out.add(new byte[n]);

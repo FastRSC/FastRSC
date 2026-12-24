@@ -87,11 +87,14 @@ export const QuotaStrip = memo(function QuotaStrip({
     uses,
     pinned = null,
     onPick,
+    compact = false,
 }: {
     uses: readonly TickUse[];
     /** The tick looked at, and what it took: kept once it is past the strip's ticks. */
     pinned?: TickUse | null;
     onPick?: (tick: number) => void;
+    /** The totals alone, no row for each kind: no taller than the strip. */
+    compact?: boolean;
 }) {
     // The pointer's column: the tick under it changes as the strip moves on beneath it.
     const [hover, setHover] = useState<number | null>(null);
@@ -119,7 +122,7 @@ export const QuotaStrip = memo(function QuotaStrip({
     // Before its first tick: a new bot's own bucket is full, the pool empty.
     const saved = last ? last.saved : cap;
     return (
-        <div className="bl-quota">
+        <div className={`bl-quota${compact ? " compact" : ""}`}>
             <div className="bl-quota-now">
                 <div className={`bl-bucket${last?.skipped ? " empty" : ""}`} key={last?.skipped ? last.tick : "bucket"}>
                     <div className="bl-bucket-head">
@@ -231,24 +234,25 @@ export const QuotaStrip = memo(function QuotaStrip({
                     </tr>
                 </thead>
                 <tbody>
-                    {KINDS.map((k) => (
-                        <tr key={k}>
-                            <th scope="row">
-                                <i className={`q-${k}`} />
-                                {NAMES[k]}
-                            </th>
-                            <Amount units={last ? last[k] : null} />
-                            <Amount units={s.ticks > 0 ? s.mean[k] : null} />
-                        </tr>
-                    ))}
+                    {!compact &&
+                        KINDS.map((k) => (
+                            <tr key={k}>
+                                <th scope="row">
+                                    <i className={`q-${k}`} />
+                                    {NAMES[k]}
+                                </th>
+                                <Amount units={last ? last[k] : null} />
+                                <Amount units={s.ticks > 0 ? s.mean[k] : null} />
+                            </tr>
+                        ))}
                     <tr className="total">
-                        <th scope="row">Spent of {cpu(BUDGET).value}</th>
+                        <th scope="row">{compact ? "Spent" : `Spent of ${cpu(BUDGET).value}`}</th>
                         <Amount units={last ? spentIn(last) : null} />
                         <Amount units={s.ticks > 0 ? KINDS.reduce((n, k) => n + s.mean[k], 0) : null} />
                     </tr>
                     <tr className={s.skipped > 0 ? "bad" : ""}>
                         <th scope="row">
-                            <i className="skipped" />
+                            {!compact && <i className="skipped" />}
                             Out of CPU
                         </th>
                         <td className="n">{s.skipped}</td>
@@ -256,18 +260,52 @@ export const QuotaStrip = memo(function QuotaStrip({
                             of {s.ticks}
                         </td>
                     </tr>
-                    <tr>
-                        <th scope="row">
-                            <i className="waited" />
-                            Routes waited
-                        </th>
-                        <td className="n">{s.waited}</td>
-                        <td className="u" colSpan={3}>
-                            of {s.ticks}
-                        </td>
-                    </tr>
+                    {!compact && (
+                        <tr>
+                            <th scope="row">
+                                <i className="waited" />
+                                Routes waited
+                            </th>
+                            <td className="n">{s.waited}</td>
+                            <td className="u" colSpan={3}>
+                                of {s.ticks}
+                            </td>
+                        </tr>
+                    )}
                 </tbody>
             </table>
         </div>
+    );
+});
+
+/** The strip's numbers in a line, for the diagnostics shut: what the last tick, or the one looked at, and the mean spent. */
+export const QuotaLine = memo(function QuotaLine({
+    uses,
+    pinned = null,
+}: {
+    uses: readonly TickUse[];
+    pinned?: TickUse | null;
+}) {
+    const s = summary(uses);
+    const last = pinned ?? s.last;
+    const text = (units: number | null) => {
+        if (units === null) return "–";
+        const c = cpu(units);
+        return `${c.value} ${c.unit}`;
+    };
+    return (
+        <span className="bl-quota-line">
+            <span>
+                Tick <b>{text(last ? spentIn(last) : null)}</b>
+            </span>
+            <span>
+                Mean <b>{text(s.ticks > 0 ? KINDS.reduce((n, k) => n + s.mean[k], 0) : null)}</b>
+            </span>
+            {s.skipped > 0 && (
+                <span className="bad">
+                    Out of CPU <b>{s.skipped}</b>
+                </span>
+            )}
+        </span>
     );
 });

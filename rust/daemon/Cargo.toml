@@ -1,0 +1,61 @@
+[package]
+name = "fastrsc-daemon"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# The game server's process: the engine with its host's side, the connections, the store and the replay harness's
+# control. A package of its own, since the store implements the engine's interfaces and so depends on it.
+[lib]
+name = "fastrsc_daemon"
+path = "src/lib.rs"
+
+[[bin]]
+name = "fastrsc-server"
+path = "src/main.rs"
+
+[[bin]]
+name = "audit-tool"
+path = "src/bin/audit-tool.rs"
+
+[[bin]]
+name = "crash-tool"
+path = "src/bin/crash-tool.rs"
+
+[[bin]]
+name = "inbound-tool"
+path = "src/bin/inbound-tool.rs"
+
+# The worlds of one process of a deployment, on its Postgres and bus.
+[[bin]]
+name = "fastrsc-deployment"
+path = "src/deployment_main.rs"
+
+# What points each client family at a deployment's worlds (ClientPointerTool).
+[[bin]]
+name = "fastrsc-client-pointers"
+path = "src/client_pointer_main.rs"
+
+[dependencies]
+fastrsc-server = { path = "../server" }
+fastrsc-backbone = { path = "../backbone", features = ["host"] }
+fastrsc-content = { path = "../content" }
+fastrsc-content-api = { path = "../content-api" }
+fastrsc-java = { path = "../java" }
+fastrsc-net = { path = "../net" }
+fastrsc-replay-control = { path = "../replay-control" }
+signal-hook = { version = "0.4", default-features = false, features = ["iterator"] }
+fastrsc-world = { path = "../world" }
+fastrsc-prelogin = { path = "../prelogin" }
+fastrsc-bot-transport = { path = "../bot-transport" }
+num-bigint = "0.4"
+
+[dev-dependencies]
+fastrsc-world = { path = "../world" }
+fastrsc-bot-transport = { path = "../bot-transport" }
+fastrsc-map = { path = "../map" }
+fastrsc-prelogin = { path = "../prelogin" }
+num-bigint = "0.4"
+# The store's tests' Postgres (../backbone/tests/common), which holds its port by an fcntl lock.
+rustix = { version = "1", default-features = false, features = ["std", "fs"] }

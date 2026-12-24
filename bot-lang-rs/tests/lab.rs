@@ -2,7 +2,7 @@
 //! function, a script's variables kept by name over an edit, the read that made a tick run again, in words, and a
 //! value and a tick's commands as the lab shows them.
 
-use bot_lang::api::{ANSWER_ITEM, BUDGET, Command, CompareOp, Name, again_cost, command_cost, host_cost};
+use bot_lang::api::{ANSWER_ITEM, BUDGET, Command, CompareOp, Name, again_cost, ask_cost, command_cost};
 use bot_lang::{Bot, Changed, Cx, Host, Inputs, Machine, Made, Program, Value, Watch, Watched};
 
 /// A host of a bot at `x` holding `items` things, each a handle of kind 1; `x` costs `charge` units beyond its cost.
@@ -33,6 +33,10 @@ impl Host for Lab {
 
     fn kind_name(&self, kind: u8) -> &str {
         KINDS[kind as usize]
+    }
+
+    fn thing_kind(&self, _: u8) -> Option<u16> {
+        None
     }
 
     fn bot(&mut self, cx: &mut Cx<u32>, name: Name, _: Option<&[Value<u32>]>) -> Value<u32> {
@@ -138,11 +142,11 @@ export function onTick(): Action {
     let (work, host_work, by) = seen.pop().expect("a tick");
     assert_eq!(
         host_work,
-        host_cost(Name::Inventory)
+        ask_cost(Name::Inventory, false)
             + 7 * ANSWER_ITEM
-            + host_cost(Name::X)
+            + ask_cost(Name::X, false)
             + 40
-            + again_cost(Name::X)
+            + again_cost(Name::X, 0, false)
             + command_cost(Command::Walk),
         "the host's answers: their costs, a list's items, and what they charged; bot.x asked again, its repeat price",
     );
@@ -151,7 +155,7 @@ export function onTick(): Action {
     assert_eq!(by.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["onTick", "act", "twice"]);
     assert_eq!(by.iter().map(|(_, w)| w).sum::<u32>(), work);
     // Both calls of twice are its own: two `bot.x`, charged, and the arithmetic.
-    assert!(by[2].1 > 2 * (host_cost(Name::X) + 40));
+    assert!(by[2].1 > 2 * (again_cost(Name::X, 0, false) + 40));
 }
 
 #[test]

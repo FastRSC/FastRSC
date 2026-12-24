@@ -65,263 +65,336 @@ interface SpellIds {
         id: 0;
         name: "Wind strike";
         level: 1;
+        kind: "spellDef";
         [defKind]: "spell";
     };
-    readonly CONFUSE: {id: 1; name: "Confuse"; level: 3; [defKind]: "spell"};
+    readonly CONFUSE: {
+        id: 1;
+        name: "Confuse";
+        level: 3;
+        kind: "spellDef";
+        [defKind]: "spell";
+    };
     readonly WATER_STRIKE: {
         id: 2;
         name: "Water strike";
         level: 5;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly ENCHANT_LVL_1_AMULET: {
         id: 3;
         name: "Enchant lvl-1 amulet";
         level: 7;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly EARTH_STRIKE: {
         id: 4;
         name: "Earth strike";
         level: 9;
+        kind: "spellDef";
         [defKind]: "spell";
     };
-    readonly WEAKEN: {id: 5; name: "Weaken"; level: 11; [defKind]: "spell"};
+    readonly WEAKEN: {
+        id: 5;
+        name: "Weaken";
+        level: 11;
+        kind: "spellDef";
+        [defKind]: "spell";
+    };
     readonly FIRE_STRIKE: {
         id: 6;
         name: "Fire strike";
         level: 13;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly BONES_TO_BANANAS: {
         id: 7;
         name: "Bones to bananas";
         level: 15;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly WIND_BOLT: {
         id: 8;
         name: "Wind bolt";
         level: 17;
+        kind: "spellDef";
         [defKind]: "spell";
     };
-    readonly CURSE: {id: 9; name: "Curse"; level: 19; [defKind]: "spell"};
+    readonly CURSE: {
+        id: 9;
+        name: "Curse";
+        level: 19;
+        kind: "spellDef";
+        [defKind]: "spell";
+    };
     readonly LOW_LEVEL_ALCHEMY: {
         id: 10;
         name: "Low level alchemy";
         level: 21;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly WATER_BOLT: {
         id: 11;
         name: "Water bolt";
         level: 23;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly VARROCK_TELEPORT: {
         id: 12;
         name: "Varrock teleport";
         level: 25;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly ENCHANT_LVL_2_AMULET: {
         id: 13;
         name: "Enchant lvl-2 amulet";
         level: 27;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly EARTH_BOLT: {
         id: 14;
         name: "Earth bolt";
         level: 29;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly LUMBRIDGE_TELEPORT: {
         id: 15;
         name: "Lumbridge teleport";
         level: 31;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly TELEKINETIC_GRAB: {
         id: 16;
         name: "Telekinetic grab";
         level: 33;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly FIRE_BOLT: {
         id: 17;
         name: "Fire bolt";
         level: 35;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly FALADOR_TELEPORT: {
         id: 18;
         name: "Falador teleport";
         level: 37;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly CRUMBLE_UNDEAD: {
         id: 19;
         name: "Crumble undead";
         level: 39;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly WIND_BLAST: {
         id: 20;
         name: "Wind blast";
         level: 41;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly SUPERHEAT_ITEM: {
         id: 21;
         name: "Superheat item";
         level: 43;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly CAMELOT_TELEPORT: {
         id: 22;
         name: "Camelot teleport";
         level: 45;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly WATER_BLAST: {
         id: 23;
         name: "Water blast";
         level: 47;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly ENCHANT_LVL_3_AMULET: {
         id: 24;
         name: "Enchant lvl-3 amulet";
         level: 49;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly IBAN_BLAST: {
         id: 25;
         name: "Iban blast";
         level: 50;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly ARDOUGNE_TELEPORT: {
         id: 26;
         name: "Ardougne teleport";
         level: 51;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly EARTH_BLAST: {
         id: 27;
         name: "Earth blast";
         level: 53;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly HIGH_LEVEL_ALCHEMY: {
         id: 28;
         name: "High level alchemy";
         level: 55;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly CHARGE_WATER_ORB: {
         id: 29;
         name: "Charge Water Orb";
         level: 56;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly ENCHANT_LVL_4_AMULET: {
         id: 30;
         name: "Enchant lvl-4 amulet";
         level: 57;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly WATCHTOWER_TELEPORT: {
         id: 31;
         name: "Watchtower teleport";
         level: 58;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly FIRE_BLAST: {
         id: 32;
         name: "Fire blast";
         level: 59;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly CLAWS_OF_GUTHIX: {
         id: 33;
         name: "Claws of Guthix";
         level: 60;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly SARADOMIN_STRIKE: {
         id: 34;
         name: "Saradomin strike";
         level: 60;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly FLAMES_OF_ZAMORAK: {
         id: 35;
         name: "Flames of Zamorak";
         level: 60;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly CHARGE_EARTH_ORB: {
         id: 36;
         name: "Charge earth Orb";
         level: 60;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly WIND_WAVE: {
         id: 37;
         name: "Wind wave";
         level: 62;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly CHARGE_FIRE_ORB: {
         id: 38;
         name: "Charge Fire Orb";
         level: 63;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly WATER_WAVE: {
         id: 39;
         name: "Water wave";
         level: 65;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly CHARGE_AIR_ORB: {
         id: 40;
         name: "Charge air Orb";
         level: 66;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly VULNERABILITY: {
         id: 41;
         name: "Vulnerability";
         level: 66;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly ENCHANT_LVL_5_AMULET: {
         id: 42;
         name: "Enchant lvl-5 amulet";
         level: 68;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly EARTH_WAVE: {
         id: 43;
         name: "Earth wave";
         level: 70;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly ENFEEBLE: {
         id: 44;
         name: "Enfeeble";
         level: 73;
+        kind: "spellDef";
         [defKind]: "spell";
     };
     readonly FIRE_WAVE: {
         id: 45;
         name: "Fire wave";
         level: 75;
+        kind: "spellDef";
         [defKind]: "spell";
     };
-    readonly STUN: {id: 46; name: "Stun"; level: 80; [defKind]: "spell"};
-    readonly CHARGE: {id: 47; name: "Charge"; level: 80; [defKind]: "spell"};
+    readonly STUN: {
+        id: 46;
+        name: "Stun";
+        level: 80;
+        kind: "spellDef";
+        [defKind]: "spell";
+    };
+    readonly CHARGE: {
+        id: 47;
+        name: "Charge";
+        level: 80;
+        kind: "spellDef";
+        [defKind]: "spell";
+    };
 }

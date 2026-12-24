@@ -1,0 +1,702 @@
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 776 120 651 1
+npc 45 122 651 1
+fight n0 p0
+fight p1 n1
+tick 3 1
+nstat n0 3 0
+stopfight n0
+stopfight n1
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 421 120 651 1
+npc 29 122 651 1
+fight p0 n0
+fight p1 n1
+tick 3 1
+dmg n0 r 501 60
+nstat n0 3 -4
+stopfight n0
+tick 6 1
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 232 120 651 1
+npc 47 122 651 1
+fight n0 p0
+fight p1 n1
+tick 1 1
+stopfight n0
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 184 120 651 1
+npc 184 122 651 1
+fight p0 n0
+fight p1 n1
+tick 1 1
+nstat n0 3 0
+stopfight n0
+tick 6 1
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 34 120 651 1
+npc 40 122 651 1
+fight n0 p0
+fight p1 n1
+tick 3 1
+dmg n0 r 501 60
+nstat n0 3 -4
+stopfight n0
+stopfight n1
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 263 120 651 1
+npc 204 122 651 1
+fight p0 n0
+fight p1 n1
+tick 4 1
+stopfight n0
+tick 6 1
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 60 120 651 1
+npc 57 122 651 1
+fight n0 p0
+fight p1 n1
+tick 3 1
+nstat n0 3 0
+stopfight n0
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 343 120 651 1
+npc 94 122 651 1
+fight p0 n0
+fight p1 n1
+tick 3 1
+dmg n0 r 501 60
+nstat n0 3 -4
+stopfight n0
+tick 6 1
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 195 120 651 1
+npc 25 122 651 1
+fight n0 p0
+fight p1 n1
+tick 5 1
+stopfight n0
+stopfight n1
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 271 120 651 1
+npc 158 122 651 1
+fight p0 n0
+fight p1 n1
+tick 1 1
+nstat n0 3 0
+stopfight n0
+tick 6 1
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 60 120 651 1
+npc 65 122 651 1
+fight n0 p0
+fight p1 n1
+tick 1 1
+dmg n0 r 501 60
+nstat n0 3 -4
+stopfight n0
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 57 120 651 1
+npc 29 122 651 1
+fight p0 n0
+fight p1 n1
+tick 1 1
+stopfight n0
+tick 6 1
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 53 120 651 1
+npc 67 122 651 1
+fight n0 p0
+fight p1 n1
+tick 3 1
+nstat n0 3 0
+stopfight n0
+stopfight n1
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 86 120 651 1
+npc 67 122 651 1
+fight p0 n0
+fight p1 n1
+tick 2 1
+dmg n0 r 501 60
+nstat n0 3 -4
+stopfight n0
+tick 6 1
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 567 120 651 1
+npc 37 122 651 1
+fight n0 p0
+fight p1 n1
+tick 1 1
+stopfight n0
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 70 120 651 1
+npc 63 122 651 1
+fight p0 n0
+fight p1 n1
+tick 2 1
+nstat n0 3 0
+stopfight n0
+tick 6 1
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 232 120 651 1
+npc 64 122 651 1
+fight n0 p0
+fight p1 n1
+tick 1 1
+dmg n0 r 501 60
+nstat n0 3 -4
+stopfight n0
+stopfight n1
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 3 120 651 1
+npc 80 122 651 1
+fight p0 n0
+fight p1 n1
+tick 3 1
+stopfight n0
+tick 6 1
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 41 120 651 1
+npc 94 122 651 1
+fight n0 p0
+fight p1 n1
+tick 5 1
+nstat n0 3 0
+stopfight n0
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 204 120 651 1
+npc 45 122 651 1
+fight p0 n0
+fight p1 n1
+tick 3 1
+dmg n0 r 501 60
+nstat n0 3 -4
+stopfight n0
+tick 6 1
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 555 120 651 1
+npc 199 122 651 1
+fight n0 p0
+fight p1 n1
+tick 2 1
+stopfight n0
+stopfight n1
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 47 120 651 1
+npc 158 122 651 1
+fight p0 n0
+fight p1 n1
+tick 1 1
+nstat n0 3 0
+stopfight n0
+tick 6 1
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 201 120 651 1
+npc 40 122 651 1
+fight n0 p0
+fight p1 n1
+tick 5 1
+dmg n0 r 501 60
+nstat n0 3 -4
+stopfight n0
+tick 6 0
+ground
+events
+world uranium.conf 0
+player 0 120 650
+ip p0 10.0.0.0
+stat p0 0 60 60 144000
+stat p0 1 60 60 144000
+stat p0 2 60 60 144000
+stat p0 3 70 70 196000
+stat p0 4 60 60 144000
+stat p0 5 60 60 144000
+stat p0 6 60 60 144000
+player 1 121 651
+ip p1 10.0.0.1
+stat p1 0 60 60 144000
+stat p1 1 60 60 144000
+stat p1 2 60 60 144000
+stat p1 3 70 70 196000
+stat p1 4 60 60 144000
+stat p1 5 60 60 144000
+stat p1 6 60 60 144000
+npc 195 120 651 1
+npc 100 122 651 1
+fight p0 n0
+fight p1 n1
+tick 2 1
+stopfight n0
+tick 6 1
+ground
+events

@@ -1,0 +1,437 @@
+# StaffView.text below the address capability, StaffView.address, LoginHistoryReads.Range.of, StaffEdits.uuid and LogQuery:
+# each case ("? <kind> <input>", escaped as StaffVectors.java escapes) and Java's answer ("= ") or what it threw ("! "),
+# from rust/admin/tests/parity/StaffVectors.java.
+? mask no address here
+= no address here
+? mask 10.1.1.1
+= [ip]
+? mask from 10.1.1.1.
+= from [ip].
+? mask from 10.1.1.1. Then 192.0.2.44, then 203.0.113.9!
+= from [ip]. Then [ip], then [ip]!
+? mask version 1.2.3.4.5
+= version 1.2.3.4.5
+? mask 1.2.3.4.5 and 6.7.8.9
+= 1.2.3.4.5 and [ip]
+? mask 999.999.999.999
+= [ip]
+? mask 1.2.3
+= 1.2.3
+? mask x1.2.3.4y
+= x[ip]y
+? mask 01.002.0003.4
+= 01.002.0003.4
+? mask a10.1.1.1
+= a[ip]
+? mask 10.1.1.1a
+= [ip]a
+? mask IP 10.9.9.9 muted
+= IP [ip] muted
+? mask Grp1 muted IP 10.9.9.9 for 60 minutes
+= Grp1 muted IP [ip] for 60 minutes
+? mask 2001:db8::1
+= [ip]
+? mask 2001:DB8:0:0:0:0:0:1
+= [ip]
+? mask ::1
+= [ip]
+? mask ::ffff:a09:909
+= [ip]
+? mask fe80::1%eth0
+= [ip]%eth0
+? mask at 12:30:45 today
+= at 12:30:45 today
+? mask a:b:c:d
+= [ip]
+? mask a:b:c:d:e
+= [ip]
+? mask 1:2:3:4:5:6:7:8
+= [ip]
+? mask 1:2:3:4:5:6:7:8:9
+= 1:2:3:4:5:6:7:8:9
+? mask ::
+= ::
+? mask 2001:db8::
+= [ip]
+? mask [2001:db8::5]:443
+= [[ip]]:443
+? mask ip=2001:db8:1:2::5,port=1
+= ip=[ip],port=1
+? mask 10.0.0.1/24
+= [ip]/24
+? mask ::ffff:10.1.1.1
+= ::ffff:[ip]
+? mask deadbeef::cafe
+= deadbeef::cafe
+? mask gg::1
+= gg[ip]
+? mask x::1
+= x[ip]
+? mask caf\u00e9 10.1.1.1 \u00fcn\u00efcode
+= caf\u00e9 [ip] \u00fcn\u00efcode
+? mask \u00e9::1
+= \u00e9[ip]
+? mask 2001:db8:1:2:3:4:5:6:7
+= 2001:db8:1:2:3:4:5:6:7
+? mask 1.1.1.1:8080
+= [ip]:8080
+? mask see 1.1.1.1:2001:db8::1
+= see [ip]:2001:db8::1
+? mask 
+= 
+? mask \n10.1.1.1\n
+= \n[ip]\n
+? mask 1.2.3.4.
+= [ip].
+? mask ..1.2.3.4..
+= ..[ip]..
+? mask 0.0.0.0
+= [ip]
+? mask 255.255.255.255 and 256.1.1.1
+= [ip] and [ip]
+? mask ::1::2
+= ::1::2
+? mask fe80:0:0:0:0:0:0:1x
+= [ip]x
+? address ip
+= true
+? address IP
+= true
+? address Ip
+= true
+? address peer
+= true
+? address PEER
+= true
+? address staff_ip
+= true
+? address player1_ip
+= true
+? address _ip
+= true
+? address ip_
+= false
+? address ips
+= false
+? address ip_address
+= true
+? address IP_ADDRESS
+= true
+? address ipaddress
+= false
+? address IpAddress
+= false
+? address creation_ip_address
+= true
+? address port
+= true
+? address Port
+= true
+? address forwardedFor
+= true
+? address forwarded_for
+= true
+? address forwardedfor
+= true
+? address FORWARDED_FOR
+= true
+? address clientUid
+= true
+? address client_uid
+= true
+? address clientuid
+= true
+? address zip
+= false
+? address tip
+= false
+? address host
+= false
+? address extra
+= false
+? address \u0130p
+= false
+? address \u0130P
+= false
+? address x_\u0130P
+= false
+? address K_ip
+= true
+? address \u212aip
+= false
+? address stra\u00dfe_ip
+= true
+? address \u03a3_IP
+= true
+? address port 
+= false
+? address 
+= false
+? address S\u00cd_IP
+= true
+? address x_\u0131p
+= false
+? address X_IP
+= true
+? range 10.0.0.5
+= 10.0.0.5 10.0.0.5
+? range 10.0.0.0/24
+= 10.0.0.0 10.0.0.255
+? range 10.0.0.99/24
+= 10.0.0.0 10.0.0.255
+? range  10.0.0.99/24 
+= 10.0.0.0 10.0.0.255
+? range 2001:db8:1:2::/64
+= 2001:db8:1:2:0:0:0:0 2001:db8:1:2:ffff:ffff:ffff:ffff
+? range 2001:db8:1::/48
+= 2001:db8:1:0:0:0:0:0 2001:db8:1:ffff:ffff:ffff:ffff:ffff
+? range 2001:db8::/8
+! IllegalArgumentException: ip's prefix is 16 to 128 bits: 2001:db8::/8
+? range 10.0.0.0/4
+! IllegalArgumentException: ip's prefix is 8 to 32 bits: 10.0.0.0/4
+? range 10.0.0.0/8
+= 10.0.0.0 10.255.255.255
+? range 10.0.0.0/7
+! IllegalArgumentException: ip's prefix is 8 to 32 bits: 10.0.0.0/7
+? range 10.0.0.0/32
+= 10.0.0.0 10.0.0.0
+? range 10.0.0.0/33
+! IllegalArgumentException: ip's prefix is 8 to 32 bits: 10.0.0.0/33
+? range 10.0.0.0/0
+! IllegalArgumentException: ip's prefix is 8 to 32 bits: 10.0.0.0/0
+? range 10.0.0.0/
+! IllegalArgumentException: ip's prefix is a number of bits: 10.0.0.0/
+? range 10.0.0.0/x
+! IllegalArgumentException: ip's prefix is a number of bits: 10.0.0.0/x
+? range 10.0.0.0/+24
+= 10.0.0.0 10.0.0.255
+? range 10.0.0.0/-1
+! IllegalArgumentException: ip's prefix is 8 to 32 bits: 10.0.0.0/-1
+? range 10.0.0.0/024
+= 10.0.0.0 10.0.0.255
+? range 10.0.0.0/24/1
+! IllegalArgumentException: ip's prefix is a number of bits: 10.0.0.0/24/1
+? range nonsense
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: nonsense
+? range 
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: 
+? range /24
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: /24
+? range fe80::1%eth0
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: fe80::1%eth0
+? range fe80::1%1/64
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: fe80::1%1/64
+? range ::1
+= 0:0:0:0:0:0:0:1 0:0:0:0:0:0:0:1
+? range ::
+= 0:0:0:0:0:0:0:0 0:0:0:0:0:0:0:0
+? range ::/16
+= 0:0:0:0:0:0:0:0 0:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+? range ::ffff:10.1.1.1
+= 10.1.1.1 10.1.1.1
+? range ::ffff:10.1.1.1/16
+= 10.1.0.0 10.1.255.255
+? range ::ffff:10.1.1.1/24
+= 10.1.1.0 10.1.1.255
+? range ::10.1.1.1
+= 0:0:0:0:0:0:a01:101 0:0:0:0:0:0:a01:101
+? range ::10.1.1.1/120
+= 0:0:0:0:0:0:a01:100 0:0:0:0:0:0:a01:1ff
+? range 2001:db8::1/128
+= 2001:db8:0:0:0:0:0:1 2001:db8:0:0:0:0:0:1
+? range 2001:db8::1/129
+! IllegalArgumentException: ip's prefix is 16 to 128 bits: 2001:db8::1/129
+? range 2001:DB8::ABCD/112
+= 2001:db8:0:0:0:0:0:0 2001:db8:0:0:0:0:0:ffff
+? range 1.2.3
+= 1.2.0.3 1.2.0.3
+? range 1.2.3.4.5
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: 1.2.3.4.5
+? range 256.1.1.1
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: 256.1.1.1
+? range 01.2.3.4
+= 1.2.3.4 1.2.3.4
+? range 1.2.3.04
+= 1.2.3.4 1.2.3.4
+? range 0x1.2.3.4
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: 0x1.2.3.4
+? range 1.2.3.4 
+= 1.2.3.4 1.2.3.4
+? range \t1.2.3.4\n
+= 1.2.3.4 1.2.3.4
+? range 1:2:3:4:5:6:7:8
+= 1:2:3:4:5:6:7:8 1:2:3:4:5:6:7:8
+? range 1:2:3:4:5:6:7:8:9
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: 1:2:3:4:5:6:7:8:9
+? range 1::2::3
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: 1::2::3
+? range 12345::1
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: 12345::1
+? range [::1]
+= 0:0:0:0:0:0:0:1 0:0:0:0:0:0:0:1
+? range ::1/16
+= 0:0:0:0:0:0:0:0 0:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+? range 2001:db8::/16
+= 2001:0:0:0:0:0:0:0 2001:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+? range 10.1.1.1/\u0661\u0666
+= 10.1.0.0 10.1.255.255
+? range 10.1.1.1/16 
+= 10.1.0.0 10.1.255.255
+? range 1.2.3.4/ 16
+! IllegalArgumentException: ip's prefix is a number of bits: 1.2.3.4/ 16
+? range 192.0.2.1/31
+= 192.0.2.0 192.0.2.1
+? range 203.0.113.200/25
+= 203.0.113.128 203.0.113.255
+? range 198.51.100.7/30
+= 198.51.100.4 198.51.100.7
+? range 2001:db8:0:0:0:0:2:1
+= 2001:db8:0:0:0:0:2:1 2001:db8:0:0:0:0:2:1
+? range 2001:db8::0:1/127
+= 2001:db8:0:0:0:0:0:0 2001:db8:0:0:0:0:0:1
+? range 1:2:3:4:5:6:1.2.3.4
+= 1:2:3:4:5:6:102:304 1:2:3:4:5:6:102:304
+? range 1:2:3:4:5:1.2.3.4
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: 1:2:3:4:5:1.2.3.4
+? range ::1.2.3.4.5
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: ::1.2.3.4.5
+? range 1.2.3.4/2147483648
+! IllegalArgumentException: ip's prefix is a number of bits: 1.2.3.4/2147483648
+? range 1.2.3.4/99999999999
+! IllegalArgumentException: ip's prefix is a number of bits: 1.2.3.4/99999999999
+? range \u00a010.0.0.1
+! IllegalArgumentException: ip is an IPv4 or IPv6 address, or one with /prefix: \u00a010.0.0.1
+? range \u200310.0.0.1
+= 10.0.0.1 10.0.0.1
+? range \u300010.0.0.1
+= 10.0.0.1 10.0.0.1
+? uuid 123e4567-e89b-12d3-a456-426614174000
+= 123e4567-e89b-12d3-a456-426614174000
+? uuid 123E4567-E89B-12D3-A456-426614174000
+= 123e4567-e89b-12d3-a456-426614174000
+? uuid 00000000-0000-0000-0000-000000000000
+= 00000000-0000-0000-0000-000000000000
+? uuid ffffffff-ffff-ffff-ffff-ffffffffffff
+= ffffffff-ffff-ffff-ffff-ffffffffffff
+? uuid 1-2-3-4-5
+= 00000001-0002-0003-0004-000000000005
+? uuid 1-2-3-4-123456789abc
+= 00000001-0002-0003-0004-123456789abc
+? uuid 123e4567-e89b-12d3-a456-4266141740001
+! Refused: an edit's id is a UUID
+? uuid 123e4567-e89b-12d3-a456-42661417400
+= 123e4567-e89b-12d3-a456-042661417400
+? uuid 123e4567e89b12d3a456426614174000
+! Refused: an edit's id is a UUID
+? uuid 123e4567-e89b-12d3-a456
+! Refused: an edit's id is a UUID
+? uuid null
+! Refused: an edit's id is a UUID
+? uuid 
+! Refused: an edit's id is a UUID
+? uuid g23e4567-e89b-12d3-a456-426614174000
+! Refused: an edit's id is a UUID
+? uuid +1-+2-+3-+4-+5
+= 00000001-0002-0003-0004-000000000005
+? uuid -1--2--3--4--5
+! Refused: an edit's id is a UUID
+? uuid 1-2-3-4-1234567890123
+= 00000001-0002-0003-0004-234567890123
+? uuid 00001-2-3-4-5
+= 00000001-0002-0003-0004-000000000005
+? uuid 123e4567-e89b-12d3-a456-42661417400g
+! Refused: an edit's id is a UUID
+? uuid  123e4567-e89b-12d3-a456-426614174000
+! Refused: an edit's id is a UUID
+? uuid 123e4567-e89b-12d3-a456-426614174000 
+! Refused: an edit's id is a UUID
+? uuid 1-2-3-4-5-6
+! Refused: an edit's id is a UUID
+? uuid 12345-2-3-4-5
+= 00012345-0002-0003-0004-000000000005
+? uuid 1-12345-3-4-5
+= 00000001-2345-0003-0004-000000000005
+? uuid 1-2-12345-4-5
+= 00000001-0002-2345-0004-000000000005
+? uuid 1-2-3-12345-5
+= 00000001-0002-0003-2345-000000000005
+? uuid 123456789-2-3-4-5
+= 23456789-0002-0003-0004-000000000005
+? uuid --------
+! Refused: an edit's id is a UUID
+? uuid 1-2-3-4-\u0661
+= 00000001-0002-0003-0004-000000000001
+? uuid \u0661-2-3-4-5
+= 00000001-0002-0003-0004-000000000005
+? uuid 123e4567-e89b-12d3-a456-4266141740\u0661\u0662
+= 123e4567-e89b-12d3-a456-426614174012
+? uuid +123e456-e89b-12d3-a456-426614174000
+= 0123e456-e89b-12d3-a456-426614174000
+? uuid 0x23e4567-e89b-12d3-a456-426614174000
+! Refused: an edit's id is a UUID
+? uuid 1-2-3-4-ffffffffffff
+= 00000001-0002-0003-0004-ffffffffffff
+? uuid 1-2-3-4-1ffffffffffff
+= 00000001-0002-0003-0004-ffffffffffff
+? uuid fffffffff-2-3-4-5
+= ffffffff-0002-0003-0004-000000000005
+? uuid 1-2--4-5
+! Refused: an edit's id is a UUID
+? query {"from": 1794531600, "to": 1794618001, "limit": 100}
+= {"from_ws":1794531600,"to_ws":1794618001,"limit":100}
+? query {"from": 1794531600, "to": 1794531600, "limit": 100}
+! Refused: a log search's end is after its start
+? query {"from": 1794531600, "to": 1794531599, "limit": 100}
+! Refused: a log search's end is after its start
+? query {"from": 1760058000, "to": 1794618000, "limit": 100}
+= {"from_ws":1760058000,"to_ws":1794618000,"limit":100}
+? query {"from": 1760057999, "to": 1794618000, "limit": 100}
+! Refused: a log search spans at most 400 days
+? query {"from": 1794531600, "to": 1794618001, "limit": 0}
+! Refused: a log search's limit is 1 to 10000
+? query {"from": 1794531600, "to": 1794618001, "limit": 10000}
+= {"from_ws":1794531600,"to_ws":1794618001,"limit":10000}
+? query {"from": 1794531600, "to": 1794618001, "limit": 10001}
+! Refused: a log search's limit is 1 to 10000
+? query {"from": 1794531600, "to": 1794618001, "limit": -5}
+! Refused: a log search's limit is 1 to 10000
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": ["chat"]}
+= {"from_ws":1794531600,"to_ws":1794618001,"kinds":["chat"],"limit":100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": ["global", "private", "chat", "trade", "generic", "live_feed", "drop"]}
+= {"from_ws":1794531600,"to_ws":1794618001,"kinds":["chat","drop","generic","global","live_feed","private","trade"],"limit":100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": ["shout"]}
+! Refused: no log kind is named shout (one of [chat, drop, generic, global, live_feed, private, trade])
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": ["Chat"]}
+! Refused: no log kind is named Chat (one of [chat, drop, generic, global, live_feed, private, trade])
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": ["chat", "chat"]}
+= {"from_ws":1794531600,"to_ws":1794618001,"kinds":["chat"],"limit":100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "kinds": []}
+= {"from_ws":1794531600,"to_ws":1794618001,"limit":100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "worlds": [3, 1, 2]}
+= {"from_ws":1794531600,"to_ws":1794618001,"worlds":[1,2,3],"limit":100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "worlds": []}
+= {"from_ws":1794531600,"to_ws":1794618001,"limit":100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "worlds": [-1, 2147483647]}
+= {"from_ws":1794531600,"to_ws":1794618001,"worlds":[-1,2147483647],"limit":100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "actor": "Victim", "target": "Other", "party": "Third", "realm": "radium", "text": "hello", "cursor": "1:2:3"}
+= {"from_ws":1794531600,"to_ws":1794618001,"actor":"Victim","target":"Other","party":"Third","realm":"radium","text":"hello","cursor":"1:2:3","limit":100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": ""}
+! Refused: a log search's text is 1 to 200 characters
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+= {"from_ws":1794531600,"to_ws":1794618001,"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","limit":100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+! Refused: a log search's text is 1 to 200 characters
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"}
+= {"from_ws":1794531600,"to_ws":1794618001,"text":"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00","limit":100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"}
+! Refused: a log search's text is 1 to 200 characters
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "text": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"}
+= {"from_ws":1794531600,"to_ws":1794618001,"text":"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9","limit":100}
+? query {"from": 1794531600, "to": 1794618001, "limit": 100, "actor": "", "realm": ""}
+= {"from_ws":1794531600,"to_ws":1794618001,"actor":"","realm":"","limit":100}
+? query {"from": -9223372036854775807, "to": 9223372036854775807, "limit": 100}
+= {"from_ws":-9223372036854775807,"to_ws":9223372036854775807,"limit":100}
+? query {"from": 9223372036854775000, "to": -9223372036854775000, "limit": 100}
+! Refused: a log search's end is after its start
+? query {"from": 1794531600, "to": 1794618001, "limit": 1, "kinds": ["drop", "chat"], "worlds": [2, 1], "text": "\u00dcn\u00ef"}
+= {"from_ws":1794531600,"to_ws":1794618001,"kinds":["chat","drop"],"worlds":[1,2],"text":"\u00dcn\u00ef","limit":1}

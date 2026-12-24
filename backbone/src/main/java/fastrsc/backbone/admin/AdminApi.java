@@ -66,6 +66,7 @@ public final class AdminApi implements AutoCloseable {
          * admin.map_player_logins = true                 (default: every account logs in to the website; false: staff alone)
          * admin.map_session_days = 30                    (default: a map session's life after its last use)
          * admin.map_session_max_days = 90                (default: a map session's life after its login, at most)
+         * site.operator_sessions = false                 (default: true mints operator sessions, and they hold)
          * </pre>
          */
         public static Settings of(Properties p, Path base) throws IOException {
@@ -95,7 +96,10 @@ public final class AdminApi implements AutoCloseable {
             return scratch.isEmpty() ? Path.of(System.getProperty("java.io.tmpdir")) : base.resolve(scratch);
         }
 
-        /** The world map's logins as {@code admin.map_player_logins}, {@code .map_session_days} and {@code .map_session_max_days} say. */
+        /**
+         * The world map's logins as {@code admin.map_player_logins}, {@code .map_session_days} and {@code
+         * .map_session_max_days} say, and operator sessions as {@code site.operator_sessions} does.
+         */
         public static Accounts.MapPolicy mapPolicy(Properties p) {
             String players = p.getProperty("admin.map_player_logins", "true").trim();
             if (!players.equals("true") && !players.equals("false")) {
@@ -106,7 +110,12 @@ public final class AdminApi implements AutoCloseable {
             if (idle > most) {
                 throw new IllegalArgumentException("admin.map_session_days (" + idle + ") is at most admin.map_session_max_days (" + most + ")");
             }
-            return new Accounts.MapPolicy(players.equals("true"), java.time.Duration.ofDays(idle), java.time.Duration.ofDays(most));
+            String operator = p.getProperty(OPERATOR_SESSIONS, "false").trim();
+            if (!operator.equals("true") && !operator.equals("false")) {
+                throw new IllegalArgumentException(OPERATOR_SESSIONS + " is true or false, not " + operator);
+            }
+            return new Accounts.MapPolicy(players.equals("true"), java.time.Duration.ofDays(idle), java.time.Duration.ofDays(most),
+                    operator.equals("true"));
         }
 
         private static long days(Properties p, String key, long otherwise) {
@@ -127,6 +136,8 @@ public final class AdminApi implements AutoCloseable {
     }
 
     static final int MIN_SECRET = 32;
+    /** The setting that turns operator sessions on ({@link Accounts#operatorSession}): off unless {@code true}. */
+    public static final String OPERATOR_SESSIONS = "site.operator_sessions";
     private static final int MAX_JSON = 64 << 10;
 
     private final HttpServer server;
@@ -355,6 +366,9 @@ public final class AdminApi implements AutoCloseable {
             if (resource.equals("logins") || resource.equals("login-refusals")) {
                 return loginHistory(x, method, path, query);
             }
+            if (resource.equals("users")) {
+                return users(x, method, path);
+            }
             if (resource.equals("accounts") && n == 2) {
                 if (!allow(method, "POST")) {
                     return notAllowed();
@@ -475,6 +489,71 @@ public final class AdminApi implements AutoCloseable {
             log.accept("admin API: " + method + " " + x.getRequestURI().getRawPath() + ": " + e);
             return error(500, "internal", "the change failed; the server's log says why");
         }
+    }
+
+    /**
+     * The users (docs/2026-11-27-users-and-accounts.md): POST {@code /v1/users} {@code {label}} makes a test login; GET
+     * {@code /v1/users/{user}} reads one; POST {@code /v1/users/{user}/accounts} {@code {name, creationIp, adminOnly}}
+     * gives them a new account; POST {@code /v1/users/{user}/sessions} {@code {label, hours}} mints an operator session
+     * ({@link Accounts#operatorSession}), its token in that answer alone; DELETE {@code /v1/users/{user}/sessions/{id}}
+     * ends one. A user is named as {@link Users#resolve} names one ({@code #<id>}, {@code handle:}, {@code label:}, …).
+     */
+    private Reply users(HttpExchange x, String method, List<String> path) {
+        int n = path.size();
+        String part = n >= 4 ? path.get(3) : "";
+        String allowed = n == 2 ? "POST" : n == 3 ? "GET" : n == 4 && (part.equals("accounts") || part.equals("sessions")) ? "POST"
+                : n == 5 && part.equals("sessions") ? "DELETE" : null;
+        if (allowed == null) {
+            return error(404, "not_found", "no such path");
+        }
+        if (!allow(method, allowed)) {
+            return notAllowed();
+        }
+        Users users = accounts.users();
+        if (n == 2) {
+            long id = users.create(string(json(x), "label", true), true);
+            return new Reply(201, user(users.user(id)));
+        }
+        Long u = users.resolve(path.get(2));
+        if (u == null) {
+            return error(404, "not_found", "no user " + path.get(2) + " (#<id>, handle:<handle>, <provider>:<subject>, account:<name>,"
+                    + " label:<label>)");
+        }
+        if (n == 3) {
+            return new Reply(200, user(users.user(u)));
+        }
+        if (part.equals("accounts")) {
+            Map<String, Object> b = json(x);
+            Accounts.Account a = accounts.createFor(u, string(b, "name", true), creationIp(string(b, "creationIp", false)),
+                    bool(b, "adminOnly"));
+            return new Reply(201, account(a));
+        }
+        if (n == 4) {
+            Map<String, Object> b = json(x);
+            long hours = Math.clamp(number(b, "hours"), 0, Accounts.OPERATOR_SESSION_MAX.toHours() + 1);
+            Accounts.MapSession s = accounts.operatorSession(u, java.time.Duration.ofHours(hours), string(b, "label", true), map);
+            Map<String, Object> o = new LinkedHashMap<>();
+            o.put("session", s.id());
+            o.put("token", s.token());
+            o.put("expiresAt", s.expiresMs());
+            o.put("username", s.username());
+            return new Reply(201, o);
+        }
+        return accounts.endOperatorSession(u, path.get(4)) ? new Reply(204, null)
+                : error(404, "not_found", "no operator session " + path.get(4) + " of the user's");
+    }
+
+    private static Map<String, Object> user(Users.User u) {
+        Map<String, Object> o = new LinkedHashMap<>();
+        o.put("id", u.id());
+        o.put("handle", u.handle());
+        o.put("label", u.label());
+        o.put("test", u.test());
+        o.put("group", u.rank());
+        o.put("groupName", u.groupName());
+        o.put("logins", u.logins().stream().map(Users.Login::provider).toList());
+        o.put("accounts", u.accounts().stream().map(Users.OwnedAccount::name).toList());
+        return o;
     }
 
     /** The header naming the staff member a login history read is for: their world map session's id. */

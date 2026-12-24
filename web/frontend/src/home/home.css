@@ -693,14 +693,15 @@ body {
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
-.ov .hs-select {
-    display: none;
+/* A select in a field: the field's box, its own arrow over the select's right end. */
+.ov .select-field {
     position: relative;
     padding: 0;
-    background: var(--ov-raised);
+    background: var(--ov-surface-solid);
 }
-.hs-select select {
+.select-field select {
     flex: 1;
+    min-width: 0;
     height: 100%;
     padding: 0 30px 0 10px;
     border: 0;
@@ -708,12 +709,17 @@ body {
     color: var(--ov-text);
     font: inherit;
     appearance: none;
+    cursor: pointer;
 }
-.hs-select .ov-i {
+.select-field > .ov-i {
     position: absolute;
     right: 8px;
     color: var(--ov-text-3);
     pointer-events: none;
+}
+.ov .hs-select {
+    display: none;
+    background: var(--ov-raised);
 }
 .hs-tools {
     display: flex;

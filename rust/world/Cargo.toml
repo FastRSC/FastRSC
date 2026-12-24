@@ -1,0 +1,13 @@
+[package]
+name = "fastrsc-world"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "fastrsc_world"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-java = { path = "../java" }

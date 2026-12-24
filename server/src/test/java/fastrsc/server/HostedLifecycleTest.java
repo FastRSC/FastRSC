@@ -27,7 +27,8 @@ import org.junit.jupiter.api.io.TempDir;
  * A hosted seat's life past its login (docs/hosted-engine.md §9): an engine killed mid-fight finds its bots where they
  * stood, with no second session; a bot that leaves mid-fight is refused its logout, its seat let go of, and its character
  * stays until the fight ends and then leaves; a world restarted lets its seats log in again; the online limit holds a
- * seat and the per-IP cap does not; a command the server cannot read closes its seat alone, and each close says why.
+ * seat and the per-IP cap does not, nor the packet filter's rate, which bans no seat's address; a command the server cannot
+ * read closes its seat alone, and each close says why.
  * A deliberate deviation (design §2, D-hosted-engine). Needs {@code -Dfastrsc.dataRoot}.
  */
 class HostedLifecycleTest {
@@ -184,6 +185,27 @@ class HostedLifecycleTest {
             w.loginAll(20);
             assertTrue(w.controls().stream().anyMatch(c -> c.startsWith("OPENED " + w.seat(bot) + " ")), "the seat logged in again");
             assertEquals(7, (int) w.call(() -> coins(player(w, bot))), "its character as the stop saved it");
+        }
+    }
+
+    @Test
+    void aSeatsCommandsAreHeldToNoPacketRateAndBanNoAddress(@TempDir Path dir) throws Exception {
+        String flooder = "flooder";
+        try (SteppedWorld w = SteppedWorld.boot(dir, SEED, Map.of("max_packets_per_second", "5"),
+                List.of(new SteppedWorld.Character(flooder, 120, 648)))) {
+            w.login(flooder, true, HostedGenerator.ALL, "10.0.0.7");
+            w.loginAll(20);
+            w.controls();
+            int seat = w.seat(flooder);
+            for (int i = 0; i < 5; i++) {
+                for (int k = 0; k < 20; k++) {
+                    w.command(flooder, HostedDecoder.HEARTBEAT, new byte[0]);
+                }
+                w.step();
+            }
+            assertTrue(w.online().containsValue(flooder), "100 commands in 5 ticks under a limit of 5 a second, still in");
+            assertFalse(w.controls().stream().anyMatch(c -> c.startsWith("CLOSED " + seat + " ")), "its seat not closed");
+            assertFalse(w.call(() -> w.server.filterForTest().isHostIpBanned("10.0.0.7")), "its address not banned");
         }
     }
 

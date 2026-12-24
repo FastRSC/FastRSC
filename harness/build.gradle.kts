@@ -48,8 +48,28 @@ application {
         "--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED")
 }
 
+// rrec-host, beside rrec in the distribution: a contract jar's server as a process of its own (ProcessHost), on the
+// JVM options a replay in rrec's own JVM runs on.
+val hostStartScripts = tasks.register<CreateStartScripts>("hostStartScripts") {
+    mainClass = "fastrsc.harness.replay.ProcessHost"
+    applicationName = "rrec-host"
+    outputDir = layout.buildDirectory.dir("host-scripts").get().asFile
+    classpath = tasks.startScripts.get().classpath
+    defaultJvmOpts = application.applicationDefaultJvmArgs
+}
+
+distributions {
+    main {
+        contents {
+            from(hostStartScripts) {
+                into("bin")
+            }
+        }
+    }
+}
+
 // What hostedFleetTest runs: the hosted engine's process, and the radium realm's walker files and placement from the
-// bake. -Pfastrsc.hostedNav=<dir> (radium/walk, cut, edges, lbl, paid, sitelist in it) and -Pfastrsc.hostedPlacement=<dir>
+// bake. -Pfastrsc.hostedNav=<dir> (radium/walk, cut, edges, sites in it) and -Pfastrsc.hostedPlacement=<dir>
 // (radium.tsv in it) name files already made instead.
 val hostedEngineScope = configurations.dependencyScope("hostedEngine")
 val hostedEngineFiles = configurations.resolvable("hostedEngineFiles") { extendsFrom(hostedEngineScope.get()) }
@@ -115,6 +135,9 @@ val hostedFleetTest = tasks.register<Test>("hostedFleetTest") {
         includeTags("hosted-fleet")
     }
     deploymentTest()
+    // The most its processes hold at once (tools/checks/shard.gradle's slots): its JVM, and the hosted engine's beside
+    // it, 2.1 GB while it bakes Radium's table planner's files (its first run of these walker files), 1.4 GB loaded.
+    extensions.extraProperties["checks.memory"] = 4096L
     val engine: FileCollection = hostedEngineFiles.get()
     inputs.files(engine).withPropertyName("hostedEngine").withPathSensitivity(PathSensitivity.NONE)
     val compiler: FileCollection = botCompilerFiles.get()
@@ -125,6 +148,9 @@ val hostedFleetTest = tasks.register<Test>("hostedFleetTest") {
     val placementFiles: FileCollection = if (placement.isPresent) files(placement.get()) else hostedPlacementFiles.get()
     inputs.files(navFiles).withPropertyName("hostedNav").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(placementFiles).withPropertyName("hostedPlacement").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The engine's table planner's files (fastrsc-hosted --tables), baked there by its first run of these walker files
+    // and kept for the next.
+    val tables = layout.buildDirectory.dir("hosted-tables")
     val defs = rootDir.resolve("web/frontend/src/lab/bots/gamedata/defs.ts")
     val scripts = rootDir.resolve("web/frontend/src/lab/bots/scripts")
     inputs.files(defs, scripts).withPropertyName("lab").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -134,6 +160,7 @@ val hostedFleetTest = tasks.register<Test>("hostedFleetTest") {
             "-Dfastrsc.botCompiler=" + compiler.singleFile.resolve("bot-lang-compile").path,
             "-Dfastrsc.hostedNav=" + navFiles.singleFile.path,
             "-Dfastrsc.hostedPlacement=" + placementFiles.singleFile.path,
+            "-Dfastrsc.hostedTables=" + tables.get().asFile.path,
             "-Dfastrsc.labDefs=" + defs.path,
             "-Dfastrsc.labScripts=" + scripts.path,
         )

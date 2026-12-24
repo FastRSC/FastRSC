@@ -6,9 +6,10 @@
 #
 # Fetches origin. When origin/main is the commit last replayed, it does nothing (--force replays it again). Otherwise
 # it makes a detached worktree of that commit (.worktrees/replays-main of this repository), runs that commit's
-# `gh-replays run --branch --strict --shards 7` there (the full set and the authentic tests; gh-replays fetches the run;
-# 7 shards finish in about 45 minutes and leave the other runners to checks; REPLAYS_SHARDS for another count), and
-# removes the worktree. Beside the replay, the same commit's main check (`gh-check full --main`, docs/checks.md §2): the
+# `gh-replays run --branch --strict --rust --shards 7` there (the full set and the authentic tests, and beside them the
+# Rust target: the commit's Rust daemon over the recordings its tools/replays/rust-expected.txt names; gh-replays
+# fetches the run; 7 shards finish in about 45 minutes and leave the other runners to checks; REPLAYS_SHARDS for another
+# count), and removes the worktree. Beside the replay, the same commit's main check (`gh-check full --main`, docs/checks.md §2): the
 # full check, its tasks whose inputs a saved run had already served from the lab's build cache, which it then saves for
 # every other check. Once a day, the first main check from 03:00 (this machine's time) on runs with `--no-cache`, every
 # test fresh, so a result the cache served wrongly shows within a day; its verdict says `main check (fresh)`. It still
@@ -18,18 +19,22 @@
 #   summary         one line: `<date> <time> <commit> <verdict> (run <id>)`, the verdict `clean`, `MOVED` with how many
 #                   moved each way and the authentic tests' result, `AUTHENTIC FAILED`, or `FAILED` and why; then each
 #                   recording that moved, how, and its expected and actual verdict;
+#   summary-rust    the Rust target's, apart: `<date> <time> <commit> rust <verdict> (run <id>)`, the verdict `clean`,
+#                   `MOVED` with how many moved each way, `FAILED` and why when it came to no verdict, or `NOT RUN` and
+#                   why; the counts and the not yet measured; then each recording that moved, as in summary;
 #   log             what gh-replays printed (the run's own logs are in $FASTRSC_DATA/gh-replays/<run>/);
 #   main-check      one line: `<date> <time> <commit> main check <verdict> (run <id>)`, the verdict `clean` with the
 #                   tests' counts, `FAILED` with how many tests and shards failed, or `BROKEN` and why no verdict came;
 #                   then each failed test and shard;
 #   main-check.log  what gh-check printed (the run's own files are in $FASTRSC_DATA/gh-check/<run>/).
-# latest points at the newest one, and history holds every replay's line. A commit whose replay came to no verdict is
-# replayed and checked again the next time, once.
+# latest points at the newest one, history holds every replay's line and history-rust every Rust target's. A commit
+# whose replay came to no verdict is replayed and checked again the next time, once; the Rust target's verdict, or its
+# lack of one, changes neither that nor the exit status.
 #
 # Each result, the replay's and the main check's, is posted to a Discord webhook when FASTRSC_REPLAYS_WEBHOOK names a
 # file holding its URL (default ~/.config/fastrsc-replays/discord-webhook, when it exists): the line and the first moved
-# recordings or failed tests. A clean one is silent: Discord shows it but sends no notification. A failed post is logged
-# and changes nothing else.
+# recordings or failed tests, the Rust target's as a message of its own beginning `rust:`. A clean one is silent: Discord
+# shows it but sends no notification. A failed post is logged and changes nothing else.
 #
 # One at a time: a start while another runs exits at once. It exits as gh-replays did: 1 when anything moved or failed.
 set -euo pipefail
@@ -99,7 +104,8 @@ if git -C "$repo" worktree add -q --force --detach "$wt" "$sha" > "$dir/log" 2>&
   if [ "$(date +%H)" -ge 3 ] && [ "$(cat "$base/fresh" 2> /dev/null || true)" != "$(date +%F)" ]; then fresh=(--no-cache); fi
   (cd "$wt" && tools/checks/gh-check full --main --commit HEAD --no-inputs --no-checkout "${fresh[@]}") > "$dir/main-check.log" 2>&1 &
   check=$!
-  (cd "$wt" && tools/replays/gh-replays run --branch HEAD --strict --shards "${REPLAYS_SHARDS:-7}") > "$dir/log" 2>&1 || rc=$?
+  (cd "$wt" && tools/replays/gh-replays run --branch HEAD --strict --rust --shards "${REPLAYS_SHARDS:-7}") > "$dir/log" 2>&1 ||
+    rc=$?
 else
   rc=1
 fi
@@ -157,6 +163,8 @@ fi
 python3 -I - "$dir/log" "${now/T/ } ${sha:0:9}" > "$dir/parsed" <<'EOF'
 import re, sys
 log, head = open(sys.argv[1], encoding='utf-8', errors='replace').read().splitlines(), sys.argv[2]
+# The Rust target's lines are its own verdict's (below), never this one's.
+log = [l for l in log if not l.startswith('rust: ')]
 run = next((m.group(1) for l in log if (m := re.match(r'run (\d+)[ :]', l))), None)
 counts = next((l for l in log if re.match(r'\d+ shards, \d+ recordings compared: ', l)), None)
 groups, moved, group, cur = {}, [], None, None
@@ -241,5 +249,82 @@ if ' clean: ' in lines[0]:
 print(json.dumps(post))
 EOF
   post "$dir/post.json"
+fi
+
+# The Rust target's verdict, from gh-replays' `rust: ` lines, apart from the replay's: the line, then each recording
+# that moved. It changes neither what is remembered as replayed nor the exit status.
+rust_head="${now/T/ } ${sha:0:9}"
+python3 -I - "$dir/log" "$rust_head" "$run" > "$dir/summary-rust" <<'EOF' || echo "$rust_head rust FAILED: its lines did not parse" > "$dir/summary-rust"
+import re, sys
+log = [l[len('rust: '):] for l in open(sys.argv[1], encoding='utf-8', errors='replace').read().splitlines()
+       if l.startswith('rust: ')]
+head, run = sys.argv[2], sys.argv[3]
+tail = f' (run {run})' if run else ''
+counts = next((l for l in log if re.match(r'\d+ shards, \d+ recordings compared: ', l)), None)
+waiting = next((l for l in log if l.startswith('not yet measured: ')), None)
+not_run = next((l for l in log if l.startswith('not run: ')), None)
+broken = [l for l in log if re.match(r'no verdict: |shard-\d+\.log: no comparison \(the shard stopped', l)]
+groups, moved, group, cur = {}, [], None, None
+for l in log:
+    if m := re.match(r'(newly DIVERGED|newly CLEAN|changed) \(.*\): (\d+)$', l):
+        group, cur = m.group(1), None
+        groups[group] = int(m.group(2))
+    elif group and re.match(r'  \S', l):
+        cur = [group, l.strip(), '', '']
+        moved.append(cur)
+    elif cur and (m := re.match(r'      (actual|expected):\s+(.*)', l)):
+        cur[2 if m.group(1) == 'actual' else 3] = m.group(2)
+    elif not l.startswith('      '):
+        group = cur = None
+if not_run:
+    print(f'{head} rust NOT RUN: {not_run.removeprefix("not run: ")}{tail}')
+elif not log:
+    print(f'{head} rust FAILED: no Rust verdict in gh-replays\' output{tail}')
+elif counts is None or broken:
+    why = (broken or log[-1:])[0]
+    print(f'{head} rust FAILED: {why.removeprefix("no verdict: ").removesuffix(", which ends:")}{tail}')
+else:
+    total = counts.split(': ', 1)[1] + (f'; {waiting}' if waiting else '')
+    if groups:
+        how = ', '.join(f'{groups[g]} {g}' for g in ('newly DIVERGED', 'newly CLEAN', 'changed') if g in groups)
+        print(f'{head} rust MOVED: {how}; {total}{tail}')
+    else:
+        print(f'{head} rust clean: every recording as expected, {total}{tail}')
+for g, path, actual, expected in moved[:200]:
+    print(f'{g}: {path}\n    expected: {expected}\n    actual:   {actual}')
+if len(moved) > 200:
+    print(f'... and {len(moved) - 200} more (log)')
+EOF
+head -n 1 "$dir/summary-rust" >> "$base/history-rust"
+cat "$dir/summary-rust"
+
+if [ -s "$WEBHOOK" ]; then
+  python3 -I - "$dir/summary-rust" "$run" "$REPO" > "$dir/post-rust.json" <<'EOF' || rm -f "$dir/post-rust.json"
+import json, sys
+lines = open(sys.argv[1], encoding='utf-8').read().splitlines()
+run, repo = sys.argv[2], sys.argv[3]
+first = lines[0].split(' ', 4)
+text = f'rust: `{first[2]}` {first[4]}' if len(first) == 5 else 'rust: ' + lines[0]
+if run:
+    text = text.replace(f' (run {run})', '') + f'\nhttps://github.com/{repo}/actions/runs/{run}'
+moved = []
+for l in lines[1:]:
+    if l.startswith('    expected: ') and moved:
+        moved[-1][1] = l.split(': ', 1)[1]
+    elif l.startswith('    actual: ') and moved:
+        moved[-1][2] = l.split(': ', 1)[1].strip()
+    elif not l.startswith(('    ', '...')):
+        moved.append([l, '', ''])
+for l, expected, actual in moved[:10]:
+    text += f'\n- {l} ({expected} -> {actual})'
+if len(moved) > 10:
+    text += f'\nand {len(moved) - 10} more'
+post = {'content': text[:1990], 'allowed_mentions': {'parse': []}}
+# Clean, or not run, is posted silently (SUPPRESS_NOTIFICATIONS); a move or a failure pings.
+if ' rust clean: ' in lines[0] or ' rust NOT RUN: ' in lines[0]:
+    post['flags'] = 1 << 12
+print(json.dumps(post))
+EOF
+  if [ -s "$dir/post-rust.json" ]; then post "$dir/post-rust.json"; fi
 fi
 exit "$rc"

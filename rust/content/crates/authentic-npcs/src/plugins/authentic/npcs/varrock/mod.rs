@@ -1,0 +1,23 @@
+// Written by tools/content-tools (RustPort); not edited by hand.
+pub mod apothecary;
+pub mod auburys_runes;
+pub mod auctioneers;
+pub mod baraek;
+pub mod bartender;
+pub mod curator;
+pub mod dancing_donkey_inn_bartender;
+pub mod guildmaster;
+pub mod head_chef;
+pub mod horvik_the_armourer;
+pub mod jolly_boar_inn_bartender;
+pub mod king;
+pub mod lowes_archery;
+pub mod scavvo;
+pub mod tailor;
+pub mod tea_seller;
+pub mod thessalias_clothes;
+pub mod thrander;
+pub mod tramp;
+pub mod valaine;
+pub mod varrock_swords;
+pub mod zaffs_staffs;

@@ -100,6 +100,8 @@ export interface WebSession {
     peer: string;
     userAgent: string;
     via: string;
+    /** An operator session's label; null for any other. */
+    label: string | null;
 }
 
 /** One of the user's launcher or runner sessions (docs/launcher.md §4.1). */

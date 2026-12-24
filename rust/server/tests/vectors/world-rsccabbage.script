@@ -1,0 +1,1669 @@
+world rsccabbage.conf
+digest
+dump
+tick
+npc 3112
+tick
+tick
+region 142 605
+ticks 6
+now 100
+drop 10 2 212 368 16
+tick
+tick
+tick
+tick
+kill 1472
+ticks 65
+tick
+kill 2899
+drop 11 3 660 735 26
+region 102 3276
+spawn 188 216 333
+resync 3327
+digest
+removals
+spawn 3 493 405
+npc 113
+removals
+drop 11 3 183 318 16
+kill 1129
+take 182 317 0
+take 129 3290 0
+drop 10 3 443 1642 4
+drop 14 2 28 3347 30
+ticks 1
+region 76 176
+ticks 43
+kill 2977
+ticks 11
+tick
+tick
+npc 235
+take 91 551 1
+tick
+digest
+level 154 1 8
+spawn 95 73 1643
+kill 774
+take 485 612 0
+kill 2937
+npc 2899
+kill 1423
+npc 3279
+tick
+spawn 53 234 292
+tick
+region 361 2458
+ticks 5
+tick
+unreg 238
+unreg 2937
+region 79 106
+npc 21
+take 212 368 0
+digest
+digest
+ticks 4
+ticks 7
+level 2601 2 6
+npc 3112
+tick
+region 69 607
+tick
+region 412 3392
+take 182 317 1
+kill 778
+tick
+region 520 661
+resync 595
+tick
+kill 2899
+digest
+tick
+tick
+tick
+kill 2934
+digest
+level 1477 2 2
+level 1418 0 8
+unreg 3313
+kill 2325
+ticks 3
+npc 2283
+region 417 884
+take 9 3373 0
+tick
+npc 1612
+tick
+level 154 4 5
+drop 12 2 150 3330 34
+tick
+npc 1921
+take 9 3373 1
+take 30 3394 0
+ticks 9
+npc 287
+tick
+digest
+tick
+level 238 0 9
+removals
+tick
+tick
+kill 1717
+level 1717 4 9
+now 2283
+tick
+take 488 540 1
+drop 14 1 597 543 39
+region 412 3392
+take 690 3516 1
+level 100 4 10
+kill 1470
+level 1043 3 2
+take 183 318 1
+tick
+region 720 437
+tick
+digest
+unreg 1043
+drop 12 1 165 675 36
+ticks 79
+kill 1393
+ticks 7
+ticks 5
+drop 11 2 720 437 18
+removals
+drop 11 1 659 734 13
+tick
+kill 3616
+npc 1472
+tick
+kill 3112
+npc 1129
+kill 3616
+spawn 337 580 601
+region 91 551
+take 166 674 1
+npc 21
+digest
+take 106 487 0
+tick
+take 141 606 1
+tick
+removals
+drop 13 1 720 437 26
+resync 1035
+tick
+spawn 188 216 333
+ticks 5
+npc 154
+take 141 606 0
+tick
+take 690 3516 0
+region 333 434
+npc 1189
+tick
+tick
+tick
+region 30 3394
+digest
+take 165 675 1
+take 129 3290 0
+level 1204 1 9
+tick
+take 28 3347 0
+region 141 606
+region 30 3394
+take 28 3347 1
+ticks 10
+region 396 698
+drop 12 3 175 324 18
+take 659 734 1
+take 659 760 1
+kill 3548
+level 2998 4 6
+unreg 3614
+tick
+level 2730 3 3
+region 720 437
+take 660 735 0
+digest
+ticks 2
+take 30 3394 1
+drop 14 3 333 434 23
+drop 12 3 597 543 1
+level 778 4 9
+ticks 11
+kill 1714
+take 659 760 1
+tick
+level 2745 1 3
+take 183 318 1
+removals
+tick
+removals
+kill 2733
+drop 12 1 660 735 16
+tick
+ticks 10
+region 681 3527
+tick
+digest
+tick
+npc 2601
+tick
+kill 2283
+tick
+take 333 434 1
+level 235 3 9
+kill 2899
+level 3545 0 3
+take 105 484 1
+resync 2977
+npc 595
+ticks 86
+tick
+level 1423 3 7
+kill 595
+region 129 3290
+tick
+unreg 1418
+npc 481
+digest
+ticks 3
+tick
+kill 155
+level 3235 1 0
+region 733 518
+tick
+tick
+tick
+npc 235
+ticks 6
+resync 238
+region 659 760
+level 2914 1 10
+region 412 3392
+tick
+now 1717
+kill 3279
+tick
+digest
+npc 3019
+digest
+tick
+ticks 87
+tick
+kill 235
+tick
+digest
+tick
+spawn 221 117 3541
+region 28 3347
+now 2899
+spawn 41 630 3301
+digest
+take 183 318 0
+tick
+kill 1418
+ticks 4
+npc 3112
+npc 238
+npc 2733
+tick
+digest
+ticks 3
+kill 2601
+ticks 1
+tick
+tick
+kill 481
+kill 697
+npc 1035
+removals
+resync 235
+take 606 3484 0
+tick
+tick
+ticks 3
+resync 330
+spawn 4 722 570
+npc 1393
+level 330 2 4
+level 1370 1 4
+kill 3614
+digest
+digest
+tick
+kill 2283
+level 2730 3 1
+removals
+region 73 1643
+tick
+level 3112 0 10
+ticks 71
+kill 2899
+region 722 570
+drop 12 3 163 694 28
+digest
+npc 97
+ticks 9
+npc 2899
+drop 14 3 212 368 8
+take 9 3373 1
+tick
+kill 777
+digest
+take 252 457 0
+kill 330
+drop 12 1 659 734 15
+level 2285 4 8
+spawn 4 722 570
+drop 14 3 597 543 8
+level 2937 2 8
+spawn 6 64 1643
+now 774
+kill 1611
+take 150 3330 1
+drop 13 1 443 1642 3
+ticks 10
+removals
+level 2899 4 8
+ticks 12
+npc 1612
+kill 778
+tick
+ticks 10
+digest
+take 333 434 1
+kill 1248
+npc 2343
+take 213 367 0
+npc 595
+kill 3279
+tick
+region 395 890
+take 212 368 0
+kill 2601
+take 142 605 0
+kill 2733
+tick
+take 139 609 0
+kill 3112
+ticks 5
+drop 12 2 175 324 13
+spawn 777 417 884
+ticks 2
+tick
+digest
+tick
+npc 235
+take 252 457 1
+tick
+ticks 8
+take 165 675 1
+tick
+drop 14 1 488 540 33
+region 715 1382
+kill 235
+spawn 630 750 3479
+kill 3548
+region 213 367
+npc 287
+tick
+tick
+tick
+kill 1379
+npc 238
+tick
+digest
+ticks 42
+ticks 5
+ticks 11
+level 1189 0 2
+region 106 487
+npc 3614
+drop 12 3 182 317 29
+tick
+kill 3313
+tick
+spawn 202 659 3617
+removals
+tick
+ticks 12
+ticks 53
+drop 12 3 183 318 30
+spawn 188 216 333
+digest
+take 361 2458 0
+tick
+digest
+take 163 694 1
+tick
+level 1043 3 8
+region 9 3373
+region 213 367
+drop 11 3 183 318 28
+resync 2283
+tick
+spawn 342 79 106
+drop 13 2 212 368 37
+digest
+resync 1129
+digest
+tick
+drop 11 3 212 368 21
+tick
+tick
+ticks 9
+ticks 7
+tick
+digest
+tick
+level 2977 4 7
+tick
+region 218 622
+tick
+ticks 78
+tick
+tick
+tick
+region 105 484
+drop 12 3 485 612 30
+npc 1189
+level 3112 1 1
+tick
+tick
+kill 21
+tick
+take 175 324 0
+region 333 434
+digest
+digest
+spawn 74 171 160
+level 3545 1 6
+take 175 324 0
+region 102 3276
+take 142 605 0
+spawn 194 279 3494
+take 30 3394 1
+tick
+ticks 9
+tick
+spawn 47 111 407
+tick
+unreg 697
+tick
+region 658 760
+take 166 674 1
+tick
+kill 2919
+kill 3235
+removals
+digest
+removals
+tick
+kill 2733
+take 142 605 1
+level 1717 2 2
+tick
+take 163 694 1
+tick
+tick
+kill 3545
+drop 10 3 485 612 1
+tick
+npc 2285
+npc 1393
+resync 3313
+level 3548 1 11
+take 558 483 0
+tick
+region 597 543
+kill 774
+digest
+region 106 487
+ticks 1
+tick
+tick
+take 91 551 1
+removals
+kill 27
+level 154 4 0
+kill 865
+drop 12 3 443 1642 1
+tick
+kill 3403
+tick
+tick
+region 748 520
+ticks 12
+spawn 586 715 1382
+region 258 180
+npc 3235
+tick
+digest
+kill 1418
+kill 3112
+kill 1035
+unreg 1129
+tick
+ticks 29
+tick
+tick
+tick
+level 21 0 8
+resync 3313
+kill 97
+take 606 3484 0
+take 333 434 0
+spawn 202 659 3617
+kill 1129
+tick
+drop 10 1 659 760 31
+tick
+tick
+digest
+level 2733 0 10
+npc 3548
+digest
+level 2937 4 11
+ticks 64
+spawn 594 520 661
+kill 778
+region 102 3276
+drop 12 3 150 3330 23
+ticks 117
+level 3614 4 10
+take 165 675 0
+tick
+kill 2730
+region 660 735
+take 720 437 1
+resync 2601
+take 183 318 0
+take 150 3330 1
+tick
+digest
+ticks 31
+ticks 1
+level 1393 1 7
+take 30 3394 0
+tick
+tick
+take 443 1642 0
+take 91 551 0
+drop 13 2 141 606 31
+take 659 734 1
+tick
+drop 10 3 597 543 9
+digest
+ticks 12
+level 777 4 6
+unreg 1423
+kill 100
+ticks 11
+drop 14 3 659 760 29
+tick
+digest
+take 30 3394 1
+drop 11 1 558 483 23
+region 690 3516
+digest
+removals
+spawn 655 739 630
+tick
+removals
+ticks 10
+level 2730 2 5
+npc 287
+take 30 3394 0
+tick
+take 333 434 0
+tick
+take 165 675 0
+kill 778
+resync 777
+removals
+tick
+digest
+drop 11 3 30 3394 15
+digest
+resync 1612
+npc 2544
+kill 113
+drop 10 1 175 324 7
+spawn 655 739 630
+take 163 694 0
+tick
+take 183 318 0
+region 715 1382
+tick
+level 778 3 6
+unreg 3614
+kill 1204
+drop 10 1 659 760 39
+take 150 3330 1
+level 1204 1 11
+drop 14 3 142 605 27
+ticks 7
+digest
+take 485 612 1
+spawn 592 725 522
+tick
+ticks 51
+tick
+level 2730 2 8
+tick
+take 163 694 0
+level 2601 3 8
+unreg 2733
+kill 287
+drop 12 2 597 543 36
+tick
+npc 330
+digest
+kill 777
+tick
+tick
+now 1717
+tick
+digest
+tick
+npc 595
+npc 595
+take 213 367 0
+spawn 594 516 664
+kill 481
+tick
+take 163 694 0
+digest
+region 183 318
+removals
+now 2285
+tick
+level 1418 1 7
+region 139 609
+level 1204 1 2
+tick
+take 252 457 0
+digest
+resync 1426
+digest
+tick
+region 212 368
+take 163 694 0
+tick
+ticks 7
+level 27 2 1
+ticks 1
+npc 1204
+removals
+drop 13 1 129 3290 17
+drop 10 1 183 318 30
+now 1423
+tick
+tick
+drop 12 2 106 487 10
+drop 10 1 30 3394 2
+drop 14 3 165 675 34
+tick
+ticks 3
+digest
+digest
+tick
+unreg 1418
+ticks 94
+region 73 1643
+take 333 434 0
+unreg 287
+take 558 483 0
+take 606 3484 1
+take 690 3516 0
+tick
+level 287 0 0
+ticks 2
+tick
+region 660 735
+kill 1218
+tick
+region 660 3619
+spawn 437 620 581
+tick
+resync 778
+digest
+region 105 484
+region 28 3347
+tick
+drop 11 1 182 317 36
+digest
+tick
+digest
+digest
+drop 12 1 30 3394 18
+tick
+take 30 3394 0
+npc 697
+npc 2901
+tick
+tick
+unreg 3614
+kill 238
+level 2937 4 10
+tick
+spawn 3 493 405
+digest
+kill 774
+spawn 188 216 333
+take 659 760 1
+level 3279 1 11
+digest
+tick
+digest
+tick
+npc 2601
+now 1423
+spawn 221 117 3541
+kill 2283
+ticks 3
+kill 2831
+unreg 100
+kill 2937
+ticks 2
+resync 777
+drop 11 1 30 3394 18
+ticks 8
+digest
+tick
+resync 3235
+tick
+kill 1426
+npc 3235
+kill 595
+ticks 5
+tick
+removals
+tick
+level 1472 2 7
+drop 11 1 660 735 24
+tick
+kill 27
+ticks 4
+tick
+level 851 3 9
+take 658 760 1
+removals
+drop 12 1 485 612 37
+digest
+tick
+kill 154
+removals
+tick
+ticks 7
+level 1612 3 3
+tick
+level 1035 1 8
+tick
+npc 3112
+ticks 35
+tick
+spawn 136 406 606
+spawn 74 171 160
+digest
+tick
+spawn 658 805 3464
+drop 14 1 606 3484 22
+npc 235
+tick
+digest
+digest
+drop 14 3 488 540 33
+unreg 3313
+npc 2285
+removals
+tick
+kill 1788
+unreg 330
+ticks 10
+tick
+digest
+npc 595
+ticks 11
+tick
+tick
+npc 3548
+tick
+kill 3616
+digest
+ticks 8
+digest
+tick
+level 2899 0 4
+region 117 3541
+npc 3279
+kill 2544
+level 557 3 3
+now 1189
+kill 1393
+spawn 630 750 3479
+ticks 7
+resync 1393
+ticks 2
+ticks 4
+region 166 674
+npc 595
+digest
+ticks 7
+now 21
+npc 2899
+take 105 484 1
+digest
+kill 1423
+tick
+region 69 607
+tick
+resync 1612
+ticks 8
+drop 13 1 91 551 7
+region 265 630
+level 1393 2 8
+ticks 2
+spawn 74 171 160
+spawn 594 520 661
+take 105 484 1
+resync 2730
+npc 2544
+drop 12 1 690 3516 21
+digest
+npc 2899
+tick
+tick
+digest
+removals
+tick
+drop 12 2 141 606 33
+tick
+tick
+ticks 6
+tick
+ticks 9
+ticks 1
+kill 1472
+ticks 7
+tick
+level 1393 2 10
+tick
+unreg 480
+npc 2730
+level 3614 0 1
+ticks 63
+kill 3548
+level 3614 3 6
+digest
+tick
+ticks 9
+tick
+region 141 606
+level 3614 0 6
+npc 1035
+ticks 9
+ticks 5
+digest
+ticks 2
+kill 1717
+tick
+spawn 45 83 280
+take 361 2458 0
+drop 13 2 558 483 25
+kill 1423
+take 150 3330 1
+kill 38
+npc 21
+npc 1949
+digest
+ticks 12
+resync 2730
+kill 2325
+kill 481
+level 1393 4 6
+ticks 8
+ticks 5
+tick
+npc 3279
+drop 10 2 141 606 37
+take 9 3373 1
+take 175 324 0
+tick
+tick
+ticks 9
+kill 2601
+kill 2937
+spawn 594 516 664
+tick
+tick
+digest
+tick
+digest
+tick
+region 725 522
+level 235 1 5
+npc 2285
+tick
+removals
+tick
+kill 287
+removals
+tick
+spawn 40 11 3396
+tick
+tick
+region 748 629
+kill 100
+drop 10 2 690 3516 5
+digest
+resync 97
+digest
+kill 1393
+ticks 10
+tick
+region 725 522
+tick
+ticks 80
+npc 3545
+drop 11 1 597 543 13
+take 28 3347 1
+tick
+tick
+take 183 318 0
+region 597 543
+kill 1470
+tick
+digest
+tick
+ticks 7
+take 333 434 0
+take 106 487 0
+digest
+ticks 5
+ticks 5
+region 73 1643
+npc 595
+take 720 437 0
+tick
+tick
+now 1612
+tick
+unreg 1043
+now 1470
+npc 235
+tick
+ticks 11
+tick
+kill 1035
+level 3279 1 11
+tick
+drop 14 3 30 3394 11
+spawn 188 216 333
+digest
+take 720 437 1
+npc 3616
+tick
+kill 1393
+digest
+removals
+take 690 3516 0
+region 79 106
+tick
+kill 21
+ticks 6
+kill 1035
+unreg 1717
+tick
+level 1717 2 11
+ticks 1
+tick
+npc 1418
+level 330 3 11
+removals
+digest
+drop 12 3 183 318 28
+kill 1472
+region 417 884
+tick
+npc 3313
+level 3548 2 1
+tick
+npc 2730
+tick
+drop 10 3 488 540 6
+tick
+kill 1035
+unreg 2733
+level 774 0 4
+tick
+ticks 29
+kill 1189
+resync 3545
+kill 3614
+drop 13 3 141 606 0
+digest
+tick
+region 30 3394
+kill 1714
+tick
+npc 2730
+level 481 3 5
+tick
+digest
+resync 3548
+take 150 3330 1
+region 73 1643
+kill 595
+ticks 4
+take 443 1642 1
+take 175 324 1
+resync 1612
+level 2283 0 7
+kill 774
+level 777 0 11
+level 1470 1 5
+digest
+ticks 1
+tick
+drop 11 3 485 612 28
+drop 13 1 91 551 15
+removals
+kill 1717
+removals
+tick
+now 2733
+digest
+npc 1612
+take 212 368 0
+tick
+tick
+tick
+npc 100
+take 183 318 0
+tick
+npc 2601
+tick
+digest
+tick
+kill 697
+tick
+tick
+tick
+spawn 4 577 522
+removals
+tick
+tick
+kill 1043
+kill 3112
+digest
+level 2899 3 1
+kill 3235
+ticks 8
+npc 3279
+removals
+kill 3279
+tick
+digest
+digest
+resync 2733
+ticks 87
+kill 595
+spawn 4 577 522
+drop 12 1 558 483 3
+take 28 3347 1
+tick
+tick
+ticks 60
+tick
+ticks 1
+drop 12 3 485 612 1
+tick
+level 1426 3 9
+tick
+tick
+region 163 694
+tick
+ticks 6
+tick
+digest
+kill 1189
+ticks 22
+level 287 4 2
+take 485 612 1
+drop 12 1 139 609 29
+kill 778
+spawn 45 77 286
+take 106 487 0
+unreg 481
+tick
+unreg 3337
+take 659 734 0
+tick
+tick
+digest
+ticks 74
+take 150 3330 1
+kill 1714
+region 361 2458
+resync 2283
+digest
+tick
+level 3279 3 9
+kill 481
+ticks 10
+spawn 171 269 652
+take 213 367 0
+kill 235
+level 2705 3 9
+level 3614 1 1
+tick
+tick
+ticks 3
+ticks 11
+tick
+removals
+ticks 9
+tick
+resync 3279
+level 3548 2 8
+tick
+digest
+take 597 543 0
+ticks 62
+removals
+kill 154
+take 606 3484 0
+removals
+ticks 2
+region 64 1643
+level 2285 0 10
+spawn 171 269 652
+unreg 2283
+take 165 675 1
+tick
+take 141 606 0
+tick
+kill 238
+ticks 8
+take 212 368 0
+spawn 184 412 3392
+removals
+digest
+ticks 11
+npc 113
+tick
+tick
+level 1470 4 10
+take 142 605 1
+tick
+ticks 11
+ticks 6
+tick
+kill 2544
+take 30 3394 1
+tick
+now 2831
+tick
+digest
+kill 2544
+region 165 675
+take 28 3347 0
+tick
+digest
+take 30 3394 1
+drop 14 1 9 3373 19
+resync 330
+tick
+level 3616 2 9
+level 1418 1 2
+npc 100
+now 1426
+tick
+tick
+kill 3403
+spawn 658 805 3464
+ticks 4
+tick
+spawn 343 658 3298
+ticks 11
+ticks 5
+now 1043
+tick
+kill 1714
+digest
+take 150 3330 1
+digest
+level 2977 1 10
+level 1043 3 10
+ticks 4
+unreg 1129
+ticks 5
+region 725 522
+ticks 8
+spawn 47 111 407
+removals
+removals
+tick
+region 739 630
+take 163 694 0
+ticks 5
+take 166 674 1
+tick
+kill 287
+digest
+digest
+ticks 12
+region 77 286
+take 558 483 1
+removals
+tick
+ticks 63
+kill 778
+kill 2831
+resync 1393
+resync 1423
+removals
+region 129 3290
+level 2544 3 5
+kill 1035
+take 488 540 0
+digest
+ticks 8
+tick
+tick
+tick
+digest
+resync 481
+take 91 551 1
+spawn 188 216 333
+removals
+take 690 3516 1
+kill 2325
+kill 1129
+ticks 86
+ticks 10
+tick
+tick
+ticks 11
+tick
+resync 113
+take 30 3394 0
+take 30 3394 1
+ticks 47
+take 150 3330 0
+tick
+tick
+digest
+ticks 47
+ticks 93
+tick
+take 658 760 0
+kill 1714
+kill 97
+tick
+tick
+kill 778
+npc 3235
+kill 1393
+region 395 890
+tick
+unreg 1426
+digest
+spawn 171 269 652
+spawn 777 417 884
+ticks 24
+tick
+level 154 0 10
+digest
+tick
+tick
+tick
+tick
+tick
+npc 1470
+take 150 3330 1
+unreg 2831
+spawn 45 83 280
+take 28 3347 0
+ticks 104
+ticks 87
+tick
+kill 287
+spawn 348 565 474
+digest
+ticks 2
+ticks 12
+tick
+tick
+digest
+tick
+kill 100
+tick
+ticks 114
+tick
+npc 697
+ticks 10
+digest
+kill 235
+ticks 63
+digest
+tick
+region 265 630
+now 1472
+drop 11 1 443 1642 9
+tick
+spawn 70 547 3333
+ticks 6
+level 3614 0 9
+tick
+digest
+resync 2544
+drop 13 1 150 3330 14
+tick
+level 21 1 4
+tick
+npc 238
+kill 2544
+npc 2544
+level 3616 4 0
+drop 14 1 30 3394 2
+removals
+take 333 434 1
+region 150 3330
+tick
+level 3279 1 8
+tick
+kill 2756
+kill 2730
+kill 1426
+region 690 3516
+digest
+drop 11 2 150 3330 6
+tick
+npc 2733
+drop 13 3 30 3394 2
+kill 2842
+digest
+take 30 3394 1
+level 2544 1 3
+kill 2285
+level 2544 2 0
+take 212 368 0
+digest
+digest
+level 100 2 2
+level 2285 1 6
+tick
+kill 2899
+unreg 154
+tick
+ticks 8
+digest
+region 64 1643
+kill 238
+tick
+now 1612
+unreg 2977
+ticks 1
+level 2977 3 4
+tick
+now 1129
+take 659 734 1
+kill 3279
+removals
+tick
+take 30 3394 1
+npc 697
+digest
+tick
+take 30 3394 1
+kill 1189
+npc 155
+digest
+region 565 474
+drop 13 1 658 760 25
+digest
+ticks 67
+digest
+level 2733 0 11
+tick
+ticks 8
+drop 14 3 30 3394 13
+tick
+kill 1195
+tick
+npc 778
+take 485 612 1
+kill 1393
+ticks 61
+take 30 3394 0
+tick
+take 690 3516 0
+npc 1714
+digest
+ticks 3
+region 681 3527
+level 2899 4 2
+kill 1204
+tick
+tick
+now 1418
+tick
+digest
+resync 155
+tick
+take 333 434 0
+tick
+tick
+drop 13 2 165 675 3
+now 2937
+unreg 1189
+tick
+now 2937
+tick
+digest
+tick
+take 150 3330 1
+tick
+digest
+tick
+tick
+take 659 760 1
+level 235 4 9
+take 142 605 1
+region 69 607
+now 2730
+take 443 1642 0
+kill 778
+spawn 193 259 641
+take 690 3516 0
+kill 2831
+take 720 437 0
+kill 595
+npc 3548
+level 3614 3 7
+digest
+kill 2325
+ticks 27
+tick
+now 154
+kill 287
+kill 1717
+take 183 318 1
+npc 97
+region 395 890
+drop 13 3 606 3484 10
+tick
+region 83 280
+resync 1043
+tick
+take 485 612 0
+kill 238
+take 9 3373 0
+resync 2937
+npc 3545
+level 2831 0 4
+digest
+drop 12 1 175 324 32
+kill 2325
+drop 11 3 488 540 33
+npc 1426
+digest
+kill 2831
+kill 1189
+region 493 405
+tick
+tick
+region 658 760
+kill 100
+region 396 698
+resync 3616
+kill 287
+drop 11 2 658 760 31
+tick
+tick
+tick
+spawn 673 660 3619
+digest
+npc 2601
+npc 287
+tick
+tick
+tick
+region 739 630
+resync 2831
+kill 1418
+tick
+tick
+removals
+kill 2899
+resync 1189
+take 212 368 0
+take 106 487 0
+npc 1393
+tick
+drop 10 3 361 2458 9
+tick
+kill 1611
+digest
+ticks 13
+ticks 1
+kill 287
+take 658 760 1
+take 485 612 1
+digest
+tick
+tick
+ticks 35
+region 111 407
+tick
+digest
+drop 12 1 361 2458 29
+digest
+tick
+tick
+take 212 368 1
+digest
+tick
+spawn 221 117 3541
+digest
+drop 14 2 175 324 6
+resync 1393
+npc 1470
+tick
+ticks 9
+unreg 3548
+resync 3279
+tick
+tick
+take 690 3516 1
+tick
+tick
+tick
+take 30 3394 1
+digest
+level 1717 4 9
+kill 774
+kill 481
+tick
+tick
+digest
+drop 11 1 488 540 25
+digest
+tick
+digest
+region 715 1382
+tick
+tick
+region 658 760
+take 659 734 1
+digest
+level 21 1 2
+resync 3548
+now 1423
+now 1612
+spawn 136 406 606
+tick
+region 485 612
+npc 2046
+drop 12 3 485 612 4
+level 3313 4 8
+digest
+npc 1423
+npc 2730
+npc 3614
+npc 1714
+npc 235
+npc 777
+npc 1470
+npc 3545
+npc 2283
+npc 97
+npc 1611
+npc 154
+npc 595
+npc 2937
+npc 3235
+npc 697
+npc 481
+npc 330
+npc 1393
+npc 2831
+npc 2977
+npc 3403
+npc 27
+npc 3112
+npc 2544
+npc 1129
+npc 3279
+npc 1418
+npc 1035
+npc 1043
+npc 1189
+npc 21
+npc 2899
+npc 3313
+npc 113
+npc 774
+npc 287
+npc 1204
+npc 2601
+npc 2325
+npc 1426
+npc 2733
+npc 3616
+npc 1717
+npc 238
+npc 778
+npc 1472
+npc 3548
+npc 2285
+npc 100
+npc 1612
+npc 155
+region 660 735
+region 183 318
+region 213 367
+region 141 606
+region 166 674
+region 658 760
+region 106 487
+region 485 612
+region 139 609
+region 91 551
+region 30 3394
+region 720 437
+region 606 3484
+region 252 457
+region 690 3516
+region 361 2458
+region 175 324
+region 9 3373
+region 105 484
+region 163 694
+region 30 3394
+region 597 543
+region 150 3330
+region 129 3290
+region 558 483
+region 443 1642
+region 30 3394
+region 333 434
+region 488 540
+region 28 3347
+region 659 734
+region 182 317
+region 212 368
+region 142 605
+region 165 675
+region 659 760
+removals
+digest
+dump

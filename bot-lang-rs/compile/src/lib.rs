@@ -10,7 +10,9 @@ mod compiler;
 pub mod ir;
 pub mod migrate;
 mod modules;
+mod notes;
 mod realms;
+mod shapes;
 mod source;
 mod syntax;
 mod types;
@@ -41,6 +43,8 @@ pub struct Compiled {
     main: Option<u32>,
     /// The entry's scriptConfig's value as JSON, where it has one: settings its ticks never read.
     config: Option<String>,
+    /// The templates its notes keep (src/notes.rs), by index: each one's fixed parts, around its values.
+    templates: Vec<Vec<ir::Text>>,
 }
 
 impl Compiled {
@@ -69,6 +73,16 @@ impl Compiled {
             j.fun(f);
         }
         j.0.push_str(&format!("],\"main\":{}", self.main.map_or(-1, i64::from)));
+        if !self.templates.is_empty() {
+            j.0.push_str(",\"templates\":[");
+            for (i, t) in self.templates.iter().enumerate() {
+                if i > 0 {
+                    j.0.push(',');
+                }
+                j.list(t, |j, s| j.text(s));
+            }
+            j.0.push(']');
+        }
         if let Some(c) = &self.config {
             j.0.push_str(",\"config\":");
             j.str(c);

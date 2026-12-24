@@ -1,6 +1,7 @@
 //! The commands on the characters' files (docs/launcher-tunnel.md §10): `world` writes one realm's file alone, and
 //! `characters` lists every realm's.
 
+mod common;
 use std::path::Path;
 use std::process::Command;
 
@@ -34,4 +35,18 @@ fn a_world_written_in_one_realm_leaves_every_other_realms_file_as_it_was() {
     );
     assert_eq!(run(&dir, &["world", "Wren", "radium", "two"]).0, 2, "a world is a number or default");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `::world` told from any other line as the Java tunnel told it, by the vectors it wrote.
+#[test]
+fn a_world_command_is_told_as_java_told_it() {
+    let v = common::vectors("world_command");
+    for e in common::maps(&v, "isWorld") {
+        assert_eq!(
+            fastrsc_cli::tunnel::world_command::is(&common::s(e, "line")),
+            common::b(e, "is"),
+            "{:?}",
+            common::s(e, "line")
+        );
+    }
 }

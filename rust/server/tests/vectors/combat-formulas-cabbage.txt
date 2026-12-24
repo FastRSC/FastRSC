@@ -1,0 +1,4657 @@
+> world rsccabbage.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 20 20 16000
+> stat p0 4 5 5 1000
+> stat p0 5 99 99 392040
+> stat p0 6 99 99 392040
+> wear p0 402
+> wear p0 15
+> style p0 0
+> pray p0 10 1
+> pray p0 2 1
+> pray p0 6 1
+> pray p0 13 1
+> player 1 121 650
+> ip p1 10.0.0.1
+> stat p1 0 40 40 64000
+> stat p1 1 99 99 392040
+> stat p1 2 60 60 144000
+> stat p1 3 20 20 16000
+> stat p1 4 60 60 144000
+> stat p1 5 40 40 64000
+> stat p1 6 60 60 144000
+> wear p1 0
+> style p1 2
+> pray p1 5 1
+> pray p1 6 1
+> pray p1 12 1
+> player 2 122 650
+> ip p2 10.0.0.2
+> stat p2 0 60 60 144000
+> stat p2 1 5 5 1000
+> stat p2 2 60 60 144000
+> stat p2 3 10 10 4000
+> stat p2 4 5 5 1000
+> stat p2 5 5 5 1000
+> stat p2 6 1 1 40
+> wear p2 75
+> wear p2 402
+> style p2 2
+> pray p2 10 1
+> pray p2 8 1
+> pray p2 2 1
+> pray p2 7 1
+> player 3 123 650
+> ip p3 10.0.0.3
+> stat p3 0 40 40 64000
+> stat p3 1 99 99 392040
+> stat p3 2 60 60 144000
+> stat p3 3 20 20 16000
+> stat p3 4 60 60 144000
+> stat p3 5 20 20 16000
+> stat p3 6 20 20 16000
+> wear p3 15
+> wear p3 401
+> wear p3 404
+> style p3 1
+> pray p3 4 1
+> pray p3 7 1
+> pray p3 8 1
+> npc 104 130 650 0
+npc 0
+> retreats n0
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 60 132 650 0
+npc 1
+> retreats n1
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 298 134 650 0
+npc 2
+> retreats n2
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 86 136 650 0
+npc 3
+> retreats n3
+retreats false false false false false false false false false false false false false false false false false false false false
+> npc 89 138 650 0
+npc 4
+> retreats n4
+retreats false false false false false false false false false false false false false false
+> npc 57 140 650 0
+npc 5
+> retreats n5
+retreats false false false false false false false false false false false false false
+> npc 190 142 650 0
+npc 6
+> retreats n6
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 184 144 650 0
+npc 7
+> retreats n7
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 99 146 650 0
+npc 8
+> retreats n8
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 22 148 650 0
+npc 9
+> retreats n9
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 50 150 650 0
+npc 10
+> retreats n10
+retreats false false false false false false false false false false false false false false false false false false false
+> npc 409 152 650 0
+npc 11
+> retreats n11
+retreats false false false false
+> melee p0 n0 30
+melee 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+rng melee-accuracy 500 60
+rng melee-damage 500 30
+> melee n0 p0 30
+melee 3 6 4 3 3 1 2 1 3 5 2 0 0 0 2 3 5 0 3 2 5 1 5 2 3 6 0 0 3 2
+rng melee-accuracy@npc 0 60
+rng melee-damage@npc 0 30
+> ranged p0 188 646 n0 0 20
+ranged 1 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 40
+rng ranged-damage 500 2
+> melee p0 n1 30
+melee 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0
+rng melee-accuracy 500 120
+rng melee-damage 500 60
+> melee n1 p0 30
+melee 2 0 2 0 1 0 0 0 0 0 2 2 0 1 1 2 1 2 0 0 2 0 0 2 1 1 0 0 2 2
+rng melee-accuracy@npc 1 60
+rng melee-damage@npc 1 30
+> ranged p0 648 638 n1 1 20
+ranged 1 2 0 0 0 0 3 0 0 2 3 0 0 1 0 0 0 0 0 0
+rng ranged-accuracy 500 80
+rng ranged-damage 500 8
+> melee p0 n2 30
+melee 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 180
+rng melee-damage 500 90
+> melee n2 p0 30
+melee 0 4 2 3 5 3 2 1 0 0 1 1 0 5 2 3 4 1 0 0 4 3 3 0 1 6 3 4 2 2
+rng melee-accuracy@npc 2 60
+rng melee-damage@npc 2 30
+> ranged p0 188 646 n2 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1
+rng ranged-accuracy 500 120
+rng ranged-damage 500 10
+> melee p0 n3 30
+melee 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 1 0 0 0 0 0
+rng melee-accuracy 500 240
+rng melee-damage 500 120
+> melee n3 p0 30
+melee 1 0 2 1 0 0 1 1 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 1 0 0 0 0
+rng melee-accuracy@npc 3 60
+rng melee-damage@npc 3 30
+> ranged p0 59 190 n3 1 20
+ranged 2 1 0 2 0 0 0 0 0 0 0 0 0 2 0 0 0 2 1 0
+rng ranged-accuracy 500 160
+rng ranged-damage 500 17
+> melee p0 n4 30
+melee 1 0 0 0 0 0 0 0 0 1 0 1 0 0 1 0 1 1 0 0 0 1 0 0 0 1 0 0 0 0
+rng melee-accuracy 500 300
+rng melee-damage 500 150
+> melee n4 p0 30
+melee 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0 0 0 0 1 0 0 1 0 0
+rng melee-accuracy@npc 4 60
+rng melee-damage@npc 4 30
+> ranged p0 188 646 n4 1 20
+ranged 3 0 0 0 1 3 0 0 0 0 2 2 2 0 0 0 3 0 0 0
+rng ranged-accuracy 500 200
+rng ranged-damage 500 26
+> melee p0 n5 30
+melee 1 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0
+rng melee-accuracy 500 360
+rng melee-damage 500 180
+> melee n5 p0 30
+melee 0 1 0 0 1 0 1 0 1 0 1 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 1 0 0
+rng melee-accuracy@npc 5 60
+rng melee-damage@npc 5 30
+> ranged p0 59 190 n5 0 20
+ranged 2 0 0 0 0 0 0 0 0 0 1 0 1 1 0 0 2 0 0 0
+rng ranged-accuracy 500 240
+rng ranged-damage 500 36
+> melee p0 n6 30
+melee 0 0 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0
+rng melee-accuracy 500 420
+rng melee-damage 500 210
+> melee n6 p0 30
+melee 2 6 1 3 2 5 0 1 2 4 3 3 4 6 2 4 1 2 6 4 6 0 4 0 5 0 4 1 4 5
+rng melee-accuracy@npc 6 60
+rng melee-damage@npc 6 30
+> ranged p0 60 11 n6 1 20
+ranged 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 280
+rng ranged-damage 500 37
+> melee p0 n7 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 480
+rng melee-damage 500 240
+> melee n7 p0 30
+melee 6 0 9 6 5 3 1 8 4 7 5 6 4 4 8 6 8 8 7 8 8 7 5 6 2 7 2 5 0 3
+rng melee-accuracy@npc 7 60
+rng melee-damage@npc 7 30
+> ranged p0 656 723 n7 0 20
+ranged 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 320
+rng ranged-damage 500 40
+> melee p0 n8 30
+melee 1 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 1 0
+rng melee-accuracy 500 540
+rng melee-damage 500 270
+> melee n8 p0 30
+melee 0 0 0 3 0 0 0 3 3 3 2 0 2 0 1 1 0 2 0 2 3 0 1 0 0 1 1 0 2 1
+rng melee-accuracy@npc 8 60
+rng melee-damage@npc 8 30
+> ranged p0 188 646 n8 1 20
+ranged 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 0
+rng ranged-accuracy 500 360
+rng ranged-damage 500 43
+> melee p0 n9 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 600
+rng melee-damage 500 300
+> melee n9 p0 30
+melee 5 4 3 6 3 0 7 4 0 7 8 6 3 1 7 1 3 7 2 1 8 3 0 2 5 1 7 6 3 1
+rng melee-accuracy@npc 9 60
+rng melee-damage@npc 9 30
+> ranged p0 656 723 n9 0 20
+ranged 0 0 0 0 0 0 0 1 0 0 1 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 400
+rng ranged-damage 500 47
+> melee p0 n10 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0
+rng melee-accuracy 500 660
+rng melee-damage 500 330
+> melee n10 p0 30
+melee 1 0 0 2 2 0 0 0 0 1 2 0 0 0 0 2 2 0 1 0 0 2 1 0 1 0 2 0 1 2
+rng melee-accuracy@npc 10 60
+rng melee-damage@npc 10 30
+> ranged p0 188 646 n10 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 1 0 0 0 2 1 0 0 1 0
+rng ranged-accuracy 500 440
+rng ranged-damage 500 53
+> melee p0 n11 30
+melee 1 0 0 1 0 0 0 1 1 0 0 1 1 0 0 1 0 0 1 0 0 1 0 1 0 1 1 0 0 0
+rng melee-accuracy 500 720
+rng melee-damage 500 360
+> melee n11 p0 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 60
+rng melee-damage@npc 11 30
+> ranged p0 656 723 n11 0 20
+ranged 1 1 0 1 0 0 1 0 1 0 0 1 1 0 1 0 1 1 0 1
+rng ranged-accuracy 500 480
+rng ranged-damage 500 73
+> melee p0 p1 20
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 760
+rng melee-damage 500 380
+> ranged p0 188 11 p1 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 500
+rng ranged-damage 500 74
+> melee p0 p2 20
+melee 0 0 0 0 0 0 1 0 0 0 1 0 0 0 0 1 0 0 0 0
+rng melee-accuracy 500 800
+rng melee-damage 500 400
+> ranged p0 188 11 p2 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 520
+rng ranged-damage 500 77
+> melee p0 p3 20
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 840
+rng melee-damage 500 420
+> ranged p0 188 11 p3 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 540
+> melee p1 n0 30
+melee 2 0 7 0 7 0 0 1 0 0 0 3 1 3 5 0 2 0 0 0 4 0 0 7 1 0 5 2 0 1
+rng melee-accuracy 501 60
+rng melee-damage 501 30
+> melee n0 p1 30
+melee 1 2 4 0 0 4 4 0 6 0 0 0 2 0 0 0 0 1 0 0 0 0 0 6 3 1 0 0 2 0
+rng melee-accuracy@npc 0 120
+rng melee-damage@npc 0 60
+> ranged p1 188 11 n0 0 20
+ranged 7 2 6 0 8 0 0 0 4 0 0 7 2 0 0 0 7 0 8 0
+rng ranged-accuracy 501 40
+rng ranged-damage 501 9
+> melee p1 n1 30
+melee 1 0 0 0 2 4 0 3 0 0 4 6 3 0 2 4 3 7 2 4 0 0 0 0 4 5 7 7 5 7
+rng melee-accuracy 501 120
+rng melee-damage 501 60
+> melee n1 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 1 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 1 120
+rng melee-damage@npc 1 60
+> ranged p1 59 190 n1 0 20
+ranged 4 1 8 8 4 3 3 9 0 2 6 7 9 6 9 9 0 7 0 0
+rng ranged-accuracy 501 80
+rng ranged-damage 501 26
+> melee p1 n2 30
+melee 0 6 0 7 2 2 0 0 0 0 0 6 0 0 0 8 5 0 0 0 1 1 0 0 3 4 5 0 0 0
+rng melee-accuracy 501 180
+rng melee-damage 501 90
+> melee n2 p1 30
+melee 2 0 0 0 1 0 0 0 0 2 5 0 0 0 1 0 0 5 0 6 0 0 5 0 2 6 0 0 0 5
+rng melee-accuracy@npc 2 120
+rng melee-damage@npc 2 60
+> ranged p1 656 723 n2 0 20
+ranged 1 7 6 0 6 0 0 0 4 2 0 0 0 0 4 7 3 2 0 4
+rng ranged-accuracy 501 120
+rng ranged-damage 501 37
+> melee p1 n3 30
+melee 1 6 5 2 0 0 2 1 3 4 0 6 6 2 5 4 3 5 6 6 0 4 6 1 2 0 7 4 0 6
+rng melee-accuracy 501 240
+rng melee-damage 501 120
+> melee n3 p1 30
+melee 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 3 120
+rng melee-damage@npc 3 60
+> ranged p1 188 646 n3 0 20
+ranged 5 6 0 10 9 8 7 4 9 8 9 1 1 3 11 5 2 8 7 10
+rng ranged-accuracy 501 160
+rng ranged-damage 501 56
+> melee p1 n4 30
+melee 4 5 6 0 3 0 5 4 6 0 5 3 1 2 6 1 7 5 3 0 5 4 7 7 2 3 0 0 1 4
+rng melee-accuracy 501 300
+rng melee-damage 501 150
+> melee n4 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 4 120
+rng melee-damage@npc 4 60
+> ranged p1 188 646 n4 1 20
+ranged 11 8 11 0 0 11 2 0 15 18 9 0 1 2 12 0 9 4 14 12
+rng ranged-accuracy 501 200
+rng ranged-damage 501 73
+> melee p1 n5 30
+melee 4 3 7 7 1 0 0 7 4 2 4 5 3 0 1 1 2 1 6 4 7 7 3 5 5 0 0 7 1 0
+rng melee-accuracy 501 360
+rng melee-damage 501 180
+> melee n5 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 5 120
+rng melee-damage@npc 5 60
+> ranged p1 189 11 n5 0 20
+ranged 1 7 3 0 0 2 0 4 4 5 6 4 6 2 0 5 8 5 1 3
+rng ranged-accuracy 501 240
+rng ranged-damage 501 91
+> melee p1 n6 30
+melee 7 3 7 0 4 3 6 6 0 2 5 3 0 0 1 0 0 7 2 7 0 0 2 0 0 0 0 2 5 0
+rng melee-accuracy 501 420
+rng melee-damage 501 210
+> melee n6 p1 30
+melee 5 6 0 0 6 0 0 0 0 0 4 0 2 4 5 0 3 0 0 3 0 0 5 0 0 0 0 0 0 0
+rng melee-accuracy@npc 6 120
+rng melee-damage@npc 6 60
+> ranged p1 188 11 n6 1 20
+ranged 0 11 0 0 2 0 10 0 0 0 10 5 10 8 10 9 11 7 0 12
+rng ranged-accuracy 501 280
+rng ranged-damage 501 105
+> melee p1 n7 30
+melee 1 4 2 0 0 0 0 0 5 7 7 7 0 0 0 0 0 0 4 0 4 0 2 0 7 0 6 0 0 1
+rng melee-accuracy 501 480
+rng melee-damage 501 240
+> melee n7 p1 30
+melee 5 6 0 0 0 4 0 0 0 1 0 0 6 0 0 0 0 0 0 0 0 0 0 2 0 2 7 1 0 8
+rng melee-accuracy@npc 7 120
+rng melee-damage@npc 7 60
+> ranged p1 656 723 n7 0 20
+ranged 2 0 3 3 6 0 5 2 6 1 0 0 0 0 4 6 2 3 0 0
+rng ranged-accuracy 501 320
+rng ranged-damage 501 118
+> melee p1 n8 30
+melee 5 2 5 0 0 1 1 0 5 7 6 0 0 5 2 0 6 4 0 6 8 0 3 0 5 4 0 7 0 7
+rng melee-accuracy 501 540
+rng melee-damage 501 270
+> melee n8 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+rng melee-accuracy@npc 8 120
+rng melee-damage@npc 8 60
+> ranged p1 188 11 n8 1 20
+ranged 3 7 0 4 2 0 17 17 5 4 0 7 1 12 7 7 16 15 12 0
+rng ranged-accuracy 501 360
+rng ranged-damage 501 135
+> melee p1 n9 30
+melee 0 2 0 0 3 1 0 0 6 5 0 0 0 7 0 1 0 3 0 6 0 4 0 0 0 6 7 0 4 0
+rng melee-accuracy 501 600
+rng melee-damage 501 300
+> melee n9 p1 30
+melee 1 0 0 0 5 0 0 0 0 2 0 4 1 0 0 8 0 0 0 4 0 1 5 0 0 4 0 0 2 0
+rng melee-accuracy@npc 9 120
+rng melee-damage@npc 9 60
+> ranged p1 59 190 n9 0 20
+ranged 5 0 0 0 0 7 0 0 1 0 6 0 0 3 1 8 0 1 0 2
+rng ranged-accuracy 501 400
+rng ranged-damage 501 144
+> melee p1 n10 30
+melee 1 7 6 0 1 6 3 3 4 2 7 0 5 6 0 1 6 0 5 6 7 3 6 2 4 1 7 1 3 1
+rng melee-accuracy 501 660
+rng melee-damage 501 330
+> melee n10 p1 30
+melee 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 10 120
+rng melee-damage@npc 10 60
+> ranged p1 189 11 n10 0 20
+ranged 6 5 3 5 0 4 2 7 8 0 6 6 6 0 6 3 7 0 6 4
+rng ranged-accuracy 501 440
+rng ranged-damage 501 164
+> melee p1 n11 30
+melee 2 7 6 7 0 0 3 7 3 0 7 4 1 7 1 3 6 3 5 7 6 7 0 6 7 5 1 1 0 7
+rng melee-accuracy 501 720
+rng melee-damage 501 360
+> melee n11 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 120
+rng melee-damage@npc 11 60
+> ranged p1 188 11 n11 0 20
+ranged 4 5 4 0 2 8 7 2 3 8 5 4 0 1 6 6 8 2 3 3
+rng ranged-accuracy 501 480
+rng ranged-damage 501 184
+> melee p1 p0 20
+melee 3 1 4 5 1 4 6 0 7 0 7 2 0 5 3 5 6 4 0 1
+rng melee-accuracy 501 760
+rng melee-damage 501 380
+> ranged p1 188 11 p0 0 10
+ranged 2 0 1 2 7 7 4 3 3 4
+rng ranged-accuracy 501 500
+rng ranged-damage 501 193
+> melee p1 p2 20
+melee 6 3 1 2 1 6 5 3 3 1 2 6 7 6 0 3 4 5 3 2
+rng melee-accuracy 501 800
+rng melee-damage 501 400
+> ranged p1 188 11 p2 0 10
+ranged 1 3 1 6 1 5 6 4 7 4
+rng ranged-accuracy 501 520
+rng ranged-damage 501 203
+> melee p1 p3 20
+melee 0 0 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 840
+rng melee-damage 501 420
+> ranged p1 188 11 p3 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 501 540
+> melee p2 n0 30
+melee 9 2 7 0 3 4 12 5 2 12 13 14 14 1 8 2 2 11 0 3 12 10 7 10 2 2 0 5 7 6
+rng melee-accuracy 502 60
+rng melee-damage 502 30
+> melee n0 p2 30
+melee 4 0 3 6 2 0 0 2 2 1 3 2 0 3 3 3 2 2 1 0 4 0 4 0 3 1 2 2 1 5
+rng melee-accuracy@npc 0 180
+rng melee-damage@npc 0 90
+> ranged p2 188 11 n0 0 20
+ranged 0 0 0 0 0 0 0 0 1 0 0 0 1 0 2 0 0 0 0 0
+rng ranged-accuracy 502 40
+rng ranged-damage 502 5
+> melee p2 n1 30
+melee 9 3 1 3 3 10 11 3 10 1 8 2 12 6 6 9 7 4 8 3 6 3 7 3 8 5 7 9 7 0
+rng melee-accuracy 502 120
+rng melee-damage 502 60
+> melee n1 p2 30
+melee 0 1 0 0 1 1 0 2 0 0 2 0 0 0 0 0 3 2 0 0 2 0 1 0 1 2 0 2 1 0
+rng melee-accuracy@npc 1 180
+rng melee-damage@npc 1 90
+> ranged p2 188 11 n1 0 20
+ranged 0 0 0 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 80
+rng ranged-damage 502 8
+> melee p2 n2 30
+melee 0 6 8 1 8 0 9 0 9 4 6 5 11 0 7 8 6 6 5 5 10 3 11 8 8 14 12 6 7 0
+rng melee-accuracy 502 180
+rng melee-damage 502 90
+> melee n2 p2 30
+melee 3 0 1 4 0 3 1 2 6 6 6 1 6 0 4 0 6 3 0 6 0 2 0 1 1 0 0 4 2 1
+rng melee-accuracy@npc 2 180
+rng melee-damage@npc 2 90
+> ranged p2 59 190 n2 1 20
+ranged 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 120
+rng ranged-damage 502 9
+> melee p2 n3 30
+melee 11 13 8 3 11 3 7 3 13 9 8 0 0 7 13 9 6 10 9 1 7 4 2 10 7 5 9 0 11 10
+rng melee-accuracy 502 240
+rng melee-damage 502 120
+> melee n3 p2 30
+melee 0 1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0 0 0 1 0 0 0 2 0 0 0 0 0
+rng melee-accuracy@npc 3 180
+rng melee-damage@npc 3 90
+> ranged p2 189 11 n3 0 20
+ranged 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 1
+rng ranged-accuracy 502 160
+rng ranged-damage 502 13
+> melee p2 n4 30
+melee 12 9 3 7 2 0 3 0 4 10 0 11 6 7 0 9 13 10 0 10 11 12 6 5 12 3 1 7 6 6
+rng melee-accuracy 502 300
+rng melee-damage 502 150
+> melee n4 p2 30
+melee 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 0
+rng melee-accuracy@npc 4 180
+rng melee-damage@npc 4 90
+> ranged p2 656 723 n4 0 20
+ranged 1 1 0 0 0 1 0 0 0 1 1 1 0 1 0 0 0 0 1 0
+rng ranged-accuracy 502 200
+rng ranged-damage 502 28
+> melee p2 n5 30
+melee 6 6 7 9 1 11 5 13 13 3 3 7 8 9 8 0 6 2 10 9 8 1 7 0 10 5 6 14 3 4
+rng melee-accuracy 502 360
+rng melee-damage 502 180
+> melee n5 p2 30
+melee 0 0 0 0 1 0 0 0 0 0 0 1 0 0 0 0 1 0 0 1 1 0 0 0 1 0 0 0 0 0
+rng melee-accuracy@npc 5 180
+rng melee-damage@npc 5 90
+> ranged p2 648 638 n5 0 20
+ranged 0 0 1 0 0 2 2 1 1 0 0 1 0 0 0 1 2 1 0 0
+rng ranged-accuracy 502 240
+rng ranged-damage 502 39
+> melee p2 n6 30
+melee 6 0 0 1 6 13 5 0 1 0 4 8 8 13 5 0 6 3 9 13 8 13 4 0 2 0 0 2 0 0
+rng melee-accuracy 502 420
+rng melee-damage 502 210
+> melee n6 p2 30
+melee 5 5 5 1 4 0 5 0 5 4 2 5 3 4 0 2 4 4 0 5 5 5 6 0 4 4 0 5 4 5
+rng melee-accuracy@npc 6 180
+rng melee-damage@npc 6 90
+> ranged p2 60 11 n6 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0
+rng ranged-accuracy 502 280
+rng ranged-damage 502 42
+> melee p2 n7 30
+melee 0 10 1 9 0 3 3 0 4 9 13 1 1 12 5 0 0 11 4 9 1 0 1 0 0 11 6 4 3 2
+rng melee-accuracy 502 480
+rng melee-damage 502 240
+> melee n7 p2 30
+melee 7 1 2 5 0 0 1 3 6 3 1 4 3 3 8 9 7 4 2 0 1 8 2 6 2 5 6 8 0 2
+rng melee-accuracy@npc 7 180
+rng melee-damage@npc 7 90
+> ranged p2 188 646 n7 0 20
+ranged 0 0 0 0 0 0 0 1 0 0 2 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 320
+rng ranged-damage 502 44
+> melee p2 n8 30
+melee 0 6 13 3 6 1 9 2 6 0 4 4 10 9 7 8 0 8 1 9 6 10 12 0 8 10 3 10 0 0
+rng melee-accuracy 502 540
+rng melee-damage 502 270
+> melee n8 p2 30
+melee 1 3 1 0 0 1 2 0 0 3 0 3 0 0 1 0 1 1 1 0 0 1 1 0 0 0 3 0 3 1
+rng melee-accuracy@npc 8 180
+rng melee-damage@npc 8 90
+> ranged p2 189 11 n8 0 20
+ranged 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 360
+rng ranged-damage 502 48
+> melee p2 n9 30
+melee 0 2 10 9 5 0 4 0 5 1 0 2 0 2 1 3 10 2 4 13 4 13 0 6 1 9 4 13 2 4
+rng melee-accuracy 502 600
+rng melee-damage 502 300
+> melee n9 p2 30
+melee 1 7 2 2 7 4 2 7 7 6 2 2 3 0 2 3 0 2 1 5 1 6 1 0 2 1 7 7 3 6
+rng melee-accuracy@npc 9 180
+rng melee-damage@npc 9 90
+> ranged p2 188 11 n9 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0
+rng ranged-accuracy 502 400
+rng ranged-damage 502 49
+> melee p2 n10 30
+melee 12 10 8 12 7 0 1 7 6 1 12 0 4 4 9 7 0 7 10 8 12 0 0 2 10 8 7 13 5 7
+rng melee-accuracy 502 660
+rng melee-damage 502 330
+> melee n10 p2 30
+melee 1 2 0 0 0 0 0 0 0 1 0 0 1 0 1 0 0 0 0 0 2 1 1 0 0 0 0 1 0 0
+rng melee-accuracy@npc 10 180
+rng melee-damage@npc 10 90
+> ranged p2 648 638 n10 0 20
+ranged 1 0 0 0 2 0 0 0 1 0 1 0 2 0 0 1 0 1 0 0
+rng ranged-accuracy 502 440
+rng ranged-damage 502 61
+> melee p2 n11 30
+melee 0 5 9 0 2 11 11 7 0 4 1 2 10 9 7 8 10 9 4 11 1 5 4 2 4 1 6 3 2 1
+rng melee-accuracy 502 720
+rng melee-damage 502 360
+> melee n11 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 180
+rng melee-damage@npc 11 90
+> ranged p2 59 190 n11 1 20
+ranged 2 1 1 2 0 3 0 1 1 2 1 0 0 0 0 1 1 2 0 3
+rng ranged-accuracy 502 480
+rng ranged-damage 502 80
+> melee p2 p0 20
+melee 2 0 1 7 0 7 3 12 7 3 2 6 7 4 11 11 11 2 6 10
+rng melee-accuracy 502 760
+rng melee-damage 502 380
+> ranged p2 188 11 p0 0 10
+ranged 0 0 1 0 0 1 0 0 1 1
+rng ranged-accuracy 502 500
+rng ranged-damage 502 85
+> melee p2 p1 20
+melee 0 11 0 0 0 0 0 11 7 0 12 2 5 11 0 0 0 13 6 9
+rng melee-accuracy 502 800
+rng melee-damage 502 400
+> ranged p2 188 11 p1 0 10
+ranged 0 0 0 0 0 0 0 0 2 0
+rng ranged-accuracy 502 520
+rng ranged-damage 502 86
+> melee p2 p3 20
+melee 0 0 0 0 0 0 0 0 1 0 10 13 0 0 0 0 3 0 0 0
+rng melee-accuracy 502 840
+rng melee-damage 502 420
+> ranged p2 188 11 p3 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 540
+> melee p3 n0 30
+melee 5 0 0 3 0 2 0 0 0 0 5 0 6 0 1 0 0 0 0 7 0 0 4 8 7 6 0 0 5 1
+rng melee-accuracy 503 60
+rng melee-damage 503 30
+> melee n0 p3 30
+melee 0 2 0 6 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 4 0 0 0
+rng melee-accuracy@npc 0 240
+rng melee-damage@npc 0 120
+> ranged p3 60 11 n0 0 20
+ranged 0 5 0 0 1 0 2 5 8 6 4 0 0 0 0 3 2 5 5 4
+rng ranged-accuracy 503 40
+rng ranged-damage 503 13
+> melee p3 n1 30
+melee 3 5 3 2 0 5 4 0 1 1 1 2 0 0 0 0 5 0 7 4 6 6 0 2 0 5 0 0 1 1
+rng melee-accuracy 503 120
+rng melee-damage 503 60
+> melee n1 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 1 240
+rng melee-damage@npc 1 120
+> ranged p3 59 190 n1 1 20
+ranged 17 12 10 0 5 12 4 16 14 1 9 10 15 11 10 0 5 12 16 5
+rng ranged-accuracy 503 80
+rng ranged-damage 503 31
+> melee p3 n2 30
+melee 6 1 8 0 0 0 0 0 0 0 7 8 6 0 0 0 0 6 0 3 0 0 0 0 0 0 0 0 0 7
+rng melee-accuracy 503 180
+rng melee-damage 503 90
+> melee n2 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0
+rng melee-accuracy@npc 2 240
+rng melee-damage@npc 2 120
+> ranged p3 648 638 n2 0 20
+ranged 0 0 8 2 0 0 0 8 3 0 0 0 6 0 5 3 5 0 0 8
+rng ranged-accuracy 503 120
+rng ranged-damage 503 41
+> melee p3 n3 30
+melee 4 0 6 5 1 1 7 4 0 0 8 1 4 1 0 0 2 0 2 0 5 4 8 1 6 0 5 6 4 1
+rng melee-accuracy 503 240
+rng melee-damage 503 120
+> melee n3 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0
+rng melee-accuracy@npc 3 240
+rng melee-damage@npc 3 120
+> ranged p3 59 190 n3 1 20
+ranged 10 0 3 7 7 1 1 8 4 15 0 14 9 2 1 9 17 1 8 12
+rng ranged-accuracy 503 160
+rng ranged-damage 503 59
+> melee p3 n4 30
+melee 4 8 7 0 2 0 7 0 6 3 4 0 2 4 1 4 4 0 1 7 4 5 5 2 0 0 1 1 3 0
+rng melee-accuracy 503 300
+rng melee-damage 503 150
+> melee n4 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 4 240
+rng melee-damage@npc 4 120
+> ranged p3 188 646 n4 0 20
+ranged 10 11 1 2 4 9 6 5 3 5 9 6 0 0 2 0 2 10 5 4
+rng ranged-accuracy 503 200
+rng ranged-damage 503 78
+> melee p3 n5 30
+melee 7 0 0 4 2 0 6 7 2 7 8 8 3 4 8 5 5 3 8 6 6 6 7 0 3 0 7 3 0 1
+rng melee-accuracy 503 360
+rng melee-damage 503 180
+> melee n5 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 5 240
+rng melee-damage@npc 5 120
+> ranged p3 60 11 n5 0 20
+ranged 1 2 8 3 0 0 0 7 1 0 4 8 1 4 4 5 0 3 1 4
+rng ranged-accuracy 503 240
+rng ranged-damage 503 95
+> melee p3 n6 30
+melee 0 0 8 0 0 0 4 5 0 0 4 0 0 0 0 0 0 2 0 5 0 7 2 2 0 0 0 0 7 0
+rng melee-accuracy 503 420
+rng melee-damage 503 210
+> melee n6 p3 30
+melee 0 0 0 0 0 0 2 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 4 1 0 0 0 0 0 5
+rng melee-accuracy@npc 6 240
+rng melee-damage@npc 6 120
+> ranged p3 188 11 n6 1 20
+ranged 6 0 6 0 15 5 5 5 0 12 9 17 11 0 10 0 0 0 0 14
+rng ranged-accuracy 503 280
+rng ranged-damage 503 107
+> melee p3 n7 30
+melee 5 6 0 0 0 0 0 4 0 0 0 0 0 0 0 7 0 7 0 0 0 0 0 0 5 0 0 3 0 0
+rng melee-accuracy 503 480
+rng melee-damage 503 240
+> melee n7 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 7 0 0 0 0 0 7 0 0 0 0
+rng melee-accuracy@npc 7 240
+rng melee-damage@npc 7 120
+> ranged p3 188 646 n7 0 20
+ranged 11 9 0 0 8 0 0 0 5 0 0 5 8 2 0 11 0 0 0 0
+rng ranged-accuracy 503 320
+rng ranged-damage 503 115
+> melee p3 n8 30
+melee 0 0 2 7 8 6 3 7 0 0 3 0 4 1 0 6 2 4 3 6 0 0 0 5 4 0 0 0 7 3
+rng melee-accuracy 503 540
+rng melee-damage 503 270
+> melee n8 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2
+rng melee-accuracy@npc 8 240
+rng melee-damage@npc 8 120
+> ranged p3 188 11 n8 1 20
+ranged 10 10 13 0 12 4 15 7 0 0 12 3 0 12 2 13 0 0 10 11
+rng ranged-accuracy 503 360
+rng ranged-damage 503 129
+> melee p3 n9 30
+melee 3 0 6 0 4 5 2 0 7 3 0 3 0 0 0 0 0 0 0 0 7 0 0 0 0 0 0 0 2 0
+rng melee-accuracy 503 600
+rng melee-damage 503 300
+> melee n9 p3 30
+melee 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 4 1 0 0 0 0 0 0 7 0 0 0 0 0
+rng melee-accuracy@npc 9 240
+rng melee-damage@npc 9 120
+> ranged p3 188 646 n9 0 20
+ranged 8 5 0 0 7 5 4 4 0 4 6 0 0 6 0 0 0 10 0 0
+rng ranged-accuracy 503 400
+rng ranged-damage 503 140
+> melee p3 n10 30
+melee 0 3 0 6 7 2 3 7 4 4 5 2 0 7 8 5 8 7 0 5 7 4 8 0 0 4 4 1 0 5
+rng melee-accuracy 503 660
+rng melee-damage 503 330
+> melee n10 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 10 240
+rng melee-damage@npc 10 120
+> ranged p3 648 638 n10 1 20
+ranged 14 9 1 10 3 10 4 5 14 11 14 12 6 6 8 3 0 13 10 2
+rng ranged-accuracy 503 440
+rng ranged-damage 503 159
+> melee p3 n11 30
+melee 6 8 4 6 4 8 0 7 5 7 6 1 7 1 3 5 0 1 7 2 2 7 7 0 4 1 2 3 8 6
+rng melee-accuracy 503 720
+rng melee-damage 503 360
+> melee n11 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 240
+rng melee-damage@npc 11 120
+> ranged p3 60 11 n11 1 20
+ranged 4 15 13 4 0 17 15 0 14 7 7 17 10 2 7 9 13 14 1 17
+rng ranged-accuracy 503 480
+rng ranged-damage 503 178
+> melee p3 p0 20
+melee 6 3 0 5 0 0 7 5 0 6 6 0 6 5 2 0 6 1 1 3
+rng melee-accuracy 503 760
+rng melee-damage 503 380
+> ranged p3 188 11 p0 0 10
+ranged 8 7 3 1 7 2 2 8 1 2
+rng ranged-accuracy 503 500
+rng ranged-damage 503 188
+> melee p3 p1 20
+melee 0 0 0 0 0 0 8 0 0 0 0 0 0 4 0 0 0 0 0 0
+rng melee-accuracy 503 800
+rng melee-damage 503 400
+> ranged p3 188 11 p1 0 10
+ranged 0 0 0 0 8 0 7 1 0 0
+rng ranged-accuracy 503 520
+rng ranged-damage 503 192
+> melee p3 p2 20
+melee 5 5 1 2 7 7 7 0 0 0 0 7 5 0 4 3 1 3 3 6
+rng melee-accuracy 503 840
+rng melee-damage 503 420
+> ranged p3 188 11 p2 0 10
+ranged 8 5 0 8 8 1 2 7 3 0
+rng ranged-accuracy 503 540
+rng ranged-damage 503 201
+> world rsccabbage.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 5 5 1000
+> stat p0 1 20 20 16000
+> stat p0 2 20 20 16000
+> stat p0 3 20 20 16000
+> stat p0 4 60 60 144000
+> stat p0 5 40 40 64000
+> stat p0 6 99 99 392040
+> wear p0 75
+> style p0 2
+> player 1 121 650
+> ip p1 10.0.0.1
+> stat p1 0 5 5 1000
+> stat p1 1 5 5 1000
+> stat p1 2 5 5 1000
+> stat p1 3 10 10 4000
+> stat p1 4 40 40 64000
+> stat p1 5 99 99 392040
+> stat p1 6 5 5 1000
+> wear p1 0
+> wear p1 15
+> style p1 3
+> player 2 122 650
+> ip p2 10.0.0.2
+> stat p2 0 20 20 16000
+> stat p2 1 1 1 40
+> stat p2 2 60 60 144000
+> stat p2 3 10 10 4000
+> stat p2 4 60 60 144000
+> stat p2 5 60 60 144000
+> stat p2 6 99 99 392040
+> wear p2 594
+> wear p2 402
+> wear p2 4
+> style p2 1
+> player 3 123 650
+> ip p3 10.0.0.3
+> stat p3 0 40 40 64000
+> stat p3 1 40 40 64000
+> stat p3 2 5 5 1000
+> stat p3 3 10 10 4000
+> stat p3 4 60 60 144000
+> stat p3 5 99 99 392040
+> stat p3 6 1 1 40
+> wear p3 66
+> style p3 1
+> pray p3 1 1
+> npc 21 130 650 0
+npc 0
+> retreats n0
+retreats false false false false false false false false false
+> npc 293 132 650 0
+npc 1
+> retreats n1
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 114 134 650 0
+npc 2
+> retreats n2
+retreats false false false false false false false false false
+> npc 299 136 650 0
+npc 3
+> retreats n3
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 89 138 650 0
+npc 4
+> retreats n4
+retreats false false false false false false false false false false false false false false
+> npc 86 140 650 0
+npc 5
+> retreats n5
+retreats false false false false false false false false false false false false false false false false false false false false
+> npc 46 142 650 0
+npc 6
+> retreats n6
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 135 144 650 0
+npc 7
+> retreats n7
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 290 146 650 0
+npc 8
+> retreats n8
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 63 148 650 0
+npc 9
+> retreats n9
+retreats false false false false false false false false false false false false false
+> npc 344 150 650 0
+npc 10
+> retreats n10
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 19 152 650 0
+npc 11
+> retreats n11
+retreats false false false false false false
+> melee p0 n0 30
+melee 1 2 3 5 3 0 0 1 3 5 3 3 3 4 2 2 0 0 5 0 0 2 0 4 0 3 0 2 0 4
+rng melee-accuracy 500 60
+rng melee-damage 500 30
+> melee n0 p0 30
+melee 0 0 1 0 0 1 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0
+rng melee-accuracy@npc 0 60
+rng melee-damage@npc 0 30
+> ranged p0 656 723 n0 1 20
+ranged 0 13 0 12 5 11 6 7 0 7 2 6 6 6 0 0 0 3 11 4
+rng ranged-accuracy 500 40
+rng ranged-damage 500 18
+> melee p0 n1 30
+melee 0 0 0 1 0 2 0 1 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0
+rng melee-accuracy 500 120
+rng melee-damage 500 60
+> melee n1 p0 30
+melee 4 0 1 0 3 0 2 0 4 0 3 4 2 2 1 2 1 5 5 0 4 0 0 1 4 3 1 0 4 3
+rng melee-accuracy@npc 1 60
+rng melee-damage@npc 1 30
+> ranged p0 60 11 n1 0 20
+ranged 6 0 0 0 0 1 2 2 4 3 2 3 0 4 0 0 5 0 0 0
+rng ranged-accuracy 500 80
+rng ranged-damage 500 29
+> melee p0 n2 30
+melee 2 1 4 1 2 2 3 1 2 0 5 4 3 1 0 1 4 2 2 1 4 1 5 3 3 0 3 5 2 1
+rng melee-accuracy 500 180
+rng melee-damage 500 90
+> melee n2 p0 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 60
+rng melee-damage@npc 2 30
+> ranged p0 648 638 n2 0 20
+ranged 4 1 4 2 3 1 6 8 1 7 6 7 1 9 3 2 1 5 6 2
+rng ranged-accuracy 500 120
+rng ranged-damage 500 49
+> melee p0 n3 30
+melee 0 0 0 0 1 0 0 3 2 1 0 0 0 3 1 0 0 4 0 0 0 2 5 0 4 0 4 0 0 4
+rng melee-accuracy 500 240
+rng melee-damage 500 120
+> melee n3 p0 30
+melee 2 2 3 2 0 0 1 0 0 3 0 0 1 1 0 0 0 2 2 1 1 0 0 0 0 1 0 0 0 1
+rng melee-accuracy@npc 3 60
+rng melee-damage@npc 3 30
+> ranged p0 60 11 n3 0 20
+ranged 3 5 6 7 0 3 4 7 6 0 2 0 0 7 7 1 8 1 3 1
+rng ranged-accuracy 500 160
+rng ranged-damage 500 65
+> melee p0 n4 30
+melee 5 3 0 0 0 3 4 1 0 1 0 5 1 3 0 0 3 1 0 3 2 3 1 0 0 3 2 4 3 3
+rng melee-accuracy 500 300
+rng melee-damage 500 150
+> melee n4 p0 30
+melee 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 1 0 0
+rng melee-accuracy@npc 4 60
+rng melee-damage@npc 4 30
+> ranged p0 188 11 n4 1 20
+ranged 12 16 6 16 10 11 14 8 0 14 9 9 7 13 7 6 0 9 10 9
+rng ranged-accuracy 500 200
+rng ranged-damage 500 84
+> melee p0 n5 30
+melee 0 1 0 3 1 0 0 2 3 0 0 4 2 4 4 4 4 0 0 3 3 1 0 0 0 3 1 3 1 0
+rng melee-accuracy 500 360
+rng melee-damage 500 180
+> melee n5 p0 30
+melee 0 1 0 0 2 0 1 0 2 1 1 0 0 0 0 1 1 0 0 0 0 1 0 0 0 0 0 1 0 0
+rng melee-accuracy@npc 5 60
+rng melee-damage@npc 5 30
+> ranged p0 59 190 n5 0 20
+ranged 1 1 4 5 1 3 2 6 1 8 2 7 8 9 8 9 1 6 1 2
+rng ranged-accuracy 500 240
+rng ranged-damage 500 104
+> melee p0 n6 30
+melee 0 0 3 4 1 0 2 1 2 3 0 0 0 3 0 0 0 0 3 1 0 0 3 0 4 0 5 0 1 1
+rng melee-accuracy 500 420
+rng melee-damage 500 210
+> melee n6 p0 30
+melee 0 0 1 0 0 0 0 3 0 0 2 1 0 0 0 0 0 0 1 2 1 1 0 2 0 0 0 3 0 0
+rng melee-accuracy@npc 6 60
+rng melee-damage@npc 6 30
+> ranged p0 648 638 n6 0 20
+ranged 5 0 1 6 8 1 8 0 0 0 2 0 7 7 4 6 0 7 0 1
+rng ranged-accuracy 500 280
+rng ranged-damage 500 120
+> melee p0 n7 30
+melee 0 0 0 5 0 0 5 0 0 5 0 3 0 1 0 0 0 0 4 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 480
+rng melee-damage 500 240
+> melee n7 p0 30
+melee 3 0 5 3 3 3 1 6 4 2 2 1 3 1 5 2 0 5 5 2 1 6 0 0 4 3 4 1 0 2
+rng melee-accuracy@npc 7 60
+rng melee-damage@npc 7 30
+> ranged p0 648 638 n7 1 20
+ranged 2 0 15 0 2 6 10 0 4 16 13 0 0 0 13 3 11 17 0 17
+rng ranged-accuracy 500 320
+rng ranged-damage 500 135
+> melee p0 n8 30
+melee 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 1 0
+rng melee-accuracy 500 540
+rng melee-damage 500 270
+> melee n8 p0 30
+melee 7 6 10 11 11 14 12 3 7 14 14 12 14 13 12 6 15 3 0 5 11 0 12 0 15 6 15 12 16 12
+rng melee-accuracy@npc 8 60
+rng melee-damage@npc 8 30
+> ranged p0 59 190 n8 1 20
+ranged 0 0 0 0 0 0 8 1 0 0 0 0 4 0 0 0 0 0 15 0
+rng ranged-accuracy 500 360
+rng ranged-damage 500 139
+> melee p0 n9 30
+melee 0 5 0 1 1 4 1 0 0 4 2 3 0 3 5 3 4 1 0 0 3 2 2 5 2 0 0 5 0 5
+rng melee-accuracy 500 600
+rng melee-damage 500 300
+> melee n9 p0 30
+melee 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 1 0 0 0 0 0 0 0
+rng melee-accuracy@npc 9 60
+rng melee-damage@npc 9 30
+> ranged p0 59 190 n9 0 20
+ranged 3 9 9 5 4 1 0 4 7 3 9 5 5 6 8 1 0 3 6 0
+rng ranged-accuracy 500 400
+rng ranged-damage 500 157
+> melee p0 n10 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0
+rng melee-accuracy 500 660
+rng melee-damage 500 330
+> melee n10 p0 30
+melee 7 2 0 2 2 10 0 0 10 9 8 6 3 1 4 6 2 5 10 4 0 8 9 3 1 8 6 9 9 6
+rng melee-accuracy@npc 10 60
+rng melee-damage@npc 10 30
+> ranged p0 188 646 n10 1 20
+ranged 0 0 0 0 12 0 0 0 0 0 4 0 0 0 0 13 0 0 2 0
+rng ranged-accuracy 500 440
+rng ranged-damage 500 161
+> melee p0 n11 30
+melee 2 2 5 1 2 0 0 2 5 1 0 4 2 5 3 4 0 0 1 4 0 3 0 3 1 2 4 0 0 1
+rng melee-accuracy 500 720
+rng melee-damage 500 360
+> melee n11 p0 30
+melee 1 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 60
+rng melee-damage@npc 11 30
+> ranged p0 188 11 n11 0 20
+ranged 2 4 7 7 2 3 5 1 1 3 5 4 7 3 6 1 4 5 3 5
+rng ranged-accuracy 500 480
+rng ranged-damage 500 181
+> melee p0 p1 20
+melee 1 4 0 0 0 1 5 1 4 4 1 0 1 2 2 4 4 1 1 0
+rng melee-accuracy 500 760
+rng melee-damage 500 380
+> ranged p0 188 11 p1 0 10
+ranged 4 0 2 4 7 3 8 0 6 5
+rng ranged-accuracy 500 500
+rng ranged-damage 500 189
+> melee p0 p2 20
+melee 0 4 0 4 0 0 0 0 0 3 3 5 0 2 0 4 0 0 0 3
+rng melee-accuracy 500 800
+rng melee-damage 500 400
+> ranged p0 188 11 p2 0 10
+ranged 8 4 0 0 6 8 8 3 6 8
+rng ranged-accuracy 500 520
+rng ranged-damage 500 197
+> melee p0 p3 20
+melee 0 0 0 0 0 0 0 0 1 2 0 0 0 1 0 0 0 0 0 0
+rng melee-accuracy 500 840
+rng melee-damage 500 420
+> ranged p0 188 11 p3 0 10
+ranged 1 0 5 2 0 4 0 0 3 0
+rng ranged-accuracy 500 540
+rng ranged-damage 500 202
+> melee p1 n0 30
+melee 1 0 0 0 1 0 0 1 0 0 1 1 0 1 1 0 0 0 0 0 1 0 1 1 1 0 1 0 0 0
+rng melee-accuracy 501 60
+rng melee-damage 501 30
+> melee n0 p1 30
+melee 0 0 0 0 0 1 1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 1 0 1 1 1 0 0 1 0
+rng melee-accuracy@npc 0 120
+rng melee-damage@npc 0 60
+> ranged p1 59 190 n0 0 20
+ranged 1 6 2 3 4 5 0 6 3 4 0 2 5 4 0 3 1 0 3 1
+rng ranged-accuracy 501 40
+rng ranged-damage 501 16
+> melee p1 n1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
+rng melee-accuracy 501 120
+rng melee-damage 501 60
+> melee n1 p1 30
+melee 3 1 4 0 2 4 3 5 3 3 3 0 1 0 0 1 0 0 0 2 3 3 4 3 0 2 0 4 0 3
+rng melee-accuracy@npc 1 120
+rng melee-damage@npc 1 60
+> ranged p1 188 646 n1 0 20
+ranged 7 7 7 0 0 2 6 0 0 0 0 7 0 0 7 2 0 2 0 0
+rng ranged-accuracy 501 80
+rng ranged-damage 501 26
+> melee p1 n2 30
+melee 1 0 0 1 1 0 0 1 1 1 1 0 1 0 1 1 1 0 1 0 1 1 0 1 1 1 1 1 0 0
+rng melee-accuracy 501 180
+rng melee-damage 501 90
+> melee n2 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 120
+rng melee-damage@npc 2 60
+> ranged p1 188 646 n2 1 20
+ranged 9 10 1 13 11 0 12 0 15 13 5 4 10 13 6 10 3 4 6 2
+rng ranged-accuracy 501 120
+rng ranged-damage 501 45
+> melee p1 n3 30
+melee 0 0 0 1 1 0 0 0 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 240
+rng melee-damage 501 120
+> melee n3 p1 30
+melee 0 2 0 0 2 2 1 1 1 1 2 3 2 1 1 2 0 3 1 2 1 2 2 2 0 0 3 0 2 0
+rng melee-accuracy@npc 3 120
+rng melee-damage@npc 3 60
+> ranged p1 188 11 n3 1 20
+ranged 7 1 0 5 0 11 10 4 4 7 0 3 11 0 0 7 8 0 1 9
+rng ranged-accuracy 501 160
+rng ranged-damage 501 60
+> melee p1 n4 30
+melee 0 1 1 0 0 0 0 1 1 0 1 0 1 1 1 0 0 0 1 0 1 0 1 0 0 1 0 0 0 0
+rng melee-accuracy 501 300
+rng melee-damage 501 150
+> melee n4 p1 30
+melee 0 0 0 1 1 0 0 0 1 1 0 0 0 0 1 0 0 0 0 1 0 0 1 0 0 0 0 1 0 0
+rng melee-accuracy@npc 4 120
+rng melee-damage@npc 4 60
+> ranged p1 656 723 n4 1 20
+ranged 4 2 7 0 0 6 9 0 9 0 2 5 8 0 4 0 4 7 8 0
+rng ranged-accuracy 501 200
+rng ranged-damage 501 77
+> melee p1 n5 30
+melee 0 0 0 1 1 0 0 0 1 1 0 0 0 0 1 1 1 0 1 1 1 1 1 0 0 0 0 0 0 1
+rng melee-accuracy 501 360
+rng melee-damage 501 180
+> melee n5 p1 30
+melee 0 0 2 0 2 0 2 0 1 1 0 0 1 2 1 0 2 0 0 1 0 0 1 0 0 0 0 1 0 2
+rng melee-accuracy@npc 5 120
+rng melee-damage@npc 5 60
+> ranged p1 60 11 n5 0 20
+ranged 3 0 4 0 5 3 0 0 6 5 3 6 2 5 2 3 2 6 2 5
+rng ranged-accuracy 501 240
+rng ranged-damage 501 93
+> melee p1 n6 30
+melee 1 0 0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 1 0 0 0 1 1 0 0 0 0 0 1 0
+rng melee-accuracy 501 420
+rng melee-damage 501 210
+> melee n6 p1 30
+melee 1 3 0 3 1 2 1 2 0 3 3 0 2 1 1 1 2 2 1 2 1 0 1 1 2 3 0 1 0 2
+rng melee-accuracy@npc 6 120
+rng melee-damage@npc 6 60
+> ranged p1 648 638 n6 0 20
+ranged 6 2 4 0 4 0 5 1 5 0 1 2 1 0 4 5 2 6 2 1
+rng ranged-accuracy 501 280
+rng ranged-damage 501 111
+> melee p1 n7 30
+melee 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 480
+rng melee-damage 501 240
+> melee n7 p1 30
+melee 1 6 4 5 3 4 5 0 6 6 3 5 1 3 4 6 0 2 5 1 6 3 0 6 1 6 6 0 4 6
+rng melee-accuracy@npc 7 120
+rng melee-damage@npc 7 60
+> ranged p1 188 11 n7 1 20
+ranged 4 0 0 0 6 0 2 8 0 7 0 0 0 0 4 9 1 10 2 0
+rng ranged-accuracy 501 320
+rng ranged-damage 501 122
+> melee p1 n8 30
+melee 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 540
+rng melee-damage 501 270
+> melee n8 p1 30
+melee 13 0 11 3 2 5 7 12 6 10 0 1 4 11 8 7 2 15 5 8 1 7 13 7 14 5 10 0 15 13
+rng melee-accuracy@npc 8 120
+rng melee-damage@npc 8 60
+> ranged p1 188 11 n8 1 20
+ranged 11 0 0 0 0 0 5 11 4 6 0 1 0 0 0 0 7 0 0 0
+rng ranged-accuracy 501 360
+rng ranged-damage 501 129
+> melee p1 n9 30
+melee 0 1 0 0 1 1 0 0 0 1 0 0 0 1 0 1 0 1 0 0 0 1 0 0 0 1 0 0 0 0
+rng melee-accuracy 501 600
+rng melee-damage 501 300
+> melee n9 p1 30
+melee 1 1 0 1 1 0 0 0 0 0 0 1 1 0 0 1 0 1 0 1 1 1 1 0 0 0 0 0 1 0
+rng melee-accuracy@npc 9 120
+rng melee-damage@npc 9 60
+> ranged p1 59 190 n9 0 20
+ranged 3 5 3 0 5 1 0 4 3 0 2 4 0 5 4 6 5 4 6 4
+rng ranged-accuracy 501 400
+rng ranged-damage 501 145
+> melee p1 n10 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
+rng melee-accuracy 501 660
+rng melee-damage 501 330
+> melee n10 p1 30
+melee 6 5 1 0 4 7 8 5 3 5 7 2 8 9 1 2 0 1 1 10 4 6 7 3 1 7 1 6 2 1
+rng melee-accuracy@npc 10 120
+rng melee-damage@npc 10 60
+> ranged p1 189 11 n10 1 20
+ranged 0 0 9 0 0 10 0 0 0 7 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 501 440
+rng ranged-damage 501 149
+> melee p1 n11 30
+melee 0 0 0 0 1 1 0 0 1 1 1 1 1 0 0 1 1 1 0 1 1 1 0 1 0 0 0 1 1 1
+rng melee-accuracy 501 720
+rng melee-damage 501 360
+> melee n11 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 120
+rng melee-damage@npc 11 60
+> ranged p1 189 11 n11 0 20
+ranged 5 5 5 5 1 0 4 6 5 1 1 1 3 5 6 5 1 6 0 2
+rng ranged-accuracy 501 480
+rng ranged-damage 501 168
+> melee p1 p0 20
+melee 1 0 0 0 1 1 1 0 0 1 0 0 0 0 0 1 0 0 0 0
+rng melee-accuracy 501 760
+rng melee-damage 501 380
+> ranged p1 188 11 p0 0 10
+ranged 6 0 6 1 1 0 6 5 4 0
+rng ranged-accuracy 501 500
+rng ranged-damage 501 176
+> melee p1 p2 20
+melee 0 1 1 1 0 0 1 1 0 1 1 1 0 1 0 0 1 1 1 0
+rng melee-accuracy 501 800
+rng melee-damage 501 400
+> ranged p1 188 11 p2 0 10
+ranged 3 1 4 4 4 4 1 6 3 3
+rng ranged-accuracy 501 520
+rng ranged-damage 501 186
+> melee p1 p3 20
+melee 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 840
+rng melee-damage 501 420
+> ranged p1 188 11 p3 0 10
+ranged 0 0 6 0 0 0 2 6 0 0
+rng ranged-accuracy 501 540
+rng ranged-damage 501 189
+> melee p2 n0 30
+melee 8 4 9 0 2 10 1 6 14 8 13 12 6 10 15 11 15 11 0 9 5 10 11 6 7 6 7 15 1 8
+rng melee-accuracy 502 60
+rng melee-damage 502 30
+> melee n0 p2 30
+melee 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0 1 0 0 0 0 0 1 0 0 0
+rng melee-accuracy@npc 0 180
+rng melee-damage@npc 0 90
+> ranged p2 648 638 n0 1 20
+ranged 10 2 9 13 4 9 17 7 0 1 13 6 0 1 6 11 1 8 9 4
+rng ranged-accuracy 502 40
+rng ranged-damage 502 20
+> melee p2 n1 30
+melee 0 13 0 2 0 0 0 5 0 4 0 0 0 5 0 0 15 14 9 0 0 1 14 1 0 6 0 14 14 14
+rng melee-accuracy 502 120
+rng melee-damage 502 60
+> melee n1 p2 30
+melee 0 1 0 3 5 2 0 1 0 0 2 0 0 0 2 0 4 0 3 0 1 1 3 1 1 4 2 3 1 5
+rng melee-accuracy@npc 1 180
+rng melee-damage@npc 1 90
+> ranged p2 60 11 n1 1 20
+ranged 0 0 0 12 0 5 17 2 0 8 2 12 3 11 0 6 0 0 0 0
+rng ranged-accuracy 502 80
+rng ranged-damage 502 31
+> melee p2 n2 30
+melee 7 2 4 0 14 14 10 10 12 13 10 5 6 0 11 10 11 5 13 13 3 4 4 9 7 11 7 4 7 14
+rng melee-accuracy 502 180
+rng melee-damage 502 90
+> melee n2 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 180
+rng melee-damage@npc 2 90
+> ranged p2 189 11 n2 1 20
+ranged 15 11 12 0 9 13 17 5 14 6 12 14 14 14 10 3 17 5 7 8
+rng ranged-accuracy 502 120
+rng ranged-damage 502 51
+> melee p2 n3 30
+melee 6 11 2 0 0 0 5 7 15 6 9 0 14 5 0 0 7 10 14 0 10 8 13 0 4 6 4 11 5 1
+rng melee-accuracy 502 240
+rng melee-damage 502 120
+> melee n3 p2 30
+melee 0 1 2 1 0 0 0 2 2 2 1 0 1 1 0 3 1 2 3 2 2 0 1 2 2 1 0 1 0 1
+rng melee-accuracy@npc 3 180
+rng melee-damage@npc 3 90
+> ranged p2 60 11 n3 0 20
+ranged 5 1 0 6 0 0 0 2 3 6 4 8 0 0 4 1 0 0 7 2
+rng ranged-accuracy 502 160
+rng ranged-damage 502 63
+> melee p2 n4 30
+melee 9 0 9 14 12 0 0 9 10 3 0 15 0 15 13 14 7 5 0 9 2 14 5 8 14 15 9 10 3 12
+rng melee-accuracy 502 300
+rng melee-damage 502 150
+> melee n4 p2 30
+melee 0 0 1 0 1 0 0 0 0 1 0 0 0 0 0 0 1 0 0 0 1 0 1 0 0 0 1 1 1 0
+rng melee-accuracy@npc 4 180
+rng melee-damage@npc 4 90
+> ranged p2 59 190 n4 0 20
+ranged 6 5 1 6 7 3 0 4 0 6 3 0 5 3 4 4 6 0 0 5
+rng ranged-accuracy 502 200
+rng ranged-damage 502 82
+> melee p2 n5 30
+melee 14 2 16 9 8 11 3 9 14 15 10 3 12 15 0 0 13 7 0 5 13 5 13 13 12 1 8 11 13 9
+rng melee-accuracy 502 360
+rng melee-damage 502 180
+> melee n5 p2 30
+melee 0 0 1 0 0 2 0 0 0 1 0 0 0 2 0 2 0 2 0 0 0 1 0 0 1 0 0 1 0 1
+rng melee-accuracy@npc 5 180
+rng melee-damage@npc 5 90
+> ranged p2 188 11 n5 0 20
+ranged 0 6 3 8 0 2 3 4 6 8 4 7 3 2 1 8 3 6 6 6
+rng ranged-accuracy 502 240
+rng ranged-damage 502 100
+> melee p2 n6 30
+melee 9 0 10 4 5 5 13 0 9 0 4 11 11 4 4 0 15 5 15 8 7 15 4 0 2 0 0 3 15 0
+rng melee-accuracy 502 420
+rng melee-damage 502 210
+> melee n6 p2 30
+melee 0 1 1 1 2 0 3 0 1 2 0 0 1 2 0 3 1 1 0 1 2 0 2 2 2 0 0 3 0 1
+rng melee-accuracy@npc 6 180
+rng melee-damage@npc 6 90
+> ranged p2 648 638 n6 1 20
+ranged 16 7 0 5 17 15 1 1 17 6 2 8 14 16 11 5 0 12 0 17
+rng ranged-accuracy 502 280
+rng ranged-damage 502 118
+> melee p2 n7 30
+melee 0 15 11 0 0 0 8 0 0 6 0 14 0 14 3 0 0 0 11 1 11 0 0 0 0 0 2 8 0 0
+rng melee-accuracy 502 480
+rng melee-damage 502 240
+> melee n7 p2 30
+melee 7 0 0 6 7 3 2 7 1 2 1 0 2 4 6 0 5 3 3 0 3 3 5 1 3 1 3 6 0 4
+rng melee-accuracy@npc 7 180
+rng melee-damage@npc 7 90
+> ranged p2 656 723 n7 1 20
+ranged 0 8 0 0 0 0 0 0 4 11 6 0 0 13 11 0 9 12 0 0
+rng ranged-accuracy 502 320
+rng ranged-damage 502 128
+> melee p2 n8 30
+melee 0 0 0 0 7 0 0 0 0 0 0 13 6 0 0 0 7 0 0 0 0 6 0 0 0 0 0 0 0 0
+rng melee-accuracy 502 540
+rng melee-damage 502 270
+> melee n8 p2 30
+melee 5 2 7 4 0 6 7 0 6 4 9 15 0 1 3 14 8 6 3 0 5 3 4 0 3 15 7 11 7 0
+rng melee-accuracy@npc 8 180
+rng melee-damage@npc 8 90
+> ranged p2 189 11 n8 0 20
+ranged 7 0 0 0 0 0 2 0 0 0 0 8 0 0 0 0 0 1 0 0
+rng ranged-accuracy 502 360
+rng ranged-damage 502 132
+> melee p2 n9 30
+melee 4 9 9 1 7 2 4 0 14 10 0 12 7 9 6 15 13 15 9 10 6 14 0 10 10 6 8 9 2 7
+rng melee-accuracy 502 600
+rng melee-damage 502 300
+> melee n9 p2 30
+melee 0 0 0 0 0 0 1 0 0 1 0 0 1 0 0 0 0 1 0 0 0 1 2 0 0 0 0 0 0 0
+rng melee-accuracy@npc 9 180
+rng melee-damage@npc 9 90
+> ranged p2 188 11 n9 1 20
+ranged 0 15 13 12 0 17 11 7 13 9 4 12 5 12 3 5 11 0 3 3
+rng ranged-accuracy 502 400
+rng ranged-damage 502 150
+> melee p2 n10 30
+melee 0 0 0 0 0 10 0 0 0 6 0 0 0 0 0 0 0 0 1 0 0 0 11 0 0 2 8 1 0 0
+rng melee-accuracy 502 660
+rng melee-damage 502 330
+> melee n10 p2 30
+melee 3 10 6 6 3 4 9 10 10 1 10 0 9 10 9 4 10 3 7 5 10 3 3 7 7 3 10 7 1 6
+rng melee-accuracy@npc 10 180
+rng melee-damage@npc 10 90
+> ranged p2 188 646 n10 0 20
+ranged 10 0 0 0 9 0 0 0 0 0 6 0 0 2 5 2 5 1 0 7
+rng ranged-accuracy 502 440
+rng ranged-damage 502 159
+> melee p2 n11 30
+melee 12 6 15 8 12 5 2 5 0 0 3 1 9 5 3 5 8 10 6 9 2 1 0 14 7 0 0 6 6 12
+rng melee-accuracy 502 720
+rng melee-damage 502 360
+> melee n11 p2 30
+melee 0 0 1 0 0 1 1 0 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 180
+rng melee-damage@npc 11 90
+> ranged p2 656 723 n11 1 20
+ranged 6 11 11 6 2 13 3 5 8 13 5 8 1 6 12 3 10 8 10 7
+rng ranged-accuracy 502 480
+rng ranged-damage 502 179
+> melee p2 p0 20
+melee 1 6 13 0 0 0 8 1 13 3 1 7 1 8 12 0 12 6 14 5
+rng melee-accuracy 502 760
+rng melee-damage 502 380
+> ranged p2 188 11 p0 0 10
+ranged 1 6 5 5 2 2 7 4 1 2
+rng ranged-accuracy 502 500
+rng ranged-damage 502 189
+> melee p2 p1 20
+melee 6 6 0 5 8 14 0 2 11 0 5 4 11 15 9 0 9 1 3 14
+rng melee-accuracy 502 800
+rng melee-damage 502 400
+> ranged p2 188 11 p1 0 10
+ranged 5 4 0 6 2 6 3 4 0 4
+rng ranged-accuracy 502 520
+rng ranged-damage 502 199
+> melee p2 p3 20
+melee 13 0 0 0 0 0 0 0 5 10 12 15 0 0 0 0 4 9 0 0
+rng melee-accuracy 502 840
+rng melee-damage 502 420
+> ranged p2 188 11 p3 0 10
+ranged 5 0 5 0 4 0 0 8 0 0
+rng ranged-accuracy 502 540
+rng ranged-damage 502 203
+> melee p3 n0 30
+melee 0 0 1 1 0 2 1 0 1 2 0 0 1 2 0 1 0 0 0 0 0 1 1 2 2 1 0 0 1 0
+rng melee-accuracy 503 60
+rng melee-damage 503 30
+> melee n0 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0
+rng melee-accuracy@npc 0 240
+rng melee-damage@npc 0 120
+> ranged p3 59 190 n0 1 20
+ranged 9 14 16 9 9 5 17 12 4 11 14 0 17 12 0 17 12 10 5 12
+rng ranged-accuracy 503 40
+rng ranged-damage 503 18
+> melee p3 n1 30
+melee 1 1 0 0 0 0 1 0 0 1 0 1 0 0 0 0 0 0 1 0 1 1 0 0 0 1 0 0 0 1
+rng melee-accuracy 503 120
+rng melee-damage 503 60
+> melee n1 p3 30
+melee 0 0 0 1 0 0 1 0 2 2 0 4 0 0 1 0 0 0 1 0 0 5 0 3 2 0 0 0 0 0
+rng melee-accuracy@npc 1 240
+rng melee-damage@npc 1 120
+> ranged p3 60 11 n1 0 20
+ranged 8 4 0 0 2 0 1 0 0 5 5 0 5 6 0 0 3 0 5 7
+rng ranged-accuracy 503 80
+rng ranged-damage 503 32
+> melee p3 n2 30
+melee 0 0 0 1 1 2 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 0 1 1 0 0 0
+rng melee-accuracy 503 180
+rng melee-damage 503 90
+> melee n2 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 240
+rng melee-damage@npc 2 120
+> ranged p3 188 646 n2 1 20
+ranged 12 11 1 7 15 0 6 2 16 12 19 17 7 7 3 2 12 9 16 5
+rng ranged-accuracy 503 120
+rng ranged-damage 503 52
+> melee p3 n3 30
+melee 0 1 1 1 1 0 1 1 0 0 0 1 0 1 0 0 0 0 0 0 0 1 0 1 0 0 1 0 0 0
+rng melee-accuracy 503 240
+rng melee-damage 503 120
+> melee n3 p3 30
+melee 1 0 0 2 0 2 3 2 0 1 0 1 0 0 0 0 0 0 2 0 0 0 0 1 3 0 0 1 0 0
+rng melee-accuracy@npc 3 240
+rng melee-damage@npc 3 120
+> ranged p3 59 190 n3 1 20
+ranged 2 0 1 9 17 1 8 12 9 17 0 0 5 14 7 2 6 8 0 0
+rng ranged-accuracy 503 160
+rng ranged-damage 503 68
+> melee p3 n4 30
+melee 1 0 1 2 0 0 1 2 0 0 1 0 1 1 1 2 0 1 1 1 1 1 1 1 0 0 1 0 1 0
+rng melee-accuracy 503 300
+rng melee-damage 503 150
+> melee n4 p3 30
+melee 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 4 240
+rng melee-damage@npc 4 120
+> ranged p3 648 638 n4 1 20
+ranged 5 3 4 13 9 13 12 3 2 8 16 0 12 15 2 0 3 4 3 14
+rng ranged-accuracy 503 200
+rng ranged-damage 503 87
+> melee p3 n5 30
+melee 1 0 1 1 1 0 0 1 1 0 0 0 1 0 1 1 0 2 1 1 0 0 2 0 0 0 0 2 0 1
+rng melee-accuracy 503 360
+rng melee-damage 503 180
+> melee n5 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 1 0 0 0 0 0 0 1 0
+rng melee-accuracy@npc 5 240
+rng melee-damage@npc 5 120
+> ranged p3 656 723 n5 1 20
+ranged 1 11 11 1 0 9 1 5 7 0 4 8 11 9 7 9 4 9 1 13
+rng ranged-accuracy 503 240
+rng ranged-damage 503 105
+> melee p3 n6 30
+melee 0 0 1 1 0 1 0 1 1 0 1 1 1 0 1 0 0 0 0 2 1 1 0 1 1 0 0 2 0 0
+rng melee-accuracy 503 420
+rng melee-damage 503 210
+> melee n6 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 2 0 0 3 0 2 1 0 0 0 0 0 1
+rng melee-accuracy@npc 6 240
+rng melee-damage@npc 6 120
+> ranged p3 60 11 n6 1 20
+ranged 10 14 5 0 7 11 12 1 14 6 4 10 10 0 13 0 12 4 0 15
+rng ranged-accuracy 503 280
+rng ranged-damage 503 121
+> melee p3 n7 30
+melee 0 1 0 0 0 0 0 0 0 0 0 1 0 1 0 2 0 0 0 0 1 0 0 0 1 0 1 0 0 0
+rng melee-accuracy 503 480
+rng melee-damage 503 240
+> melee n7 p3 30
+melee 0 6 7 0 0 6 2 4 2 0 6 1 0 0 6 6 4 4 4 3 6 0 0 0 6 7 0 0 0 5
+rng melee-accuracy@npc 7 240
+rng melee-damage@npc 7 120
+> ranged p3 60 11 n7 0 20
+ranged 6 7 0 0 7 0 1 0 4 0 5 5 5 4 0 3 0 0 7 1
+rng ranged-accuracy 503 320
+rng ranged-damage 503 133
+> melee p3 n8 30
+melee 0 0 0 0 0 0 1 2 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 503 540
+rng melee-damage 503 270
+> melee n8 p3 30
+melee 9 7 1 10 0 2 0 10 0 6 12 6 0 1 11 5 10 8 8 10 15 8 5 8 3 5 6 1 14 1
+rng melee-accuracy@npc 8 240
+rng melee-damage@npc 8 120
+> ranged p3 189 11 n8 1 20
+ranged 0 2 0 0 0 9 15 15 0 0 5 9 0 0 14 0 0 0 0 0
+rng ranged-accuracy 503 360
+rng ranged-damage 503 140
+> melee p3 n9 30
+melee 1 2 2 1 1 2 1 2 1 0 0 1 1 1 1 1 2 1 1 1 1 1 0 0 0 0 1 1 1 0
+rng melee-accuracy 503 600
+rng melee-damage 503 300
+> melee n9 p3 30
+melee 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 2 2 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 9 240
+rng melee-damage@npc 9 120
+> ranged p3 648 638 n9 1 20
+ranged 14 9 1 10 3 10 4 5 14 11 14 12 6 6 8 3 13 10 2 4
+rng ranged-accuracy 503 400
+rng ranged-damage 503 160
+> melee p3 n10 30
+melee 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 503 660
+rng melee-damage 503 330
+> melee n10 p3 30
+melee 3 7 4 1 2 6 7 7 3 0 10 0 0 0 0 0 10 0 5 3 0 4 1 9 5 5 0 10 5 1
+rng melee-accuracy@npc 10 240
+rng melee-damage@npc 10 120
+> ranged p3 648 638 n10 1 20
+ranged 15 13 4 0 0 17 0 15 0 0 0 0 0 14 0 7 0 7 17 10
+rng ranged-accuracy 503 440
+rng ranged-damage 503 171
+> melee p3 n11 30
+melee 1 2 1 0 0 1 1 1 2 1 0 1 2 1 0 1 1 1 1 0 2 0 1 1 1 0 1 0 0 1
+rng melee-accuracy 503 720
+rng melee-damage 503 360
+> melee n11 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 240
+rng melee-damage@npc 11 120
+> ranged p3 656 723 n11 0 20
+ranged 1 5 7 3 4 4 2 0 4 3 2 4 0 2 5 3 0 1 4 3
+rng ranged-accuracy 503 480
+rng ranged-damage 503 190
+> melee p3 p0 20
+melee 1 0 0 1 0 1 1 2 0 1 0 0 1 2 0 0 2 0 1 2
+rng melee-accuracy 503 760
+rng melee-damage 503 380
+> ranged p3 188 11 p0 0 10
+ranged 7 1 8 5 0 8 0 8 1 2
+rng ranged-accuracy 503 500
+rng ranged-damage 503 199
+> melee p3 p1 20
+melee 2 0 1 1 0 1 1 1 0 0 1 1 0 0 1 2 2 0 1 2
+rng melee-accuracy 503 800
+rng melee-damage 503 400
+> ranged p3 188 11 p1 0 10
+ranged 7 3 1 7 8 2 1 6 5 5
+rng ranged-accuracy 503 520
+rng ranged-damage 503 209
+> melee p3 p2 20
+melee 1 0 1 2 2 1 0 1 0 0 0 1 1 0 1 1 0 1 1 0
+rng melee-accuracy 503 840
+rng melee-damage 503 420
+> ranged p3 188 11 p2 0 10
+ranged 7 1 2 3 8 0 0 3 1 0
+rng ranged-accuracy 503 540
+rng ranged-damage 503 218
+> world rsccabbage.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 99 99 392040
+> stat p0 2 60 60 144000
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 20 20 16000
+> stat p0 6 5 5 1000
+> wear p0 420
+> style p0 3
+> player 1 121 650
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 99 99 392040
+> stat p1 2 99 99 392040
+> stat p1 3 10 10 4000
+> stat p1 4 5 5 1000
+> stat p1 5 20 20 16000
+> stat p1 6 40 40 64000
+> wear p1 593
+> wear p1 15
+> wear p1 402
+> wear p1 112
+> style p1 0
+> pray p1 8 1
+> player 2 122 650
+> ip p2 10.0.0.2
+> stat p2 0 40 40 64000
+> stat p2 1 1 1 40
+> stat p2 2 20 20 16000
+> stat p2 3 60 60 144000
+> stat p2 4 5 5 1000
+> stat p2 5 99 99 392040
+> stat p2 6 60 60 144000
+> wear p2 75
+> wear p2 404
+> wear p2 15
+> wear p2 401
+> style p2 2
+> pray p2 11 1
+> pray p2 2 1
+> pray p2 7 1
+> pray p2 13 1
+> player 3 123 650
+> ip p3 10.0.0.3
+> stat p3 0 99 99 392040
+> stat p3 1 1 1 40
+> stat p3 2 60 60 144000
+> stat p3 3 40 40 64000
+> stat p3 4 99 99 392040
+> stat p3 5 5 5 1000
+> stat p3 6 40 40 64000
+> wear p3 52
+> wear p3 401
+> wear p3 112
+> style p3 3
+> pray p3 5 1
+> pray p3 8 1
+> pray p3 13 1
+> npc 584 130 650 0
+npc 0
+> retreats n0
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 298 132 650 0
+npc 1
+> retreats n1
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 473 134 650 0
+npc 2
+> retreats n2
+retreats false false false false
+> npc 22 136 650 0
+npc 3
+> retreats n3
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 135 138 650 0
+npc 4
+> retreats n4
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 263 140 650 0
+npc 5
+> retreats n5
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 8 142 650 0
+npc 6
+> retreats n6
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 67 144 650 0
+npc 7
+> retreats n7
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 299 146 650 0
+npc 8
+> retreats n8
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 63 148 650 0
+npc 9
+> retreats n9
+retreats false false false false false false false false false false false false false
+> npc 271 150 650 0
+npc 10
+> retreats n10
+retreats false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 196 152 650 0
+npc 11
+> retreats n11
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> melee p0 n0 30
+melee 4 0 4 5 0 0 0 6 0 2 5 5 2 6 4 6 0 0 4 6 0 4 0 5 1 1 0 3 5 4
+rng melee-accuracy 500 60
+rng melee-damage 500 30
+> melee n0 p0 30
+melee 0 0 4 0 0 0 4 0 0 1 0 0 0 0 2 0 0 0 0 0 0 0 0 4 4 1 2 0 0 0
+rng melee-accuracy@npc 0 60
+rng melee-damage@npc 0 30
+> ranged p0 59 190 n0 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 40
+rng ranged-damage 500 1
+> melee p0 n1 30
+melee 0 0 5 5 0 2 0 2 2 0 6 1 0 0 0 0 0 0 0 4 0 0 0 0 0 0 0 0 5 0
+rng melee-accuracy 500 120
+rng melee-damage 500 60
+> melee n1 p0 30
+melee 1 0 0 0 0 0 0 0 6 0 0 4 0 0 0 0 2 0 0 0 5 0 0 6 0 0 0 0 0 0
+rng melee-accuracy@npc 1 60
+rng melee-damage@npc 1 30
+> ranged p0 648 638 n1 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+rng ranged-accuracy 500 80
+rng ranged-damage 500 4
+> melee p0 n2 30
+melee 3 1 2 3 3 1 1 1 4 3 4 2 5 1 2 1 5 2 5 1 4 7 0 5 0 6 4 1 2 1
+rng melee-accuracy 500 180
+rng melee-damage 500 90
+> melee n2 p0 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 60
+rng melee-damage@npc 2 30
+> ranged p0 656 723 n2 0 20
+ranged 1 0 0 1 0 1 0 0 1 0 0 1 0 1 1 1 0 0 0 1
+rng ranged-accuracy 500 120
+rng ranged-damage 500 23
+> melee p0 n3 30
+melee 0 0 0 0 6 0 0 5 0 0 0 0 0 4 1 0 0 4 0 0 0 2 5 0 4 0 0 0 0 6
+rng melee-accuracy 500 240
+rng melee-damage 500 120
+> melee n3 p0 30
+melee 8 1 4 0 0 0 0 5 0 0 0 0 6 0 0 0 0 8 3 7 8 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 3 60
+rng melee-damage@npc 3 30
+> ranged p0 188 646 n3 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 160
+rng ranged-damage 500 24
+> melee p0 n4 30
+melee 5 0 0 0 0 6 1 1 0 6 0 0 0 3 5 0 3 2 0 0 2 2 3 0 0 7 0 3 2 0
+rng melee-accuracy 500 300
+rng melee-damage 500 150
+> melee n4 p0 30
+melee 0 0 0 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 4 0 0 2 0 0
+rng melee-accuracy@npc 4 60
+rng melee-damage@npc 4 30
+> ranged p0 188 11 n4 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0
+rng ranged-accuracy 500 200
+rng ranged-damage 500 26
+> melee p0 n5 30
+melee 6 1 0 0 6 0 6 0 0 0 0 5 6 0 0 0 2 0 0 0 4 2 1 0 0 5 0 5 3 0
+rng melee-accuracy 500 360
+rng melee-damage 500 180
+> melee n5 p0 30
+melee 0 0 0 0 0 0 0 0 3 3 0 0 0 0 0 0 2 0 0 0 0 4 0 0 0 0 0 2 2 0
+rng melee-accuracy@npc 5 60
+rng melee-damage@npc 5 30
+> ranged p0 189 11 n5 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 240
+rng ranged-damage 500 27
+> melee p0 n6 30
+melee 4 0 6 6 2 6 6 7 4 5 5 4 6 6 1 3 4 0 6 6 0 6 2 1 5 3 0 3 4 4
+rng melee-accuracy 500 420
+rng melee-damage 500 210
+> melee n6 p0 30
+melee 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 6 60
+rng melee-damage@npc 6 30
+> ranged p0 189 11 n6 0 20
+ranged 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 280
+rng ranged-damage 500 29
+> melee p0 n7 30
+melee 0 3 3 5 0 4 5 1 1 5 0 5 0 5 4 3 0 3 7 0 2 0 2 2 6 0 0 4 0 0
+rng melee-accuracy 500 480
+rng melee-damage 500 240
+> melee n7 p0 30
+melee 0 0 0 0 1 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 1 0 0
+rng melee-accuracy@npc 7 60
+rng melee-damage@npc 7 30
+> ranged p0 60 11 n7 0 20
+ranged 0 0 0 0 0 1 0 1 0 0 0 0 0 0 0 1 0 0 0 0
+rng ranged-accuracy 500 320
+rng ranged-damage 500 32
+> melee p0 n8 30
+melee 3 0 0 5 1 3 5 4 0 5 3 7 5 6 2 4 5 2 4 6 2 3 3 5 6 0 2 0 4 2
+rng melee-accuracy 500 540
+rng melee-damage 500 270
+> melee n8 p0 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 2 0 2 0 0 3 0 0 0 0 2 0 0 0 0 0 0 0
+rng melee-accuracy@npc 8 60
+rng melee-damage@npc 8 30
+> ranged p0 59 190 n8 0 20
+ranged 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 360
+rng ranged-damage 500 34
+> melee p0 n9 30
+melee 4 5 4 4 2 6 5 5 0 2 3 5 0 1 3 5 6 5 0 0 4 5 4 2 3 4 0 5 3 4
+rng melee-accuracy 500 600
+rng melee-damage 500 300
+> melee n9 p0 30
+melee 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 9 60
+rng melee-damage@npc 9 30
+> ranged p0 60 11 n9 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0
+rng ranged-accuracy 500 400
+rng ranged-damage 500 39
+> melee p0 n10 30
+melee 5 2 4 1 0 2 0 3 0 6 4 3 1 3 0 0 0 3 3 6 4 0 2 5 0 2 5 6 7 3
+rng melee-accuracy 500 660
+rng melee-damage 500 330
+> melee n10 p0 30
+melee 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 2 1 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 10 60
+rng melee-damage@npc 10 30
+> ranged p0 188 11 n10 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 440
+rng ranged-damage 500 42
+> melee p0 n11 30
+melee 0 1 0 0 5 0 0 1 4 0 0 7 2 0 0 0 0 0 2 0 2 0 0 0 0 6 0 0 0 0
+rng melee-accuracy 500 720
+rng melee-damage 500 360
+> melee n11 p0 30
+melee 9 3 0 0 0 0 6 10 10 0 0 0 0 10 8 0 6 0 0 0 4 3 5 9 0 0 0 0 0 0
+rng melee-accuracy@npc 11 60
+rng melee-damage@npc 11 30
+> ranged p0 60 11 n11 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 480
+> melee p0 p1 20
+melee 0 0 0 0 0 7 0 0 0 0 0 0 0 0 0 4 0 0 6 0
+rng melee-accuracy 500 760
+rng melee-damage 500 380
+> ranged p0 188 11 p1 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 500
+rng ranged-damage 500 43
+> melee p0 p2 20
+melee 2 1 6 2 0 0 1 6 6 3 1 5 6 3 3 1 0 6 0 5
+rng melee-accuracy 500 800
+rng melee-damage 500 400
+> ranged p0 188 11 p2 0 10
+ranged 0 1 0 0 1 0 0 0 0 0
+rng ranged-accuracy 500 520
+rng ranged-damage 500 45
+> melee p0 p3 20
+melee 0 5 2 0 0 3 2 4 0 2 5 7 4 5 1 2 0 0 0 2
+rng melee-accuracy 500 840
+rng melee-damage 500 420
+> ranged p0 188 11 p3 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 540
+> melee p1 n0 30
+melee 9 0 15 0 15 0 0 0 0 7 0 0 0 0 10 0 0 0 0 0 0 0 0 0 0 0 0 11 0 14
+rng melee-accuracy 501 60
+rng melee-damage 501 30
+> melee n0 p1 30
+melee 1 1 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 0 120
+rng melee-damage@npc 0 60
+> ranged p1 648 638 n0 0 20
+ranged 0 0 0 0 1 0 0 0 0 0 0 1 0 0 0 0 0 0 1 0
+rng ranged-accuracy 501 40
+rng ranged-damage 501 3
+> melee p1 n1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 0 0 0 0 0 0 0 0 0 18
+rng melee-accuracy 501 120
+rng melee-damage 501 60
+> melee n1 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 6 4 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 1 120
+rng melee-damage@npc 1 60
+> ranged p1 60 11 n1 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 501 80
+rng ranged-damage 501 5
+> melee p1 n2 30
+melee 22 4 7 13 5 9 6 2 14 23 23 22 20 9 22 21 18 15 1 7 17 22 12 12 19 2 1 12 7 16
+rng melee-accuracy 501 180
+rng melee-damage 501 90
+> melee n2 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 120
+rng melee-damage@npc 2 60
+> ranged p1 188 646 n2 0 20
+ranged 2 2 0 1 1 0 2 1 1 1 1 0 1 1 0 1 2 1 2 1
+rng ranged-accuracy 501 120
+rng ranged-damage 501 23
+> melee p1 n3 30
+melee 0 0 0 14 0 0 0 0 0 4 0 0 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 240
+rng melee-damage 501 120
+> melee n3 p1 30
+melee 0 0 0 0 4 6 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 3 120
+rng melee-damage@npc 3 60
+> ranged p1 59 190 n3 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 501 160
+rng ranged-damage 501 24
+> melee p1 n4 30
+melee 0 0 0 0 13 0 0 2 0 0 0 0 0 7 19 0 0 0 0 0 0 0 16 0 6 0 0 0 0 0
+rng melee-accuracy 501 300
+rng melee-damage 501 150
+> melee n4 p1 30
+melee 0 6 4 6 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 0 0 0
+rng melee-accuracy@npc 4 120
+rng melee-damage@npc 4 60
+> ranged p1 60 11 n4 0 20
+ranged 0 1 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0
+rng ranged-accuracy 501 200
+rng ranged-damage 501 29
+> melee p1 n5 30
+melee 10 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 360
+rng melee-damage 501 180
+> melee n5 p1 30
+melee 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 5 120
+rng melee-damage@npc 5 60
+> ranged p1 188 646 n5 1 20
+ranged 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 501 240
+rng ranged-damage 501 30
+> melee p1 n6 30
+melee 11 9 18 0 0 0 0 19 0 12 2 10 0 18 19 0 0 13 9 14 1 21 7 0 0 0 0 9 22 0
+rng melee-accuracy 501 420
+rng melee-damage 501 210
+> melee n6 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 6 120
+rng melee-damage@npc 6 60
+> ranged p1 656 723 n6 1 20
+ranged 1 1 0 0 0 0 0 0 1 0 1 0 0 0 0 0 0 1 0 1
+rng ranged-accuracy 501 280
+rng ranged-damage 501 39
+> melee p1 n7 30
+melee 9 4 14 0 0 0 0 0 8 9 21 17 0 0 0 0 0 0 9 0 0 0 17 0 14 0 18 0 0 5
+rng melee-accuracy 501 480
+rng melee-damage 501 240
+> melee n7 p1 30
+melee 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 7 120
+rng melee-damage@npc 7 60
+> ranged p1 60 11 n7 1 20
+ranged 1 0 2 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 3 0
+rng ranged-accuracy 501 320
+rng ranged-damage 501 47
+> melee p1 n8 30
+melee 4 0 0 20 0 7 19 0 0 0 14 0 0 11 0 15 0 0 0 9 0 0 0 0 5 8 0 3 0 0
+rng melee-accuracy 501 540
+rng melee-damage 501 270
+> melee n8 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 8 120
+rng melee-damage@npc 8 60
+> ranged p1 648 638 n8 1 20
+ranged 2 0 0 0 0 0 2 3 3 0 0 2 0 0 1 3 3 0 0 0
+rng ranged-accuracy 501 360
+rng ranged-damage 501 56
+> melee p1 n9 30
+melee 0 22 0 0 9 12 8 14 22 12 0 7 0 0 8 5 0 20 0 5 0 11 0 0 0 12 18 0 17 5
+rng melee-accuracy 501 600
+rng melee-damage 501 300
+> melee n9 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 9 120
+rng melee-damage@npc 9 60
+> ranged p1 188 11 n9 0 20
+ranged 1 0 0 0 0 2 0 0 1 0 1 0 0 1 1 0 0 1 0 1
+rng ranged-accuracy 501 400
+rng ranged-damage 501 65
+> melee p1 n10 30
+melee 8 0 0 0 2 0 18 14 0 0 6 0 0 0 0 0 0 0 0 3 14 6 0 14 0 0 10 3 0 19
+rng melee-accuracy 501 660
+rng melee-damage 501 330
+> melee n10 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 10 120
+rng melee-damage@npc 10 60
+> ranged p1 648 638 n10 1 20
+ranged 0 0 3 0 0 2 0 0 0 2 0 3 0 0 0 0 0 0 0 0
+rng ranged-accuracy 501 440
+rng ranged-damage 501 69
+> melee p1 n11 30
+melee 0 0 0 0 0 0 4 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 16 0 0 0 0 0
+rng melee-accuracy 501 720
+rng melee-damage 501 360
+> melee n11 p1 30
+melee 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 8 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 120
+rng melee-damage@npc 11 60
+> ranged p1 189 11 n11 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0
+rng ranged-accuracy 501 480
+rng ranged-damage 501 70
+> melee p1 p0 20
+melee 0 0 0 0 8 0 0 0 0 0 0 0 0 0 0 6 0 0 0 0
+rng melee-accuracy 501 760
+rng melee-damage 501 380
+> ranged p1 188 11 p0 0 10
+ranged 0 0 0 0 0 0 1 0 0 0
+rng ranged-accuracy 501 500
+rng ranged-damage 501 71
+> melee p1 p2 20
+melee 0 4 14 0 0 0 17 17 0 15 14 19 0 21 0 0 15 12 13 0
+rng melee-accuracy 501 800
+rng melee-damage 501 400
+> ranged p1 188 11 p2 0 10
+ranged 0 1 0 1 0 0 0 0 0 0
+rng ranged-accuracy 501 520
+rng ranged-damage 501 74
+> melee p1 p3 20
+melee 9 2 5 19 0 0 0 0 0 0 7 0 0 22 0 0 0 7 0 0
+rng melee-accuracy 501 840
+rng melee-damage 501 420
+> ranged p1 188 11 p3 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 501 540
+> melee p2 n0 30
+melee 1 0 3 0 0 4 0 5 0 2 1 1 1 4 3 1 5 0 0 4 4 1 5 2 1 5 0 2 0 4
+rng melee-accuracy 502 60
+rng melee-damage 502 30
+> melee n0 p2 30
+melee 4 0 4 1 1 0 0 2 0 2 5 0 0 0 2 0 1 2 2 0 2 0 3 0 2 5 1 2 4 4
+rng melee-accuracy@npc 0 180
+rng melee-damage@npc 0 90
+> ranged p2 59 190 n0 0 20
+ranged 0 0 0 0 0 0 1 0 1 1 0 0 0 0 1 0 0 0 0 0
+rng ranged-accuracy 502 40
+rng ranged-damage 502 5
+> melee p2 n1 30
+melee 4 3 0 2 2 0 0 1 0 5 4 0 0 1 0 0 2 4 0 1 2 0 4 3 0 1 2 2 3 0
+rng melee-accuracy 502 120
+rng melee-damage 502 60
+> melee n1 p2 30
+melee 0 6 2 2 2 4 0 4 4 6 3 0 2 0 1 0 0 2 3 3 3 6 5 5 2 6 0 2 1 2
+rng melee-accuracy@npc 1 180
+rng melee-damage@npc 1 90
+> ranged p2 188 11 n1 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 80
+> melee p2 n2 30
+melee 1 1 3 1 1 4 2 3 3 1 2 3 4 4 5 3 3 2 1 3 4 3 1 3 3 5 3 3 2 5
+rng melee-accuracy 502 180
+rng melee-damage 502 90
+> melee n2 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 1
+rng melee-accuracy@npc 2 180
+rng melee-damage@npc 2 90
+> ranged p2 60 11 n2 1 20
+ranged 0 3 0 0 1 1 0 1 2 2 3 3 1 0 2 2 0 0 0 2
+rng ranged-accuracy 502 120
+rng ranged-damage 502 23
+> melee p2 n3 30
+melee 2 3 3 0 1 0 5 2 4 3 4 0 1 5 0 0 1 2 2 0 3 1 1 0 4 1 2 3 4 3
+rng melee-accuracy 502 240
+rng melee-damage 502 120
+> melee n3 p2 30
+melee 4 1 4 2 0 0 4 3 6 0 1 0 5 8 0 2 4 7 4 6 2 5 6 3 3 6 2 6 0 0
+rng melee-accuracy@npc 3 180
+rng melee-damage@npc 3 90
+> ranged p2 60 11 n3 1 20
+ranged 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 160
+rng ranged-damage 502 24
+> melee p2 n4 30
+melee 3 0 0 5 0 0 0 3 4 3 0 3 0 4 4 0 5 4 0 0 4 1 5 0 2 1 3 4 2 1
+rng melee-accuracy 502 300
+rng melee-damage 502 150
+> melee n4 p2 30
+melee 0 2 6 1 6 6 4 7 2 0 1 1 1 3 7 4 3 0 0 0 1 0 5 7 0 2 5 2 3 0
+rng melee-accuracy@npc 4 180
+rng melee-damage@npc 4 90
+> ranged p2 189 11 n4 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0
+rng ranged-accuracy 502 200
+rng ranged-damage 502 26
+> melee p2 n5 30
+melee 0 1 4 2 1 1 0 3 0 3 1 1 3 3 0 0 0 2 0 1 1 2 0 3 4 2 0 5 0 3
+rng melee-accuracy 502 360
+rng melee-damage 502 180
+> melee n5 p2 30
+melee 4 0 5 0 2 3 0 0 2 4 0 2 6 1 0 1 1 3 0 5 3 1 1 0 1 6 0 4 0 0
+rng melee-accuracy@npc 5 180
+rng melee-damage@npc 5 90
+> ranged p2 59 190 n5 1 20
+ranged 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 240
+rng ranged-damage 502 29
+> melee p2 n6 30
+melee 4 5 4 3 1 2 2 1 5 1 3 2 3 2 2 0 3 2 2 2 4 5 5 0 4 0 0 4 0 0
+rng melee-accuracy 502 420
+rng melee-damage 502 210
+> melee n6 p2 30
+melee 0 2 1 1 0 0 1 0 2 0 1 0 1 2 0 0 0 2 0 0 2 0 2 0 0 0 0 0 0 2
+rng melee-accuracy@npc 6 180
+rng melee-damage@npc 6 90
+> ranged p2 188 11 n6 1 20
+ranged 0 0 0 0 0 2 0 0 3 0 2 0 0 0 1 2 0 0 0 1
+rng ranged-accuracy 502 280
+rng ranged-damage 502 36
+> melee p2 n7 30
+melee 0 5 4 4 0 3 2 2 4 0 3 4 3 5 2 0 0 3 0 4 4 0 0 2 3 1 5 0 0 2
+rng melee-accuracy 502 480
+rng melee-damage 502 240
+> melee n7 p2 30
+melee 2 0 2 1 0 0 1 1 0 3 3 0 2 0 0 0 3 3 0 0 3 0 0 3 1 0 2 0 0 0
+rng melee-accuracy@npc 7 180
+rng melee-damage@npc 7 90
+> ranged p2 188 11 n7 1 20
+ranged 0 0 0 0 0 0 0 3 0 0 2 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 320
+rng ranged-damage 502 38
+> melee p2 n8 30
+melee 0 4 0 0 1 1 4 3 2 0 5 2 5 0 2 4 2 3 4 0 2 2 1 0 0 1 2 2 0 0
+rng melee-accuracy 502 540
+rng melee-damage 502 270
+> melee n8 p2 30
+melee 1 0 2 0 0 1 3 0 0 0 0 0 0 3 2 1 1 1 1 0 0 1 1 0 0 0 0 0 1 2
+rng melee-accuracy@npc 8 180
+rng melee-damage@npc 8 90
+> ranged p2 648 638 n8 1 20
+ranged 3 0 0 0 0 0 1 0 3 1 3 0 0 0 0 0 0 3 0 0
+rng ranged-accuracy 502 360
+rng ranged-damage 502 45
+> melee p2 n9 30
+melee 3 2 2 4 4 4 3 0 3 1 0 3 2 3 4 0 3 1 0 3 1 3 0 1 4 1 2 2 4 2
+rng melee-accuracy 502 600
+rng melee-damage 502 300
+> melee n9 p2 30
+melee 0 0 0 0 0 0 1 0 0 1 0 0 1 0 0 0 0 1 0 0 0 0 2 0 0 0 0 0 0 0
+rng melee-accuracy@npc 9 180
+rng melee-damage@npc 9 90
+> ranged p2 189 11 n9 1 20
+ranged 0 0 0 0 3 0 0 3 3 0 0 0 0 0 1 0 2 0 0 3
+rng ranged-accuracy 502 400
+rng ranged-damage 502 52
+> melee p2 n10 30
+melee 4 2 1 5 2 0 1 2 5 4 4 0 3 1 3 1 0 2 2 0 0 0 4 0 3 3 3 0 1 4
+rng melee-accuracy 502 660
+rng melee-damage 502 330
+> melee n10 p2 30
+melee 1 0 0 0 0 0 0 0 0 2 0 0 1 0 2 0 0 0 0 0 1 1 2 0 0 0 2 3 0 0
+rng melee-accuracy@npc 10 180
+rng melee-damage@npc 10 90
+> ranged p2 60 11 n10 0 20
+ranged 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0
+rng ranged-accuracy 502 440
+rng ranged-damage 502 58
+> melee p2 n11 30
+melee 0 0 1 0 5 1 1 0 0 0 0 0 1 2 5 2 4 2 0 0 0 5 3 1 4 0 0 0 0 3
+rng melee-accuracy 502 720
+rng melee-damage 502 360
+> melee n11 p2 30
+melee 2 0 5 0 0 6 8 9 0 5 0 1 8 3 5 6 6 7 1 0 2 0 0 7 11 3 6 6 0 4
+rng melee-accuracy@npc 11 180
+rng melee-damage@npc 11 90
+> ranged p2 60 11 n11 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0
+rng ranged-accuracy 502 480
+rng ranged-damage 502 60
+> melee p2 p0 20
+melee 0 0 1 0 0 0 0 0 0 3 5 4 2 0 4 0 1 0 0 0
+rng melee-accuracy 502 760
+rng melee-damage 502 380
+> ranged p2 188 11 p0 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 500
+> melee p2 p1 20
+melee 0 0 0 0 0 0 0 0 0 0 3 0 0 0 2 0 0 0 0 0
+rng melee-accuracy 502 800
+rng melee-damage 502 400
+> ranged p2 188 11 p1 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 520
+> melee p2 p3 20
+melee 4 3 0 0 3 0 5 1 5 2 4 4 3 0 0 1 2 3 2 2
+rng melee-accuracy 502 840
+rng melee-damage 502 420
+> ranged p2 188 11 p3 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 540
+rng ranged-damage 502 61
+> melee p3 n0 30
+melee 2 4 0 6 0 3 8 0 7 1 2 0 3 0 1 6 0 7 0 3 1 4 1 6 3 5 0 0 2 3
+rng melee-accuracy 503 60
+rng melee-damage 503 30
+> melee n0 p3 30
+melee 0 5 0 1 3 0 3 0 1 0 3 1 5 0 3 0 1 1 0 0 4 0 4 0 2 3 5 0 0 1
+rng melee-accuracy@npc 0 240
+rng melee-damage@npc 0 120
+> ranged p3 188 11 n0 1 20
+ranged 0 15 0 0 20 8 7 1 25 5 4 0 0 15 0 8 15 10 17 24
+rng ranged-accuracy 503 40
+rng ranged-damage 503 15
+> melee p3 n1 30
+melee 1 5 3 6 3 6 0 0 5 4 4 1 0 0 0 0 6 0 6 7 6 0 0 4 0 3 0 0 1 1
+rng melee-accuracy 503 120
+rng melee-damage 503 60
+> melee n1 p3 30
+melee 7 6 4 4 0 4 1 4 2 6 6 2 0 0 3 0 7 1 5 0 4 5 0 2 4 0 0 0 2 6
+rng melee-accuracy@npc 1 240
+rng melee-damage@npc 1 120
+> ranged p3 188 646 n1 1 20
+ranged 28 5 0 0 12 0 22 16 14 1 27 10 33 29 0 0 28 23 12 16
+rng ranged-accuracy 503 80
+rng ranged-damage 503 30
+> melee p3 n2 30
+melee 2 3 5 6 1 0 5 3 4 5 2 2 1 3 0 5 1 5 2 7 7 1 5 1 1 6 6 3 6 8
+rng melee-accuracy 503 180
+rng melee-damage 503 90
+> melee n2 p3 30
+melee 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0
+rng melee-accuracy@npc 2 240
+rng melee-damage@npc 2 120
+> ranged p3 59 190 n2 1 20
+ranged 5 15 14 17 25 19 5 20 20 14 16 0 1 3 17 17 23 0 0 11
+rng ranged-accuracy 503 120
+rng ranged-damage 503 50
+> melee p3 n3 30
+melee 3 5 2 7 5 2 7 1 0 0 6 0 8 4 0 5 1 0 2 0 0 1 0 5 5 0 0 0 3 1
+rng melee-accuracy 503 240
+rng melee-damage 503 120
+> melee n3 p3 30
+melee 4 8 7 1 2 0 7 6 3 3 0 2 3 0 6 0 1 5 7 2 1 0 0 6 8 8 0 1 4 6
+rng melee-accuracy@npc 3 240
+rng melee-damage@npc 3 120
+> ranged p3 656 723 n3 1 20
+ranged 16 0 5 10 1 11 1 21 14 8 0 0 11 9 11 2 11 2 8 0
+rng ranged-accuracy 503 160
+rng ranged-damage 503 66
+> melee p3 n4 30
+melee 0 6 5 4 1 0 2 6 7 5 5 0 2 4 3 3 3 3 2 7 3 7 7 6 0 7 2 6 3 0
+rng melee-accuracy 503 300
+rng melee-damage 503 150
+> melee n4 p3 30
+melee 5 3 6 4 5 0 1 1 6 7 2 0 2 3 5 0 3 2 0 2 0 2 6 0 4 1 6 1 0 0
+rng melee-accuracy@npc 4 240
+rng melee-damage@npc 4 120
+> ranged p3 656 723 n4 1 20
+ranged 8 14 19 15 18 17 21 13 12 11 20 16 12 8 8 0 5 10 3 2
+rng ranged-accuracy 503 200
+rng ranged-damage 503 85
+> melee p3 n5 30
+melee 5 0 6 5 2 0 0 0 0 4 7 0 3 4 3 5 0 3 0 1 2 6 0 0 6 0 8 2 1 7
+rng melee-accuracy 503 360
+rng melee-damage 503 180
+> melee n5 p3 30
+melee 1 1 6 4 1 1 0 2 3 5 0 6 2 0 5 1 5 3 3 3 4 1 4 1 6 4 0 3 5 0
+rng melee-accuracy@npc 5 240
+rng melee-damage@npc 5 120
+> ranged p3 648 638 n5 0 20
+ranged 12 11 1 6 0 7 0 13 13 0 2 9 0 8 3 8 14 5 8 10
+rng ranged-accuracy 503 240
+rng ranged-damage 503 101
+> melee p3 n6 30
+melee 0 5 3 4 5 5 7 4 1 4 5 3 3 3 5 5 6 1 7 3 7 0 0 1 8 7 6 8 1 1
+rng melee-accuracy 503 420
+rng melee-damage 503 210
+> melee n6 p3 30
+melee 1 0 0 0 0 0 1 1 0 0 2 0 0 0 0 2 0 1 0 0 2 0 2 1 0 0 0 0 0 1
+rng melee-accuracy@npc 6 240
+rng melee-damage@npc 6 120
+> ranged p3 648 638 n6 0 20
+ranged 0 8 3 4 7 11 5 10 1 3 9 7 9 0 0 0 4 4 7 2
+rng ranged-accuracy 503 280
+rng ranged-damage 503 119
+> melee p3 n7 30
+melee 6 1 2 0 0 8 4 2 0 2 0 1 2 7 0 4 0 7 5 0 7 3 0 3 4 3 4 2 4 5
+rng melee-accuracy 503 480
+rng melee-damage 503 240
+> melee n7 p3 30
+melee 0 0 2 0 0 2 0 2 0 0 2 1 0 0 2 1 0 1 3 0 2 0 0 0 1 0 0 0 0 0
+rng melee-accuracy@npc 7 240
+rng melee-damage@npc 7 120
+> ranged p3 60 11 n7 0 20
+ranged 6 10 5 2 12 9 12 13 9 8 4 8 5 6 0 10 5 3 11 4
+rng ranged-accuracy 503 320
+rng ranged-damage 503 138
+> melee p3 n8 30
+melee 2 4 4 4 7 6 2 1 3 0 6 0 4 7 7 7 3 4 5 1 4 7 1 7 6 6 3 7 8 2
+rng melee-accuracy 503 540
+rng melee-damage 503 270
+> melee n8 p3 30
+melee 3 0 1 0 0 0 0 2 0 3 0 2 0 3 2 2 0 0 2 0 0 2 0 1 0 2 3 0 0 0
+rng melee-accuracy@npc 8 240
+rng melee-damage@npc 8 120
+> ranged p3 188 646 n8 0 20
+ranged 7 1 11 0 1 10 1 0 0 4 1 2 0 4 3 17 17 0 11 17
+rng ranged-accuracy 503 360
+rng ranged-damage 503 154
+> melee p3 n9 30
+melee 1 2 4 3 6 4 2 6 3 8 8 7 4 7 7 4 2 1 8 8 1 2 5 5 6 4 3 1 6 4
+rng melee-accuracy 503 600
+rng melee-damage 503 300
+> melee n9 p3 30
+melee 0 0 0 0 0 0 0 2 1 0 0 0 1 0 0 0 2 2 0 0 1 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 9 240
+rng melee-damage@npc 9 120
+> ranged p3 59 190 n9 0 20
+ranged 5 10 2 13 11 1 5 5 9 11 7 12 12 4 5 8 11 12 5 12
+rng ranged-accuracy 503 400
+rng ranged-damage 503 174
+> melee p3 n10 30
+melee 0 0 0 4 2 6 1 3 2 7 1 5 0 4 7 5 7 8 5 3 4 1 5 0 0 2 7 6 0 3
+rng melee-accuracy 503 660
+rng melee-damage 503 330
+> melee n10 p3 30
+melee 0 0 0 0 1 1 0 0 0 1 0 0 0 0 0 0 2 0 0 1 0 1 0 2 2 0 0 0 2 3
+rng melee-accuracy@npc 10 240
+rng melee-damage@npc 10 120
+> ranged p3 189 11 n10 1 20
+ranged 7 6 25 15 5 22 20 12 17 0 11 10 1 16 1 23 0 19 25 24
+rng ranged-accuracy 503 440
+rng ranged-damage 503 192
+> melee p3 n11 30
+melee 0 6 2 0 0 6 0 0 0 2 3 0 0 3 6 0 2 0 0 0 0 0 0 2 0 2 6 3 5 6
+rng melee-accuracy 503 720
+rng melee-damage 503 360
+> melee n11 p3 30
+melee 0 7 0 5 8 3 9 6 0 3 4 0 0 8 7 3 2 0 1 2 1 2 7 3 7 9 0 5 8 11
+rng melee-accuracy@npc 11 240
+rng melee-damage@npc 11 120
+> ranged p3 648 638 n11 0 20
+ranged 0 13 10 6 0 1 10 0 5 1 7 10 7 9 0 5 7 0 0 2
+rng ranged-accuracy 503 480
+rng ranged-damage 503 206
+> melee p3 p0 20
+melee 7 0 0 4 0 2 3 3 0 4 0 0 7 0 5 0 8 0 6 4
+rng melee-accuracy 503 760
+rng melee-damage 503 380
+> ranged p3 188 11 p0 0 10
+ranged 0 0 5 5 0 6 0 4 4 4
+rng ranged-accuracy 503 500
+rng ranged-damage 503 212
+> melee p3 p1 20
+melee 0 0 0 0 0 0 2 0 0 0 0 0 0 6 6 0 0 0 0 0
+rng melee-accuracy 503 800
+rng melee-damage 503 400
+> ranged p3 188 11 p1 0 10
+ranged 0 0 0 0 11 0 0 0 0 0
+rng ranged-accuracy 503 520
+rng ranged-damage 503 214
+> melee p3 p2 20
+melee 6 3 0 3 7 0 5 1 3 0 1 1 5 0 7 7 6 3 8 7
+rng melee-accuracy 503 840
+rng melee-damage 503 420
+> ranged p3 188 11 p2 0 10
+ranged 4 6 7 10 11 13 0 7 13 0
+rng ranged-accuracy 503 540
+rng ranged-damage 503 223
+> world rsccabbage.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 60 60 144000
+> stat p0 1 20 20 16000
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 99 99 392040
+> stat p0 6 40 40 64000
+> wear p0 112
+> style p0 2
+> player 1 121 650
+> ip p1 10.0.0.1
+> stat p1 0 20 20 16000
+> stat p1 1 40 40 64000
+> stat p1 2 20 20 16000
+> stat p1 3 10 10 4000
+> stat p1 4 40 40 64000
+> stat p1 5 40 40 64000
+> stat p1 6 20 20 16000
+> wear p1 75
+> wear p1 404
+> wear p1 15
+> wear p1 112
+> style p1 2
+> pray p1 1 1
+> player 2 122 650
+> ip p2 10.0.0.2
+> stat p2 0 5 5 1000
+> stat p2 1 40 40 64000
+> stat p2 2 5 5 1000
+> stat p2 3 99 99 392040
+> stat p2 4 20 20 16000
+> stat p2 5 5 5 1000
+> stat p2 6 20 20 16000
+> wear p2 75
+> wear p2 112
+> style p2 3
+> pray p2 12 1
+> pray p2 11 1
+> pray p2 5 1
+> player 3 123 650
+> ip p3 10.0.0.3
+> stat p3 0 20 20 16000
+> stat p3 1 99 99 392040
+> stat p3 2 60 60 144000
+> stat p3 3 60 60 144000
+> stat p3 4 60 60 144000
+> stat p3 5 99 99 392040
+> stat p3 6 99 99 392040
+> wear p3 420
+> wear p3 404
+> wear p3 112
+> style p3 0
+> pray p3 4 1
+> pray p3 6 1
+> npc 94 130 650 0
+npc 0
+> retreats n0
+retreats false false false false false false false false false false false false false false false false false
+> npc 5 132 650 0
+npc 1
+> retreats n1
+retreats false false false false
+> npc 35 134 650 0
+npc 2
+> retreats n2
+retreats false false false false false false false false
+> npc 60 136 650 0
+npc 3
+> retreats n3
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 78 138 650 0
+npc 4
+> retreats n4
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 292 140 650 0
+npc 5
+> retreats n5
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 6 142 650 0
+npc 6
+> retreats n6
+retreats false false false false false false false false false
+> npc 47 144 650 0
+npc 7
+> retreats n7
+retreats false false false false false false false false false false false
+> npc 63 146 650 0
+npc 8
+> retreats n8
+retreats false false false false false false false false false false false false false
+> npc 202 148 650 0
+npc 9
+> retreats n9
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 293 150 650 0
+npc 10
+> retreats n10
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 421 152 650 0
+npc 11
+> retreats n11
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> melee p0 n0 30
+melee 1 1 0 0 0 0 0 1 1 1 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0 1 0 0
+rng melee-accuracy 500 60
+rng melee-damage 500 30
+> melee n0 p0 30
+melee 0 0 2 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 1 0 0 0
+rng melee-accuracy@npc 0 60
+rng melee-damage@npc 0 30
+> ranged p0 59 190 n0 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0
+rng ranged-accuracy 500 40
+rng ranged-damage 500 5
+> melee p0 n1 30
+melee 0 0 0 1 1 1 1 0 0 1 0 0 1 0 1 1 0 0 0 0 0 1 1 1 0 1 1 0 1 0
+rng melee-accuracy 500 120
+rng melee-damage 500 60
+> melee n1 p0 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 1 60
+rng melee-damage@npc 1 30
+> ranged p0 59 190 n1 0 20
+ranged 0 1 0 0 0 1 1 1 1 1 1 0 0 0 1 0 1 1 0 0
+rng ranged-accuracy 500 80
+rng ranged-damage 500 23
+> melee p0 n2 30
+melee 1 0 0 0 1 0 0 0 1 0 1 1 0 1 0 1 1 1 0 0 0 0 1 0 1 1 1 1 0 0
+rng melee-accuracy 500 180
+rng melee-damage 500 90
+> melee n2 p0 30
+melee 0 2 0 1 0 2 2 0 2 0 0 1 2 0 0 3 0 0 1 3 1 1 0 0 3 3 0 1 0 3
+rng melee-accuracy@npc 2 60
+rng melee-damage@npc 2 30
+> ranged p0 656 723 n2 1 20
+ranged 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0
+rng ranged-accuracy 500 120
+rng ranged-damage 500 26
+> melee p0 n3 30
+melee 1 0 0 0 1 0 1 1 0 1 0 0 0 0 1 0 1 1 1 0 0 1 0 0 0 0 1 1 1 0
+rng melee-accuracy 500 240
+rng melee-damage 500 120
+> melee n3 p0 30
+melee 2 2 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 1 2 2 2 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 3 60
+rng melee-damage@npc 3 30
+> ranged p0 188 11 n3 1 20
+ranged 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0 0
+rng ranged-accuracy 500 160
+rng ranged-damage 500 30
+> melee p0 n4 30
+melee 1 0 1 0 0 1 0 0 0 0 0 1 0 1 1 0 0 1 0 0 1 0 1 0 0 1 0 1 1 0
+rng melee-accuracy 500 300
+rng melee-damage 500 150
+> melee n4 p0 30
+melee 0 3 0 4 4 0 0 0 0 0 0 0 0 0 2 1 0 0 0 1 0 3 0 0 3 0 0 3 0 0
+rng melee-accuracy@npc 4 60
+rng melee-damage@npc 4 30
+> ranged p0 189 11 n4 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 200
+rng ranged-damage 500 32
+> melee p0 n5 30
+melee 1 1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0 0 0 1 1 0 0 0 1 0 0 1 1
+rng melee-accuracy 500 360
+rng melee-damage 500 180
+> melee n5 p0 30
+melee 1 3 0 0 6 4 5 6 3 5 0 0 0 4 4 4 3 1 0 0 0 0 0 0 0 0 4 5 1 4
+rng melee-accuracy@npc 5 60
+rng melee-damage@npc 5 30
+> ranged p0 648 638 n5 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0
+rng ranged-accuracy 500 240
+rng ranged-damage 500 33
+> melee p0 n6 30
+melee 0 0 0 1 1 0 1 0 0 0 1 0 0 1 0 1 1 0 1 1 1 0 1 1 1 1 0 0 0 1
+rng melee-accuracy 500 420
+rng melee-damage 500 210
+> melee n6 p0 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 1 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 6 60
+rng melee-damage@npc 6 30
+> ranged p0 60 11 n6 0 20
+ranged 0 0 1 0 0 0 0 0 1 0 0 1 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 280
+rng ranged-damage 500 41
+> melee p0 n7 30
+melee 0 0 1 1 0 1 0 0 1 1 0 1 1 0 0 1 0 0 0 0 1 1 1 1 1 0 1 1 0 0
+rng melee-accuracy 500 480
+rng melee-damage 500 240
+> melee n7 p0 30
+melee 0 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 1 0 0
+rng melee-accuracy@npc 7 60
+rng melee-damage@npc 7 30
+> ranged p0 59 190 n7 1 20
+ranged 0 0 0 0 0 1 0 1 1 1 1 0 0 0 0 0 0 1 0 0
+rng ranged-accuracy 500 320
+rng ranged-damage 500 51
+> melee p0 n8 30
+melee 1 0 0 1 1 1 1 0 0 1 1 1 0 1 1 0 1 1 0 0 0 1 1 0 1 1 0 0 1 0
+rng melee-accuracy 500 540
+rng melee-damage 500 270
+> melee n8 p0 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 2 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 8 60
+rng melee-damage@npc 8 30
+> ranged p0 189 11 n8 1 20
+ranged 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 360
+rng ranged-damage 500 55
+> melee p0 n9 30
+melee 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 1 1 0 0 0 0
+rng melee-accuracy 500 600
+rng melee-damage 500 300
+> melee n9 p0 30
+melee 2 0 2 10 4 0 8 4 0 8 1 4 5 8 7 10 1 3 8 7 2 5 4 6 9 9 8 3 7 5
+rng melee-accuracy@npc 9 60
+rng melee-damage@npc 9 30
+> ranged p0 188 11 n9 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 400
+rng ranged-damage 500 57
+> melee p0 n10 30
+melee 1 1 1 1 0 0 0 0 0 1 0 0 1 1 0 0 0 0 1 1 1 0 1 0 0 0 0 0 0 0
+rng melee-accuracy 500 660
+rng melee-damage 500 330
+> melee n10 p0 30
+melee 1 0 2 4 2 0 0 0 0 0 1 0 0 0 0 0 2 2 2 2 0 0 4 0 2 0 0 2 4 4
+rng melee-accuracy@npc 10 60
+rng melee-damage@npc 10 30
+> ranged p0 188 646 n10 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0
+rng ranged-accuracy 500 440
+rng ranged-damage 500 58
+> melee p0 n11 30
+melee 1 1 0 1 0 0 0 1 0 0 0 0 1 1 1 0 0 0 1 0 0 1 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 720
+rng melee-damage 500 360
+> melee n11 p0 30
+melee 3 0 0 0 0 0 0 0 3 0 0 0 0 1 3 0 4 0 0 0 1 1 1 2 0 0 3 0 0 0
+rng melee-accuracy@npc 11 60
+rng melee-damage@npc 11 30
+> ranged p0 59 190 n11 1 20
+ranged 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 480
+rng ranged-damage 500 59
+> melee p0 p1 20
+melee 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 1 0 1 1 0
+rng melee-accuracy 500 760
+rng melee-damage 500 380
+> ranged p0 188 11 p1 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 500
+rng ranged-damage 500 60
+> melee p0 p2 20
+melee 0 1 0 0 0 0 1 0 0 0 1 1 0 1 0 0 0 0 0 1
+rng melee-accuracy 500 800
+rng melee-damage 500 400
+> ranged p0 188 11 p2 0 10
+ranged 0 1 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 520
+rng ranged-damage 500 62
+> melee p0 p3 20
+melee 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 840
+rng melee-damage 500 420
+> ranged p0 188 11 p3 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 500 540
+> melee p1 n0 30
+melee 1 0 5 0 0 0 0 2 2 1 4 5 0 3 2 2 2 4 0 0 3 0 0 2 1 1 4 2 2 5
+rng melee-accuracy 501 60
+rng melee-damage 501 30
+> melee n0 p1 30
+melee 2 1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 0 120
+rng melee-damage@npc 0 60
+> ranged p1 189 11 n0 1 20
+ranged 10 3 2 6 7 10 0 8 0 0 0 11 11 10 0 9 5 0 8 0
+rng ranged-accuracy 501 40
+rng ranged-damage 501 14
+> melee p1 n1 30
+melee 4 0 0 3 0 2 3 4 0 2 2 3 2 2 3 1 3 4 2 4 1 2 3 0 2 4 2 5 1 4
+rng melee-accuracy 501 120
+rng melee-damage 501 60
+> melee n1 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 1 120
+rng melee-damage@npc 1 60
+> ranged p1 59 190 n1 1 20
+ranged 9 3 5 4 9 0 7 7 4 10 7 9 11 3 2 3 0 9 4 7
+rng ranged-accuracy 501 80
+rng ranged-damage 501 34
+> melee p1 n2 30
+melee 4 4 0 1 1 5 3 2 2 2 2 2 2 0 2 3 3 0 0 0 5 4 0 2 5 2 3 0 0 0
+rng melee-accuracy 501 180
+rng melee-damage 501 90
+> melee n2 p1 30
+melee 3 0 0 0 2 0 0 0 0 1 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 120
+rng melee-damage@npc 2 60
+> ranged p1 188 11 n2 1 20
+ranged 9 8 2 0 2 0 0 0 7 6 0 0 0 0 6 3 8 7 0 9
+rng ranged-accuracy 501 120
+rng ranged-damage 501 45
+> melee p1 n3 30
+melee 1 4 0 3 0 0 2 0 1 2 0 2 1 3 2 3 0 3 3 2 0 2 2 3 4 0 1 5 1 0
+rng melee-accuracy 501 240
+rng melee-damage 501 120
+> melee n3 p1 30
+melee 1 0 0 0 2 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 3 120
+rng melee-damage@npc 3 60
+> ranged p1 189 11 n3 0 20
+ranged 6 2 0 4 0 1 6 5 3 5 6 2 3 0 6 6 4 0 5 5
+rng ranged-accuracy 501 160
+rng ranged-damage 501 61
+> melee p1 n4 30
+melee 4 1 0 0 0 1 0 5 1 0 3 0 2 4 3 0 4 0 5 0 3 0 5 0 4 2 0 0 1 0
+rng melee-accuracy 501 300
+rng melee-damage 501 150
+> melee n4 p1 30
+melee 0 1 2 1 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 4 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 4 120
+rng melee-damage@npc 4 60
+> ranged p1 656 723 n4 0 20
+ranged 0 1 4 0 0 4 4 3 1 2 3 2 4 1 0 0 3 3 1 3
+rng ranged-accuracy 501 200
+rng ranged-damage 501 77
+> melee p1 n5 30
+melee 3 0 0 4 0 0 0 0 5 1 0 5 0 0 3 5 2 0 2 1 1 1 4 0 0 0 0 0 0 2
+rng melee-accuracy 501 360
+rng melee-damage 501 180
+> melee n5 p1 30
+melee 0 0 0 0 0 0 0 0 5 4 0 0 5 0 1 6 0 0 0 0 0 0 0 0 0 5 0 0 0 0
+rng melee-accuracy@npc 5 120
+rng melee-damage@npc 5 60
+> ranged p1 656 723 n5 0 20
+ranged 2 0 0 0 0 0 0 0 4 4 0 5 1 2 1 3 2 0 2 0
+rng ranged-accuracy 501 240
+rng ranged-damage 501 87
+> melee p1 n6 30
+melee 3 4 4 1 3 3 1 1 1 3 2 5 1 0 4 5 2 3 3 1 1 2 5 3 3 5 2 2 3 3
+rng melee-accuracy 501 420
+rng melee-damage 501 210
+> melee n6 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 6 120
+rng melee-damage@npc 6 60
+> ranged p1 59 190 n6 1 20
+ranged 4 0 1 9 6 0 5 2 10 0 4 5 10 2 4 3 11 1 0 11
+rng ranged-accuracy 501 280
+rng ranged-damage 501 106
+> melee p1 n7 30
+melee 5 2 3 3 1 5 5 3 1 1 1 1 1 4 0 4 4 1 2 5 5 1 4 4 4 0 2 4 4 2
+rng melee-accuracy 501 480
+rng melee-damage 501 240
+> melee n7 p1 30
+melee 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 7 120
+rng melee-damage@npc 7 60
+> ranged p1 656 723 n7 0 20
+ranged 4 4 3 3 5 4 1 3 0 3 2 4 3 1 1 5 2 3 5 0
+rng ranged-accuracy 501 320
+rng ranged-damage 501 125
+> melee p1 n8 30
+melee 0 1 1 0 0 1 4 0 5 0 1 0 3 4 0 4 2 3 2 4 2 0 5 0 3 4 0 2 0 4
+rng melee-accuracy 501 540
+rng melee-damage 501 270
+> melee n8 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 2 0 0 0 0 0
+rng melee-accuracy@npc 8 120
+rng melee-damage@npc 8 60
+> ranged p1 188 646 n8 0 20
+ranged 2 0 1 7 1 6 0 4 6 1 0 0 3 1 6 3 2 7 3 0
+rng ranged-accuracy 501 360
+rng ranged-damage 501 144
+> melee p1 n9 30
+melee 0 0 0 0 5 0 0 0 0 0 0 0 0 4 0 0 0 0 0 2 0 1 0 0 0 4 4 0 1 0
+rng melee-accuracy 501 600
+rng melee-damage 501 300
+> melee n9 p1 30
+melee 8 2 0 7 4 0 0 0 0 2 0 1 8 0 0 4 0 9 5 8 6 0 3 0 0 10 0 0 4 0
+rng melee-accuracy@npc 9 120
+rng melee-damage@npc 9 60
+> ranged p1 189 11 n9 0 20
+ranged 0 0 0 0 0 5 0 0 0 0 3 0 0 0 0 2 0 0 0 0
+rng ranged-accuracy 501 400
+rng ranged-damage 501 147
+> melee p1 n10 30
+melee 1 0 0 0 1 3 4 1 1 2 3 0 4 0 0 2 4 0 0 0 4 1 0 2 5 0 4 5 1 4
+rng melee-accuracy 501 660
+rng melee-damage 501 330
+> melee n10 p1 30
+melee 0 0 0 0 3 3 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 10 120
+rng melee-damage@npc 10 60
+> ranged p1 60 11 n10 1 20
+ranged 0 7 0 5 0 9 0 0 0 2 0 7 0 0 0 2 7 5 3 3
+rng ranged-accuracy 501 440
+rng ranged-damage 501 158
+> melee p1 n11 30
+melee 0 0 4 0 2 1 2 0 5 3 0 1 5 3 0 3 1 4 1 3 1 1 0 0 4 0 3 1 1 5
+rng melee-accuracy 501 720
+rng melee-damage 501 360
+> melee n11 p1 30
+melee 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 120
+rng melee-damage@npc 11 60
+> ranged p1 188 646 n11 1 20
+ranged 3 3 4 13 12 0 12 15 15 10 0 9 15 0 1 6 9 0 3 6
+rng ranged-accuracy 501 480
+rng ranged-damage 501 176
+> melee p1 p0 20
+melee 5 2 0 0 3 2 2 0 0 0 2 0 0 3 4 1 5 3 0 1
+rng melee-accuracy 501 760
+rng melee-damage 501 380
+> ranged p1 188 11 p0 0 10
+ranged 3 0 1 4 4 0 4 4 1 6
+rng ranged-accuracy 501 500
+rng ranged-damage 501 184
+> melee p1 p2 20
+melee 0 2 1 0 0 0 1 2 0 1 0 0 0 1 0 0 3 0 2 0
+rng melee-accuracy 501 800
+rng melee-damage 501 400
+> ranged p1 188 11 p2 0 10
+ranged 0 3 3 6 0 0 0 0 0 0
+rng ranged-accuracy 501 520
+rng ranged-damage 501 187
+> melee p1 p3 20
+melee 0 2 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 840
+rng melee-damage 501 420
+> ranged p1 188 11 p3 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 501 540
+> melee p2 n0 30
+melee 1 2 2 0 2 1 2 0 1 2 0 1 2 1 2 1 2 0 0 2 1 2 2 0 1 1 0 0 0 0
+rng melee-accuracy 502 60
+rng melee-damage 502 30
+> melee n0 p2 30
+melee 0 0 0 0 0 0 0 0 0 2 1 0 0 0 0 1 0 2 0 0 0 0 0 0 0 0 2 0 0 0
+rng melee-accuracy@npc 0 180
+rng melee-damage@npc 0 90
+> ranged p2 189 11 n0 1 20
+ranged 0 0 0 0 0 0 7 0 6 3 7 1 6 0 0 3 2 1 0 3
+rng ranged-accuracy 502 40
+rng ranged-damage 502 12
+> melee p2 n1 30
+melee 1 1 1 0 1 0 1 2 2 1 2 1 1 1 1 1 0 2 1 1 2 2 1 1 0 1 1 0 1 2
+rng melee-accuracy 502 120
+rng melee-damage 502 60
+> melee n1 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 1 180
+rng melee-damage@npc 1 90
+> ranged p2 648 638 n1 0 20
+ranged 0 2 1 2 2 3 0 3 2 3 1 3 1 3 2 3 3 1 3 2
+rng ranged-accuracy 502 80
+rng ranged-damage 502 31
+> melee p2 n2 30
+melee 0 1 2 2 0 0 0 0 0 2 0 0 1 0 1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 502 180
+rng melee-damage 502 90
+> melee n2 p2 30
+melee 0 3 3 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 3 4 3
+rng melee-accuracy@npc 2 180
+rng melee-damage@npc 2 90
+> ranged p2 59 190 n2 1 20
+ranged 7 5 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 120
+rng ranged-damage 502 34
+> melee p2 n3 30
+melee 1 2 1 0 0 0 1 0 1 2 0 0 0 2 0 0 1 1 2 0 0 2 0 0 2 1 1 0 1 2
+rng melee-accuracy 502 240
+rng melee-damage 502 120
+> melee n3 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 3 0 0 0 0 0 0 0 2 2 0 0 0 0
+rng melee-accuracy@npc 3 180
+rng melee-damage@npc 3 90
+> ranged p2 189 11 n3 0 20
+ranged 0 0 0 2 0 0 0 3 1 1 3 2 0 0 0 2 0 0 3 0
+rng ranged-accuracy 502 160
+rng ranged-damage 502 43
+> melee p2 n4 30
+melee 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 1 0 0 0 1 0 0 0 0
+rng melee-accuracy 502 300
+rng melee-damage 502 150
+> melee n4 p2 30
+melee 0 0 0 0 2 0 0 1 0 3 0 2 0 0 0 2 0 0 0 0 0 0 0 0 0 0 1 0 3 0
+rng melee-accuracy@npc 4 180
+rng melee-damage@npc 4 90
+> ranged p2 60 11 n4 1 20
+ranged 0 0 0 0 0 7 0 6 0 0 0 0 0 6 6 0 3 0 1 4
+rng ranged-accuracy 502 200
+rng ranged-damage 502 51
+> melee p2 n5 30
+melee 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 2 0 0 0 2
+rng melee-accuracy 502 360
+rng melee-damage 502 180
+> melee n5 p2 30
+melee 1 0 0 0 3 0 0 0 0 4 0 1 0 0 0 0 5 0 0 6 4 0 0 0 1 0 0 0 0 1
+rng melee-accuracy@npc 5 180
+rng melee-damage@npc 5 90
+> ranged p2 60 11 n5 1 20
+ranged 0 0 0 0 0 0 7 0 0 0 0 0 0 0 0 0 4 0 0 0
+rng ranged-accuracy 502 240
+rng ranged-damage 502 55
+> melee p2 n6 30
+melee 1 2 2 1 0 0 1 0 0 0 2 0 2 0 2 0 0 0 1 2 0 2 2 0 0 0 0 1 1 0
+rng melee-accuracy 502 420
+rng melee-damage 502 210
+> melee n6 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 6 180
+rng melee-damage@npc 6 90
+> ranged p2 648 638 n6 0 20
+ranged 0 0 0 3 1 1 2 2 2 1 4 1 2 2 0 4 0 1 2 2
+rng ranged-accuracy 502 280
+rng ranged-damage 502 73
+> melee p2 n7 30
+melee 2 1 1 1 0 0 0 0 0 1 0 2 2 2 2 0 0 1 0 2 2 0 1 1 2 0 2 1 1 1
+rng melee-accuracy 502 480
+rng melee-damage 502 240
+> melee n7 p2 30
+melee 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 7 180
+rng melee-damage@npc 7 90
+> ranged p2 648 638 n7 1 20
+ranged 1 1 2 3 0 5 0 6 2 1 4 0 6 3 6 0 0 0 0 6
+rng ranged-accuracy 502 320
+rng ranged-damage 502 89
+> melee p2 n8 30
+melee 0 2 1 0 1 2 2 1 1 0 1 2 1 1 1 0 1 0 0 1 1 1 2 0 1 0 0 0 0 0
+rng melee-accuracy 502 540
+rng melee-damage 502 270
+> melee n8 p2 30
+melee 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 8 180
+rng melee-damage@npc 8 90
+> ranged p2 60 11 n8 1 20
+ranged 1 4 0 0 4 6 7 0 2 2 6 4 1 0 7 6 5 5 6 2
+rng ranged-accuracy 502 360
+rng ranged-damage 502 107
+> melee p2 n9 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 502 600
+rng melee-damage 502 300
+> melee n9 p2 30
+melee 6 0 5 0 0 9 10 0 0 7 9 3 10 6 10 8 0 5 1 0 7 4 1 7 0 3 3 0 9 4
+rng melee-accuracy@npc 9 180
+rng melee-damage@npc 9 90
+> ranged p2 189 11 n9 1 20
+ranged 0 0 0 0 7 0 0 0 0 0 0 0 0 0 0 4 5 0 0 4
+rng ranged-accuracy 502 400
+rng ranged-damage 502 111
+> melee p2 n10 30
+melee 0 0 0 0 0 1 0 0 0 2 0 0 0 0 0 0 0 0 2 0 0 0 2 0 0 0 0 1 0 0
+rng melee-accuracy 502 660
+rng melee-damage 502 330
+> melee n10 p2 30
+melee 2 4 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 4 0 3 0 0 0 0 1 0 0
+rng melee-accuracy@npc 10 180
+rng melee-damage@npc 10 90
+> ranged p2 60 11 n10 1 20
+ranged 6 0 0 0 1 0 0 0 0 0 2 0 0 0 0 5 1 4 0 0
+rng ranged-accuracy 502 440
+rng ranged-damage 502 117
+> melee p2 n11 30
+melee 0 0 0 0 2 0 0 0 0 0 0 0 0 0 1 0 0 2 0 0 0 0 2 1 0 0 0 0 0 2
+rng melee-accuracy 502 720
+rng melee-damage 502 360
+> melee n11 p2 30
+melee 0 0 1 0 0 2 4 0 0 0 0 0 1 0 0 3 0 0 2 0 0 0 0 0 0 2 0 0 0 0
+rng melee-accuracy@npc 11 180
+rng melee-damage@npc 11 90
+> ranged p2 188 11 n11 0 20
+ranged 0 0 3 0 0 0 0 1 3 0 0 0 0 3 0 0 1 0 2 0
+rng ranged-accuracy 502 480
+rng ranged-damage 502 125
+> melee p2 p0 20
+melee 1 0 0 0 0 0 2 0 0 0 0 0 1 0 1 0 0 0 0 2
+rng melee-accuracy 502 760
+rng melee-damage 502 380
+> ranged p2 188 11 p0 0 10
+ranged 3 0 2 0 0 3 0 0 2 1
+rng ranged-accuracy 502 500
+rng ranged-damage 502 130
+> melee p2 p1 20
+melee 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 502 800
+rng melee-damage 502 400
+> ranged p2 188 11 p1 0 10
+ranged 0 0 0 0 0 0 0 2 0 0
+rng ranged-accuracy 502 520
+rng ranged-damage 502 132
+> melee p2 p3 20
+melee 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0
+rng melee-accuracy 502 840
+rng melee-damage 502 420
+> ranged p2 188 11 p3 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 540
+> melee p3 n0 30
+melee 6 0 1 6 0 3 0 0 0 0 7 0 5 0 1 2 0 3 0 2 2 0 6 5 4 5 0 0 7 0
+rng melee-accuracy 503 60
+rng melee-damage 503 30
+> melee n0 p3 30
+melee 0 2 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 0 240
+rng melee-damage@npc 0 120
+> ranged p3 60 11 n0 0 20
+ranged 0 5 0 1 2 5 8 6 4 0 3 0 2 5 0 5 4 8 3 3
+rng ranged-accuracy 503 40
+rng ranged-damage 503 16
+> melee p3 n1 30
+melee 5 0 6 3 6 3 6 3 3 1 6 2 3 5 2 4 7 6 3 6 7 0 0 3 3 3 4 0 5 1
+rng melee-accuracy 503 120
+rng melee-damage 503 60
+> melee n1 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 1 240
+rng melee-damage@npc 1 120
+> ranged p3 188 11 n1 0 20
+ranged 1 8 8 4 2 1 0 5 5 0 5 6 3 0 5 7 8 8 2 8
+rng ranged-accuracy 503 80
+rng ranged-damage 503 36
+> melee p3 n2 30
+melee 3 1 2 0 0 0 0 0 0 0 3 6 7 0 0 0 0 8 0 7 0 0 0 0 0 0 0 7 0 1
+rng melee-accuracy 503 180
+rng melee-damage 503 90
+> melee n2 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 2 0 0 0
+rng melee-accuracy@npc 2 240
+rng melee-damage@npc 2 120
+> ranged p3 188 11 n2 1 20
+ranged 9 0 6 10 14 0 0 10 3 0 7 0 7 1 1 8 4 0 15 14
+rng ranged-accuracy 503 120
+rng ranged-damage 503 51
+> melee p3 n3 30
+melee 4 0 2 0 3 0 7 7 0 0 0 1 2 0 0 1 2 0 6 0 0 6 0 0 2 0 4 0 5 0
+rng melee-accuracy 503 240
+rng melee-damage 503 120
+> melee n3 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0
+rng melee-accuracy@npc 3 240
+rng melee-damage@npc 3 120
+> ranged p3 59 190 n3 1 20
+ranged 9 0 2 1 9 17 1 8 12 9 0 17 5 14 7 2 6 8 0 5
+rng ranged-accuracy 503 160
+rng ranged-damage 503 69
+> melee p3 n4 30
+melee 0 1 3 1 0 0 0 3 4 6 0 0 0 4 0 0 6 3 5 3 3 5 4 0 0 2 1 0 0 0
+rng melee-accuracy 503 300
+rng melee-damage 503 150
+> melee n4 p3 30
+melee 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 4 240
+rng melee-damage@npc 4 120
+> ranged p3 188 646 n4 0 20
+ranged 9 6 0 0 2 2 10 5 4 6 0 8 7 9 5 0 3 3 1 7
+rng ranged-accuracy 503 200
+rng ranged-damage 503 88
+> melee p3 n5 30
+melee 2 0 0 1 8 0 2 7 0 6 0 0 0 6 0 0 0 0 0 0 7 0 0 0 5 0 2 0 0 2
+rng melee-accuracy 503 360
+rng melee-damage 503 180
+> melee n5 p3 30
+melee 0 0 0 0 0 0 0 6 0 0 0 0 0 0 0 0 4 0 0 3 0 0 0 0 0 0 0 0 7 0
+rng melee-accuracy@npc 5 240
+rng melee-damage@npc 5 120
+> ranged p3 59 190 n5 0 20
+ranged 8 1 1 4 0 7 0 9 4 0 8 0 0 6 1 4 3 2 3 8
+rng ranged-accuracy 503 240
+rng ranged-damage 503 103
+> melee p3 n6 30
+melee 0 0 5 1 1 0 2 1 7 0 5 7 7 0 6 6 0 5 5 7 3 2 4 6 3 7 7 5 7 7
+rng melee-accuracy 503 420
+rng melee-damage 503 210
+> melee n6 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 1 1 0 0 0 0 0 1
+rng melee-accuracy@npc 6 240
+rng melee-damage@npc 6 120
+> ranged p3 656 723 n6 1 20
+ranged 1 13 12 4 9 11 7 4 5 4 10 10 8 12 3 8 8 7 13 8
+rng ranged-accuracy 503 280
+rng ranged-damage 503 123
+> melee p3 n7 30
+melee 5 5 0 0 0 2 2 3 0 0 0 6 0 5 0 4 0 2 4 0 1 2 0 6 3 3 5 7 0 3
+rng melee-accuracy 503 480
+rng melee-damage 503 240
+> melee n7 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 7 240
+rng melee-damage@npc 7 120
+> ranged p3 189 11 n7 0 20
+ranged 7 1 4 5 5 5 4 3 7 1 0 2 8 6 0 6 2 4 1 8
+rng ranged-accuracy 503 320
+rng ranged-damage 503 142
+> melee p3 n8 30
+melee 0 0 2 6 5 4 1 4 0 0 1 0 7 0 0 3 5 6 2 0 0 4 1 0 2 5 0 3 7 1
+rng melee-accuracy 503 540
+rng melee-damage 503 270
+> melee n8 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 8 240
+rng melee-damage@npc 8 120
+> ranged p3 188 11 n8 0 20
+ranged 1 8 4 0 1 8 1 8 0 2 1 6 0 1 2 5 7 0 3 3
+rng ranged-accuracy 503 360
+rng ranged-damage 503 158
+> melee p3 n9 30
+melee 7 0 6 0 6 0 0 0 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 503 600
+rng melee-damage 503 300
+> melee n9 p3 30
+melee 0 0 0 0 0 0 0 4 3 0 0 0 9 0 0 0 6 5 0 0 0 0 0 0 7 0 0 0 0 0
+rng melee-accuracy@npc 9 240
+rng melee-damage@npc 9 120
+> ranged p3 60 11 n9 0 20
+ranged 3 8 0 0 5 6 0 1 0 6 0 0 0 3 0 0 0 2 0 0
+rng ranged-accuracy 503 400
+rng ranged-damage 503 167
+> melee p3 n10 30
+melee 0 0 0 0 6 0 1 0 0 0 0 0 0 0 0 0 1 0 0 3 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 503 660
+rng melee-damage 503 330
+> melee n10 p3 30
+melee 0 2 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+rng melee-accuracy@npc 10 240
+rng melee-damage@npc 10 120
+> ranged p3 59 190 n10 1 20
+ranged 7 7 17 10 2 7 9 13 14 0 1 0 0 17 0 1 0 14 8 12
+rng ranged-accuracy 503 440
+rng ranged-damage 503 182
+> melee p3 n11 30
+melee 0 0 3 0 0 3 0 0 0 0 1 0 0 0 0 0 6 0 0 0 0 0 0 6 0 0 1 2 0 7
+rng melee-accuracy 503 720
+rng melee-damage 503 360
+> melee n11 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+rng melee-accuracy@npc 11 240
+rng melee-damage@npc 11 120
+> ranged p3 188 11 n11 1 20
+ranged 11 17 0 5 16 11 11 0 3 11 2 4 15 15 0 16 1 0 0 0
+rng ranged-accuracy 503 480
+rng ranged-damage 503 198
+> melee p3 p0 20
+melee 1 0 0 6 0 0 2 3 0 0 0 0 5 0 0 0 0 0 6 0
+rng melee-accuracy 503 760
+rng melee-damage 503 380
+> ranged p3 188 11 p0 0 10
+ranged 2 0 7 3 1 7 0 8 2 1
+rng ranged-accuracy 503 500
+rng ranged-damage 503 206
+> melee p3 p1 20
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 3 2 0 0 0 0 0
+rng melee-accuracy 503 800
+rng melee-damage 503 400
+> ranged p3 188 11 p1 0 10
+ranged 0 6 0 0 5 0 5 7 0 0
+rng ranged-accuracy 503 520
+rng ranged-damage 503 210
+> melee p3 p2 20
+melee 0 5 0 0 0 7 0 0 0 0 0 0 7 0 3 0 2 0 0 0
+rng melee-accuracy 503 840
+rng melee-damage 503 420
+> ranged p3 188 11 p2 0 10
+ranged 1 2 3 8 0 0 0 0 0 0
+rng ranged-accuracy 503 540
+rng ranged-damage 503 216
+> world rsccabbage.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 5 5 1000
+> stat p0 1 1 1 40
+> stat p0 2 40 40 64000
+> stat p0 3 10 10 4000
+> stat p0 4 60 60 144000
+> stat p0 5 1 1 40
+> stat p0 6 5 5 1000
+> wear p0 0
+> style p0 1
+> pray p0 0 1
+> pray p0 8 1
+> pray p0 5 1
+> pray p0 10 1
+> player 1 121 650
+> ip p1 10.0.0.1
+> stat p1 0 60 60 144000
+> stat p1 1 5 5 1000
+> stat p1 2 5 5 1000
+> stat p1 3 20 20 16000
+> stat p1 4 40 40 64000
+> stat p1 5 1 1 40
+> stat p1 6 5 5 1000
+> wear p1 93
+> style p1 3
+> pray p1 12 1
+> player 2 122 650
+> ip p2 10.0.0.2
+> stat p2 0 1 1 40
+> stat p2 1 60 60 144000
+> stat p2 2 5 5 1000
+> stat p2 3 99 99 392040
+> stat p2 4 40 40 64000
+> stat p2 5 20 20 16000
+> stat p2 6 60 60 144000
+> wear p2 594
+> wear p2 402
+> style p2 0
+> pray p2 10 1
+> player 3 123 650
+> ip p3 10.0.0.3
+> stat p3 0 5 5 1000
+> stat p3 1 5 5 1000
+> stat p3 2 40 40 64000
+> stat p3 3 10 10 4000
+> stat p3 4 20 20 16000
+> stat p3 5 20 20 16000
+> stat p3 6 40 40 64000
+> wear p3 75
+> wear p3 112
+> wear p3 420
+> wear p3 4
+> style p3 0
+> pray p3 4 1
+> pray p3 13 1
+> pray p3 8 1
+> npc 99 130 650 0
+npc 0
+> retreats n0
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 40 132 650 0
+npc 1
+> retreats n1
+retreats false false false false false false false false false false false false false false false false false false
+> npc 23 134 650 0
+npc 2
+> retreats n2
+retreats false false false false false false
+> npc 70 136 650 0
+npc 3
+> retreats n3
+retreats false false false false false false false false false false false false false false false false false false
+> npc 409 138 650 0
+npc 4
+> retreats n4
+retreats false false false false
+> npc 203 140 650 0
+npc 5
+> retreats n5
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 158 142 650 0
+npc 6
+> retreats n6
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 298 144 650 0
+npc 7
+> retreats n7
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 421 146 650 0
+npc 8
+> retreats n8
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 293 148 650 0
+npc 9
+> retreats n9
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 237 150 650 0
+npc 10
+> retreats n10
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 11 152 650 0
+npc 11
+> retreats n11
+retreats false false false false false false false false
+> melee p0 n0 30
+melee 6 3 0 0 0 0 0 0 0 4 0 1 0 1 0 0 0 0 0 0 0 0 0 0 4 0 0 0 0 0
+rng melee-accuracy 500 60
+rng melee-damage 500 30
+> melee n0 p0 30
+melee 1 1 3 3 0 2 3 2 2 0 3 0 0 0 2 1 2 1 0 2 3 3 0 0 1 1 0 0 1 2
+rng melee-accuracy@npc 0 60
+rng melee-damage@npc 0 30
+> ranged p0 189 11 n0 0 20
+ranged 3 5 4 8 6 1 5 6 0 2 2 1 0 0 2 0 0 0 1 4
+rng ranged-accuracy 500 40
+rng ranged-damage 500 14
+> melee p0 n1 30
+melee 0 0 0 3 0 2 0 5 0 0 0 6 0 0 0 0 0 0 0 2 0 6 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 120
+rng melee-damage 500 60
+> melee n1 p0 30
+melee 1 0 2 0 1 1 1 0 0 0 0 1 1 1 1 0 1 1 2 0 1 0 0 1 1 1 0 1 1 2
+rng melee-accuracy@npc 1 60
+rng melee-damage@npc 1 30
+> ranged p0 60 11 n1 0 20
+ranged 5 8 0 0 0 2 6 0 1 2 2 4 3 2 3 4 5 8 2 1
+rng ranged-accuracy 500 80
+rng ranged-damage 500 32
+> melee p0 n2 30
+melee 5 0 0 0 1 0 0 2 6 0 3 1 2 2 6 4 6 5 0 2 0 0 6 2 0 3 4 1 1 4
+rng melee-accuracy 500 180
+rng melee-damage 500 90
+> melee n2 p0 30
+melee 0 0 0 0 0 0 1 0 0 0 0 1 0 0 0 1 1 0 0 0 0 1 0 0 1 1 0 0 0 0
+rng melee-accuracy@npc 2 60
+rng melee-damage@npc 2 30
+> ranged p0 656 723 n2 0 20
+ranged 4 5 6 5 4 0 2 2 2 1 6 1 2 2 4 0 1 3 0 5
+rng ranged-accuracy 500 120
+rng ranged-damage 500 51
+> melee p0 n3 30
+melee 0 0 0 0 2 0 0 0 0 0 0 0 0 3 2 0 0 1 0 0 0 6 0 0 6 0 0 0 0 1
+rng melee-accuracy 500 240
+rng melee-damage 500 120
+> melee n3 p0 30
+melee 1 1 1 1 2 0 0 0 0 1 0 0 2 1 1 1 0 1 0 1 1 0 0 0 1 1 0 2 0 0
+rng melee-accuracy@npc 3 60
+rng melee-damage@npc 3 30
+> ranged p0 656 723 n3 0 20
+ranged 1 1 3 6 3 2 3 2 2 3 5 0 6 3 3 6 3 3 6 7
+rng ranged-accuracy 500 160
+rng ranged-damage 500 70
+> melee p0 n4 30
+melee 2 6 5 5 1 4 5 3 3 1 0 4 1 6 3 2 4 1 0 3 3 6 3 3 0 4 1 1 5 4
+rng melee-accuracy 500 300
+rng melee-damage 500 150
+> melee n4 p0 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 4 60
+rng melee-damage@npc 4 30
+> ranged p0 656 723 n4 1 20
+ranged 7 8 6 10 3 9 1 11 9 8 4 1 10 1 13 12 5 12 1 13
+rng ranged-accuracy 500 200
+rng ranged-damage 500 90
+> melee p0 n5 30
+melee 0 1 0 0 0 0 0 0 0 0 0 1 0 0 0 0 4 0 0 0 0 4 0 0 0 0 0 0 1 0
+rng melee-accuracy 500 360
+rng melee-damage 500 180
+> melee n5 p0 30
+melee 3 2 4 0 1 3 1 1 0 3 4 3 4 3 4 3 2 4 0 0 5 4 2 2 0 2 2 3 0 3
+rng melee-accuracy@npc 5 60
+rng melee-damage@npc 5 30
+> ranged p0 656 723 n5 1 20
+ranged 2 0 0 0 0 4 0 0 2 0 10 5 11 3 6 0 3 8 0 8
+rng ranged-accuracy 500 240
+rng ranged-damage 500 102
+> melee p0 n6 30
+melee 0 0 0 5 0 0 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 0 0 0 0
+rng melee-accuracy 500 420
+rng melee-damage 500 210
+> melee n6 p0 30
+melee 1 5 1 4 2 5 0 0 3 4 1 0 1 0 5 4 0 6 2 3 0 4 2 5 1 6 3 4 1 3
+rng melee-accuracy@npc 6 60
+rng melee-damage@npc 6 30
+> ranged p0 648 638 n6 0 20
+ranged 0 0 1 2 5 0 0 0 1 6 0 8 0 1 8 0 0 0 0 0
+rng ranged-accuracy 500 280
+rng ranged-damage 500 112
+> melee p0 n7 30
+melee 0 0 0 0 0 0 5 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 480
+rng melee-damage 500 240
+> melee n7 p0 30
+melee 6 4 2 6 5 1 5 4 2 0 0 6 2 2 6 6 1 3 5 2 2 5 1 6 2 0 0 5 0 5
+rng melee-accuracy@npc 7 60
+rng melee-damage@npc 7 30
+> ranged p0 656 723 n7 0 20
+ranged 5 1 3 0 0 7 3 4 3 1 2 0 0 0 0 3 6 1 0 5
+rng ranged-accuracy 500 320
+rng ranged-damage 500 127
+> melee p0 n8 30
+melee 4 0 0 0 0 0 0 0 0 0 5 2 3 0 0 0 0 0 0 0 0 0 3 0 0 4 2 0 1 0
+rng melee-accuracy 500 540
+rng melee-damage 500 270
+> melee n8 p0 30
+melee 3 2 1 2 3 2 0 0 3 1 3 1 4 3 0 1 3 2 0 2 2 0 2 0 2 1 2 1 3 2
+rng melee-accuracy@npc 8 60
+rng melee-damage@npc 8 30
+> ranged p0 188 646 n8 0 20
+ranged 2 0 0 0 0 10 11 4 4 4 8 0 5 7 4 0 0 0 10 8
+rng ranged-accuracy 500 360
+rng ranged-damage 500 139
+> melee p0 n9 30
+melee 0 0 0 6 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 4 1 0 2 0 0 0 0 0
+rng melee-accuracy 500 600
+rng melee-damage 500 300
+> melee n9 p0 30
+melee 2 3 2 5 0 3 4 4 1 2 1 4 4 2 2 3 2 0 2 4 1 1 2 4 4 1 2 1 3 3
+rng melee-accuracy@npc 9 60
+rng melee-damage@npc 9 30
+> ranged p0 648 638 n9 1 20
+ranged 0 16 3 0 0 7 10 3 9 13 3 0 0 6 17 5 0 0 5 0
+rng ranged-accuracy 500 400
+rng ranged-damage 500 152
+> melee p0 n10 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 6 0 6 0 0 0 0 0 0 0
+rng melee-accuracy 500 660
+rng melee-damage 500 330
+> melee n10 p0 30
+melee 3 1 1 1 3 3 0 0 2 0 1 1 2 3 3 0 2 3 1 3 0 1 3 3 1 0 3 0 1 3
+rng melee-accuracy@npc 10 60
+rng melee-damage@npc 10 30
+> ranged p0 188 11 n10 0 20
+ranged 3 7 0 1 6 1 2 7 0 0 5 0 1 2 4 7 7 0 2 0
+rng ranged-accuracy 500 440
+rng ranged-damage 500 166
+> melee p0 n11 30
+melee 3 1 0 1 3 0 0 4 3 0 0 4 2 0 3 1 0 0 2 1 5 0 0 0 0 2 0 0 0 3
+rng melee-accuracy 500 720
+rng melee-damage 500 360
+> melee n11 p0 30
+melee 0 1 1 0 0 0 1 1 1 0 0 0 0 1 1 0 0 0 1 0 0 1 1 0 0 0 0 1 0 0
+rng melee-accuracy@npc 11 60
+rng melee-damage@npc 11 30
+> ranged p0 188 11 n11 0 20
+ranged 3 5 1 1 3 5 4 7 3 6 1 4 5 3 5 4 2 4 7 3
+rng ranged-accuracy 500 480
+rng ranged-damage 500 186
+> melee p0 p1 20
+melee 0 3 0 0 0 4 3 0 0 0 0 0 2 0 0 3 5 4 0 0
+rng melee-accuracy 500 760
+rng melee-damage 500 380
+> ranged p0 188 11 p1 0 10
+ranged 8 0 6 5 8 4 6 0 8 8
+rng ranged-accuracy 500 500
+rng ranged-damage 500 194
+> melee p0 p2 20
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 800
+rng melee-damage 500 400
+> ranged p0 188 11 p2 0 10
+ranged 0 3 0 0 6 8 0 0 0 0
+rng ranged-accuracy 500 520
+rng ranged-damage 500 197
+> melee p0 p3 20
+melee 0 0 0 0 0 0 0 0 6 2 0 0 0 6 0 0 0 0 0 0
+rng melee-accuracy 500 840
+rng melee-damage 500 420
+> ranged p0 188 11 p3 0 10
+ranged 1 0 5 2 4 3 0 2 0 6
+rng ranged-accuracy 500 540
+rng ranged-damage 500 205
+> melee p1 n0 30
+melee 0 0 1 0 0 0 2 0 1 1 2 0 2 0 2 2 1 0 0 0 2 0 2 2 1 1 1 0 0 1
+rng melee-accuracy 501 60
+rng melee-damage 501 30
+> melee n0 p1 30
+melee 1 0 2 3 1 3 2 3 1 1 0 0 0 0 3 3 1 3 3 2 0 2 0 1 3 2 2 0 2 0
+rng melee-accuracy@npc 0 120
+rng melee-damage@npc 0 60
+> ranged p1 656 723 n0 0 20
+ranged 0 1 5 0 4 0 0 2 3 0 0 1 3 4 0 1 3 0 5 0
+rng ranged-accuracy 501 40
+rng ranged-damage 501 13
+> melee p1 n1 30
+melee 1 1 1 0 1 1 0 1 1 0 2 0 0 0 3 2 2 1 2 2 0 0 1 0 1 1 0 1 1 2
+rng melee-accuracy 501 120
+rng melee-damage 501 60
+> melee n1 p1 30
+melee 2 2 0 0 2 0 0 2 0 2 0 0 0 0 0 0 1 0 0 2 2 1 1 2 0 2 0 2 0 2
+rng melee-accuracy@npc 1 120
+rng melee-damage@npc 1 60
+> ranged p1 188 646 n1 0 20
+ranged 7 3 4 0 7 7 7 2 0 6 0 7 0 0 7 2 0 2 4 0
+rng ranged-accuracy 501 80
+rng ranged-damage 501 27
+> melee p1 n2 30
+melee 1 1 2 2 2 1 0 2 2 2 2 0 1 2 3 0 2 1 1 1 2 1 1 1 2 1 3 0 0 2
+rng melee-accuracy 501 180
+rng melee-damage 501 90
+> melee n2 p1 30
+melee 0 1 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 1 0 0 1 0 0 0 0 0 0 1
+rng melee-accuracy@npc 2 120
+rng melee-damage@npc 2 60
+> ranged p1 656 723 n2 1 20
+ranged 7 0 5 8 1 0 8 1 9 2 8 0 2 5 8 0 9 2 3 7
+rng ranged-accuracy 501 120
+rng ranged-damage 501 45
+> melee p1 n3 30
+melee 2 0 2 0 0 0 2 3 1 3 0 2 2 3 2 2 0 1 2 2 0 1 0 1 0 0 1 1 2 0
+rng melee-accuracy 501 240
+rng melee-damage 501 120
+> melee n3 p1 30
+melee 1 2 0 0 1 2 0 1 1 0 2 2 1 2 2 0 0 1 2 1 2 2 2 1 0 0 2 0 0 0
+rng melee-accuracy@npc 3 120
+rng melee-damage@npc 3 60
+> ranged p1 656 723 n3 1 20
+ranged 9 5 0 3 0 9 8 2 6 5 0 3 9 0 1 6 3 0 9 4
+rng ranged-accuracy 501 160
+rng ranged-damage 501 61
+> melee p1 n4 30
+melee 2 1 1 1 1 2 1 1 0 2 0 2 2 2 1 1 1 2 2 1 2 1 0 2 1 2 1 0 2 1
+rng melee-accuracy 501 300
+rng melee-damage 501 150
+> melee n4 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 4 120
+rng melee-damage@npc 4 60
+> ranged p1 189 11 n4 0 20
+ranged 3 3 5 3 0 1 4 5 4 6 6 0 4 2 4 0 4 3 3 4
+rng ranged-accuracy 501 200
+rng ranged-damage 501 79
+> melee p1 n5 30
+melee 0 2 0 2 1 0 0 0 3 1 2 2 0 3 2 2 1 0 2 2 2 1 1 1 0 0 0 1 0 1
+rng melee-accuracy 501 360
+rng melee-damage 501 180
+> melee n5 p1 30
+melee 1 5 1 0 2 0 0 0 3 2 5 0 3 2 1 5 1 4 4 4 3 1 2 4 3 4 0 4 0 4
+rng melee-accuracy@npc 5 120
+rng melee-damage@npc 5 60
+> ranged p1 188 646 n5 1 20
+ranged 4 0 0 0 0 0 0 0 3 0 0 11 3 6 10 9 15 0 3 0
+rng ranged-accuracy 501 240
+rng ranged-damage 501 89
+> melee p1 n6 30
+melee 1 0 2 2 1 3 1 1 2 3 0 2 1 0 0 0 1 2 1 1 1 0 1 2 1 2 0 2 2 2
+rng melee-accuracy 501 420
+rng melee-damage 501 210
+> melee n6 p1 30
+melee 2 2 0 5 1 2 2 2 2 1 5 5 4 1 5 3 1 1 5 2 5 4 5 1 2 3 5 3 4 5
+rng melee-accuracy@npc 6 120
+rng melee-damage@npc 6 60
+> ranged p1 656 723 n6 1 20
+ranged 3 5 0 0 2 0 9 0 4 0 6 6 4 5 0 6 0 3 0 5
+rng ranged-accuracy 501 280
+rng ranged-damage 501 103
+> melee p1 n7 30
+melee 1 1 2 1 0 2 1 1 0 1 2 1 1 1 0 1 3 0 2 0 1 0 2 0 1 0 2 0 0 2
+rng melee-accuracy 501 480
+rng melee-damage 501 240
+> melee n7 p1 30
+melee 5 4 6 6 1 2 2 0 3 3 3 3 2 5 6 0 0 1 1 1 1 3 6 2 2 4 2 6 6 1
+rng melee-accuracy@npc 7 120
+rng melee-damage@npc 7 60
+> ranged p1 188 646 n7 0 20
+ranged 2 0 4 0 5 0 1 1 0 6 0 0 0 0 1 6 6 7 6 0
+rng ranged-accuracy 501 320
+rng ranged-damage 501 114
+> melee p1 n8 30
+melee 1 0 2 0 0 1 1 0 1 1 3 0 2 2 0 0 1 1 3 1 2 0 0 0 0 2 0 1 0 1
+rng melee-accuracy 501 540
+rng melee-damage 501 270
+> melee n8 p1 30
+melee 4 1 0 3 3 0 2 0 1 4 1 2 1 2 1 3 0 1 4 3 1 3 1 3 1 0 4 0 3 3
+rng melee-accuracy@npc 8 120
+rng melee-damage@npc 8 60
+> ranged p1 60 11 n8 1 20
+ranged 2 8 0 7 4 0 9 1 10 2 11 5 11 0 4 6 1 7 0 0
+rng ranged-accuracy 501 360
+rng ranged-damage 501 130
+> melee p1 n9 30
+melee 0 2 2 0 1 1 2 1 1 2 1 2 0 3 1 0 0 2 0 1 0 0 1 0 2 0 2 0 2 2
+rng melee-accuracy 501 600
+rng melee-damage 501 300
+> melee n9 p1 30
+melee 5 1 5 2 3 0 0 4 0 4 2 4 2 3 2 1 2 2 4 1 4 2 4 0 3 4 4 0 1 0
+rng melee-accuracy@npc 9 120
+rng melee-damage@npc 9 60
+> ranged p1 656 723 n9 0 20
+ranged 5 0 0 0 0 0 0 3 1 0 3 2 0 2 1 2 0 3 0 3
+rng ranged-accuracy 501 400
+rng ranged-damage 501 141
+> melee p1 n10 30
+melee 3 1 0 0 0 2 2 2 0 3 1 0 2 1 0 0 3 0 0 2 3 1 1 2 0 2 2 0 1 2
+rng melee-accuracy 501 660
+rng melee-damage 501 330
+> melee n10 p1 30
+melee 0 1 1 0 3 1 3 2 0 2 1 3 1 0 3 2 0 2 3 1 2 3 1 1 4 1 1 4 2 2
+rng melee-accuracy@npc 10 120
+rng melee-damage@npc 10 60
+> ranged p1 60 11 n10 1 20
+ranged 3 10 8 9 0 9 0 10 0 7 0 0 5 0 0 9 2 7 2 7
+rng ranged-accuracy 501 440
+rng ranged-damage 501 155
+> melee p1 n11 30
+melee 1 1 1 2 0 1 1 3 1 0 2 2 0 1 2 2 1 3 2 2 1 1 0 0 0 2 1 1 2 2
+rng melee-accuracy 501 720
+rng melee-damage 501 360
+> melee n11 p1 30
+melee 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 120
+rng melee-damage@npc 11 60
+> ranged p1 656 723 n11 0 20
+ranged 3 3 2 0 5 0 5 2 3 4 0 1 3 4 1 1 3 4 2 2
+rng ranged-accuracy 501 480
+rng ranged-damage 501 174
+> melee p1 p0 20
+melee 2 2 1 1 2 1 0 2 1 2 1 2 0 2 1 1 2 3 2 0
+rng melee-accuracy 501 760
+rng melee-damage 501 380
+> ranged p1 188 11 p0 0 10
+ranged 4 0 0 3 1 4 4 4 4 1
+rng ranged-accuracy 501 500
+rng ranged-damage 501 183
+> melee p1 p2 20
+melee 0 1 2 1 0 0 0 2 0 0 0 1 0 2 0 0 2 2 0 0
+rng melee-accuracy 501 800
+rng melee-damage 501 400
+> ranged p1 188 11 p2 0 10
+ranged 0 6 3 3 0 0 0 0 0 0
+rng ranged-accuracy 501 520
+rng ranged-damage 501 186
+> melee p1 p3 20
+melee 2 1 1 1 1 1 0 2 2 0 0 0 2 2 1 0 0 2 0 2
+rng melee-accuracy 501 840
+rng melee-damage 501 420
+> ranged p1 188 11 p3 0 10
+ranged 6 0 2 0 0 0 6 2 0 3
+rng ranged-accuracy 501 540
+rng ranged-damage 501 192
+> melee p2 n0 30
+melee 1 2 1 0 2 2 0 0 3 0 0 0 3 0 0 0 0 0 0 3 1 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 502 60
+rng melee-damage 502 30
+> melee n0 p2 30
+melee 0 0 0 0 1 0 0 0 0 3 2 0 0 0 0 0 0 1 1 0 0 0 0 0 0 1 3 0 0 0
+rng melee-accuracy@npc 0 180
+rng melee-damage@npc 0 90
+> ranged p2 656 723 n0 1 20
+ranged 0 0 0 0 6 0 0 9 3 6 9 3 3 0 6 9 9 2 0 6
+rng ranged-accuracy 502 40
+rng ranged-damage 502 13
+> melee p2 n1 30
+melee 0 2 0 0 0 0 0 0 0 1 3 0 0 1 0 0 1 2 1 0 0 3 2 2 0 3 0 2 1 0
+rng melee-accuracy 502 120
+rng melee-damage 502 60
+> melee n1 p2 30
+melee 0 0 0 2 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 1 0
+rng melee-accuracy@npc 1 180
+rng melee-damage@npc 1 90
+> ranged p2 188 11 n1 0 20
+ranged 0 1 3 0 5 4 4 4 0 2 3 3 5 1 1 1 0 0 2 0
+rng ranged-accuracy 502 80
+rng ranged-damage 502 29
+> melee p2 n2 30
+melee 0 2 2 1 2 0 3 0 1 3 0 3 0 0 2 2 3 2 2 3 3 2 3 2 0 2 1 2 1 0
+rng melee-accuracy 502 180
+rng melee-damage 502 90
+> melee n2 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 180
+rng melee-damage@npc 2 90
+> ranged p2 60 11 n2 1 20
+ranged 11 0 0 3 5 6 0 3 0 1 11 11 8 6 0 8 0 2 8 10
+rng ranged-accuracy 502 120
+rng ranged-damage 502 46
+> melee p2 n3 30
+melee 1 2 1 0 0 0 1 1 2 1 0 0 0 2 0 0 1 3 2 0 0 0 2 0 3 1 2 0 1 3
+rng melee-accuracy 502 240
+rng melee-damage 502 120
+> melee n3 p2 30
+melee 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 2 0 0 0 1 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 3 180
+rng melee-damage@npc 3 90
+> ranged p2 59 190 n3 1 20
+ranged 9 5 0 11 0 0 0 1 2 7 6 10 0 0 4 3 0 0 8 7
+rng ranged-accuracy 502 160
+rng ranged-damage 502 58
+> melee p2 n4 30
+melee 2 3 3 3 1 0 0 1 2 2 0 2 0 0 3 2 3 3 0 1 0 1 2 2 2 1 2 2 2 3
+rng melee-accuracy 502 300
+rng melee-damage 502 150
+> melee n4 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 4 180
+rng melee-damage@npc 4 90
+> ranged p2 648 638 n4 0 20
+ranged 2 6 1 1 2 3 1 1 0 5 5 6 5 6 5 4 3 0 6 2
+rng ranged-accuracy 502 200
+rng ranged-damage 502 78
+> melee p2 n5 30
+melee 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2
+rng melee-accuracy 502 360
+rng melee-damage 502 180
+> melee n5 p2 30
+melee 0 0 0 0 4 0 0 0 0 0 0 2 0 0 0 0 2 0 0 4 3 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 5 180
+rng melee-damage@npc 5 90
+> ranged p2 60 11 n5 0 20
+ranged 0 0 5 0 0 3 4 4 1 0 6 0 0 0 0 6 6 3 0 2
+rng ranged-accuracy 502 240
+rng ranged-damage 502 89
+> melee p2 n6 30
+melee 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0
+rng melee-accuracy 502 420
+rng melee-damage 502 210
+> melee n6 p2 30
+melee 0 0 0 0 0 0 5 0 0 0 3 0 0 2 0 0 0 0 0 0 1 0 0 1 0 0 0 0 0 6
+rng melee-accuracy@npc 6 180
+rng melee-damage@npc 6 90
+> ranged p2 656 723 n6 0 20
+ranged 3 0 0 2 0 1 0 4 0 4 4 4 1 2 1 3 0 0 3 4
+rng ranged-accuracy 502 280
+rng ranged-damage 502 104
+> melee p2 n7 30
+melee 0 0 3 0 0 0 0 0 0 0 0 1 0 0 3 0 0 0 0 0 1 0 0 0 0 0 2 0 0 0
+rng melee-accuracy 502 480
+rng melee-damage 502 240
+> melee n7 p2 30
+melee 2 0 2 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 6 0 0 0
+rng melee-accuracy@npc 7 180
+rng melee-damage@npc 7 90
+> ranged p2 188 646 n7 1 20
+ranged 0 0 0 0 0 0 0 11 12 0 4 0 0 0 0 0 15 8 0 0
+rng ranged-accuracy 502 320
+rng ranged-damage 502 109
+> melee p2 n8 30
+melee 0 0 0 0 1 0 0 0 0 0 0 0 1 0 3 0 2 0 0 0 0 3 1 0 0 0 0 0 0 0
+rng melee-accuracy 502 540
+rng melee-damage 502 270
+> melee n8 p2 30
+melee 0 0 1 0 0 2 2 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 8 180
+rng melee-damage@npc 8 90
+> ranged p2 188 646 n8 1 20
+ranged 11 9 13 3 5 11 3 0 8 5 14 1 6 0 8 15 6 9 0 14
+rng ranged-accuracy 502 360
+rng ranged-damage 502 126
+> melee p2 n9 30
+melee 0 0 0 0 1 0 0 0 0 2 0 0 0 0 0 1 0 0 0 0 0 0 0 3 0 0 0 0 0 0
+rng melee-accuracy 502 600
+rng melee-damage 502 300
+> melee n9 p2 30
+melee 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 0 0 4 0 0 0 0 1 0 0 0 0 0 0 1
+rng melee-accuracy@npc 9 180
+rng melee-damage@npc 9 90
+> ranged p2 59 190 n9 1 20
+ranged 0 0 0 0 3 0 0 6 5 0 0 0 0 0 4 10 0 0 0 9
+rng ranged-accuracy 502 400
+rng ranged-damage 502 133
+> melee p2 n10 30
+melee 0 0 0 0 0 2 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 3 3 1 0 0
+rng melee-accuracy 502 660
+rng melee-damage 502 330
+> melee n10 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 3 0 0
+rng melee-accuracy@npc 10 180
+rng melee-damage@npc 10 90
+> ranged p2 60 11 n10 1 20
+ranged 1 0 6 0 6 5 0 0 11 1 7 9 10 6 5 0 9 5 0 5
+rng ranged-accuracy 502 440
+rng ranged-damage 502 148
+> melee p2 n11 30
+melee 2 2 3 0 0 1 3 0 0 0 1 1 2 2 2 3 1 3 2 3 2 1 1 1 0 0 0 1 1 0
+rng melee-accuracy 502 720
+rng melee-damage 502 360
+> melee n11 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 180
+rng melee-damage@npc 11 90
+> ranged p2 648 638 n11 0 20
+ranged 4 2 4 4 6 0 5 4 2 5 6 2 3 4 6 2 3 0 5 2
+rng ranged-accuracy 502 480
+rng ranged-damage 502 168
+> melee p2 p0 20
+melee 2 2 3 1 0 0 1 0 2 2 2 1 3 1 2 0 1 1 1 1
+rng melee-accuracy 502 760
+rng melee-damage 502 380
+> ranged p2 188 11 p0 0 10
+ranged 5 4 3 1 0 1 2 2 4 4
+rng ranged-accuracy 502 500
+rng ranged-damage 502 178
+> melee p2 p1 20
+melee 0 0 0 0 0 0 0 1 0 0 3 1 1 3 1 0 0 2 2 2
+rng melee-accuracy 502 800
+rng melee-damage 502 400
+> ranged p2 188 11 p1 0 10
+ranged 2 4 5 3 4 5 1 6 0 3
+rng ranged-accuracy 502 520
+rng ranged-damage 502 188
+> melee p2 p3 20
+melee 1 0 0 0 0 0 0 0 1 1 0 2 0 0 0 0 2 0 0 0
+rng melee-accuracy 502 840
+rng melee-damage 502 420
+> ranged p2 188 11 p3 0 10
+ranged 5 0 2 0 1 3 0 6 0 0
+rng ranged-accuracy 502 540
+rng ranged-damage 502 194
+> melee p3 n0 30
+melee 0 0 0 2 0 3 0 0 0 0 4 0 4 0 4 0 0 0 0 7 0 0 9 0 9 7 0 0 1 3
+rng melee-accuracy 503 60
+rng melee-damage 503 30
+> melee n0 p3 30
+melee 2 2 1 2 0 0 3 0 1 0 0 2 3 0 1 0 0 1 0 3 2 1 3 0 1 2 0 2 0 3
+rng melee-accuracy@npc 0 240
+rng melee-damage@npc 0 120
+> ranged p3 648 638 n0 1 20
+ranged 0 0 0 0 0 0 0 0 6 4 6 0 0 6 0 2 6 0 2 4
+rng ranged-accuracy 503 40
+rng ranged-damage 503 10
+> melee p3 n1 30
+melee 5 2 0 0 0 0 4 0 0 3 5 5 0 0 0 0 2 0 8 6 3 8 0 3 0 5 0 0 3 8
+rng melee-accuracy 503 120
+rng melee-damage 503 60
+> melee n1 p3 30
+melee 0 0 0 1 0 0 0 0 2 1 2 2 0 0 0 0 0 2 1 0 0 1 0 0 1 0 0 0 0 1
+rng melee-accuracy@npc 1 240
+rng melee-damage@npc 1 120
+> ranged p3 60 11 n1 0 20
+ranged 1 3 0 0 2 0 1 2 0 1 2 2 0 2 0 0 2 1 1 0
+rng ranged-accuracy 503 80
+rng ranged-damage 503 24
+> melee p3 n2 30
+melee 2 3 3 0 6 5 6 0 0 8 8 3 5 4 5 0 0 7 8 0 5 1 0 6 3 9 0 9 7 6
+rng melee-accuracy 503 180
+rng melee-damage 503 90
+> melee n2 p3 30
+melee 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 240
+rng melee-damage@npc 2 120
+> ranged p3 188 646 n2 1 20
+ranged 1 7 0 9 6 8 7 3 4 5 3 5 5 4 8 6 6 4 3 9
+rng ranged-accuracy 503 120
+rng ranged-damage 503 44
+> melee p3 n3 30
+melee 3 0 8 0 4 0 6 1 0 0 0 0 0 0 0 8 0 0 0 0 0 9 0 0 9 0 6 0 9 2
+rng melee-accuracy 503 240
+rng melee-damage 503 120
+> melee n3 p3 30
+melee 0 1 1 0 2 1 0 2 0 2 0 0 0 1 0 0 2 0 1 0 1 0 0 1 1 0 0 1 0 1
+rng melee-accuracy@npc 3 240
+rng melee-damage@npc 3 120
+> ranged p3 188 646 n3 1 20
+ranged 5 0 7 0 5 4 2 7 2 1 0 0 6 5 3 0 0 3 3 0
+rng ranged-accuracy 503 160
+rng ranged-damage 503 57
+> melee p3 n4 30
+melee 8 2 8 9 1 5 7 8 2 8 3 0 7 9 5 4 5 9 9 7 4 9 7 3 8 9 5 4 6 0
+rng melee-accuracy 503 300
+rng melee-damage 503 150
+> melee n4 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 4 240
+rng melee-damage@npc 4 120
+> ranged p3 59 190 n4 0 20
+ranged 1 2 3 4 1 2 1 1 3 1 3 1 1 2 0 0 2 2 3 1
+rng ranged-accuracy 503 200
+rng ranged-damage 503 77
+> melee p3 n5 30
+melee 1 0 0 7 2 0 4 8 0 6 0 0 0 5 0 0 0 0 0 0 1 0 0 0 7 0 4 0 0 4
+rng melee-accuracy 503 360
+rng melee-damage 503 180
+> melee n5 p3 30
+melee 3 1 2 5 5 4 0 4 3 4 0 4 4 0 0 3 2 5 3 1 5 3 3 4 1 5 0 1 5 0
+rng melee-accuracy@npc 5 240
+rng melee-damage@npc 5 120
+> ranged p3 189 11 n5 1 20
+ranged 0 0 1 0 0 6 0 5 0 0 4 0 0 0 3 1 6 0 0 1
+rng ranged-accuracy 503 240
+rng ranged-damage 503 85
+> melee p3 n6 30
+melee 0 0 9 0 0 0 6 3 0 0 3 0 0 0 0 0 0 1 0 9 0 0 7 0 0 0 0 0 5 0
+rng melee-accuracy 503 420
+rng melee-damage 503 210
+> melee n6 p3 30
+melee 2 3 2 1 0 6 6 4 0 0 1 0 5 6 3 4 2 2 3 5 3 4 4 6 0 0 3 1 4 2
+rng melee-accuracy@npc 6 240
+rng melee-damage@npc 6 120
+> ranged p3 648 638 n6 1 20
+ranged 2 0 0 0 1 0 0 0 0 0 2 0 0 0 4 0 0 0 0 2
+rng ranged-accuracy 503 280
+rng ranged-damage 503 90
+> melee p3 n7 30
+melee 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 9 0 0 0 0 0 0 6 0 4
+rng melee-accuracy 503 480
+rng melee-damage 503 240
+> melee n7 p3 30
+melee 0 6 4 0 1 1 2 1 1 0 1 4 3 4 1 3 5 4 4 0 3 4 0 6 1 3 0 0 4 1
+rng melee-accuracy@npc 7 240
+rng melee-damage@npc 7 120
+> ranged p3 189 11 n7 0 20
+ranged 3 0 0 0 2 0 0 0 0 0 0 0 2 0 0 3 0 0 0 0
+rng ranged-accuracy 503 320
+rng ranged-damage 503 95
+> melee p3 n8 30
+melee 0 0 0 0 9 0 6 8 0 0 0 0 7 0 0 7 0 1 0 0 0 0 0 0 0 0 0 0 1 0
+rng melee-accuracy 503 540
+rng melee-damage 503 270
+> melee n8 p3 30
+melee 4 0 0 1 0 0 0 4 3 2 2 2 0 1 2 1 0 0 3 1 0 0 3 0 2 1 4 3 3 2
+rng melee-accuracy@npc 8 240
+rng melee-damage@npc 8 120
+> ranged p3 656 723 n8 1 20
+ranged 0 0 0 0 0 3 5 5 0 0 5 0 0 0 3 0 0 0 5 0
+rng ranged-accuracy 503 360
+rng ranged-damage 503 104
+> melee p3 n9 30
+melee 7 0 8 0 9 6 8 0 1 7 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6 0
+rng melee-accuracy 503 600
+rng melee-damage 503 300
+> melee n9 p3 30
+melee 0 0 1 0 4 2 0 5 4 0 1 3 5 1 4 4 4 1 3 4 4 0 0 4 4 0 0 2 1 0
+rng melee-accuracy@npc 9 240
+rng melee-damage@npc 9 120
+> ranged p3 188 646 n9 0 20
+ranged 0 3 0 0 3 4 0 1 0 5 0 0 0 4 0 0 0 4 0 0
+rng ranged-accuracy 503 400
+rng ranged-damage 503 112
+> melee p3 n10 30
+melee 0 0 0 0 9 0 7 0 0 0 0 0 0 0 0 0 9 0 0 9 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 503 660
+rng melee-damage 503 330
+> melee n10 p3 30
+melee 1 1 2 3 2 3 2 2 3 2 3 0 0 0 0 0 1 0 1 1 1 1 0 1 3 2 0 3 1 1
+rng melee-accuracy@npc 10 240
+rng melee-damage@npc 10 120
+> ranged p3 648 638 n10 1 20
+ranged 3 0 3 0 2 7 0 7 0 0 0 0 0 2 0 3 0 6 6 1
+rng ranged-accuracy 503 440
+rng ranged-damage 503 123
+> melee p3 n11 30
+melee 7 1 3 5 5 5 3 0 8 6 7 4 0 8 0 3 3 4 0 0 0 0 0 4 7 9 6 3 9 6
+rng melee-accuracy 503 720
+rng melee-damage 503 360
+> melee n11 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 11 240
+rng melee-damage@npc 11 120
+> ranged p3 188 11 n11 0 20
+ranged 2 1 1 3 1 2 1 0 3 1 1 3 1 2 3 0 1 0 0 0
+rng ranged-accuracy 503 480
+rng ranged-damage 503 140
+> melee p3 p0 20
+melee 8 2 0 3 0 3 5 0 0 1 4 0 6 6 4 0 9 0 1 2
+rng melee-accuracy 503 760
+rng melee-damage 503 380
+> ranged p3 188 11 p0 0 10
+ranged 0 2 2 3 3 1 3 2 3 1
+rng ranged-accuracy 503 500
+rng ranged-damage 503 150
+> melee p3 p1 20
+melee 7 0 2 8 0 6 9 0 0 0 4 1 8 8 7 7 6 0 8 7
+rng melee-accuracy 503 800
+rng melee-damage 503 400
+> ranged p3 188 11 p1 0 10
+ranged 3 2 1 2 0 3 2 3 3 3
+rng ranged-accuracy 503 520
+rng ranged-damage 503 160
+> melee p3 p2 20
+melee 0 0 0 0 0 1 0 0 0 0 0 0 1 0 6 0 2 0 0 0
+rng melee-accuracy 503 840
+rng melee-damage 503 420
+> ranged p3 188 11 p2 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 503 540
+> world rsccabbage.conf 0
+> player 0 120 650
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 5 5 1000
+> stat p0 2 20 20 16000
+> stat p0 3 10 10 4000
+> stat p0 4 20 20 16000
+> stat p0 5 60 60 144000
+> stat p0 6 20 20 16000
+> wear p0 593
+> wear p0 4
+> wear p0 401
+> wear p0 404
+> style p0 0
+> pray p0 9 1
+> pray p0 13 1
+> player 1 121 650
+> ip p1 10.0.0.1
+> stat p1 0 5 5 1000
+> stat p1 1 5 5 1000
+> stat p1 2 5 5 1000
+> stat p1 3 10 10 4000
+> stat p1 4 60 60 144000
+> stat p1 5 40 40 64000
+> stat p1 6 99 99 392040
+> wear p1 52
+> wear p1 404
+> wear p1 4
+> style p1 3
+> pray p1 12 1
+> pray p1 13 1
+> pray p1 3 1
+> player 2 122 650
+> ip p2 10.0.0.2
+> stat p2 0 5 5 1000
+> stat p2 1 60 60 144000
+> stat p2 2 20 20 16000
+> stat p2 3 10 10 4000
+> stat p2 4 5 5 1000
+> stat p2 5 60 60 144000
+> stat p2 6 99 99 392040
+> wear p2 402
+> wear p2 420
+> style p2 3
+> pray p2 6 1
+> pray p2 3 1
+> pray p2 10 1
+> pray p2 12 1
+> player 3 123 650
+> ip p3 10.0.0.3
+> stat p3 0 60 60 144000
+> stat p3 1 1 1 40
+> stat p3 2 20 20 16000
+> stat p3 3 99 99 392040
+> stat p3 4 5 5 1000
+> stat p3 5 5 5 1000
+> stat p3 6 60 60 144000
+> wear p3 594
+> style p3 3
+> pray p3 6 1
+> pray p3 7 1
+> pray p3 13 1
+> npc 41 130 650 0
+npc 0
+> retreats n0
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 21 132 650 0
+npc 1
+> retreats n1
+retreats false false false false false false false false false
+> npc 25 134 650 0
+npc 2
+> retreats n2
+retreats false false false false false false false false false
+> npc 22 136 650 0
+npc 3
+> retreats n3
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 343 138 650 0
+npc 4
+> retreats n4
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 135 140 650 0
+npc 5
+> retreats n5
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 127 142 650 0
+npc 6
+> retreats n6
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 292 144 650 0
+npc 7
+> retreats n7
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 237 146 650 0
+npc 8
+> retreats n8
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 137 148 650 0
+npc 9
+> retreats n9
+retreats false false false false false false false false false false false false false false false false false false false false false
+> npc 312 150 650 0
+npc 10
+> retreats n10
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> npc 232 152 650 0
+npc 11
+> retreats n11
+retreats false false false false false false false false false false false false false false false false false false false false false false false false false false false false
+> melee p0 n0 30
+melee 4 5 0 0 0 0 0 3 0 2 5 5 0 0 0 0 0 0 5 1 0 5 0 4 0 3 0 0 0 0
+rng melee-accuracy 500 60
+rng melee-damage 500 30
+> melee n0 p0 30
+melee 0 0 1 2 0 1 0 0 0 2 0 0 0 0 1 0 0 0 0 0 0 0 0 1 2 2 0 0 0 0
+rng melee-accuracy@npc 0 60
+rng melee-damage@npc 0 30
+> ranged p0 188 11 n0 1 20
+ranged 1 0 0 2 4 7 4 7 0 0 2 2 0 0 0 0 0 0 3 5
+rng ranged-accuracy 500 40
+rng ranged-damage 500 11
+> melee p0 n1 30
+melee 0 0 3 5 0 4 0 1 2 3 3 1 6 4 1 4 2 3 0 6 4 3 1 0 0 4 0 3 1 0
+rng melee-accuracy 500 120
+rng melee-damage 500 60
+> melee n1 p0 30
+melee 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 1 60
+rng melee-damage@npc 1 30
+> ranged p0 656 723 n1 1 20
+ranged 4 4 0 0 4 0 1 5 2 3 3 3 0 5 1 0 0 1 2 0
+rng ranged-accuracy 500 80
+rng ranged-damage 500 29
+> melee p0 n2 30
+melee 1 0 0 0 2 0 0 0 0 0 0 5 0 6 3 0 2 3 0 3 0 0 3 4 0 1 3 4 1 2
+rng melee-accuracy 500 180
+rng melee-damage 500 90
+> melee n2 p0 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 60
+rng melee-damage@npc 2 30
+> ranged p0 60 11 n2 0 20
+ranged 1 0 1 0 0 0 3 0 0 3 0 1 0 3 1 2 3 2 0 0
+rng ranged-accuracy 500 120
+rng ranged-damage 500 42
+> melee p0 n3 30
+melee 0 0 0 0 1 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 3 0 0 6 0 0 0 0 0
+rng melee-accuracy 500 240
+rng melee-damage 500 120
+> melee n3 p0 30
+melee 8 1 4 8 6 0 5 5 7 2 0 0 6 5 5 0 0 8 3 7 8 0 0 0 0 0 0 6 0 6
+rng melee-accuracy@npc 3 60
+rng melee-damage@npc 3 30
+> ranged p0 648 638 n3 1 20
+ranged 0 5 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 7 0 0
+rng ranged-accuracy 500 160
+rng ranged-damage 500 46
+> melee p0 n4 30
+melee 0 0 0 0 0 0 0 5 0 1 0 0 0 0 4 0 0 0 0 0 0 0 3 0 0 1 0 0 0 0
+rng melee-accuracy 500 300
+rng melee-damage 500 150
+> melee n4 p0 30
+melee 0 2 1 3 0 0 0 0 0 0 0 0 0 0 3 5 0 0 5 1 0 0 2 0 3 0 0 1 0 0
+rng melee-accuracy@npc 4 60
+rng melee-damage@npc 4 30
+> ranged p0 188 11 n4 1 20
+ranged 6 0 0 6 0 0 0 0 0 0 2 0 7 0 0 0 5 0 2 0
+rng ranged-accuracy 500 200
+rng ranged-damage 500 53
+> melee p0 n5 30
+melee 0 2 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 4 0 0 0 0 0 0 3 0
+rng melee-accuracy 500 360
+rng melee-damage 500 180
+> melee n5 p0 30
+melee 6 7 0 0 3 4 3 7 4 5 2 0 0 0 1 5 7 3 0 0 0 4 0 1 0 0 0 2 5 2
+rng melee-accuracy@npc 5 60
+rng melee-damage@npc 5 30
+> ranged p0 648 638 n5 1 20
+ranged 0 0 0 0 0 0 0 0 2 0 0 0 0 1 0 0 4 0 0 0
+rng ranged-accuracy 500 240
+rng ranged-damage 500 57
+> melee p0 n6 30
+melee 0 0 3 5 0 0 1 0 5 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 3 0 0 0 4 5
+rng melee-accuracy 500 420
+rng melee-damage 500 210
+> melee n6 p0 30
+melee 0 0 1 0 0 0 0 2 0 0 2 3 0 0 1 0 0 0 1 3 3 0 0 3 1 0 1 2 2 0
+rng melee-accuracy@npc 6 60
+rng melee-damage@npc 6 30
+> ranged p0 648 638 n6 1 20
+ranged 0 0 5 6 5 0 0 0 7 3 0 4 0 0 0 7 0 0 0 1
+rng ranged-accuracy 500 280
+rng ranged-damage 500 65
+> melee p0 n7 30
+melee 0 0 0 6 0 0 3 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 480
+rng melee-damage 500 240
+> melee n7 p0 30
+melee 0 0 6 1 1 0 1 3 5 5 0 3 6 5 0 2 0 0 0 5 5 5 0 1 4 1 1 1 0 4
+rng melee-accuracy@npc 7 60
+rng melee-damage@npc 7 30
+> ranged p0 648 638 n7 0 20
+ranged 0 0 1 0 2 2 0 1 3 0 2 0 0 0 0 0 1 0 0 0
+rng ranged-accuracy 500 320
+rng ranged-damage 500 74
+> melee p0 n8 30
+melee 4 0 0 0 0 0 0 0 0 0 5 5 2 0 0 0 0 5 0 0 0 0 3 0 0 4 4 0 3 0
+rng melee-accuracy 500 540
+rng melee-damage 500 270
+> melee n8 p0 30
+melee 0 0 0 2 0 0 0 0 2 0 0 0 2 0 2 0 0 1 0 0 1 0 2 0 0 0 0 0 0 0
+rng melee-accuracy@npc 8 60
+rng melee-damage@npc 8 30
+> ranged p0 656 723 n8 1 20
+ranged 0 0 0 0 0 3 3 1 1 0 0 0 1 0 0 0 0 0 0 0
+rng ranged-accuracy 500 360
+rng ranged-damage 500 80
+> melee p0 n9 30
+melee 0 1 0 4 1 0 1 0 6 0 0 5 0 0 4 0 0 0 0 0 0 4 4 1 2 2 0 0 0 0
+rng melee-accuracy 500 600
+rng melee-damage 500 300
+> melee n9 p0 30
+melee 0 0 2 2 1 0 0 0 0 0 1 0 0 0 1 2 2 0 0 0 1 0 1 0 0 0 0 0 3 2
+rng melee-accuracy@npc 9 60
+rng melee-damage@npc 9 30
+> ranged p0 656 723 n9 0 20
+ranged 0 0 2 0 2 1 1 2 1 3 0 0 0 1 2 1 0 0 1 0
+rng ranged-accuracy 500 400
+rng ranged-damage 500 94
+> melee p0 n10 30
+melee 0 0 0 3 0 0 0 4 0 0 3 0 0 0 0 0 0 0 6 0 4 0 4 0 0 0 0 0 0 0
+rng melee-accuracy 500 660
+rng melee-damage 500 330
+> melee n10 p0 30
+melee 3 5 4 5 5 6 0 0 0 2 5 3 0 5 0 6 5 5 6 1 0 5 6 3 5 0 2 2 6 6
+rng melee-accuracy@npc 10 60
+rng melee-damage@npc 10 30
+> ranged p0 59 190 n10 0 20
+ranged 0 0 0 0 1 0 3 3 0 0 2 0 0 0 3 3 0 0 1 0
+rng ranged-accuracy 500 440
+rng ranged-damage 500 101
+> melee p0 n11 30
+melee 0 0 0 0 2 0 0 1 1 0 0 2 5 0 0 0 0 0 1 0 1 0 0 0 0 3 0 0 0 0
+rng melee-accuracy 500 720
+rng melee-damage 500 360
+> melee n11 p0 30
+melee 2 0 0 0 0 0 1 0 2 0 0 0 0 1 0 0 1 0 0 0 1 0 2 3 0 0 2 0 0 0
+rng melee-accuracy@npc 11 60
+rng melee-damage@npc 11 30
+> ranged p0 188 11 n11 1 20
+ranged 0 0 3 0 0 5 1 0 0 0 2 0 6 0 0 0 0 0 1 7
+rng ranged-accuracy 500 480
+rng ranged-damage 500 109
+> melee p0 p1 20
+melee 3 6 0 0 0 3 0 3 2 1 4 0 3 0 0 2 1 0 4 0
+rng melee-accuracy 500 760
+rng melee-damage 500 380
+> ranged p0 188 11 p1 0 10
+ranged 1 0 1 0 1 1 2 0 2 3
+rng ranged-accuracy 500 500
+rng ranged-damage 500 116
+> melee p0 p2 20
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 500 800
+rng melee-damage 500 400
+> ranged p0 188 11 p2 0 10
+ranged 0 2 0 0 3 0 0 0 0 0
+rng ranged-accuracy 500 520
+rng ranged-damage 500 118
+> melee p0 p3 20
+melee 2 2 3 0 0 1 5 3 1 3 1 2 5 5 1 6 0 0 0 1
+rng melee-accuracy 500 840
+rng melee-damage 500 420
+> ranged p0 188 11 p3 0 10
+ranged 1 0 0 1 0 2 0 3 1 0
+rng ranged-accuracy 500 540
+rng ranged-damage 500 124
+> melee p1 n0 30
+melee 1 0 1 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
+rng melee-accuracy 501 60
+rng melee-damage 501 30
+> melee n0 p1 30
+melee 2 1 2 0 1 2 0 1 0 0 0 1 2 0 0 2 2 0 0 2 0 1 0 1 1 1 1 0 0 0
+rng melee-accuracy@npc 0 120
+rng melee-damage@npc 0 60
+> ranged p1 188 11 n0 0 20
+ranged 7 2 6 8 4 7 0 2 7 0 0 8 6 1 0 0 5 0 3 0
+rng ranged-accuracy 501 40
+rng ranged-damage 501 14
+> melee p1 n1 30
+melee 0 0 0 0 1 1 0 0 0 0 1 1 0 0 1 1 1 0 0 0 0 0 1 0 1 1 0 1 0 1
+rng melee-accuracy 501 120
+rng melee-damage 501 60
+> melee n1 p1 30
+melee 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 1 0 0 0 0
+rng melee-accuracy@npc 1 120
+rng melee-damage@npc 1 60
+> ranged p1 656 723 n1 0 20
+ranged 1 1 4 5 6 1 5 6 6 5 4 6 1 7 6 6 4 2 4 7
+rng ranged-accuracy 501 80
+rng ranged-damage 501 34
+> melee p1 n2 30
+melee 0 1 0 1 0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0 0 0 0 0 1 0 0 0
+rng melee-accuracy 501 180
+rng melee-damage 501 90
+> melee n2 p1 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 120
+rng melee-damage@npc 2 60
+> ranged p1 189 11 n2 1 20
+ranged 3 14 14 14 1 0 0 6 0 3 0 0 2 7 15 1 1 5 0 11
+rng ranged-accuracy 501 120
+rng ranged-damage 501 49
+> melee p1 n3 30
+melee 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 240
+rng melee-damage 501 120
+> melee n3 p1 30
+melee 0 7 2 1 4 6 8 0 3 7 6 6 5 7 7 2 3 1 1 6 7 5 6 0 0 3 2 0 8 7
+rng melee-accuracy@npc 3 120
+rng melee-damage@npc 3 60
+> ranged p1 189 11 n3 0 20
+ranged 0 0 0 6 0 0 8 1 2 0 4 0 0 0 0 0 2 0 1 0
+rng ranged-accuracy 501 160
+rng ranged-damage 501 58
+> melee p1 n4 30
+melee 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+rng melee-accuracy 501 300
+rng melee-damage 501 150
+> melee n4 p1 30
+melee 2 4 0 2 4 0 1 5 1 4 0 1 5 0 4 2 3 3 1 3 5 5 2 3 0 0 0 3 0 0
+rng melee-accuracy@npc 4 120
+rng melee-damage@npc 4 60
+> ranged p1 648 638 n4 0 20
+ranged 0 6 5 0 0 9 8 8 7 0 2 3 1 7 0 0 6 3 3 5
+rng ranged-accuracy 501 200
+rng ranged-damage 501 73
+> melee p1 n5 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 360
+rng melee-damage 501 180
+> melee n5 p1 30
+melee 7 4 4 3 3 0 1 0 2 2 1 2 3 3 1 4 2 2 4 2 7 7 5 1 4 1 0 5 0 2
+rng melee-accuracy@npc 5 120
+rng melee-damage@npc 5 60
+> ranged p1 656 723 n5 1 20
+ranged 10 0 9 0 0 6 0 0 12 5 0 11 13 13 4 7 2 0 12 4
+rng ranged-accuracy 501 240
+rng ranged-damage 501 86
+> melee p1 n6 30
+melee 1 0 0 0 0 0 0 1 0 1 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 420
+rng melee-damage 501 210
+> melee n6 p1 30
+melee 1 3 0 3 3 2 2 0 1 0 2 3 2 0 0 1 2 3 2 2 0 0 0 2 1 1 0 2 3 1
+rng melee-accuracy@npc 6 120
+rng melee-damage@npc 6 60
+> ranged p1 188 646 n6 0 20
+ranged 1 6 0 0 0 0 7 7 5 2 5 3 8 4 1 4 3 3 1 1
+rng ranged-accuracy 501 280
+rng ranged-damage 501 103
+> melee p1 n7 30
+melee 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0
+rng melee-accuracy 501 480
+rng melee-damage 501 240
+> melee n7 p1 30
+melee 4 1 6 5 1 2 4 0 1 2 7 3 3 1 2 4 0 2 2 5 5 5 5 5 6 5 4 2 4 1
+rng melee-accuracy@npc 7 120
+rng melee-damage@npc 7 60
+> ranged p1 656 723 n7 0 20
+ranged 3 4 2 3 3 0 6 5 2 6 1 0 0 0 4 6 2 3 0 0
+rng ranged-accuracy 501 320
+rng ranged-damage 501 118
+> melee p1 n8 30
+melee 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 540
+rng melee-damage 501 270
+> melee n8 p1 30
+melee 1 0 0 3 3 3 2 0 1 1 3 2 3 0 2 0 2 2 1 0 1 2 1 2 3 0 3 0 0 1
+rng melee-accuracy@npc 8 120
+rng melee-damage@npc 8 60
+> ranged p1 656 723 n8 0 20
+ranged 7 3 6 5 2 6 2 1 5 4 4 3 5 6 1 1 6 6 2 0
+rng ranged-accuracy 501 360
+rng ranged-damage 501 137
+> melee p1 n9 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0 1 0 0 0 0 0 1 1 0 0 0
+rng melee-accuracy 501 600
+rng melee-damage 501 300
+> melee n9 p1 30
+melee 0 2 0 1 1 0 0 1 0 0 1 1 2 2 1 1 1 3 0 2 0 2 1 0 1 1 0 0 1 0
+rng melee-accuracy@npc 9 120
+rng melee-damage@npc 9 60
+> ranged p1 60 11 n9 0 20
+ranged 7 7 2 0 2 5 0 4 6 0 6 5 0 3 5 0 4 2 7 8
+rng ranged-accuracy 501 400
+rng ranged-damage 501 153
+> melee p1 n10 30
+melee 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 1 0 1
+rng melee-accuracy 501 660
+rng melee-damage 501 330
+> melee n10 p1 30
+melee 2 2 1 0 0 4 4 2 7 2 7 2 5 6 1 2 0 1 5 3 1 6 3 7 4 4 1 2 2 4
+rng melee-accuracy@npc 10 120
+rng melee-damage@npc 10 60
+> ranged p1 188 11 n10 1 20
+ranged 8 7 17 3 15 9 11 5 13 3 14 12 17 0 0 2 6 5 0 10
+rng ranged-accuracy 501 440
+rng ranged-damage 501 171
+> melee p1 n11 30
+melee 0 0 0 0 0 0 1 0 0 1 1 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 720
+rng melee-damage 501 360
+> melee n11 p1 30
+melee 0 0 1 1 2 1 2 0 1 1 0 1 2 0 0 2 1 2 1 0 1 2 1 0 0 0 0 0 2 0
+rng melee-accuracy@npc 11 120
+rng melee-damage@npc 11 60
+> ranged p1 648 638 n11 1 20
+ranged 14 6 14 2 9 0 14 8 13 2 7 1 9 4 6 2 2 13 2 4
+rng ranged-accuracy 501 480
+rng ranged-damage 501 190
+> melee p1 p0 20
+melee 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 760
+rng melee-damage 501 380
+> ranged p1 188 11 p0 0 10
+ranged 3 0 3 4 1 0 3 1 6 1
+rng ranged-accuracy 501 500
+rng ranged-damage 501 198
+> melee p1 p2 20
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 501 800
+rng melee-damage 501 400
+> ranged p1 188 11 p2 0 10
+ranged 0 5 6 4 0 0 0 0 0 0
+rng ranged-accuracy 501 520
+rng ranged-damage 501 201
+> melee p1 p3 20
+melee 0 1 1 1 0 0 0 0 1 1 1 0 0 0 0 0 0 1 0 0
+rng melee-accuracy 501 840
+rng melee-damage 501 420
+> ranged p1 188 11 p3 0 10
+ranged 7 0 4 5 7 0 5 4 3 7
+rng ranged-accuracy 501 540
+rng ranged-damage 501 209
+> melee p2 n0 30
+melee 3 1 0 0 1 1 0 0 1 0 0 0 1 0 2 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 502 60
+rng melee-damage 502 30
+> melee n0 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 0 180
+rng melee-damage@npc 0 90
+> ranged p2 60 11 n0 0 20
+ranged 0 0 0 0 0 0 1 0 0 1 0 2 1 0 1 0 0 0 0 0
+rng ranged-accuracy 502 40
+rng ranged-damage 502 8
+> melee p2 n1 30
+melee 3 2 0 2 0 0 0 2 0 3 2 0 0 1 0 0 0 1 2 1 0 3 2 2 0 3 0 2 3 2
+rng melee-accuracy 502 120
+rng melee-damage 502 60
+> melee n1 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 1 180
+rng melee-damage@npc 1 90
+> ranged p2 648 638 n1 1 20
+ranged 0 0 1 1 0 0 1 2 0 2 3 3 1 0 0 2 0 0 0 0
+rng ranged-accuracy 502 80
+rng ranged-damage 502 19
+> melee p2 n2 30
+melee 0 1 3 1 0 0 0 0 0 1 0 0 2 0 2 0 1 1 0 0 0 0 0 0 1 0 0 2 0 0
+rng melee-accuracy 502 180
+rng melee-damage 502 90
+> melee n2 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 180
+rng melee-damage@npc 2 90
+> ranged p2 188 646 n2 1 20
+ranged 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 120
+rng ranged-damage 502 21
+> melee p2 n3 30
+melee 0 0 0 0 0 0 2 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 2 0
+rng melee-accuracy 502 240
+rng melee-damage 502 120
+> melee n3 p2 30
+melee 0 1 0 0 0 0 4 3 0 0 0 0 0 8 0 0 4 0 0 0 2 5 6 0 3 6 0 0 0 0
+rng melee-accuracy@npc 3 180
+rng melee-damage@npc 3 90
+> ranged p2 656 723 n3 0 20
+ranged 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 160
+rng ranged-damage 502 23
+> melee p2 n4 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 1 0 0 0 0
+rng melee-accuracy 502 300
+rng melee-damage 502 150
+> melee n4 p2 30
+melee 0 0 0 0 1 0 0 4 0 4 0 4 0 0 0 3 0 0 0 0 0 0 0 0 0 0 5 1 5 0
+rng melee-accuracy@npc 4 180
+rng melee-damage@npc 4 90
+> ranged p2 648 638 n4 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 1 3 0 0 0 0 1
+rng ranged-accuracy 502 200
+rng ranged-damage 502 26
+> melee p2 n5 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 502 360
+rng melee-damage 502 180
+> melee n5 p2 30
+melee 2 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 3 4 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 5 180
+rng melee-damage@npc 5 90
+> ranged p2 188 11 n5 1 20
+ranged 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 240
+rng ranged-damage 502 29
+> melee p2 n6 30
+melee 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 502 420
+rng melee-damage 502 210
+> melee n6 p2 30
+melee 0 0 0 0 0 0 0 0 0 0 1 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 6 180
+rng melee-damage@npc 6 90
+> ranged p2 59 190 n6 1 20
+ranged 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 3
+rng ranged-accuracy 502 280
+rng ranged-damage 502 32
+> melee p2 n7 30
+melee 0 0 0 0 0 0 2 0 0 0 0 3 0 0 1 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0
+rng melee-accuracy 502 480
+rng melee-damage 502 240
+> melee n7 p2 30
+melee 0 0 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 6 0 0 6 0 0 0
+rng melee-accuracy@npc 7 180
+rng melee-damage@npc 7 90
+> ranged p2 188 646 n7 1 20
+ranged 0 0 0 0 0 0 0 2 0 0 1 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 502 320
+rng ranged-damage 502 34
+> melee p2 n8 30
+melee 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 1 0 0 0 0 2 0 0 0 0 0 0 0 0
+rng melee-accuracy 502 540
+rng melee-damage 502 270
+> melee n8 p2 30
+melee 0 0 1 0 0 2 2 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 8 180
+rng melee-damage@npc 8 90
+> ranged p2 59 190 n8 0 20
+ranged 1 0 0 0 0 0 1 0 0 0 0 2 0 0 0 0 0 1 0 0
+rng ranged-accuracy 502 360
+rng ranged-damage 502 38
+> melee p2 n9 30
+melee 0 0 0 0 2 0 0 0 0 1 0 3 0 0 0 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+rng melee-accuracy 502 600
+rng melee-damage 502 300
+> melee n9 p2 30
+melee 0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 3
+rng melee-accuracy@npc 9 180
+rng melee-damage@npc 9 90
+> ranged p2 188 11 n9 0 20
+ranged 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1
+rng ranged-accuracy 502 400
+rng ranged-damage 502 43
+> melee p2 n10 30
+melee 0 0 0 0 0 1 0 0 0 2 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 1 2 0 0
+rng melee-accuracy 502 660
+rng melee-damage 502 330
+> melee n10 p2 30
+melee 7 3 0 0 0 0 0 0 0 0 0 0 6 0 0 0 0 0 0 0 3 0 7 0 0 0 0 4 0 0
+rng melee-accuracy@npc 10 180
+rng melee-damage@npc 10 90
+> ranged p2 59 190 n10 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 3 3 3 0 0
+rng ranged-accuracy 502 440
+rng ranged-damage 502 48
+> melee p2 n11 30
+melee 0 0 0 0 1 0 0 0 0 0 0 0 0 0 3 3 0 3 0 0 0 0 0 1 0 0 0 0 0 0
+rng melee-accuracy 502 720
+rng melee-damage 502 360
+> melee n11 p2 30
+melee 0 0 0 2 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 1 0 0 0 0
+rng melee-accuracy@npc 11 180
+rng melee-damage@npc 11 90
+> ranged p2 188 646 n11 0 20
+ranged 0 0 0 0 0 0 0 0 2 0 0 0 0 2 0 0 0 0 0 0
+rng ranged-accuracy 502 480
+rng ranged-damage 502 51
+> melee p2 p0 20
+melee 0 0 0 0 0 0 1 0 0 0 2 0 0 0 2 0 2 0 0 2
+rng melee-accuracy 502 760
+rng melee-damage 502 380
+> ranged p2 188 11 p0 0 10
+ranged 1 0 1 0 0 0 0 0 0 0
+rng ranged-accuracy 502 500
+rng ranged-damage 502 56
+> melee p2 p1 20
+melee 0 3 0 0 0 0 0 1 2 0 1 1 0 2 1 0 0 1 2 0
+rng melee-accuracy 502 800
+rng melee-damage 502 400
+> ranged p2 188 11 p1 0 10
+ranged 0 0 0 0 1 0 0 1 0 0
+rng ranged-accuracy 502 520
+rng ranged-damage 502 59
+> melee p2 p3 20
+melee 3 0 0 0 0 0 0 0 1 0 2 1 0 0 0 0 0 3 0 0
+rng melee-accuracy 502 840
+rng melee-damage 502 420
+> ranged p2 188 11 p3 0 10
+ranged 1 0 0 0 0 0 0 1 0 0
+rng ranged-accuracy 502 540
+rng ranged-damage 502 63
+> melee p3 n0 30
+melee 0 6 2 3 0 5 1 5 4 3 4 0 0 1 1 5 4 5 0 3 3 4 0 3 5 1 0 0 0 1
+rng melee-accuracy 503 60
+rng melee-damage 503 30
+> melee n0 p3 30
+melee 1 2 2 1 2 0 1 0 1 0 2 2 0 1 1 0 2 1 0 1 1 2 1 0 1 2 0 2 0 1
+rng melee-accuracy@npc 0 240
+rng melee-damage@npc 0 120
+> ranged p3 59 190 n0 0 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 2 0 1 0
+rng ranged-accuracy 503 40
+rng ranged-damage 503 5
+> melee p3 n1 30
+melee 1 0 1 1 4 2 4 2 3 4 1 1 3 2 4 1 3 5 1 5 2 2 2 6 2 6 6 3 3 3
+rng melee-accuracy 503 120
+rng melee-damage 503 60
+> melee n1 p3 30
+melee 0 0 0 0 0 1 0 0 1 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
+rng melee-accuracy@npc 1 240
+rng melee-damage@npc 1 120
+> ranged p3 188 646 n1 0 20
+ranged 2 2 0 0 2 0 0 1 0 0 1 1 2 1 0 0 0 1 1 0
+rng ranged-accuracy 503 80
+rng ranged-damage 503 19
+> melee p3 n2 30
+melee 1 5 1 5 5 0 1 1 1 2 1 2 4 5 3 0 6 2 2 1 4 6 5 0 1 1 1 3 1 1
+rng melee-accuracy 503 180
+rng melee-damage 503 90
+> melee n2 p3 30
+melee 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng melee-accuracy@npc 2 240
+rng melee-damage@npc 2 120
+> ranged p3 656 723 n2 1 20
+ranged 1 0 1 0 0 0 0 1 0 0 0 0 0 0 0 1 1 0 0 0
+rng ranged-accuracy 503 120
+rng ranged-damage 503 28
+> melee p3 n3 30
+melee 3 0 3 2 6 2 2 3 0 0 4 1 1 1 0 3 2 0 2 0 0 5 1 3 0 0 1 0 3 3
+rng melee-accuracy 503 240
+rng melee-damage 503 120
+> melee n3 p3 30
+melee 4 8 7 1 2 0 7 6 3 3 0 2 3 0 6 0 1 5 7 2 1 3 5 6 8 8 0 1 4 6
+rng melee-accuracy@npc 3 240
+rng melee-damage@npc 3 120
+> ranged p3 60 11 n3 1 20
+ranged 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 503 160
+rng ranged-damage 503 29
+> melee p3 n4 30
+melee 5 3 2 6 0 0 6 4 1 3 3 0 4 1 3 0 6 4 2 2 1 2 1 1 0 4 2 3 6 0
+rng melee-accuracy 503 300
+rng melee-damage 503 150
+> melee n4 p3 30
+melee 2 5 3 1 4 1 0 2 3 4 3 0 1 2 0 1 2 1 0 3 3 1 0 4 0 3 5 4 4 3
+rng melee-accuracy@npc 4 240
+rng melee-damage@npc 4 120
+> ranged p3 189 11 n4 0 20
+ranged 0 0 0 1 0 0 0 0 0 2 0 1 0 0 0 0 0 0 0 1
+rng ranged-accuracy 503 200
+rng ranged-damage 503 33
+> melee p3 n5 30
+melee 6 0 4 5 4 0 2 4 0 0 4 4 6 0 2 3 0 6 0 5 3 1 0 0 0 0 2 2 5 6
+rng melee-accuracy 503 360
+rng melee-damage 503 180
+> melee n5 p3 30
+melee 1 4 2 2 4 2 4 4 5 1 0 4 5 0 5 7 5 2 6 5 3 4 6 1 7 2 3 3 7 5
+rng melee-accuracy@npc 5 240
+rng melee-damage@npc 5 120
+> ranged p3 189 11 n5 0 20
+ranged 0 0 0 0 0 1 0 1 0 0 1 0 0 0 0 1 0 0 0 0
+rng ranged-accuracy 503 240
+rng ranged-damage 503 38
+> melee p3 n6 30
+melee 0 1 4 6 4 3 6 3 5 0 0 2 5 4 6 5 0 6 2 5 1 5 4 3 5 1 0 4 3 6
+rng melee-accuracy 503 420
+rng melee-damage 503 210
+> melee n6 p3 30
+melee 3 1 1 3 0 3 0 3 0 0 3 0 2 2 3 2 2 3 2 3 1 0 4 3 0 0 1 2 3 1
+rng melee-accuracy@npc 6 240
+rng melee-damage@npc 6 120
+> ranged p3 188 11 n6 1 20
+ranged 3 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 1
+rng ranged-accuracy 503 280
+rng ranged-damage 503 41
+> melee p3 n7 30
+melee 5 3 0 0 0 3 3 5 0 0 0 0 3 2 0 5 0 2 2 0 4 4 0 5 3 3 4 5 0 2
+rng melee-accuracy 503 480
+rng melee-damage 503 240
+> melee n7 p3 30
+melee 0 5 5 0 5 2 3 2 6 0 2 4 1 3 2 1 1 1 3 4 5 4 5 0 4 3 0 5 3 1
+rng melee-accuracy@npc 7 240
+rng melee-damage@npc 7 120
+> ranged p3 656 723 n7 0 20
+ranged 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0
+rng ranged-accuracy 503 320
+rng ranged-damage 503 43
+> melee p3 n8 30
+melee 0 1 6 4 1 2 5 4 3 0 3 0 4 1 5 1 6 5 0 4 0 5 3 3 2 6 2 1 4 6
+rng melee-accuracy 503 540
+rng melee-damage 503 270
+> melee n8 p3 30
+melee 2 0 1 1 0 1 0 2 3 2 1 1 0 3 1 3 2 3 3 3 2 3 1 3 2 3 1 3 2 3
+rng melee-accuracy@npc 8 240
+rng melee-damage@npc 8 120
+> ranged p3 59 190 n8 0 20
+ranged 0 1 0 0 0 1 0 0 0 0 1 2 0 0 1 0 0 0 0 0
+rng ranged-accuracy 503 360
+rng ranged-damage 503 49
+> melee p3 n9 30
+melee 3 5 5 3 6 0 3 5 4 1 5 4 4 4 0 6 2 5 0 6 6 4 4 0 1 5 0 0 1 5
+rng melee-accuracy 503 600
+rng melee-damage 503 300
+> melee n9 p3 30
+melee 1 0 1 0 1 1 0 3 3 0 1 1 0 2 0 1 1 1 3 1 2 1 0 3 2 3 0 1 3 2
+rng melee-accuracy@npc 9 240
+rng melee-damage@npc 9 120
+> ranged p3 188 646 n9 0 20
+ranged 0 1 0 0 0 0 0 2 0 1 0 0 0 1 0 0 0 0 0 0
+rng ranged-accuracy 503 400
+rng ranged-damage 503 56
+> melee p3 n10 30
+melee 0 0 0 3 4 3 0 2 2 0 5 0 1 3 0 4 2 4 5 6 5 5 2 0 0 3 4 5 0 3
+rng melee-accuracy 503 660
+rng melee-damage 503 330
+> melee n10 p3 30
+melee 3 3 0 4 2 6 0 0 3 0 3 0 0 2 0 4 7 0 1 3 4 4 4 6 2 1 0 3 2 4
+rng melee-accuracy@npc 10 240
+rng melee-damage@npc 10 120
+> ranged p3 189 11 n10 0 20
+ranged 1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0
+rng ranged-accuracy 503 440
+rng ranged-damage 503 62
+> melee p3 n11 30
+melee 2 4 0 5 4 4 2 3 1 3 4 1 5 0 5 5 2 2 4 0 4 6 0 1 0 3 3 1 3 6
+rng melee-accuracy 503 720
+rng melee-damage 503 360
+> melee n11 p3 30
+melee 0 1 0 1 2 2 1 0 0 1 0 1 0 0 1 2 1 0 1 2 1 2 0 1 2 2 0 2 1 3
+rng melee-accuracy@npc 11 240
+rng melee-damage@npc 11 120
+> ranged p3 60 11 n11 0 20
+ranged 0 0 0 0 0 1 1 0 0 0 1 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 503 480
+rng ranged-damage 503 70
+> melee p3 p0 20
+melee 1 1 0 4 0 2 0 1 0 3 1 0 2 6 4 0 2 6 6 1
+rng melee-accuracy 503 760
+rng melee-damage 503 380
+> ranged p3 188 11 p0 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 503 500
+rng ranged-damage 503 71
+> melee p3 p1 20
+melee 0 0 1 6 4 1 2 2 3 2 2 0 2 2 1 5 2 4 3 4
+rng melee-accuracy 503 800
+rng melee-damage 503 400
+> ranged p3 188 11 p1 0 10
+ranged 0 1 0 0 1 0 0 1 1 0
+rng ranged-accuracy 503 520
+rng ranged-damage 503 78
+> melee p3 p2 20
+melee 0 1 4 4 0 6 0 0 0 0 0 0 4 0 2 0 6 4 0 0
+rng melee-accuracy 503 840
+rng melee-damage 503 420
+> ranged p3 188 11 p2 0 10
+ranged 0 0 0 0 0 0 0 0 0 0
+rng ranged-accuracy 503 540

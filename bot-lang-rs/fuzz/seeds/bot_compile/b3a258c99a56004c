@@ -1,1 +1,0 @@
-export const scriptConfig = {lab: {quests: {"Cook's Assistant": -1}, cache: {"a b": "x\n😀", t: true, n: 0}}};

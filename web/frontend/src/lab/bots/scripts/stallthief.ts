@@ -1,15 +1,7 @@
 // Steals cake from the bakers stall from a tile neither the baker nor a guard
 // sees, and banks it, after StallThiefV2.
 
-import {
-    bankDeposit,
-    eat,
-    inventoryFull,
-    lowHP,
-    moveOn,
-    walkNear,
-    walkTo,
-} from "@fastrsc/library";
+import {eat, lowHP, moveOn} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -22,8 +14,11 @@ export const scriptConfig: ScriptConfig = {
 };
 
 const stalls = [SceneryId.STALL_BAKERS, SceneryId.STALL_EMPTY];
-const haul: Items = ItemId.CAKE;
 const food: Items = [ItemId.CAKE, ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT];
+// The cake banked once the pack is full, the food it brought kept.
+const loadout: Loadout = {
+    items: [{item: [ItemId.SHARK, ItemId.LOBSTER, ItemId.TROUT], min: 0}],
+};
 // Who catches a thief, and how far each looks: the stall's owner 7 tiles, a
 // guard 4 (Thieving.java:75-78, Functions.java:614-616), both from where they
 // stand 4 NPC moves after the tick that clicks: the click goes with the next
@@ -41,7 +36,6 @@ const bankY = 607;
 // afar as the map places it.
 const stall = bot.sceneryAt(stallX, stallY, stalls);
 
-let banking = false;
 // The nearest tile beside the stall, and the nearest no watcher sees, the
 // goal, which `spot` sets: -1 for none.
 let hiddenX = -1;
@@ -62,7 +56,7 @@ export function onTick(): Action {
         caught() ??
         heal() ??
         moveOn() ??
-        bank() ??
+        bot.ensureLoadout(loadout) ??
         steal()
     );
 }
@@ -75,8 +69,8 @@ function caught(): Action {
     if (!bot.opponent && !bot.playerOpponent) return done();
     if (stall) spot(stall);
     return stall && hiddenX >= 0
-        ? walkTo(hiddenX, hiddenY)
-        : walkTo(bankX, bankY);
+        ? bot.walkTo(hiddenX, hiddenY)
+        : bot.walkTo(bankX, bankY);
 }
 
 /** Eats below half its hits, cake too. */
@@ -84,30 +78,17 @@ function heal(): Action {
     return lowHP() ? eat(food) : done();
 }
 
-/** Banks the cake once the pack is full, until none is left. */
-function bank(): Action {
-    if (inventoryFull()) banking = true;
-    if (!banking) return done();
-    if (bot.count(haul) == 0) {
-        banking = false;
-        return done();
-    }
-    return (
-        walkNear(NpcId.BANKER, bankX, bankY) ??
-        bankDeposit(haul)
-    );
-}
-
 /**
  * Steals from a tile beside the stall no watcher sees, walking to the nearest
  * such; with every tile seen, waits on the nearest till one is not.
  */
 function steal(): Action {
-    if (!stall) return walkTo(stallX, stallY + 2);
+    if (!stall) return bot.walkTo(stallX, stallY + 2);
     spot(stall);
     if (hiddenX < 0)
-        return nearX >= 0 ? (walkTo(nearX, nearY) ?? idle()) : idle();
-    if (bot.x != hiddenX || bot.y != hiddenY) return walkTo(hiddenX, hiddenY);
+        return nearX >= 0 ? (bot.walkTo(nearX, nearY) ?? idle()) : idle();
+    if (bot.x != hiddenX || bot.y != hiddenY)
+        return bot.walkTo(hiddenX, hiddenY);
     if (stall.def != SceneryId.STALL_BAKERS) return idle();
     return bot.interact(stall, "steal from");
 }

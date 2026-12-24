@@ -59,12 +59,12 @@ class StreamedReplayTest {
     }
 
     /** Ticks 1 to {@link #TICKS}, a chunk every 16, with ASYNC records near the divergence and far from it. */
-    private Path recording() throws IOException {
+    Path recording() throws IOException {
         return recording(false);
     }
 
     /** {@code grouped}: each TICK_END keeps a summary per purpose, as the reference's recorder writes format 3. */
-    private Path recording(boolean grouped) throws IOException {
+    Path recording(boolean grouped) throws IOException {
         Path file = dir.resolve(grouped ? "grouped.rrec" : "long.rrec");
         RrecWriter w = new RrecWriter(file, 0, new RrecWriter.Options(Layout.CODEC_ZSTD, 3, 16, 1 << 20));
         w.write(new Rec.Meta(Leases.META));
@@ -84,7 +84,7 @@ class StreamedReplayTest {
         return file;
     }
 
-    private Path dataRoot() throws IOException {
+    Path dataRoot() throws IOException {
         Path root = Files.createDirectories(dir.resolve("root"));
         Files.write(root.resolve("digest-0.bin"), RecordCodec.encodeServerDigest(new RecordCodec.ServerDigest(2, 0, 0, INIT, List.of())));
         for (long k = 1; k <= TICKS; k++) {
@@ -94,7 +94,7 @@ class StreamedReplayTest {
         return root;
     }
 
-    private Path stubJar() throws IOException {
+    Path stubJar() throws IOException {
         return StubContract.jar(dir, "ticking", """
                     private int ticks;
                     public boolean tickOnce(long timeoutMs) { ticks++; return true; }

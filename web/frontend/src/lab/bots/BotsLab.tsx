@@ -1,4 +1,4 @@
-import {memo, useEffect, useMemo, useRef, useState} from "react";
+import {memo, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {
     fetchFloorComponents,
     type SharedCamera,
@@ -12,9 +12,10 @@ import {
 import type {NpcRespawn} from "@rsc-map-renderer/world3d/api.ts";
 import {setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
 import {BotWindows} from "@rsc-map-renderer/livemap/BotWindows.tsx";
+import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import type {ItemDefs} from "@rsc-map-renderer/livemap/api.ts";
 import {CharacterPanel} from "./CharacterPanel.tsx";
-import {QuotaStrip} from "./QuotaStrip.tsx";
+import {QuotaLine, QuotaStrip} from "./QuotaStrip.tsx";
 import {WakeView} from "./WakeView.tsx";
 import {TickProfile} from "./TickProfile.tsx";
 import "./bots.css";
@@ -36,7 +37,7 @@ import type {MemoryKind} from "./game/engine.ts";
 import {keepMemory, keptMemory, type Kept} from "./memory.ts";
 import {MAX_BOTS, nameRefused, type BotSpec} from "./game/session.ts";
 import {steadied} from "./game/steady.ts";
-import {answered, beside, lookAt, shownRun, type Looked, type TickRecord} from "./game/ticks.ts";
+import {answered, lookAt, shownRun, steps, type Looked, type TickRecord} from "./game/ticks.ts";
 import LabWorker from "./game/worker.ts?worker";
 import type {StaffEdit} from "../../staff/api.ts";
 import {Recenter} from "../../world/Recenter.tsx";
@@ -44,12 +45,20 @@ import {ALL_TRAITS, type Traits} from "../../character/traits.ts";
 import type {QuestRow} from "../../character/Progress.tsx";
 import {BUILT_INS, CodePane, LIBRARY_TAB, type TypeCheck} from "./CodePane.tsx";
 import {ScriptChart} from "./ScriptChart.tsx";
-import {REALMS, type Realm} from "./lang/api.ts";
-import {fnKey} from "./lang/names.ts";
+import {REALMS, type DefKind, type Realm} from "./lang/api.ts";
+import {LogList as NoteLog, StatusLines} from "../../home/bots/NoteViews.tsx";
+import {fnKey, fnOfKey} from "./lang/names.ts";
+import {lineOf, lineStarts} from "./lang/code.ts";
 import type {Compiled} from "./lang/ir.ts";
 import {checkModule, compileModules, type FileError, type Files, importedFiles, isRunnable} from "./lang/modules.ts";
 import {FIRST} from "./scriptSources.ts";
-import {freeName} from "./examples.ts";
+import {freeName, isExample} from "./examples.ts";
+import type {AccountFiles, SyncState} from "./account.ts";
+import {loginHref, SiteBrand, SiteNav, SiteTabBar, SiteUser, StaffLink} from "../../home/SiteBar";
+import {UseOnBot} from "../../home/bots/UseOnBot";
+import {useMe, useSite} from "../../home/boot";
+import {RealmSwitch} from "../../home/RealmSwitch";
+import {PageIcon} from "../../home/icons";
 import {defCount, defName, npc} from "./gamedata/index.ts";
 import type {Folder} from "./folder.ts";
 import {FileTree} from "./FileTree.tsx";
@@ -88,8 +97,14 @@ function storeTree(open: boolean): void {
     store(TREE_KEY, open ? "open" : "closed");
 }
 
-/** Whether the wake view's badges and totals are shown, as the page was last left. */
-const WAKE_KEY = "fastrsc.lab.wake";
+/** How much of the run's diagnostics shows: the CPU strip and the last tick's numbers, all of it, or a line. */
+type DiagSize = "compact" | "full" | "closed";
+const DIAG_KEY = "fastrsc.lab.diag";
+
+function diagStored(): DiagSize {
+    const s = stored(DIAG_KEY);
+    return s === "full" || s === "closed" ? s : "compact";
+}
 
 function stored(key: string): string | null {
     try {
@@ -125,7 +140,7 @@ function fleetStored(key: string): BotSpec[] {
     }
 }
 
-/** The editor of a folder as the page last left it: its tabs, the one shown, and the script Run runs (null: the file shown). */
+/** The editor of a folder as the page last left it: its tabs, the one shown, and the script picked to run. */
 interface Editor {
     tabs: string[];
     active: string | null;
@@ -148,6 +163,52 @@ function editorStored(key: string, files: Files): Editor {
         run: run !== null && files.has(run) ? run : null,
     };
 }
+
+/** The realm the page's address names (`?realm=`), where the lab has it; else the first. */
+function realmAsked(realms: readonly Realm[]): Realm {
+    const asked = new URLSearchParams(location.search).get("realm");
+    return realms.find((r) => r === asked) ?? realms[0];
+}
+
+const NO_SUBSCRIBE = () => () => undefined;
+const NO_SYNC: SyncState = {state: "synced", pending: new Set(), refused: new Map(), conflicts: []};
+const noSync = () => NO_SYNC;
+
+/**
+ * Where the run is: its world loading; its script not started yet, or another picked to run; running; paused, by the
+ * user or by its script's stop (resumable); or ended, its bot gone from the world, which only a Restart brings back.
+ */
+type Phase = "loading" | "ready" | "running" | "paused" | "stopped" | "ended";
+
+/** The primary button in each phase: one thing to do. */
+const PRIMARY: Record<Phase, {label: string; icon: "play" | "pause" | "restart"}> = {
+    loading: {label: "Run", icon: "play"},
+    ready: {label: "Run", icon: "play"},
+    running: {label: "Pause", icon: "pause"},
+    paused: {label: "Resume", icon: "play"},
+    stopped: {label: "Resume", icon: "play"},
+    ended: {label: "Restart", icon: "restart"},
+};
+
+const PHASE_TEXT: Record<Exclude<Phase, "stopped" | "ended">, string> = {
+    loading: "Loading",
+    ready: "Not started",
+    running: "Running",
+    paused: "Paused",
+};
+
+/**
+ * What the run made of the edits of its script, which it runs from its next tick: taken; waiting for TypeScript's
+ * check; not taken, the script having errors; or the scriptConfig's, which only a run from the start reads.
+ */
+type EditState = "live" | "applying" | "blocked" | "config";
+
+const EDIT_TEXT: Record<EditState, string> = {
+    live: "Edits live",
+    applying: "Applying edit",
+    blocked: "Edit not applied",
+    config: "Config: Restart to apply",
+};
 
 /** The realms by name, as the lab offers them. */
 const REALM_NAMES: Record<Realm, string> = {radium: "Radium", kimchi: "Kimchi"};
@@ -204,12 +265,18 @@ export function BotsLab({
     folder,
     roots,
     upgrade = null,
+    account = null,
 }: {
     folder: Folder;
     roots: Partial<Record<Realm, string>>;
     upgrade?: UpgradeNoticeOf | null;
+    /** The signed-in user's files, which `folder` holds: their sync with the account. Null signed out. */
+    account?: AccountFiles | null;
 }) {
     const realms = REALMS.filter((r) => roots[r] !== undefined);
+    const {data: me, signedOut} = useMe();
+    const site = useSite();
+    const sync = useSyncExternalStore(account?.subscribe ?? NO_SUBSCRIBE, account?.state ?? noSync);
     const [ws, setWs] = useState<Workspace | null>(null);
     // The workspace and the world as the handlers see them, before the page has drawn them.
     const wsRef = useRef<Workspace | null>(null);
@@ -219,8 +286,8 @@ export function BotsLab({
     // The files open in the editor, in their order, by path or by the lab's names, and the one shown.
     const [tabs, setTabs] = useState<readonly string[]>([]);
     const [active, setActive] = useState<string | null>(null);
-    // What Run runs: a script picked, or, while none is (null), the file shown when it is a script. A run once started
-    // is the one Step steps, until Run or Reset starts another.
+    // The script picked to run: the run's, but for one picked that does not run in the realm. Null until one is: the
+    // run's. Opening another file never changes it.
     const [runConfig, setRunConfig] = useState<string | null>(null);
     // The editor as the folder was last left, until the first script opens.
     const restoredRef = useRef<Editor | null>(null);
@@ -244,7 +311,7 @@ export function BotsLab({
     const [fleet, setFleet] = useState<BotSpec[]>([]);
     const [adding, setAdding] = useState<{name: string; entry: string} | null>(null);
     const [speed, setSpeed] = useState(1);
-    // Whether the camera follows the bot: a drag lets go of it, Recenter, a realm switch or a Reset takes it again.
+    // Whether the camera follows the bot: a drag lets go of it, Recenter, a realm switch or a Restart takes it again.
     const [pinned, setPinned] = useState(true);
     // The world view's layers as the live map shows them: nameplates on, a ghost's with its respawn countdown.
     const [toggles] = useState(world3dTogglesFromUrl);
@@ -279,9 +346,19 @@ export function BotsLab({
     const [goTo, setGoTo] = useState<{tab: string; line: number; n: number} | null>(null);
     const [openedFn, setOpenedFn] = useState("onTick");
     const [treeOpen, setTreeOpen] = useState(treeStored);
-    const [wakeOpen, setWakeOpen] = useState(() => stored(WAKE_KEY) === "open");
+    const [wakeOpen, setWakeOpen] = useState(false);
+    const [diagSize, setDiagSize] = useState<DiagSize>(diagStored);
+    const sizeDiag = (d: DiagSize) => {
+        setDiagSize(d);
+        store(DIAG_KEY, d);
+    };
+    // The run's scriptConfig as it started, which its ticks never read again: an edit of it waits for a Restart.
+    const [startConfig, setStartConfig] = useState<string | null>(null);
+    // The run has taken an edit since it started; an edit is waiting for TypeScript to check it.
+    const [editedLive, setEditedLive] = useState(false);
+    const [applying, setApplying] = useState(false);
     // The realm of the runs: its world is the one drawn, and the editor shows the API as its.
-    const [realm, setRealm] = useState<Realm>(realms[0]);
+    const [realm, setRealm] = useState<Realm>(() => realmAsked(realms));
     const realmRef = useRef(realm);
     // TypeScript's latest check of the files. A script runs only once it has checked them as they are, with no error in
     // the files the script reads; until then the bot keeps the text it has.
@@ -470,6 +547,9 @@ export function BotsLab({
         setErrors(r.ok ? [] : r.errors);
         setBroken(r.ok ? [] : r.errors);
         setProgram(r.ok ? r.program : null);
+        setStartConfig(r.ok ? JSON.stringify(r.program.config ?? null) : null);
+        setEditedLive(false);
+        setApplying(false);
         scriptlessRef.current = !r.ok;
         sentRef.current = all;
         unsentRef.current = null;
@@ -504,8 +584,10 @@ export function BotsLab({
         if (!u || c?.realm !== realmRef.current || !same(c.files, u.files)) return;
         if (typeErrorsOf(c, u.entry).length > 0) return;
         unsentRef.current = null;
+        setApplying(false);
         if (same(sentRef.current, u.files)) return;
         sentRef.current = u.files;
+        setEditedLive(true);
         tell({k: "edit", files: u.files});
     };
     /** `act`, a run or a step of the script at `path`, done now or once TypeScript has checked it: if it is clean. */
@@ -546,6 +628,7 @@ export function BotsLab({
                 setProgram(r.program);
                 if (!same(sentRef.current, all)) {
                     unsentRef.current = {files: all, entry: run};
+                    setApplying(true);
                     sendClean();
                 }
             }
@@ -597,20 +680,40 @@ export function BotsLab({
         setRunConfig(path);
         if (ws) store(`${ws.folder.key}run`, path ?? "");
     };
-    /** The editor's "Run this script": picked for Run, and run. */
+    /** The script at `path` picked to run: a new run of it, not started, where it runs in the realm. */
+    const loadScript = (path: string) => {
+        pickRun(path);
+        const realms = realmsOf(wsRef.current?.all ?? files, path);
+        if (realms !== null && !realms.includes(realm)) return;
+        setPinned(true);
+        setSpawnAt(null);
+        restart(path, realm, false);
+    };
+    /** The editor's "Run this file": picked to run, and run from its start. */
     const runScript = (path: string) => {
         pickRun(path);
+        setPinned(true);
+        setSpawnAt(null);
         restart(path, realm, true);
     };
     const pickRealm = (r: Realm) => {
         realmRef.current = r;
         setRealm(r);
+        const url = new URL(location.href);
+        url.searchParams.set("realm", r);
+        history.replaceState(history.state, "", url);
         setPinned(true);
         setSpawnAt(null);
         setRouteEnds({from: null, to: null});
         setRouteShown(null);
         setRouteHint(null);
-        const first = fleetNow().at(0)?.entry ?? entry;
+        // The script picked, where it runs in the realm: one picked for this realm alone runs once it is switched to.
+        const picked = runConfig !== null && wsRef.current?.all.has(runConfig) ? runConfig : null;
+        const pickedRealms = picked === null ? null : realmsOf(wsRef.current?.all ?? files, picked);
+        const first =
+            picked !== null && (pickedRealms === null || pickedRealms.includes(r))
+                ? picked
+                : (fleetNow().at(0)?.entry ?? entry);
         if (first !== null) restart(first, r);
     };
     const firstDoneRef = useRef(false);
@@ -744,10 +847,9 @@ export function BotsLab({
     }, [botName, realm]);
     const closePicker = useMemo(() => () => setSpawnAt(null), []);
     /** A route hint's "no route" in the Route panel: its ends, every route known, judged for its tick's state. */
-    const openHint = (n: number, tick: number, ends: {from: Tile; to: Tile} | undefined) => {
-        if (!ends) return;
-        setRouteEnds({from: ends.from, to: ends.to});
-        setRouteHint({n, when: clock(tick, TICK_MS)});
+    const openHint = (tick: number, hint: NonNullable<LogLine["hint"]>) => {
+        setRouteEnds({from: hint.from, to: hint.to});
+        setRouteHint({n: hint.n, when: clock(tick, TICK_MS)});
         setPicking(null);
         setRouteOpen(true);
     };
@@ -844,7 +946,7 @@ export function BotsLab({
         }
     };
     // A stopped script is paused, and a bot the world logged out parked: but for a bot whose seat is gone, which only a
-    // Reset brings back.
+    // Restart brings back.
     const stuck = snap ? !snap.resumable : false;
     // The tick looked at, while it is of this run; its record once the worker has answered.
     const looked = snap && inspect?.seed === snap.seed ? inspect : null;
@@ -863,6 +965,8 @@ export function BotsLab({
     };
     // What the memoized panes are given to call: the same functions while the page lasts.
     const stableLook = useStable(look);
+    // Where the tick profile's buttons and the arrows step to: the strip's columns beside the one looked at.
+    const step = looked && snap ? steps(snap.uses, looked.tick) : {back: null, on: null};
     const stableOpenHint = useStable(openHint);
     const forget = useStable((kind: MemoryKind) => tell({k: "forget", kind}));
     const stableOpenTab = useStable(openTab);
@@ -871,9 +975,9 @@ export function BotsLab({
     const stableDeleted = useStable(deleted);
     const stableCopied = useStable(copied);
     // Esc goes back to live; the arrows look at the tick before or after, where the strip has it.
-    const keysRef = useRef({look, ticks: snap?.uses ?? [], tick: looked?.tick ?? null});
+    const keysRef = useRef({look, step});
     useEffect(() => {
-        keysRef.current = {look, ticks: snap?.uses ?? [], tick: looked?.tick ?? null};
+        keysRef.current = {look, step};
     });
     const looking = looked !== null;
     useEffect(() => {
@@ -882,10 +986,10 @@ export function BotsLab({
             const t = e.target;
             const typing = t instanceof HTMLElement && (t.isContentEditable || t.closest("input, textarea, select"));
             const k = keysRef.current;
-            if (e.defaultPrevented || typing || k.tick === null) return;
+            if (e.defaultPrevented || typing) return;
             if (e.key === "Escape") k.look(null);
             else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                const next = beside(k.ticks, k.tick, e.key === "ArrowLeft" ? -1 : 1);
+                const next = e.key === "ArrowLeft" ? k.step.back : k.step.on;
                 if (next === null) return;
                 e.preventDefault();
                 k.look(next);
@@ -895,9 +999,8 @@ export function BotsLab({
         return () => window.removeEventListener("keydown", key);
     }, [looking]);
     const doing = run && run.doing !== "" ? run.doing : "Idle";
-    // The script Run runs: the one picked, or the file shown when it is a script.
-    const shownScript = openPath !== null && runnable.has(openPath) ? openPath : null;
-    const target = runConfig === null ? shownScript : files.has(runConfig) ? runConfig : null;
+    // The script Run runs: the one picked, else the run's. The file shown is only the editor's.
+    const target = runConfig !== null && files.has(runConfig) ? runConfig : runEntry;
     // The errors of the script running, and of the one Run would start: its own compile's, and TypeScript's as it last
     // checked them, in it and the files it imports. A click while TypeScript checks waits for it.
     // The realms each script runs on, where it names them: Run is off for one that does not run in the realm picked.
@@ -917,93 +1020,161 @@ export function BotsLab({
     const saidTypes = typeErrorsOf(types, said);
     const targetElsewhere = targetRealms !== null && !targetRealms.includes(realm);
     const saidElsewhere = !running && said === target && targetElsewhere;
-    const reset = () => {
+    /** The script picked run again from its start, the world as it starts, running at once. */
+    const restartRun = () => {
         setPinned(true);
         setSpawnAt(null);
         const path = target !== null && !targetElsewhere ? target : runEntry;
         if (path !== null) restart(path, realm, true);
     };
+    // Where the run is: what the primary button does, and what the toolbar says of it.
+    const phase: Phase = !snap
+        ? "loading"
+        : running
+          ? "running"
+          : target !== runEntry
+            ? "ready"
+            : !snap.resumable
+              ? "ended"
+              : snap.stopped !== null
+                ? "stopped"
+                : snap.evals.length === 0
+                  ? "ready"
+                  : "paused";
+    const started = phase === "running" || phase === "paused" || phase === "stopped" || phase === "ended";
+    // What the run makes of the edits of its script: run from the next tick, or not yet, or not until a Restart.
+    const runsEntry = entry !== null && entry === runEntry;
+    const configEdited =
+        started &&
+        runsEntry &&
+        program !== null &&
+        startConfig !== null &&
+        JSON.stringify(program.config ?? null) !== startConfig;
+    const editState: EditState | null =
+        !started || !runsEntry
+            ? null
+            : entryBlocked
+              ? "blocked"
+              : applying
+                ? "applying"
+                : configEdited
+                  ? "config"
+                  : editedLive
+                    ? "live"
+                    : null;
+    /** A line of the program, from 0, in the code. */
+    const goToPlace = (p: {file: number; line: number}) => {
+        const tab = program?.files[p.file];
+        if (tab === undefined) return;
+        setScriptView("code");
+        setGoTo((g) => ({tab, line: p.line + 1, n: (g?.n ?? 0) + 1}));
+    };
+    /** A breadcrumb's function: its code, or its chart in the chart. */
+    const openFn = (key: string) => {
+        setOpenedFn(key);
+        if (scriptView === "chart" || !program) return;
+        const fn = fnOfKey(program, key) ?? program.fns[program.main];
+        const tab = program.files[fn.file];
+        const line = lineOf(lineStarts(program.sources[fn.file]), fn.at) + 1;
+        setGoTo((g) => ({tab, line, n: (g?.n ?? 0) + 1}));
+    };
+
+    // "Use on a bot": the script Run would run, an example as shipped or the user's own once it is on their account.
+    const usable = target !== null && (isExample(target) || (sync.state !== "out" && !sync.refused.has(target)));
+    const runLocked =
+        !snap || (phase !== "running" && phase !== "ended" && (target === null || targetBlocked || targetElsewhere));
 
     return (
         <div className="ov bl">
-            <header className="bl-bar">
-                <span className="bl-title">Bots</span>
-                {realms.length > 1 && (
-                    <select
-                        aria-label="Realm"
-                        className="bl-realm"
-                        value={realm}
-                        onChange={(e) => {
-                            const r = realms.find((x) => x === e.target.value);
-                            if (r) pickRealm(r);
+            <header className="topbar surface bl-site">
+                <SiteBrand inApp={false} />
+                <SiteNav tab="bots" inApp={false} />
+                <span className="spacer" />
+                {me?.session.staff && <StaffLink on={false} inApp={false} />}
+                <SiteUser me={me} signedOut={signedOut} on={false} inApp={false} />
+            </header>
+            <div className="bl-bar" role="toolbar" aria-label="Run">
+                <div className="bl-group">
+                    {realms.length > 1 && (
+                        <RealmSwitch
+                            realms={realms.map((r) => ({key: r, name: REALM_NAMES[r]}))}
+                            shown={realm}
+                            href={(r) => `?realm=${r}`}
+                            onPick={(key) => {
+                                const r = realms.find((x) => x === key);
+                                if (r && r !== realm) pickRealm(r);
+                            }}
+                        />
+                    )}
+                    <span className="bl-select">
+                        <select
+                            aria-label="Run configuration"
+                            className="bl-runconfig"
+                            value={target ?? ""}
+                            onChange={(e) => {
+                                if (e.target.value !== "") loadScript(e.target.value);
+                            }}
+                        >
+                            {target === null && <option value="">No script</option>}
+                            {[...new Set([...scripts, ...(target !== null ? [target] : [])])].map((p) => (
+                                <option key={p} value={p}>
+                                    {p}
+                                    {scriptRealms.get(p)
+                                        ? ` · ${(scriptRealms.get(p) ?? []).map((r) => REALM_NAMES[r]).join(", ")}`
+                                        : ""}
+                                </option>
+                            ))}
+                        </select>
+                        <Icon name="chev" />
+                    </span>
+                </div>
+                <div className="bl-group">
+                    <button
+                        type="button"
+                        className="btn primary bl-primary"
+                        disabled={runLocked}
+                        onClick={() => {
+                            if (running) tell({k: "run", on: false});
+                            else if (phase === "ended") restartRun();
+                            else if (target === null || targetElsewhere) return;
+                            else if (target === runEntry) whenClean(target, () => tell({k: "run", on: true}));
+                            else restart(target, realm, true);
                         }}
                     >
-                        {realms.map((r) => (
-                            <option key={r} value={r}>
-                                {REALM_NAMES[r]}
-                            </option>
-                        ))}
-                    </select>
-                )}
-                <select
-                    aria-label="Run configuration"
-                    className="bl-runconfig"
-                    value={runConfig ?? ""}
-                    onChange={(e) => pickRun(e.target.value === "" ? null : e.target.value)}
-                >
-                    <option value="">
-                        {shownActive === null
-                            ? "Current file: none open"
-                            : shownScript === null
-                              ? "Current file: not a script"
-                              : runConfig === null && targetRealms !== null && targetElsewhere
-                                ? `Current file: ${onlyText(targetRealms)}`
-                                : "Current file"}
-                    </option>
-                    {[...new Set([...scripts, ...(target !== null && runConfig !== null ? [target] : [])])].map((p) => (
-                        <option key={p} value={p}>
-                            {p}
-                            {scriptRealms.get(p)
-                                ? ` · ${(scriptRealms.get(p) ?? []).map((r) => REALM_NAMES[r]).join(", ")}`
-                                : ""}
-                        </option>
-                    ))}
-                </select>
-                <button
-                    type="button"
-                    className="bl-primary"
-                    disabled={
-                        !snap ||
-                        (!running &&
-                            (target === null || targetBlocked || targetElsewhere || (target === runEntry && stuck)))
-                    }
-                    onClick={() => {
-                        if (running) tell({k: "run", on: false});
-                        else if (target === null || targetElsewhere) return;
-                        else if (target === runEntry) whenClean(target, () => tell({k: "run", on: true}));
-                        else restart(target, realm, true);
-                    }}
-                >
-                    {running ? "Pause" : "Run"}
-                </button>
-                <button
-                    type="button"
-                    disabled={running || !snap || entryBlocked || stuck}
-                    onClick={() => {
-                        if (entry !== null) whenClean(entry, () => tell({k: "step"}));
-                    }}
-                >
-                    Step
-                </button>
-                <button type="button" disabled={!snap} onClick={() => reset()}>
-                    Reset
-                </button>
-                <span className="bl-speed" role="group" aria-label="Speed">
+                        <PageIcon name={PRIMARY[phase].icon} />
+                        {PRIMARY[phase].label}
+                    </button>
+                    <button
+                        type="button"
+                        className="btn"
+                        disabled={running || !snap || entryBlocked || stuck || target !== runEntry}
+                        onClick={() => {
+                            if (entry !== null) whenClean(entry, () => tell({k: "step"}));
+                        }}
+                    >
+                        Step
+                    </button>
+                    <button
+                        type="button"
+                        className={`btn${configEdited ? " bl-due" : ""}`}
+                        disabled={!started}
+                        onClick={restartRun}
+                    >
+                        Restart
+                    </button>
+                </div>
+                <span className={`bl-phase ${phase}`} role="status">
+                    {phase === "stopped" || phase === "ended"
+                        ? (snap?.parked ?? (snap?.stopped != null ? `Stopped: ${snap.stopped}` : "Ended"))
+                        : PHASE_TEXT[phase]}
+                </span>
+                <span className="bl-clock">{clock(snap?.tick ?? 0, TICK_MS)}</span>
+                <span className="seg bl-speed" role="group" aria-label="Speed">
                     {SPEEDS.map((x) => (
                         <button
                             type="button"
                             key={x}
-                            className={x === speed ? "on" : ""}
+                            aria-pressed={x === speed}
                             onClick={() => {
                                 setSpeed(x);
                                 tell({k: "speed", times: x});
@@ -1013,8 +1184,8 @@ export function BotsLab({
                         </button>
                     ))}
                 </span>
-                <label className="bl-seed">
-                    Seed
+                <label className="field bl-seed">
+                    <span>Seed</span>
                     <input
                         value={seedText}
                         placeholder={snap?.seed ?? "random"}
@@ -1022,11 +1193,27 @@ export function BotsLab({
                         onChange={(e) => setSeedText(e.target.value)}
                     />
                 </label>
-                <span className="bl-clock">
-                    {snap && <span className="bl-dim">seed {snap.seed} · </span>}
-                    {clock(snap?.tick ?? 0, TICK_MS)}
+                {editState && <span className={`bl-editstate ${editState}`}>{EDIT_TEXT[editState]}</span>}
+                <span className="spacer" />
+                <UseOnBot
+                    entry={target}
+                    me={account === null || signedOut ? null : (me ?? undefined)}
+                    signIn={loginHref(site)}
+                    ready={usable}
+                />
+                <span className="seg bl-panes" role="group" aria-label="Pane">
+                    {(
+                        [
+                            ["prog", "Script"],
+                            ["world", "World"],
+                        ] as const
+                    ).map(([k, label]) => (
+                        <button key={k} type="button" aria-pressed={pane === k} onClick={() => setPane(k)}>
+                            {label}
+                        </button>
+                    ))}
                 </span>
-            </header>
+            </div>
             <main className={`bl-main pane-${pane}`}>
                 <section className="bl-prog">
                     <FileTree
@@ -1039,6 +1226,8 @@ export function BotsLab({
                         builtIns={BUILT_INS}
                         library={LIBRARY_TAB}
                         conflicts={conflicts}
+                        sync={account ? sync : null}
+                        onDismiss={account ? (copy) => account.dismiss(copy) : undefined}
                         error={ws?.error ?? null}
                         onOpen={stableOpenTab}
                         onCreate={stableCreated}
@@ -1048,17 +1237,6 @@ export function BotsLab({
                     />
                     <div className="bl-script">
                         <div className="bl-head">
-                            <button
-                                type="button"
-                                className={`bl-tree-toggle${treeOpen ? " on" : ""}`}
-                                aria-expanded={treeOpen}
-                                onClick={() => {
-                                    setTreeOpen(!treeOpen);
-                                    storeTree(!treeOpen);
-                                }}
-                            >
-                                Files
-                            </button>
                             <nav className="bl-crumbs" aria-label="Running">
                                 {[
                                     "onTick",
@@ -1071,21 +1249,18 @@ export function BotsLab({
                                         <button
                                             type="button"
                                             className={scriptView === "chart" && f === openedFn ? "on" : ""}
-                                            onClick={() => {
-                                                setOpenedFn(f);
-                                                setScriptView("chart");
-                                            }}
+                                            onClick={() => openFn(f)}
                                         >
                                             {f.slice(f.lastIndexOf("/") + 1)}
                                         </button>
                                     </span>
                                 ))}
-                                <span className="bl-speed sc-views">
+                                <span className="seg sc-views" role="group" aria-label="View">
                                     {(["code", "chart"] as const).map((v) => (
                                         <button
                                             key={v}
                                             type="button"
-                                            className={scriptView === v ? "on" : ""}
+                                            aria-pressed={scriptView === v}
                                             onClick={() => setScriptView(v)}
                                         >
                                             {v === "code" ? "Code" : "Chart"}
@@ -1101,44 +1276,73 @@ export function BotsLab({
                                 after={() => wsRef.current?.refresh() ?? Promise.resolve()}
                             />
                         )}
-                        <EvalStrip
-                            evals={snap?.evals ?? []}
-                            looked={looked ? {tick: looked.tick, record} : null}
-                            edited={record?.run != null && record.runSource !== entryText}
-                            onLive={() => look(null)}
-                        />
-                        <WakeView
-                            wake={looked ? (record?.wake ?? null) : (snap?.wake ?? null)}
-                            why={looked ? (record?.why ?? null) : (snap?.evals.at(-1)?.why ?? null)}
-                            slots={snap?.slots ?? NO_SLOTS}
-                            open={wakeOpen}
-                            onOpen={(o) => {
-                                setWakeOpen(o);
-                                store(WAKE_KEY, o ? "open" : "closed");
-                            }}
-                            evals={snap?.evals ?? NO_EVALS}
-                            program={program}
-                            onGo={(p) => {
-                                const tab = program?.files[p.file];
-                                if (tab === undefined) return;
-                                setScriptView("code");
-                                setGoTo((g) => ({tab, line: p.line + 1, n: (g?.n ?? 0) + 1}));
-                            }}
-                        />
-                        <QuotaStrip uses={snap?.uses ?? NO_USES} pinned={lookedUse} onPick={stableLook} />
-                        {looked && lookedUse && (
-                            <TickProfile
-                                use={lookedUse}
-                                profile={record?.profile ?? null}
-                                program={program}
-                                onGo={(p) => {
-                                    const tab = program?.files[p.file];
-                                    if (tab === undefined) return;
-                                    setScriptView("code");
-                                    setGoTo((g) => ({tab, line: p.line + 1, n: (g?.n ?? 0) + 1}));
-                                }}
-                            />
-                        )}
+                        <section className={`bl-diag ${diagSize}`} aria-label="Diagnostics">
+                            <div className="bl-diag-head">
+                                <button
+                                    type="button"
+                                    className="bl-diag-toggle"
+                                    aria-label="Diagnostics"
+                                    aria-expanded={diagSize !== "closed"}
+                                    onClick={() => sizeDiag(diagSize === "closed" ? "compact" : "closed")}
+                                >
+                                    <Icon name="chev" />
+                                </button>
+                                <EvalStrip
+                                    evals={snap?.evals ?? []}
+                                    looked={looked ? {tick: looked.tick, record} : null}
+                                    edited={record?.run != null && record.runSource !== entryText}
+                                    onLive={() => look(null)}
+                                />
+                                {diagSize === "closed" && <QuotaLine uses={snap?.uses ?? NO_USES} pinned={lookedUse} />}
+                                <span className="spacer" />
+                                <button
+                                    type="button"
+                                    className={`bl-diag-more${wakeOpen ? " on" : ""}`}
+                                    aria-expanded={wakeOpen}
+                                    onClick={() => setWakeOpen(!wakeOpen)}
+                                >
+                                    Woken by
+                                </button>
+                                {diagSize !== "closed" && (
+                                    <button
+                                        type="button"
+                                        className={`bl-diag-more${diagSize === "full" ? " on" : ""}`}
+                                        aria-expanded={diagSize === "full"}
+                                        onClick={() => sizeDiag(diagSize === "full" ? "compact" : "full")}
+                                    >
+                                        {diagSize === "full" ? "Less" : "More"}
+                                    </button>
+                                )}
+                            </div>
+                            {diagSize !== "closed" && (
+                                <QuotaStrip
+                                    uses={snap?.uses ?? NO_USES}
+                                    pinned={lookedUse}
+                                    onPick={stableLook}
+                                    compact={diagSize === "compact"}
+                                />
+                            )}
+                            {wakeOpen && (
+                                <WakeView
+                                    wake={looked ? (record?.wake ?? null) : (snap?.wake ?? null)}
+                                    why={looked ? (record?.why ?? null) : (snap?.evals.at(-1)?.why ?? null)}
+                                    slots={snap?.slots ?? NO_SLOTS}
+                                    evals={snap?.evals ?? NO_EVALS}
+                                    program={program}
+                                    onGo={goToPlace}
+                                />
+                            )}
+                            {looked && lookedUse && (
+                                <TickProfile
+                                    use={lookedUse}
+                                    step={step}
+                                    onLook={stableLook}
+                                    profile={record?.profile ?? null}
+                                    program={program}
+                                    onGo={goToPlace}
+                                />
+                            )}
+                        </section>
                         {scriptView === "chart" && program && (
                             <ScriptChart program={program} opened={openedFn} onOpen={setOpenedFn} run={run} />
                         )}
@@ -1153,7 +1357,13 @@ export function BotsLab({
                             onClose={closeTab}
                             onMove={moveTab}
                             scripts={runnable}
+                            running={runEntry}
                             onRunScript={runScript}
+                            tree={treeOpen}
+                            onTree={() => {
+                                setTreeOpen(!treeOpen);
+                                storeTree(!treeOpen);
+                            }}
                             onText={(path, text) => ws?.edit(path, text)}
                             errors={errors}
                             run={run}
@@ -1294,12 +1504,17 @@ export function BotsLab({
                                     }
                                 />
                             ) : (
-                                <button type="button" className="bl-route-open" onClick={() => setRouteOpen(true)}>
+                                <button
+                                    type="button"
+                                    className="btn surface bl-route-open"
+                                    onClick={() => setRouteOpen(true)}
+                                >
                                     Route
                                 </button>
                             ))}
                         {!snap && (
-                            <p className="bl-booting">
+                            <p className={`bl-booting${failed !== null || noBots ? " failed" : ""}`} role="status">
+                                {failed === null && !noBots && <span className="spin" aria-hidden="true" />}
                                 {noBots
                                     ? "No bots in this build"
                                     : (failed ?? (booted ? "Logging in" : "Booting the world"))}
@@ -1331,7 +1546,7 @@ export function BotsLab({
                         )}
                     </div>
                     <div
-                        className={`bl-status${snap?.stopped || saidBroken.length > 0 || saidTypes.length > 0 || saidElsewhere ? " stopped" : ""}`}
+                        className={`bl-status${snap?.stopped || failed !== null || saidBroken.length > 0 || saidTypes.length > 0 || saidElsewhere ? " stopped" : running ? " running" : ""}`}
                     >
                         {snap?.stopped
                             ? (snap.parked ?? `Stopped: ${snap.stopped}`)
@@ -1344,16 +1559,13 @@ export function BotsLab({
                                   : (menuSaid ?? failed ?? doing)}
                     </div>
                     <div className="bl-side">
-                        <dl className="bl-vars">
-                            {Object.entries((record ?? snap)?.state ?? {}).map(([k, v]) => (
-                                <div key={k}>
-                                    <dt>{k}</dt>
-                                    <dd>{v}</dd>
-                                </div>
-                            ))}
-                        </dl>
+                        <NotesPanel snap={snap} />
+                        <VarsPanel state={(record ?? snap)?.state ?? null} />
                         <MemoryPanel shown={snap?.memory?.shown ?? null} onClear={forget} />
-                        <LogList log={snap?.log ?? NO_LOG} onHint={stableOpenHint} />
+                        <section className="bl-log-part" aria-label="Log">
+                            <h3 className="bl-label">Log</h3>
+                            <LogList log={snap?.log ?? NO_LOG} onHint={stableOpenHint} />
+                        </section>
                     </div>
                 </section>
                 <section className="bl-char">
@@ -1369,18 +1581,7 @@ export function BotsLab({
                     />
                 </section>
             </main>
-            <nav className="bl-tabs" aria-label="Panes">
-                {(
-                    [
-                        ["prog", "Program"],
-                        ["world", "Bot"],
-                    ] as const
-                ).map(([k, label]) => (
-                    <button key={k} type="button" className={pane === k ? "on" : ""} onClick={() => setPane(k)}>
-                        {label}
-                    </button>
-                ))}
-            </nav>
+            <SiteTabBar tab="bots" inApp={false} />
         </div>
     );
 }
@@ -1392,6 +1593,52 @@ const MEMORY_PARTS = [
     ["world", "bot.worldMemory"],
     ["user", "bot.userMemory"],
 ] as const;
+
+/** What the script told its owner: its status and its log (`bot.log`), the newest first, as the bot's page shows them. */
+const NotesPanel = memo(function NotesPanel({snap}: {snap: Snapshot | null}) {
+    if (!snap || (snap.status === null && snap.notes.length === 0)) return null;
+    return (
+        <>
+            <section className="bl-notes-part" aria-label="Status">
+                <h3 className="bl-label">Status</h3>
+                <StatusLines status={snap.status} templates={snap.templates} names={labDefName} />
+            </section>
+            {snap.notes.length > 0 && (
+                <section className="bl-notes-part" aria-label="Script log">
+                    <h3 className="bl-label">bot.log</h3>
+                    <NoteLog entries={snap.notes} templates={snap.templates} names={labDefName} />
+                </section>
+            )}
+        </>
+    );
+});
+
+const labDefName = (kind: string, id: number): string | null => {
+    try {
+        return defName(kind as DefKind, id);
+    } catch {
+        return null;
+    }
+};
+
+/** The script's variables, as the tick shown left them: each name and its value. */
+const VarsPanel = memo(function VarsPanel({state}: {state: Readonly<Record<string, string>> | null}) {
+    const vars = Object.entries(state ?? {});
+    if (vars.length === 0) return null;
+    return (
+        <section className="bl-vars-part" aria-label="Variables">
+            <h3 className="bl-label">Variables</h3>
+            <dl className="bl-vars">
+                {vars.map(([k, v]) => (
+                    <div key={k}>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                    </div>
+                ))}
+            </dl>
+        </section>
+    );
+});
 
 /** The bots' memory: each part's entries, and a Clear for it. */
 const MemoryPanel = memo(function MemoryPanel({
@@ -1407,19 +1654,26 @@ const MemoryPanel = memo(function MemoryPanel({
             {MEMORY_PARTS.map(([kind, label]) => (
                 <section key={kind} aria-label={label}>
                     <header>
-                        <span>{label}</span>
-                        <button type="button" disabled={shown[kind].length === 0} onClick={() => onClear(kind)}>
+                        <h3 className="bl-label">{label}</h3>
+                        <button
+                            type="button"
+                            className="btn sm ghost"
+                            disabled={shown[kind].length === 0}
+                            onClick={() => onClear(kind)}
+                        >
                             Clear
                         </button>
                     </header>
-                    <dl className="bl-vars">
-                        {shown[kind].map(([k, v]) => (
-                            <div key={k}>
-                                <dt>{k}</dt>
-                                <dd>{v}</dd>
-                            </div>
-                        ))}
-                    </dl>
+                    {shown[kind].length > 0 && (
+                        <dl className="bl-vars">
+                            {shown[kind].map(([k, v]) => (
+                                <div key={k}>
+                                    <dt>{k}</dt>
+                                    <dd>{v}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    )}
                 </section>
             ))}
         </div>
@@ -1434,7 +1688,7 @@ const LogList = memo(function LogList({
     onHint,
 }: {
     log: readonly LogLine[];
-    onHint: (n: number, tick: number, ends: {from: Tile; to: Tile} | undefined) => void;
+    onHint: (tick: number, hint: NonNullable<LogLine["hint"]>) => void;
 }) {
     return (
         <ol className="bl-log">
@@ -1453,15 +1707,16 @@ const LogItem = memo(function LogItem({
     onHint,
 }: {
     line: LogLine;
-    onHint: (n: number, tick: number, ends: {from: Tile; to: Tile} | undefined) => void;
+    onHint: (tick: number, hint: NonNullable<LogLine["hint"]>) => void;
 }) {
+    const hint = l.hint;
     return (
         <li>
             <span className="bl-t">{clock(l.tick, TICK_MS)}</span> {l.text}
-            {l.hint && (
+            {hint && (
                 <>
                     {" "}
-                    <button type="button" className="bl-hint" onClick={() => onHint(l.n, l.tick, l.hint)}>
+                    <button type="button" className="bl-hint" onClick={() => onHint(l.tick, hint)}>
                         [hint]
                     </button>
                 </>

@@ -3,6 +3,7 @@ import type {ReactElement} from "react";
 /** The page's own icons, drawn as the overlay's are (`@world3d/ui/icons`): a 16×16 grid, 1.5 stroke, round caps, no fill. */
 export type PageIconName =
     | "play"
+    | "pause"
     | "download"
     | "map"
     | "key"
@@ -18,10 +19,13 @@ export type PageIconName =
     | "external"
     | "book"
     | "shield"
-    | "gavel";
+    | "gavel"
+    | "sidebar"
+    | "restart";
 
 const PATHS: Record<PageIconName, ReactElement> = {
     play: <path d="M5 3.5v9l7.5-4.5z" />,
+    pause: <path d="M5.5 3.5v9M10.5 3.5v9" />,
     download: <path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" />,
     map: (
         <>
@@ -82,6 +86,18 @@ const PATHS: Record<PageIconName, ReactElement> = {
         <>
             <path d="M8 2 14 5.5 8 9 2 5.5z" />
             <path d="m2 8.5 6 3.5 6-3.5" />
+        </>
+    ),
+    sidebar: (
+        <>
+            <rect x="2" y="3" width="12" height="10" rx="1.5" />
+            <path d="M6.5 3v10" />
+        </>
+    ),
+    restart: (
+        <>
+            <path d="M3 8a5 5 0 1 0 1.5-3.5" />
+            <path d="M3 2.5V5h2.5" />
         </>
     ),
 };

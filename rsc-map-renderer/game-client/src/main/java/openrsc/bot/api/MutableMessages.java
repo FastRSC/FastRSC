@@ -1,6 +1,7 @@
 package openrsc.bot.api;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
@@ -81,6 +82,11 @@ public final class MutableMessages {
             }
             currentOwn.clear();
         }
+    }
+
+    /** The lines of the bundle being read, which {@link #bundlePublished} has yet to publish. */
+    public List<ServerMessage> reading() {
+        return Collections.unmodifiableList(current);
     }
 
     public List<ServerMessage> thisTick() {

@@ -1,0 +1,1854 @@
+# The admin API's requests, scenario by scenario (rust/admin/tests/parity/AdminApiProof.java runs them on Java's AdminApi;
+# rust/admin/tests/admin_api.rs on the Rust one), written by gen_admin_api_script.py beside the first. Made from the Java tests it translates: AdminApiTest, LoginHistoryApiTest,
+# FilterWordsTest's API, MapSessionsTest's API, WebMainTest's call, and the frame's edges. A website session is seeded by SQL
+# as a sign-in writes it, with a fixed id and token, so both servers see the same rows.
+# Normalised: nothing. The accounts' clock is fixed by the script, every session's id and token are seeded, ids come from
+# a fresh database each scenario, and no answer holds another random value or the server's port; the replay compares each
+# reply's status, Content-Type and body byte for byte (the other headers, Date among them, are not recorded).
+
+scenario every_request_needs_the_secret
+> GET /v1/health
+A -
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+> GET /v1/health
+A Bearer\x20
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+> GET /v1/health
+A Bearer 0123456789abcdef0123456789abcdef-testx
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+> GET /v1/health
+A Bearer 123456789abcdef0123456789abcdef-test
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+> GET /v1/health
+A Basic 0123456789abcdef0123456789abcdef-test
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+> GET /v1/health
+A bearer 0123456789abcdef0123456789abcdef-test
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+> GET /v1/health
+A Bearer \x090123456789abcdef0123456789abcdef-test\x20\x20
+= 200 application/json
+< {"ok":true}
+> POST /v1/accounts
+A -
+B {"name":"Bob","password":"hunter22"}
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+> POST /v1/nothing
+A -
+B {not json
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+> GET /v1/accounts/Bob
+= 404 application/json
+< {"error":"not_found","message":"no account is named Bob"}
+> GET /v1/health
+= 200 application/json
+< {"ok":true}
+> POST /v1/health
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> HEAD /v1/health
+= 405 application/json
+< 
+> GET /v1/health/
+= 200 application/json
+< {"ok":true}
+> GET //v1/health
+= 400 text/html
+< <h1>400 Bad Request</h1>Bad request URI
+> GET /v1//health
+= 200 application/json
+< {"ok":true}
+> GET /v1/health?x=1
+= 200 application/json
+< {"ok":true}
+
+scenario a_name_only_an_admin_gives_takes_admin_only
+> GET /v1/names/Shar
+= 200 application/json
+< {"name":"Shar","available":false,"reason":"Shar is given only by an Admin or the operator: --admin-only (adminOnly in the admin API)"}
+> POST /v1/accounts
+B {"name":"shar","password":"hunter22"}
+= 422 application/json
+< {"error":"rules","message":"shar is given only by an Admin or the operator: --admin-only (adminOnly in the admin API)"}
+> POST /v1/accounts
+B {"name":"Shar","password":"hunter22"}
+= 422 application/json
+< {"error":"rules","message":"Shar is given only by an Admin or the operator: --admin-only (adminOnly in the admin API)"}
+> POST /v1/accounts
+B {"name":"SHAR","password":"hunter22"}
+= 422 application/json
+< {"error":"rules","message":"SHAR is given only by an Admin or the operator: --admin-only (adminOnly in the admin API)"}
+> POST /v1/accounts
+B {"name":"Shar","password":"hunter22","adminOnly":false}
+= 422 application/json
+< {"error":"rules","message":"Shar is given only by an Admin or the operator: --admin-only (adminOnly in the admin API)"}
+> POST /v1/accounts
+B {"name":"Shar","password":"hunter22","adminOnly":"yes"}
+= 400 application/json
+< {"error":"bad_request","message":"adminOnly is true or false"}
+> POST /v1/accounts
+B {"name":"Bob","password":"hunter22"}
+= 201 application/json
+< {"id":1,"username":"Bob","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts/Bob/rename
+B {"newName":"sHaR","by":"Mod Jane"}
+= 422 application/json
+< {"error":"rules","message":"sHaR is given only by an Admin or the operator: --admin-only (adminOnly in the admin API)"}
+> POST /v1/accounts/Bob/rename
+B {"newName":"Shar","adminOnly":true}
+= 200 application/json
+< {"from":"Bob","to":"Shar","changeType":0,"formerName":"Bob","atLogout":false}
+> POST /v1/accounts
+B {"name":"SHAR","password":"hunter22","adminOnly":true}
+= 409 application/json
+< {"error":"taken","message":"SHAR is taken"}
+
+scenario the_account_endpoints
+> GET /v1/names/Bob
+= 200 application/json
+< {"name":"Bob","available":true,"reason":null}
+> POST /v1/accounts
+B {"name":"Bob","password":"hunter22","creationIp":"10.0.0.9"}
+= 201 application/json
+< {"id":1,"username":"Bob","formerName":"","createdAt":1794618000,"creationIp":"10.0.0.9","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> GET /v1/names/BOB
+= 200 application/json
+< {"name":"BOB","available":false,"reason":"BOB is taken"}
+> GET /v1/names/Mod%20Bob
+= 200 application/json
+< {"name":"Mod Bob","available":false,"reason":"Mod Bob is not allowed"}
+> POST /v1/accounts
+B {"name":"bob","password":"hunter22"}
+= 409 application/json
+< {"error":"taken","message":"bob is taken"}
+> POST /v1/accounts
+B {"name":"Mod Bob","password":"hunter22"}
+= 422 application/json
+< {"error":"rules","message":"Mod Bob is not allowed"}
+> POST /v1/accounts
+B {"name":"Bob"}
+= 400 application/json
+< {"error":"bad_request","message":"password is required"}
+> POST /v1/accounts
+B {not json
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: a key is a string at character 1"}
+> POST /v1/accounts
+B []
+= 400 application/json
+< {"error":"bad_request","message":"the body is a JSON object"}
+> POST /v1/accounts
+B {"name":"Ipv6","password":"hunter22","creationIp":"2001:DB8:0:0:0:0:0:1"}
+= 201 application/json
+< {"id":2,"username":"Ipv6","formerName":"","createdAt":1794618000,"creationIp":"2001:db8:0:0:0:0:0:0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts
+B {"name":"Ipmapped","password":"hunter22","creationIp":"::ffff:10.0.0.1"}
+= 201 application/json
+< {"id":3,"username":"Ipmapped","formerName":"","createdAt":1794618000,"creationIp":"10.0.0.1","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts
+B {"name":"Badip","password":"hunter22","creationIp":"10.0.0"}
+= 400 application/json
+< {"error":"bad_request","message":"creationIp is an IPv4 or IPv6 address"}
+> POST /v1/accounts
+B {"name":"Numip","password":"hunter22","creationIp":5}
+= 400 application/json
+< {"error":"bad_request","message":"creationIp is a string"}
+> PUT /v1/accounts/bob/password
+B {"password":"newpass1"}
+= 204 -
+< 
+> PUT /v1/accounts/Bob/password
+B {"password":"x"}
+= 422 application/json
+< {"error":"rules","message":"a password is 4 to 20 characters"}
+> PUT /v1/accounts/Nobody/password
+B {"password":"newpass1"}
+= 404 application/json
+< {"error":"not_found","message":"no account is named Nobody"}
+> PUT /v1/accounts/Bob/group
+B {"group":8}
+= 200 application/json
+< {"username":"Bob","before":10,"group":8}
+> PUT /v1/accounts/Bob/group
+B {"group":"Moderator"}
+= 200 application/json
+< {"username":"Bob","before":8,"group":3}
+> PUT /v1/accounts/Bob/group
+B {"group":0}
+= 422 application/json
+< {"error":"rules","message":"no one is made an Owner without --owner (::setgroup allows it no one)"}
+> PUT /v1/accounts/Bob/group
+B {"group":0,"owner":true}
+= 200 application/json
+< {"username":"Bob","before":3,"group":0}
+> PUT /v1/accounts/Bob/group
+B {"realm":"radium","group":3}
+= 422 application/json
+< {"error":"rules","message":"the group, a ban and a mute are the whole account's, in every realm: name no realm"}
+> PUT /v1/accounts/Bob/group
+B {"group":true}
+= 400 application/json
+< {"error":"bad_request","message":"group is a group id or name"}
+> PUT /v1/accounts/Bob/group
+B {"group":3.5}
+= 400 application/json
+< {"error":"bad_request","message":"group is a group id or name"}
+> PUT /v1/accounts/Bob/group
+B {"group":"Nonsense"}
+= 422 application/json
+< {"error":"rules","message":"Invalid group_id or group_name: Nonsense (one of {0=Owner, 1=Admin, 2=Super Moderator, 3=Moderator, 5=Developer, 7=Event, 8=Player Moderator, 9=Tester, 10=User})"}
+> PUT /v1/accounts/Bob/group
+B {"group":99}
+= 422 application/json
+< {"error":"rules","message":"Invalid group_id or group_name: 99 (one of {0=Owner, 1=Admin, 2=Super Moderator, 3=Moderator, 5=Developer, 7=Event, 8=Player Moderator, 9=Tester, 10=User})"}
+> POST /v1/accounts/Bob/bans
+B {"minutes":-1,"by":"website"}
+= 201 application/json
+< {"until":-1}
+> POST /v1/accounts/Bob/bans
+B {"minutes":5}
+= 201 application/json
+< {"until":1794618300000}
+> POST /v1/accounts/Bob/bans
+B {"minutes":0}
+= 422 application/json
+< {"error":"rules","message":"a ban is -1 minutes (for good) or more than 0; unban lifts one"}
+> POST /v1/accounts/Bob/bans
+B {"minutes":"5"}
+= 400 application/json
+< {"error":"bad_request","message":"minutes is a whole number"}
+> POST /v1/accounts/Bob/bans
+B {"minutes":5,"realm":"kimchi"}
+= 422 application/json
+< {"error":"rules","message":"the group, a ban and a mute are the whole account's, in every realm: name no realm"}
+> DELETE /v1/accounts/Bob/bans?realm=kimchi
+= 422 application/json
+< {"error":"rules","message":"the group, a ban and a mute are the whole account's, in every realm: name no realm"}
+> DELETE /v1/accounts/Bob/bans
+= 200 application/json
+< {"lifted":1}
+> DELETE /v1/accounts/Bob/bans
+= 200 application/json
+< {"lifted":0}
+> PUT /v1/accounts/Bob/bans
+B {"minutes":5}
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":-1,"globalChatOnly":true}
+= 200 application/json
+< {"until":-1,"globalChatOnly":true}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":5,"realm":"radium"}
+= 422 application/json
+< {"error":"rules","message":"the group, a ban and a mute are the whole account's, in every realm: name no realm"}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":5}
+= 200 application/json
+< {"until":1794618300000,"globalChatOnly":false}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":0}
+= 200 application/json
+< {"until":0,"globalChatOnly":false}
+> POST /v1/accounts/Bob/rename
+B {"newName":"Robert","reason":"asked"}
+= 200 application/json
+< {"from":"Bob","to":"Robert","changeType":0,"formerName":"Bob","atLogout":false}
+> POST /v1/accounts/Robert/rename
+B {"newName":"Mod Robert"}
+= 422 application/json
+< {"error":"rules","message":"Mod Robert is not allowed"}
+> POST /v1/accounts/Robert/rename
+B {"newName":"Robert"}
+= 422 application/json
+< {"error":"rules","message":"Robert is already named so"}
+> POST /v1/accounts/Robert/rename
+B {"newName":"Ipv6"}
+= 409 application/json
+< {"error":"taken","message":"The name \\"Ipv6\\" is already in use."}
+> POST /v1/accounts/Robert/rename
+B {"newName":"Bobby","inappropriate":true,"reason":"rude","by":"Mod Jane"}
+= 200 application/json
+< {"from":"Robert","to":"Bobby","changeType":1,"formerName":"Bob","atLogout":false}
+> GET /v1/accounts/bobby
+= 200 application/json
+< {"id":1,"username":"Bobby","formerName":"Bob","createdAt":1794618000,"creationIp":"10.0.0.9","sessions":[],"group":0,"groupName":"Owner","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[{"name":"Bob","changeType":0,"changedAt":1794618000,"changedBy":"admin-api","reason":"asked"},{"name":"Robert","changeType":1,"changedAt":1794618000,"changedBy":"Mod Jane","reason":"rude"}],"imports":[]}
+> GET /v1/accounts/Bob
+= 404 application/json
+< {"error":"not_found","message":"no account is named Bob"}
+> GET /v1/accounts/Robert
+= 404 application/json
+< {"error":"not_found","message":"no account is named Robert"}
+> DELETE /v1/accounts/Bobby
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> GET /v1/nothing
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1/accounts/Bobby/nothing
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1/accounts/Bobby/password/x
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1/accounts/Bobby/password
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> POST /v1/accounts/Bobby/rename
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: a value is missing at character 0"}
+> GET /v1/accounts
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> GET /v2/accounts/Bobby
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1/names
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1/names/a/b
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> POST /v1/names/Bob
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> GET /v1/names/%E2%9C%93ok
+= 200 application/json
+< {"name":"✓ok","available":false,"reason":"a name holds letters, digits and single spaces, with none at either end"}
+> GET /v1/names/a+b
+= 200 application/json
+< {"name":"a+b","available":false,"reason":"a name holds letters, digits and single spaces, with none at either end"}
+> GET /v1/names/ab%2Bc
+= 200 application/json
+< {"name":"ab+c","available":false,"reason":"a name holds letters, digits and single spaces, with none at either end"}
+> GET /v1/names/x%2Fy
+= 200 application/json
+< {"name":"x/y","available":false,"reason":"a name holds letters, digits and single spaces, with none at either end"}
+> GET /v1/names/aaaaaaaaaaaaaaaaaaaa
+= 200 application/json
+< {"name":"aaaaaaaaaaaaaaaaaaaa","available":false,"reason":"a name is two to twelve characters"}
+> GET /v1/accounts/Ipv6
+= 200 application/json
+< {"id":2,"username":"Ipv6","formerName":"","createdAt":1794618000,"creationIp":"2001:db8:0:0:0:0:0:0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+
+scenario a_staff_member_logs_in_to_the_map
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+= 201 application/json
+< {"id":1,"username":"Kestrel","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts
+B {"name":"Plain Joe","password":"hunter22"}
+= 201 application/json
+< {"id":2,"username":"Plain Joe","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> PUT /v1/accounts/Kestrel/group
+B {"group":"Moderator"}
+= 200 application/json
+< {"username":"Kestrel","before":10,"group":3}
+> PUT /v1/accounts/Plain%20Joe/group
+B {"group":"Player Moderator"}
+= 200 application/json
+< {"username":"Plain Joe","before":10,"group":8}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokKestrel1________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-plain joe', 'Plain Joe', 'Plain Joe', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Plain Joe'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokPlainJoe2_______________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Plain Joe' AND l.provider = 'discord'
+> GET /v1/map-sessions/00000000000000000000000005e55101
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","username":"Kestrel","group":3,"groupName":"Moderator","staff":true,"valid":true}
+> GET /v1/map-sessions/00000000000000000000000005e55102
+= 200 application/json
+< {"session":"00000000000000000000000005e55102","username":"Plain Joe","group":8,"groupName":"Player Moderator","staff":true,"valid":true}
+> GET /v1/map-sessions/0123
+= 404 application/json
+< {"error":"not_found","message":"no map session 0123"}
+> PUT /v1/accounts/Kestrel/group
+B {"group":10}
+= 200 application/json
+< {"username":"Kestrel","before":3,"group":10}
+> GET /v1/map-sessions/00000000000000000000000005e55101
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","username":"Kestrel","group":10,"groupName":"User","staff":false,"valid":false}
+> PUT /v1/accounts/Kestrel/group
+B {"group":3}
+= 200 application/json
+< {"username":"Kestrel","before":10,"group":3}
+> POST /v1/accounts/Kestrel/bans
+B {"minutes":5}
+= 201 application/json
+< {"until":1794618300000}
+> GET /v1/map-sessions/00000000000000000000000005e55101
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","username":"Kestrel","group":3,"groupName":"Moderator","staff":false,"valid":true}
+> DELETE /v1/accounts/Kestrel/bans
+= 200 application/json
+< {"lifted":1}
+> GET /v1/map-sessions/00000000000000000000000005e55101
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","username":"Kestrel","group":3,"groupName":"Moderator","staff":true,"valid":true}
+> POST /v1/map-sessions/00000000000000000000000005e55101/end
+B {"reason":"logout"}
+= 204 -
+< 
+> POST /v1/map-sessions/00000000000000000000000005e55101/end
+B {"reason":"expired"}
+= 404 application/json
+< {"error":"not_found","message":"no map session 00000000000000000000000005e55101"}
+> GET /v1/map-sessions/00000000000000000000000005e55101
+= 404 application/json
+< {"error":"not_found","message":"no map session 00000000000000000000000005e55101"}
+> POST /v1/map-sessions/0123/end
+B {"reason":"logout"}
+= 404 application/json
+< {"error":"not_found","message":"no map session 0123"}
+> POST /v1/map-sessions/00000000000000000000000005e55102/end
+B {}
+= 400 application/json
+< {"error":"bad_request","message":"reason is required"}
+> POST /v1/map-sessions/00000000000000000000000005e55102/end
+B {"reason":7}
+= 400 application/json
+< {"error":"bad_request","message":"reason is a string"}
+> GET /v1/map-sessions/00000000000000000000000005e55102/end
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> PUT /v1/map-sessions/00000000000000000000000005e55102
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> GET /v1/map-sessions/00000000000000000000000005e55102/end/x
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1/map-sessions
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+
+scenario a_moderator_manages_the_chat_filters_lists
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+= 201 application/json
+< {"id":1,"username":"Kestrel","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> PUT /v1/accounts/Kestrel/group
+B {"group":"Moderator"}
+= 200 application/json
+< {"username":"Kestrel","before":10,"group":3}
+> POST /v1/accounts
+B {"name":"Pammy","password":"hunter22"}
+= 201 application/json
+< {"id":2,"username":"Pammy","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> PUT /v1/accounts/Pammy/group
+B {"group":"Player Moderator"}
+= 200 application/json
+< {"username":"Pammy","before":10,"group":8}
+> POST /v1/accounts
+B {"name":"Ada","password":"hunter22"}
+= 201 application/json
+< {"id":3,"username":"Ada","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> PUT /v1/accounts/Ada/group
+B {"group":1}
+= 200 application/json
+< {"username":"Ada","before":10,"group":1}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokKestrel1________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-pammy', 'Pammy', 'Pammy', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Pammy'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokPammy2__________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Pammy' AND l.provider = 'discord'
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-ada', 'Ada', 'Ada', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Ada'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55103', sha256(convert_to('tokAda3____________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Ada' AND l.provider = 'discord'
+> GET /v1/filter-words
+H X-Map-Token: tokKestrel1________________________________
+= 200 application/json
+< {"bad":[],"good":[],"alert":[]}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"Foo Bar"}
+= 200 application/json
+< {"list":"bad","words":["foo bar"]}
+> POST /v1/filter-words/good
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"foo bar"}
+= 422 application/json
+< {"error":"rules","message":"badwords already contains the word: foo bar"}
+> POST /v1/filter-words/ugly
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"zap"}
+= 404 application/json
+< {"error":"not_found","message":"no word list ugly: bad, good or alert"}
+> DELETE /v1/filter-words/bad/foo%20bar
+H X-Map-Token: tokKestrel1________________________________
+= 200 application/json
+< {"list":"bad","words":[]}
+> DELETE /v1/filter-words/bad/zap
+H X-Map-Token: tokKestrel1________________________________
+= 404 application/json
+< {"error":"not_found","message":"badwords already lacked the word: zap"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+H X-Map-Peer: 10.0.0.9
+B {"word":" Foo Bar "}
+= 200 application/json
+< {"list":"bad","words":["foo bar"]}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokAda3____________________________________
+B {"word":"qux"}
+= 200 application/json
+< {"list":"bad","words":["foo bar","qux"]}
+> POST /v1/filter-words/good
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"Hello"}
+= 200 application/json
+< {"list":"good","words":["hello"]}
+> POST /v1/filter-words/alert
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"\\"exact\\""}
+= 200 application/json
+< {"list":"alert","words":["\\"exact\\""]}
+> DELETE /v1/filter-words/bad/FOO%20BAR
+H X-Map-Token: tokKestrel1________________________________
+= 200 application/json
+< {"list":"bad","words":["qux"]}
+> GET /v1/filter-words
+H X-Map-Token: tokKestrel1________________________________
+H X-Map-Peer:   
+= 200 application/json
+< {"bad":["qux"],"good":["hello"],"alert":["\\"exact\\""]}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"FOO"}
+= 200 application/json
+< {"list":"bad","words":["qux","foo"]}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"qux"}
+= 422 application/json
+< {"error":"rules","message":"badwords already contains the word: qux"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"hello"}
+= 422 application/json
+< {"error":"rules","message":"goodwords already contains the word: hello"}
+> POST /v1/filter-words/good
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"qux"}
+= 422 application/json
+< {"error":"rules","message":"badwords already contains the word: qux"}
+> POST /v1/filter-words/alert
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"qux"}
+= 422 application/json
+< {"error":"rules","message":"badwords already contains the word: qux"}
+> POST /v1/filter-words/alert
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"hello"}
+= 200 application/json
+< {"list":"alert","words":["\\"exact\\"","hello"]}
+> POST /v1/filter-words/alert
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"Hello"}
+= 422 application/json
+< {"error":"rules","message":"alertwords already contains the word: hello"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"ab"}
+= 422 application/json
+< {"error":"rules","message":"a word is 3 to 255 characters long"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"   ab   "}
+= 422 application/json
+< {"error":"rules","message":"a word is 3 to 255 characters long"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"two\\nlines"}
+= 422 application/json
+< {"error":"rules","message":"a word is on one line"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}
+= 422 application/json
+< {"error":"rules","message":"a word is 3 to 255 characters long"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}
+= 200 application/json
+< {"list":"bad","words":["qux","foo","wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"]}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":"ÄÖÜ straße"}
+= 200 application/json
+< {"list":"bad","words":["qux","foo","wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww","äöü straße"]}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {"word":5}
+= 400 application/json
+< {"error":"bad_request","message":"word is a string"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+B {}
+= 400 application/json
+< {"error":"bad_request","message":"word is required"}
+> DELETE /v1/filter-words/bad/nope
+H X-Map-Token: tokKestrel1________________________________
+= 404 application/json
+< {"error":"not_found","message":"badwords already lacked the word: nope"}
+> DELETE /v1/filter-words/bad/%20%20QUX%20
+H X-Map-Token: tokKestrel1________________________________
+= 200 application/json
+< {"list":"bad","words":["foo","wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww","äöü straße"]}
+> DELETE /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> GET /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> POST /v1/filter-words/bad/zap
+H X-Map-Token: tokKestrel1________________________________
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> GET /v1/filter-words/ugly/zap
+H X-Map-Token: tokKestrel1________________________________
+= 404 application/json
+< {"error":"not_found","message":"no word list ugly: bad, good or alert"}
+> PUT /v1/filter-words
+H X-Map-Token: tokKestrel1________________________________
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> GET /v1/filter-words
+H X-Map-Token: tokPammy2__________________________________
+= 403 application/json
+< {"error":"forbidden","message":"Pammy's group (8) may not manage_filter"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokPammy2__________________________________
+B {"word":"zap"}
+= 403 application/json
+< {"error":"forbidden","message":"the chat filter's lists are managed from manage_filter's least group up"}
+> DELETE /v1/filter-words/alert/%22exact%22
+H X-Map-Token: tokPammy2__________________________________
+= 403 application/json
+< {"error":"forbidden","message":"the chat filter's lists are managed from manage_filter's least group up"}
+sql INSERT INTO staff_rules (capability, min_group) VALUES ('manage_filter', 8) ON CONFLICT (capability) DO UPDATE SET min_group = excluded.min_group
+> POST /v1/filter-words/bad
+H X-Map-Token: tokPammy2__________________________________
+B {"word":"zap"}
+= 200 application/json
+< {"list":"bad","words":["foo","wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww","äöü straße","zap"]}
+sql INSERT INTO staff_rules (capability, min_group) VALUES ('manage_filter', 1) ON CONFLICT (capability) DO UPDATE SET min_group = excluded.min_group
+> GET /v1/filter-words
+H X-Map-Token: tokKestrel1________________________________
+= 403 application/json
+< {"error":"forbidden","message":"Kestrel's group (3) may not manage_filter"}
+> GET /v1/filter-words
+H X-Map-Token: tokAda3____________________________________
+= 200 application/json
+< {"bad":["foo","wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww","äöü straße","zap"],"good":["hello"],"alert":["\\"exact\\"","hello"]}
+> GET /v1/filter-words
+H X-Map-Token: 00000000000000000000000005e55101
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> POST /v1/filter-words/bad
+H X-Map-Token: 00000000000000000000000005e55101
+B {"word":"zap"}
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> GET /v1/filter-words
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> POST /v1/filter-words/bad
+B {"word":"zap"}
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> GET /v1/filter-words
+H X-Map-Token: 0123
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> POST /v1/filter-words/bad
+H X-Map-Token: 0123
+B {"word":"zap"}
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> GET /v1/filter-words
+H X-Map-Token: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> POST /v1/filter-words/bad
+H X-Map-Token: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+B {"word":"zap"}
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> GET /v1/filter-words
+H X-Map-Token: tokKestrel1________________________________x
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> POST /v1/filter-words/bad
+H X-Map-Token: tokKestrel1________________________________x
+B {"word":"zap"}
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> GET /v1/filter-words
+H X-Map-Token: 
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> POST /v1/filter-words/bad
+H X-Map-Token: 
+B {"word":"zap"}
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> GET /v1/filter-words
+H X-Map-Session: 00000000000000000000000005e55103
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+> POST /v1/accounts/Ada/bans
+B {"minutes":5}
+= 201 application/json
+< {"until":1794618300000}
+> GET /v1/filter-words
+H X-Map-Token: tokAda3____________________________________
+= 403 application/json
+< {"error":"forbidden","message":"Ada's group (10) may not manage_filter"}
+> POST /v1/map-sessions/00000000000000000000000005e55103/end
+B {"reason":"logout"}
+= 204 -
+< 
+> GET /v1/filter-words
+H X-Map-Token: tokAda3____________________________________
+= 403 application/json
+< {"error":"denied","message":"no live world map session"}
+
+scenario a_map_session_is_resolved_by_its_token_across_a_restart
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+= 201 application/json
+< {"id":1,"username":"Kestrel","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> PUT /v1/accounts/Kestrel/group
+B {"group":"Moderator"}
+= 200 application/json
+< {"username":"Kestrel","before":10,"group":3}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokKestrel1________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+players false
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","expiresAt":1797210000000,"username":"Kestrel","group":3,"groupName":"Moderator","staff":true,"capabilities":["account","auction","audit_own","ban","character","edit_fatigue","edit_location","history","kick","logs_chat","logs_play","manage_filter","mute","reports","search","sessions","worlds"],"characters":["Kestrel"]}
+> POST /v1/map-sessions/resolve
+B {"token":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
+= 404 application/json
+< {"error":"not_found","message":"no live map session has the token"}
+> POST /v1/map-sessions/resolve
+B {"token":"garbage"}
+= 404 application/json
+< {"error":"not_found","message":"no live map session has the token"}
+> POST /v1/map-sessions/resolve
+B {"token":""}
+= 404 application/json
+< {"error":"not_found","message":"no live map session has the token"}
+> POST /v1/map-sessions/resolve
+B {}
+= 400 application/json
+< {"error":"bad_request","message":"token is required"}
+> POST /v1/map-sessions/resolve
+B {"token":null}
+= 400 application/json
+< {"error":"bad_request","message":"token is required"}
+> POST /v1/map-sessions/resolve
+B {"token":["x"]}
+= 400 application/json
+< {"error":"bad_request","message":"token is a string"}
+> POST /v1/map-sessions/resolve
+B 
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: a value is missing at character 0"}
+> POST /v1/map-sessions/resolve
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: a value is missing at character 0"}
+> GET /v1/map-sessions/resolve
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> POST /v1/map-sessions/logout
+B {"token":"tokKestrel1________________________________"}
+= 204 -
+< 
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+= 404 application/json
+< {"error":"not_found","message":"no live map session has the token"}
+> POST /v1/map-sessions/logout
+B {"token":"tokKestrel1________________________________"}
+= 404 application/json
+< {"error":"not_found","message":"no live map session has the token"}
+> POST /v1/map-sessions/00000000000000000000000005e55101/end
+B {"reason":"logout"}
+= 404 application/json
+< {"error":"not_found","message":"no map session 00000000000000000000000005e55101"}
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokKestrel2________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+> POST /v1/map-sessions/logout
+B {"token":"tokKestrel2________________________________","reason":"revoked"}
+= 204 -
+< 
+> POST /v1/map-sessions/logout
+B {"token":"tokKestrel2________________________________","reason":5}
+= 400 application/json
+< {"error":"bad_request","message":"reason is a string"}
+> POST /v1/map-sessions/logout
+B {}
+= 400 application/json
+< {"error":"bad_request","message":"token is required"}
+> GET /v1/map-sessions/logout
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+
+scenario with_player_logins_on_every_account_logs_in_to_the_map
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+= 201 application/json
+< {"id":1,"username":"Kestrel","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts
+B {"name":"Plain Joe","password":"hunter22"}
+= 201 application/json
+< {"id":2,"username":"Plain Joe","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts
+B {"name":"Banned Bob","password":"hunter22"}
+= 201 application/json
+< {"id":3,"username":"Banned Bob","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> PUT /v1/accounts/Kestrel/group
+B {"group":"Moderator"}
+= 200 application/json
+< {"username":"Kestrel","before":10,"group":3}
+> POST /v1/accounts/Banned%20Bob/bans
+B {"minutes":5}
+= 201 application/json
+< {"until":1794618300000}
+players true
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-plain joe', 'Plain Joe', 'Plain Joe', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Plain Joe'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokPlainJoe1_______________________________', 'UTF8')), l.user_id, l.id, false, 1794618000000, 1794618000000, 1797210000000, '10.0.0.8', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Plain Joe' AND l.provider = 'discord'
+> GET /v1/map-sessions/00000000000000000000000005e55101
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","username":"Plain Joe","group":10,"groupName":"User","staff":false,"valid":true}
+> POST /v1/map-sessions/resolve
+B {"token":"tokPlainJoe1_______________________________"}
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","expiresAt":1797210000000,"username":"Plain Joe","group":10,"groupName":"User","staff":false,"capabilities":[],"characters":["Plain Joe"]}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokKestrel2________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+> PUT /v1/accounts/Kestrel/group
+B {"group":10}
+= 200 application/json
+< {"username":"Kestrel","before":3,"group":10}
+> GET /v1/map-sessions/00000000000000000000000005e55102
+= 200 application/json
+< {"session":"00000000000000000000000005e55102","username":"Kestrel","group":10,"groupName":"User","staff":false,"valid":false}
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55103', sha256(convert_to('tokKestrel3________________________________', 'UTF8')), l.user_id, l.id, false, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+> GET /v1/map-sessions/00000000000000000000000005e55103
+= 200 application/json
+< {"session":"00000000000000000000000005e55103","username":"Kestrel","group":10,"groupName":"User","staff":false,"valid":true}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-banned bob', 'Banned Bob', 'Banned Bob', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Banned Bob'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55104', sha256(convert_to('tokBannedBob4______________________________', 'UTF8')), l.user_id, l.id, false, 1794618000000, 1794618000000, 1797210000000, 'p', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Banned Bob' AND l.provider = 'discord'
+> GET /v1/map-sessions/00000000000000000000000005e55104
+= 200 application/json
+< {"session":"00000000000000000000000005e55104","username":"Banned Bob","group":10,"groupName":"User","staff":false,"valid":true}
+> POST /v1/map-sessions/resolve
+B {"token":"tokBannedBob4______________________________"}
+= 200 application/json
+< {"session":"00000000000000000000000005e55104","expiresAt":1797210000000,"username":"Banned Bob","group":10,"groupName":"User","staff":false,"capabilities":[],"characters":["Banned Bob"]}
+> POST /v1/accounts/Plain%20Joe/bans
+B {"minutes":5}
+= 201 application/json
+< {"until":1794618300000}
+> GET /v1/map-sessions/00000000000000000000000005e55101
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","username":"Plain Joe","group":10,"groupName":"User","staff":false,"valid":true}
+players false
+> GET /v1/map-sessions/00000000000000000000000005e55103
+= 200 application/json
+< {"session":"00000000000000000000000005e55103","username":"Kestrel","group":10,"groupName":"User","staff":false,"valid":false}
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel3________________________________"}
+= 404 application/json
+< {"error":"not_found","message":"no live map session has the token"}
+
+scenario a_session_lasts_thirty_days_after_its_last_use_and_ninety_at_most
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+= 201 application/json
+< {"id":1,"username":"Kestrel","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> PUT /v1/accounts/Kestrel/group
+B {"group":"Moderator"}
+= 200 application/json
+< {"username":"Kestrel","before":10,"group":3}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokKestrel1________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+clock 1797123600000
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","expiresAt":1799715600000,"username":"Kestrel","group":3,"groupName":"Moderator","staff":true,"capabilities":["account","auction","audit_own","ban","character","edit_fatigue","edit_location","history","kick","logs_chat","logs_play","manage_filter","mute","reports","search","sessions","worlds"],"characters":["Kestrel"]}
+clock 1799629200000
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","expiresAt":1802221200000,"username":"Kestrel","group":3,"groupName":"Moderator","staff":true,"capabilities":["account","auction","audit_own","ban","character","edit_fatigue","edit_location","history","kick","logs_chat","logs_play","manage_filter","mute","reports","search","sessions","worlds"],"characters":["Kestrel"]}
+clock 1802134800000
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","expiresAt":1802394000000,"username":"Kestrel","group":3,"groupName":"Moderator","staff":true,"capabilities":["account","auction","audit_own","ban","character","edit_fatigue","edit_location","history","kick","logs_chat","logs_play","manage_filter","mute","reports","search","sessions","worlds"],"characters":["Kestrel"]}
+clock 1802307600000
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+= 200 application/json
+< {"session":"00000000000000000000000005e55101","expiresAt":1802394000000,"username":"Kestrel","group":3,"groupName":"Moderator","staff":true,"capabilities":["account","auction","audit_own","ban","character","edit_fatigue","edit_location","history","kick","logs_chat","logs_play","manage_filter","mute","reports","search","sessions","worlds"],"characters":["Kestrel"]}
+clock 1802394000000
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel1________________________________"}
+= 404 application/json
+< {"error":"not_found","message":"no live map session has the token"}
+> GET /v1/map-sessions/00000000000000000000000005e55101
+= 404 application/json
+< {"error":"not_found","message":"no map session 00000000000000000000000005e55101"}
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokKestrel2________________________________', 'UTF8')), l.user_id, l.id, true, 1802394000000, 1802394000000, 1804986000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+clock 1805072400000
+> GET /v1/map-sessions/00000000000000000000000005e55102
+= 200 application/json
+< {"session":"00000000000000000000000005e55102","username":"Kestrel","group":3,"groupName":"Moderator","staff":true,"valid":false}
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel2________________________________"}
+= 404 application/json
+< {"error":"not_found","message":"no live map session has the token"}
+
+scenario an_export_is_submitted
+> POST /v1/imports
+H Content-Type: application/zip
+B \x01\x02\x03
+= 400 application/json
+< {"error":"bad_export","message":"no data.zip.gpg in the export"}
+> POST /v1/imports
+H Content-Type: application/zip
+Z 1048577
+= 413 application/json
+< {"error":"too_large","message":"the body is larger than 1048576 bytes"}
+> POST /v1/imports?name=Old%20Boss
+H Content-Type: application/zip
+Z 22
+= 400 application/json
+< {"error":"bad_export","message":"no data.zip.gpg in the export"}
+> GET /v1/imports
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> POST /v1/imports/x
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+
+scenario the_spec_matches_the_routes
+> GET /openapi.yaml
+= 200 application/yaml
+< openapi: 3.0.3\ninfo:\n  title: fastrsc admin API\n  version: 0.1.0\n  description: |\n    The internal API the website calls to manage a fastrsc deployment's accounts (a proof of concept). It runs beside\n    the worlds (fastrsc.backbone.admin.AdminApi), binds to the loopback address unless configured otherwise, and every\n    request carries the shared secret from the config's admin.secret_file.\n\n    The group, a ban and a mute are the whole account's, in every realm, and are made whoever is online: the world\n    holding the player takes them into its play at once, and a ban logs the player out. A request naming a realm for\n    one of them is refused with 422. A password change is made whoever is online, as only a login reads it. A rename of\n    a player online waits for their logout on the world holding them, which tells them so, and players listing the\n    account follow it on every world; it is refused with 409 "online" while a world that is down or whose heartbeat is\n    stale holds the account's session. Names follow upstream's registration rules in every realm, its reserved names (a staff word\n    such as "Mod" alone or set apart, "Global") refused. There is no password recovery, and recovery questions and\n    contact details set in game are not kept.\nservers:\n  - url: http://127.0.0.1:43480\nsecurity:\n  - secret: []\npaths:\n  /v1/health:\n    get:\n      summary: The API is up.\n      responses:\n        "200":\n          description: Up.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  ok: {type: boolean}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n  /v1/names/{name}:\n    parameters:\n      - $ref: "#/components/parameters/Name"\n    get:\n      summary: Whether a new account could take the name.\n      responses:\n        "200":\n          description: The answer, with the reason when the name cannot be taken.\n          content:\n            application/json:\n              schema: {$ref: "#/components/schemas/NameCheck"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n  /v1/accounts:\n    post:\n      summary: Make an account.\n      description: |\n        A new account with its password hashed as a login checks it (bcrypt over the text), its group a player's (10).\n        It has no character yet: each realm makes one at the first login there, which opens the appearance screen.\n        Running worlds learn of it at their next tick boundary.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [name, password]\n              properties:\n                name: {type: string, description: "2 to 12 letters, digits and single spaces"}\n                password: {type: string, minLength: 4, maxLength: 20}\n                creationIp: {type: string, description: "the player's address, an IPv4 or IPv6 one, counted by registration's limit; 0.0.0.0 when absent; anything else is a 400"}\n                adminOnly: {type: boolean, default: false, description: "set only when the operator or an Admin gives the name, never for a name a player chose: a name only an Admin gives (shar) is refused 422 without it"}\n      responses:\n        "201":\n          description: Made.\n          content:\n            application/json:\n              schema: {$ref: "#/components/schemas/Account"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "409": {$ref: "#/components/responses/Conflict"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/accounts/{name}:\n    parameters:\n      - $ref: "#/components/parameters/Name"\n    get:\n      summary: Look an account up.\n      responses:\n        "200":\n          description: The account.\n          content:\n            application/json:\n              schema: {$ref: "#/components/schemas/Account"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n  /v1/accounts/{name}/password:\n    parameters:\n      - $ref: "#/components/parameters/Name"\n    put:\n      summary: Set the password.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [password]\n              properties:\n                password: {type: string, minLength: 4, maxLength: 20}\n      responses:\n        "204": {description: Set.}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/accounts/{name}/group:\n    parameters:\n      - $ref: "#/components/parameters/Name"\n    put:\n      summary: Set the account's group, in every realm.\n      description: |\n        Upstream's ::setgroup limits with the caller as an Owner: the group is one of upstream's, and no one is made an\n        Owner (0), nor an Owner's group changed, unless owner is true. A player online takes it where they play.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [group]\n              properties:\n                group:\n                  description: "a group id (0 Owner, 1 Admin, 2 Super Moderator, 3 Moderator, 5 Developer, 7 Event, 8 Player Moderator, 9 Tester, 10 User) or its name"\n                  oneOf:\n                    - {type: integer}\n                    - {type: string}\n                owner: {type: boolean, default: false}\n      responses:\n        "200":\n          description: Set.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  username: {type: string}\n                  before: {type: integer}\n                  group: {type: integer}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/accounts/{name}/bans:\n    parameters:\n      - $ref: "#/components/parameters/Name"\n    post:\n      summary: Ban the account, in every realm. A player online is logged out by the world holding them.\n      description: A ban replaces the one the account had.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [minutes]\n              properties:\n                minutes: {type: integer, description: "-1 for good, else more than 0"}\n                by: {type: string, description: "recorded as the ban's issuer in the staff log; admin-api when absent"}\n      responses:\n        "201":\n          description: Banned.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  until: {type: integer, format: int64, description: "epoch ms, -1 for good"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n        "422": {$ref: "#/components/responses/Rules"}\n    delete:\n      summary: Lift the account's ban. A player online plays on.\n      responses:\n        "200":\n          description: Lifted.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  lifted: {type: integer, description: "1 when the account had a ban, else 0"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/accounts/{name}/mute:\n    parameters:\n      - $ref: "#/components/parameters/Name"\n    put:\n      summary: Mute the account, in every realm; 0 minutes lifts the mute. A player online takes it where they play.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [minutes]\n              properties:\n                minutes: {type: integer, description: "-1 for good, 0 lifts, else the minutes"}\n                globalChatOnly: {type: boolean, default: false}\n      responses:\n        "200":\n          description: Muted.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  until: {type: integer, format: int64, description: "epoch ms, -1 for good, 0 none"}\n                  globalChatOnly: {type: boolean}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/accounts/{name}/rename:\n    parameters:\n      - $ref: "#/components/parameters/Name"\n    post:\n      summary: Rename the account.\n      description: |\n        Upstream's ::rename: the account and every friends and ignore entry of it moved to the new name, the change\n        recorded among its former names. A player online is renamed by the world holding them after their logout, as\n        ::rename renames one, and told so there ("atLogout"); players listing the account follow on every world.\n        Refused for a clan member, and while a world that is down or whose heartbeat is stale holds the session.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [newName]\n              properties:\n                newName: {type: string}\n                inappropriate: {type: boolean, default: false, description: "the old name then leads its logins to the new one"}\n                reason: {type: string}\n                by: {type: string, description: "recorded with the change; admin-api when absent"}\n                adminOnly: {type: boolean, default: false, description: "set only when the operator or an Admin gives the name, never for a name a player chose: a name only an Admin gives (shar) is refused 422 without it"}\n      responses:\n        "200":\n          description: Renamed.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  from: {type: string}\n                  to: {type: string}\n                  changeType: {type: integer, description: "0 voluntary, 1 inappropriate, 2 capitalization"}\n                  formerName: {type: string}\n                  atLogout: {type: boolean, description: "the player is online: the rename is made at their logout"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n        "409": {$ref: "#/components/responses/Conflict"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/users:\n    post:\n      summary: Make a test login.\n      description: |\n        A user labelled label, with no provider login and none ever linked, of a player's group: a test login as staff\n        make one (docs/staff-pages.md, New login), whose ways in are View as and operator sessions. A user_made staff row\n        by "operator", test true.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [label]\n              properties:\n                label: {type: string, description: "what staff see the user as"}\n      responses:\n        "201":\n          description: Made.\n          content:\n            application/json:\n              schema: {$ref: "#/components/schemas/User"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/users/{user}:\n    parameters:\n      - $ref: "#/components/parameters/User"\n    get:\n      summary: Look a user up.\n      responses:\n        "200":\n          description: The user.\n          content:\n            application/json:\n              schema: {$ref: "#/components/schemas/User"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n  /v1/users/{user}/accounts:\n    parameters:\n      - $ref: "#/components/parameters/User"\n    post:\n      summary: Give the user a new account.\n      description: |\n        A new account of the user's, which logs in with their game password, its character made in every realm, as the\n        operator's AccountsCli create --user makes one: no creation pace and no signup policy (accounts_need_login) apply.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [name]\n              properties:\n                name: {type: string, description: "2 to 12 letters, digits and single spaces"}\n                creationIp: {type: string, description: "an IPv4 or IPv6 address; 0.0.0.0 when absent"}\n                adminOnly: {type: boolean, default: false}\n      responses:\n        "201":\n          description: Made.\n          content:\n            application/json:\n              schema: {$ref: "#/components/schemas/Account"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n        "409": {$ref: "#/components/responses/Conflict"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/users/{user}/sessions:\n    parameters:\n      - $ref: "#/components/parameters/User"\n    post:\n      summary: Mint an operator session.\n      description: |\n        An ordinary website session of the user's (docs/2026-11-27-users-and-accounts.md, Operator sessions), while\n        site.operator_sessions is true: listed on their Sessions card as the operator's under label, revocable there and\n        here, holding hours whatever its use. Its token, the session cookie's value, is in this answer alone and is never\n        logged. An operator_session staff row names the user, the session, the label and until when.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [label, hours]\n              properties:\n                label: {type: string, description: "1 to 40 characters: the Sessions card's name for it"}\n                hours: {type: integer, minimum: 1, maximum: 720}\n      responses:\n        "201":\n          description: Minted.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  session: {type: string, description: "its id, for its end"}\n                  token: {type: string, description: "the session cookie's value"}\n                  expiresAt: {type: integer, format: int64, description: epoch ms}\n                  username: {type: string}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "403": {description: "Operator sessions are off, or the user is banned (\\"forbidden\\")."}\n        "404": {$ref: "#/components/responses/NotFound"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/users/{user}/sessions/{id}:\n    parameters:\n      - $ref: "#/components/parameters/User"\n      - name: id\n        in: path\n        required: true\n        schema: {type: string}\n        description: The operator session's id, as its mint answered it.\n    delete:\n      summary: End an operator session.\n      description: As its user's revoke on the Sessions card ends it, logging out the characters its play tokens logged in.\n      responses:\n        "204": {description: Ended.}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {description: "No such user, or no operator session of theirs by the id (\\"not_found\\")."}\n  /v1/imports:\n    post:\n      summary: Import a character from an OpenRSC website export.\n      description: |\n        The export zip as the website hands it to the player. Its signed inner zip is verified against the website's\n        key and imported under the importer's rules: once per source character, the source's bans and mutes ignored,\n        staff imported as players, clans left behind, auction listings and claims returned to the bank (by default),\n        the source server mapped to a realm by the config. The name defaults to the old one; one against the rules\n        (a reserved name such as "Mod Bob") or held is refused, for the website to ask for another.\n      parameters:\n        - name: name\n          in: query\n          required: false\n          schema: {type: string}\n          description: "the name to import under; the old name when absent"\n      requestBody:\n        required: true\n        content:\n          application/zip:\n            schema: {type: string, format: binary}\n      responses:\n        "201":\n          description: Imported.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  username: {type: string}\n                  importId: {type: integer, format: int64}\n                  sourceServer: {type: string}\n                  sourceAccount: {type: integer, format: int64}\n                  sourceUsername: {type: string}\n                  realm: {type: string}\n                  identityId: {type: integer, format: int64}\n                  characterId: {type: integer, format: int64}\n                  warnings: {type: array, items: {type: string}, description: "what was changed, returned or kept aside"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "409": {$ref: "#/components/responses/Conflict"}\n        "413": {$ref: "#/components/responses/BadRequest"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/map-sessions/resolve:\n    post:\n      summary: The live world map session of a token, renewed.\n      description: |\n        The map service calls it for a browser's cookie. A session that holds has its expiry moved to\n        admin.map_session_days from now (at most once a minute), never past admin.map_session_max_days from its login.\n        A session that expired, or whose user became staff's or stopped being staff's, or is not staff's while\n        admin.map_player_logins is off, is ended (an end staff row, reason "expired"\n        or "revoked: ...") and answered 404, as a token no session has is.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [token]\n              properties:\n                token: {type: string}\n      responses:\n        "200":\n          description: The session, as its account stands now.\n          content:\n            application/json:\n              schema: {$ref: "#/components/schemas/MapSession"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n  /v1/map-sessions/logout:\n    post:\n      summary: End the world map session of a token.\n      description: |\n        As /v1/map-sessions/{session}/end, by the browser's token rather than the session's id, so the map service ends\n        a session it has not resolved. reason defaults to logout.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [token]\n              properties:\n                token: {type: string}\n                reason: {type: string, maxLength: 64}\n      responses:\n        "204": {description: Ended.}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/map-sessions/{session}:\n    parameters:\n      - $ref: "#/components/parameters/Session"\n    get:\n      summary: A world map session as its account stands now.\n      description: |\n        Read without renewing or ending it. valid is false once the session has expired, once its user became staff's\n        or stopped being staff's, or it is below Moderator while\n        admin.map_player_logins is off. staff says whether the account is Moderator or above now. A session that ended\n        is not found.\n      responses:\n        "200":\n          description: The session.\n          content:\n            application/json:\n              schema:\n                allOf:\n                  - {$ref: "#/components/schemas/MapSession"}\n                  - type: object\n                    properties:\n                      valid: {type: boolean}\n                      staff: {type: boolean}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n  /v1/map-sessions/{session}/end:\n    parameters:\n      - $ref: "#/components/parameters/Session"\n    post:\n      summary: End a world map session.\n      description: |\n        Deletes its website_sessions row, and writes a staff row (action map_session, detail {"event": "end", "session",\n        "reason"}). A session that ended before is not found.\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [reason]\n              properties:\n                reason: {type: string, maxLength: 64, description: "logout, expired, revoked, shutdown, ..."}\n      responses:\n        "204": {description: Ended.}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "404": {$ref: "#/components/responses/NotFound"}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/logins:\n    get:\n      summary: Game sessions of a character, an account or an address, newest first.\n      description: |\n        The login history (docs/schema.md §2.2): a session a row, from its join to its logout, with how it ended, the\n        client and the transport, and the character's figures at both ends. One of character, account or ip is\n        required. Read for a staff member alone: X-Map-Session names their live world map session (403 "denied"\n        otherwise, a request with no session included), whose group under the staff rules decides what is read: the\n        sessions capability (Moderator and above by default), and see_private for an address (Admin and above by default),\n        403 "forbidden" below them. The session's id is no credential, the shared secret stays this API's one. Below\n        see_private the sessions come without ip, port, forwardedFor and client.clientUid. Each read writes a staff_read row,\n        the reader's own. A page holds up to limit sessions; next, when set, is the before of the next page.\n      parameters:\n        - $ref: "#/components/parameters/ActingSession"\n        - {name: character, in: query, schema: {type: integer, format: int64}, description: "a character's id"}\n        - {name: account, in: query, schema: {type: string}, description: "an account's name, matched ignoring case"}\n        - $ref: "#/components/parameters/Ip"\n        - {name: world, in: query, schema: {type: integer}}\n        - $ref: "#/components/parameters/From"\n        - $ref: "#/components/parameters/To"\n        - $ref: "#/components/parameters/Before"\n        - $ref: "#/components/parameters/Limit"\n      responses:\n        "200":\n          description: A page of sessions.\n          content:\n            application/json:\n              schema: {$ref: "#/components/schemas/SessionPage"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "403": {$ref: "#/components/responses/NotStaff"}\n  /v1/logins/online:\n    get:\n      summary: The sessions open at a time, newest login first.\n      description: |\n        Every session whose span holds at (login at or before it, no logout or a logout after it), on world or every\n        world. A session a world left open (a crash, a kill) is open until its instance goes down, when it is closed at\n        the instance's last heartbeat (endEstimated). Staff only, addresses at see_private, as /v1/logins; ip is no\n        filter here (400).\n      parameters:\n        - $ref: "#/components/parameters/ActingSession"\n        - {name: at, in: query, required: true, schema: {type: integer, format: int64}, description: "epoch ms"}\n        - {name: world, in: query, schema: {type: integer}}\n        - $ref: "#/components/parameters/Before"\n        - $ref: "#/components/parameters/Limit"\n      responses:\n        "200":\n          description: A page of sessions.\n          content:\n            application/json:\n              schema: {$ref: "#/components/schemas/SessionPage"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "403": {$ref: "#/components/responses/NotStaff"}\n  /v1/logins/ips:\n    get:\n      summary: The addresses an account's sessions came from, the latest first.\n      description: see_private's alone (403 "forbidden" below see_private). At most limit addresses, with no further page.\n      parameters:\n        - $ref: "#/components/parameters/ActingSession"\n        - {name: account, in: query, required: true, schema: {type: string}}\n        - $ref: "#/components/parameters/From"\n        - $ref: "#/components/parameters/To"\n        - $ref: "#/components/parameters/Limit"\n      responses:\n        "200":\n          description: The addresses.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  items:\n                    type: array\n                    items:\n                      type: object\n                      properties:\n                        ip: {type: string}\n                        sessions: {type: integer, format: int64}\n                        firstLogin: {type: integer, format: int64, description: "epoch ms"}\n                        lastLogin: {type: integer, format: int64, description: "epoch ms"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "403": {$ref: "#/components/responses/NotStaff"}\n  /v1/logins/accounts:\n    get:\n      summary: The accounts whose sessions came from an address or a prefix, the latest first.\n      description: see_private's alone (403 "forbidden" below see_private). At most limit accounts, with no further page.\n      parameters:\n        - $ref: "#/components/parameters/ActingSession"\n        - {$ref: "#/components/parameters/Ip"}\n        - $ref: "#/components/parameters/From"\n        - $ref: "#/components/parameters/To"\n        - $ref: "#/components/parameters/Limit"\n      responses:\n        "200":\n          description: The accounts.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  items:\n                    type: array\n                    items:\n                      type: object\n                      properties:\n                        accountId: {type: integer, format: int64}\n                        account: {type: string}\n                        sessions: {type: integer, format: int64}\n                        firstLogin: {type: integer, format: int64, description: "epoch ms"}\n                        lastLogin: {type: integer, format: int64, description: "epoch ms"}\n                        ips: {type: array, items: {type: string}, description: "the range's addresses it used"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "403": {$ref: "#/components/responses/NotStaff"}\n  /v1/login-refusals:\n    get:\n      summary: Refused logins, newest first.\n      description: |\n        A refused login a row: the name as typed, the account of that name where there is one, why (the answer's code\n        and its name), the client and the transport. Filtered by name, ip or neither. Staff only, addresses at the admin\n        rank, as /v1/logins.\n      parameters:\n        - $ref: "#/components/parameters/ActingSession"\n        - {name: name, in: query, schema: {type: string}, description: "the name as typed, matched ignoring case"}\n        - $ref: "#/components/parameters/Ip"\n        - $ref: "#/components/parameters/From"\n        - $ref: "#/components/parameters/To"\n        - $ref: "#/components/parameters/Before"\n        - $ref: "#/components/parameters/Limit"\n      responses:\n        "200":\n          description: A page of refusals.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  items: {type: array, items: {$ref: "#/components/schemas/LoginRefusal"}}\n                  next: {type: string, nullable: true}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "403": {$ref: "#/components/responses/NotStaff"}\n  /v1/filter-words:\n    get:\n      summary: The chat filter's lists, every world's.\n      description: |\n        The deployment's bad, good and alert words, each list in its order, as every world of it holds them (upstream's\n        badwords.txt, goodwords.txt and alertwords.txt). For a staff member alone: X-Map-Token carries their live world\n        map session's token, the browser's credential (403 "denied" otherwise; a session's id is no credential here),\n        whose group under the staff rules may manage the chat filter, manage_filter (Moderator and above by default; 403\n        "forbidden" below it). Each read writes a staff_read row, the reader's own.\n      parameters:\n        - $ref: "#/components/parameters/ActingToken"\n      responses:\n        "200":\n          description: The lists.\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  bad: {type: array, items: {type: string}}\n                  good: {type: array, items: {type: string}}\n                  alert: {type: array, items: {type: string}}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "403": {$ref: "#/components/responses/FilterDenied"}\n  /v1/filter-words/{list}:\n    parameters:\n      - $ref: "#/components/parameters/WordList"\n      - $ref: "#/components/parameters/ActingToken"\n    post:\n      summary: Put a word on a list.\n      description: |\n        The word, lower-cased, put on the list's end, as ::addbadword, ::addgoodword and ::addalertword put it on; every\n        running world filters with it from its next tick. A word of fewer than 3 characters, or of more than one line, is\n        refused; so is a bad or good word already bad or good, and an alert word already bad or alert. For a staff member\n        holding manage_filter, as for the lists' read. A staff row is written (action filter_words, detail {"list",\n        "removed", "added", "session", "peer"}, the staff member's own).\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              required: [word]\n              properties:\n                word: {type: string}\n      responses:\n        "200": {$ref: "#/components/responses/WordListAfter"}\n        "400": {$ref: "#/components/responses/BadRequest"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "403": {$ref: "#/components/responses/FilterDenied"}\n        "404": {description: "No such list (\\"not_found\\")."}\n        "422": {$ref: "#/components/responses/Rules"}\n  /v1/filter-words/{list}/{word}:\n    parameters:\n      - $ref: "#/components/parameters/WordList"\n      - name: word\n        in: path\n        required: true\n        schema: {type: string}\n        description: The word, matched lower-cased; URL-encoded.\n    delete:\n      summary: Take a word off a list.\n      description: |\n        The first of the word taken off the list, as ::removebadword and the rest take it; every running world from its\n        next tick. A staff row is written, as for a word put on.\n      responses:\n        "200": {$ref: "#/components/responses/WordListAfter"}\n        "401": {$ref: "#/components/responses/Unauthorized"}\n        "403": {$ref: "#/components/responses/FilterDenied"}\n        "404": {description: "No such list, or the list lacks the word (\\"not_found\\")."}\n  /openapi.yaml:\n    get:\n      summary: This document.\n      responses:\n        "200":\n          description: The spec.\n          content:\n            application/yaml:\n              schema: {type: string}\n        "401": {$ref: "#/components/responses/Unauthorized"}\ncomponents:\n  securitySchemes:\n    secret:\n      type: http\n      scheme: bearer\n      description: The shared secret, the first line of the config's admin.secret_file.\n  parameters:\n    Name:\n      name: name\n      in: path\n      required: true\n      schema: {type: string}\n      description: An account's name, matched ignoring case; URL-encoded (a space is %20).\n    Session:\n      name: session\n      in: path\n      required: true\n      schema: {type: string}\n      description: A world map session's id, as its login answered it.\n    ActingSession:\n      name: X-Map-Session\n      in: header\n      required: true\n      schema: {type: string}\n      description: The world map session id of the staff member the read is for; X-Map-Peer, when sent, is the address their request came from.\n    ActingToken:\n      name: X-Map-Token\n      in: header\n      required: true\n      schema: {type: string}\n      description: >-\n        The world map session token of the staff member the request is for, their browser's credential; X-Map-Peer,\n        when sent, is the address their request came from.\n    WordList:\n      name: list\n      in: path\n      required: true\n      schema: {type: string, enum: [bad, good, alert]}\n      description: A chat filter list.\n    Ip:\n      name: ip\n      in: query\n      schema: {type: string}\n      description: |\n        An IPv4 or IPv6 address, or one with /prefix (1.2.3.0/24, 2001:db8:1:2::/64); a prefix at least /8 of IPv4 or /16\n        of IPv6. see_private's alone.\n    From:\n      name: from\n      in: query\n      schema: {type: integer, format: int64}\n      description: "epoch ms: the login (or refusal) at or after it"\n    To:\n      name: to\n      in: query\n      schema: {type: integer, format: int64}\n      description: "epoch ms: the login (or refusal) before it"\n    Before:\n      name: before\n      in: query\n      schema: {type: string}\n      description: The next of the page before.\n    Limit:\n      name: limit\n      in: query\n      schema: {type: integer, minimum: 1, maximum: 500, default: 50}\n    User:\n      name: user\n      in: path\n      required: true\n      schema: {type: string}\n      description: >-\n        A user: #<id>, handle:<handle>, label:<label> (one only one user has), account:<name>, <provider>:<subject>, or a\n        bare account name or label; URL-encoded.\n  responses:\n    WordListAfter:\n      description: The list after the change, in its order.\n      content:\n        application/json:\n          schema:\n            type: object\n            properties:\n              list: {type: string}\n              words: {type: array, items: {type: string}}\n    FilterDenied:\n      description: |\n        Not for a live session: no X-Map-Token, or one no live session has ("denied"); or the staff member's group is\n        below manage_filter under the staff rules ("forbidden").\n      content:\n        application/json:\n          schema: {$ref: "#/components/schemas/Error"}\n    BadRequest:\n      description: A body or export that does not read ("bad_request", "bad_export"), or one too large ("too_large").\n      content:\n        application/json:\n          schema: {$ref: "#/components/schemas/Error"}\n    Unauthorized:\n      description: No shared secret, or the wrong one.\n      content:\n        application/json:\n          schema: {$ref: "#/components/schemas/Error"}\n    NotFound:\n      description: No account by the name ("not_found").\n      content:\n        application/json:\n          schema: {$ref: "#/components/schemas/Error"}\n    Conflict:\n      description: |\n        A world that is down or whose heartbeat is stale holds the account's session ("online", a rename); the name is\n        held ("taken"); the source character was imported before ("imported_before").\n      content:\n        application/json:\n          schema: {$ref: "#/components/schemas/Error"}\n    NotStaff:\n      description: |\n        The read is not for a live session: no X-Map-Session, or one not live ("denied"); or the reader's group is below\n        the read's capability under the staff rules ("forbidden").\n      content:\n        application/json:\n          schema: {$ref: "#/components/schemas/Error"}\n    Rules:\n      description: Against the rules ("rules"), a name, a password, a group, a duration, or a realm named for the group, a ban or a mute.\n      content:\n        application/json:\n          schema: {$ref: "#/components/schemas/Error"}\n  schemas:\n    User:\n      type: object\n      properties:\n        id: {type: integer, format: int64}\n        handle: {type: string}\n        label: {type: string}\n        test: {type: boolean, description: "a test login"}\n        group: {type: integer}\n        groupName: {type: string}\n        logins: {type: array, items: {type: string}, description: "the providers of their linked logins"}\n        accounts: {type: array, items: {type: string}, description: "their accounts' names"}\n    Error:\n      type: object\n      required: [error, message]\n      properties:\n        error: {type: string, enum: [unauthorized, not_found, online, taken, imported_before, rules, bad_request, bad_export, too_large, denied, method_not_allowed, database, internal]}\n        message: {type: string}\n    MapSession:\n      type: object\n      properties:\n        session: {type: string, description: "the id logs and its end name; not the token"}\n        expiresAt: {type: integer, format: int64, description: "epoch ms: when it ends unless used again"}\n        username: {type: string}\n        group: {type: integer}\n        groupName: {type: string}\n        staff: {type: boolean, description: "the group is staff under the staff rules, and no ban holds the account"}\n        characters:\n          type: array\n          items: {type: string}\n          description: "the names of the characters the session owns, in every realm"\n    NameCheck:\n      type: object\n      properties:\n        name: {type: string}\n        available: {type: boolean}\n        reason: {type: string, nullable: true}\n    Account:\n      type: object\n      properties:\n        id: {type: integer, format: int64}\n        username: {type: string}\n        formerName: {type: string}\n        createdAt: {type: integer, format: int64, description: "epoch seconds"}\n        creationIp: {type: string}\n        session:\n          nullable: true\n          description: "the world holding the session; null when offline"\n          type: object\n          properties:\n            world: {type: integer}\n            worldName: {type: string}\n            live: {type: boolean, description: "the world is up with a fresh heartbeat"}\n        group: {type: integer, description: "the account's, in every realm"}\n        groupName: {type: string}\n        bannedUntil: {type: integer, format: int64, description: "epoch ms, -1 for good, 0 none"}\n        muteExpires: {type: integer, format: int64, description: "epoch ms, -1 for good, 0 none"}\n        globalMute: {type: integer, format: int64, description: "global chat's: epoch ms, -1 for good, 0 none"}\n        characters:\n          type: array\n          description: "one per realm the account has played in"\n          items:\n            type: object\n            properties:\n              realm: {type: string}\n              id: {type: integer, format: int64}\n              lastLogin: {type: integer, format: int64, description: "epoch seconds, 0 never"}\n              lastIp: {type: string}\n        formerNames:\n          type: array\n          items:\n            type: object\n            properties:\n              name: {type: string}\n              changeType: {type: integer}\n              changedAt: {type: integer, format: int64}\n              changedBy: {type: string}\n              reason: {type: string}\n        imports:\n          type: array\n          items:\n            type: object\n            properties:\n              id: {type: integer, format: int64}\n              sourceServer: {type: string}\n              sourceAccount: {type: integer, format: int64}\n              sourceUsername: {type: string}\n              realm: {type: string}\n    Figures:\n      type: object\n      description: "the character as its login loaded it, or as its final save wrote it; a session ended with no save has x, y and totalLevel alone"\n      properties:\n        x: {type: integer, nullable: true}\n        y: {type: integer, nullable: true}\n        combat: {type: integer, nullable: true}\n        totalLevel: {type: integer, nullable: true}\n        coins: {type: integer, format: int64, nullable: true, description: "carried and banked"}\n        wealth: {type: integer, format: int64, nullable: true, description: "every item worn, carried and banked at its default price"}\n        playedMs: {type: integer, format: int64, nullable: true, description: "total_played, game ms"}\n    Client:\n      type: object\n      properties:\n        webSocket: {type: boolean}\n        tls: {type: boolean, nullable: true, description: "a WebSocket's: whether it came over TLS"}\n        userAgent: {type: string, nullable: true, description: "a WebSocket's handshake's"}\n        origin: {type: string, nullable: true}\n        family: {type: string, nullable: true, description: "the protocol family it was served as: custom, r235, r177, ..."}\n        version: {type: integer}\n        android: {type: boolean}\n        clientUid: {type: integer, format: int64, nullable: true, description: "a custom client's uid; see_private's alone"}\n        hash: {type: string, nullable: true, description: "a custom client's map hash"}\n    Session:\n      type: object\n      properties:\n        id: {type: string, description: "the world instance and the session's number in it"}\n        world: {type: integer}\n        realm: {type: string}\n        accountId: {type: integer, format: int64}\n        account: {type: string}\n        characterId: {type: integer, format: int64}\n        username: {type: string, description: "the character's name at the login"}\n        userId: {type: integer, format: int64, nullable: true, description: "the user's, once users exist"}\n        loginAt: {type: integer, format: int64, description: "epoch ms"}\n        logoutAt: {type: integer, format: int64, nullable: true, description: "epoch ms; null while open"}\n        durationMs: {type: integer, format: int64, nullable: true}\n        end: {type: string, nullable: true, enum: [logout, idle, client_timeout, connection_lost, kicked, banned, session_lost, error, server_stop, server_restart, unknown]}\n        endDetail: {type: string, nullable: true, description: "what the end's caller said: a plugin's reason, the failure"}\n        endEstimated: {type: boolean, description: "closed as its instance went down, at its last heartbeat (the database's clock)"}\n        reconnect: {type: boolean}\n        response: {type: integer, description: "the login's answer, before a client's translation of it"}\n        ip: {type: string, description: "the socket's; see_private's alone"}\n        port: {type: integer, description: "see_private's alone"}\n        forwardedFor: {type: string, nullable: true, description: "a WebSocket's X-Forwarded-For as sent, never trusted; see_private's alone"}\n        client: {$ref: "#/components/schemas/Client"}\n        atLogin: {$ref: "#/components/schemas/Figures"}\n        atLogout:\n          nullable: true\n          allOf: [{$ref: "#/components/schemas/Figures"}]\n    SessionPage:\n      type: object\n      properties:\n        items: {type: array, items: {$ref: "#/components/schemas/Session"}}\n        next: {type: string, nullable: true}\n    LoginRefusal:\n      type: object\n      properties:\n        id: {type: integer, format: int64}\n        at: {type: integer, format: int64, description: "epoch ms"}\n        world: {type: integer}\n        realm: {type: string}\n        name: {type: string, description: "as typed"}\n        accountId: {type: integer, format: int64, nullable: true}\n        characterId: {type: integer, format: int64, nullable: true}\n        refusal: {type: string, enum: [database_error, invalid_credentials, already_logged_in, client_outdated, ip_in_use, attempts_exceeded, banned, banned_permanently, world_full, members_only, not_accepting, other]}\n        response: {type: integer}\n        reconnect: {type: boolean}\n        ip: {type: string, description: "see_private's alone"}\n        port: {type: integer, description: "see_private's alone"}\n        forwardedFor: {type: string, nullable: true, description: "see_private's alone"}\n        client: {$ref: "#/components/schemas/Client"}\n
+> POST /openapi.yaml
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> GET /openapi.yaml/x
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1/openapi.yaml
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> OPTIONS /v1/health
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/names/Nobody
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/accounts
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/accounts/Nobody
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/accounts/Nobody/password
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/accounts/Nobody/group
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/accounts/Nobody/bans
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/accounts/Nobody/mute
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/accounts/Nobody/rename
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/users
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/users/%231
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/users/%231/accounts
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/users/%231/sessions
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/users/%231/sessions/none
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/imports
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/map-sessions/resolve
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/map-sessions/logout
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/map-sessions/none
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/map-sessions/none/end
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/logins
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/logins/online
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/logins/ips
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/logins/accounts
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/login-refusals
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/filter-words
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/filter-words/bad
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /v1/filter-words/bad/none
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> OPTIONS /openapi.yaml
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+
+scenario the_websites_lookup
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+= 201 application/json
+< {"id":1,"username":"Kestrel","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> GET /v1/accounts/Kestrel
+= 200 application/json
+< {"id":1,"username":"Kestrel","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+
+scenario login_history
+> POST /v1/accounts
+B {"name":"Ada","password":"hunter22"}
+= 201 application/json
+< {"id":1,"username":"Ada","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts
+B {"name":"Mo","password":"hunter22"}
+= 201 application/json
+< {"id":2,"username":"Mo","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts
+B {"name":"Pat","password":"hunter22"}
+= 201 application/json
+< {"id":3,"username":"Pat","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts
+B {"name":"Zed","password":"hunter22"}
+= 201 application/json
+< {"id":4,"username":"Zed","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> PUT /v1/accounts/Ada/group
+B {"group":1}
+= 200 application/json
+< {"username":"Ada","before":10,"group":1}
+> PUT /v1/accounts/Mo/group
+B {"group":3}
+= 200 application/json
+< {"username":"Mo","before":10,"group":3}
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-ada', 'Ada', 'Ada', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Ada'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55101', sha256(convert_to('tokAda1____________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.1', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Ada' AND l.provider = 'discord'
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-mo', 'Mo', 'Mo', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Mo'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55102', sha256(convert_to('tokMo2_____________________________________', 'UTF8')), l.user_id, l.id, true, 1794618000000, 1794618000000, 1797210000000, '10.0.0.1', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Mo' AND l.provider = 'discord'
+sql INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port, websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, logout_ms, logout_reason) VALUES (1000, 7, 1, 1, 1, (SELECT id FROM accounts WHERE username = 'Pat'), 11, 'Pat', '10.0.0.5', '10.0.0.5', 50001, false, 'custom', 10010, false, 99, false, 64, 120, 5000, 'logout')
+sql INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port, websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, logout_ms, logout_reason) VALUES (6000, 7, 2, 1, 1, (SELECT id FROM accounts WHERE username = 'Pat'), 11, 'Pat', '10.0.0.77', '10.0.0.77', 50002, false, 'custom', 10010, false, 99, false, 64, 120, null, null)
+sql INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port, websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, logout_ms, logout_reason) VALUES (7000, 7, 3, 2, 1, (SELECT id FROM accounts WHERE username = 'Pat'), 11, 'Pat', '2001:db8:1:3::1', '2001:db8:1:3::1', 50003, false, 'custom', 10010, false, 99, false, 64, 120, null, null)
+sql INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port, websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, logout_ms, logout_reason) VALUES (2000, 7, 4, 2, 1, (SELECT id FROM accounts WHERE username = 'Zed'), 12, 'Zed', '10.0.0.200', '10.0.0.200', 50004, false, 'custom', 10010, false, 99, false, 64, 120, 9000, 'logout')
+sql INSERT INTO game_session_log (login_ms, instance, seq, world, realm, account_id, character_id, username, ip, net, port, websocket, client_family, client_version, android, client_uid, reconnect, response, login_x, logout_ms, logout_reason) VALUES (3000, 7, 5, 1, 1, (SELECT id FROM accounts WHERE username = 'Zed'), 12, 'Zed', '2001:db8:1:2::5', '2001:db8:1:2::5', 50005, false, 'custom', 10010, false, 99, false, 64, 120, 4000, 'logout')
+sql INSERT INTO login_refusals (at_ms, world, realm, name, account_id, refusal, response, reconnect, ip, net, port, websocket, client_version, android) VALUES (8000, 1, 1, 'PAT', (SELECT id FROM accounts WHERE username = 'Pat'), 'invalid_credentials', 3, false, '10.9.9.9', '10.9.9.9', 1, false, 10010, false), (8500, 1, 1, 'nobody', null, 'attempts_exceeded', 7, false, '10.9.9.10', '10.9.9.10', 1, false, 10010, false)
+> GET /v1/logins?account=Pat
+= 403 application/json
+< {"error":"denied","message":"the login history is read for a staff member: X-Map-Session names their live world map session"}
+> GET /v1/logins?account=Pat
+H X-Map-Session: 
+= 403 application/json
+< {"error":"denied","message":"the login history is read for a staff member: X-Map-Session names their live world map session"}
+> GET /v1/logins?account=Pat
+H X-Map-Session: no-such-session
+= 403 application/json
+< {"error":"denied","message":"the login history is read for a staff member: X-Map-Session names their live world map session"}
+> GET /v1/logins?account=Pat
+H X-Map-Token: tokAda1____________________________________
+= 403 application/json
+< {"error":"denied","message":"the login history is read for a staff member: X-Map-Session names their live world map session"}
+> GET /v1/logins?account=Pat
+= 403 application/json
+< {"error":"denied","message":"the login history is read for a staff member: X-Map-Session names their live world map session"}
+> GET /v1/logins?account=Pat
+A -
+H X-Map-Session: 00000000000000000000000005e55101
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+> GET /v1/logins?account=pat
+H X-Map-Session: 00000000000000000000000005e55102
+= 200 application/json
+< {"items":[{"id":"7-3","world":2,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":7000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-2","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":6000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-1","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":1000,"logoutAt":5000,"durationMs":4000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55102
+= 403 application/json
+< {"error":"forbidden","message":"Mo's group (3) may not see_private"}
+> GET /v1/logins/ips?account=Pat
+H X-Map-Session: 00000000000000000000000005e55102
+= 403 application/json
+< {"error":"forbidden","message":"Mo's group (3) may not see_private"}
+> GET /v1/logins/accounts?ip=10.0.0.0%2F24
+H X-Map-Session: 00000000000000000000000005e55102
+= 403 application/json
+< {"error":"forbidden","message":"Mo's group (3) may not see_private"}
+> GET /v1/login-refusals?ip=10.9.9.9
+H X-Map-Session: 00000000000000000000000005e55102
+= 403 application/json
+< {"error":"forbidden","message":"Mo's group (3) may not see_private"}
+> GET /v1/logins/online?at=3500&ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55102
+= 403 application/json
+< {"error":"forbidden","message":"Mo's group (3) may not see_private"}
+> GET /v1/logins?account=Pat
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-3","world":2,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":7000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"2001:db8:1:3::1","port":50003,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-2","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":6000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.77","port":50002,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-1","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":1000,"logoutAt":5000,"durationMs":4000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.5","port":50001,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?account=PAT
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-3","world":2,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":7000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"2001:db8:1:3::1","port":50003,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-2","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":6000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.77","port":50002,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-1","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":1000,"logoutAt":5000,"durationMs":4000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.5","port":50001,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?character=12
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-5","world":1,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":3000,"logoutAt":4000,"durationMs":1000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"2001:db8:1:2::5","port":50005,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}},{"id":"7-4","world":2,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":2000,"logoutAt":9000,"durationMs":7000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.200","port":50004,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-1","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":1000,"logoutAt":5000,"durationMs":4000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.5","port":50001,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?ip=10.0.0.50
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[],"next":null}
+> GET /v1/logins?ip=10.0.0.0%2F24
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-2","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":6000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.77","port":50002,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-4","world":2,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":2000,"logoutAt":9000,"durationMs":7000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.200","port":50004,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}},{"id":"7-1","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":1000,"logoutAt":5000,"durationMs":4000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.5","port":50001,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?ip=10.0.0.99%2F24
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-2","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":6000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.77","port":50002,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-4","world":2,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":2000,"logoutAt":9000,"durationMs":7000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.200","port":50004,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}},{"id":"7-1","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":1000,"logoutAt":5000,"durationMs":4000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.5","port":50001,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?ip=2001%3Adb8%3A1%3A2%3A%3A%2F64
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-5","world":1,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":3000,"logoutAt":4000,"durationMs":1000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"2001:db8:1:2::5","port":50005,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?ip=2001%3Adb8%3A1%3A%3A%2F48
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-3","world":2,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":7000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"2001:db8:1:3::1","port":50003,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-5","world":1,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":3000,"logoutAt":4000,"durationMs":1000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"2001:db8:1:2::5","port":50005,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?account=Pat&world=2
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-3","world":2,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":7000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"2001:db8:1:3::1","port":50003,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null}],"next":null}
+> GET /v1/logins?account=Pat&from=2000&to=7000
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-2","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":6000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.77","port":50002,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null}],"next":null}
+> GET /v1/logins?account=Pat&limit=2
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-3","world":2,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":7000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"2001:db8:1:3::1","port":50003,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-2","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":6000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.77","port":50002,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null}],"next":"6000:7:2"}
+> GET /v1/logins?account=Pat&limit=2&before=6000%3A7%3A2
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-1","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":1000,"logoutAt":5000,"durationMs":4000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.5","port":50001,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?account=Pat&limit=600
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-3","world":2,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":7000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"2001:db8:1:3::1","port":50003,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-2","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":6000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.77","port":50002,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-1","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":1000,"logoutAt":5000,"durationMs":4000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.5","port":50001,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?account=Pat&limit=%201%20
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-3","world":2,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":7000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"2001:db8:1:3::1","port":50003,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null}],"next":"7000:7:3"}
+> GET /v1/logins?account=Pat&account=Zed
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-5","world":1,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":3000,"logoutAt":4000,"durationMs":1000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"2001:db8:1:2::5","port":50005,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}},{"id":"7-4","world":2,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":2000,"logoutAt":9000,"durationMs":7000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.200","port":50004,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?account=Pat&world=99999999999
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[],"next":null}
+> GET /v1/logins?character=11&ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":"7-1","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":1000,"logoutAt":5000,"durationMs":4000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"ip":"10.0.0.5","port":50001,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"clientUid":99,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins?ip=10.0.0.5&ip=
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"ip is an IPv4 or IPv6 address, or one with /prefix: "}
+> GET /v1/logins?account=
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[],"next":null}
+> GET /v1/logins?account=Nobody
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[],"next":null}
+> GET /v1/logins?account=Pat&before=0%3A0%3A0
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[],"next":null}
+> GET /v1/logins
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"one of character, account or ip is required"}
+> GET /v1/logins?ip=nonsense
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"ip is an IPv4 or IPv6 address, or one with /prefix: nonsense"}
+> GET /v1/logins?ip=10.0.0.0%2F4
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"ip's prefix is 8 to 32 bits: 10.0.0.0/4"}
+> GET /v1/logins?ip=2001%3Adb8%3A%3A%2F8
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"ip's prefix is 16 to 128 bits: 2001:db8::/8"}
+> GET /v1/logins?account=Pat&before=x
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"before is a cursor a page gave as its next: x"}
+> GET /v1/logins?character=x
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"character is a whole number"}
+> GET /v1/logins/online
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"at is required: the wall ms to read who was online at"}
+> GET /v1/logins?account=Pat&limit=0
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"limit is 1 or more"}
+> GET /v1/logins/ips
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"account is required"}
+> GET /v1/logins/accounts
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"ip is required"}
+> GET /v1/logins/online?at=3500&ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"ip is no filter of who was online: read /v1/logins?ip= for an address's sessions"}
+> GET /v1/logins?account=Pat&limit=-5
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"limit is 1 or more"}
+> GET /v1/logins?account=Pat&from=1.5
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"from is a whole number"}
+> GET /v1/logins/online?at=x
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"at is a whole number"}
+> GET /v1/logins?ip=10.0.0.0%2F33
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"ip's prefix is 8 to 32 bits: 10.0.0.0/33"}
+> GET /v1/logins?ip=%25
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"ip is an IPv4 or IPv6 address, or one with /prefix: %"}
+> GET /v1/logins/nope
+H X-Map-Session: 00000000000000000000000005e55101
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1/logins/online/x
+H X-Map-Session: 00000000000000000000000005e55101
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1/login-refusals/x
+H X-Map-Session: 00000000000000000000000005e55101
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> POST /v1/logins
+H X-Map-Session: 00000000000000000000000005e55101
+B {}
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> POST /v1/logins/nope
+H X-Map-Session: 00000000000000000000000005e55101
+B {}
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1/logins/online?at=3500
+H X-Map-Session: 00000000000000000000000005e55102
+= 200 application/json
+< {"items":[{"id":"7-5","world":1,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":3000,"logoutAt":4000,"durationMs":1000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}},{"id":"7-4","world":2,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":2000,"logoutAt":9000,"durationMs":7000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}},{"id":"7-1","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":1000,"logoutAt":5000,"durationMs":4000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins/online?at=3500&world=1
+H X-Map-Session: 00000000000000000000000005e55102
+= 200 application/json
+< {"items":[{"id":"7-5","world":1,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":3000,"logoutAt":4000,"durationMs":1000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}},{"id":"7-1","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":1000,"logoutAt":5000,"durationMs":4000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins/online?at=7000
+H X-Map-Session: 00000000000000000000000005e55102
+= 200 application/json
+< {"items":[{"id":"7-3","world":2,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":7000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-2","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":6000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-4","world":2,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":2000,"logoutAt":9000,"durationMs":7000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":null}
+> GET /v1/logins/online?at=9000
+H X-Map-Session: 00000000000000000000000005e55102
+= 200 application/json
+< {"items":[{"id":"7-3","world":2,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":7000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null},{"id":"7-2","world":1,"realm":"radium","accountId":3,"account":"Pat","characterId":11,"username":"Pat","userId":null,"loginAt":6000,"logoutAt":null,"durationMs":null,"end":null,"endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":null}],"next":null}
+> GET /v1/logins/online?at=3500&limit=1
+H X-Map-Session: 00000000000000000000000005e55102
+= 200 application/json
+< {"items":[{"id":"7-5","world":1,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":3000,"logoutAt":4000,"durationMs":1000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":"3000:7:5"}
+> GET /v1/logins/online?at=3500&limit=1&before=3000%3A7%3A5
+H X-Map-Session: 00000000000000000000000005e55102
+= 200 application/json
+< {"items":[{"id":"7-4","world":2,"realm":"radium","accountId":4,"account":"Zed","characterId":12,"username":"Zed","userId":null,"loginAt":2000,"logoutAt":9000,"durationMs":7000,"end":"logout","endDetail":null,"endEstimated":false,"reconnect":false,"response":64,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":"custom","version":10010,"android":false,"hash":null},"atLogin":{"x":120,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null},"atLogout":{"x":null,"y":null,"combat":null,"totalLevel":null,"coins":null,"wealth":null,"playedMs":null}}],"next":"2000:7:4"}
+> GET /v1/logins/ips?account=Pat
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"ip":"2001:db8:1:3::1","sessions":1,"firstLogin":7000,"lastLogin":7000},{"ip":"10.0.0.77","sessions":1,"firstLogin":6000,"lastLogin":6000},{"ip":"10.0.0.5","sessions":1,"firstLogin":1000,"lastLogin":1000}]}
+> GET /v1/logins/ips?account=pat&limit=1
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"ip":"2001:db8:1:3::1","sessions":1,"firstLogin":7000,"lastLogin":7000}]}
+> GET /v1/logins/ips?account=Pat&from=6500
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"ip":"2001:db8:1:3::1","sessions":1,"firstLogin":7000,"lastLogin":7000}]}
+> GET /v1/logins/accounts?ip=10.0.0.0%2F24
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"accountId":3,"account":"Pat","sessions":2,"firstLogin":1000,"lastLogin":6000,"ips":["10.0.0.5","10.0.0.77"]},{"accountId":4,"account":"Zed","sessions":1,"firstLogin":2000,"lastLogin":2000,"ips":["10.0.0.200"]}]}
+> GET /v1/logins/accounts?ip=10.0.0.5
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"accountId":3,"account":"Pat","sessions":1,"firstLogin":1000,"lastLogin":1000,"ips":["10.0.0.5"]}]}
+> GET /v1/login-refusals
+H X-Map-Session: 00000000000000000000000005e55102
+= 200 application/json
+< {"items":[{"id":2,"at":8500,"world":1,"realm":"radium","name":"nobody","accountId":null,"characterId":null,"refusal":"attempts_exceeded","response":7,"reconnect":false,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":null,"version":10010,"android":false,"hash":null}},{"id":1,"at":8000,"world":1,"realm":"radium","name":"PAT","accountId":3,"characterId":null,"refusal":"invalid_credentials","response":3,"reconnect":false,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":null,"version":10010,"android":false,"hash":null}}],"next":null}
+> GET /v1/login-refusals?name=pat
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":1,"at":8000,"world":1,"realm":"radium","name":"PAT","accountId":3,"characterId":null,"refusal":"invalid_credentials","response":3,"reconnect":false,"ip":"10.9.9.9","port":1,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":null,"version":10010,"android":false,"clientUid":null,"hash":null}}],"next":null}
+> GET /v1/login-refusals?ip=10.9.9.10
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":2,"at":8500,"world":1,"realm":"radium","name":"nobody","accountId":null,"characterId":null,"refusal":"attempts_exceeded","response":7,"reconnect":false,"ip":"10.9.9.10","port":1,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":null,"version":10010,"android":false,"clientUid":null,"hash":null}}],"next":null}
+> GET /v1/login-refusals?limit=1
+H X-Map-Session: 00000000000000000000000005e55102
+= 200 application/json
+< {"items":[{"id":2,"at":8500,"world":1,"realm":"radium","name":"nobody","accountId":null,"characterId":null,"refusal":"attempts_exceeded","response":7,"reconnect":false,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":null,"version":10010,"android":false,"hash":null}}],"next":"8500:2"}
+> GET /v1/login-refusals?limit=1&before=8500%3A1
+H X-Map-Session: 00000000000000000000000005e55102
+= 200 application/json
+< {"items":[{"id":1,"at":8000,"world":1,"realm":"radium","name":"PAT","accountId":3,"characterId":null,"refusal":"invalid_credentials","response":3,"reconnect":false,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":null,"version":10010,"android":false,"hash":null}}],"next":null}
+> GET /v1/login-refusals?from=8200&to=9000
+H X-Map-Session: 00000000000000000000000005e55101
+= 200 application/json
+< {"items":[{"id":2,"at":8500,"world":1,"realm":"radium","name":"nobody","accountId":null,"characterId":null,"refusal":"attempts_exceeded","response":7,"reconnect":false,"ip":"10.9.9.10","port":1,"forwardedFor":null,"client":{"webSocket":false,"tls":null,"userAgent":null,"origin":null,"family":null,"version":10010,"android":false,"clientUid":null,"hash":null}}],"next":null}
+> GET /v1/login-refusals?before=x
+H X-Map-Session: 00000000000000000000000005e55101
+= 400 application/json
+< {"error":"bad_request","message":"before is a cursor a page gave as its next: x"}
+> PUT /v1/accounts/Mo/group
+B {"group":10}
+= 200 application/json
+< {"username":"Mo","before":3,"group":10}
+> GET /v1/logins?account=Pat
+H X-Map-Session: 00000000000000000000000005e55102
+= 403 application/json
+< {"error":"denied","message":"the login history is read for a staff member: X-Map-Session names their live world map session"}
+
+scenario the_frame
+> POST /v1/accounts
+B {"name":"Bob","password":"hunter22"}
+= 201 application/json
+< {"id":1,"username":"Bob","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 200 application/json
+< {"ok":true}
+R GET /v1/health HTTP/1.0\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\n\r\n
+= 200 application/json
+< {"ok":true}
+R GET /v1/health\r\nHost: x\r\n\r\n
+= 400 text/html
+< <h1>400 Bad Request</h1>Bad request line
+R GET\r\n\r\n
+= 400 text/html
+< <h1>400 Bad Request</h1>Bad request line
+R GET /v1/health HTTP/1.1\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 400 text/html
+< <h1>400 Bad Request</h1>Missing Host header
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nHost: y\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 400 text/html
+< <h1>400 Bad Request</h1>Multiple Host headers
+R GET /v1/health HTTP/1.1\r\nHost: x,y\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 400 text/html
+< <h1>400 Bad Request</h1>Multiple Host header values
+R GET /v1/he%zzalth HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 400 text/html
+< <h1>400 Bad Request</h1>Bad request URI
+R GET /v1/a[1] HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 400 text/html
+< <h1>400 Bad Request</h1>Bad request URI
+R GET //v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 400 text/html
+< <h1>400 Bad Request</h1>Bad request URI
+R GET v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 404 text/html
+< <h1>404 Not Found</h1>No context found for request
+R GET http://x/v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 200 application/json
+< {"ok":true}
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nBad Name: y\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 400 text/html
+< <h1>400 Bad Request</h1>Header key contains illegal characters
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nContent-Length: 2\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}
+= 400 text/html
+< <h1>400 Bad Request</h1>Conflicting or malformed headers detected
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nContent-Length: 2\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n{}
+= 400 text/html
+< <h1>400 Bad Request</h1>Conflicting or malformed headers detected
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nTransfer-Encoding: gzip\r\nConnection: close\r\n\r\n{}
+= 501 text/html
+< <h1>501 Not Implemented</h1>Unsupported Transfer-Encoding value
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nContent-Length: x\r\nConnection: close\r\n\r\n{}
+= 400 text/html
+< <h1>400 Bad Request</h1>NumberFormatException thrown
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nContent-Length: -1\r\nConnection: close\r\n\r\n{}
+= 400 text/html
+< <h1>400 Bad Request</h1>Illegal Content-Length value
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\ne\r\n{"name":"Chu",\r\n17;x=y\r\n"password":"hunter22"}\r\n0\r\n\r\n
+= 500 application/json
+< {"error":"internal","message":"the request failed; the server's log says why"}
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\ne\r\n{"name":"Chu",\r\n16;x=y\r\n"password":"hunter22"}\r\n0\r\n\r\n
+= 201 application/json
+< {"id":2,"username":"Chu","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nExpect: 100-continue\r\nContent-Length: 36\r\nConnection: close\r\n\r\n{"name":"Exp","password":"hunter22"}
+= 201 application/json
+< {"id":3,"username":"Exp","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+R HEAD /v1/accounts/Bob HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 405 application/json
+< 
+R BREW /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+R get /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nauthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 200 application/json
+< {"ok":true}
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer nope\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nAuthorization: Bearer nope\r\nConnection: close\r\n\r\n
+= 200 application/json
+< {"ok":true}
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization:\r\n Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 200 application/json
+< {"ok":true}
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\xe9\r\nConnection: close\r\n\r\n
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+R \r\n\r\nGET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 200 application/json
+< {"ok":true}
+R GET /v1/health HTTP/1.1\nHost: x\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\nConnection: close\n\n
+= 200 application/json
+< {"ok":true}
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\n\r\nGET /v1/names/Bob HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 200 application/json
+< {"ok":true}
+= 200 application/json
+< {"name":"Bob","available":false,"reason":"Bob is taken"}
+R POST /v1/accounts HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nContent-Length: 5\r\n\r\n{}   GET /v1/health HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer 0123456789abcdef0123456789abcdef-test\r\nConnection: close\r\n\r\n
+= 400 application/json
+< {"error":"bad_request","message":"name is required"}
+= 200 application/json
+< {"ok":true}
+R GET /v1/health HTTP/1.1\r\nHost: x\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabcd
+= 401 application/json
+< {"error":"unauthorized","message":"a request carries the shared secret: Authorization: Bearer <secret>"}
+> POST /v1/accounts
+B {"name":"Deep","password":"x","z":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: nested too deep at character 66"}
+> POST /v1/accounts
+B {"name":"Deep","password":"x","z":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}
+= 422 application/json
+< {"error":"rules","message":"a password is 4 to 20 characters"}
+> POST /v1/accounts
+B {"name":"Trail","password":"hunter22"} x
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: text after the value at character 39"}
+> POST /v1/accounts
+B {"name":"Ctl\x01","password":"hunter22"}
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: a control character in a string at character 12"}
+> POST /v1/accounts
+B {"name":"Esc\\q","password":"hunter22"}
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: an unknown escape at character 13"}
+> POST /v1/accounts
+B {"name":"Uni\\u0041","password":"hunter22"}
+= 201 application/json
+< {"id":4,"username":"UniA","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts
+B {"name":"Sur\\ud800","password":"hunter22"}
+= 422 application/json
+< {"error":"rules","message":"a name holds letters, digits and single spaces, with none at either end"}
+> POST /v1/accounts
+B {"name":"Hex\\u12zz","password":"hunter22"}
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: a \\\\u escape is not hex at character 14"}
+> POST /v1/accounts
+B {"name":12,"password":"hunter22"}
+= 400 application/json
+< {"error":"bad_request","message":"name is a string"}
+> POST /v1/accounts
+B {"name":"Num","password":"hunter22","adminOnly":1}
+= 400 application/json
+< {"error":"bad_request","message":"adminOnly is true or false"}
+> POST /v1/accounts
+B {"name":"Dup","name":"Dup2","password":"hunter22"}
+= 201 application/json
+< {"id":5,"username":"Dup2","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts
+B {"name":"Big","password":"hunter22","x":99999999999999999999}
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: not a number at character 40"}
+> POST /v1/accounts
+B {"name":"Flt","password":"hunter22","x":1.5e3}
+= 201 application/json
+< {"id":6,"username":"Flt","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/accounts
+B "text"
+= 400 application/json
+< {"error":"bad_request","message":"the body is a JSON object"}
+> POST /v1/accounts
+B null
+= 400 application/json
+< {"error":"bad_request","message":"the body is a JSON object"}
+> POST /v1/accounts
+B 
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: a value is missing at character 0"}
+> POST /v1/accounts
+B \xff\xfe
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: not a value at character 0"}
+> POST /v1/accounts/Bob/bans
+B {"minutes":5.0}
+= 400 application/json
+< {"error":"bad_request","message":"minutes is a whole number"}
+> POST /v1/accounts/Bob/bans
+B {"minutes":99999999999}
+= 201 application/json
+< {"until":6001794617940000}
+> POST /v1/accounts/Bob/bans
+B {"minutes":-5}
+= 422 application/json
+< {"error":"rules","message":"a ban is -1 minutes (for good) or more than 0; unban lifts one"}
+> POST /v1/accounts/Bob/bans
+B {"minutes":5,"by":7}
+= 400 application/json
+< {"error":"bad_request","message":"by is a string"}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":5,"globalChatOnly":"yes"}
+= 400 application/json
+< {"error":"bad_request","message":"globalChatOnly is true or false"}
+> PUT /v1/accounts/Bob/mute
+B {"minutes":5,"globalChatOnly":null}
+= 200 application/json
+< {"until":1794618300000,"globalChatOnly":false}
+> POST /v1/accounts
+Z 65537
+= 413 application/json
+< {"error":"too_large","message":"the body is larger than 65536 bytes"}
+> POST /v1/accounts
+Z 65536
+= 400 application/json
+< {"error":"bad_request","message":"the body is not JSON: not a value at character 0"}
+> GET /v1/accounts/Bob?x=%zz
+= 400 text/html
+< <h1>400 Bad Request</h1>Bad request URI
+> GET /v1/accounts/Bob?x=%
+= 400 text/html
+< <h1>400 Bad Request</h1>Bad request URI
+> GET /v1/accounts/Bob?&&
+= 200 application/json
+< {"id":1,"username":"Bob","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":6001794617940000,"muteExpires":1794618300000,"globalMute":1794618300000,"characters":[],"formerNames":[],"imports":[]}
+> GET /v1/accounts/Bob?realm
+= 200 application/json
+< {"id":1,"username":"Bob","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":6001794617940000,"muteExpires":1794618300000,"globalMute":1794618300000,"characters":[],"formerNames":[],"imports":[]}
+> DELETE /v1/accounts/Bob/bans?realm
+= 422 application/json
+< {"error":"rules","message":"the group, a ban and a mute are the whole account's, in every realm: name no realm"}
+> DELETE /v1/accounts/Bob/bans?re%61lm=x
+= 422 application/json
+< {"error":"rules","message":"the group, a ban and a mute are the whole account's, in every realm: name no realm"}
+> DELETE /v1/accounts/Bob/bans?x=1&
+= 200 application/json
+< {"lifted":1}
+> GET /v1/accounts/B%6Fb
+= 200 application/json
+< {"id":1,"username":"Bob","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":1794618300000,"globalMute":1794618300000,"characters":[],"formerNames":[],"imports":[]}
+> GET /v1/accounts/%42ob/
+= 200 application/json
+< {"id":1,"username":"Bob","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":1794618300000,"globalMute":1794618300000,"characters":[],"formerNames":[],"imports":[]}
+> GET /v1/accounts/Bob#frag
+= 200 application/json
+< {"id":1,"username":"Bob","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":1794618300000,"globalMute":1794618300000,"characters":[],"formerNames":[],"imports":[]}
+> GET /v1/names/%C3
+= 200 application/json
+< {"name":"�","available":false,"reason":"a name holds letters, digits and single spaces, with none at either end"}
+> GET /v1/names/%
+= 400 text/html
+< <h1>400 Bad Request</h1>Bad request URI
+> GET /v1/names/%2
+= 400 text/html
+< <h1>400 Bad Request</h1>Bad request URI
+> GET /v1/names/a%20b%20c%20d%20e%20f%20g%20h
+= 200 application/json
+< {"name":"a b c d e f g h","available":false,"reason":"a name is two to twelve characters"}
+> GET /v1/names/Mod%20%20Bob
+= 200 application/json
+< {"name":"Mod  Bob","available":false,"reason":"Mod  Bob is not allowed"}
+> GET /v1/names/%20Bob
+= 200 application/json
+< {"name":" Bob","available":false,"reason":"a name holds letters, digits and single spaces, with none at either end"}
+> GET /v1/names/Global
+= 200 application/json
+< {"name":"Global","available":false,"reason":"Global is not allowed"}
+> GET /v1/names/ab
+= 200 application/json
+< {"name":"ab","available":true,"reason":null}
+> GET /v1/names/abcdefghijklm
+= 200 application/json
+< {"name":"abcdefghijklm","available":false,"reason":"a name is two to twelve characters"}
+> GET /v1/names/bob_x
+= 200 application/json
+< {"name":"bob_x","available":false,"reason":"a name holds letters, digits and single spaces, with none at either end"}
+> GET /v1/names/b%C3%B6b
+= 200 application/json
+< {"name":"böb","available":false,"reason":"a name holds letters, digits and single spaces, with none at either end"}
+
+scenario users
+sql CREATE SEQUENCE proof_handles
+sql CREATE OR REPLACE FUNCTION user_handle() RETURNS text LANGUAGE sql VOLATILE AS $$ SELECT 'hdl' || lpad(nextval('proof_handles')::text, 5, '0') $$
+> POST /v1/accounts
+B {"name":"Kestrel","password":"hunter22"}
+= 201 application/json
+< {"id":1,"username":"Kestrel","formerName":"","createdAt":1794618000,"creationIp":"0.0.0.0","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/users
+B {"label":"Claude test"}
+= 201 application/json
+< {"id":2,"handle":"hdl00002","label":"Claude test","test":true,"group":10,"groupName":"User","logins":[],"accounts":[]}
+> POST /v1/users
+B {}
+= 400 application/json
+< {"error":"bad_request","message":"label is required"}
+> POST /v1/users
+B {"label":"  "}
+= 422 application/json
+< {"error":"rules","message":"label is 1 to 64 characters"}
+> POST /v1/users
+B {"label":7}
+= 400 application/json
+< {"error":"bad_request","message":"label is a string"}
+> GET /v1/users
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> POST /v1/users/%232
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> GET /v1/users/%232
+= 200 application/json
+< {"id":2,"handle":"hdl00002","label":"Claude test","test":true,"group":10,"groupName":"User","logins":[],"accounts":[]}
+> GET /v1/users/label:Claude%20test
+= 200 application/json
+< {"id":2,"handle":"hdl00002","label":"Claude test","test":true,"group":10,"groupName":"User","logins":[],"accounts":[]}
+> GET /v1/users/account:Kestrel
+= 200 application/json
+< {"id":1,"handle":"hdl00001","label":"Kestrel","test":false,"group":10,"groupName":"User","logins":[],"accounts":["Kestrel"]}
+> GET /v1/users/handle:hdl00002
+= 200 application/json
+< {"id":2,"handle":"hdl00002","label":"Claude test","test":true,"group":10,"groupName":"User","logins":[],"accounts":[]}
+> GET /v1/users/%23999
+= 404 application/json
+< {"error":"not_found","message":"no user #999 (#<id>, handle:<handle>, <provider>:<subject>, account:<name>, label:<label>)"}
+> GET /v1/users/%23x
+= 404 application/json
+< {"error":"not_found","message":"no user #x (#<id>, handle:<handle>, <provider>:<subject>, account:<name>, label:<label>)"}
+> GET /v1/users/%232/nothing
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> GET /v1/users/%232/accounts
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> GET /v1/users/%232/sessions/x/y
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> DELETE /v1/users/%232/accounts/x
+= 404 application/json
+< {"error":"not_found","message":"no such path"}
+> POST /v1/users/%232/accounts
+B {"name":"Tester","creationIp":"10.0.0.9"}
+= 201 application/json
+< {"id":2,"username":"Tester","formerName":"","createdAt":1794618000,"creationIp":"10.0.0.9","sessions":[],"group":10,"groupName":"User","bannedUntil":0,"muteExpires":0,"globalMute":0,"characters":[],"formerNames":[],"imports":[]}
+> POST /v1/users/%232/accounts
+B {"name":"Tester"}
+= 409 application/json
+< {"error":"taken","message":"Tester is taken"}
+> POST /v1/users/%232/accounts
+B {"name":"Tester Two","creationIp":"nonsense"}
+= 400 application/json
+< {"error":"bad_request","message":"creationIp is an IPv4 or IPv6 address"}
+> POST /v1/users/%232/accounts
+B {"name":"Mod Tester"}
+= 422 application/json
+< {"error":"rules","message":"Mod Tester is not allowed"}
+> POST /v1/users/%232/accounts
+B {"name":"Mod Tester","adminOnly":true}
+= 422 application/json
+< {"error":"rules","message":"Mod Tester is not allowed"}
+> POST /v1/users/%23999/accounts
+B {"name":"Nobody"}
+= 404 application/json
+< {"error":"not_found","message":"no user #999 (#<id>, handle:<handle>, <provider>:<subject>, account:<name>, label:<label>)"}
+> GET /v1/users/%232
+= 200 application/json
+< {"id":2,"handle":"hdl00002","label":"Claude test","test":true,"group":10,"groupName":"User","logins":[],"accounts":["Tester"]}
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":24}
+= 403 application/json
+< {"error":"forbidden","message":"operator sessions are off (site.operator_sessions)"}
+operator-sessions true
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":0}
+= 422 application/json
+< {"error":"rules","message":"hours is 1 to 720"}
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":721}
+= 422 application/json
+< {"error":"rules","message":"hours is 1 to 720"}
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":-5}
+= 422 application/json
+< {"error":"rules","message":"hours is 1 to 720"}
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":99999999999}
+= 422 application/json
+< {"error":"rules","message":"hours is 1 to 720"}
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":1.5}
+= 400 application/json
+< {"error":"bad_request","message":"hours is a whole number"}
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":"1"}
+= 400 application/json
+< {"error":"bad_request","message":"hours is a whole number"}
+> POST /v1/users/%232/sessions
+B {"label":"Claude"}
+= 400 application/json
+< {"error":"bad_request","message":"hours is a whole number"}
+> POST /v1/users/%232/sessions
+B {"hours":1}
+= 400 application/json
+< {"error":"bad_request","message":"label is required"}
+> POST /v1/users/%232/sessions
+B {"label":"   ","hours":1}
+= 422 application/json
+< {"error":"rules","message":"label is 1 to 40 characters"}
+> POST /v1/users/%232/sessions
+B {"label":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","hours":1}
+= 422 application/json
+< {"error":"rules","message":"label is 1 to 40 characters"}
+> POST /v1/users/%232/sessions
+B {"label":"a\\u0007b","hours":1}
+= 422 application/json
+< {"error":"rules","message":"label is 1 to 40 characters"}
+> POST /v1/users/%23999/sessions
+B {"label":"Claude","hours":1}
+= 404 application/json
+< {"error":"not_found","message":"no user #999 (#<id>, handle:<handle>, <provider>:<subject>, account:<name>, label:<label>)"}
+> PUT /v1/users/%232/sessions
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+sql UPDATE users SET banned_until_ms = -1 WHERE id = 2
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":1}
+= 403 application/json
+< {"error":"forbidden","message":"user #2 is banned"}
+sql UPDATE users SET banned_until_ms = 0 WHERE id = 2
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent, operator_until_ms, label) VALUES ('00000000000000000000000005e55132', sha256(convert_to('tokSeeded50________________________________', 'UTF8')), 2, NULL, false, 1794618000000, 1794618000000, 1794704400000, '', '', 1794704400000, 'Seeded')
+sql INSERT INTO user_logins (user_id, provider, subject, username, display_name, linked_ms, last_used_ms) SELECT user_id, 'discord', 'account-kestrel', 'Kestrel', 'Kestrel', 1794618000000, 1794618000000 FROM accounts WHERE username = 'Kestrel'
+sql INSERT INTO website_sessions (id, token_sha256, user_id, login_id, staff, created_ms, last_seen_ms, expires_ms, peer, user_agent) SELECT '00000000000000000000000005e55133', sha256(convert_to('tokKestrel51_______________________________', 'UTF8')), l.user_id, l.id, false, 1794618000000, 1794618000000, 1797210000000, '10.0.0.7', '' FROM user_logins l JOIN accounts a ON a.user_id = l.user_id WHERE a.username = 'Kestrel' AND l.provider = 'discord'
+> DELETE /v1/users/%231/sessions/00000000000000000000000005e55133
+= 404 application/json
+< {"error":"not_found","message":"no operator session 00000000000000000000000005e55133 of the user's"}
+> DELETE /v1/users/%231/sessions/00000000000000000000000005e55132
+= 404 application/json
+< {"error":"not_found","message":"no operator session 00000000000000000000000005e55132 of the user's"}
+> DELETE /v1/users/%232/sessions/none
+= 404 application/json
+< {"error":"not_found","message":"no operator session none of the user's"}
+> DELETE /v1/users/%232/sessions/00000000000000000000000005e55132
+= 204 -
+< 
+> DELETE /v1/users/%232/sessions/00000000000000000000000005e55132
+= 404 application/json
+< {"error":"not_found","message":"no operator session 00000000000000000000000005e55132 of the user's"}
+> GET /v1/users/%232/sessions/00000000000000000000000005e55132
+= 405 application/json
+< {"error":"method_not_allowed","message":"the path takes another method"}
+> DELETE /v1/users/%23999/sessions/00000000000000000000000005e55132
+= 404 application/json
+< {"error":"not_found","message":"no user #999 (#<id>, handle:<handle>, <provider>:<subject>, account:<name>, label:<label>)"}
+> POST /v1/map-sessions/resolve
+B {"token":"tokKestrel51_______________________________"}
+= 404 application/json
+< {"error":"not_found","message":"no live map session has the token"}
+operator-sessions false
+> POST /v1/users/%232/sessions
+B {"label":"Claude","hours":1}
+= 403 application/json
+< {"error":"forbidden","message":"operator sessions are off (site.operator_sessions)"}
+

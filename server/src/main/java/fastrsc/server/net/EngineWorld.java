@@ -71,6 +71,11 @@ public final class EngineWorld {
             done.accept(new HostedMemory.Loaded(0, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY, HostedMemory.User.NONE));
         }
 
+        /** A def's name, by its kind's number as the engine's notes give it ({@link BotNotes}) and its id; null for none. */
+        default String defName(int kind, int id) {
+            return null;
+        }
+
         void log(String line);
     }
 
@@ -97,6 +102,8 @@ public final class EngineWorld {
 
     /** The most of its seats' kept memory a link is sent a tick: many seats' at once go over several ticks. */
     static final int MEMORY_A_TICK = 4 << 20;
+    /** The address of a seat whose user's address is not known: one that names no host. */
+    static final String NO_ADDRESS = "0.0.0.0";
     /** The most of a store the world holds, a part as it comes or a log: what an engine sends never comes near it. */
     static final int MOST_HELD = 2 << 20;
     /** Ticks before a memory whose read failed is read again. */
@@ -129,7 +136,13 @@ public final class EngineWorld {
     private boolean closed;
 
     /** What a save took ({@link #take}), until it is stored. */
-    private record Taken(Held bot, long botChanges, Held world, long worldChanges, long userId, long userVersion) {}
+    private record Taken(String name, Held bot, long botChanges, Held world, long worldChanges, long userId, long userVersion) {}
+
+    /**
+     * The seats that ended with changes of their bot's memory no save stored, by name, until one is: a final save of each
+     * is to come. Guarded by the world.
+     */
+    private final Map<String, HostedSeat> unsaved = new java.util.HashMap<>();
 
     /** The saves taken and not yet stored, the oldest dropped past a bound: one that failed is taken again. */
     private final Map<HostedMemory.Saved, Taken> taken = new java.util.LinkedHashMap<>(16, 0.75f, false) {
@@ -145,7 +158,8 @@ public final class EngineWorld {
      */
     private static final class Watched {
         final String name;
-        boolean told;
+        /** The watch its engine was told of ({@link EngineFrames#WATCH}'s code). */
+        int told;
         int state;
         String why = "";
         boolean stateNew;
@@ -155,6 +169,15 @@ public final class EngineWorld {
         String vars;
         String[][] heard;
         long varsAt = Long.MIN_VALUE;
+        /** Its status, as last told, null for not yet; whether it changed since the last part. */
+        String status;
+        boolean statusNew;
+        /** Its log's last entries, as its engine keeps them, and those since the last part; whether those are the whole. */
+        final java.util.ArrayDeque<String> ring = new java.util.ArrayDeque<>();
+        List<String> log;
+        boolean logWhole;
+        /** The program whose templates went with its last part that held them. */
+        String program;
 
         Watched(String name) {
             this.name = name;
@@ -180,6 +203,11 @@ public final class EngineWorld {
 
     public int number() {
         return number;
+    }
+
+    /** A def's name as the world's defs have it ({@link Hooks#defName}). */
+    String defName(int kind, int id) {
+        return hooks.defName(kind, id);
     }
 
     /** The links this world serves, for the host's fences. */
@@ -238,7 +266,7 @@ public final class EngineWorld {
      * What became of bot {@code bot} the world asked for, on seat {@code seat} of {@code l} (0 for none opened): handed
      * to the hub's statuses, and to the seat's watchers.
      */
-    void status(EngineLink l, int seat, EngineLinks.Status status) {
+    void status(EngineLink l, int seat, EngineLinks.Status status, byte[] last) {
         synchronized (this) {
             HostedSeat s = sides.get(l).seats.get(seat);
             if (s != null) {
@@ -246,12 +274,12 @@ public final class EngineWorld {
                 Watched w = watched.get(s);
                 if (w != null) {
                     w.state = status.state();
-                    w.why = status.why();
+                    w.why = status.reason();
                     w.stateNew = true;
                 }
             }
         }
-        links.status(status);
+        links.status(status, last, this::defName);
     }
 
     /** The turn of the watched seat {@code seat}'s bot this tick, for its next part; one not watched is nothing. */
@@ -278,6 +306,41 @@ public final class EngineWorld {
     }
 
     /**
+     * The notes of the watched seat {@code seat}'s bot ({@link BotNotes}): its status where it came (null where not), and
+     * its log's entries, {@code whole} for its ring entire, for its next part; one not watched is nothing.
+     */
+    synchronized void notes(EngineLink l, int seat, String status, boolean whole, List<String> log) {
+        HostedSeat s = sides.get(l).seats.get(seat);
+        Watched w = s == null ? null : watched.get(s);
+        if (w == null) {
+            return;
+        }
+        if (status != null) {
+            w.status = status;
+            w.statusNew = true;
+        }
+        if (whole) {
+            w.ring.clear();
+            w.log = new ArrayList<>(log);
+            w.logWhole = true;
+        } else if (!log.isEmpty()) {
+            if (w.log == null) {
+                w.log = new ArrayList<>();
+            }
+            w.log.addAll(log);
+        }
+        for (String e : log) {
+            w.ring.addLast(e);
+            if (w.ring.size() > LOG_ENTRIES) {
+                w.ring.removeFirst();
+            }
+        }
+    }
+
+    /** The log entries a bot's engine keeps (bot_lang's api.rs {@code LOG_ENTRIES}). */
+    static final int LOG_ENTRIES = 50;
+
+    /**
      * The variables of seat {@code seat}'s bot, a JSON object, for its next part; one not watched is nothing. The watch's
      * writer reads it ({@link BotWatch}), off the game thread.
      */
@@ -300,11 +363,12 @@ public final class EngineWorld {
         Watched w = watched.get(s);
         String name = s.name == null || s.gone || s.state != HostedSeat.State.OPEN ? null
                 : folded.computeIfAbsent(s, k -> BotWatch.fold(k.name));
-        boolean want = name != null && bots.watched(name);
-        if (!want) {
+        boolean page = name != null && bots.watched(name);
+        boolean list = name != null && bots.listed(name);
+        if (!page && !list) {
             if (w != null) {
                 watched.remove(s);
-                if (!s.gone && w.told) {
+                if (!s.gone && w.told != 0) {
                     control(side, EngineFrames.WATCH, s.id, 0);
                 }
             }
@@ -319,9 +383,10 @@ public final class EngineWorld {
             }
             watched.put(s, w);
         }
-        if (!w.told) {
-            control(side, EngineFrames.WATCH, s.id, 1);
-            w.told = true;
+        int code = (page ? EngineFrames.WATCH_PAGE : 0) | (list ? EngineFrames.WATCH_LIST : 0);
+        if (w.told != code) {
+            control(side, EngineFrames.WATCH, s.id, code);
+            w.told = code;
         }
         int taken = bots.take(name, nanos, w.varsAt);
         if ((taken & BotWatch.ASK) != 0) {
@@ -330,11 +395,27 @@ public final class EngineWorld {
         }
         boolean full = (taken & BotWatch.FRESH) != 0;
         List<String[]> lines = lines(s.records, w.heard);
-        if (full || w.stateNew || w.turn != 0 || !lines.isEmpty() || w.vars != null) {
+        boolean noted = w.statusNew || w.log != null;
+        if (full || w.stateNew || w.turn != 0 || !lines.isEmpty() || w.vars != null || noted) {
             boolean state = full || w.stateNew;
+            String status = full || w.statusNew ? w.status : null;
+            List<String> log = full ? new ArrayList<>(w.ring) : w.log;
+            String program = null;
+            String templates = null;
+            if (full || noted) {
+                Map.Entry<String, String> p = links.program(number, name);
+                if (p != null && (full || !p.getKey().equals(w.program))) {
+                    program = p.getKey();
+                    templates = p.getValue();
+                    w.program = program;
+                }
+            }
             parts.add(new BotWatch.Part(name, number, tick, full, state ? w.state : 0, state ? w.why : "", w.turn, w.taken,
-                    w.bucket, lines, w.vars));
+                    w.bucket, lines, w.vars, status, full || w.logWhole, log, program, templates));
         }
+        w.statusNew = false;
+        w.log = null;
+        w.logWhole = false;
         w.stateNew = false;
         w.turn = 0;
         w.vars = null;
@@ -418,6 +499,10 @@ public final class EngineWorld {
         boolean reattach;
         String name = BotTransport.sanitize(username);
         byte[] digest = fastrsc.server.login.SessionTokens.digest(token);
+        // A seat is its user's: it logs in from the address its OPEN names, else from the one the website recorded of the
+        // user's request that started or assigned its bot, else from 0.0.0.0, an address that names no host, which no IP
+        // sanction holds and no per-address count shares with anyone. A deliberate deviation (design §2, D-hosted-engine).
+        String from = !address.isEmpty() ? address : links.seatAddress(number, token);
         synchronized (this) {
             Side side = sides.get(l);
             HostedSeat was = side.seats.get(seat);
@@ -437,7 +522,9 @@ public final class EngineWorld {
                 s = h;
             } else {
                 Integer pin = side.pinned.remove(seat);
-                s = new HostedSeat(this, l, seat, pin != null ? pin : ordinals.getAsInt(), address.isEmpty() ? "127.0.0.1" : address);
+                // The relabel replay's seat stands for a socket recorded from loopback.
+                String host = !from.isEmpty() ? from : pin != null ? "127.0.0.1" : NO_ADDRESS;
+                s = new HostedSeat(this, l, seat, pin != null ? pin : ordinals.getAsInt(), host);
                 s.interests = interests;
                 s.name = name;
                 s.token = digest;
@@ -608,7 +695,7 @@ public final class EngineWorld {
         long mark = s.reading;
         s.reading = 0;
         try {
-            hold(s, m, tick);
+            hold(s, m, tick, mark);
         } finally {
             // After the hold: a user this read may have found stale is freed only once it is back.
             if (mark != 0) {
@@ -617,11 +704,12 @@ public final class EngineWorld {
         }
     }
 
-    private void hold(HostedSeat s, HostedMemory.Loaded m, int tick) {
+    private void hold(HostedSeat s, HostedMemory.Loaded m, int tick, long mark) {
         if (s.gone || closed || s.memory != HostedSeat.Memory.ASKED) {
             return;
         }
-        if (m == null) {
+        // A read that may have run before an edit of the user's rows committed is read again (docs/hosted-engine.md §10.1).
+        if (m == null || users.stale(m.userId(), mark)) {
             s.memory = HostedSeat.Memory.WANTED;
             s.memoryAgainAt = tick + MEMORY_AGAIN;
             return;
@@ -633,6 +721,139 @@ public final class EngineWorld {
         if (s.state == HostedSeat.State.OPEN && s.link != null) {
             send(s);
         }
+    }
+
+    /** Who holds a store of kept memory on a world ({@link #holder}), to whom an edit of it goes. */
+    sealed interface Owner permits Fleet, Copy, Settling {}
+
+    /** A seat's fleet, on its link: the engine changes the store live. */
+    record Fleet(EngineLink link, int seat, int world) implements Owner {}
+
+    /**
+     * A seat let go of ({@link HostedSeat.State#DETACHED}) holds the store in this world, which its next save writes: the
+     * seat's bot's ({@code store} {@link EngineFrames#STORE_BOT}), its user's on this world, or its user's.
+     */
+    record Copy(EngineWorld world, HostedSeat seat, int store) implements Owner {}
+
+    /** The store is passing from one owner to another: a seat logging in, or a save of it being stored. */
+    enum Settling implements Owner {
+        WAIT
+    }
+
+    /** What a {@link Copy} holds: its base and log (the user's: their row, its version first), and the mark it is at. */
+    record Snapshot(byte[] base, byte[] log, long mark) {}
+
+    /**
+     * Who holds store {@code store} of user {@code userId} on this world, its world {@code world}'s or character {@code
+     * character}'s: an open seat whose memory is held; else a seat of it let go of; {@link Settling#WAIT} where a seat of
+     * the character is yet to hold it or a save of its bot's memory is yet to be stored; null where nothing of it is here.
+     */
+    synchronized Owner holder(int store, long userId, int world, String character) {
+        String name = store == EngineFrames.STORE_BOT ? BotTransport.sanitize(character) : null;
+        if (store == EngineFrames.STORE_WORLD && world != number) {
+            return null;
+        }
+        boolean settling = false;
+        for (Side side : sides.values()) {
+            for (HostedSeat s : side.seats.values()) {
+                if (s.gone) {
+                    continue;
+                }
+                boolean mine = name != null ? name.equals(s.name) : s.memory == HostedSeat.Memory.HELD && s.userId == userId;
+                if (!mine) {
+                    continue;
+                }
+                if (s.state == HostedSeat.State.OPEN && s.memory == HostedSeat.Memory.HELD && s.link != null) {
+                    return new Fleet(s.link, s.id, number);
+                }
+                settling |= name != null;
+            }
+        }
+        for (HostedSeat d : held.values()) {
+            if (name != null ? name.equals(d.name) : d.userId == userId && d.memory == HostedSeat.Memory.HELD) {
+                if (d.memory != HostedSeat.Memory.HELD) {
+                    return Settling.WAIT;
+                }
+                return new Copy(this, d, store);
+            }
+        }
+        if (name != null) {
+            HostedSeat ended = unsaved.get(name);
+            if (ended != null && ended.bot.changes > ended.bot.written) {
+                settling = true;
+            }
+            settling |= taken.values().stream().anyMatch(t -> name.equals(t.name()));
+        }
+        return settling ? Settling.WAIT : null;
+    }
+
+    /** What {@code c} holds now; null where its seat no longer stands let go of. */
+    synchronized Snapshot snapshot(Copy c) {
+        if (!stands(c)) {
+            return null;
+        }
+        synchronized (users) {
+            return switch (c.store()) {
+                case EngineFrames.STORE_BOT -> new Snapshot(c.seat().bot.base, c.seat().bot.log.toByteArray(), c.seat().bot.changes);
+                case EngineFrames.STORE_WORLD -> {
+                    Held w = users.world(c.seat().userId, number);
+                    yield w == null ? null : new Snapshot(w.base, w.log.toByteArray(), w.changes);
+                }
+                default -> {
+                    HostedMemory.User u = users.of(c.seat().userId);
+                    yield new Snapshot(userRow(u), new byte[0], u.version());
+                }
+            };
+        }
+    }
+
+    /**
+     * An edit's result, {@code bytes} of {@code part} ({@link EngineFrames#PART_BASE}, {@link EngineFrames#PART_LOG},
+     * {@link EngineFrames#MEMORY_LIVE}), put in {@code c} where it still stands as it did at {@code mark}, as a change its
+     * engine sent: written with the seat's next save. Whether it was; a user's memory the engine changed live is taken
+     * where it is past what {@code c} holds, and it is done either way.
+     */
+    synchronized boolean edited(Copy c, long mark, int part, byte[] bytes) {
+        if (!stands(c)) {
+            return part == EngineFrames.MEMORY_LIVE;
+        }
+        synchronized (users) {
+            if (c.store() == EngineFrames.STORE_USER) {
+                return users.edited(c.seat().userId, mark, user(bytes), part == EngineFrames.MEMORY_LIVE);
+            }
+            Held h = c.store() == EngineFrames.STORE_BOT ? c.seat().bot : users.world(c.seat().userId, number);
+            if (h == null || h.changes != mark) {
+                return false;
+            }
+            if (part == EngineFrames.PART_LOG) {
+                h.log.writeBytes(bytes);
+            } else {
+                h.base = bytes;
+                h.log.reset();
+            }
+            h.changes++;
+            return true;
+        }
+    }
+
+    /** A user's memory as the engine takes it: its version, then its bytes; none for none kept. */
+    static byte[] userRow(HostedMemory.User u) {
+        return u.version() == 0 ? new byte[0]
+                : java.nio.ByteBuffer.allocate(8 + u.bytes().length).putLong(u.version()).put(u.bytes()).array();
+    }
+
+    /** {@link #userRow}'s bytes read back; {@link EngineFrames.Malformed} for fewer than its version. */
+    static HostedMemory.User user(byte[] row) {
+        if (row.length < 8) {
+            throw new EngineFrames.Malformed("a user's memory of " + row.length + " bytes");
+        }
+        return new HostedMemory.User(java.nio.ByteBuffer.wrap(row).getLong(), java.util.Arrays.copyOfRange(row, 8, row.length));
+    }
+
+    private boolean stands(Copy c) {
+        HostedSeat s = c.seat();
+        return c.world() == this && s.state == HostedSeat.State.DETACHED && s.memory == HostedSeat.Memory.HELD
+                && held.get(s.name) == s;
     }
 
     /** The memory held for {@code s}'s bot, as MEMORY records to its engine: its own, its user's, then the END. */
@@ -651,11 +872,7 @@ public final class EngineWorld {
         memoryRecords(s.memoryOut, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, s.bot.log.toByteArray());
         memoryRecords(s.memoryOut, EngineFrames.STORE_WORLD, EngineFrames.PART_BASE, worldBase);
         memoryRecords(s.memoryOut, EngineFrames.STORE_WORLD, EngineFrames.PART_LOG, worldLog);
-        byte[] user = new byte[0];
-        if (mine.version() > 0) {
-            user = java.nio.ByteBuffer.allocate(8 + mine.bytes().length).putLong(mine.version()).put(mine.bytes()).array();
-        }
-        memoryRecords(s.memoryOut, EngineFrames.STORE_USER, EngineFrames.PART_BASE, user);
+        memoryRecords(s.memoryOut, EngineFrames.STORE_USER, EngineFrames.PART_BASE, userRow(mine));
         memoryRecords(s.memoryOut, EngineFrames.STORE_END, EngineFrames.PART_BASE, new byte[0]);
     }
 
@@ -679,13 +896,15 @@ public final class EngineWorld {
 
     /**
      * A save of the player of {@code s} is taken, of {@code kind}: a SAVE record to its engine where it is open, and what
-     * of its memory changed since last written, null for nothing ({@link HostedMemory.Source#take}).
+     * of its memory changed since last written, null for nothing ({@link HostedMemory.Source#take}). A durable save takes
+     * none: the memory goes with the periodic and final saves alone, whose spread bounds its writes whatever a script
+     * makes durable saves of (docs/hosted-engine.md §10).
      */
     synchronized HostedMemory.Saved take(HostedSeat s, int kind) {
         if (s.link != null && s.state == HostedSeat.State.OPEN) {
             saveRecord(s.records, kind);
         }
-        if (s.memory != HostedSeat.Memory.HELD) {
+        if (s.memory != HostedSeat.Memory.HELD || kind == HostedMemory.DURABLE) {
             return null;
         }
         HostedMemory.Kept bot = s.bot.changes > s.bot.written ? s.bot.kept() : null;
@@ -704,7 +923,7 @@ public final class EngineWorld {
         if (saved.isEmpty()) {
             return null;
         }
-        taken.put(saved, new Taken(s.bot, s.bot.changes, w, worldChanges, s.userId, user == null ? 0 : user.version()));
+        taken.put(saved, new Taken(s.name, s.bot, s.bot.changes, w, worldChanges, s.userId, user == null ? 0 : user.version()));
         return saved;
     }
 
@@ -715,6 +934,7 @@ public final class EngineWorld {
             return;
         }
         t.bot.written = Math.max(t.bot.written, t.botChanges);
+        unsaved.values().removeIf(e -> e.bot.changes <= e.bot.written);
         users.written(t.userId(), t.userVersion(), t.world(), t.worldChanges());
     }
 
@@ -853,6 +1073,9 @@ public final class EngineWorld {
     private void ended(HostedSeat s) {
         s.state = HostedSeat.State.ENDED;
         s.gone = true;
+        if (s.name != null && s.memory == HostedSeat.Memory.HELD && s.bot.changes > s.bot.written) {
+            unsaved.put(s.name, s);
+        }
         release(s);
     }
 

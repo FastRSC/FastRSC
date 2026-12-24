@@ -1,5 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-return bot.nearestScenery(SceneryId.TREE_WILLOW, {command: 'Chop', command: 'Chop'}) ? done() : idle();
-}

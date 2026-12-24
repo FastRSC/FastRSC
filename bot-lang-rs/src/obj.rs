@@ -145,6 +145,7 @@ impl<P> Obj<P> {
 pub(crate) fn extra<P>(prog: &Program, heap: &Heap<P>, v: &Value<P>) -> u64 {
     match v {
         Value::Lit(s) => UNIT_BYTES as u64 * prog.str_units(*s) as u64,
+        Value::Sym { set, id } => UNIT_BYTES as u64 * set.units(*id) as u64,
         Value::Text { .. } | Value::Kept(_) => {
             UNIT_BYTES as u64 * utf16_len(str_of(prog, heap, v).expect("text")) as u64
         }
@@ -200,6 +201,10 @@ pub(crate) enum Undo<P> {
     PushBack { o: Rc<Obj<P>>, v: Value<P> },
     /// Its first item taken (`shift`).
     PushFront { o: Rc<Obj<P>>, v: Value<P> },
+    /// Its items from `at` on changed (`splice`, `sort`, `length = n`): back to `tail` from `at`.
+    Tail { o: Rc<Obj<P>>, at: u32, tail: Box<[Value<P>]> },
+    /// Its items reversed (`reverse`): reversed again.
+    Reverse { o: Rc<Obj<P>> },
     /// A Set's or Map's entry added at slot `at`, which held `was`.
     Unput { o: Rc<Obj<P>>, at: u32, was: u64 },
     /// A Map's entry `i` given another value.
@@ -233,12 +238,12 @@ pub(crate) fn homed<P: Clone>(
     shared: bool,
 ) -> Result<Value<P>, Over> {
     Ok(match v {
-        Value::Lit(s) if shared => {
-            let s = prog.str(*s);
+        Value::Lit(_) | Value::Sym { .. } if shared => {
+            let s = str_of(prog, heap, v).expect("text");
             spend(work, text_cost(s))?;
             Value::Kept(Rc::new(s.to_owned()))
         }
-        Value::Lit(_) | Value::Kept(_) => {
+        Value::Lit(_) | Value::Sym { .. } | Value::Kept(_) => {
             spend(work, text_cost(str_of(prog, heap, v).expect("text")))?;
             v.clone()
         }

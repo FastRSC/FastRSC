@@ -346,7 +346,7 @@ function Sanction({p, viewer, powers, onSet}: {p: PlayerData; viewer: number; po
     );
     return (
         <div className="st-sanction">
-            <label className="field st-rank-field">
+            <label className="field select-field st-rank-field">
                 <select
                     aria-label="Length"
                     value={length}
@@ -459,7 +459,7 @@ function Rank({p, viewer, onSet}: {p: PlayerData; viewer: number | null; onSet: 
                 );
             }}
         >
-            <label className="field st-rank-field">
+            <label className="field select-field st-rank-field">
                 <select aria-label="Rank" value={chosen} onChange={(e) => setChosen(Number(e.target.value))}>
                     {groups.map((g) => (
                         <option key={g.id} value={g.id}>

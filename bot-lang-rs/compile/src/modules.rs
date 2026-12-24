@@ -493,6 +493,9 @@ fn build_stages(
             return Err((errors, true));
         }
     }
+    let mut fns = fns;
+    let mut globals = globals;
+    let templates = crate::notes::keep(&mut fns, &mut globals);
     let main = if run { Some(link.fns[&(0, MAIN.to_owned())]) } else { None };
     let mut config = None;
     if let Some(c) = &cs[0].config {
@@ -500,7 +503,7 @@ fn build_stages(
         c.write(&mut j);
         config = Some(j.0);
     }
-    Ok(Compiled { files: link.paths.clone(), fns, globals, main, config })
+    Ok(Compiled { files: link.paths.clone(), fns, globals, main, config, templates })
 }
 
 /// The realms a script declares it runs on, `scriptConfig.realms`: every realm where it declares none.

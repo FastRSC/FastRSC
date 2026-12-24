@@ -1,5 +1,0 @@
-import {gather, inventoryFull, lowHP, walkTo} from "@fastrsc/library";
-
-export function onTick(): Action {
-return bot.interact(bot.nearestWall(WallId.DOOR), bot.messages.at(-1) ?? '');
-}

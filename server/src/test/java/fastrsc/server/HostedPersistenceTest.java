@@ -29,7 +29,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A hosted bot's memory kept by the world (docs/hosted-engine.md §10): written in the transaction of its character's
- * saves, so a crash after a trade rolls the character and its memory back to the trade's save; a seat let go of (the
+ * periodic and final saves, a trade's writing the character alone, so a crash after a trade rolls the character back
+ * to the trade's save and its memory to the periodic save before it; a seat let go of (the
  * engine's SIGTERM) and taken up again by a restarted engine gets the memory it had, which the character's next save
  * writes; and the periodic saves that write it stay as spread out as the characters' own.
  * A deliberate deviation (design §2, D-hosted-engine). Needs {@code -Dfastrsc.dataRoot}.
@@ -40,6 +41,9 @@ class HostedPersistenceTest {
     private static final int COINS = 10;
     /** No periodic save within a test's ticks: the saves are the trade's and the logout's. */
     private static final Map<String, String> NO_AUTOSAVE = Map.of("auto_save", "86400000");
+    /** The ticks between a character's periodic saves where they are on: room for a trade between two of them. */
+    private static final int AUTOSAVE_TICKS = 40;
+    private static final Map<String, String> AUTOSAVE = Map.of("auto_save", Integer.toString(AUTOSAVE_TICKS * 640));
 
     private static Player player(SteppedWorld w, String name) {
         return w.server.world().onlinePlayer.apply(fastrsc.server.login.Logins.usernameToHash(name));
@@ -134,64 +138,93 @@ class HostedPersistenceTest {
         }
     }
 
+    /** Steps, heartbeating {@code names}, until {@code name}'s last tick had a save of {@code kind}, within {@code most} ticks. */
+    private static void awaitSave(SteppedWorld w, String name, int kind, List<String> names, int most, String message) throws Exception {
+        for (int i = 0; i < most; i++) {
+            steps(w, names, 1);
+            if (saves(w, name).contains(kind)) {
+                return;
+            }
+        }
+        throw new AssertionError(message);
+    }
+
+    /**
+     * Giver and taker logged in on {@code w}, the giver's memory "before" written by a periodic save, then a trade of its
+     * 100 coins to the taker, which the bot notes in its memory ("+traded") as it confirms, up to the trade's save.
+     */
+    private static void tradeAfterAPeriodicSave(SteppedWorld w, String giver, String taker) throws Exception {
+        List<String> both = List.of(giver, taker);
+        w.login(giver, true);
+        w.login(taker, true);
+        w.loginAll(20);
+        assertEquals(Map.of("0/0", "", "0/1", "", "1/0", "", "1/1", "", "2/0", ""), awaitLoaded(w, giver, both),
+                "a character with no memory kept starts from none");
+        w.call(() -> player(w, giver).inventory.add(new Item(COINS, 100, false, false)));
+        w.memory(giver, EngineFrames.STORE_BOT, EngineFrames.PART_BASE, true, text("before"));
+        steps(w, both, 1);
+        awaitSave(w, giver, fastrsc.server.persist.HostedMemory.PERIODIC, both, 2 * AUTOSAVE_TICKS, "the giver's periodic save");
+        awaitRow(w, giver, "before|", both, "the memory in the periodic save");
+        int giverIndex = w.call(() -> player(w, giver).index);
+        int takerIndex = w.call(() -> player(w, taker).index);
+        w.command(giver, HostedDecoder.TRADE_REQUEST, new EngineFrames.Out().u16(takerIndex).toByteArray());
+        steps(w, both, 1);
+        w.command(taker, HostedDecoder.TRADE_REQUEST, new EngineFrames.Out().u16(giverIndex).toByteArray());
+        steps(w, both, 1);
+        w.command(giver, HostedDecoder.TRADE_OFFER, new EngineFrames.Out().u8(1).u16(COINS).u32(100).u8(0).toByteArray());
+        steps(w, both, 1);
+        w.command(giver, HostedDecoder.TRADE_ACCEPT, new byte[0]);
+        w.command(taker, HostedDecoder.TRADE_ACCEPT, new byte[0]);
+        steps(w, both, 1);
+        w.memory(giver, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, true, text("+traded"));
+        w.command(giver, HostedDecoder.TRADE_CONFIRM, new byte[0]);
+        w.command(taker, HostedDecoder.TRADE_CONFIRM, new byte[0]);
+        awaitSave(w, giver, fastrsc.server.persist.HostedMemory.DURABLE, both, 5, "the trade's save, a durable one, told the giver's engine");
+        assertEquals(0, (int) w.call(() -> coins(player(w, giver))), "the coins traded");
+        assertEquals(100, (int) w.call(() -> coins(player(w, taker))));
+        steps(w, both, 3);
+        assertEquals("before|", row(w.database, giver), "the trade's save wrote the character alone");
+    }
+
     @Test
-    void aCrashAfterATradeRollsTheCharacterAndItsMemoryBackToTheTradesSave(@TempDir Path dir) throws Exception {
+    void aCrashAfterATradeRollsTheCharacterBackToTheTradesSaveAndItsMemoryToItsLastPeriodicOne(@TempDir Path dir) throws Exception {
         String giver = "giver";
         String taker = "taker";
-        List<String> both = List.of(giver, taker);
         Database.Config database;
-        SteppedWorld w = SteppedWorld.boot(dir.resolve("first"), SEED, NO_AUTOSAVE, List.of(new SteppedWorld.Character(giver, 120, 648),
+        SteppedWorld w = SteppedWorld.boot(dir.resolve("first"), SEED, AUTOSAVE, List.of(new SteppedWorld.Character(giver, 120, 648),
                 new SteppedWorld.Character(taker, 121, 648)));
         try {
             database = w.database;
-            w.login(giver, true);
-            w.login(taker, true);
-            w.loginAll(20);
-            assertEquals(Map.of("0/0", "", "0/1", "", "1/0", "", "1/1", "", "2/0", ""), awaitLoaded(w, giver, both),
-                    "a character with no memory kept starts from none");
-            w.call(() -> player(w, giver).inventory.add(new Item(COINS, 100, false, false)));
-            w.memory(giver, EngineFrames.STORE_BOT, EngineFrames.PART_BASE, true, text("before"));
-            steps(w, both, 20);
-            int giverIndex = w.call(() -> player(w, giver).index);
-            int takerIndex = w.call(() -> player(w, taker).index);
-            w.command(giver, HostedDecoder.TRADE_REQUEST, new EngineFrames.Out().u16(takerIndex).toByteArray());
-            steps(w, both, 1);
-            w.command(taker, HostedDecoder.TRADE_REQUEST, new EngineFrames.Out().u16(giverIndex).toByteArray());
-            steps(w, both, 1);
-            w.command(giver, HostedDecoder.TRADE_OFFER, new EngineFrames.Out().u8(1).u16(COINS).u32(100).u8(0).toByteArray());
-            steps(w, both, 1);
-            w.command(giver, HostedDecoder.TRADE_ACCEPT, new byte[0]);
-            w.command(taker, HostedDecoder.TRADE_ACCEPT, new byte[0]);
-            steps(w, both, 1);
-            // The bot notes the trade as it confirms it: in the trade's save with the coins.
-            w.memory(giver, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, true, text("+traded"));
-            w.command(giver, HostedDecoder.TRADE_CONFIRM, new byte[0]);
-            w.command(taker, HostedDecoder.TRADE_CONFIRM, new byte[0]);
-            boolean saved = false;
-            for (int i = 0; i < 5 && !saved; i++) {
-                steps(w, both, 1);
-                saved = saves(w, giver).contains(fastrsc.server.persist.HostedMemory.DURABLE);
-            }
-            assertTrue(saved, "the trade's save, a durable one, told the giver's engine");
-            assertEquals(0, (int) w.call(() -> coins(player(w, giver))), "the coins traded");
-            assertEquals(100, (int) w.call(() -> coins(player(w, taker))));
-            awaitRow(w, giver, "before|+traded", both, "the memory in the trade's save");
-            // After the trade's save: a change to the character and one to its memory, neither saved before the crash.
+            tradeAfterAPeriodicSave(w, giver, taker);
+            // After the trade's save: a change to the character and one more to its memory, neither saved before the crash.
             w.call(() -> player(w, giver).inventory.add(new Item(COINS, 5, false, false)));
             w.memory(giver, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, true, text("+after"));
-            steps(w, both, 3);
+            steps(w, List.of(giver, taker), 1);
             assertTrue(w.call(() -> player(w, giver).hostedMemory.take(fastrsc.server.persist.HostedMemory.PERIODIC)) != null,
-                    "the world holds a change the crash loses");
+                    "the world holds changes the crash loses");
         } finally {
             w.server.halt();
         }
-        try (SteppedWorld again = SteppedWorld.restart(dir.resolve("second"), SEED, NO_AUTOSAVE, database)) {
+        try (SteppedWorld again = SteppedWorld.restart(dir.resolve("second"), SEED, AUTOSAVE, database)) {
             again.login(giver, true);
             again.loginAll(20);
             Map<String, String> got = awaitLoaded(again, giver, List.of(giver));
             assertEquals("before", got.get("0/0"));
-            assertEquals("+traded", got.get("0/1"), "the memory of the trade's save, not what came after it");
-            assertEquals(0, (int) again.call(() -> coins(player(again, giver))), "the character of the same save");
+            assertEquals("", got.get("0/1"), "the memory of the periodic save before the trade");
+            assertEquals(0, (int) again.call(() -> coins(player(again, giver))), "the character of the trade's save");
+        }
+    }
+
+    @Test
+    void aTradesSaveWritesTheCharacterAloneAndTheNextPeriodicSaveItsMemory(@TempDir Path dir) throws Exception {
+        String giver = "giver";
+        String taker = "taker";
+        try (SteppedWorld w = SteppedWorld.boot(dir, SEED, AUTOSAVE, List.of(new SteppedWorld.Character(giver, 120, 648),
+                new SteppedWorld.Character(taker, 121, 648)))) {
+            tradeAfterAPeriodicSave(w, giver, taker);
+            List<String> both = List.of(giver, taker);
+            awaitSave(w, giver, fastrsc.server.persist.HostedMemory.PERIODIC, both, 2 * AUTOSAVE_TICKS, "the giver's next periodic save");
+            awaitRow(w, giver, "before|+traded", both, "the memory in the next periodic save");
         }
     }
 

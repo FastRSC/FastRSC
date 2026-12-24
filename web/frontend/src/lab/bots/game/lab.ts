@@ -57,8 +57,8 @@ export interface LogLine {
     text: string;
     /** A server message the client shows; else the lab's own note. */
     server: boolean;
-    /** A "no route" whose hint the bot keeps by this line's `n`: its ends. */
-    hint?: {from: {x: number; y: number}; to: {x: number; y: number}};
+    /** A "no route" whose route hint the engine keeps (`Engine.hint`): its number, and its ends. */
+    hint?: {n: number; from: {x: number; y: number}; to: {x: number; y: number}};
 }
 
 /** What the world made of a lab call on a character: its line, if it has one, or why it refused it. */

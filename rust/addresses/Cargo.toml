@@ -1,0 +1,13 @@
+[package]
+name = "fastrsc-addresses"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "fastrsc_addresses"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-java = { path = "../java" }

@@ -6,17 +6,20 @@
 
 use crate::api::{
     ANSWER_ITEM, ARG_ITEM, BUDGET, CALL_NODE, COMMAND_BYTES, COPY_ITEM, COPY_OBJECT, Command, CompareOp, DEF_KINDS,
-    DIGITS, ENTRY, FACT, FIND, FRACTION, ITEM_BYTES, KEPT_CHANGE, LIST, MAX_CALLS, MAX_COMMANDS, MAX_DEPTH,
+    DIGITS, ENTRY, FACT, FIND, FRACTION, ITEM_BYTES, KEPT_CHANGE, KIND, LIST, MAX_CALLS, MAX_COMMANDS, MAX_DEPTH,
     MAX_HOST_TEXT, MAX_KEPT, MAX_LIST, MAX_MADE, MAX_MESSAGE, MAX_TEXT, MEMORY, MathFn, Name, PAIR, PUT, REHASH,
-    RESAVE, RUNAWAY, SAVE_ENTRY, SAVE_ITEM, SAVE_LIST, SCAN_SHIFT, SEARCH_SHIFT, SLOT_BYTES, STEP, TEST, TEXT_ITEM,
-    TEXT_METHOD, TEXT_SHIFT, UNIT_BYTES, again_cost, asked_again, command_cost, host_cost,
+    RESAVE, REVERSE_ITEM, RUNAWAY, SAVE_ENTRY, SAVE_ITEM, SAVE_LIST, SAVE_SHIFT, SCAN_SHIFT, SEARCH_SHIFT, SLOT_BYTES,
+    SORT_ITEM, STEP, TEST, TEXT_ITEM, TEXT_METHOD, TEXT_SHIFT, UNIT_BYTES, again_cost, ask_cost, asked_again,
+    command_cost, rem_cost, NOTE, NOTE_HOLE, LOG_ENTRY, NOTE_LINES,
 };
+use crate::notes::{self as notes, Notes, Pending, Writer, TEXT_LINE};
 use crate::asks::{Asks, Call, Found};
 use crate::coll::{self, CollData};
 use crate::host::{Again, Host, Lin, Made, Operand, Other, Test};
-use crate::mem::UserRequest;
+use crate::mem::{UserRequest, slot_bytes};
 use crate::obj::{Data, NOWHERE, Obj, Undo, empty, extra, home, homed};
 use crate::program::{ArithOp, AssignOp, ConstVal, NONE, Program, S, Side, Span, X};
+use crate::sets::Set;
 use crate::store::{Acct, Halt, Keep, ListOp, Place, Store, Table, compact_held, unhomed};
 use crate::text::{self, js_num, json_str, utf16_cmp, utf16_index_of, utf16_len, words};
 use crate::value::{
@@ -157,6 +160,8 @@ pub struct Bot<P> {
     /// The questions its last run asked of the host, each with its answer and what that was read from (asks.rs): what
     /// the skip gate asks again (`Machine::recheck`).
     last: Asks,
+    /// What its script told its owner: its status and its log (notes.rs).
+    notes: Notes,
 }
 
 /// The defs the host said the realm running has (`Host::lacks`, the same all session), not asked of again: a bit by
@@ -228,6 +233,7 @@ impl<P: Clone> Clone for Bot<P> {
             known: self.known.clone(),
             stop: Table::drop_acct,
             last: self.last.clone(),
+            notes: self.notes.clone(),
         };
         bot.recount(true);
         bot
@@ -365,6 +371,15 @@ impl<'p, P: Clone> Copies<'p, P> {
 }
 
 impl<P> Bot<P> {
+    /// What its script told its owner: its status and its log.
+    pub fn notes(&self) -> &Notes {
+        &self.notes
+    }
+
+    pub fn notes_mut(&mut self) -> &mut Notes {
+        &mut self.notes
+    }
+
     pub fn globals(&self) -> &[Value<P>] {
         &self.globals
     }
@@ -471,12 +486,45 @@ fn key_cost<P>(p: &Program, heap: &Heap<P>, key: &Value<P>) -> u32 {
     str_of(p, heap, key).map_or(0, |t| 2 * text_cost(t))
 }
 
+/// `at` sorted by `less`, stably: a bottom-up merge sort, whose comparisons are fewer than `n ⌈log2 n⌉` however the
+/// items are ordered (`list_sort` charges that many).
+fn merge_sort(at: &mut Vec<u32>, less: impl Fn(u32, u32) -> bool) {
+    let n = at.len();
+    let mut from = std::mem::take(at);
+    let mut to = vec![0; n];
+    let mut width = 1;
+    while width < n {
+        let mut lo = 0;
+        while lo < n {
+            let mid = (lo + width).min(n);
+            let hi = (lo + 2 * width).min(n);
+            let (mut i, mut j) = (lo, mid);
+            for slot in &mut to[lo..hi] {
+                if j < hi && (i == mid || less(from[j], from[i])) {
+                    *slot = from[j];
+                    j += 1;
+                } else {
+                    *slot = from[i];
+                    i += 1;
+                }
+            }
+            lo = hi;
+        }
+        std::mem::swap(&mut from, &mut to);
+        width *= 2;
+    }
+    *at = from;
+}
+
 /// The methods that change a list, a Set or a Map.
 const CHANGES: &[Name] = &[
     Name::Push,
     Name::Pop,
     Name::Shift,
     Name::Unshift,
+    Name::Splice,
+    Name::Sort,
+    Name::Reverse,
     Name::Add,
     Name::Put,
     Name::Delete,
@@ -596,6 +644,8 @@ pub struct Machine<P> {
     took: Vec<(u64, u64)>,
     /// `asks` holds what the skip gate asked again this tick (`recheck`): the run that follows begins with them.
     primed: bool,
+    /// The tick's status and log entries (`bot.setStatus`, `bot.log`), the bot's once it ends (`Notes::commit`).
+    pending: Pending,
 }
 
 /// What a profiled tick ran (`Machine::profile`), in the order each began: each function's call, each statement's
@@ -836,6 +886,7 @@ impl<P: Clone> Machine<P> {
             asks: Asks::default(),
             took: Vec::new(),
             primed: false,
+            pending: Pending::default(),
         }
     }
 
@@ -875,6 +926,7 @@ impl<P: Clone> Machine<P> {
         self.over = false;
         self.by_order.clear();
         self.names.clear();
+        self.pending.clear();
     }
 
     /// Runs the top level once: the variables' first values, the bot's state, and the constants. Its memory is a store
@@ -927,6 +979,7 @@ impl<P: Clone> Machine<P> {
             bot.acct.objs.borrow_mut().push(o.clone());
         }
         bot.recount(false);
+        bot.notes = from.notes.clone();
         Ok(bot)
     }
 
@@ -954,6 +1007,7 @@ impl<P: Clone> Machine<P> {
             known: Known::default(),
             stop: Table::drop_acct,
             last: Asks::default(),
+            notes: Notes::default(),
         };
         prepare(self, &mut bot)?;
         bot.table.tick();
@@ -969,6 +1023,7 @@ impl<P: Clone> Machine<P> {
                 return Err(error);
             }
         }
+        bot.notes.commit(&mut self.pending);
         self.settle(&mut bot);
         Ok(bot)
     }
@@ -1007,6 +1062,11 @@ impl<P: Clone> Machine<P> {
         } else {
             Run::<H, false>::new(p, self, bot, host, from).tick()
         };
+        if self.error.is_none() && !self.over {
+            bot.notes.commit(&mut self.pending);
+        } else {
+            self.pending.clear();
+        }
         self.settle(bot);
         std::mem::swap(&mut self.asks, &mut bot.last);
         Outcome { m: self, prog: p, wrote, changed, over: self.over, work, host }
@@ -1014,7 +1074,7 @@ impl<P: Clone> Machine<P> {
 
     /// Asks `host` again the questions `bot`'s last run asked of it (`Bot::asks`) whose answers were read from an
     /// input of `changed` (each its key and its version now), in the order the run first asked them, each charged as
-    /// the run's own call was charged anew (`CALL_NODE`, its `host_cost`, `ARG_ITEM` an item of its arguments' lists,
+    /// the run's own call was charged anew (`CALL_NODE`, its `ask_cost`, `ARG_ITEM` an item of its arguments' lists,
     /// what the host charged, `ANSWER_ITEM` an item of its answer's list), within `limit` units: until one answers
     /// otherwise than the run was answered, past which none is asked. The questions asked are the tick's run's asks
     /// as it begins (`tick_within`): asked again in it, each is answered again for its repeat price.
@@ -1048,7 +1108,8 @@ impl<P: Clone> Machine<P> {
                 continue;
             }
             let (call, name) = last.call(i);
-            let cost = (CALL_NODE + host_cost(name)).saturating_add(ARG_ITEM.saturating_mul(last.arg_items(i)));
+            let cost = (CALL_NODE + ask_cost(name, call.on().is_some()))
+                .saturating_add(ARG_ITEM.saturating_mul(last.arg_items(i)));
             r.work = r.work.saturating_add(cost);
             r.asked += 1;
             if r.work > limit {
@@ -1184,6 +1245,17 @@ impl<P: Clone> Machine<P> {
                 Undo::PushFront { o, v } => {
                     if let Data::List(items) = &mut *o.data.borrow_mut() {
                         items.push_front(v);
+                    }
+                }
+                Undo::Tail { o, at, tail } => {
+                    if let Data::List(items) = &mut *o.data.borrow_mut() {
+                        items.truncate(at as usize);
+                        items.extend(tail.into_vec());
+                    }
+                }
+                Undo::Reverse { o } => {
+                    if let Data::List(items) = &mut *o.data.borrow_mut() {
+                        items.make_contiguous().reverse();
                     }
                 }
                 Undo::Unput { o, at, was } => {
@@ -1348,6 +1420,8 @@ struct Run<'a, H: Host, const T: bool> {
     since: u32,
     /// This run, by the machine's count: what a Tick read from `bot.now` in it is marked with (`Value::Tick`).
     run: u32,
+    /// It wrote a log entry: a skipped tick would write none, so the next is run.
+    logged: bool,
 }
 
 /// Whether JavaScript writes a number's digits with its float formatter: not a whole number below 2^53.
@@ -1377,14 +1451,39 @@ fn made_of<P: Clone>(p: &Program, heap: &Heap<P>, v: &Value<P>) -> u64 {
 fn asks<P: Clone>(known: &Known, x: &Value<P>, bot: bool) -> Option<Value<P>> {
     match *x {
         Value::Def { kind, id } => (!known.has(kind, id)).then(|| x.clone()),
-        Value::Lit(_) | Value::Text { .. } | Value::Kept(_) if bot => Some(x.clone()),
+        Value::Lit(_) | Value::Sym { .. } | Value::Text { .. } | Value::Kept(_) if bot => Some(x.clone()),
         _ => None,
     }
 }
 
-/// Goes through a list's items, nested ones too, `ARG_ITEM` each: whether it is or holds a Set or Map, where it
-/// stops.
-fn walk<P: Clone>(p: &Program, heap: &Heap<P>, work: &mut u32, v: &Value<P>, deep: u8) -> Result<bool, Deep> {
+/// Goes through a list's items, nested ones too, `ARG_ITEM` each, and where `objects`, an object's fields' values
+/// as a list's items: whether it is or holds a Set or Map (or an object, but where `objects`), where it stops.
+fn walk<P: Clone>(
+    p: &Program,
+    heap: &Heap<P>,
+    work: &mut u32,
+    v: &Value<P>,
+    deep: u8,
+    objects: bool,
+) -> Result<bool, Deep> {
+    if let Value::Obj(o) = v
+        && o.is_object()
+        && objects
+    {
+        if deep >= MAX_DEPTH {
+            return Err(Deep::Deep);
+        }
+        let data = o.data.borrow();
+        let Data::Coll(c) = &*data else { return Ok(false) };
+        for i in (0..c.keys.len()).filter(|&i| !c.dead[i]) {
+            spend(work, ARG_ITEM)?;
+            let x = &c.vals[i];
+            if matches!(x, Value::List(_) | Value::Obj(_)) && walk(p, heap, work, x, deep + 1, objects)? {
+                return Ok(true);
+            }
+        }
+        return Ok(false);
+    }
     if matches!(v, Value::Obj(o) if !o.is_list()) {
         return Ok(true);
     }
@@ -1394,7 +1493,7 @@ fn walk<P: Clone>(p: &Program, heap: &Heap<P>, work: &mut u32, v: &Value<P>, dee
     }
     let mut each = |x: &Value<P>| -> Result<bool, Deep> {
         spend(work, ARG_ITEM)?;
-        Ok(matches!(x, Value::List(_) | Value::Obj(_)) && walk(p, heap, work, x, deep + 1)?)
+        Ok(matches!(x, Value::List(_) | Value::Obj(_)) && walk(p, heap, work, x, deep + 1, objects)?)
     };
     match &items {
         Items::Pool(c) => {
@@ -1428,7 +1527,11 @@ fn long_text<P: Clone>(p: &Program, heap: &Heap<P>, a: &Value<P>) -> bool {
     let text = |x: &Value<P>| str_of(p, heap, x).is_some_and(long);
     match items_of(p, heap, a) {
         None => text(a),
-        Some(Items::Pool(c)) => c.iter().any(|c| matches!(*c, ConstVal::Str(s) if long(p.str(s)))),
+        Some(Items::Pool(c)) => c.iter().any(|c| match *c {
+            ConstVal::Str(s) => long(p.str(s)),
+            ConstVal::Sym(set, id) => long(set.text(id)),
+            _ => false,
+        }),
         Some(Items::Heap(xs)) => xs.iter().any(text),
         Some(Items::Home(d)) => matches!(&*d, Data::List(xs) if xs.iter().any(text)),
     }
@@ -1464,7 +1567,7 @@ fn show_charged<P: Clone, H: Host<Packet = P>>(
                 js_num(o, *n);
             }
         }
-        Value::Lit(_) | Value::Text { .. } | Value::Kept(_) => {
+        Value::Lit(_) | Value::Sym { .. } | Value::Text { .. } | Value::Kept(_) => {
             let s = str_of(p, heap, v).expect("text");
             spend(work, text_cost(s))?;
             if let Some(o) = out {
@@ -1536,7 +1639,9 @@ fn show_in<P: Clone, H: Host<Packet = P>>(
         Value::Null => out.push_str("null"),
         Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
         Value::Num(n) | Value::Tick(n, _) => js_num(out, *n),
-        Value::Lit(_) | Value::Text { .. } | Value::Kept(_) => out.push_str(str_of(p, heap, v).unwrap_or("")),
+        Value::Lit(_) | Value::Sym { .. } | Value::Text { .. } | Value::Kept(_) => {
+            out.push_str(str_of(p, heap, v).unwrap_or(""))
+        }
         Value::Handle { kind, .. } => {
             out.push('[');
             out.push_str(host.kind_name(*kind));
@@ -1604,6 +1709,12 @@ fn show_onto<P: Clone, H: Host<Packet = P>>(
     match v {
         Value::Lit(s) => {
             let s = p.str(*s);
+            spend(work, text_cost(s))?;
+            heap.text.push_str(s);
+            Ok(())
+        }
+        Value::Sym { set, id } => {
+            let s = set.text(*id);
             spend(work, text_cost(s))?;
             heap.text.push_str(s);
             Ok(())
@@ -1859,6 +1970,7 @@ where
             spender: p.main,
             since: from,
             run,
+            logged: false,
         }
     }
 
@@ -1898,7 +2010,8 @@ where
             self.m.chain.clear();
         }
         self.enter(main);
-        (self.wrote, self.changed(), self.work - self.from - self.m.costs.aside, self.host_work)
+        let changed = self.logged || self.changed();
+        (self.wrote, changed, self.work - self.from - self.m.costs.aside, self.host_work)
     }
 
     /// What onTick returned, sent: its commands in order, lists flattened, done() dropped.
@@ -2026,8 +2139,13 @@ where
 
     /// Faults on an argument, from `base` on the value stack, that the realm running cannot use: a def, or for `bot`'s
     /// facts a skill's name, of another realm's alone. A list's items are its arguments too.
-    /// A list's items, nested ones too, cost `ARG_ITEM` each. The host takes no Set or Map, alone or in a list.
+    /// A list's items, nested ones too, cost `ARG_ITEM` each. The host takes no Set or Map, alone or in a list, and
+    /// an object only where `objects` (`Command::takes_objects`), its fields' values costing as a list's items.
     fn usable(&mut self, e: u32, base: usize, bot: bool) -> R<()> {
+        self.usable_of(e, base, bot, false)
+    }
+
+    fn usable_of(&mut self, e: u32, base: usize, bot: bool, objects: bool) -> R<()> {
         for i in base..self.m.vals.len() {
             let a = &self.m.vals[i];
             if !matches!(a, Value::List(_) | Value::Obj(_)) {
@@ -2037,7 +2155,7 @@ where
                 continue;
             }
             let a = a.clone();
-            let coll = match walk(self.p, &self.m.heap, &mut self.work, &a, 0) {
+            let coll = match walk(self.p, &self.m.heap, &mut self.work, &a, 0, objects) {
                 Ok(coll) => coll,
                 Err(Deep::Over) => return Err(self.over(self.xspan(e))),
                 Err(Deep::Deep) => return Err(self.too_deep(self.xspan(e))),
@@ -2047,11 +2165,13 @@ where
                     self.fault(self.xspan(e), "The game takes a list, not a Set or Map: spread it, [...s].".into())
                 );
             }
-            let n = list_len(&self.m.heap, &a).expect("a list");
+            // An object's defs are the host's to check, as it reads them.
+            let Some(n) = list_len(&self.m.heap, &a) else { continue };
             for j in 0..n {
                 let x = match items_of(self.p, &self.m.heap, &a) {
                     Some(Items::Pool(c)) => match c[j] {
                         ConstVal::Str(s) if bot => Some(Value::Lit(s)),
+                        ConstVal::Sym(set, id) if bot => Some(Value::Sym { set, id }),
                         _ => None,
                     },
                     Some(Items::Heap(xs)) => asks(self.known, &xs[j], bot),
@@ -2128,11 +2248,11 @@ where
 
     /// Fact `name` of `call` (the bot's, or a handle's), its arguments on the value stack from `base` (`has`), left
     /// there: asked before in the run, answered again from its asks for `again_cost`, no call made; else asked of the
-    /// host for its `host_cost` and what it charges, its answer kept (asks.rs).
+    /// host for its `ask_cost` and what it charges, its answer kept (asks.rs).
     fn ask_fact(&mut self, at: Span, call: Call, name: Name, base: usize, has: bool) -> R<Value<H::Packet>> {
         let found = self.find_ask(call, name, base, has);
         if let Found::Again(i) = found {
-            self.ask(at, base, again_cost(name))?;
+            self.ask(at, base, again_cost(name, self.m.asks.again_extra(i), call.on().is_some()))?;
             let m = &mut *self.m;
             m.asks.used(i);
             let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
@@ -2143,7 +2263,7 @@ where
             self.answered(at, (0, None), &v)?;
             return Ok(v);
         }
-        if let Err(e) = self.ask(at, base, host_cost(name)) {
+        if let Err(e) = self.ask(at, base, ask_cost(name, call.on().is_some())) {
             self.unasked(found);
             return Err(e);
         }
@@ -2179,7 +2299,7 @@ where
         let call = Call::Compare { on, op, rhs };
         let found = self.find_ask(call, name, base, true);
         if let Found::Again(i) = found {
-            self.ask(at, base, again_cost(name))?;
+            self.ask(at, base, again_cost(name, self.m.asks.again_extra(i), on.is_some()))?;
             let m = &mut *self.m;
             m.asks.used(i);
             let holds = m.asks.holds(i);
@@ -2191,7 +2311,7 @@ where
             self.settle(at, (0, None))?;
             return Ok(Some(holds));
         }
-        if let Err(e) = self.ask(at, base, host_cost(name)) {
+        if let Err(e) = self.ask(at, base, ask_cost(name, on.is_some())) {
             self.unasked(found);
             return Err(e);
         }
@@ -2491,7 +2611,7 @@ where
                 if store.kept.get() <= store.cap {
                     return Ok(());
                 }
-                let label = store.label(self.acct.id);
+                let label = store.label();
                 Err(self.fault(at, format!("More than {} KB in {label}.", store.cap >> 10)))
             }
         }
@@ -2618,7 +2738,9 @@ where
             return Err(self.fault(at, "Functions call each other too deep.".into()));
         }
         let func = &self.p.fns[f as usize];
-        self.m.vals.truncate(base + nargs.min(func.params) as usize);
+        if nargs > func.params {
+            self.m.vals.truncate(base + func.params as usize);
+        }
         self.m.vals.resize(base + func.slots as usize, Value::Undef);
         let (body, n, file) = (func.body, func.n, func.file);
         let outer = self.base;
@@ -2680,17 +2802,17 @@ where
         }
         match self.p.s[s as usize] {
             S::Let { slot, e } => {
-                let v = self.expr(e)?;
+                let v = self.ex(e)?;
                 self.m.vals[self.base + slot as usize] = v;
                 Ok(Sig::Normal)
             }
             S::SetLocal { slot, op, e } => {
                 let i = self.base + slot as usize;
                 let next = match op {
-                    AssignOp::Set => self.expr(e)?,
+                    AssignOp::Set => self.ex(e)?,
                     AssignOp::Arith(op) => {
                         let old = self.m.vals[i].clone();
-                        let v = self.expr(e)?;
+                        let v = self.ex(e)?;
                         self.arith(span, op, &old, &v)?
                     }
                 };
@@ -2700,10 +2822,10 @@ where
             S::SetGlobal { slot, op, e } => {
                 let i = slot as usize;
                 let next = match op {
-                    AssignOp::Set => self.expr(e)?,
+                    AssignOp::Set => self.ex(e)?,
                     AssignOp::Arith(op) => {
                         let old = self.g[i].clone();
-                        let v = self.expr(e)?;
+                        let v = self.ex(e)?;
                         self.arith(span, op, &old, &v)?
                     }
                 };
@@ -2774,7 +2896,7 @@ where
                     self.mark(self.xspan(c), MarkKind::Loop { n: 0 });
                 }
                 loop {
-                    let v = self.expr(c)?;
+                    let v = self.ex(c)?;
                     if !self.truthy(&v) {
                         break;
                     }
@@ -2792,7 +2914,7 @@ where
                 Ok(Sig::Normal)
             }
             S::For { slot, of, body, n } => {
-                let list = self.expr(of)?;
+                let list = self.ex(of)?;
                 if matches!(&list, Value::Obj(o) if o.is_object()) {
                     let message = "for…of goes through a list, a Set or a Map: Object.keys(o) or Object.entries(o).";
                     return Err(self.fault(self.xspan(of), message.into()));
@@ -2840,8 +2962,8 @@ where
                 Ok(Sig::Normal)
             }
             S::SetItem { on, i, op, e } => {
-                let lv = self.expr(on)?;
-                let iv = self.expr(i)?;
+                let lv = self.ex(on)?;
+                let iv = self.ex(i)?;
                 if let Value::Obj(o) = &lv
                     && o.is_object()
                 {
@@ -2850,7 +2972,7 @@ where
                     return Ok(Sig::Normal);
                 }
                 let next = match op {
-                    AssignOp::Set => self.expr(e)?,
+                    AssignOp::Set => self.ex(e)?,
                     AssignOp::Arith(op) => {
                         let old = match list_len(&self.m.heap, &lv) {
                             Some(len) => match iv {
@@ -2906,7 +3028,7 @@ where
             S::Continue => Ok(Sig::Continue),
             S::Return(e) => {
                 self.null_from = NullFrom::None;
-                let v = if e != NONE { self.expr(e)? } else { Value::Undef };
+                let v = if e != NONE { self.ex(e)? } else { Value::Undef };
                 self.returned_at = Some(span);
                 // A function that answers yes or no is a condition: what it returned is marked as one.
                 if T && e != NONE
@@ -2944,10 +3066,42 @@ where
     fn push_args(&mut self, start: u32, n: u32) -> R<usize> {
         let base = self.m.vals.len();
         for a in start..start + n {
-            let v = self.expr(a)?;
+            let v = self.ex(a)?;
             self.m.vals.push(v);
         }
         Ok(base)
+    }
+
+    /// `expr` of a node that is a literal, a local or a global, where its unit cannot be past the budget: the same
+    /// value and the same work, without the call. Anything else, or with the nodes measured, is `expr`'s.
+    #[inline(always)]
+    fn ex(&mut self, e: u32) -> R<Value<H::Packet>> {
+        if !cfg!(feature = "measure-nodes") && self.work + STEP <= BUDGET {
+            match self.p.x[e as usize] {
+                X::Num(n) => {
+                    self.work += STEP;
+                    return Ok(Value::Num(n));
+                }
+                X::Bool(b) => {
+                    self.work += STEP;
+                    return Ok(Value::Bool(b));
+                }
+                X::Str(t) => {
+                    self.work += STEP;
+                    return Ok(Value::Lit(t));
+                }
+                X::Local { slot, .. } => {
+                    self.work += STEP;
+                    return Ok(self.m.vals[self.base + slot as usize].clone());
+                }
+                X::Global(g) => {
+                    self.work += STEP;
+                    return Ok(self.g[g as usize].clone());
+                }
+                _ => {}
+            }
+        }
+        self.expr(e)
     }
 
     fn expr(&mut self, e: u32) -> R<Value<H::Packet>> {
@@ -2971,7 +3125,15 @@ where
             }
             X::Num(n) => Ok(Value::Num(n)),
             X::Str(s) => Ok(Value::Lit(s)),
+            X::Sym(set, id) => Ok(Value::Sym { set, id }),
             X::Bool(b) => Ok(Value::Bool(b)),
+            X::Known { v, .. } => Ok(match self.p.x[v as usize] {
+                X::Num(n) => Value::Num(n),
+                X::Str(s) => Value::Lit(s),
+                X::Sym(set, id) => Value::Sym { set, id },
+                X::Bool(b) => Value::Bool(b),
+                _ => unreachable!("a known fact is a literal"),
+            }),
             X::ConstList { start, len, items } => {
                 // Each item is a node evaluated, as the lab counts it, up to the one past the longest list.
                 let counted = len.min(MAX_LIST as u32 + 1);
@@ -3033,7 +3195,28 @@ where
                 self.list_made(e, base, n, depth)
             }
             X::Spread(_) => Err(self.fault(self.xspan(e), "Spread is only in a list.".into())),
-            X::Tmpl { head, parts, len } => {
+            X::Note { log, md, arg, n } => self.note(e, log, md, arg, n),
+            X::Hole(x) => {
+                let v = self.ex(x)?;
+                if matches!(v, Value::Undef | Value::Null | Value::Bool(_) | Value::Num(_) | Value::Tick(..))
+                    || matches!(v, Value::Def { .. } | Value::Handle { .. })
+                    || str_of(self.p, &self.m.heap, &v).is_some()
+                {
+                    return Ok(v);
+                }
+                let m = &mut *self.m;
+                let off = m.heap.text.len();
+                let shown = show_onto(self.p, &mut m.heap, &mut m.scratch, &*self.host, &v, &mut self.work);
+                match shown {
+                    Err(Deep::Over) => return Err(self.over(self.xspan(e))),
+                    Err(Deep::Deep) => return Err(self.too_deep(self.xspan(e))),
+                    Ok(()) => {}
+                }
+                let units = utf16_len(&self.m.heap.text[off..]);
+                self.made_text(self.xspan(e), units)?;
+                Ok(self.m.heap.text_from(off))
+            }
+            X::Tmpl { head, parts, len, .. } => {
                 let base = self.m.vals.len();
                 // A list shows as it is when its part is evaluated, as JavaScript's template shows it: a later part
                 // may change it. Its text, charged as it is written then, waits in a list of its own.
@@ -3109,6 +3292,17 @@ where
                 let v = self.expr(a)?;
                 Ok(Value::Num(self.num(self.xspan(e), &v)?))
             }
+            X::TypeOf(a) => {
+                let v = self.expr(a)?;
+                let t = match v {
+                    Value::Undef => 0,
+                    Value::Bool(_) => 2,
+                    Value::Num(_) => 3,
+                    Value::Lit(_) | Value::Sym { .. } | Value::Text { .. } | Value::Kept(_) => 4,
+                    _ => 1,
+                };
+                Ok(Value::Lit(self.p.typeofs[t]))
+            }
             X::And(l, r) | X::Or(l, r) => {
                 let or = matches!(self.p.x[e as usize], X::Or(..));
                 let lv = self.test(l)?;
@@ -3133,13 +3327,13 @@ where
                     Side::None => {}
                     Side::Lin => return self.testing(e, |run| run.lin_test(e, op, l, r)),
                 }
-                let lv = self.expr(l)?;
-                let rv = self.expr(r)?;
+                let lv = self.ex(l)?;
+                let rv = self.ex(r)?;
                 self.compared(e, op, &lv, &rv)
             }
             X::Arith { op, l, r } => {
-                let lv = self.expr(l)?;
-                let rv = self.expr(r)?;
+                let lv = self.ex(l)?;
+                let rv = self.ex(r)?;
                 self.arith(self.xspan(e), op, &lv, &rv)
             }
             X::Cond { c, t, f } => {
@@ -3187,12 +3381,6 @@ where
                 self.host.remaining(want, used, answer);
                 Ok(Value::Bool(answer))
             }
-            X::Bot { name: Name::BotMemory, args, n, .. } => {
-                let base = self.push_args(args, n)?;
-                let name = self.m.vals.get(base).cloned().unwrap_or(Value::Undef);
-                self.m.vals.truncate(base);
-                self.bot_memory_of(e, &name)
-            }
             X::Member { .. } if self.p.tick_test(e) => self.testing(e, |run| run.tick_test(e)),
             X::Bot { .. } | X::Member { .. } if self.p.tested(e) => self.testing(e, |run| {
                 let (v, a) = run.asked(e)?;
@@ -3206,7 +3394,7 @@ where
                 self.bot_fact(e, name, base, has)
             }
             X::Member { e: on, name, args, n, has, opt } => {
-                let ov = self.expr(on)?;
+                let ov = self.ex(on)?;
                 self.member_seen(e, on, ov, name, args, n, has, opt)
             }
             X::Chain(x) => {
@@ -3245,6 +3433,10 @@ where
                 args,
                 n,
             } => self.object_fn(e, f, args, n),
+            X::Math { f: MathFn::IsArray, args, .. } => {
+                let v = self.expr(args)?;
+                Ok(Value::Bool(list_len(&self.m.heap, &v).is_some()))
+            }
             X::Math { f: MathFn::List, args, .. } => {
                 let v = self.expr(args)?;
                 if list_len(&self.m.heap, &v).is_some() {
@@ -3279,7 +3471,7 @@ where
             }
             X::Object { start, len } => self.object_literal(e, start, len),
             X::Field { e: on, key, opt } => {
-                let ov = self.expr(on)?;
+                let ov = self.ex(on)?;
                 if opt && matches!(ov, Value::Undef) {
                     return Err(Stop::Short);
                 }
@@ -3293,11 +3485,11 @@ where
                 self.field_in(e, kv, &ov).map(Value::Bool)
             }
             X::Index { e: on, i, opt } => {
-                let lv = self.expr(on)?;
+                let lv = self.ex(on)?;
                 if opt && matches!(lv, Value::Undef) {
                     return Err(Stop::Short);
                 }
-                let iv = self.expr(i)?;
+                let iv = self.ex(i)?;
                 if let Value::Obj(o) = &lv
                     && o.is_object()
                 {
@@ -3375,6 +3567,11 @@ where
             self.m.vals.truncate(base);
             return Ok(r);
         }
+        if list.is_some() && has && matches!(name, Name::Splice | Name::Sort | Name::Reverse) {
+            let r = self.list_order(e, &ov, name, base)?;
+            self.m.vals.truncate(base);
+            return Ok(r);
+        }
         // What a list, a Set or a Map is given to hold, or sought in a Set or Map, is no argument of the game's.
         let holds = matches!(&ov, Value::Obj(o) if !o.is_list()) || CHANGES.contains(&name);
         if has && !holds {
@@ -3389,6 +3586,7 @@ where
             let r = match name {
                 Name::Length => Value::Num(len as f64),
                 Name::Push | Name::Unshift | Name::Pop | Name::Shift if has => self.list_change(e, &ov, name, base)?,
+                Name::Splice | Name::Sort | Name::Reverse if has => self.list_order(e, &ov, name, base)?,
                 _ => return self.list_member(e, ov, len, name, base, has),
             };
             self.m.vals.truncate(base);
@@ -3434,6 +3632,9 @@ where
             self.request_member(e, cell, name, has)?
         } else if let Value::Tick(t, run) = ov {
             self.tick_op(e, t, run, name, &arg0)?
+        } else if let Some(k) = self.own_kind(&ov, name, has) {
+            self.charge(KIND, |r| r.xspan(e))?;
+            k
         } else if let Value::Handle { kind, id, .. } = ov {
             self.ask_fact(self.xspan(e), Call::Member { kind, id }, name, base, has)?
         } else if matches!(ov, Value::Undef) {
@@ -3455,6 +3656,21 @@ where
         };
         self.m.vals.truncate(base);
         Ok(r)
+    }
+
+    /// `ov.kind` of a thing or a def whose kind says what it is (`Host::thing_kind`, sets.rs `def_kind`): the runtime's
+    /// own to answer, the same for every one of its kind, read for its node and `KIND`; None for any other.
+    #[inline]
+    fn own_kind(&self, ov: &Value<H::Packet>, name: Name, has: bool) -> Option<Value<H::Packet>> {
+        if name != Name::Kind || has {
+            return None;
+        }
+        let id = match *ov {
+            Value::Handle { kind, .. } => self.host.thing_kind(kind),
+            Value::Def { kind, .. } => crate::sets::def_kind(kind),
+            _ => None,
+        }?;
+        Some(Value::Sym { set: Set::Kind, id })
     }
 
     /// `ov.name(…)` of a list `ov`, `len` its items, but for its length and the four that add or take items: the
@@ -3838,6 +4054,24 @@ where
         Ok(())
     }
 
+    /// What its store's next save writes of `v`, written into an object of the store (`mem::slot_bytes`).
+    #[inline]
+    fn slot_bytes(&self, v: &Value<H::Packet>) -> u64 {
+        slot_bytes(self.p, &self.m.heap, v)
+    }
+
+    /// `bytes` written into object `o`, as its store's next save writes them (`slot_bytes`): in a store, a `STEP` per
+    /// 2^`SAVE_SHIFT` of them, before the write, whether its record is saved whole this tick or not and whatever wrote
+    /// the same place before.
+    #[inline]
+    fn save_bytes(&mut self, e: u32, o: &Obj<H::Packet>, bytes: u64) -> R<()> {
+        if o.home.get() == NOWHERE || bytes >> SAVE_SHIFT == 0 {
+            return Ok(());
+        }
+        let cost = ((bytes >> SAVE_SHIFT) * STEP as u64).min(u32::MAX as u64) as u32;
+        self.charge(cost, |r| r.xspan(e))
+    }
+
     /// A change of an object made before the tick, to undo.
     #[inline]
     fn journal(&mut self, o: &Obj<H::Packet>, u: impl FnOnce() -> Undo<H::Packet>) {
@@ -4036,6 +4270,7 @@ where
                 return Ok((h, i));
             }
             self.change(e, o)?;
+            self.save_bytes(e, o, self.slot_bytes(&key) + self.slot_bytes(&v))?;
             let v = self.taken(e, o, v)?;
             let add = self.extra(&v);
             let stored = o.home.get() != NOWHERE;
@@ -4072,6 +4307,7 @@ where
                 c.rebuild(self.p, &self.m.heap, pack);
             }
         }
+        self.save_bytes(e, o, self.slot_bytes(&key) + if map { self.slot_bytes(&v) } else { 0 })?;
         let key = self.taken(e, o, key)?;
         let v = if map { self.taken(e, o, v)? } else { v };
         let add = self.extra(&key) + self.extra(&v);
@@ -4104,6 +4340,7 @@ where
         };
         let Some(i) = found else { return Ok(false) };
         self.change(e, o)?;
+        self.save_bytes(e, o, self.slot_bytes(&key))?;
         let (k, v, at) = match &mut *o.data.borrow_mut() {
             Data::Coll(c) => c.delete(i, h),
             Data::List(_) => unreachable!("a Set or Map"),
@@ -4243,6 +4480,10 @@ where
         self.charge(n as u32 * STEP, |r| r.xspan(e))?;
         self.make(ITEM_BYTES as u64 * n as u64, self.xspan(e))?;
         self.change(e, &o)?;
+        if o.home.get() != NOWHERE {
+            let bytes = self.m.vals[base..].iter().map(|v| slot_bytes(self.p, &self.m.heap, v)).sum();
+            self.save_bytes(e, &o, bytes)?;
+        }
         let op = if name == Name::Push { ListOp::Push(n as u32) } else { ListOp::Unshift(n as u32) };
         self.list_saved(e, &o, op, n as u32)?;
         if name == Name::Push {
@@ -4277,6 +4518,224 @@ where
         Ok(Value::Num((len + n) as f64))
     }
 
+    /// `splice`, `sort` or `reverse` of list `ov`, its arguments on the value stack from `base`. Each is charged its
+    /// work in full before it starts (`list_reorder`), and a list in a store is saved again whole (`touch`).
+    fn list_order(&mut self, e: u32, ov: &Value<H::Packet>, name: Name, base: usize) -> R<Value<H::Packet>> {
+        let len = list_len(&self.m.heap, ov).expect("a list");
+        let args = self.m.vals.len() - base;
+        match name {
+            Name::Reverse if args > 0 => Err(self.fault(self.xspan(e), "reverse takes no arguments.".into())),
+            Name::Reverse => {
+                let o = self.obj_of(e, ov)?;
+                self.charge((len as u32).saturating_mul(REVERSE_ITEM), |r| r.xspan(e))?;
+                if len > 1 {
+                    self.list_reorder(e, &o)?;
+                    self.journal(&o, || Undo::Reverse { o: o.clone() });
+                    if let Data::List(items) = &mut *o.data.borrow_mut() {
+                        items.make_contiguous().reverse();
+                    }
+                }
+                Ok(Value::Obj(o))
+            }
+            Name::Sort => self.list_sort(e, ov, len, base),
+            _ => self.list_splice(e, ov, len, base),
+        }
+    }
+
+    /// Before list `o`'s items are reordered or taken out in the middle: a change (`change`), and one of a store saved
+    /// again whole (`touch`), which no `ListOp` says.
+    fn list_reorder(&mut self, e: u32, o: &Rc<Obj<H::Packet>>) -> R<()> {
+        if o.home.get() == NOWHERE { self.change(e, o) } else { self.touch(e, o) }
+    }
+
+    /// List `o`'s items from `at` on, to undo a change of them.
+    fn tail_of(o: &Obj<H::Packet>, at: usize) -> Box<[Value<H::Packet>]> {
+        match &*o.data.borrow() {
+            Data::List(items) => items.range(at..).cloned().collect(),
+            Data::Coll(_) => unreachable!("a list"),
+        }
+    }
+
+    /// `sort()`, texts in order of their UTF-16 code units as JavaScript's sort orders them, or `sort((a, b) => a - b)`
+    /// and `sort((a, b) => b - a)`, numbers from the least or the most (the compiler's `sort_order`, its order the
+    /// argument's text); undefined items last, as JavaScript puts them. A stable merge sort, whose comparisons are
+    /// fewer than `n` times `⌈log2 n⌉`: it is charged `STEP` an item and that many `SORT_ITEM`s, and each text its
+    /// `text_cost` once a pass, before it starts, for a comparison costs no more than the shorter text's and each
+    /// pass gives each item out once.
+    fn list_sort(&mut self, e: u32, ov: &Value<H::Packet>, len: usize, base: usize) -> R<Value<H::Packet>> {
+        let order = match self.m.vals.len() - base {
+            0 => None,
+            _ => match str_of(self.p, &self.m.heap, &self.m.vals[base]) {
+                Some("a - b") => Some(false),
+                Some("b - a") => Some(true),
+                _ => unreachable!("sort's order, as the compiler writes it"),
+            },
+        };
+        let o = self.obj_of(e, ov)?;
+        self.charge((len as u32).saturating_mul(STEP), |r| r.xspan(e))?;
+        let mut texts: u64 = 0;
+        {
+            let data = o.data.borrow();
+            let Data::List(items) = &*data else { unreachable!("a list") };
+            for v in items {
+                match (order, v) {
+                    (_, Value::Undef) => {}
+                    (None, v) if let Some(s) = str_of(self.p, &self.m.heap, v) => texts += text_cost(s) as u64,
+                    (Some(_), Value::Num(x)) if !x.is_nan() => {}
+                    (Some(_), _) => {
+                        drop(data);
+                        return Err(self.fault(self.xspan(e), "sort((a, b) => a - b) orders numbers, not NaN.".into()));
+                    }
+                    (None, _) => {
+                        drop(data);
+                        return Err(self.fault(
+                            self.xspan(e),
+                            "sort() orders texts: sort((a, b) => a - b) orders numbers.".into(),
+                        ));
+                    }
+                }
+            }
+        }
+        let passes = if len < 2 { 0 } else { (usize::BITS - (len - 1).leading_zeros()) as u64 };
+        let cost = passes * (len as u64 * SORT_ITEM as u64 + texts);
+        self.charge(cost.min(u32::MAX as u64) as u32, |r| r.xspan(e))?;
+        if len < 2 {
+            return Ok(Value::Obj(o));
+        }
+        self.list_reorder(e, &o)?;
+        self.journal(&o, || Undo::Tail { o: o.clone(), at: 0, tail: Self::tail_of(&o, 0) });
+        let mut data = o.data.borrow_mut();
+        let Data::List(items) = &mut *data else { unreachable!("a list") };
+        let all: Vec<Value<H::Packet>> = items.drain(..).collect();
+        let (p, heap) = (self.p, &self.m.heap);
+        let mut at: Vec<u32> = (0..len as u32).filter(|&i| !matches!(all[i as usize], Value::Undef)).collect();
+        let undefs = len - at.len();
+        match order {
+            None => {
+                let texts: Vec<&str> = all.iter().map(|v| str_of(p, heap, v).unwrap_or("")).collect();
+                merge_sort(&mut at, |a, b| utf16_cmp(texts[a as usize], texts[b as usize]).is_lt());
+            }
+            Some(down) => {
+                let nums: Vec<f64> = all.iter().map(|v| if let Value::Num(x) = v { *x } else { 0.0 }).collect();
+                if down {
+                    merge_sort(&mut at, |a, b| nums[a as usize] > nums[b as usize]);
+                } else {
+                    merge_sort(&mut at, |a, b| nums[a as usize] < nums[b as usize]);
+                }
+            }
+        }
+        let mut all: Vec<Option<Value<H::Packet>>> = all.into_iter().map(Some).collect();
+        items.extend(at.iter().map(|&i| all[i as usize].take().expect("an item")));
+        items.extend(std::iter::repeat_n(Value::Undef, undefs));
+        drop(data);
+        Ok(Value::Obj(o))
+    }
+
+    /// `splice(start, deleteCount, ...items)` as JavaScript's: `start` from the end where negative, `deleteCount` the
+    /// rest where it is not given, both cut to the list. The items from `start` on are moved: `STEP` each, and each item
+    /// given, before it starts. The items taken out, a new list.
+    fn list_splice(&mut self, e: u32, ov: &Value<H::Packet>, len: usize, base: usize) -> R<Value<H::Packet>> {
+        let span = self.xspan(e);
+        let given = self.m.vals.len() - base;
+        let whole = |x: f64| if x.is_nan() { 0.0 } else { x.trunc() };
+        let s = whole(self.num(span, &self.m.vals[base].clone())?);
+        let start = if s < 0.0 { (len as f64 + s).max(0.0) } else { s.min(len as f64) } as usize;
+        let gone = if given < 2 {
+            len - start
+        } else {
+            whole(self.num(span, &self.m.vals[base + 1].clone())?).clamp(0.0, (len - start) as f64) as usize
+        };
+        let added = given.saturating_sub(2);
+        if len - gone + added > MAX_LIST {
+            return Err(self.too_long(e));
+        }
+        let o = self.obj_of(e, ov)?;
+        // The list it returns is made as a list's brackets make one.
+        self.charge(LIST.saturating_add(((len - start + added) as u32).saturating_mul(STEP)), |r| r.xspan(e))?;
+        self.make(ITEM_BYTES as u64 * added as u64, span)?;
+        let out = self.m.vals.len();
+        if gone == 0 && added == 0 {
+            return self.list_made(e, out, 0, 0);
+        }
+        self.list_reorder(e, &o)?;
+        if o.home.get() != NOWHERE {
+            let added = &self.m.vals[base + 2..base + 2 + added];
+            let bytes = added.iter().map(|v| slot_bytes(self.p, &self.m.heap, v)).sum();
+            self.save_bytes(e, &o, bytes)?;
+        }
+        let kept = Self::graph_of(&o).is_some();
+        let mut delta = 0;
+        for k in base + 2..base + 2 + added {
+            let v = std::mem::replace(&mut self.m.vals[k], Value::Undef);
+            let v = self.list_item_in(e, &o, v, kept)?;
+            delta += ITEM_BYTES as i64 + self.extra(&v);
+            self.m.vals[k] = v;
+        }
+        let tail: Vec<Value<H::Packet>> = match &mut *o.data.borrow_mut() {
+            Data::List(items) => items.drain(start..).collect(),
+            Data::Coll(_) => unreachable!("a list"),
+        };
+        self.journal(&o, || Undo::Tail { o: o.clone(), at: start as u32, tail: tail.clone().into_boxed_slice() });
+        let mut depth = 0;
+        for v in &tail[..gone] {
+            delta -= ITEM_BYTES as i64 + self.extra(v);
+            self.dropped(&o, v);
+            depth = depth.max(depth_of(&self.m.heap, v));
+        }
+        let mut tail = tail.into_iter();
+        self.m.vals.extend(tail.by_ref().take(gone));
+        if let Data::List(items) = &mut *o.data.borrow_mut() {
+            items
+                .extend(self.m.vals[base + 2..base + 2 + added].iter_mut().map(|v| std::mem::replace(v, Value::Undef)));
+            items.extend(tail);
+        }
+        self.grew(e, &o, delta)?;
+        self.list_made(e, out, gone, depth)
+    }
+
+    /// `a.length = v` of list `ov`: cut to `v` items, or made that long with undefined, as JavaScript's.
+    pub(super) fn set_length(&mut self, e: u32, ov: &Value<H::Packet>, v: &Value<H::Packet>) -> R<()> {
+        let span = self.xspan(e);
+        let n = self.num(span, v)?;
+        if !(n.fract() == 0.0 && n >= 0.0) {
+            return Err(self.fault(span, "A list's length is a whole number from 0.".into()));
+        }
+        if n > MAX_LIST as f64 {
+            return Err(self.too_long(e));
+        }
+        let (n, len) = (n as usize, list_len(&self.m.heap, ov).expect("a list"));
+        if n == len {
+            return Ok(());
+        }
+        let o = self.obj_of(e, ov)?;
+        if n < len {
+            self.charge(((len - n) as u32).saturating_mul(STEP), |r| r.xspan(e))?;
+            self.list_reorder(e, &o)?;
+            self.journal(&o, || Undo::Tail { o: o.clone(), at: n as u32, tail: Self::tail_of(&o, n) });
+            let cut: Vec<Value<H::Packet>> = match &mut *o.data.borrow_mut() {
+                Data::List(items) => items.drain(n..).collect(),
+                Data::Coll(_) => unreachable!("a list"),
+            };
+            let mut delta = 0;
+            for v in &cut {
+                delta -= ITEM_BYTES as i64 + self.extra(v);
+                self.dropped(&o, v);
+            }
+            return self.grew(e, &o, delta);
+        }
+        let k = n - len;
+        self.charge((k as u32).saturating_mul(STEP), |r| r.xspan(e))?;
+        self.make(ITEM_BYTES as u64 * k as u64, span)?;
+        self.change(e, &o)?;
+        self.save_bytes(e, &o, k as u64 * self.slot_bytes(&Value::Undef))?;
+        self.list_saved(e, &o, ListOp::Push(k as u32), 1)?;
+        self.journal(&o, || Undo::Truncate { o: o.clone(), len: len as u32 });
+        if let Data::List(items) = &mut *o.data.borrow_mut() {
+            items.resize(n, Value::Undef);
+        }
+        self.grew(e, &o, ITEM_BYTES as i64 * k as i64)
+    }
+
     /// `v`, an item given to `push` or `unshift` of list `o`, as `o` holds it.
     #[inline]
     fn list_item_in(&mut self, e: u32, o: &Rc<Obj<H::Packet>>, v: Value<H::Packet>, kept: bool) -> R<Value<H::Packet>> {
@@ -4302,6 +4761,7 @@ where
         let o = self.obj_of(e, on)?;
         if i < len {
             self.change(e, &o)?;
+            self.save_bytes(e, &o, self.slot_bytes(&v))?;
             self.list_saved(e, &o, ListOp::Set(i as u32), 1)?;
             let v = self.taken(e, &o, v)?;
             let add = self.extra(&v);
@@ -4318,6 +4778,7 @@ where
         self.charge(n as u32 * STEP, |r| r.xspan(e))?;
         self.make(ITEM_BYTES as u64 * n as u64, self.xspan(e))?;
         self.change(e, &o)?;
+        self.save_bytes(e, &o, (n as u64 - 1) * self.slot_bytes(&Value::Undef) + self.slot_bytes(&v))?;
         // The items between are written as undefined, paid for above.
         self.list_saved(e, &o, ListOp::Push(n as u32), 1)?;
         self.journal(&o, || Undo::Truncate { o: o.clone(), len: len as u32 });
@@ -4530,6 +4991,9 @@ where
                 let Value::Handle { kind, id, .. } = ov else {
                     return Ok((self.member_of(f, ov, name, base, has)?, None));
                 };
+                if self.own_kind(&ov, name, has).is_some() {
+                    return Ok((self.member_of(f, ov, name, base, has)?, None));
+                }
                 let v = self.ask_fact(self.xspan(f), Call::Member { kind, id }, name, base, has)?;
                 let end = self.m.vals.len();
                 Ok((v, Some(Asked { on: Some((kind, id)), name, base, end, has, lin: None })))
@@ -4583,10 +5047,6 @@ where
         }
         let fv = if on != NONE {
             self.member_of(fact, ov, name, base, has)?
-        } else if name == Name::BotMemory {
-            let key = self.m.vals.get(base).cloned().unwrap_or(Value::Undef);
-            self.m.vals.truncate(base);
-            self.bot_memory_of(fact, &key)?
         } else {
             self.bot_fact(fact, name, base, has)?
         };
@@ -4625,6 +5085,15 @@ where
     }
 
     fn arith(&mut self, at: Span, op: ArithOp, l: &Value<H::Packet>, r: &Value<H::Packet>) -> R<Value<H::Packet>> {
+        if let (&Value::Num(a), &Value::Num(b)) = (l, r) {
+            match op {
+                ArithOp::Add => return Ok(Value::Num(a + b)),
+                ArithOp::Sub => return Ok(Value::Num(a - b)),
+                ArithOp::Mul => return Ok(Value::Num(a * b)),
+                ArithOp::Div => return Ok(Value::Num(a / b)),
+                ArithOp::Rem => {}
+            }
+        }
         if op == ArithOp::Add
             && (str_of(self.p, &self.m.heap, l).is_some() || str_of(self.p, &self.m.heap, r).is_some())
         {
@@ -4646,6 +5115,9 @@ where
         }
         let a = self.num(at, l)?;
         let b = self.num(at, r)?;
+        if op == ArithOp::Rem {
+            self.charge(rem_cost(a, b), |_| at)?;
+        }
         Ok(Value::Num(match op {
             ArithOp::Add => a + b,
             ArithOp::Sub => a - b,
@@ -4747,9 +5219,10 @@ where
     }
 
     /// A command: its packet, made now and sent if the tick returns it; null, a warning, when its target is not there.
+    /// One that answers several packets answers them as a list, each a command; one that has none to send, a done.
     fn command(&mut self, e: u32, cmd: Command, args: u32, n: u32) -> R<Value<H::Packet>> {
         let base = self.push_args(args, n)?;
-        self.usable(e, base, false)?;
+        self.usable_of(e, base, false, cmd.takes_objects())?;
         let s = self.xspan(e);
         self.ask(s, base, command_cost(cmd))?;
         let site = Site { at: s.at, end: s.end, file: self.file };
@@ -4763,8 +5236,37 @@ where
             let units = str_of(self.p, &self.m.heap, why).map_or(0, utf16_len);
             self.make(COMMAND_BYTES as u64 + UNIT_BYTES as u64 * units as u64, s)?;
         }
+        if let Made::Packets(ps) = &made {
+            for (_, why) in ps {
+                let units = str_of(self.p, &self.m.heap, why).map_or(0, utf16_len);
+                self.make(COMMAND_BYTES as u64 + UNIT_BYTES as u64 * units as u64, s)?;
+            }
+        }
         match made {
             Made::Fault(why) => Err(self.fault_text(s, &why)),
+            Made::Done => {
+                self.null_from = NullFrom::Done;
+                Ok(Value::Null)
+            }
+            Made::Packets(ps) => {
+                let heap = &mut self.m.heap;
+                let start = heap.lists.len();
+                for (packet, why) in ps {
+                    let serial = heap.next_serial();
+                    heap.cmds.push(CmdRec {
+                        serial,
+                        cmd,
+                        idle: false,
+                        packet,
+                        why,
+                        site,
+                        stack: Stack::Frame(self.frame),
+                    });
+                    let c = Value::Cmd((heap.cmds.len() - 1) as u32);
+                    heap.lists.push(c);
+                }
+                Ok(heap.list_from(start, 1))
+            }
             Made::Warn(text) => {
                 let mut note = Note { mark: NONE, warning: true, text: None, cond: None, depth: NONE };
                 if T {
@@ -4790,6 +5292,107 @@ where
     }
 
     /// A done with a note or a warning: marked met with its note, or warn with its why, where it is.
+    /// `bot.setStatus` or `bot.log` (`log`): each line's values evaluated in order, then written into the tick's
+    /// pending notes as its template's index and the values (notes.rs), no text made; a value given whole a line of
+    /// its own (`TEXT_LINE`), and a status's list of them a line an item, `NOTE_LINES` at most.
+    fn note(&mut self, e: u32, log: bool, md: bool, arg: u32, n: u32) -> R<Value<H::Packet>> {
+        self.charge(NOTE + if log { LOG_ENTRY } else { 0 }, |r| r.xspan(e))?;
+        let base = self.m.vals.len();
+        let mut lines = [(TEXT_LINE, 0u32); NOTE_LINES];
+        let mut count = 0;
+        for x in if n == 0 { arg..arg + 1 } else { arg..arg + n } {
+            if let X::Tmpl { parts, len, t, .. } = self.p.x[x as usize]
+                && t != NONE
+            {
+                self.count(|r| r.xspan(x))?;
+                for k in parts..parts + len {
+                    let x = self.p.parts[k as usize].0;
+                    let v = self.ex(x)?;
+                    let v = self.note_def(x, v)?;
+                    self.m.vals.push(v);
+                }
+                lines[count] = (t, len);
+                count += 1;
+                continue;
+            }
+            let v = self.ex(x)?;
+            if n == 0
+                && !log
+                && let Some(len) = list_len(&self.m.heap, &v)
+            {
+                for i in 0..len.min(NOTE_LINES) {
+                    let item = list_item(self.p, &self.m.heap, &v, i);
+                    self.m.vals.push(item);
+                    lines[count] = (TEXT_LINE, 1);
+                    count += 1;
+                }
+                continue;
+            }
+            self.m.vals.push(v);
+            lines[count] = (TEXT_LINE, 1);
+            count += 1;
+        }
+        let values = (self.m.vals.len() - base) as u32;
+        self.charge(values * NOTE_HOLE, |r| r.xspan(e))?;
+        if log {
+            self.logged = true;
+        }
+        let mut pending = std::mem::take(&mut self.m.pending);
+        let mut w = if log { pending.begin_entry(md) } else { pending.begin_status(md) };
+        let mut i = base;
+        let mut wrote = Ok(());
+        for &(t, len) in &lines[..count] {
+            w.line(t);
+            for _ in 0..len {
+                if let Err(d) = self.note_value(&mut w, i) {
+                    wrote = Err(d);
+                }
+                i += 1;
+            }
+        }
+        drop(w);
+        self.m.pending = pending;
+        self.m.vals.truncate(base);
+        match wrote {
+            Err(Deep::Over) => Err(self.over(self.xspan(e))),
+            Err(Deep::Deep) => Err(self.too_deep(self.xspan(e))),
+            Ok(()) => Ok(Value::Undef),
+        }
+    }
+
+    /// A thing's value in a note, `v` of node `e`: a thing as its def, which a page names, asked of the host as
+    /// `thing.def` is; anything else as it is.
+    fn note_def(&mut self, e: u32, v: Value<H::Packet>) -> R<Value<H::Packet>> {
+        let Value::Handle { kind, id, .. } = v else { return Ok(v) };
+        let base = self.m.vals.len();
+        let def = self.ask_fact(self.xspan(e), Call::Member { kind, id }, Name::Def, base, false)?;
+        Ok(if matches!(def, Value::Def { .. }) { def } else { v })
+    }
+
+    /// Value `i` of the stack written into a note: a number, a flag or a def as it is, a text cut (notes.rs), anything
+    /// else as a template shows it, charged so.
+    fn note_value(&mut self, w: &mut Writer, i: usize) -> Result<(), Deep> {
+        let m = &mut *self.m;
+        let v = &m.vals[i];
+        match v {
+            Value::Undef => w.tag(notes::UNDEFINED),
+            Value::Null => w.tag(notes::NULL),
+            Value::Bool(b) => w.tag(if *b { notes::TRUE } else { notes::FALSE }),
+            Value::Num(x) => w.num(*x),
+            Value::Tick(x, _) => w.tick(*x),
+            Value::Def { kind, id } => w.def(*kind, *id),
+            v => match str_of(self.p, &m.heap, v) {
+                Some(s) => w.text(s),
+                None => {
+                    m.scratch.clear();
+                    show_charged(self.p, &m.heap, &*self.host, Some(&mut m.scratch), v, &mut self.work, 0)?;
+                    w.text(&m.scratch);
+                }
+            },
+        }
+        Ok(())
+    }
+
     fn done(&mut self, e: u32, warning: bool, msg: u32) -> R<Value<H::Packet>> {
         let mut text = None;
         if msg != NONE {
@@ -4949,6 +5552,13 @@ where
                     String::new()
                 }
             }
+            X::Sym(set, id) => {
+                if T {
+                    set.text(id).to_owned()
+                } else {
+                    String::new()
+                }
+            }
             X::Bool(b) => {
                 if T {
                     (if b { "yes" } else { "no" }).to_owned()
@@ -4984,6 +5594,10 @@ where
                 if T { format!("−{t}") } else { t }
             }
             X::Pos(x) => self.et(x, vals),
+            X::TypeOf(x) => {
+                let t = self.et(x, vals);
+                if T { format!("typeof {t}") } else { t }
+            }
             X::And(l, r) => self.et_bin(e, "&&", l, r, vals),
             X::Or(l, r) => self.et_bin(e, "||", l, r, vals),
             X::Nullish(l, r) => self.et_bin(e, "??", l, r, vals),
@@ -4997,6 +5611,10 @@ where
                 } else {
                     String::new()
                 }
+            }
+            X::Known { e: on, name, .. } => {
+                let t = self.et(on, vals);
+                if T { format!("{t}'s {}", words(name.as_str()).to_lowercase()) } else { String::new() }
             }
             X::Member { e: on, name, has, .. } => {
                 // A thing's def reads as the thing: `tree.def.level` is "tree's level".
@@ -5031,7 +5649,16 @@ where
                     String::new()
                 }
             }
-            X::Tmpl { head, parts, len } => {
+            X::Note { log, arg, n, .. } => {
+                let what = if n == 0 { self.et(arg, vals) } else { String::new() };
+                if T {
+                    if log { format!("log {what}") } else { format!("status {what}") }
+                } else {
+                    String::new()
+                }
+            }
+            X::Hole(x) => self.et(x, vals),
+            X::Tmpl { head, parts, len, .. } => {
                 let mut out = String::new();
                 if T {
                     out.push_str(p.str(head));
