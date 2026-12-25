@@ -1,0 +1,19 @@
+[package]
+name = "fastrsc-game-data"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# rsc-map-renderer's `game-data` (`openrsc.gamedata`): a world's server data as the map's bake reads it, its collision map built from the landscape, scenery and boundaries.
+[lib]
+name = "fastrsc_game_data"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-java = { path = "../java" }
+fastrsc-map = { path = "../map" }
+fastrsc-world = { path = "../world" }
+
+[dev-dependencies]
+sha2 = "0.10"

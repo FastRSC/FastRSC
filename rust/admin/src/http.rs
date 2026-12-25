@@ -21,6 +21,9 @@ const MAX_HEADER: usize = 380 * 1024;
 const MAX_HEADERS: usize = 200;
 /// `sun.net.httpserver.idleInterval`: a kept-alive connection's wait for its next request.
 const IDLE: Duration = Duration::from_secs(30);
+/// `sun.net.httpserver.maxConnections` as `AdminApi` sets it: past this many open, a connection is closed as it is
+/// accepted. A deliberate deviation (design §2, D-admin-connections).
+pub const MAX_CONNECTIONS: usize = 256;
 
 /// What a handler answers: a status, its headers, and a body, none for `sendResponseHeaders(status, -1)`.
 pub struct Response {
@@ -207,12 +210,19 @@ impl Server {
                     if stopping.load(Ordering::SeqCst) {
                         break;
                     }
-                    let Ok(stream) = stream else { continue };
+                    let Ok(stream) = stream else {
+                        // Out of descriptors, say: a wait, not a spin, until a connection closes.
+                        std::thread::sleep(Duration::from_millis(100));
+                        continue;
+                    };
+                    if open.lock().expect("the open connections").len() >= MAX_CONNECTIONS {
+                        drop(stream);
+                        continue;
+                    }
                     next += 1;
                     let id = next;
-                    if let Ok(clone) = stream.try_clone() {
-                        open.lock().expect("the open connections").insert(id, clone);
-                    }
+                    let Ok(clone) = stream.try_clone() else { continue };
+                    open.lock().expect("the open connections").insert(id, clone);
                     let (handler, mine, busy) = (handler.clone(), open.clone(), busy.clone());
                     let spawned = std::thread::Builder::new().name("admin-api".into()).spawn(move || {
                         serve(stream, &*handler, &busy);
@@ -689,6 +699,41 @@ mod tests {
         let head = b"GET /v1/x HTTP/1.1\r\nHost: h\r\nX-Long: a";
         let sent = taken(&server, head, &filler, 128 << 20);
         assert!(sent < 32 << 20, "{sent} bytes of one header's continuation lines taken");
+        server.stop();
+    }
+
+    /// Past 256 connections open, one more is closed as it is accepted, and once one of them closes another is
+    /// served. A deliberate deviation (design §2, D-admin-connections).
+    #[test]
+    fn connections_past_the_bound_are_closed_as_they_come() {
+        let mut server = refusing();
+        let held: Vec<TcpStream> =
+            (0..MAX_CONNECTIONS).map(|_| TcpStream::connect(server.address()).unwrap()).collect();
+        let at = Instant::now();
+        while server.open.lock().unwrap().len() < MAX_CONNECTIONS {
+            assert!(at.elapsed() < Duration::from_secs(10), "the held connections taken");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let mut past = TcpStream::connect(server.address()).unwrap();
+        past.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        let mut buf = [0u8; 1];
+        let read = past.read(&mut buf);
+        assert!(
+            matches!(read, Ok(0)) || matches!(&read, Err(e) if e.kind() == io::ErrorKind::ConnectionReset),
+            "closed, not held: {read:?}"
+        );
+        drop(held);
+        let at = Instant::now();
+        while server.open.lock().unwrap().len() >= MAX_CONNECTIONS {
+            assert!(at.elapsed() < Duration::from_secs(10), "the held connections given back");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let mut again = TcpStream::connect(server.address()).unwrap();
+        again.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        again.write_all(b"GET /v1/x HTTP/1.1\r\nHost: h\r\nConnection: close\r\n\r\n").unwrap();
+        let mut answer = String::new();
+        again.read_to_string(&mut answer).unwrap();
+        assert!(answer.starts_with("HTTP/1.1 401"), "{answer}");
         server.stop();
     }
 

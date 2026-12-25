@@ -117,4 +117,11 @@ impl WebSockets {
     pub fn on(&self, port: u16) -> Option<Arc<Listener>> {
         self.by_port.locked().get(&port).and_then(Weak::upgrade)
     }
+
+    /// The listeners open, by port.
+    pub fn open(&self) -> Vec<Arc<Listener>> {
+        let mut open: Vec<_> = self.by_port.locked().values().filter_map(Weak::upgrade).collect();
+        open.sort_by_key(|l| l.port);
+        open
+    }
 }

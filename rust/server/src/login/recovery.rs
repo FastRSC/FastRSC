@@ -28,7 +28,7 @@ pub(super) struct Peer {
 
 /// The `Throwable` an authentic recovery attempt's read threw, as `toString` names it: a read past the packet's end, an
 /// empty block, or one that decrypts to fewer than four bytes.
-fn read_failure(e: String) -> Fault {
+pub(super) fn read_failure(e: String) -> Fault {
     if e == "BufferUnderflowException" {
         return Fault::new(Kind::Runtime, "java.nio.BufferUnderflowException", None);
     }
@@ -158,18 +158,18 @@ impl Logins {
     /// (`bcrypt-salt`, the account's hash), written, and answered 1 (:138-158); anything else is answered 0 (:139-143,
     /// :160-167). A store failure is answered as the catch answers it, a 0 and the close (:169-173).
     ///
-    /// - An attempt for a name with no account is answered as one without questions: a deliberate deviation (design
-    ///   §2, U151).
-    /// - Online is the account's session held by a world that is up, or its player on this world: a deliberate
-    ///   deviation (design §2, U153).
+    /// - An attempt for a name with no account is answered as one without questions:
+    ///   a deliberate deviation (design §2, U151).
+    /// - Online is the account's session held by a world that is up, or its player on this world:
+    ///   a deliberate deviation (design §2, U153).
     /// - The guess is counted under the connection's host, and a host past `max_password_guesses_per_five_minutes`
-    ///   is answered 0 and closed before anything is read, as its logins are refused: a deliberate deviation (design
-    ///   §2, U252).
+    ///   is answered 0 and closed before anything is read, as its logins are refused:
+    ///   a deliberate deviation (design §2, U252).
     /// - The server log holds no password hash: a deliberate deviation (design §2, U113).
     ///
     /// The client shows 0 as "Sorry, recovery failed. You may try again in 1 hour" and 1 as "Your pass has been reset"
-    /// (Client_Base mudclient.java:12756-12785). With `account_recovery` off password recovery is off, a deliberate
-    /// deviation (design §2, D-no-recovery): after the IP's counts, nothing is read, checked, kept or set.
+    /// (Client_Base mudclient.java:12756-12785). With `account_recovery` off password recovery is off,
+    /// a deliberate deviation (design §2, D-no-recovery): after the IP's counts, nothing is read, checked, kept or set.
     pub(super) fn recovery_attempt(&mut self, cx: &mut Cx<'_>, r: GenericRequest, writes: i64) -> Result<(), Fault> {
         let GenericKind::RecoveryAttempt { session, username, .. } = &r.kind else {
             return Err(Fault::illegal_state("not a recovery attempt"));
@@ -221,7 +221,7 @@ impl Logins {
             };
             let salt = data.salt;
             let legacy = salt.clone();
-            logins.compute(
+            logins.hash(
                 cx,
                 move || {
                     let check =
@@ -297,7 +297,7 @@ impl Logins {
         };
         let stream = cx.world.streams.stream(purpose::BCRYPT_SALT, hash);
         let salt = super::bcrypt::gensalt(BCRYPT_WORK_FACTOR, &mut cx.world.streams, stream)?;
-        self.compute(
+        self.hash(
             cx,
             move || passwords::hash_password(Some(&new_password), Some(&legacy), &salt),
             move |logins, cx, hashed| {

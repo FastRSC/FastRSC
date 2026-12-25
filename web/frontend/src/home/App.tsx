@@ -28,14 +28,16 @@ import {SiteTabBar, SiteTopBar, type SiteTab} from "./SiteBar";
 import {usePoll} from "./useData";
 import {Welcome} from "./Welcome";
 import {StaffToCome} from "../staff/toCome";
-import {BotPage} from "./bots/Bot";
-import {Bots} from "./bots/Bots";
 import {parseStoreParam} from "./bots/logic";
-import {Memory} from "./bots/Memory";
 import "../staff/staff.css";
 
 // The staff pages' code, loaded only when one is shown; their styles are the page's, for what shows while it comes.
 const StaffPage = lazy(() => import("../staff/StaffPage"));
+// The bots pages, fetched once the page is idle for a signed-in user, so a click on Bots finds them there.
+const botsPages = () => import("./bots/pages");
+const Bots = lazy(() => botsPages().then((m) => ({default: m.Bots})));
+const BotPage = lazy(() => botsPages().then((m) => ({default: m.BotPage})));
+const Memory = lazy(() => botsPages().then((m) => ({default: m.Memory})));
 
 function tabOf(r: Route): SiteTab {
     switch (r.page) {
@@ -77,6 +79,12 @@ export function App({realms}: {realms: Realm[]}) {
     const me = useMe(charactersShown ? CHARACTERS_EVERY_MS : null);
     const signedOut = me.signedOut;
     const user = me.data;
+    const signedIn = user != null;
+    useEffect(() => {
+        if (!signedIn) return;
+        const id = requestIdleCallback(() => void botsPages());
+        return () => cancelIdleCallback(id);
+    }, [signedIn]);
     // The characters are the play page's lower half: /characters is the play page of the realm of the character it names,
     // else of the one last played, else the first realm's, scrolled to them.
     const characterRealm = (realm: string | null, name: string | null): string | null => {
@@ -294,21 +302,29 @@ export function App({realms}: {realms: Realm[]}) {
     } else if (route.page === "link") {
         page = <LinkApprove />;
     } else if (route.page === "bots") {
-        page = <Bots me={user} realms={realms} realm={route.realm} />;
+        page = (
+            <Suspense fallback={<main className="hm-wait" />}>
+                <Bots me={user} realms={realms} realm={route.realm} />
+            </Suspense>
+        );
     } else if (route.page === "bot") {
         page = (
-            <BotPage
-                key={`${route.realm}\n${route.name}`}
-                me={user}
-                realms={realms}
-                realm={route.realm}
-                name={route.name}
-            />
+            <Suspense fallback={<main className="hm-wait" />}>
+                <BotPage
+                    key={`${route.realm}\n${route.name}`}
+                    me={user}
+                    realms={realms}
+                    realm={route.realm}
+                    name={route.name}
+                />
+            </Suspense>
         );
     } else if (route.page === "memory") {
         const realm = route.realm ?? realms.at(0)?.key ?? null;
         page = realm ? (
-            <Memory realms={realms} realm={realm} store={parseStoreParam(query.get("store"))} />
+            <Suspense fallback={<main className="hm-wait" />}>
+                <Memory realms={realms} realm={realm} store={parseStoreParam(query.get("store"))} />
+            </Suspense>
         ) : (
             <main className="hm-wait" />
         );

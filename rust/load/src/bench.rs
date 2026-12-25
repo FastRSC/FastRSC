@@ -21,6 +21,7 @@ use crate::servers::{self, Launched};
 use crate::upstream_seed;
 use crate::wire;
 use fastrsc_backbone::database::{Config, Database};
+use fastrsc_daemon::{data_root_tool, rsa_key_tool};
 use fastrsc_server::login::skill_table::SkillTable;
 use fastrsc_server::persist::character_row::CharacterRow;
 use fastrsc_world::WorldImage;
@@ -128,36 +129,21 @@ pub fn reference_jar(opts: &HashMap<String, String>) -> Res<PathBuf> {
     dirs::of(opts, "reference-jar", "FASTRSC_CORPUS", &format!("jars/{}.jar", &source[..9]))
 }
 
-/// The jar that holds the server's tools (`DataRootTool`, `RsaKeyTool`), which have no Rust port: `--jar` where it is
-/// a jar (the deployment's), else `FASTRSC_SERVER_JAR`.
-fn tools_jar(opts: &HashMap<String, String>) -> Res<PathBuf> {
-    if let Some(j) = opts.get("jar")
-        && j.ends_with(".jar")
-    {
-        return Ok(PathBuf::from(j));
-    }
-    match std::env::var("FASTRSC_SERVER_JAR") {
-        Ok(j) if !j.is_empty() => Ok(PathBuf::from(j)),
-        _ => fail(
-            "assembling a data root needs the server's tools: give a --jar that is a jar, or set FASTRSC_SERVER_JAR",
-        ),
-    }
-}
-
-fn run_tool(opts: &HashMap<String, String>, main: &str, args: &[String]) -> Res<()> {
-    let out =
-        std::process::Command::new(servers::java()).arg("-cp").arg(tools_jar(opts)?).arg(main).args(args).output()?;
-    if !out.status.success() {
-        return fail(format!(
-            "{main} failed: {}{}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
-        ));
+/// Runs one of the server's tools in process, as its binary runs it: its output goes into the failure of a run that
+/// does not exit 0.
+fn run_tool(
+    name: &str,
+    tool: fn(&[String], &mut dyn std::io::Write, &mut dyn std::io::Write) -> i32,
+    args: &[String],
+) -> Res<()> {
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    if tool(args, &mut out, &mut err) != 0 {
+        return fail(format!("{name} failed: {}{}", String::from_utf8_lossy(&out), String::from_utf8_lossy(&err)));
     }
     Ok(())
 }
 
-/// A data root of the bench's own, which a live boot takes (LiveCheck): one `DataRootTool` assembles from the
+/// A data root of the bench's own, which a live boot takes (LiveCheck): `data-root-tool` assembles one from the
 /// corpora's embedded jar with the login pair in `--rsa`, or a fresh one beside it, and every other entry of `source`
 /// linked in beside its files (upstream's confs and database, for the reference's runs), but its logs and the packet
 /// filter's files, which a live server writes, so the source stays as it was. One already assembled is kept.
@@ -172,11 +158,11 @@ pub fn assembled_root(opts: &HashMap<String, String>, source: &Path, into: &Path
             )),
         };
         if !pair.join("client.pem").exists() {
-            run_tool(opts, "fastrsc.server.login.RsaKeyTool", &["generate".into(), pair.display().to_string()])?;
+            run_tool("rsa-key-tool", rsa_key_tool::run, &["generate".into(), pair.display().to_string()])?;
         }
         run_tool(
-            opts,
-            "fastrsc.server.DataRootTool",
+            "data-root-tool",
+            data_root_tool::run,
             &[
                 "assemble".into(),
                 into.display().to_string(),
@@ -483,7 +469,14 @@ impl Bench {
                 (nano_time() - t0) / 1_000_000
             ));
             let memory_bus = opts.contains_key("memory-bus");
-            for (ri, (r, _)) in realms.iter().enumerate() {
+            if opts.contains_key("one-process") {
+                // --one-process: every realm's worlds in one server process, as the production host runs them.
+                let all: Vec<servers::World> = worlds.iter().map(|w| w.def.clone()).collect();
+                self.check_memory("before the deployment")?;
+                let heap = get(opts, "server-heap", "5g");
+                jvms.push(servers::deployment(opts, out, ONE_PROCESS, root, &url, &all, heap, cpus, memory_bus)?);
+            }
+            for (ri, (r, _)) in realms.iter().enumerate().filter(|_| !opts.contains_key("one-process")) {
                 let mine: Vec<servers::World> =
                     worlds.iter().filter(|w| w.realm == ri).map(|w| w.def.clone()).collect();
                 self.check_memory(&format!("before {}", r.name))?;
@@ -491,7 +484,8 @@ impl Bench {
             }
         }
         for w in worlds {
-            await_port(jvms, w.realm, w.def.port, 900)?;
+            let owner = if jvms.len() == 1 { 0 } else { w.realm };
+            await_port(jvms, owner, w.def.port, 900)?;
         }
         log(&format!("servers up: {}", jformat::list(jvms.iter().map(|j| format!("{} {}", j.name, j.pid())))));
         std::thread::sleep(Duration::from_secs(5));
@@ -514,6 +508,7 @@ impl Bench {
             jvms: jvms.iter().map(|j| (j.name.clone(), j.pid())).collect(),
             db,
             statements: opts.contains_key("pg-statements"),
+            one_process: !reference && opts.contains_key("one-process"),
         };
         probe.window("idle", 20, out, worlds, realms, &pops)?;
         let mut ramps = Vec::new();
@@ -791,7 +786,12 @@ pub struct Probe {
     db: Box<dyn Db>,
     /// Whether each window's statements are written (--pg-statements): calls, rows and time per statement.
     statements: bool,
+    /// Every world in one server process (--one-process), named [`ONE_PROCESS`].
+    one_process: bool,
 }
+
+/// The one server process's name under --one-process.
+pub const ONE_PROCESS: &str = "deployment";
 
 fn append(f: &Path, lines: &[String]) -> Res<()> {
     let mut file = std::fs::OpenOptions::new().create(true).append(true).open(f)?;
@@ -895,7 +895,7 @@ impl Probe {
             lines.push(format!(
                 "{name}\t{}\t{}\t{from}\t{to}\t{}\t{}\t{}\t{}",
                 w.def.name,
-                realm.name,
+                if self.one_process { ONE_PROCESS } else { &realm.name },
                 p.online(),
                 p.bytes_in.load(Ordering::SeqCst) - bytes0[i],
                 realm.config.game.game_tick,

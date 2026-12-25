@@ -292,8 +292,8 @@ impl GameWorld {
     }
 
     /// `PlayerView.keepNpcsOnly` of `p`'s view: all but its NPCs and its zone forgotten, the view of a player a hosted
-    /// seat plays from now on, whose view moves as a seat's (docs/hosted-engine.md §4). A deliberate deviation (design
-    /// §2, D-attach).
+    /// seat plays from now on, whose view moves as a seat's (docs/hosted-engine.md §4).
+    /// A deliberate deviation (design §2, D-attach).
     pub fn keep_npcs_only_view(&mut self, p: PlayerId) {
         let mut view = std::mem::take(&mut self.player_mut(p).view);
         self.keep_npcs_only(&mut view);

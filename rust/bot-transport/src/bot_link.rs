@@ -577,8 +577,8 @@ impl BotLink {
         let hash = session::digest(&session);
         let kind = if session::shaped(&session) { self.transport.session_kind(&hash)? } else { Kind::None };
         // A browser has no zstd: its link, one player's, is taken without it from anywhere, compressed by its
-        // WebSocket's permessage-deflate, and is held to a cap of its own per host: a deliberate deviation (design
-        // §2, D-browser-link).
+        // WebSocket's permessage-deflate, and is held to a cap of its own per host:
+        // a deliberate deviation (design §2, D-browser-link).
         if !offered && kind != Kind::Browser && self.transport.settings.compression_required(&self.host) {
             // zstd required from any host but loopback: a deliberate deviation (design §2, D-bot-transport).
             return Err(ProtocolError::new(

@@ -25,6 +25,7 @@ import openrsc.mapbake.WorldBake;
  * java -cp … fastrsc.tools.realmbake.RealmBake --out &lt;bake dir&gt; --data-root &lt;dir&gt; --conf &lt;realm conf&gt;
  *     [--client-cache &lt;dir&gt;] --key &lt;key&gt; --npc-spawns &lt;file.json&gt; --nav-web &lt;dir&gt;
  *     [--world-bundle &lt;dir&gt; --world-module &lt;dir&gt;] [--world3d &lt;dir&gt;] [--walker-tools &lt;dir&gt;]
+ *     [--planner-files &lt;dir&gt;]
  * </pre>
  *
  * {@code --conf} is relative to the data root; {@code --nav-web} is rsc-map-renderer nav-web's build folder, holding
@@ -36,7 +37,9 @@ import openrsc.mapbake.WorldBake;
  * the bake failed. Without {@code --client-cache}, the bake has no 3D world; without the lab's two, no lab. With {@code
  * --world3d}, the 3D world {@link World3dBake} baked of the same inputs into that folder, which the bake takes in place of
  * exporting it again. With {@code --walker-tools}, the folder of the walker's tools, the hosted planner's files of this
- * realm's walker file go beside it ({@link PlannerFiles}), made here: about a minute and 1.5 GB a realm.
+ * realm's walker file go beside it ({@link PlannerFiles}), made here: about a minute and 1.5 GB a realm, five on a
+ * check's runner; with {@code --planner-files}, a folder the tools made them in beforehand from {@link PlannerInputs}'s
+ * files, taken from there when they are of the same inputs.
  *
  * <p>Several realms' arguments, each set after the last separated by {@link #AND}, bake all at once, each in a JVM of its
  * own with this one's options ({@link #each}): web's {@code mapBake} bakes a deployment's realms so.
@@ -46,7 +49,7 @@ public final class RealmBake {
     private static final List<String> OPTIONS =
             List.of(
             "--out", "--data-root", "--conf", "--client-cache", "--key", "--npc-spawns", "--nav-web",
-            "--world-bundle", "--world-module", "--world3d", "--walker-tools");
+            "--world-bundle", "--world-module", "--world3d", "--walker-tools", "--planner-files");
 
     /** Where the bake keeps the realm's world bundle, which the bot lab fetches from the realm's root. */
     public static final String WORLD_BUNDLE = "api/lab/world.bundle";
@@ -63,7 +66,8 @@ public final class RealmBake {
 
     /** The options a bake may go without: the client's cache, without which it has no 3D world. */
     private static final List<String> OPTIONAL =
-            List.of("--client-cache", "--world-bundle", "--world-module", "--world3d", "--walker-tools");
+            List.of("--client-cache", "--world-bundle", "--world-module", "--world3d", "--walker-tools",
+                    "--planner-files");
     /** The lab's options, given both or neither. */
     private static final List<String> LAB = List.of("--world-bundle", "--world-module");
 
@@ -201,7 +205,9 @@ public final class RealmBake {
             BakedTree.Info before = BakedTree.info(out);
             WorldBake.bake(in, out, false, o.get("--world3d"), System.out::println);
             String keep = before == null ? null : before.hash();
-            NavFiles.add(out, in, o.get("--nav-web"), o.get("--walker-tools"), keep, System.out::println);
+            NavFiles.add(
+                    out, in, o.get("--nav-web"), o.get("--walker-tools"), o.get("--planner-files"), keep,
+                    System.out::println);
             if (o.containsKey("--world-bundle")) {
                 Path world = Files.createTempFile("world", ".json");
                 Path placement = Files.createTempFile("placement", ".tsv");

@@ -1,10 +1,17 @@
 package fastrsc.sandbox;
 
+import fastrsc.content.api.model.Shop;
+import fastrsc.content.api.plugins.AbstractShop;
+import fastrsc.content.plugins.authentic.minigames.mage_arena.Gundai;
+import fastrsc.content.plugins.authentic.npcs.Bankers;
+import fastrsc.content.runtime.Registry;
 import fastrsc.server.GameServer;
+import fastrsc.server.model.Npc;
 import fastrsc.server.net.MemoryTransport;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -184,6 +191,94 @@ public final class Sandbox implements AutoCloseable {
     /** Each player's look as the world feed shows it, as JSON ({@link GameServer#labLooks}). */
     public String labLooks() throws TimeoutException {
         return server.labLooks();
+    }
+
+    /**
+     * What opens a shop or the bank in the world, as its content says to the character {@code username} plays, as
+     * JSON: {@code {"shops": [...], "bankers": [...]}}. A shop's keeper is an NPC whose talk a shop plugin takes
+     * ({@code AbstractShop.blockTalkNpc}, which takes its Trade command too, AbstractShop.java:43-46), with the shops
+     * its talk opens: the plugin's shop naming it as an owner, else every shop it has. A banker is an NPC whose talk
+     * {@code Bankers} or the Mage Arena's {@code Gundai} takes, and whether it stands in a bank, outside of which it opens
+     * none (Bankers.java:73-77, Gundai.java:51-54). Each
+     * NPC: {@code index, id, x, y} where it stands, {@code sx, sy} its spawn.
+     */
+    public String labOpeners(String username) throws TimeoutException {
+        return server.labRead(username, (world, triggers, owner) -> {
+            if (owner == null) {
+                throw new IllegalArgumentException("no " + username + " in the world");
+            }
+            if (!(triggers instanceof Registry r)) {
+                throw new IllegalStateException("the world's triggers are no content registry: " + triggers);
+            }
+            var content = r.world();
+            int bankMap = content.getServer().getConfig().BASED_MAP_DATA;
+            var player = content.player(owner);
+            player.fromEngine();
+            try {
+                StringBuilder shops = new StringBuilder();
+                StringBuilder bankers = new StringBuilder();
+                List<Object> talks = r.plugins("TalkNpcTrigger");
+                for (int i = 0; i < world.npcCount; i++) {
+                    Npc n = world.npcs[i];
+                    if (n == null || n.removed) {
+                        continue;
+                    }
+                    var npc = content.npc(n);
+                    String where = "\"index\":" + n.index + ",\"id\":" + n.id + ",\"x\":" + n.x + ",\"y\":" + n.y
+                            + ",\"sx\":" + n.loc.startX() + ",\"sy\":" + n.loc.startY();
+                    for (Object plugin : talks) {
+                        if (plugin instanceof AbstractShop shop && shop.blockTalkNpc(player, npc)) {
+                            shops.append(shops.isEmpty() ? "" : ",").append('{').append(where).append(",\"plugin\":\"")
+                                    .append(plugin.getClass().getSimpleName()).append("\",\"shops\":[");
+                            List<Shop> its = keeperShops(shop.getShops(content), n.id);
+                            for (int k = 0; k < its.size(); k++) {
+                                shops.append(k == 0 ? "" : ",").append(shopJson(its.get(k).engine()));
+                            }
+                            shops.append("]}");
+                        } else if (plugin instanceof Bankers b && b.blockTalkNpc(player, npc)
+                                || plugin instanceof Gundai g && g.blockTalkNpc(player, npc)) {
+                            bankers.append(bankers.isEmpty() ? "" : ",").append('{').append(where)
+                                    .append(",\"inBank\":").append(npc.getLocation().isInBank(bankMap)).append('}');
+                        }
+                    }
+                }
+                return "{\"shops\":[" + shops + "],\"bankers\":[" + bankers + "]}";
+            } finally {
+                player.toEngine();
+            }
+        });
+    }
+
+    /** The shops of a plugin's {@code all} a keeper's talk opens: those naming it as an owner, else all of them. */
+    private static List<Shop> keeperShops(Shop[] all, int id) {
+        List<Shop> out = new ArrayList<>();
+        for (Shop s : all) {
+            if (s != null && s.ownerIDs != null && Arrays.stream(s.ownerIDs).anyMatch(o -> o == id)) {
+                out.add(s);
+            }
+        }
+        if (out.isEmpty()) {
+            for (Shop s : all) {
+                if (s != null) {
+                    out.add(s);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** A shop's definition: general, its buy and sell rates, its price sensitivity, its items' ids and base stock. */
+    private static String shopJson(fastrsc.server.model.Shop s) {
+        StringBuilder o = new StringBuilder("{\"general\":").append(s.general)
+                .append(",\"buy\":").append(s.buyModifier)
+                .append(",\"sell\":").append(s.sellModifier)
+                .append(",\"sensitivity\":").append(s.priceModifier)
+                .append(",\"items\":[");
+        for (int i = 0; i < s.getShopSize(); i++) {
+            int id = s.getShopItem(i).id;
+            o.append(i == 0 ? "" : ",").append('[').append(id).append(',').append(s.getStock(id)).append(']');
+        }
+        return o.append("]}").toString();
     }
 
     /** A link to the world as the hosted engine's, in memory (docs/hosted-engine.md §1): its number. */

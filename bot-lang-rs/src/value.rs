@@ -292,6 +292,22 @@ pub struct Cx<'a, P> {
     pub(crate) work: u32,
     /// The fault the host gave, the first alone.
     pub(crate) fault: Option<String>,
+    /// The values of the templates given in place as a command's lines (`LineArg`), side by side.
+    pub(crate) holes: &'a [Value<P>],
+    /// A command's arguments that are templates given in place (`Cx::line_onto`), at most two.
+    pub(crate) lines: [Option<LineArg>; 2],
+}
+
+/// A command's argument that is a template given in place, `bot.packet.chat(`…${x}…`)`: argument `arg`, its fixed
+/// parts the program's (`head`, then `len` of `Program::parts` from `parts`), its values `Cx::holes` from `at`, each a
+/// text, a number, a flag, null or undefined (any other shown as text before).
+#[derive(Clone, Copy)]
+pub(crate) struct LineArg {
+    pub(crate) arg: u8,
+    pub(crate) head: u32,
+    pub(crate) parts: u32,
+    pub(crate) len: u32,
+    pub(crate) at: u32,
 }
 
 /// Values read: a tick's, or a bot's state between ticks (`Machine::vals`).
@@ -389,7 +405,34 @@ pub struct Cmd<'v, P> {
 
 impl<'a, P: Clone> Cx<'a, P> {
     pub(crate) fn new(heap: &'a mut Heap<P>, prog: &'a Program, left: u32) -> Self {
-        Cx { heap, prog, left, work: 0, fault: None }
+        Cx { heap, prog, left, work: 0, fault: None, holes: &[], lines: [None; 2] }
+    }
+
+    /// Argument `i` of `a` as a line a command sends, written onto `out`: a text as it is; a template given in place,
+    /// its fixed parts and values written straight from the program and the values, as the template shows them, with
+    /// no text made between. False for an argument that is neither, `out` as it was.
+    pub fn line_onto(&self, a: &[Value<P>], i: usize, out: &mut String) -> bool {
+        if let Some(t) = self.lines.iter().flatten().find(|t| t.arg as usize == i) {
+            out.push_str(self.prog.str(t.head));
+            for k in 0..t.len {
+                match &self.holes[(t.at + k) as usize] {
+                    Value::Undef => out.push_str("undefined"),
+                    Value::Null => out.push_str("null"),
+                    Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+                    Value::Num(n) | Value::Tick(n, _) => crate::text::js_num(out, *n),
+                    v => out.push_str(str_of(self.prog, self.heap, v).expect("a template's value shown before")),
+                }
+                out.push_str(self.prog.str(self.prog.parts[(t.parts + k) as usize].1));
+            }
+            return true;
+        }
+        match a.get(i).and_then(|v| str_of(self.prog, self.heap, v)) {
+            Some(s) => {
+                out.push_str(s);
+                true
+            }
+            None => false,
+        }
     }
 
     /// The work the tick has left, in units (api.rs): what a planner may spend on this answer, less what it charged.

@@ -669,8 +669,7 @@ impl Event {
                 }
             )),
         )?;
-        if ((nn(&target_player)?.get_username_hash(cx)? != player.get_username_hash(cx)?)
-            && (nn(&target_player)?.get_location(cx)? != original_location))
+        if ((nn(&target_player)?.get_username_hash(cx)? != player.get_username_hash(cx)?) && true)
             && (!player.is_invisible_to(cx, target_player.map(Into::into))?)
         {
             nn(&target_player)?.message(
@@ -2845,8 +2844,7 @@ impl Event {
                 true,
             )?;
             target_player.reset_following(cx)?;
-            if ((target_player.get_username_hash(cx)? != player.get_username_hash(cx)?)
-                && (target_player.get_location(cx)? != original_location))
+            if ((target_player.get_username_hash(cx)? != player.get_username_hash(cx)?) && true)
                 && (!player.is_invisible_to(cx, Some(target_player.into()))?)
             {
                 target_player.message(

@@ -281,12 +281,18 @@ impl Inner {
 
     /// The files of hours before `now`'s, from a run that died before it compressed them, queued oldest first.
     fn earlier(&self, now: i64) -> std::io::Result<()> {
-        std::fs::create_dir_all(&self.dir)?;
+        std::fs::create_dir_all(&self.dir).map_err(on(&self.dir))?;
         let current = self.file_name(now);
         let prefix = format!("{}-", self.stem);
         let mut earlier: Vec<(String, PathBuf)> = Vec::new();
-        for e in std::fs::read_dir(&self.dir)? {
-            let e = e?;
+        for e in std::fs::read_dir(&self.dir).map_err(on(&self.dir))? {
+            // `DirectoryStream`'s iterator throws what a read of the directory throws, wrapped.
+            let e = e.map_err(|e| {
+                std::io::Error::other(format!(
+                    "java.nio.file.DirectoryIteratorException: {}",
+                    java_io::io_exception(&e)
+                ))
+            })?;
             let name = e.file_name().to_string_lossy().into_owned();
             // A later hour's file, from a run whose clock was ahead, is written on when its hour comes.
             if name.starts_with(&prefix)
@@ -502,14 +508,14 @@ impl Inner {
                     *compressing = Some(Compressing::new(p)?);
                 }
                 let c = compressing.as_mut().expect("a file under way");
-                let n = c.input.read(&mut buffer[..left.min(1 << 16)])?;
+                let n = c.input.read(&mut buffer[..left.min(1 << 16)]).map_err(io)?;
                 if n == 0 {
                     let c = compressing.take().expect("a file under way");
                     drop(compressing);
                     self.finish(c)?;
                 } else {
                     c.size += n as u64;
-                    c.out.write(&buffer[..n])?;
+                    c.out.write(&buffer[..n]).map_err(io)?;
                     left -= n;
                     drop(compressing);
                     (lock(&self.step))("slice");
@@ -531,35 +537,36 @@ impl Inner {
     /// it, or a reader, leaves out. An existing `.gz`, from an earlier run, gets the new member after its own.
     fn finish(&self, c: Compressing) -> std::io::Result<()> {
         drop(c.input);
-        let raw = c.out.finish()?;
-        raw.sync_all()?;
+        let raw = c.out.finish().map_err(io)?;
+        raw.sync_all().map_err(io)?;
         drop(raw);
         let step = |s: &str| (lock(&self.step))(s);
         step("tmp written");
         let gz = gz(&c.file);
         let tmp = tmp(&c.file);
         if c.held > 0 && c.size == 0 {
-            std::fs::remove_file(&tmp)?;
+            std::fs::remove_file(&tmp).map_err(on(&tmp))?;
         } else if gz.exists() {
             let next = sibling(&gz, ".new");
             {
-                let mut to = OpenOptions::new().create(true).write(true).truncate(true).open(&next)?;
-                std::io::copy(&mut File::open(&gz)?, &mut to)?;
+                let mut to =
+                    OpenOptions::new().create(true).write(true).truncate(true).open(&next).map_err(on(&next))?;
+                std::io::copy(&mut File::open(&gz).map_err(on(&gz))?, &mut to).map_err(io)?;
                 step("appending");
-                std::io::copy(&mut File::open(&tmp)?, &mut to)?;
-                to.sync_all()?;
+                std::io::copy(&mut File::open(&tmp).map_err(on(&tmp))?, &mut to).map_err(io)?;
+                to.sync_all().map_err(io)?;
             }
-            std::fs::rename(&next, &gz)?;
+            std::fs::rename(&next, &gz).map_err(moved(&next, &gz))?;
             step("moved");
             force_directory(gz.parent().unwrap_or(Path::new(".")))?;
-            std::fs::remove_file(&tmp)?;
+            std::fs::remove_file(&tmp).map_err(on(&tmp))?;
         } else {
-            std::fs::rename(&tmp, &gz)?;
+            std::fs::rename(&tmp, &gz).map_err(moved(&tmp, &gz))?;
             step("moved");
             force_directory(gz.parent().unwrap_or(Path::new(".")))?;
         }
         step("directory forced");
-        std::fs::remove_file(&c.file)?;
+        std::fs::remove_file(&c.file).map_err(on(&c.file))?;
         step("source deleted");
         Ok(())
     }
@@ -573,10 +580,11 @@ impl Inner {
 impl Compressing {
     fn new(file: PathBuf) -> std::io::Result<Compressing> {
         let held = held(&gz(&file), &file)?;
-        let mut input = File::open(&file)?;
-        input.seek(SeekFrom::Start(held))?;
-        let raw = OpenOptions::new().create(true).write(true).truncate(true).open(tmp(&file))?;
-        Ok(Compressing { file, input, out: Gz::new(raw)?, held, size: 0 })
+        let mut input = File::open(&file).map_err(on(&file))?;
+        input.seek(SeekFrom::Start(held)).map_err(io)?;
+        let tmp = tmp(&file);
+        let raw = OpenOptions::new().create(true).write(true).truncate(true).open(&tmp).map_err(on(&tmp))?;
+        Ok(Compressing { file, input, out: Gz::new(raw).map_err(io)?, held, size: 0 })
     }
 }
 
@@ -652,7 +660,23 @@ fn tmp(file: &Path) -> PathBuf {
 
 /// A rename in `dir` on disk.
 fn force_directory(dir: &Path) -> std::io::Result<()> {
-    File::open(dir)?.sync_all()
+    File::open(dir).map_err(on(dir))?.sync_all().map_err(io)
+}
+
+/// An operation on `path` failed, as `Files` and `FileChannel.open` throw it ([`java_io::file_exception`]): the
+/// error's text is the exception's.
+fn on(path: &Path) -> impl Fn(std::io::Error) -> std::io::Error + '_ {
+    move |e| std::io::Error::other(java_io::file_exception(&e, path, None))
+}
+
+/// `Files.move` from `from` to `to` failed, as it throws it.
+fn moved<'a>(from: &'a Path, to: &'a Path) -> impl Fn(std::io::Error) -> std::io::Error + 'a {
+    move |e| std::io::Error::other(java_io::file_exception(&e, from, Some(to)))
+}
+
+/// A read, write or sync of an open file failed, as the JDK throws it.
+fn io(e: std::io::Error) -> std::io::Error {
+    std::io::Error::other(java_io::io_exception(&e))
 }
 
 /// How many of `file`'s first bytes the members of `gz` hold ([`held_of`]).
@@ -667,7 +691,7 @@ pub fn members(gz: &Path) -> std::io::Result<Vec<(u32, u32)>> {
     let b = match std::fs::read(gz) {
         Ok(b) => b,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(e),
+        Err(e) => return Err(on(gz)(e)),
     };
     let mut out = Vec::new();
     let mut at = 0;
@@ -698,7 +722,7 @@ pub fn trailer(b: &[u8], end: usize) -> (u32, u32) {
 /// between a `.gz`'s rename and its source's delete leaves the source in its members, and a boot within the same
 /// hour then writes on after it, perhaps more than once.
 pub fn held_of(members: &[(u32, u32)], file: &Path) -> std::io::Result<u64> {
-    let size = std::fs::metadata(file)?.len();
+    let size = std::fs::metadata(file).map_err(on(file))?.len();
     let mut sums = vec![0u64; members.len() + 1];
     for j in (0..members.len()).rev() {
         sums[j] = sums[j + 1] + u64::from(members[j].1);
@@ -713,13 +737,13 @@ pub fn held_of(members: &[(u32, u32)], file: &Path) -> std::io::Result<u64> {
 
 /// Whether `file`'s consecutive parts from its start have the CRC-32s and lengths of `members`.
 fn covers(members: &[(u32, u32)], file: &Path) -> std::io::Result<bool> {
-    let mut input = std::io::BufReader::with_capacity(1 << 16, File::open(file)?);
+    let mut input = std::io::BufReader::with_capacity(1 << 16, File::open(file).map_err(on(file))?);
     let mut buf = vec![0u8; 1 << 16];
     for (crc, len) in members {
         let mut c = flate2::Crc::new();
         let mut left = u64::from(*len);
         while left > 0 {
-            let n = input.read(&mut buf[..(left.min(1 << 16)) as usize])?;
+            let n = input.read(&mut buf[..(left.min(1 << 16)) as usize]).map_err(io)?;
             if n == 0 {
                 return Ok(false);
             }

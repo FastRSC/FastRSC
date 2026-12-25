@@ -7,6 +7,7 @@ import {useOnce} from "../home/useData";
 import {fetchActionKinds, fetchActions, type ActionKind, type AuditFilter} from "./api";
 import {ActionRows, actionPage, Failed, firstToCome, More, usePages} from "./common";
 import {ACTION_COLUMNS, ACTIONS_FIRST, auditHref, dayMs, readAudit, readSort} from "./logic";
+import {Empty} from "../ui/Empty";
 
 /** A filter's field: its label over its input. */
 function Field({
@@ -103,7 +104,7 @@ function ActionPicker({
                                 <span className="grow">{k.label}</span>
                             </Menu.CheckboxItem>
                         ))}
-                        {offered.length === 0 && <div className="st-empty muted">—</div>}
+                        {offered.length === 0 && <Empty />}
                     </Menu.Popup>
                 </Menu.Positioner>
             </Menu.Portal>

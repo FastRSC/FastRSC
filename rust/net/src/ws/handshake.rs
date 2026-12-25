@@ -102,6 +102,8 @@ impl Route {
 pub trait HttpConn: std::io::Read + std::io::Write + Send {
     /// How long a read waits before it fails with `TimedOut` or `WouldBlock`; none waits for ever.
     fn set_read_timeout(&mut self, timeout: Option<std::time::Duration>) -> std::io::Result<()>;
+    /// How long a write waits for the peer to take its bytes before it fails; none waits for ever.
+    fn set_write_timeout(&mut self, timeout: Option<std::time::Duration>) -> std::io::Result<()>;
     /// Ends the sending side, what was written sent first.
     fn shutdown_write(&mut self) -> std::io::Result<()>;
     fn local_addr(&self) -> Option<std::net::SocketAddr>;

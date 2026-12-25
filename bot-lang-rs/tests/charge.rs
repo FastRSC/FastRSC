@@ -156,10 +156,11 @@ fn lists_nested_past_the_deepest_fault() {
 
 #[test]
 fn a_bot_keeps_at_most_its_kept_bytes() {
-    // 4,096 items of 16 bytes are 64 KB.
+    // 4,096 items of 16 bytes are past 64 KB with their list's own 64; 4,092 are 64 KB.
     let grown = "let a = [0];\n    let i = 0;\n    while (i < 12) { a = [...a, ...a]; i += 1; }";
-    faults("let g = [0];", &format!("{grown}\n    g = [...a, 0];"), "More than 64 KB kept between ticks.");
-    assert_eq!(tick(&mut Test::default(), "let g = [0];", &format!("{grown}\n    g = a;")).1, None);
+    faults("let g = [0];", &format!("{grown}\n    g = a;"), "More than 64 KB kept between ticks.");
+    let zeros = vec!["0"; 4092].join(", ");
+    assert_eq!(tick(&mut Test::default(), "let g = [0];", &format!("g = [{zeros}];")).1, None);
     // A text, 3 bytes a UTF-16 unit.
     let grown = "let t = \"abcd\";\n    let i = 0;\n    while (i < 13) { t = t + t; i += 1; }";
     faults("let g = \"\";", &format!("{grown}\n    g = t;"), "More than 64 KB kept between ticks.");

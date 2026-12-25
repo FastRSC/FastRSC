@@ -276,10 +276,7 @@ impl Market {
 /// The world's market, taken out while `f` works on it and the world; `World.getMarket` is null on a world
 /// without `spawn_auction_npcs` (World.java:150).
 fn with<R>(world: &mut GameWorld, f: impl FnOnce(&mut Market, &mut GameWorld) -> Result<R, Fault>) -> Result<R, Fault> {
-    let mut market = world.market.take().ok_or_else(Fault::null_pointer)?;
-    let done = f(&mut market, world);
-    world.market = Some(market);
-    done
+    crate::restore::lent(world, |w| &mut w.market, |m, w| f(m, w)).unwrap_or_else(|| Err(Fault::null_pointer()))
 }
 
 fn queue(world: &mut GameWorld, p: PlayerId, task: Task) -> Result<(), Fault> {
@@ -1829,8 +1826,8 @@ impl Market {
         version: i32,
         asker: Asker,
     ) -> Result<(), Fault> {
-        // staff_auction_delete off answers a moderator as a player, a deliberate deviation (design §2,
-        // D-staff-commands).
+        // staff_auction_delete off answers a moderator as a player,
+        // a deliberate deviation (design §2, D-staff-commands).
         if !is_mod || !self.staff_delete {
             return self.done(world, Removal::NotStaff, asker, None);
         }

@@ -199,8 +199,11 @@ impl SingleEventHooks for Stop {
 /// `n.addDeathListener(this)` (Npc.java:142-145): the event told of the prize's killer.
 fn listen(cx: &Cx, n: NpcId, loot: Rc<Loot>, this: Handle) {
     let content: Rc<WorldContent> = cx.content().clone();
+    // The listener holds the event's objects for as long as the NPC keeps it.
+    let regions = crate::regions::held();
     world(cx, |w| {
         w.npc_mut(n).death_listeners.push(Rc::new(move |w: &mut GameWorld, killer: PlayerId, npc: NpcId| {
+            let _in = crate::regions::enter_held(&regions);
             let cx = Cx::new(content.clone());
             cx.lend(w, || loot.on_loot_npc_death(&cx, this, handles::player(killer), npc)).map_err(|f| f.to_engine())
         }));

@@ -46,10 +46,7 @@ fn socials_changed(world: &mut GameWorld, hash: i64) {
 
 /// `world.saveSocials`: the friends, ignores and privacy settings written at once.
 fn save_socials(world: &mut GameWorld, p: PlayerId) {
-    if let Some(mut save) = world.social.save_socials.take() {
-        save(world, p);
-        world.social.save_socials = Some(save);
-    }
+    crate::restore::lent(world, |w| &mut w.social.save_socials, |save, w| save(w, p));
 }
 
 /// `Friends.entered`: `p` joined the world list.

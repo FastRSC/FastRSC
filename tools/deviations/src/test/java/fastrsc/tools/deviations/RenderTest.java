@@ -12,7 +12,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The bot column read from a register and rendered in the summary, the group's table and the deviation's entry. */
+/**
+ * The bot column read from a register and rendered in the summary, the group's table and the deviation's entry; a
+ * deviation's Java tests and code rendered apart from the Rust port's.
+ */
 class RenderTest {
 
     private static String line(String id, String bot) {
@@ -52,5 +55,19 @@ class RenderTest {
         assertTrue(!out.contains("**Bot none:**"), out);
         assertTrue(out.contains("| lead | no evidence | plans |"), out);
         assertTrue(out.contains("- **Bot (plans):** the mining table, 128ths\n"), out);
+    }
+
+    @Test
+    void theRustPortsTestsAndCodeAreRenderedApart(@TempDir Path dir) throws IOException {
+        Path tsv = dir.resolve("deviations.tsv");
+        String row = String.join("\t", "U1", "Title U1", "up", "fr", "dupe", "lead", "none: n/a", "no evidence",
+            "ATest#a; rust/x/tests/a.rs#b; rust/x/tests/c.rs", "x/src/main/java/A.java; rust/x/src/a.rs", "none", "none: n/a");
+        Files.writeString(tsv, String.join("\t", Register.COLUMNS) + "\n" + row + "\n", StandardCharsets.UTF_8);
+        String out = Render.render(Register.read(tsv), "{{body}}");
+        assertTrue(out.contains("- **Tests:** `ATest#a`\n- **Code:** `x/src/main/java/A.java`\n"
+            + "- **Rust tests:** `rust/x/tests/a.rs#b`, `rust/x/tests/c.rs`\n- **Rust code:** `rust/x/src/a.rs`\n"), out);
+        assertEquals("rust/x/tests/a.rs", Register.Row.testFile("rust/x/tests/a.rs#b"));
+        assertTrue(Markers.test("rust/x/tests/a.rs") && Markers.test("rust/x/fuzz/fuzz_targets/a.rs")
+            && !Markers.test("rust/x/src/a.rs") && Markers.test("x/src/test/java/ATest.java"));
     }
 }

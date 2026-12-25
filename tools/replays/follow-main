@@ -11,9 +11,11 @@
 # gh-replays fetches the run; 7 shards finish in about 45 minutes and leave the other runners to checks, and the Rust's
 # 4 within them; REPLAYS_SHARDS and RUST_SHARDS for other counts), and removes the worktree. Beside the replay, the same commit's main check (`gh-check full --main`, docs/checks.md §2): the
 # full check, its tasks whose inputs a saved run had already served from the lab's build cache, which it then saves for
-# every other check. Once a day, the first main check from 03:00 (this machine's time) on runs with `--no-cache`, every
-# test fresh, so a result the cache served wrongly shows within a day; its verdict says `main check (fresh)`. It still
-# saves the cache. $FASTRSC_DATA/replays/fresh holds the day of the last fresh check that came to a verdict.
+# every other check; of the bot's ITs, the fast list and those the change since the commit last replayed reaches
+# (`--its-since`). Once a day, the first main check from 03:00 (this machine's time) on runs with `--no-cache` and
+# `--all-its`, every test fresh and every IT, so a result the cache served wrongly, or an IT no change reached, shows
+# within a day; its verdict says `main check (fresh)`. It still saves the cache. $FASTRSC_DATA/replays/fresh holds the
+# day of the last fresh check that came to a verdict.
 #
 # Each replay writes $FASTRSC_DATA/replays/<date>T<hhmm>/:
 #   summary         one line: `<date> <time> <commit> <verdict> (run <id>)`, the verdict `clean`, `MOVED` with how many
@@ -100,9 +102,15 @@ post() {
 rc=0
 check=''
 fresh=()
+its=()
 if git -C "$repo" worktree add -q --force --detach "$wt" "$sha" > "$dir/log" 2>&1; then
-  if [ "$(date +%H)" -ge 3 ] && [ "$(cat "$base/fresh" 2> /dev/null || true)" != "$(date +%F)" ]; then fresh=(--no-cache); fi
-  (cd "$wt" && tools/checks/gh-check full --main --commit HEAD --no-inputs --no-checkout "${fresh[@]}") > "$dir/main-check.log" 2>&1 &
+  if [ "$(date +%H)" -ge 3 ] && [ "$(cat "$base/fresh" 2> /dev/null || true)" != "$(date +%F)" ]; then
+    fresh=(--no-cache)
+    its=(--all-its)
+  elif [ -n "$last" ] && git -C "$repo" rev-parse -q --verify "$last^{commit}" > /dev/null; then
+    its=(--its-since "$last")
+  fi
+  (cd "$wt" && tools/checks/gh-check full --main --commit HEAD --no-inputs --no-checkout "${fresh[@]}" "${its[@]}") > "$dir/main-check.log" 2>&1 &
   check=$!
   (cd "$wt" && tools/replays/gh-replays run --branch HEAD --strict --rust --rust-shards "${RUST_SHARDS:-4}" --shards "${REPLAYS_SHARDS:-7}") > "$dir/log" 2>&1 ||
     rc=$?

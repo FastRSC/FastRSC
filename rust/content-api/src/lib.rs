@@ -17,6 +17,7 @@ pub mod fault;
 pub mod handle;
 pub mod lang;
 pub mod pure;
+pub mod regions;
 pub mod registry;
 pub mod script;
 

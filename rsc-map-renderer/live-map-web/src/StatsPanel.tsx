@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {memo, useState} from "react";
 import {wholeThousands} from "@rsc-map-renderer/world3d/numbers.ts";
 import {SkillIcon} from "@rsc-map-renderer/world3d/SkillIcon.tsx";
 import {clientSkillNames, nextLevelAt, statsLayout} from "./statsLayout";
@@ -38,7 +38,7 @@ const ICON_PX = 13;
  *
  * @see <a href="https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/Client_Base/src/orsc/mudclient.java#L11070-L11124">mudclient.drawUiTabPlayerInfo</a>
  */
-export function StatsPanel({
+export const StatsPanel = memo(function StatsPanel({
     skills,
     questPoints,
     fatigue,
@@ -138,4 +138,4 @@ export function StatsPanel({
             </div>
         </div>
     );
-}
+});

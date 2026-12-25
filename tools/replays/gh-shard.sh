@@ -124,6 +124,17 @@ if [ "${PROBES:-}" = 1 ]; then
 elif [ "${COVERAGE:-}" != 1 ]; then
   echo "=== gh-shard report"
   [ ${#files[@]} -eq 0 ] || verify "$WORK/report.txt" "$WORK/logs" "$WORK/files.txt"
+  # The Rust daemon's stops for a programming bug, with their backtraces: the target logs stay on the runner, and
+  # this log is encrypted as they would be. No section the comparison reads.
+  if [ -n "${RUST:-}" ] && [ -d "$WORK/logs" ]; then
+    echo "=== gh-shard panics"
+    grep -H "ALERT stopping the world" "$WORK/logs"/*.log 2> /dev/null || true
+    for f in "$WORK/logs"/target-*.stderr.log; do
+      [ -f "$f" ] && grep -q "panicked at" "$f" || continue
+      echo "--- $(basename "$f")"
+      grep -A 60 "panicked at" "$f" | head -200
+    done
+  fi
 else
   : "${JACOCO:?}"
   echo "=== gh-shard passes"

@@ -1,5 +1,5 @@
 import * as monaco from "monaco-editor";
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useEffectEvent, useRef, useState} from "react";
 import {marksOn} from "./lang/code.ts";
 import {formatScript} from "./lang/format.ts";
 import {LIBRARY_MODULE} from "./lang/names.ts";
@@ -627,11 +627,14 @@ export function CodePane(props: {
     const current = shown !== null && shown === active ? shown : null;
 
     const goTo = props.goTo ?? null;
-    useEffect(() => {
+    const go = useEffectEvent(() => {
         if (goTo) goRef.current?.(goTo.tab, new monaco.Range(goTo.line, 1, goTo.line + 1, 1));
-        // A new `n` is a new go; the same asked again is not.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [goTo?.n]);
+    });
+    // A new `n` is a new go; the same asked again is not.
+    const goN = goTo?.n;
+    useEffect(() => {
+        if (goN !== undefined) go();
+    }, [goN]);
 
     // The tab shown, scrolled to in the strip.
     useEffect(() => {

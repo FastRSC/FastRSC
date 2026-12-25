@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
+import java.security.SecureRandom;
+import java.security.interfaces.RSAPrivateCrtKey;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
@@ -87,24 +89,45 @@ public record RsaKeys(RSAPublicKey publicKey, RSAPrivateKey privateKey) {
     }
 
     /**
-     * {@code Crypto.decryptRSA}: textbook RSA, {@code c^d mod n}, as unsigned big-endian bytes. A key that carries its
-     * primes is worked by the Chinese remainder theorem, the same value at about a quarter of the work.
+     * {@code Crypto.decryptRSA}: textbook RSA, {@code c^d mod n}, as unsigned big-endian bytes. The private operation is
+     * blinded, so its time does not follow the block: it works on {@code c * r^e} for a fresh random {@code r} and
+     * divides {@code r} out after, the same value. A key that carries its primes is worked by the Chinese remainder
+     * theorem, the same value at about a quarter of the work.
      */
     public byte[] decrypt(byte[] block) {
-        BigInteger c = new BigInteger(block);
-        if (privateKey instanceof java.security.interfaces.RSAPrivateCrtKey k && crt(k)) {
+        BigInteger n = privateKey.getModulus();
+        BigInteger c = new BigInteger(block).mod(n);
+        BigInteger e = privateKey instanceof RSAPrivateCrtKey k && k.getPublicExponent() != null
+                ? k.getPublicExponent()
+                : publicKey.getModulus().equals(n) ? publicKey.getPublicExponent() : null;
+        if (e == null) {
+            return power(c).toByteArray();
+        }
+        BigInteger r;
+        do {
+            r = new BigInteger(n.bitLength(), BLINDING).mod(n);
+        } while (r.signum() == 0 || !r.gcd(n).equals(BigInteger.ONE));
+        BigInteger m = power(c.multiply(r.modPow(e, n)).mod(n));
+        return m.multiply(r.modInverse(n)).mod(n).toByteArray();
+    }
+
+    private static final SecureRandom BLINDING = new SecureRandom();
+
+    /** {@code c^d mod n}, by the Chinese remainder theorem where the key's primes are there and make its modulus. */
+    private BigInteger power(BigInteger c) {
+        if (privateKey instanceof RSAPrivateCrtKey k && crt(k)) {
             BigInteger p = k.getPrimeP();
             BigInteger q = k.getPrimeQ();
             BigInteger mp = c.mod(p).modPow(k.getPrimeExponentP(), p);
             BigInteger mq = c.mod(q).modPow(k.getPrimeExponentQ(), q);
             BigInteger h = k.getCrtCoefficient().multiply(mp.subtract(mq)).mod(p);
-            return mq.add(h.multiply(q)).toByteArray();
+            return mq.add(h.multiply(q));
         }
-        return c.modPow(privateKey.getPrivateExponent(), privateKey.getModulus()).toByteArray();
+        return c.modPow(privateKey.getPrivateExponent(), privateKey.getModulus());
     }
 
     /** Whether the key's primes are there and make its modulus. */
-    private static boolean crt(java.security.interfaces.RSAPrivateCrtKey k) {
+    private static boolean crt(RSAPrivateCrtKey k) {
         BigInteger p = k.getPrimeP();
         BigInteger q = k.getPrimeQ();
         return p != null && q != null && p.signum() > 0 && q.signum() > 0 && k.getPrimeExponentP() != null

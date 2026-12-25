@@ -207,12 +207,14 @@ pub fn server_submit_sql(
 ) -> Result<Option<crate::ext::com::google::common::util::concurrent::listenable_future::ListenableFuture>> {
     server(this)?;
     let content = cx.content().clone();
+    let regions = crate::regions::held();
     world(cx, |w| {
         // A world on its own has no lane (ContentModule.java:39 hands over a null one).
         if w.sql.is_null() {
             return Err(Fault::null());
         }
         w.sql.submit(Box::new(move |w: &mut fastrsc_server::model::GameWorld| {
+            let _in = crate::regions::enter_held(&regions);
             let cx = Cx::new(content.clone());
             cx.lend(w, || runnable(&cx)).map_err(|f| f.to_engine())
         }));

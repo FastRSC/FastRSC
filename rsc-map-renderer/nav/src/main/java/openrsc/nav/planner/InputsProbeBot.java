@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import openrsc.bot.api.cache.CacheValues;
 import openrsc.bot.api.container.Bank;
 import openrsc.bot.api.container.BankSlot;
@@ -74,8 +75,10 @@ public final class InputsProbeBot implements AccountFacts {
         // A stackable takes one slot and anything else a slot per unit, as the server adds them; a worn
         // item is worn once.
         // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/src/com/openrsc/server/model/container/Inventory.java#L128
+        // Slots and bank slots by item id: an immutable map's order changes from one run of the JVM to the next, and
+        // what reads the pack in order (a report naming what to keep) would with it.
         List<InventorySlot> inv = new ArrayList<>();
-        this.items.forEach((id, amount) -> {
+        new TreeMap<>(this.items).forEach((id, amount) -> {
             if (amount <= 0) {
                 return;
             }
@@ -94,7 +97,7 @@ public final class InputsProbeBot implements AccountFacts {
                     + " slots; an inventory has " + Inventory.CAPACITY);
         }
         List<BankSlot> banked = new ArrayList<>();
-        this.bank.forEach((id, amount) -> {
+        new TreeMap<>(this.bank).forEach((id, amount) -> {
             if (amount > 0) {
                 banked.add(new BankSlot(banked.size(), id, amount));
             }

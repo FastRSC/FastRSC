@@ -443,6 +443,8 @@ public final class PacketVectors {
             case "Prayer" -> new Inbound.Prayer(op, n(a[4]));
             case "CombatStyle" -> new Inbound.CombatStyle(op, n(a[4]));
             case "Command" -> new Inbound.Command(op, new String(HEX.parseHex(a[4]), StandardCharsets.UTF_8));
+            case "Report" -> new Inbound.Report(op, a[4].equals("-") ? "" : new String(HEX.parseHex(a[4]), StandardCharsets.UTF_8), n(a[5]),
+                    n(a[6]));
             case "MenuOption" -> new Inbound.MenuOption(op, n(a[4]));
             case "Walk" -> new Inbound.Walk(op, point(a[4], a[5]), List.of());
             case "Shop" -> new Inbound.Shop(op, n(a[4]), n(a[5]), n(a[6]), n(a[7]));
@@ -622,6 +624,11 @@ public final class PacketVectors {
                 }
                 dump();
             }
+            // What the join's "Login Player" event starts after sendLogin (LoginRequest.java:148).
+            case "joined" -> fastrsc.server.player.PlayerEvents.joined(world, p(a[1]), combat, items);
+            // An account of the players table, as the staff index loads it at boot.
+            case "account" -> world.staffIndex.put(new fastrsc.server.persist.StaffIndex.Entry(Long.parseLong(a[1]),
+                    new String(HEX.parseHex(a[2]), StandardCharsets.UTF_8), 10, 0, null, null, 0, 3, null, null));
             // What a logout does to the player's events (GameServer.java:1584).
             case "stopevents" -> world.events.stopPlayer(p(a[1]));
             case "shop" -> {

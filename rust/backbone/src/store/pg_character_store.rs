@@ -28,10 +28,10 @@ use fastrsc_prelogin::usernames::username_to_hash;
 use fastrsc_server::market::auction_store::{self as market, AuctionStore};
 use fastrsc_server::model::player::player::BANK_PRESETS;
 use fastrsc_server::model::player::player_cache::CacheValue;
-use fastrsc_server::persist::character_row::{cache_text, cache_type};
+use fastrsc_server::persist::character_row::{Slot, cache_text, cache_type};
 use fastrsc_server::persist::character_store::{
     self as api, Asked, AuditBarrier, CharacterStore, ContactDetails, ForLogin, ForRecovery, FormerNameChange,
-    FormerNameLogin, LoginData, NoAudit, Recovery, SecurityChange, ToSave, TokenKind,
+    FormerNameLogin, LoginData, NoAudit, Recovery, SecurityChange, ToSave, TokenKind, with_slots,
 };
 use fastrsc_server::persist::hosted_memory;
 use fastrsc_server::persist::{
@@ -614,6 +614,21 @@ pub fn write_stored(c: &mut Conn, keys: &CacheKeys, stored: &Stored, next: &Char
     Ok(())
 }
 
+/// `PgCharacterStore.writeUnheld` (PgCharacterStore.java:1379-1387): `next` written over `stored`, which
+/// [`Shared::unheld`] read under the session's lock the caller still holds, its save sequence moved on.
+fn write_unheld(c: &mut Conn, keys: &CacheKeys, stored: &Stored, next: &CharacterRow) -> Result<(), Failure> {
+    let mut b = Batch::new(keys);
+    b.add(0, 0, stored.seq, false, &stored.row, next)?;
+    if !b.flush_characters(c)?.is_empty() {
+        return Err(Failure::Thrown(StoreError::Sql {
+            state: None,
+            message: format!("character {} moved while its session was locked", next.id),
+        }));
+    }
+    b.flush_dependents(c, &HashSet::new())?;
+    Ok(())
+}
+
 /// The character a registration makes of `n` (CharacterCreateRequest.java:201-203, GameDatabase.java:352-394): the
 /// players table's row with its defaults and the skills at their definitions' minimum, no items, no iron man row;
 /// its first login (a last login of 0) gives the rest.
@@ -915,6 +930,8 @@ struct Outcome {
     reread_next: HashMap<i64, RowRef>,
     /// What the auction house operation wrote.
     answer: Option<market::Answer>,
+    /// Bus messages to post once the transaction has committed, for a bus outside the database.
+    after: Vec<Message>,
 }
 
 /// What a claim's statement saw and did.
@@ -1027,7 +1044,7 @@ impl PgCharacterStore {
         let shared = Arc::new(Shared {
             realm: node.realm.clone(),
             realm_id: node.realm_id,
-            auctions: AuctionOps { realm_id: node.realm_id, instance: node.instance },
+            auctions: AuctionOps { realm: node.realm.clone(), realm_id: node.realm_id, instance: node.instance },
             keys,
             lanes: save_lanes,
             logins: Mutex::new(Logins {
@@ -2368,8 +2385,13 @@ impl Shared {
                     if o.lost.contains(&changes[0].id) {
                         return Err(Failure::Thrown(self.lost(&changes[0])));
                     }
-                    let wrote = self.auctions.apply(c, &asked.op, changes[0].id);
-                    o.answer = Some(wrote.map_err(|stopped| stopped.into_failure(&mut refused))?);
+                    let mut posts = Vec::new();
+                    let wrote = self.auctions.apply(c, &asked.op, changes[0].id, &mut posts);
+                    let wrote = wrote.map_err(|stopped| stopped.into_failure(&mut refused))?;
+                    for m in posts {
+                        self.post(c, &mut o.after, m)?;
+                    }
+                    o.answer = Some(wrote);
                 }
                 Ok(())
             })
@@ -2495,6 +2517,9 @@ impl Shared {
             }
         }
         if let Some(asked) = op {
+            for m in std::mem::take(&mut outcome.after) {
+                self.node.endpoint.post(m);
+            }
             asked.answer.complete(Ok(Ok(outcome.answer.take().unwrap_or_default())));
         }
     }
@@ -2511,11 +2536,26 @@ impl Shared {
             let store = self.clone();
             self.market.submit(vec![Task::Call(Box::new(move || {
                 let mut refused: Option<Refused> = None;
+                let mut after: Vec<Message> = Vec::new();
                 let ran = store.db.tx(|c| {
                     c.update("SET LOCAL synchronous_commit = on", &[])?;
                     refused = None;
-                    store.auctions.apply(c, &op, -1).map_err(|stopped| stopped.into_failure(&mut refused))
+                    after.clear();
+                    let mut posts = Vec::new();
+                    let a = store
+                        .auctions
+                        .apply(c, &op, -1, &mut posts)
+                        .map_err(|stopped| stopped.into_failure(&mut refused))?;
+                    for m in posts {
+                        store.post(c, &mut after, m)?;
+                    }
+                    Ok(a)
                 });
+                if ran.is_ok() {
+                    for m in after {
+                        store.node.endpoint.post(m);
+                    }
+                }
                 answer.complete(Ok(match (ran, refused) {
                     (Ok(a), _) => Ok(a),
                     (Err(_), Some(r)) => Err(market::Failed::Refused { why: r.why, rows: r.rows }),
@@ -3030,6 +3070,53 @@ impl CharacterStore for PgCharacterStore {
                     "UPDATE characters SET x = ?, y = ?, save_seq = save_seq + 1 WHERE id = ? AND realm = ?",
                     &[P::Int(x), P::Int(y), P::Long(character_id), P::Short(store.realm_id)],
                 )?;
+                Ok(())
+            })
+        })
+    }
+
+    /// One stored item gone, under its session's lock as a move is ([`Shared::unheld`]).
+    fn remove_item(&self, username: &str, character_id: i64, container: i32, loaded: Slot) -> Completion<()> {
+        let username = username.to_string();
+        let lane = self.shared.lane(username_to_hash(&username)).clone();
+        self.shared.call(&lane, move |store| {
+            store.db.tx(|c| {
+                if let Some(s) = store.unheld(c, &username, character_id)? {
+                    // Only the item loaded, where a save since may have put another in its slot: its slot holding
+                    // it as loaded stands for it, a deliberate deviation (design §2, U177).
+                    let next = with_slots(&s.row, container, |slots| {
+                        if let Some(at) = slots.iter().position(|x| *x == loaded) {
+                            slots.remove(at);
+                        }
+                    });
+                    write_unheld(c, &store.keys, &s, &next)?;
+                }
+                Ok(())
+            })
+        })
+    }
+
+    /// A stored stack cut to `amount`, the item taken as [`Self::remove_item`] takes it.
+    fn set_item_amount(
+        &self,
+        username: &str,
+        character_id: i64,
+        container: i32,
+        loaded: Slot,
+        amount: i32,
+    ) -> Completion<()> {
+        let username = username.to_string();
+        let lane = self.shared.lane(username_to_hash(&username)).clone();
+        self.shared.call(&lane, move |store| {
+            store.db.tx(|c| {
+                if let Some(s) = store.unheld(c, &username, character_id)? {
+                    let next = with_slots(&s.row, container, |slots| {
+                        for x in slots.iter_mut().filter(|x| **x == loaded) {
+                            x.amount = amount;
+                        }
+                    });
+                    write_unheld(c, &store.keys, &s, &next)?;
+                }
                 Ok(())
             })
         })

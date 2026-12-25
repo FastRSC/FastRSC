@@ -1,0 +1,39 @@
+> world uranium.conf 0
+> content
+> player 0 127 650 10009
+> player 1 127 650 10009
+> player 2 128 651 10009
+> watch 127 650
+> tick 1
+p0 at=127,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p0 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+p1 at=127,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p1 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+p2 at=128,651 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p2 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+ground 127,650 
+rng plugin-order 0 453
+> set 0 group 0
+> set 0 ip 10.0.0.1
+> set 1 ip 10.0.0.2
+> set 2 ip 10.0.0.3
+> in 0 Command COMMAND 67726f757074656c65706f7274746f2031323720363530
+in ok
+p0 at=127,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=SuperModerator.onCommand;Event.onCommand;PlayerModerator.onCommand;RegularPlayer.onCommand;Admins.onCommand;Moderator.onCommand;Development.onCommand;
+> tick 2
+p0 at=127,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=return_x=127;return_y=650;was_summoned=true; ev=
+out p0 000624000000000624000101000624000000000624000000000d190000090006f0000003b0006883000000000000406772654053797374656d206d6573736167653a407768694020596f7520686176652074656c65706f72746564206c6f63616c2067726f757020746f20283132372c20363530292066726f6d206e656172627920283132372c20363530290a
+p1 at=127,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=return_x=127;return_y=650;was_summoned=true; ev=
+out p1 000624000000000624000000000d190001090006f0000003b0005a83000000000000406772654053797374656d206d6573736167653a407768694020596f752068617665206265656e2074656c65706f7274656420746f20283132372c20363530292066726f6d20283132372c20363530290a000624000101000624000000
+p2 at=127,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=return_x=128;return_y=651;was_summoned=true; ev=
+out p2 00062400ffff000624000000000624000000000d190002090006f0000003b0005a83000000000000406772654053797374656d206d6573736167653a407768694020596f752068617665206265656e2074656c65706f7274656420746f20283132372c20363530292066726f6d20283132382c20363531290a000624000000
+> in 0 Command COMMAND 67726f757074656c65706f7274746f20313330203635322035
+in ok
+p0 at=127,650 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=return_x=127;return_y=650;was_summoned=true; ev=SuperModerator.onCommand;Event.onCommand;PlayerModerator.onCommand;RegularPlayer.onCommand;Admins.onCommand;Moderator.onCommand;Development.onCommand;
+> tick 2
+p0 at=130,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=return_x=127;return_y=650;was_summoned=true; ev=
+out p0 000624000000000624000000000624000000000624000000000d190000090006f0000003b0006883000000000000406772654053797374656d206d6573736167653a407768694020596f7520686176652074656c65706f72746564206c6f63616c2067726f757020746f20283133302c20363532292066726f6d206e656172627920283132372c20363530290a
+p1 at=130,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=return_x=127;return_y=650;was_summoned=true; ev=
+out p1 000624000000000624000000000d190001090006f0000003b0005a83000000000000406772654053797374656d206d6573736167653a407768694020596f752068617665206265656e2074656c65706f7274656420746f20283133302c20363532292066726f6d20283132372c20363530290a00062400fdfe00062400fdfe
+p2 at=130,652 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv= eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache=return_x=128;return_y=651;was_summoned=true; ev=
+out p2 000624000000000624000000000624000000000d190002090006f0000003b0005a83000000000000406772654053797374656d206d6573736167653a407768694020596f752068617665206265656e2074656c65706f7274656420746f20283133302c20363532292066726f6d20283132372c20363530290a00062400fdfe

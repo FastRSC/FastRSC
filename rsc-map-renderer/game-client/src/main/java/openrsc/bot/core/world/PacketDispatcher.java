@@ -1915,7 +1915,7 @@ public final class PacketDispatcher {
         bank.setCapacity(maxSize);
         bank.setAll(slots);
         state.markBankObserved();
-        log.info(
+        log.debug(
                 "[{}] bank: replaced with {} slots (max={}){}",
                 accountName,
                 slots.size(),

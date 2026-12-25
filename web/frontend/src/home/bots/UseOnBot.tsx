@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useRef, useState} from "react";
 import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {fetchRealms, type Me, type Realm} from "../api";
 import {PageIcon} from "../icons";
@@ -7,6 +7,7 @@ import {assign, refusal} from "./Actions";
 import {compileErrors, fetchHosted, type HostedBot} from "./api";
 import {botHref, botRows, type BotRow} from "./logic";
 import {StatePill} from "./StatePill";
+import {PopAt} from "../../ui/Popdown";
 
 type Step =
     | {k: "idle"}
@@ -17,7 +18,7 @@ type Step =
 
 /**
  * The lab's "Use on a bot": the user's characters by realm, each with its bot's state, in a picker with a search; the one
- * picked asked once in place, then assigned `entry` on the world its bot runs on (else the one it is online on, else
+ * picked asked once in a panel under the button, then assigned `entry` on the world its bot runs on (else the one it is online on, else
  * its realm's first), a link to the bot's page after. Signed out, a sign-in.
  */
 export function UseOnBot({
@@ -37,6 +38,7 @@ export function UseOnBot({
     const [rows, setRows] = useState<BotRow[] | null>(null);
     const [realms, setRealms] = useState<readonly Realm[]>([]);
     const [step, setStep] = useState<Step>({k: "idle"});
+    const atRef = useRef<HTMLSpanElement>(null);
     if (me === undefined) {
         return (
             <button type="button" className="btn bl-use" disabled>
@@ -80,40 +82,48 @@ export function UseOnBot({
         );
     };
     return (
-        <span className="bl-use-at">
-            {(step.k === "asking" || step.k === "busy") && (
-                <span className="bl-use-ask" role="group" aria-label="Use on a bot">
+        <span className="bl-use-at" ref={atRef}>
+            <PopAt
+                open={step.k !== "idle"}
+                onOpen={(open) => {
+                    if (!open && step.k !== "busy") setStep({k: "idle"});
+                }}
+                anchor={atRef}
+                label="Use on a bot"
+                className="bl-use-pop"
+            >
+                {(step.k === "asking" || step.k === "busy") && (
                     <button
                         type="button"
                         className="btn primary sm"
                         disabled={step.k === "busy"}
                         onClick={() => confirm(step.row)}
                     >
-                        {step.k === "busy" ? <span className="bt-spin" aria-hidden /> : null}
+                        {step.k === "busy" ? <span className="spin" aria-hidden /> : null}
                         Assign to {step.row.name}
                     </button>
-                    <button
-                        type="button"
-                        className="btn ghost sm icon"
-                        aria-label="Cancel"
-                        disabled={step.k === "busy"}
-                        onClick={() => setStep({k: "idle"})}
-                    >
-                        <Icon name="x" />
-                    </button>
-                </span>
-            )}
-            {step.k === "done" && (
-                <a className="bt-link bl-use-done" href={botHref(step.bot.realm, step.bot.character)}>
-                    {step.bot.character}
-                    <PageIcon name="external" size={12} />
-                </a>
-            )}
-            {step.k === "refused" && (
-                <span className="bt-refused bad" role="alert">
-                    {step.why}
-                </span>
-            )}
+                )}
+                {step.k === "done" && (
+                    <a className="bt-link bl-use-done" href={botHref(step.bot.realm, step.bot.character)}>
+                        {step.bot.character}
+                        <PageIcon name="external" size={12} />
+                    </a>
+                )}
+                {step.k === "refused" && (
+                    <span className="bt-refused bad" role="alert">
+                        {step.why}
+                    </span>
+                )}
+                <button
+                    type="button"
+                    className="btn ghost sm icon"
+                    aria-label={step.k === "asking" ? "Cancel" : "Close"}
+                    disabled={step.k === "busy"}
+                    onClick={() => setStep({k: "idle"})}
+                >
+                    <Icon name="x" />
+                </button>
+            </PopAt>
             <Picker<BotRow>
                 groups={groups}
                 value={null}

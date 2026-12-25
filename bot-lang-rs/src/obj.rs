@@ -9,7 +9,7 @@
 //! holders (store.rs). What an object holds is kept with it: its text and commands its own, out of the tick's heap
 //! (`homed`).
 
-use crate::api::{COMMAND_BYTES, ITEM_BYTES, UNIT_BYTES};
+use crate::api::{COMMAND_BYTES, ITEM_BYTES, OBJ_BYTES, UNIT_BYTES};
 use crate::coll::CollData;
 use crate::program::Program;
 use crate::text::utf16_len;
@@ -294,7 +294,7 @@ pub(crate) fn home<P: Clone>(prog: &Program, heap: &mut Heap<P>, i: u32) -> Rc<O
     } else {
         heap.lists[off..off + len].iter().cloned().collect()
     };
-    let bytes = items.iter().map(|x| item_bytes(prog, heap, x)).sum();
+    let bytes = OBJ_BYTES as u64 + items.iter().map(|x| item_bytes(prog, heap, x)).sum::<u64>();
     let o = Obj::new(r.serial, Data::List(items), bytes);
     heap.recs[i as usize].home = Some(o.clone());
     heap.born.push(o.clone());
@@ -312,4 +312,18 @@ pub(crate) fn empty<P>(o: &Obj<P>) {
         }
     };
     drop(gone);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Obj;
+    use crate::api::{ITEM_BYTES, OBJ_BYTES};
+
+    /// An empty object, the smallest a bot can keep many of, holds at most four times what it counts with the item
+    /// that holds it: its record and the two counts its `Rc` keeps beside it.
+    #[test]
+    fn an_empty_object_holds_at_most_four_times_its_count() {
+        let held = std::mem::size_of::<Obj<u32>>() + 2 * std::mem::size_of::<usize>();
+        assert!(held <= 4 * (OBJ_BYTES + ITEM_BYTES) as usize, "an object holds {held} bytes of its own");
+    }
 }

@@ -207,8 +207,18 @@ impl EngineLink {
                 let Some(w) = self.joined(inner, number, join)? else { return Ok(()) };
                 let me = self.arc();
                 let mut c = el::Commands::count_read(number, join, head)?;
-                while let Some((seat, e)) = c.next_entry()? {
-                    self.entry(&me, &w, seat, e)?;
+                while let Some((kind, seat, body)) = c.next_body()? {
+                    match kind {
+                        el::NOTES => self.notes(&me, &w, seat, body)?,
+                        el::HEARD => {
+                            // The count is checked before the lines are read (EngineLink.java:311-315).
+                            if let Some(&n) = body.first() {
+                                heard_count(usize::from(n))?;
+                            }
+                            self.entry(&me, &w, seat, el::Entry::read(kind, body)?)?;
+                        }
+                        _ => self.entry(&me, &w, seat, el::Entry::read(kind, body)?)?,
+                    }
                 }
                 c.done()
             }
@@ -449,10 +459,7 @@ impl EngineLink {
             }
             el::Entry::Vars(json) => w.vars(me, seat, json),
             el::Entry::Heard(heard) => {
-                let n = heard.len();
-                if !(1..=bot_watch::LINES_A_TICK).contains(&n) {
-                    return Err(Malformed(format!("a HEARD of {n} lines")));
-                }
+                heard_count(heard.len())?;
                 let lines = heard.into_iter().map(|(from, text)| ["public".to_string(), from, text]).collect();
                 w.heard(me, seat, lines);
             }
@@ -466,6 +473,30 @@ impl EngineLink {
                 w.notes(me, seat, status, whole, log);
             }
         }
+        Ok(())
+    }
+
+    /// A NOTES entry's body read field by field as EngineLink.java:324-334 reads it: its status into its JSON before its
+    /// log's count is read, each log entry before the next, and the body's end last, so a body malformed two ways is
+    /// refused for the first a reader meets.
+    fn notes(&self, me: &Arc<EngineLink>, w: &Arc<EngineWorld>, seat: u32, body: &[u8]) -> Result<(), Malformed> {
+        let names = |kind, id| w.def_name(kind, id);
+        let mut b = el::In::new(body);
+        let flags = b.u8()?;
+        let status = if flags & el::NOTES_STATUS != 0 {
+            let n = usize::from(b.u16()?);
+            Some(bot_notes::status(b.bytes(n)?, &names)?)
+        } else {
+            None
+        };
+        let n = b.u8()?;
+        let mut log = Vec::with_capacity(usize::from(n));
+        for _ in 0..n {
+            let len = usize::from(b.u16()?);
+            log.push(bot_notes::entry(b.bytes(len)?, &names)?);
+        }
+        b.done()?;
+        w.notes(me, seat as i32, status, flags & el::NOTES_WHOLE != 0, log);
         Ok(())
     }
 
@@ -543,4 +574,12 @@ impl Entries {
 /// A program's SHA-256 from its hex.
 fn sha256(hex: &str) -> [u8; 32] {
     ef::unhex(hex).ok().and_then(|b| b.try_into().ok()).expect("a program's SHA-256 in hex")
+}
+
+/// A HEARD's count of lines, which is at least one and at most a tick's (EngineLink.java:312-315).
+fn heard_count(n: usize) -> Result<(), Malformed> {
+    if !(1..=bot_watch::LINES_A_TICK).contains(&n) {
+        return Err(Malformed(format!("a HEARD of {n} lines")));
+    }
+    Ok(())
 }

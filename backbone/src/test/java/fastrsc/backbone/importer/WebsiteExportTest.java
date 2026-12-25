@@ -141,6 +141,38 @@ class WebsiteExportTest {
         assertTrue(e.getMessage().contains("does not check"), e.getMessage());
     }
 
+    /**
+     * An export's zips hold at most 32 entries, and their entries together at most a hundred times the zip's bytes past
+     * 1 MiB, and 64 MiB at most: a zip past either is refused before its signature is read.
+     * A deliberate deviation (design §2, D-export-bounds).
+     */
+    @Test
+    void a_zip_of_too_many_entries_or_inflating_too_far_is_refused() throws Exception {
+        Map<String, byte[]> many = new LinkedHashMap<>();
+        for (int i = 0; i < 33; i++) {
+            many.put("e" + i, new byte[0]);
+        }
+        WebsiteExport.Refused e = assertThrows(WebsiteExport.Refused.class, () -> WebsiteExport.fromBytes(zip(many), id -> null));
+        assertEquals("the zip holds more than 32 entries", e.getMessage());
+        many.remove("e32");
+        e = assertThrows(WebsiteExport.Refused.class, () -> WebsiteExport.fromBytes(zip(many), id -> null));
+        assertEquals("no data.zip.gpg in the export", e.getMessage());
+
+        byte[] bomb = zip(Map.of("zeros", new byte[8 << 20]));
+        e = assertThrows(WebsiteExport.Refused.class, () -> WebsiteExport.fromBytes(bomb, id -> null));
+        assertEquals("the zip's entries hold more than 1048576 bytes in all", e.getMessage());
+        byte[] spread = zip(Map.of("a", new byte[600 << 10], "b", new byte[600 << 10]));
+        e = assertThrows(WebsiteExport.Refused.class, () -> WebsiteExport.fromBytes(spread, id -> null));
+        assertEquals("the zip's entries hold more than 1048576 bytes in all", e.getMessage());
+        byte[] fits = zip(Map.of("a", new byte[1 << 20]));
+        e = assertThrows(WebsiteExport.Refused.class, () -> WebsiteExport.fromBytes(fits, id -> null));
+        assertEquals("no data.zip.gpg in the export", e.getMessage());
+
+        assertEquals(1 << 20, WebsiteExport.inAll(10_000));
+        assertEquals(100L * 400_000, WebsiteExport.inAll(400_000));
+        assertEquals(64 << 20, WebsiteExport.inAll(16 << 20));
+    }
+
     /** The signed message uncompressed: its one-pass signature, its data (one bit flipped if {@code flip}), its signature. */
     private static byte[] rewrite(byte[] signed, boolean flip) throws Exception {
         var f = new org.bouncycastle.openpgp.bc.BcPGPObjectFactory(signed);

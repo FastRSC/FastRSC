@@ -10,6 +10,7 @@ import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -38,7 +39,7 @@ public final class FakeBots implements AutoCloseable {
     private final ObjectMapper mapper = JsonMapper.builder().build();
     private final BotWatch watch = new BotWatch(line -> {});
     private final List<Bot> bots;
-    private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
+    private final @Nullable ScheduledExecutorService timer;
     private final Random rng = new Random(11);
     private final Map<String, Long> varsAsked = new HashMap<>();
     private final Map<String, Store> stores = new HashMap<>();
@@ -59,7 +60,14 @@ public final class FakeBots implements AutoCloseable {
         this.bots = List.copyOf(bots);
         endpoint.maps().bots(watch);
         endpoint.memory(this::memory);
+        timer = Executors.newSingleThreadScheduledExecutor();
         timer.scheduleAtFixedRate(this::tick, 640, 640, TimeUnit.MILLISECONDS);
+    }
+
+    /** The memory asks of {@code bots} answered alone ({@link #memory}): their watch is another endpoint's. */
+    public FakeBots(List<Bot> bots) {
+        this.bots = List.copyOf(bots);
+        timer = null;
     }
 
     private void tick() {
@@ -146,7 +154,8 @@ public final class FakeBots implements AutoCloseable {
 
     // ---- kept memory ----
 
-    private synchronized void memory(JsonNode msg, java.util.function.Consumer<String> answer) {
+    /** A memory ask, answered from the stores held here. */
+    public synchronized void memory(JsonNode msg, java.util.function.Consumer<String> answer) {
         ObjectNode a = mapper.createObjectNode();
         a.put("id", msg.path("id").asLong());
         String kind = msg.path("store").asString("");
@@ -337,7 +346,9 @@ public final class FakeBots implements AutoCloseable {
 
     @Override
     public void close() {
-        timer.shutdownNow();
+        if (timer != null) {
+            timer.shutdownNow();
+        }
         watch.close();
     }
 }

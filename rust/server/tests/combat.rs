@@ -536,6 +536,11 @@ impl Run {
                 let r = experience::award(&mut self.world, pp(1), skill, int(a[3]), flag(a[4]), flag(a[5]));
                 self.act(out, "xp", r);
             }
+            "xpq" => {
+                let skill: usize = a[2].parse().unwrap();
+                let r = experience::award_quest(&mut self.world, pp(1), skill, int(a[3]), flag(a[4]));
+                self.act(out, "xpq", r);
+            }
             "xpd" => {
                 let dist = [int(a[3]), int(a[4]), int(a[5]), int(a[6])];
                 let r = experience::award_split(&mut self.world, pp(1), &dist, int(a[2]), flag(a[7]));
@@ -799,6 +804,8 @@ vectors! {
     projectiles_land_as_the_java_projectiles_on_cabbage: "combat-projectiles-cabbage";
     experience_is_awarded_and_shared_as_the_java_experience: "combat-experience-uranium";
     experience_is_awarded_and_shared_as_the_java_experience_on_cabbage: "combat-experience-cabbage";
+    quest_experience_is_awarded_as_the_java_quest_experience: "combat-quest-experience-uranium";
+    quest_experience_is_awarded_as_the_java_quest_experience_on_cabbage: "combat-quest-experience-cabbage";
     npcs_die_and_drop_as_the_java_npcs: "combat-deaths-uranium";
     npcs_die_and_drop_as_the_java_npcs_on_cabbage: "combat-deaths-cabbage";
     rare_tables_roll_as_the_java_tables: "combat-rares-cabbage";

@@ -67,14 +67,29 @@ public final class Register {
             return colon < 0 ? "" : bot.substring(colon + 1).strip();
         }
 
-        /** The test entries: a class's simple name, or its name after a package suffix ({@code rev69.ChatTest}), each with an optional {@code #method}. */
+        /**
+         * The test entries: a Java test class's simple name, or its name after a package suffix ({@code rev69.ChatTest}),
+         * with an optional {@code #method}; or a Rust test file's path, {@code rust/<crate>/tests/<file>.rs}, with an
+         * optional {@code #fn}.
+         */
         public List<String> testList() {
             return split(tests, "; ");
         }
 
-        /** The main-source files, relative to the repository. */
+        /** The main-source files, relative to the repository: the Java modules' and the Rust port's. */
         public List<String> siteList() {
             return split(sites, "; ");
+        }
+
+        /** Whether a test entry or a site is the Rust port's. */
+        public static boolean rust(String entry) {
+            return entry.startsWith("rust/");
+        }
+
+        /** A test entry without its {@code #method} or {@code #fn}: its class, or its Rust file. */
+        public static String testFile(String entry) {
+            int hash = entry.indexOf('#');
+            return hash < 0 ? entry : entry.substring(0, hash);
         }
 
         private static List<String> split(String cell, String separator) {

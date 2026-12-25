@@ -1,6 +1,6 @@
 //! Where the map's links meet the bot transport (docs/2026-11-24-world-map.md §7): a WebSocket upgraded with
-//! `fastrsc-map.1` on the JVM's endpoint is handed to the transport's [`MapLinks`]. A deliberate deviation (design §2,
-//! D-map-control).
+//! `fastrsc-map.1` on the JVM's endpoint is handed to the transport's [`MapLinks`].
+//! A deliberate deviation (design §2, D-map-control).
 //!
 //! The links themselves, their hub and each world's map controls are the server's (`fastrsc_server::net::map_links`,
 //! installed with `MapLinks::install`), which this crate cannot name: until they are installed, [`NotBuilt`] stands in

@@ -137,7 +137,7 @@ impl Show for Item {
     }
 }
 
-impl<T: Show + Clone> Show for List<T> {
+impl<T: Show + Clone + 'static> Show for List<T> {
     fn show(&self, cx: &Cx) -> String {
         let mut s = "[".to_string();
         for x in self.to_vec() {
@@ -2098,6 +2098,11 @@ fn p_index(players: &[PlayerId], p: PlayerId) -> usize {
 
 fn replay(name: &str, conf: &str, overrides: &[(&str, &str)]) {
     std::panic::set_hook(Box::new(|info| eprintln!("{info}\nin the call {}", LAST.with(|l| l.borrow().clone()))));
+    // The tables keep the objects the calls name between calls.
+    fastrsc_content_api::regions::one_region(|| replay_calls(name, conf, overrides));
+}
+
+fn replay_calls(name: &str, conf: &str, overrides: &[(&str, &str)]) {
     let name = format!("functions-{name}");
     let path = format!("{}/tests/vectors/{name}.txt", env!("CARGO_MANIFEST_DIR"));
     let expected = std::fs::read_to_string(&path).expect("the vectors");

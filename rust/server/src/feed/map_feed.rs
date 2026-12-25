@@ -40,6 +40,9 @@ impl MapFeed {
         let reader = feed.subscribe();
         let shared =
             Arc::new(Shared { feed, number, hub, log, closing: AtomicBool::new(false), reader: Mutex::new(reader) });
+        #[cfg(feature = "walks")]
+        let mut world = FeedWorld::walking(number);
+        #[cfg(not(feature = "walks"))]
         let mut world = FeedWorld::new(number);
         let asks = Arc::downgrade(&shared);
         world.ask_with(Arc::new(move |keys: &[i64]| {
@@ -56,10 +59,11 @@ impl MapFeed {
         MapFeed { shared, thread: Some(thread) }
     }
 
-    /// Stops reading, waiting up to 5 s for the thread (MapFeed.java:88-97).
+    /// Stops reading, its thread's wait interrupted, waiting up to 5 s for the thread (MapFeed.java:88-97).
     pub fn close(&mut self) {
         let Some(thread) = self.thread.take() else { return };
         self.shared.closing.store(true, Ordering::SeqCst);
+        lock(&self.shared.reader).interrupt();
         let until = std::time::Instant::now() + Duration::from_secs(5);
         while !thread.is_finished() && std::time::Instant::now() < until {
             std::thread::sleep(Duration::from_millis(5));

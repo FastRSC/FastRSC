@@ -162,7 +162,7 @@ abstract class SiteTourBrowserTest {
                 "document.querySelectorAll('.hs-row:not([aria-hidden])').length > 0"
                         + " && document.querySelector('.hs-pager .btn.on') != null");
         page(w, "out-hiscores-kimchi", "/hiscores/kimchi", "document.querySelectorAll('.hs-row:not([aria-hidden])').length > 0");
-        page(w, "out-hiscores-none", "/hiscores?name=Nobodyhere", "document.querySelector('.hs-empty') != null"
+        page(w, "out-hiscores-none", "/hiscores?name=Nobodyhere", "document.querySelector('.empty') != null"
                 + " || document.querySelectorAll('.hs-row:not([aria-hidden])').length > 0");
         page(w, "out-player", "/hiscores/radium/Zezima", "document.querySelectorAll('.hp-table .hp-row .num').length > 0");
         page(w, "out-rules", "/rules", "document.body.innerText.includes('Welcome. You may play')");
@@ -211,7 +211,7 @@ abstract class SiteTourBrowserTest {
         page(w, "staff-characters", "/staff?q=" + "W", strip + " && location.pathname === '/staff/characters'"
                 + " && document.querySelectorAll('.st-clist.st-row:not([aria-hidden])').length > 0");
         page(w, "staff-player", "/staff/p/Wren", strip + " && document.querySelectorAll('.st-chars.st-row').length === 12"
-                + " && document.querySelector('.st-act.st-row:not([aria-hidden]), .st-empty') != null");
+                + " && document.querySelector('.st-act.st-row:not([aria-hidden]), .empty') != null");
         page(w, "staff-audit", "/staff/audit?routine=1", strip + " && document.querySelectorAll('.st-act.st-row:not([aria-hidden])').length > 0");
     }
 

@@ -1610,18 +1610,25 @@ impl Run {
 fn replay(name: &str, script: &str, expected: &str) {
     let out: Out = Rc::default();
     let mut run: Option<Run> = None;
-    for line in script.lines() {
-        if line.is_empty() || line.starts_with('#') {
-            continue;
+    // The tables keep the items the script names between its lines.
+    let built = fastrsc_content_api::regions::one_region(|| {
+        for line in script.lines() {
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            out.borrow_mut().push(format!("> {line}"));
+            let a: Vec<&str> = line.split(' ').collect();
+            if a[0] == "world" {
+                let Some(built) = build(&a, &out) else { return false };
+                run = Some(built);
+            } else {
+                run.as_mut().expect("a world first").run(&a, &out);
+            }
         }
-        out.borrow_mut().push(format!("> {line}"));
-        let a: Vec<&str> = line.split(' ').collect();
-        if a[0] == "world" {
-            let Some(built) = build(&a, &out) else { return };
-            run = Some(built);
-        } else {
-            run.as_mut().expect("a world first").run(&a, &out);
-        }
+        true
+    });
+    if !built {
+        return;
     }
     if let Ok(dir) = std::env::var("FV_OUT") {
         std::fs::write(format!("{dir}/{name}.rust.txt"), out.borrow().join("\n") + "\n").expect("the lines written");

@@ -146,7 +146,8 @@ pub(crate) fn add(cx: &Cx, p: PlayerId, item: Item, send: bool) -> Result<bool> 
         items::inventory_add_as(w, p, id, amount, noted, send, Dropped::Laid(acting))
     })?;
     // A stack filled and the rest in a slot of its own, or dropped, is the engine's add's, which hands nothing over
-    // (Inventory.java:210-216).
+    // (Inventory.java:210-216): the stack is filled before the rest drops and the rest of notes stays noted,
+    // a deliberate deviation (design §2, U164).
     if added == Added::Yes {
         // The amount is read again: an item of this pack added to it has grown by then (Inventory.java:119-134).
         let amount = i64::from(o.amount.unwrap_or_else(|| o.item.amount()));

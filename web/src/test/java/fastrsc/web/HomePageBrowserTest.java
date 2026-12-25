@@ -836,7 +836,7 @@ class HomePageBrowserTest {
                 + " 'application/json'}, body: '{}'}).then(r => r.status)").asInt());
         f.signIn(browser, site, "Oak", "/worlds/radium");
         browser.navigate(site + "/worlds/radium");
-        browser.waitFor("document.querySelector('a.pl-big.primary') != null && document.querySelector('.ch-empty') != null");
+        browser.waitFor("document.querySelector('a.pl-big.primary') != null && document.querySelector('.empty') != null");
         assertTrue(browser.eval("document.querySelector('.pl-new .ch-new.first') != null").asBoolean(), "the page's field lit");
         browser.eval("document.querySelector('a.pl-big.primary').click()");
         browser.waitFor("document.querySelector('#characters.front') != null"

@@ -15,6 +15,8 @@
 :web	deploy/import.properties
 :web	web/frontend/e2e/fakes.py
 :harness	rust/replay-control/tests/vectors
+:bot-lang-rs	backbone/src/main/java/fastrsc/backbone/admin/HostedBots.java
+:bot-lang-rs	rust/backbone/src/hosted_bots.rs
 :prelogin	launcher-rs/resources
 :prelogin	rust/prelogin/tests/vectors
 :net	rust/net/tests/vectors

@@ -102,8 +102,8 @@ pub fn ground_item_new_world_i32_i32_i32_i32_player_bool(
 }
 
 /// `GroundItem.remove` (GroundItem.java:132-145), the engine's `unregisterItem`. Taken away by a script that acts
-/// for a player, it is that player's take, linked to the player it left as the engine's take is; a deliberate
-/// deviation (design §2, D-handovers-saved-together).
+/// for a player, it is that player's take, linked to the player it left as the engine's take is;
+/// a deliberate deviation (design §2, D-handovers-saved-together).
 pub fn ground_item_remove(cx: &Cx, this: GroundItem) -> Result<()> {
     let g = id(this)?;
     let acting = crate::eng::rt::detached::acting(cx);

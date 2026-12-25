@@ -147,11 +147,11 @@ impl Logins {
         batch.retain(|sv| sv.logout || !(final_in.contains(&sv.player) || cx.world.player(sv.player).departing));
         self.hold_unready(cx.world, &mut batch);
         let built = self.build_rows(cx.world, &mut batch)?;
-        // Saves asked for together (a trade's, a duel's) commit in one transaction, a deliberate deviation
-        // (design §2, D-joint-saves). Every joint of the pass goes as one group: one transaction, each lane asked
-        // of once; past MOST_CHARACTERS_A_GROUP characters the pass splits by joint (docs/item-integrity.md §14.3).
-        // Each save names its joint within the group, so an outage leaves each joint's members to be written
-        // together, not the pass's.
+        // Saves asked for together (a trade's, a duel's) commit in one transaction,
+        // a deliberate deviation (design §2, D-joint-saves). Every joint of the pass goes as one group: one
+        // transaction, each lane asked of once; past MOST_CHARACTERS_A_GROUP characters the pass splits by joint
+        // (docs/item-integrity.md §14.3). Each save names its joint within the group, so an outage leaves each joint's
+        // members to be written together, not the pass's.
         let mut order: Vec<JointId> = Vec::new();
         for sv in &batch {
             if let Some(j) = cx.world.player(sv.player).joint
@@ -294,44 +294,65 @@ impl Logins {
         world.joints_sweep(&kept);
     }
 
-    /// Each save's row, in the batch's order, before any is handed to the store. A row that cannot be built is a
-    /// programming bug: its player is held unwritable, its save and those of the rest of its joint out of `batch`,
-    /// so nothing passed between them is written on one side alone, and the pass fails with it, as the world's
-    /// fail-fast has it.
+    /// Each save's row, in the batch's order, before any is handed to the store (Logins.java:807-848). A row that
+    /// cannot be built is a programming bug: its player is held unwritable ([`Logins::unwritable_for`]), its save
+    /// and those of the rest of its joint out of `batch`, so nothing passed between them is written on one side
+    /// alone.
     fn build_rows(&mut self, world: &mut GameWorld, batch: &mut Vec<Save>) -> Result<Vec<RowRef>, Fault> {
         let mut built: Vec<Option<RowRef>> = Vec::with_capacity(batch.len());
         let mut broken: BTreeSet<JointId> = BTreeSet::new();
         let mut unbuilt: Vec<(PlayerId, Fault)> = Vec::new();
         for sv in batch.iter() {
             let p = sv.player;
-            let row =
-                if sv.logout { self.final_row(world, p) } else { self.to_row(world, p, !sv.linked).map(Arc::new) };
+            let step =
+                format!("{} {}", if sv.logout { "depart:snapshot" } else { "save:row" }, world.player(p).username);
+            let row = (self.lifecycle_fault)(&step).and_then(|()| {
+                if sv.logout { self.final_row(world, p) } else { self.to_row(world, p, !sv.linked).map(Arc::new) }
+            });
             match row {
                 Ok(row) => built.push(Some(row)),
-                Err(e) => {
+                Err(e) if e.is_runtime() => {
                     built.push(None);
                     unbuilt.push((p, e));
                     broken.extend(world.player(p).joint);
                 }
+                Err(e) => return Err(e),
             }
         }
         if unbuilt.is_empty() {
             return Ok(built.into_iter().flatten().collect());
         }
         let mut rows = built.into_iter();
+        let mut kept = Vec::with_capacity(batch.len());
         batch.retain(|sv| {
             let row = rows.next().expect("a row a save");
-            row.is_some() && !world.player(sv.player).joint.is_some_and(|j| broken.contains(&j))
-        });
-        let mut first = None;
-        for (p, e) in unbuilt {
-            world.log_line(&format!("ALERT the save row of {} cannot be built: {e}", world.player(p).username));
-            if !self.unwritable.contains(&p) {
-                self.unwritable.push(p);
+            let keeps = row.is_some() && !world.player(sv.player).joint.is_some_and(|j| broken.contains(&j));
+            if keeps {
+                kept.extend(row);
             }
-            first.get_or_insert(e);
+            keeps
+        });
+        for (p, e) in unbuilt {
+            self.unwritable_for(world, p, e)?;
         }
-        Err(first.expect("a row not built"))
+        Ok(kept)
+    }
+
+    /// `Logins.unwritable` (Logins.java:914-918): `p`'s save row cannot be built, a programming bug. It is logged,
+    /// none of `p`'s rows is written again, and the world fails fast on it: kept for the server, which then runs
+    /// no more requests here; under the test capability the pass throws it.
+    pub(super) fn unwritable_for(&mut self, world: &mut GameWorld, p: PlayerId, e: Fault) -> Result<(), Fault> {
+        let name = world.player(p).username.clone();
+        world.log_line(&format!("ALERT the save row of {name} cannot be built: {e}"));
+        if !self.unwritable.contains(&p) {
+            self.unwritable.push(p);
+        }
+        if !self.fails_fast {
+            return Err(Fault::illegal_state(format!("the save row of {name} cannot be built")));
+        }
+        self.stopped = true;
+        self.unbuildable.push((p, e));
+        Ok(())
     }
 
     /// A link's save of `p`, for this pass, after its shuffle.
@@ -457,12 +478,22 @@ impl Logins {
     /// operation of its own is in flight, whose answer may still change its containers, when the save is next
     /// tried), its account's fence holding the final save, then out of every structure of the world.
     fn depart(&mut self, cx: &mut Cx<'_>, p: PlayerId) -> Result<(), Fault> {
+        let mut unbuilt = None;
         if self.fence.row(p).is_none() && cx.world.player(p).auction.is_none() && !self.unwritable.contains(&p) {
-            let row = self.final_row(cx.world, p)?;
-            history_closed(cx.world, p, Some(&row));
+            let step = format!("depart:snapshot {}", cx.world.player(p).username);
+            match (self.lifecycle_fault)(&step).and_then(|()| self.final_row(cx.world, p)) {
+                Ok(row) => history_closed(cx.world, p, Some(&row)),
+                Err(e) if e.is_runtime() => unbuilt = Some(e),
+                Err(e) => return Err(e),
+            }
         }
         self.fence.departing(cx.world, p)?;
-        departure(cx, p)
+        departure(cx, p)?;
+        // A final row that cannot be built holds the player unwritable once it has left (Logins.java:884-897).
+        match unbuilt {
+            Some(e) => self.unwritable_for(cx.world, p, e),
+            None => Ok(()),
+        }
     }
 
     /// `p`, whose join could not be made, leaves the world now, its final save queued for the next pass: its account
@@ -591,8 +622,9 @@ impl Logins {
                 return Ok(());
             }
             Some(e) => {
-                // Asked again after a pause for as long as it fails, a deliberate deviation (design §2,
-                // D-failed-save-retried). Saving stays set meanwhile, so no other save is queued for the player.
+                // Asked again after a pause for as long as it fails,
+                // a deliberate deviation (design §2, D-failed-save-retried). Saving stays set meanwhile, so no other
+                // save is queued for the player.
                 if !self.failing.contains(&p) {
                     self.failing.push(p);
                 }
@@ -886,21 +918,28 @@ impl Logins {
     }
 
     /// `World.registerPlayer`'s `PlayerOnlineFlagQuery` (World.java:678): the login's wall seconds and the client's IP
-    /// written as the player joins, ahead of any save queued after it.
-    pub fn stamp_login(&mut self, world: &mut GameWorld, p: PlayerId) -> Result<(), Fault> {
-        let player = world.player(p);
+    /// written as the player joins, ahead of any save queued after it. The store's thread takes it and the answer comes
+    /// back as the store's others do (Logins.java:3750-3760): the game thread does not wait for it.
+    pub fn stamp_login(&mut self, cx: &mut Cx<'_>, p: PlayerId) -> Result<(), Fault> {
+        cx.world.hold_player(p);
+        let player = cx.world.player(p);
         let asked = self.store.stamp_login(player.database_id(), player.login_stamp, player.recorded_ip());
-        match asked.join() {
-            Ok(()) => Ok(()),
-            Err(StoreError::SessionLost(lost)) => {
-                self.let_go(world, p, &lost);
-                Ok(())
-            }
-            Err(e) => {
-                world.log_line(&format!("could not stamp {}'s login: {e}", world.player(p).username));
-                Ok(())
-            }
-        }
+        self.then(cx, asked, move |logins, cx, answer| {
+            let done = match answer {
+                Ok(()) => Ok(()),
+                Err(StoreError::SessionLost(lost)) => {
+                    logins.let_go(cx.world, p, &lost);
+                    Ok(())
+                }
+                Err(e) => {
+                    let line = format!("could not stamp {}'s login: {e}", cx.world.player(p).username);
+                    cx.world.log_line(&line);
+                    Ok(())
+                }
+            };
+            cx.world.release_player(p);
+            done
+        })
     }
 
     /// `Logins.saveCache` (Logins.java:3630-3640): the player's cache, as it stands, written alone.
@@ -1002,11 +1041,10 @@ impl Logins {
             if world.player(p).auction.is_some() || self.unwritable.contains(&p) {
                 continue;
             }
-            let row = if world.player(p).departing {
-                self.final_row(world, p)
-            } else {
-                self.last_row(world, p).map(Arc::new)
-            };
+            let step = format!("save:stop {}", world.player(p).username);
+            let row = (self.lifecycle_fault)(&step).and_then(|()| {
+                if world.player(p).departing { self.final_row(world, p) } else { self.last_row(world, p).map(Arc::new) }
+            });
             match row {
                 Ok(row) => {
                     built.insert(p, row);
@@ -1177,6 +1215,45 @@ impl Logins {
             }
         }
         out
+    }
+
+    /// `Logins.orphanedFinals` (Logins.java:988-1008): where the fence's tables disagree, and each departing player
+    /// whose final save the store does not have now and no save list holds, for the membership check.
+    pub fn orphaned_finals(&self, world: &GameWorld) -> Vec<String> {
+        let mut out = self.fence.disagreements(world);
+        for e in self.fence.entries() {
+            if e.hold != super::fence::Hold::Departing || e.asked {
+                continue;
+            }
+            let p = e.player;
+            let queued = [&world.saves, &self.failed, &self.settling, &self.unreached.saves]
+                .into_iter()
+                .any(|l| l.iter().any(|sv| sv.player == p && sv.logout));
+            if !queued {
+                out.push(format!("{} departing, its final save nowhere", world.player(p).username));
+            }
+        }
+        out
+    }
+
+    /// `Logins.holdsAsRow` (Logins.java:921-941): whether `p`'s inventory, equipment and bank are as `row` holds them,
+    /// for the membership check.
+    pub fn holds_as_row(world: &GameWorld, p: PlayerId, row: &CharacterRow) -> bool {
+        fn same<'a>(items: impl Iterator<Item = &'a crate::model::player::item::ItemRef>, slots: &[Slot]) -> bool {
+            let mut k = 0;
+            for it in items {
+                let Some(sl) = slots.get(k) else { return false };
+                k += 1;
+                if sl.id != it.id() || sl.amount != it.amount() || sl.noted != it.noted() {
+                    return false;
+                }
+            }
+            k == slots.len()
+        }
+        let player = world.player(p);
+        same(player.inventory.iter(), &row.inventory)
+            && same(player.equipment.iter().flatten(), &row.equipment)
+            && same(player.bank.iter(), &row.bank)
     }
 
     /// `Logins.goesWith`: `p` and every player whose saves go with its, its joint's whether asked or not.

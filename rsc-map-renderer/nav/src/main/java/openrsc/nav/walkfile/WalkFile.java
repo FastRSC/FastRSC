@@ -51,7 +51,7 @@ import openrsc.nav.transports.EngageSpec;
  * length and UTF-8.
  *
  * <pre>
- * "RSCWALK9"  width height floor_height: i32, traits: i32 ({@code TRAIT_*} bits)
+ * "RSCWALKA"  width height floor_height: i32, traits: i32 ({@code TRAIT_*} bits)
  * steps       width * height bytes: per tile, bit (dy + 1) * 3 + dx + 1 (less one past the centre) per legal step
  * reach       three planes of width * height bytes, bit per neighbour as the steps', where the server's
  *             checkAdjacentDistance passes from the tile to it, with (ignoreProjectileAllowed, wantDiagCheck)
@@ -128,7 +128,7 @@ public record WalkFile(
         int[] dangerLadder,
         List<Engine.DangerPlane> danger) {
 
-    private static final byte[] MAGIC = "RSCWALK9".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] MAGIC = "RSCWALKA".getBytes(StandardCharsets.US_ASCII);
 
     /** The world batches a repeated action: a skilling action's attempts one after another from a single click. */
     public static final int TRAIT_BATCHING = 1;
@@ -234,10 +234,9 @@ public record WalkFile(
      * A bank stop the planner plans, and what opens it.
      *
      * @param chest the chest it is opened at; null for none
-     * @param quick whether {@code ::b} alone opens it
      * @param staff its bankers
      */
-    public record Bank(Point tile, @Nullable Point chest, boolean quick, List<Banker> staff) {}
+    public record Bank(Point tile, @Nullable Point chest, List<Banker> staff) {}
 
     /** A banker, by its spawn's server index and its NPC id. */
     public record Banker(int index, int id) {}
@@ -421,7 +420,7 @@ public record WalkFile(
         for (Point tile : Banks.tiles(data)) {
             Location at = Location.bankAt(tile.x(), tile.y());
             if (at == null) {
-                banks.add(new Bank(tile, null, false, List.of()));
+                banks.add(new Bank(tile, null, List.of()));
                 continue;
             }
             List<Banker> staff = new ArrayList<>();
@@ -431,7 +430,7 @@ public record WalkFile(
                     staff.add(new Banker(index, spawn.id()));
                 }
             }
-            banks.add(new Bank(tile, at.chest(), at.quickBankOnly(), staff));
+            banks.add(new Bank(tile, at.chest(), staff));
         }
         return banks;
     }
@@ -774,7 +773,6 @@ public record WalkFile(
             o.writeInt(b.tile().y());
             o.writeInt(b.chest() == null ? -1 : b.chest().x());
             o.writeInt(b.chest() == null ? -1 : b.chest().y());
-            o.writeByte(b.quick() ? 1 : 0);
             o.writeByte(u8(b.staff().size(), "bankers"));
             for (Banker s : b.staff()) {
                 o.writeInt(s.index());

@@ -34,6 +34,8 @@ pub mod persist;
 pub mod player;
 pub mod plugin_census;
 pub mod protocol;
+pub mod recorded;
+pub mod restore;
 pub mod rng;
 pub mod roster;
 pub mod settings;

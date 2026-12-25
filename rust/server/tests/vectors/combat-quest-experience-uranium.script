@@ -1,0 +1,450 @@
+world uranium.conf 0
+player 0 122 650
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+cache p0 freezexp 1
+player 1 128 664
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+cache p1 freezexp 1
+fatigue p1 149000
+skull p0 p1
+xpq p1 13 0 1
+rng
+xpq p1 0 7 0
+rng
+xpq p1 5 -40 0
+rng
+xpq p1 17 450 1
+rng
+xpq p1 17 1 1
+rng
+xpq p0 15 -40 1
+rng
+xpq p0 5 3 1
+rng
+xpq p0 17 1 0
+rng
+state
+events
+world uranium.conf 0 want_fatigue=true
+player 0 128 318
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+player 1 129 324
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+cache p1 onexp_mode 1
+fatigue p1 149000
+xpq p1 7 450 0
+rng
+xpq p0 13 3 1
+rng
+xpq p0 0 7500 1
+rng
+xpq p0 5 7 0
+rng
+xpq p0 0 2000000000 1
+rng
+xpq p0 12 0 1
+rng
+xpq p1 7 0 0
+rng
+xpq p1 15 2000000000 0
+rng
+state
+events
+world uranium.conf 0 skilling_exp_rate=5.0 combat_exp_rate=5.0
+player 0 137 316
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+cache p0 freezexp 1
+xpq p0 3 7500 0
+rng
+xpq p0 15 450 1
+rng
+xpq p0 17 7500 0
+rng
+xpq p0 16 25 1
+rng
+xpq p0 10 2000000000 0
+rng
+xpq p0 3 0 0
+rng
+xpq p0 16 7500 0
+rng
+xpq p0 3 450 0
+rng
+state
+events
+world uranium.conf 0
+player 0 135 675
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+cache p0 onexp_mode 1
+xpq p0 5 7500 0
+rng
+xpq p0 5 130000 1
+rng
+xpq p0 13 25 1
+rng
+xpq p0 16 2000000000 1
+rng
+xpq p0 3 7 0
+rng
+xpq p0 13 0 1
+rng
+xpq p0 10 450 1
+rng
+xpq p0 10 25 1
+rng
+state
+events
+world uranium.conf 0 want_fatigue=true
+player 0 141 315
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 128 654
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+cache p1 freezexp 1
+xpq p1 17 130000 0
+rng
+xpq p0 10 1 0
+rng
+xpq p1 0 7500 0
+rng
+xpq p1 7 450 0
+rng
+xpq p0 5 2000000000 1
+rng
+xpq p1 10 1 0
+rng
+xpq p0 3 3 0
+rng
+xpq p0 17 3 1
+rng
+state
+events
+world uranium.conf 0
+player 0 129 668
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+player 1 124 661
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+cache p1 freezexp 1
+cache p1 onexp_mode 1
+skull p0 p1
+xpq p1 17 7 1
+rng
+xpq p1 16 7 1
+rng
+xpq p1 5 450 1
+rng
+xpq p1 0 130000 1
+rng
+xpq p1 7 2000000000 0
+rng
+xpq p0 12 7500 1
+rng
+xpq p0 0 450 1
+rng
+xpq p1 5 -40 1
+rng
+state
+events
+world uranium.conf 0 skilling_exp_rate=5.0 combat_exp_rate=2.0
+player 0 129 314
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+cache p0 freezexp 1
+player 1 139 320
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+cache p1 onexp_mode 1
+xpq p0 13 1 1
+rng
+xpq p0 13 7500 1
+rng
+xpq p0 0 7500 1
+rng
+xpq p1 10 3 0
+rng
+xpq p0 17 2000000000 1
+rng
+xpq p0 3 7500 1
+rng
+xpq p0 10 1 0
+rng
+xpq p0 16 7 1
+rng
+state
+events
+world uranium.conf 0 want_fatigue=false
+player 0 133 665
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 127 675
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+fatigue p1 149000
+xpq p0 10 25 0
+rng
+xpq p0 3 0 1
+rng
+xpq p0 16 25 1
+rng
+xpq p1 0 7 0
+rng
+xpq p0 5 7 1
+rng
+xpq p0 5 25 0
+rng
+xpq p1 0 -40 1
+rng
+xpq p0 0 3 0
+rng
+state
+events
+world uranium.conf 0
+player 0 138 666
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+xpq p0 15 450 1
+rng
+xpq p0 5 7 1
+rng
+xpq p0 5 3 0
+rng
+xpq p0 17 7500 0
+rng
+xpq p0 16 2000000000 0
+rng
+xpq p0 10 -40 0
+rng
+xpq p0 3 2000000000 1
+rng
+xpq p0 3 7 1
+rng
+state
+events
+world uranium.conf 0
+player 0 123 672
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+cache p0 freezexp 1
+player 1 137 317
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+cache p1 freezexp 1
+xpq p0 5 3 0
+rng
+xpq p1 0 0 1
+rng
+xpq p0 5 25 1
+rng
+xpq p0 15 450 1
+rng
+xpq p0 13 130000 0
+rng
+xpq p1 16 7500 1
+rng
+xpq p0 5 -40 0
+rng
+xpq p0 0 450 0
+rng
+state
+events
+world uranium.conf 0 want_fatigue=true skilling_exp_rate=5.0 combat_exp_rate=5.0
+player 0 142 654
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+cache p0 freezexp 1
+player 1 140 675
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+player 2 125 669
+ip p2 10.0.0.2
+stat p2 0 30 30 36000
+stat p2 1 30 30 36000
+stat p2 2 30 30 36000
+stat p2 3 30 30 36000
+stat p2 4 30 30 36000
+stat p2 5 30 30 36000
+stat p2 6 30 30 36000
+cache p2 freezexp 1
+fatigue p2 149000
+skull p0 p1
+xpq p1 10 2000000000 0
+rng
+xpq p1 15 450 0
+rng
+xpq p1 3 25 0
+rng
+xpq p0 0 -40 0
+rng
+xpq p1 13 7 0
+rng
+xpq p2 16 25 1
+rng
+xpq p0 7 3 0
+rng
+xpq p1 12 7500 1
+rng
+state
+events
+world uranium.conf 0
+player 0 138 663
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+cache p0 freezexp 1
+player 1 123 652
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+cache p1 freezexp 1
+cache p1 onexp_mode 1
+xpq p1 5 450 0
+rng
+xpq p0 12 450 1
+rng
+xpq p1 17 7 1
+rng
+xpq p1 16 0 0
+rng
+xpq p0 15 2000000000 1
+rng
+xpq p0 5 130000 0
+rng
+xpq p1 15 7 0
+rng
+xpq p0 0 25 0
+rng
+state
+events

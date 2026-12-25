@@ -14,7 +14,7 @@ use fastrsc_backbone::bus::pg_bus::PgBus;
 use fastrsc_backbone::bus::{Bus, Mode};
 use fastrsc_backbone::database::Database;
 use fastrsc_backbone::deployment::Deployment;
-use fastrsc_backbone::deployment_config::{DeploymentConfig, World};
+use fastrsc_backbone::deployment_config::{ConfigError, DeploymentConfig, World};
 use fastrsc_importer::import_cli;
 use fastrsc_importer::import_policy::{self, ImportPolicy};
 use fastrsc_importer::importer::{Importer, Realm};
@@ -22,7 +22,7 @@ use fastrsc_importer::website_export;
 use fastrsc_java::properties::Properties;
 use fastrsc_server::fault::Fault;
 use fastrsc_server::login::skill_table::SkillTable;
-use fastrsc_server::persist::Slot;
+use fastrsc_server::persist::{Slot, StoreError};
 use fastrsc_server::player::look::{self, Rules as LookRules};
 use fastrsc_server::player::wield_staff::Wield;
 use fastrsc_server::player::xp;
@@ -36,9 +36,47 @@ use crate::staff_edits::StaffEdits;
 use crate::staff_reads::CharacterState;
 
 /// What `Operator.open` throws, by its message: the config that does not read, the database out of reach, a world's
-/// conf that does not read.
+/// conf that does not read; the database's failure where it is one (`Database.open`'s `DatabaseException`); and its
+/// `toString()`, its class and its message.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OpenError(pub String);
+pub struct OpenError(pub String, pub Option<StoreError>, pub String);
+
+impl OpenError {
+    /// A throwable of `class` that says `message`.
+    pub fn thrown(class: &str, message: String) -> OpenError {
+        let java = format!("{class}: {message}");
+        OpenError(message, None, java)
+    }
+
+    /// The database's failure to open: its message as `to_string` gives it.
+    pub fn database(e: StoreError) -> OpenError {
+        let java = format!("{}: {}", e.exception(), e.message());
+        OpenError(e.to_string(), Some(e), java)
+    }
+
+    /// `DeploymentConfig.read`'s failure: an `IOException` its `toString()` names, or an `IllegalArgumentException`.
+    pub fn config(e: ConfigError) -> OpenError {
+        let java = match &e {
+            ConfigError::Io(t) => t.clone(),
+            ConfigError::Invalid(m) => format!("{ILLEGAL_ARGUMENT}: {m}"),
+        };
+        OpenError(e.to_string(), None, java)
+    }
+
+    /// `toString()` of what was thrown.
+    pub fn java_string(&self) -> &str {
+        &self.2
+    }
+
+    /// `getMessage()` of what was thrown: its `toString()` past its class, `null` where it has none.
+    pub fn message(&self) -> &str {
+        self.2.split_once(": ").map_or("null", |(_, m)| m)
+    }
+}
+
+const ILLEGAL_ARGUMENT: &str = "java.lang.IllegalArgumentException";
+/// An I/O failure's class where the port keeps only its message: `IOException`, of which Java's may be a subclass.
+const IO: &str = "java.io.IOException";
 
 impl std::fmt::Display for OpenError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -70,7 +108,7 @@ pub struct Operator {
 
 impl Operator {
     fn new(config: DeploymentConfig, raw: Properties, scratch: &Path) -> Result<Operator, OpenError> {
-        let db = Database::open(config.database.clone()).map_err(|e| OpenError(e.to_string()))?;
+        let db = Database::open(config.database.clone()).map_err(OpenError::database)?;
         let deployment = open(&config, db);
         let shared = Arc::new(Shared {
             config,
@@ -81,7 +119,7 @@ impl Operator {
         });
         let made = (|| -> Result<Arc<Accounts>, OpenError> {
             let importers = shared.clone();
-            let keys = website_export::website_keys().map_err(|e| OpenError(e.to_string()))?;
+            let keys = website_export::website_keys().map_err(|e| OpenError::thrown(IO, e.to_string()))?;
             let accounts = Accounts::new(
                 deployment.clone(),
                 name_rules(&shared.config)?,
@@ -95,8 +133,11 @@ impl Operator {
             );
             let mut rules: Vec<ClientAddresses> = Vec::new();
             for w in &shared.config.worlds {
-                let raw = import_cli::raw(w).map_err(OpenError)?;
-                rules.push(ClientAddresses::read(|k| raw.get(k)).map_err(|e| OpenError(e.0))?);
+                let raw = import_cli::raw(w).map_err(|e| OpenError::thrown(IO, e))?;
+                rules.push(
+                    ClientAddresses::read(|k| raw.get(k))
+                        .map_err(|e| OpenError::thrown("fastrsc.world.config.ConfigException", e.0))?,
+                );
             }
             let public_only = rules.iter().any(|r| r.public_only);
             accounts.address_rules(
@@ -122,26 +163,29 @@ impl Operator {
 
     /// The tools' deployment from `file`; an export's database is written under `scratch` while it is read.
     pub fn open(file: &Path, scratch: &Path) -> Result<Operator, OpenError> {
-        let config = DeploymentConfig::read(file).map_err(|e| OpenError(e.to_string()))?;
-        Operator::new(config, import_cli::properties(file).map_err(OpenError)?, scratch)
+        let config = DeploymentConfig::read(file).map_err(OpenError::config)?;
+        Operator::new(config, import_cli::properties(file).map_err(|e| OpenError::thrown(IO, e))?, scratch)
     }
 
     /// [`Operator::open`], a connection waited for `connect_timeout` at most, from the pool or the server, rather
     /// than the config's own, and a call that times out on the pool failed at once (`Database.PoolTimeout`).
     pub fn open_waiting(file: &Path, scratch: &Path, connect_timeout: Duration) -> Result<Operator, OpenError> {
-        let mut c = DeploymentConfig::read(file).map_err(|e| OpenError(e.to_string()))?;
+        let mut c = DeploymentConfig::read(file).map_err(OpenError::config)?;
         let socket = c.database.socket_timeout;
         c.database = c.database.clone().with_timeouts(connect_timeout, socket).with_pool_wait_once();
-        Operator::new(c, import_cli::properties(file).map_err(OpenError)?, scratch)
+        Operator::new(c, import_cli::properties(file).map_err(|e| OpenError::thrown(IO, e))?, scratch)
     }
 
     /// Reads what [`Operator::open`] reads of `file` but the database: the config, and each realm's worlds, which
     /// shape the importer and the name rules; fails as `open` would. Each realm's rules ([`Accounts::rules`]).
     pub fn check(file: &Path) -> Result<Vec<(String, RealmRules)>, OpenError> {
-        let config = DeploymentConfig::read(file).map_err(|e| OpenError(e.to_string()))?;
-        import_policy::configured(&config.imports, &import_cli::properties(file).map_err(OpenError)?)
-            .map_err(OpenError)?;
-        import_cli::realms(&config).map_err(OpenError)?;
+        let config = DeploymentConfig::read(file).map_err(OpenError::config)?;
+        import_policy::configured(
+            &config.imports,
+            &import_cli::properties(file).map_err(|e| OpenError::thrown(IO, e))?,
+        )
+        .map_err(|e| OpenError::thrown(ILLEGAL_ARGUMENT, e))?;
+        import_cli::realms(&config).map_err(|e| OpenError::thrown(ILLEGAL_ARGUMENT, e))?;
         name_rules(&config)
     }
 
@@ -348,7 +392,7 @@ pub fn name_rules(config: &DeploymentConfig) -> Result<Vec<(String, RealmRules)>
     for realm in &config.realms {
         let mut rules = RealmRules::DEFAULT;
         if let Some(w) = config.worlds.iter().find(|w| w.realm == *realm) {
-            let sc = import_cli::conf(w).map_err(OpenError)?;
+            let sc = import_cli::conf(w).map_err(|e| OpenError::thrown(IO, e))?;
             rules = RealmRules {
                 can_contain_mod: sc.client.char_name_can_contain_mod,
                 can_equal_global: sc.client.char_name_can_equal_global,

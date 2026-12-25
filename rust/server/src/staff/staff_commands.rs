@@ -1,5 +1,5 @@
-//! `fastrsc.server.staff.StaffCommands`: the staff commands a deployment turns off, a deliberate deviation (design
-//! §2, D-staff-commands).
+//! `fastrsc.server.staff.StaffCommands`: the staff commands a deployment turns off,
+//! a deliberate deviation (design §2, D-staff-commands).
 //!
 //! A key `staff_command_<name>: on|off` names a command by its name in the deployment's list, and switches the whole
 //! branch that takes it: its aliases follow it. Each key is on unless set. A key that names no command, an alias, or

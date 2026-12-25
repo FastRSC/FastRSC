@@ -1,6 +1,5 @@
 import {useEffect, useId, useLayoutEffect, useRef, useState} from "react";
 import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
-import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
 import {ApiError, checkName, createAccount, type Me, type Realm} from "./api";
 import {CharacterDetail} from "./CharacterDetail";
 import {NAME_REASONS, NO_PUBLIC_ADDRESS} from "./content";
@@ -25,6 +24,8 @@ import {num} from "./numbers";
 import {follow, navigate} from "./router";
 import {PhoneSort, SortHead} from "./SortHead";
 import {useNow} from "./useData";
+import {Empty} from "../ui/Empty";
+import {SearchField} from "../ui/SearchField";
 
 interface NameState {
     name: string;
@@ -299,10 +300,12 @@ export function Characters({
                 <div className="ch-split">
                     <section className="card ch-table">
                         <div className="cf">
-                            <label className="field cf-find">
-                                <Icon name="search" />
-                                <ClearableInput value={q} placeholder="Name" onChange={(e) => setQ(e.target.value)} />
-                            </label>
+                            <SearchField
+                                className="cf-find"
+                                label="Name"
+                                value={q}
+                                onChange={(e) => setQ(e.target.value)}
+                            />
                             <button
                                 type="button"
                                 className={"btn cf-online" + (online ? " on" : "")}
@@ -364,7 +367,7 @@ export function Characters({
                                     </a>
                                 </div>
                             ))}
-                            {here.length === 0 && <div className="ch-empty muted">—</div>}
+                            {here.length === 0 && <Empty />}
                         </div>
                         <div className="ch-foot num">
                             {list.length} / {here.length}

@@ -139,6 +139,16 @@ public final class AdminApi implements AutoCloseable {
     /** The setting that turns operator sessions on ({@link Accounts#operatorSession}): off unless {@code true}. */
     public static final String OPERATOR_SESSIONS = "site.operator_sessions";
     private static final int MAX_JSON = 64 << 10;
+    /** The connections open at once past which a new one is closed as it is accepted. */
+    static final int MAX_CONNECTIONS = 256;
+
+    static {
+        // The JDK's server reads its bound once, at its first start in the JVM: the admin API's process starts no
+        // other. A deliberate deviation (design §2, D-admin-connections).
+        if (System.getProperty("sun.net.httpserver.maxConnections") == null) {
+            System.setProperty("sun.net.httpserver.maxConnections", Integer.toString(MAX_CONNECTIONS));
+        }
+    }
 
     private final HttpServer server;
     private final ExecutorService executor;

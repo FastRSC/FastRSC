@@ -15,6 +15,7 @@ import {
 } from "@rsc-map-renderer/livemap";
 import type {ChatFeed, ChatLines} from "./chatFeed";
 import type {WorldChatLine} from "./worldApi";
+import {readStored, writeStored} from "../stored.ts";
 
 const KINDS = [null, "public", "private", "clan", "global"] as const;
 const TABS: readonly ChatTab[] = [
@@ -85,21 +86,8 @@ function body(l: WorldChatLine): string {
     }
 }
 
-function readFlag(key: string): boolean {
-    try {
-        return localStorage.getItem(key) === "1";
-    } catch {
-        return false;
-    }
-}
-
-function storeFlag(key: string, on: boolean): void {
-    try {
-        localStorage.setItem(key, on ? "1" : "0");
-    } catch {
-        // A viewer without storage starts from the default each time.
-    }
-}
+const readFlag = (key: string): boolean => readStored(key) === "1";
+const storeFlag = (key: string, on: boolean): void => writeStored(key, on ? "1" : "0");
 
 const ChatRow = memo(function ChatRow({
     line,

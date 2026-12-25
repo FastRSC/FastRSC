@@ -1,4 +1,3 @@
-import * as THREE from "three";
 import {asset, onAssetsChange, versioned} from "./api";
 
 // A crop is ax, ay, w, h, dx, dy.
@@ -10,13 +9,15 @@ const WALKS = 3;
 const CLASSES = 3;
 
 /**
- * Every wearable sprite frame in one texture, with the alpha byte tagging which recolour a pixel
+ * Every wearable sprite frame in one image, with the alpha byte tagging which recolour a pixel
  * takes (0xFF none, 0xFE hair, 0xFD top, 0xFC bottom, 0xFB skin, 0 empty), so a shader can apply the
  * palettes as the client's blit does. `scale` is atlas pixels per world unit; `layerOrder` holds, per
  * facing, the back-to-front order of the 12 slots.
  */
 export interface PlayerLayerAtlas {
-    tex: THREE.Texture;
+    /** The atlas's pixels as they were written; the 3D view's texture is `playerLayerTexture`'s, so a page that only
+     * draws portraits loads no three.js. */
+    image: ImageBitmap;
     atlasW: number;
     atlasH: number;
     scale: number;
@@ -77,15 +78,6 @@ export function loadPlayerLayerAtlas(): Promise<PlayerLayerAtlas> {
             premultiplyAlpha: "none",
             colorSpaceConversion: "none",
         });
-        const tex = new THREE.Texture(bmp);
-        tex.magFilter = THREE.NearestFilter;
-        tex.minFilter = THREE.NearestFilter;
-        tex.generateMipmaps = false;
-        tex.flipY = false;
-        tex.premultiplyAlpha = false;
-        tex.colorSpace = THREE.NoColorSpace;
-        tex.needsUpdate = true;
-
         let maxAnim = 0;
         for (const k of Object.keys(idx.crops)) {
             const n = parseInt(k, 10);
@@ -118,7 +110,7 @@ export function loadPlayerLayerAtlas(): Promise<PlayerLayerAtlas> {
             }
         }
         return {
-            tex,
+            image: bmp,
             atlasW: idx.atlasW,
             atlasH: idx.atlasH,
             scale: idx.scale,

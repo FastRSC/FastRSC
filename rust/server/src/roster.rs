@@ -102,12 +102,6 @@ impl Roster {
         &self.by_index
     }
 
-    /// The player phase's walk under `shuffle_pid_order` (reference Server.java:962-971): the players of the slots
-    /// `order` names, in its order.
-    pub fn in_pid_order(&self, order: &[i32]) -> Vec<PlayerId> {
-        order.iter().filter_map(|&pid| self.slots[pid as usize]).collect()
-    }
-
     /// [`Roster::by_index`] for a reader that cannot write: the list made now.
     pub fn by_index_now(&self) -> Vec<PlayerId> {
         self.slots.iter().flatten().copied().collect()
@@ -115,12 +109,12 @@ impl Roster {
 
     /// `World.getPlayer(hash)`: the first player of the world list, in join order, with this hash.
     pub fn online(&self, arena: &Arena<Player>, hash: i64) -> Option<PlayerId> {
-        self.by_hash.get(hash, &self.hashed(arena, &self.players))
+        self.by_hash.get(hash, || self.hashed(arena, &self.players))
     }
 
     /// The first player with this hash by server index.
     pub fn first_by_index(&self, arena: &Arena<Player>, hash: i64) -> Option<PlayerId> {
-        self.by_hash.first_by_index(hash, &self.hashed(arena, &self.by_index_now()))
+        self.by_hash.first_by_index(hash, || self.hashed(arena, &self.by_index_now()))
     }
 
     /// What every table and each player's membership say of each player they hold: empty when they agree that a

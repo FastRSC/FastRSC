@@ -275,6 +275,11 @@ impl Drop for Played {
 
 impl Played {
     fn boot(name: &str) -> Option<Played> {
+        Played::boot_with(name, &[])
+    }
+
+    /// The world booted with `more` overrides besides the test's own.
+    fn boot_with(name: &str, more: &[(&str, &str)]) -> Option<Played> {
         let data_root = world_common::data_root()?;
         let bin = pg::pg_bin()?;
         let pg = pg::Postgres::start(&bin);
@@ -305,6 +310,7 @@ impl Played {
             ("sleepword_cache_variants", "1"),
         ]
         .iter()
+        .chain(more)
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect();
         let world = WorldThread::start(Boot {
@@ -332,7 +338,7 @@ impl Played {
                     username: "Ann".into(),
                     password: "unused".into(),
                     creation_ip: "127.0.0.1".into(),
-                    last_ip: "127.0.0.1".into(),
+                    last_ip: "203.0.113.9".into(),
                     group_id: 10,
                     x: 120,
                     y: 648,
@@ -462,6 +468,19 @@ fn a_session_the_map_starts_plays_as_a_client_and_logs_out() {
     l.command(0, &walk(x, y));
     l.play(0, 1, "Ann");
     wait_for("the id free again: a new session from the map", || m.ann(|_| ()).is_some());
+}
+
+/// Under public_clients_only a session from an address not public is an operator-local account's, its address written
+/// on the account nowhere: the account's stored one stands, a deliberate deviation (design §2, D-public-clients).
+#[test]
+fn an_operator_local_session_records_the_accounts_stored_address() {
+    let more = [("public_clients_only", "true"), ("operator_local_accounts", "Ann")];
+    let Some(m) = Played::boot_with("maplocal", &more) else { return };
+    let mut l = m.link();
+    l.play(0, 1, "Ann");
+    wait_for("Ann logged in from the map", || m.ann(|_| ()).is_some());
+    assert_eq!(Some(true), m.ann(|p| p.operator_local), "an operator-local session");
+    assert_eq!(Some("203.0.113.9".to_string()), m.ann(|p| p.recorded_ip().to_string()), "the stored address");
 }
 
 #[test]

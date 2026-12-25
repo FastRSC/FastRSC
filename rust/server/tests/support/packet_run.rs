@@ -17,10 +17,11 @@ use fastrsc_server::model::npc::Interaction;
 use fastrsc_server::model::player::{CacheValue, Item};
 use fastrsc_server::model::{GameWorld, MobRef, Player, PlayerId};
 use fastrsc_server::persist::game_log_row::Table;
+use fastrsc_server::persist::staff_index::Entry;
 use fastrsc_server::player::packets::{self, Cx, Packets};
 use fastrsc_server::player::player_stat_restore::PlayerStatRestore;
-use fastrsc_server::player::player_tick;
 use fastrsc_server::player::{commands, lab_character, skulls};
+use fastrsc_server::player::{player_events, player_tick};
 use fastrsc_server::protocol::client_profile::{ClientProfile, LoginLimits};
 use fastrsc_server::protocol::codecs::{self, Framing};
 use fastrsc_server::protocol::inbound::{self, Inbound, Op, Point};
@@ -49,8 +50,9 @@ pub fn int(s: &str) -> i32 {
     s.parse().unwrap()
 }
 
-/// The seams of PacketVectors' world, which has no server: every one at its default but the generic log, which the
-/// Java handlers write to the world's own game log (Shops.java:239, :371).
+/// The seams of PacketVectors' world, which has no server: every one at its default but the game log's, which the
+/// Java handlers write to the world's own game log (Shops.java:239, :371, Packets.java:551-554), which the vectors do
+/// not show.
 struct Logged;
 
 impl world_entry::Seams for Logged {}
@@ -62,6 +64,18 @@ impl packets::Seams for Logged {
 
     fn generic_logged(&mut self, world: &mut GameWorld, p: PlayerId, line: &str) -> Result<(), Fault> {
         world.game_log(Table::GenericLogs, Some(p), None, &[line]);
+        Ok(())
+    }
+
+    fn report_logged(
+        &mut self,
+        _world: &mut GameWorld,
+        _reporter: PlayerId,
+        _reported: Option<PlayerId>,
+        _name: &str,
+        _reason: i32,
+        _suggests_or_mutes: bool,
+    ) -> Result<(), Fault> {
         Ok(())
     }
 }
@@ -242,6 +256,12 @@ pub fn packet(a: &[&str]) -> Inbound {
         "Prayer" => Inbound::Prayer(inbound::Prayer { op, prayer_id: n(4) }),
         "CombatStyle" => Inbound::CombatStyle(inbound::CombatStyle { op, style: n(4) }),
         "Command" => Inbound::Command(inbound::Command { op, command: unhex(a[4]) }),
+        "Report" => Inbound::Report(inbound::Report {
+            op,
+            target_player_name: if a[4] == "-" { String::new() } else { unhex(a[4]) },
+            reason: n(5),
+            suggests_or_mutes: n(6),
+        }),
         "MenuOption" => Inbound::MenuOption(inbound::MenuOption { op, option: n(4) }),
         "Walk" => Inbound::Walk(inbound::Walk { op, first_step: point(4), steps: Vec::new() }),
         "Shop" => Inbound::Shop(inbound::Shop { op, catalog_id: n(4), stock_amount: n(5), price: n(6), amount: n(7) }),
@@ -753,6 +773,26 @@ impl Run {
                     self.updater.send_update_packets(&mut self.world, p).expect("the view updates");
                 }
                 self.dump(out);
+            }
+            "joined" => {
+                // What the join's "Login Player" event starts after sendLogin (LoginRequest.java:148).
+                let p = self.p(a[1]);
+                player_events::joined(&mut self.world, p).expect("the join's events");
+            }
+            "account" => {
+                // An account of the players table, as the staff index loads it at boot.
+                self.world.staff_index.put(Entry {
+                    id: a[1].parse().unwrap(),
+                    username: unhex(a[2]),
+                    group_id: 10,
+                    banned: 0,
+                    login_ip: None,
+                    creation_ip: None,
+                    login_date: 0,
+                    total_level: 3,
+                    mute_expires: None,
+                    global_mute: None,
+                });
             }
             "stopevents" => {
                 // What a logout does to the player's events (GameServer.java:1584).

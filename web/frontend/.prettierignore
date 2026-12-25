@@ -10,3 +10,4 @@ src/world/play/recorded/
 src/lab/bots/gamedata/defs.ts
 src/lab/bots/gamedata/realms.json
 src/lab/bots/scripts/defs/
+src/lab/bots/gamedata/openers.json

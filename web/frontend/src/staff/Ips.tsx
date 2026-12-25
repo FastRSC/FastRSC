@@ -8,6 +8,8 @@ import {fetchIps, setIp, type IpHeld} from "./api";
 import {Failed, when} from "./common";
 import {customMinutes, forGood, HELD_COLUMNS, HELD_FIRST, ipDurations, isAdmin, sortHeld, until} from "./logic";
 import {Problem} from "./Player";
+import {Empty} from "../ui/Empty";
+import {Select} from "../ui/Select";
 
 type Kind = "ban" | "mute";
 
@@ -76,27 +78,24 @@ function Give({viewer, onSet}: {viewer: number; onSet: () => void}) {
                         }}
                     />
                 </label>
-                <label className="field select-field st-rank-field">
-                    <select
-                        aria-label="Length"
-                        value={length}
-                        onChange={(e) => {
-                            setLength(e.target.value);
-                            changed();
-                        }}
-                    >
-                        <option value="" disabled>
-                            Length
+                <Select
+                    label="Length"
+                    value={length}
+                    onChange={(v) => {
+                        setLength(v);
+                        changed();
+                    }}
+                >
+                    <option value="" disabled>
+                        Length
+                    </option>
+                    {ipDurations(viewer).map((d) => (
+                        <option key={d.minutes} value={d.minutes}>
+                            {d.label}
                         </option>
-                        {ipDurations(viewer).map((d) => (
-                            <option key={d.minutes} value={d.minutes}>
-                                {d.label}
-                            </option>
-                        ))}
-                        <option value={CUSTOM}>Custom</option>
-                    </select>
-                    <Icon name="chev" size={14} />
-                </label>
+                    ))}
+                    <option value={CUSTOM}>Custom</option>
+                </Select>
                 {length === CUSTOM && (
                     <label className="field st-minutes">
                         <input
@@ -204,7 +203,7 @@ function Held({
                     </span>
                 </div>
             ))}
-            {held.length === 0 && <div className="st-empty muted">—</div>}
+            {held.length === 0 && <Empty />}
             <Problem error={state.error} />
         </section>
     );

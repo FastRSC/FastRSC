@@ -209,6 +209,17 @@ public final class Registry implements Triggers {
         return maker.make(PORTED_PLUGINS + upstream.substring(UPSTREAM_PLUGINS.length()));
     }
 
+    /** The plugins a trigger tries, as made, in order; a native one left out. */
+    public List<Object> plugins(String trigger) {
+        List<Object> out = new ArrayList<>();
+        for (Entry e : order.getOrDefault(trigger, new Entry[0])) {
+            if (e.instance != null) {
+                out.add(e.instance);
+            }
+        }
+        return out;
+    }
+
     /** The upstream class names a trigger tries, in order. */
     public List<String> order(String trigger) {
         List<String> out = new ArrayList<>();

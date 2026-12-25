@@ -1,0 +1,417 @@
+//! `HostedEndpoints`: the signed-in user's bot script files and hosted bots (docs/hosted-engine.md §12): the files the
+//! lab syncs (`ScriptFiles`, each change naming the version it was made on), and their characters' bots
+//! (`HostedBots`), each assigned a script the website compiles from their files ([`BotCompiler`]) and started or
+//! stopped. A user's writes of files are held to [`FILE_WRITES`] a minute and their compiles to [`COMPILES`], past
+//! which 429 `rate_limited`; nothing changes under View as. A deliberate deviation (design §2, D-hosted-engine).
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use fastrsc_admin::accounts::{MapPolicy, MapSession};
+use fastrsc_admin::hosted_bots::{self, Bot, Compiled};
+use fastrsc_admin::hosted_refused::{self, HostedRefused};
+use fastrsc_admin::script_files;
+use fastrsc_map::json::Value;
+use sha2::{Digest, Sha256};
+
+use crate::backend::Backend;
+use crate::bot_compiler::BotCompiler;
+use crate::hosted_migrations::HostedMigrations;
+use crate::http::{Entity, Failure, Reply, Request, Site, bind, date};
+use crate::logger::Logger;
+use crate::map::map_settings::MapSettings;
+use crate::map::staff_auth::StaffAuth;
+use crate::records;
+use crate::site_endpoints::{self, json, not_view_as, ok};
+use crate::site_settings::SiteSettings;
+use crate::staff_errors::{self, Error};
+
+/// A user's writes of their files a minute.
+pub const FILE_WRITES: i32 = 240;
+/// A user's compiles a minute.
+pub const COMPILES: i32 = 12;
+/// The lab's examples' folder: a script there is a shipped one, which the user's files never hold.
+pub const EXAMPLES: &str = "examples/";
+
+pub struct HostedEndpoints {
+    backend: Arc<Backend>,
+    auth: Arc<StaffAuth>,
+    policy: MapPolicy,
+    map: Arc<MapSettings>,
+    compiler: Arc<BotCompiler>,
+    migrations: Arc<HostedMigrations>,
+    writes: PerUser,
+    compiles: PerUser,
+    /// `StaffErrors`' log.
+    errors_log: Logger,
+}
+
+impl HostedEndpoints {
+    /// Starts the migrations of the files of an earlier bot API ([`HostedMigrations`]), `migrations_log` theirs.
+    pub fn new(
+        site: &SiteSettings,
+        backend: Arc<Backend>,
+        auth: Arc<StaffAuth>,
+        policy: MapPolicy,
+        map: Arc<MapSettings>,
+        migrations_log: Logger,
+        errors_log: Logger,
+    ) -> HostedEndpoints {
+        let compiler = Arc::new(BotCompiler::new(site.hosted.clone()));
+        let migrations = Arc::new(HostedMigrations::new(Arc::clone(&backend), Arc::clone(&compiler), migrations_log));
+        migrations.start(site.hosted.compiler.is_some());
+        HostedEndpoints {
+            backend,
+            auth,
+            policy,
+            map,
+            compiler,
+            migrations,
+            writes: PerUser::new(FILE_WRITES),
+            compiles: PerUser::new(COMPILES),
+            errors_log,
+        }
+    }
+
+    pub fn migrations(&self) -> &Arc<HostedMigrations> {
+        &self.migrations
+    }
+
+    /// The routes, in the class's order.
+    pub fn routes(self: &Arc<Self>, site: &mut Site) -> Result<(), String> {
+        let me = Arc::clone(self);
+        site.route(&["GET"], &["/api/me/scripts"], move |req, _| me.files(req))?;
+        let me = Arc::clone(self);
+        site.route(&["GET"], &["/api/me/scripts/file"], move |req, _| me.file(req))?;
+        let me = Arc::clone(self);
+        site.route(&["PUT"], &["/api/me/scripts/file"], move |req, _| me.write(req))?;
+        let me = Arc::clone(self);
+        site.route(&["POST"], &["/api/me/scripts/rename"], move |req, _| me.rename(req))?;
+        let me = Arc::clone(self);
+        site.route(&["POST"], &["/api/me/scripts/delete"], move |req, _| me.delete(req))?;
+        let me = Arc::clone(self);
+        site.route(&["GET"], &["/api/me/hosted"], move |req, _| me.bots(req))?;
+        let me = Arc::clone(self);
+        site.route(&["GET"], &["/api/me/hosted/{realm}/{name}"], move |req, _| me.bot(req))?;
+        let me = Arc::clone(self);
+        site.route(&["PUT"], &["/api/me/hosted/{realm}/{name}"], move |req, _| me.assign(req))?;
+        let me = Arc::clone(self);
+        site.route(&["POST"], &["/api/me/hosted/{realm}/{name}/start"], move |req, _| me.start(req))?;
+        let me = Arc::clone(self);
+        site.route(&["POST"], &["/api/me/hosted/{realm}/{name}/stop"], move |req, _| me.stop(req))?;
+        let me = Arc::clone(self);
+        site.route(&["POST"], &["/api/me/hosted/{realm}/{name}/remove"], move |req, _| me.remove(req))
+    }
+
+    fn fail(&self, e: Error) -> Failure {
+        staff_errors::answer(&e, date::now_ms(), &self.errors_log)
+    }
+
+    /// The user's files: `{"files": [{"path", "version", "bytes", "updatedMs", "api", "stuck"}], "bytes",
+    /// "fileMost", "userMost", "userFiles"}`, the bytes theirs together and the caps; each file's bot API version, and
+    /// why the last migration left it there.
+    fn files(&self, request: &mut Request) -> Result<Reply, Failure> {
+        (|| {
+            let s = self.session(request)?;
+            let files = self.backend.call(|op| op.accounts().scripts().list(s.user_id))?;
+            let bytes: i64 = files.iter().map(|f| i64::from(f.bytes)).sum();
+            Ok(ok(Value::object(vec![
+                ("files", Value::Array(files.iter().map(records::script_file).collect())),
+                ("bytes", Value::Int(bytes)),
+                ("fileMost", Value::Int(script_files::FILE_MOST.into())),
+                ("userMost", Value::Int(script_files::USER_MOST.into())),
+                ("userFiles", Value::Int(script_files::USER_FILES.into())),
+            ])))
+        })()
+        .map_err(|e| self.fail(e))
+    }
+
+    /// One of the user's files whole: `{"path", "version", "text", "api", "stuck", "original", "originalApi"}`, its
+    /// version its ETag too, and its text before its last migration, if one changed it; 404 for none.
+    fn file(&self, request: &mut Request) -> Result<Reply, Failure> {
+        let path = bind::required(request, "path")?;
+        (|| {
+            let s = self.session(request)?;
+            let t = self.backend.call(|op| op.accounts().scripts().read(s.user_id, Some(&path)))?;
+            Ok(Reply::Entity(
+                Entity::new(200)
+                    .header("Cache-Control", "no-store")
+                    .header("ETag", &format!("\"{}\"", t.version))
+                    .body(json(records::script_text(&t))),
+            ))
+        })()
+        .map_err(|e| self.fail(e))
+    }
+
+    /// A file written: `{"path", "text", "base", "api"}`, `base` the version it was made on, 0 for a new file, and
+    /// `api` the bot API version it is written for, the current one unless given; answers the file as
+    /// `/api/me/scripts` lists it, its new version. 409 `stale` with the `version` it has for a base it no longer has;
+    /// 413 `too_big` past a cap.
+    fn write(&self, request: &mut Request) -> Result<Reply, Failure> {
+        let raw = bind::json_body(request)?;
+        let p = bind::required_record(raw.as_ref())?;
+        let (path, text, base, api) = (p.string("path")?, p.string("text")?, p.long("base")?, p.int("api")?);
+        (|| {
+            let s = writer(self.session(request)?)?;
+            self.writes.take(s.user_id)?;
+            let api = api.unwrap_or(hosted_bots::API);
+            let base = base_of(base)?;
+            let f = self
+                .backend
+                .call(|op| op.accounts().scripts().write(s.user_id, path.as_deref(), text.as_deref(), base, api))?;
+            Ok(ok(records::script_file(&f)))
+        })()
+        .map_err(|e| self.fail(e))
+    }
+
+    /// A file renamed: `{"from", "to", "base"}`; answers it at its new path, its new version. 409 `stale` as a
+    /// write's.
+    fn rename(&self, request: &mut Request) -> Result<Reply, Failure> {
+        let raw = bind::json_body(request)?;
+        let p = bind::required_record(raw.as_ref())?;
+        let (from, to, base) = (p.string("from")?, p.string("to")?, p.long("base")?);
+        (|| {
+            let s = writer(self.session(request)?)?;
+            self.writes.take(s.user_id)?;
+            let base = base_of(base)?;
+            let f = self
+                .backend
+                .call(|op| op.accounts().scripts().rename(s.user_id, from.as_deref(), to.as_deref(), base))?;
+            Ok(ok(records::script_file(&f)))
+        })()
+        .map_err(|e| self.fail(e))
+    }
+
+    /// A file deleted: `{"path", "base"}`; 409 `stale` as a write's.
+    fn delete(&self, request: &mut Request) -> Result<Reply, Failure> {
+        let raw = bind::json_body(request)?;
+        let p = bind::required_record(raw.as_ref())?;
+        let (path, base) = (p.string("path")?, p.long("base")?);
+        (|| {
+            let s = writer(self.session(request)?)?;
+            self.writes.take(s.user_id)?;
+            let base = base_of(base)?;
+            self.backend.call(|op| op.accounts().scripts().delete(s.user_id, path.as_deref(), base))?;
+            Ok(ok(Value::Object(Vec::new())))
+        })()
+        .map_err(|e| self.fail(e))
+    }
+
+    /// The user's bots: `{"bots": [bot], "running"}`, each bot as [`bot`](Self::bot) answers it, and how many run.
+    fn bots(&self, request: &mut Request) -> Result<Reply, Failure> {
+        (|| {
+            let s = self.session(request)?;
+            let running = self.backend.call(|op| op.accounts().hosted().running(s.user_id))?;
+            let bots = self.backend.call(|op| op.accounts().hosted().list(s.user_id))?;
+            Ok(ok(Value::object(vec![
+                ("bots", Value::Array(bots.iter().map(records::bot).collect())),
+                ("running", Value::Int(running)),
+            ])))
+        })()
+        .map_err(|e| self.fail(e))
+    }
+
+    /// One of the user's bots: `{"realm", "character", "world", "entry", "files": {path: version}, "program",
+    /// "running", "generation", "state", "reason", "stateMs", "api", "behind"}`; 404 for none.
+    fn bot(&self, request: &mut Request) -> Result<Reply, Failure> {
+        let (realm, name) = (var(request, "realm"), var(request, "name"));
+        (|| {
+            let s = self.session(request)?;
+            let b = self.backend.call(|op| op.accounts().hosted().get(s.user_id, &realm, &name))?;
+            Ok(ok(records::bot(&b)))
+        })()
+        .map_err(|e| self.fail(e))
+    }
+
+    /// The user's character `name` of `realm` assigned the script of their file `entry`, compiled from their files as
+    /// they stand, each of an earlier bot API migrated first, to run on world `world`: `{"entry", "world"}`; answers
+    /// the bot. An entry in the lab's examples' folder ([`EXAMPLES`]) is a shipped script, whose `text` the request
+    /// carries as the lab shows it, compiled beside the user's files. 422 `compile` with its `errors`, each `{"file",
+    /// "at", "end", "message"}`, for a script that does not compile or a file a migration cannot rewrite; 503
+    /// `compiler_unavailable` while none can be run.
+    fn assign(&self, request: &mut Request) -> Result<Reply, Failure> {
+        let (realm, name) = (var(request, "realm"), var(request, "name"));
+        let raw = bind::json_body(request)?;
+        let p = bind::required_record(raw.as_ref())?;
+        let (entry, world, text) = (p.string("entry")?, p.int("world")?, p.string("text")?);
+        (|| {
+            let s = writer(self.session(request)?)?;
+            let (Some(entry), Some(world)) = (entry, world) else {
+                return Err(HostedRefused::of(400, hosted_refused::RULES, "an assign is {\"entry\", \"world\"}").into());
+            };
+            if !script_files::valid(Some(&entry)) {
+                return Err(HostedRefused::of(400, hosted_refused::RULES, format!("not a file's path: {entry}")).into());
+            }
+            let example = entry.starts_with(EXAMPLES);
+            if example != text.is_some() {
+                let why = if example {
+                    "an example's assign carries its text"
+                } else {
+                    "only an example's assign carries its text"
+                };
+                return Err(HostedRefused::of(400, hosted_refused::RULES, why).into());
+            }
+            if example && text.as_ref().is_some_and(|t| t.len() > script_files::FILE_MOST as usize) {
+                return Err(HostedRefused::of(
+                    413,
+                    hosted_refused::TOO_BIG,
+                    format!("a file is at most {} bytes", script_files::FILE_MOST),
+                )
+                .into());
+            }
+            self.backend.call(|op| op.accounts().hosted().check(s.user_id, &realm, &name, world))?;
+            self.compiles.take(s.user_id)?;
+            let mut all = self.backend.call(|op| op.accounts().scripts().all(s.user_id))?;
+            all.retain(|(p, _)| !p.starts_with(EXAMPLES));
+            if let (true, Some(text)) = (example, text) {
+                all.push((
+                    entry.clone(),
+                    script_files::Text {
+                        path: entry.clone(),
+                        version: 0,
+                        text,
+                        api: hosted_bots::API,
+                        stuck: String::new(),
+                        original: None,
+                        original_api: None,
+                    },
+                ));
+            }
+            if !all.iter().any(|(p, _)| *p == entry) {
+                return Err(
+                    HostedRefused::of(404, hosted_refused::NOT_FOUND, format!("no file {entry} of yours")).into()
+                );
+            }
+            let texts: Vec<(String, String)> = all.iter().map(|(p, t)| (p.clone(), t.text.clone())).collect();
+            let api: Vec<(String, i32)> = all.iter().map(|(p, t)| (p.clone(), t.api)).collect();
+            let c = self.compiler.compile(s.user_id, &texts, &api, &entry)?;
+            let mut versions = Vec::new();
+            let mut sources = Vec::new();
+            for f in &c.files {
+                if let Some((_, t)) = all.iter().find(|(p, _)| p == f) {
+                    versions.push((f.clone(), t.version));
+                    let migrated = c.migrated.iter().find(|(p, _)| p == f).map(|(_, m)| m.clone());
+                    sources.push((f.clone(), migrated.unwrap_or_else(|| t.text.clone())));
+                }
+            }
+            let compiled = Compiled::new(c.ir.clone(), sha256(&c.ir), c.interests, versions, sources)?;
+            let address = self.map.client_address.recorded_request(request);
+            let b = self.backend.call(|op| {
+                op.accounts().hosted().assign(s.user_id, &realm, &name, world, &entry, &compiled, &address)
+            })?;
+            Ok(bot_or_null(b.as_ref()))
+        })()
+        .map_err(|e| self.fail(e))
+    }
+
+    /// The bot started; 409 `online_limit` where the user has their online limit's other characters in the realm,
+    /// logged in however they logged in or their bots wanted running, as the world's login counts them. Answers the
+    /// bot.
+    fn start(&self, request: &mut Request) -> Result<Reply, Failure> {
+        let (realm, name) = (var(request, "realm"), var(request, "name"));
+        (|| {
+            let s = writer(self.session(request)?)?;
+            let address = self.map.client_address.recorded_request(request);
+            let b = self.backend.call(|op| op.accounts().hosted().start(s.user_id, &realm, &name, &address))?;
+            Ok(bot_or_null(b.as_ref()))
+        })()
+        .map_err(|e| self.fail(e))
+    }
+
+    /// The bot stopped: it logs out by the normal rules. Answers the bot.
+    fn stop(&self, request: &mut Request) -> Result<Reply, Failure> {
+        let (realm, name) = (var(request, "realm"), var(request, "name"));
+        (|| {
+            let s = writer(self.session(request)?)?;
+            let b = self.backend.call(|op| op.accounts().hosted().stop(s.user_id, &realm, &name))?;
+            Ok(bot_or_null(b.as_ref()))
+        })()
+        .map_err(|e| self.fail(e))
+    }
+
+    /// The bot gone, stopped first where it runs.
+    fn remove(&self, request: &mut Request) -> Result<Reply, Failure> {
+        let (realm, name) = (var(request, "realm"), var(request, "name"));
+        (|| {
+            let s = writer(self.session(request)?)?;
+            self.backend.call(|op| op.accounts().hosted().remove(s.user_id, &realm, &name))?;
+            Ok(ok(Value::Object(Vec::new())))
+        })()
+        .map_err(|e| self.fail(e))
+    }
+
+    fn session(&self, request: &Request) -> Result<MapSession, Error> {
+        site_endpoints::session(&self.backend, &self.auth, &self.policy, request)
+    }
+}
+
+fn var(request: &Request, name: &str) -> String {
+    request.var(name).unwrap_or_default().to_string()
+}
+
+fn writer(s: MapSession) -> Result<MapSession, Error> {
+    not_view_as(s)
+}
+
+/// `ok(bot)`: a null bot an empty body, as a `ResponseEntity` of none.
+fn bot_or_null(b: Option<&Bot>) -> Reply {
+    match b {
+        Some(b) => ok(records::bot(b)),
+        None => Reply::Entity(Entity::new(200).header("Cache-Control", "no-store")),
+    }
+}
+
+fn base_of(base: Option<i64>) -> Result<i64, Error> {
+    match base {
+        Some(b) if b >= 0 => Ok(b),
+        _ => Err(HostedRefused::of(
+            400,
+            hosted_refused::RULES,
+            "base is the version the change was made on, 0 for a new file",
+        )
+        .into()),
+    }
+}
+
+/// The SHA-256 of the IR's UTF-8 bytes.
+pub fn sha256(ir: &str) -> Vec<u8> {
+    Sha256::digest(ir.as_bytes()).to_vec()
+}
+
+/// A user's requests of one kind, held to so many a minute; at most [`PerUser::USERS`] users counted in a minute,
+/// the rest refused.
+pub struct PerUser {
+    most: i32,
+    /// The minute counted, and each user's count in it.
+    counts: Mutex<(i64, HashMap<i64, i32>)>,
+}
+
+impl PerUser {
+    pub const USERS: usize = 100_000;
+
+    pub fn new(most: i32) -> PerUser {
+        PerUser { most, counts: Mutex::new((0, HashMap::new())) }
+    }
+
+    pub fn take(&self, user: i64) -> Result<(), HostedRefused> {
+        let now = date::now_ms() / 60_000;
+        let mut c = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
+        if now != c.0 {
+            c.1.clear();
+            c.0 = now;
+        }
+        let count = if c.1.len() < Self::USERS { Some(c.1.entry(user).or_insert(0)) } else { c.1.get_mut(&user) };
+        let over = match count {
+            None => true,
+            Some(n) if *n >= self.most => true,
+            Some(n) => {
+                *n += 1;
+                false
+            }
+        };
+        if over {
+            return Err(HostedRefused::of(429, "rate_limited", "too many requests: try again shortly"));
+        }
+        Ok(())
+    }
+}

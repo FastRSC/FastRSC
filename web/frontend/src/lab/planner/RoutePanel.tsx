@@ -1,5 +1,5 @@
 import {Tooltip} from "@rsc-map-renderer/world3d";
-import {useEffect, useState} from "react";
+import {useEffect, useEffectEvent, useState} from "react";
 import type {Tile} from "./walker.ts";
 import type {RouteMark} from "./marks.ts";
 import type {KnownRoute, RoutesAnswer} from "./routes.ts";
@@ -115,23 +115,25 @@ export function RoutePanel({
     // The last answer, for the ask it answers: another ask's is not shown.
     const [answer, setAnswer] = useState<{ask: string; got: RoutesAnswer | null; failed: string | null} | null>(null);
     const asked = JSON.stringify([from, to, hint?.n ?? null]);
-    useEffect(() => {
+    // onShow and ask are the page's, posting to its view and its world: read as they are when the ends change.
+    const begin = useEffectEvent((live: () => boolean) => {
         onShow({route: null, hover: null, marks: marksOf(from, to, [])}, false);
         if (from === null || to === null) return;
-        let live = true;
         ask(from, to).then(
             (got) => {
-                if (live) setAnswer({ask: asked, got, failed: null});
+                if (live()) setAnswer({ask: asked, got, failed: null});
             },
             (e: unknown) => {
-                if (live) setAnswer({ask: asked, got: null, failed: errorText(e)});
+                if (live()) setAnswer({ask: asked, got: null, failed: errorText(e)});
             },
         );
+    });
+    useEffect(() => {
+        let live = true;
+        begin(() => live);
         return () => {
             live = false;
         };
-        // onShow and ask are the page's, posting to its view and its world.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [asked]);
     const said = from === null || to === null ? "Pick both ends" : null;
     const shown = answer?.ask === asked ? answer : null;
@@ -215,16 +217,17 @@ function AllRoutes({
     const planned = verdict?.planned ?? null;
     const hover = hovered === "planned" ? planned : hovered !== null ? routes.at(hovered) : undefined;
     // The camera moves to a route newly selected; a hover draws its route dotted beside it.
-    useEffect(() => {
-        onShow({route: sel?.tiles ?? null, hover: null, marks: marksOf(from, to, sel?.transports ?? [])}, true);
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- onShow is the page's, drawing on its view
-    }, [sel, from, to]);
-    useEffect(() => {
+    // onShow is the page's, drawing on its view.
+    const showSelected = useEffectEvent(() =>
+        onShow({route: sel?.tiles ?? null, hover: null, marks: marksOf(from, to, sel?.transports ?? [])}, true),
+    );
+    const showHover = useEffectEvent(() => {
         const h = hover && hover !== sel ? hover.tiles : null;
         const marks = marksOf(from, to, (hovered === "planned" ? planned?.hops : sel?.transports) ?? []);
         onShow({route: sel?.tiles ?? null, hover: h, marks}, false);
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
-    }, [hover]);
+    });
+    useEffect(() => showSelected(), [sel, from, to]);
+    useEffect(() => showHover(), [hover]);
 
     if (typeof all === "string")
         return (

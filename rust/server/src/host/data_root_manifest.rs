@@ -164,5 +164,5 @@ impl DataRootManifest {
 
 /// A file's SHA-256, in hex.
 pub fn sha256_of(file: &Path) -> io::Result<String> {
-    Ok(sha256::digest(&std::fs::read(file)?).iter().map(|b| format!("{b:02x}")).collect())
+    Ok(sha256::digest_reader(std::fs::File::open(file)?)?.iter().map(|b| format!("{b:02x}")).collect())
 }

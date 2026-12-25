@@ -1574,8 +1574,10 @@ pub fn player_set_username_change_pending(
     username_change_pending: Option<crate::api::util::username_change::UsernameChange>,
 ) -> Result<()> {
     let content = cx.content().clone();
+    let regions = crate::regions::held();
     let pending = username_change_pending.map(|change| {
         let rename: fastrsc_server::model::player::player::UsernameChange = Rc::new(move |w: &mut GameWorld| {
+            let _in = crate::regions::enter_held(&regions);
             let cx = Cx::new(content.clone());
             cx.lend(w, || crate::lang::detached(change.do_change_username(&cx))).map_err(|f| f.to_engine())
         });

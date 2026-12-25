@@ -3,8 +3,8 @@
 //! from its `hello`. The frames are the world feed's, binary ([`crate::world_wire`]) or JSON. Java guards it by its
 //! monitor; here its owner does ([`crate::map_hub::MapHub`] holds it under the hub's lock).
 //!
-//! The mobs' walks the website's cards step (`MobGait`, a world made with `walks`) are not here: a world's map hub
-//! makes its worlds without them, and the website reads its worlds in Java.
+//! The mobs' walks the website's cards step (`MobGait`, a world made [`FeedWorld::walking`]) come with the `walks`
+//! feature: a world's map hub makes its worlds without them.
 
 use crate::chat_line::{self, ChatLine};
 use crate::json::Node;
@@ -17,6 +17,14 @@ use fastrsc_java::LinkedHashMap;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt;
 use std::sync::Arc;
+
+/// Whether `now` holds a hit, line or bubble that `before` has not.
+#[cfg(feature = "walks")]
+fn new_events(before: &Row, now: &Row) -> bool {
+    [row::DMG_TICK, row::MSG_TICK, row::BUBBLE_TICK]
+        .into_iter()
+        .any(|col| !now.at(col).is_null() && before.at(col) != now.at(col))
+}
 
 /// The classes a feed carries, in the order it sends them.
 pub const CLASSES: [&str; 5] = ["players", "npcs", "ground", "objects", "walls"];
@@ -226,8 +234,44 @@ pub struct Seen<T> {
 /// Who asks the feed for the details of the players [`FeedWorld::watch`] names.
 pub type Asker = Arc<dyn Fn(&[i64]) + Send + Sync>;
 
+/// A tile's world units, as the game client counts them.
+pub const TILE_UNITS: i32 = 128;
+
+/// A mob's walk (`MobGait`), the tick since which the public's client has held it, before which it was sent none of the
+/// mob's hits, lines and bubbles, and its hits bar's steps of 30 as of its last hit, the only time the client learns
+/// its hits (mudclient.java:6603, 6803; PacketHandler.java:1916, 2686), -1 for none.
+#[cfg(feature = "walks")]
+struct Walk {
+    gait: fastrsc_client_render::render::mob_gait::MobGait,
+    since: i64,
+    hit_tick: Option<i64>,
+    hit_bar: i32,
+    x: i32,
+    z: i32,
+    /// When the frame that last sent it to another tile was read; `i64::MIN` for none.
+    moved_ms: i64,
+}
+
+/// `FeedWorld.Walked`: a player's or NPC's walk as the public's game client has it at a moment
+/// ([`FeedWorld::gait`]): `gait` stepped to then, `since` the tick from which the client was sent the mob's hits,
+/// lines and bubbles, `hit_bar` its hits bar's steps of 30 as of its last hit, -1 for none, and `moved_ms` when the
+/// frame that last sent it to another tile was read, `i64::MIN` for none.
+#[cfg(feature = "walks")]
+#[derive(Clone, Debug)]
+pub struct Walked {
+    pub gait: fastrsc_client_render::render::mob_gait::MobGait,
+    pub since: i64,
+    pub hit_bar: i32,
+    pub moved_ms: i64,
+}
+
 pub struct FeedWorld {
     number: i32,
+    /// The players' and NPCs' walks as the public's game client steps them, by key: each row the public is sent, as
+    /// its frames are read, a mob new to the public placed where it first shows. None for a world that does not step
+    /// them.
+    #[cfg(feature = "walks")]
+    gaits: Option<[HashMap<i64, Walk>; 2]>,
     rows: Vec<Rows>,
     /// What watched players hold, by their keys: each one's last record, while its player is in the world.
     details: HashMap<i64, PlayerDetails>,
@@ -272,6 +316,8 @@ impl FeedWorld {
     pub fn new(number: i32) -> FeedWorld {
         FeedWorld {
             number,
+            #[cfg(feature = "walks")]
+            gaits: None,
             rows: CLASSES.iter().map(|_| Rows::default()).collect(),
             details: HashMap::new(),
             held: HashMap::new(),
@@ -294,6 +340,12 @@ impl FeedWorld {
             takes_watch: true,
             by_name: None,
         }
+    }
+
+    /// `new FeedWorld(number)`: a world whose mobs' walks are stepped ([`FeedWorld::gait`]).
+    #[cfg(feature = "walks")]
+    pub fn walking(number: i32) -> FeedWorld {
+        FeedWorld { gaits: Some([HashMap::new(), HashMap::new()]), ..FeedWorld::new(number) }
     }
 
     pub fn number(&self) -> i32 {
@@ -440,6 +492,8 @@ impl FeedWorld {
         }
         let mut keys = Vec::new();
         let mut renewed = Vec::new();
+        #[cfg(feature = "walks")]
+        let mut befores: [HashMap<i64, Arc<Row>>; 2] = [HashMap::new(), HashMap::new()];
         for (ci, cls) in CLASSES.iter().enumerate() {
             let pool = &mut self.rows[ci];
             let mut touched = fastrsc_java::HashSet::new();
@@ -449,6 +503,10 @@ impl FeedWorld {
                 for k in pool.keys() {
                     touched.add(k);
                     before.insert(k);
+                }
+                #[cfg(feature = "walks")]
+                if self.gaits.is_some() && ci < 2 {
+                    befores[ci] = pool.entries().map(|(k, r)| (k, Arc::clone(r))).collect();
                 }
                 pool.clear();
             }
@@ -498,6 +556,11 @@ impl FeedWorld {
             if !others.is_empty() {
                 renewed.push((*cls, KeySet::of(others.iter().copied().collect::<Vec<_>>())));
             }
+        }
+        #[cfg(feature = "walks")]
+        if self.gaits.is_some() {
+            self.walk(0, &keys, &renewed, &befores[0], full, read);
+            self.walk(1, &keys, &renewed, &befores[1], full, read);
         }
         // A record is its login's: another mob at the key, or none, holds nothing the record says.
         let players = &self.rows[0];
@@ -617,6 +680,10 @@ impl FeedWorld {
         self.details.clear();
         self.held.clear();
         self.arrivals.clear();
+        #[cfg(feature = "walks")]
+        if let Some(g) = self.gaits.as_mut() {
+            g.iter_mut().for_each(HashMap::clear);
+        }
         self.recent_bubbles.clear();
         self.recent_shots.clear();
         self.ticks_kept.clear();
@@ -644,6 +711,98 @@ impl FeedWorld {
             read = a.1;
         }
         read >= 0 && last.1 - read < shown_ms
+    }
+
+    /// The frame's word of each player or NPC of class `ci` it touched (`keys`), read at `read`: a mob the public is
+    /// not sent (gone, flagged or on a hidden tile) dropped, as the public's client drops it, and a mob new at its key
+    /// (`renewed`) placed afresh; the rest sent on to where they stand now, as the client walks a mob it holds to
+    /// wherever it is sent next, however far (mudclient.java:2321-2328), a full snapshot's too. A full snapshot's hit,
+    /// line or bubble that the row before it (`before`) had not may have come while the mob was hidden: the walk holds
+    /// none from before the snapshot (`since`), as `ScopedPool` sends the public none.
+    #[cfg(feature = "walks")]
+    fn walk(
+        &mut self,
+        ci: usize,
+        keys: &[(&'static str, KeySet)],
+        renewed: &[(&'static str, KeySet)],
+        before: &HashMap<i64, Arc<Row>>,
+        full: bool,
+        read: i64,
+    ) {
+        use fastrsc_client_render::render::mob_gait::MobGait;
+        let cls = CLASSES[ci];
+        let tick = self.tick;
+        let Some(gaits) = self.gaits.as_mut() else { return };
+        let walks = &mut gaits[ci];
+        let pool = &self.rows[ci];
+        let others = if full { None } else { renewed.iter().find(|(c, _)| *c == cls).map(|(_, k)| k) };
+        let Some((_, touched)) = keys.iter().find(|(c, _)| *c == cls) else { return };
+        for key in touched.iter() {
+            let row = pool.get(key);
+            if others.is_some_and(|o| o.contains(key)) {
+                walks.remove(&key);
+            }
+            let Some(row) = row.filter(|r| !crate::view_scope::hidden(r)) else {
+                walks.remove(&key);
+                continue;
+            };
+            let x = (row.num(row::X) as i32).wrapping_mul(TILE_UNITS).wrapping_add(TILE_UNITS / 2);
+            let z = (row.num(row::Z) as i32).wrapping_mul(TILE_UNITS).wrapping_add(TILE_UNITS / 2);
+            let dir = match row.long(row::DIR) {
+                Some(d) if (0..=9).contains(&d) => d as i32,
+                _ => 0,
+            };
+            let npc = match row.long(row::ID) {
+                Some(id) if cls == "npcs" => id as i32,
+                _ => -1,
+            };
+            let w = match walks.entry(key) {
+                std::collections::hash_map::Entry::Vacant(v) => v.insert(Walk {
+                    gait: MobGait::placed(x, z, dir, npc, read),
+                    since: tick,
+                    hit_tick: None,
+                    hit_bar: -1,
+                    x,
+                    z,
+                    moved_ms: i64::MIN,
+                }),
+                std::collections::hash_map::Entry::Occupied(o) => {
+                    let w = o.into_mut();
+                    w.gait.sent(x, z, dir, npc, read);
+                    if x != w.x || z != w.z {
+                        w.x = x;
+                        w.z = z;
+                        w.moved_ms = read;
+                    }
+                    if full && before.get(&key).is_some_and(|was| new_events(was, row)) {
+                        w.since = tick;
+                    }
+                    w
+                }
+            };
+            if let Some(h) = row.long(row::DMG_TICK)
+                && w.hit_tick != Some(h)
+            {
+                w.hit_tick = Some(h);
+                w.hit_bar =
+                    crate::view_scope::bar_step(row.long(row::HP), row.long(row::MAX_HP)).map_or(-1, |b| b as i32);
+            }
+        }
+    }
+
+    /// Where the public's game client has the player or NPC `key` of `cls` at wall-clock `now_ms`, its walk stepped
+    /// on from the last frame read; none for one the public is not sent.
+    #[cfg(feature = "walks")]
+    pub fn gait(&self, cls: &str, key: i64, now_ms: i64) -> Option<Walked> {
+        let ci = match cls {
+            "players" => 0,
+            "npcs" => 1,
+            _ => return None,
+        };
+        let w = self.gaits.as_ref()?[ci].get(&key)?;
+        let mut now = w.gait.copy();
+        now.step_to(now_ms);
+        Some(Walked { gait: now, since: w.since, hit_bar: w.hit_bar, moved_ms: w.moved_ms })
     }
 
     /// The row of `key`; none when the class has none.

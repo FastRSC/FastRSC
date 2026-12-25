@@ -51,6 +51,11 @@ impl Sleep {
         self.queues.borrow().get(&p).cloned()
     }
 
+    /// The player taken back, and its queue with it.
+    pub fn forget(&self, p: PlayerId) {
+        self.queues.borrow_mut().remove(&p);
+    }
+
     /// Content's view of the player from now on, none once it has none.
     pub fn set_queue(&self, p: PlayerId, queue: Option<Rc<dyn Queue>>) {
         match queue {

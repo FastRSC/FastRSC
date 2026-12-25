@@ -53,6 +53,10 @@ pub trait LocalPlayers {
     fn peer(&self, username_hash: i64) -> Option<Presence>;
     /// Every player of this world, in world-list order.
     fn players(&self) -> Vec<Presence>;
+    /// How many players this world has.
+    fn count(&self) -> usize {
+        self.players().len()
+    }
 }
 
 /// `Friends.peer`: this world's player `p` as another world reads it, its friends in its list's order and its
@@ -85,6 +89,10 @@ impl LocalPlayers for WorldPlayers<'_> {
 
     fn players(&self) -> Vec<Presence> {
         self.0.roster.players().iter().map(|&p| local_presence(self.0, p)).collect()
+    }
+
+    fn count(&self) -> usize {
+        self.0.roster.players().len()
     }
 }
 
@@ -203,8 +211,8 @@ pub trait Backbone {
     /// The world's log, for the failures of the bus's writer and reader, the clan writer and the heartbeat.
     fn log(&mut self, _log: std::sync::Arc<dyn Fn(&str) + Send + Sync>) {}
 
-    /// Hands the name of a character world `world` holds for a map login to that world. A deliberate deviation
-    /// (design §2, D-map-control).
+    /// Hands the name of a character world `world` holds for a map login to that world.
+    /// A deliberate deviation (design §2, D-map-control).
     fn map_yield(&mut self, _world: i32, _name: &str) {}
 
     /// An account change's state into the account index, when it is later than the last this world took of the

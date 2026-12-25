@@ -37,6 +37,10 @@ const loadout: Loadout = {
 // reads the bot's next clicks.
 
 let killsLogged = -1;
+// The goblin it went for, by index (`hunt`): attacked again while no one
+// fights it and it keeps to the camp, not searched for again each tick it
+// walks to it.
+let prey = -1;
 
 export function onTick(): Action {
     const kills = bot.kills;
@@ -102,10 +106,28 @@ function bury(): Action {
     return bone ? bot.itemCommand(bone) : done();
 }
 
-/** Attacks the nearest goblin no one is fighting, at the camp. */
+/**
+ * Attacks the nearest goblin no one is fighting, at the camp: of those that
+ * stand there, as one beyond it may be nearer.
+ */
 function hunt(): Action {
-    const npc = bot.nearestNpc(targets, {inCombat: false});
-    return npc && atCamp(npc) ? bot.attack(npc) : done();
+    const kept = prey >= 0 ? bot.npc(prey) : undefined;
+    if (kept && !kept.inCombat && atCamp(kept)) return bot.attack(kept);
+    prey = -1;
+    const free = freeAtCamp();
+    if (free.length == 0) return done();
+    const npc = bot.nearestNpc(targets, {inCombat: false, index: free});
+    if (!npc) return done();
+    prey = npc.index;
+    return bot.attack(npc);
+}
+
+/** The goblins no one is fighting at the camp, by index. */
+function freeAtCamp(): number[] {
+    const free: number[] = [];
+    for (const n of bot.npcs(targets))
+        if (!n.inCombat && atCamp(n)) free.push(n.index);
+    return free;
 }
 
 function atCamp(npc: Npc): boolean {

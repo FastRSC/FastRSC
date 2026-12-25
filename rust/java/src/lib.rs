@@ -11,18 +11,22 @@
 pub mod character;
 pub mod concurrent;
 pub mod decimal;
+pub mod fastutil;
 pub mod format;
 pub mod hash;
 pub mod io;
 pub mod map;
 mod node;
 pub mod number;
+pub mod priority_queue;
 pub mod properties;
 pub mod random;
 pub mod regex;
 pub mod string;
 mod tables;
 pub mod tim_sort;
+pub mod uri;
+pub mod url_encoder;
 pub mod zip;
 
 pub use concurrent::{ConcurrentHashMap, ConcurrentHashSet};

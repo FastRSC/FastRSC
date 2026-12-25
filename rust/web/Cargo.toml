@@ -1,0 +1,55 @@
+[package]
+name = "fastrsc-web"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# `web` (`fastrsc.web`): the website, its world map and accounts, served as Spring Boot's Tomcat serves the Java one.
+[lib]
+name = "fastrsc_web"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-admin = { path = "../admin" }
+fastrsc-server = { path = "../server", default-features = false, features = ["host"] }
+fastrsc-game-data = { path = "../game-data" }
+fastrsc-map-bake = { path = "../map-bake" }
+fastrsc-addresses = { path = "../addresses" }
+fastrsc-java = { path = "../java" }
+fastrsc-importer = { path = "../importer" }
+fastrsc-world = { path = "../world" }
+sha2 = { version = "0.10", default-features = false }
+# `Cursors`: AES-GCM under a key drawn at start, base64url.
+aes-gcm = "0.10"
+base64 = "0.22"
+getrandom = "0.3"
+# Tomcat and Spring MVC: the site's HTTP, shared with live-map.
+fastrsc-http = { path = "../http" }
+fastrsc-backbone = { path = "../backbone" }
+fastrsc-map = { path = "../map" }
+# `OAuth`'s outbound HTTPS, as the Discord webhooks' (fastrsc-server's host).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# `BakedFiles`' and `SameOrigin`'s servlet halves.
+fastrsc-live-map = { path = "../live-map" }
+# `SlowRequests`: the thread's own CPU time.
+rustix = { version = "1", default-features = false, features = ["std", "time"] }
+# `WebMain`: the stop signals, on which the JVM runs its shutdown hooks.
+signal-hook = { version = "0.4", default-features = false, features = ["iterator"] }
+
+[[bin]]
+name = "fastrsc-web"
+path = "src/bin/fastrsc_web.rs"
+
+# The website with the Java tests' `Probe` route, which they start on the Rust site (web's RustSite).
+[[example]]
+name = "fastrsc-web-probe"
+path = "examples/fastrsc_web_probe.rs"
+
+[dev-dependencies]
+# The wire tests' masks.
+regex = "1"
+# The backbone's Postgres harness (tests/common), whose port lock a JVM's FileLock sees: fcntl's.
+rustix = { version = "1", default-features = false, features = ["std", "fs"] }
+# MapRealmsTest's gzipped answer, read back.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

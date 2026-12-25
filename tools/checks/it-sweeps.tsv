@@ -1,0 +1,15 @@
+# The bot's sweep ITs a check runs beside the fast list when the change touches a primitive that every IT leans on and
+# few name (checks.py it_selection, docs/checks.md §1): a path prefix, a tab, the ITs, by class name, space-separated.
+# The transport sweeps enter every transport of each world; the camp sweeps fight at every combat camp.
+# The walker, its binding and the map's routes.
+bot-lang-rs/walk/	openrsc.it.TransportEntryIT openrsc.it.ColeslawTransportEntryIT
+hbj/nav-rust/	openrsc.it.TransportEntryIT openrsc.it.ColeslawTransportEntryIT
+hbj/nav-caches/	openrsc.it.TransportEntryIT openrsc.it.ColeslawTransportEntryIT
+rsc-map-renderer/nav/	openrsc.it.TransportEntryIT openrsc.it.ColeslawTransportEntryIT
+rsc-map-renderer/game-data/	openrsc.it.TransportEntryIT openrsc.it.ColeslawTransportEntryIT
+hbj/core/src/main/java/openrsc/bot/scripts/path/	openrsc.it.TransportEntryIT openrsc.it.ColeslawTransportEntryIT
+# The walking and engaging verbs (RouteWalker, EngageOps) and the swarm's runtime.
+hbj/core/src/main/java/openrsc/bot/api/behavior/	openrsc.it.TransportEntryIT openrsc.it.ColeslawTransportEntryIT openrsc.it.CombatCampSweepIT openrsc.it.ColeslawCombatCampSweepIT
+hbj/core/src/main/java/openrsc/bot/core/swarm/	openrsc.it.CombatCampSweepIT openrsc.it.ColeslawCombatCampSweepIT
+# The ITs' game server.
+hbj/openrsc/	openrsc.it.TransportEntryIT openrsc.it.ColeslawTransportEntryIT openrsc.it.CombatCampSweepIT openrsc.it.ColeslawCombatCampSweepIT

@@ -17,6 +17,11 @@ fastrsc-java = { path = "../java" }
 fastrsc-world = { path = "../world" }
 sha2 = { version = "0.10", default-features = false }
 base64 = "0.22"
+# `FeedWorld`'s mobs' walks (`MobGait`), which the website's cards step and a world's map hub does not.
+fastrsc-client-render = { path = "../client-render", optional = true }
+
+[features]
+walks = ["dep:fastrsc-client-render"]
 
 [dev-dependencies]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

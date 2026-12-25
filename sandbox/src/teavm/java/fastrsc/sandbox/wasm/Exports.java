@@ -254,6 +254,18 @@ public final class Exports {
         });
     }
 
+    /** What opens a shop or the bank, as the content says to a player, as JSON ({@link Sandbox#labOpeners}). */
+    @JSExport
+    public static JSPromise<JSString> labOpeners(String username) {
+        return JSPromise.callAsync(() -> {
+            try {
+                return JSString.valueOf(world().labOpeners(username));
+            } catch (java.util.concurrent.TimeoutException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
     /** Each player's look as the world feed shows it, as JSON ({@link fastrsc.server.GameServer#labLooks}). */
     @JSExport
     public static JSPromise<JSString> labLooks() {

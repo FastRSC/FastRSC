@@ -144,6 +144,7 @@ impl Target for Daemon {
 }
 
 fn main() -> ExitCode {
+    fastrsc_daemon::allocator::install();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Some(line) = fastrsc_daemon::cpu::refusal() {
         eprintln!("{line}");

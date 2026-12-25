@@ -1,7 +1,15 @@
 // Chops willows and drops the logs where it stands, after WoodcutterV2 with its
 // logs dropped.
 
-import {buyOne, eat, gather, lowHP, moveOn, sleep} from "@fastrsc/library";
+import {
+    buyOne,
+    eat,
+    gather,
+    lowHP,
+    moveOn,
+    Shop,
+    sleep,
+} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -63,10 +71,13 @@ function fight(): Action {
     return (bot.opponent ?? bot.playerOpponent) ? bot.walkTo(506, 440) : done();
 }
 
-/** An axe: the bank's, else bought from Bob. */
+/**
+ * An axe: the bank's, else the cheapest Bob sells, in Lumbridge. Nearer, East
+ * Ardougne's general store sells an iron axe alone, at some 70 coins.
+ */
 function getAxe(): Action {
     return bot.count(axes) == 0 && bot.banked(axes) == 0
-        ? buyOne(axes, NpcId.BOB, 124, 669)
+        ? buyOne(axes, Shop.BOB)
         : done();
 }
 

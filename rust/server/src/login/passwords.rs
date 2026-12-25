@@ -22,9 +22,19 @@ pub fn check_password(plain: Option<&str>, salt: Option<&str>, stored: Option<&s
     }
     let compatible = compatible(plain, salt);
     if !is_bcrypt(stored) {
-        return Ok(compatible == stored);
+        return Ok(same_text(&compatible, stored));
     }
     bcrypt::checkpw(&compatible, stored)
+}
+
+/// `a == b` in time that depends on the texts' lengths alone, not on where they first differ.
+pub fn same_text(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    let mut diff = (a.len() ^ b.len()) as u64;
+    for i in 0..a.len().max(b.len()) {
+        diff |= u64::from(a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0));
+    }
+    std::hint::black_box(diff) == 0
 }
 
 /// `bcryptTest` (DataConversions.java:41-42): whether a stored password is a bcrypt hash.
@@ -71,4 +81,27 @@ pub fn hash(username: &str, plain: &str, legacy_salt: &str, key: [u8; 16]) -> Re
 /// Whether `plain` is the password stored as `stored`, as a login checks it.
 pub fn check(plain: &str, legacy_salt: &str, stored: &str) -> Result<bool, Fault> {
     check_password(Some(plain), Some(legacy_salt), Some(stored))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{check_password, compatible, same_text};
+
+    /// A stored password from before bcrypt is compared with every byte read, whatever the first difference.
+    #[test]
+    fn a_legacy_password_is_compared_as_text_in_full() {
+        let compat = compatible("secret", Some("S@lt`x"));
+        let n = compat.len();
+        for other in
+            [&compat[1..], &format!("{compat}0"), &format!("x{}", &compat[1..]), &format!("{}x", &compat[..n - 1]), ""]
+        {
+            assert!(!same_text(other, &compat), "{other}");
+            assert!(!same_text(&compat, other), "{other}");
+        }
+        assert!(same_text(&compat, &compat.clone()));
+        assert!(same_text("", ""));
+        assert!(!same_text("a\0", "a"), "a zero byte is not the text's end");
+        assert_eq!(check_password(Some("plain"), Some(""), Some("plain")), Ok(true), "stored as its text");
+        assert_eq!(check_password(Some("plain"), Some(""), Some("plaim")), Ok(false));
+    }
 }

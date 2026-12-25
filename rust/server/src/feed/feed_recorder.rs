@@ -479,10 +479,7 @@ impl FeedRecorder {
     /// `f` with the world's recorder, taken out of the world for the call and put back; nothing for a world without
     /// one.
     pub fn with(world: &mut GameWorld, f: impl FnOnce(&mut FeedRecorder, &GameWorld)) {
-        if let Some(mut feed) = world.feed.take() {
-            f(&mut feed, world);
-            world.feed = Some(feed);
-        }
+        crate::restore::lent(world, |w| &mut w.feed, |feed, w| f(feed, w));
     }
 
     /// Each sample from now on is also written as the hosted engine's WORLD section, by `w`.

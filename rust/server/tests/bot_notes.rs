@@ -67,6 +67,29 @@ fn a_status_kept_gets_its_templates_parts_and_needs_no_program() {
 }
 
 /// `BotNotesVectors.NAMES`.
+/// A template's lone surrogates, which a bot's script may hold (bot_lang's ir.rs escapes them) and Java's `String` keeps
+/// (BotNotes.java:287): in a status kept they reach the store's `last_status` as the driver writes them, each `?`
+/// (BotNotes.java:93, HostedDesired.java:327). A text of a surrogate's three bytes is one U+FFFD, as `new String(bytes,
+/// UTF_8)` reads it (BotNotes.java:126).
+/// The answers are the Java `BotNotes`'s, its strings as UTF-8.
+#[test]
+fn lone_surrogates_in_templates_and_texts_read_as_javas_strings_are_written() {
+    let parts = bot_notes::parts("[[\"a\\ud800\",\"\\udc00b\"],[\"\\ud83d\\ude00\\ud83d\"]]");
+    let want: Vec<Vec<String>> = vec![vec!["a?".into(), "?b".into()], vec!["\u{1F600}?".into()]];
+    assert_eq!(want, parts, "each lone surrogate a ?, a pair its character");
+    let one = [0, 1, 0, 0, 0, 0, 1, 4, 0x3f, 0xf0, 0, 0, 0, 0, 0, 0];
+    assert_eq!(
+        "{\"md\":false,\"lines\":[{\"parts\":[\"a?\",\"?b\"],\"v\":[1]}]}",
+        bot_notes::status_with(&one, &no_names, Some(&parts)).unwrap()
+    );
+    assert_eq!("[[\"\\ud800\"]]", bot_notes::templates("{\"templates\":[[\"\\ud800\"]]}"), "the escapes as they stand");
+    let encoded = [0, 0, 0, 1, 0, 0xff, 0xff, 0xff, 0xff, 1, 5, 0, 4, 0xed, 0xa0, 0x80, b'A'];
+    assert_eq!(
+        "{\"tick\":1,\"md\":false,\"line\":{\"text\":\"\u{FFFD}A\"}}",
+        bot_notes::entry(&encoded, &no_names).unwrap()
+    );
+}
+
 fn names(kind: i32, id: i32) -> Option<String> {
     if kind == 1 && id % 2 == 0 {
         Some(format!("Gob\"lin\\ {id}\u{2028}\t"))

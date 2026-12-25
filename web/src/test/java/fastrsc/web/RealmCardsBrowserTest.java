@@ -105,8 +105,9 @@ class RealmCardsBrowserTest {
 
         browser.navigate(site + "/login");
         browser.waitFor("document.querySelector('.lg-window .rv[data-frame]') != null");
-        assertTrue(browser.eval("document.querySelector('.lg-window .rv').dataset.frame.startsWith('/api/realms/radium/card3d/')")
-                .asBoolean(), "the login page's card the first realm's 3D one");
+        // The frame's URL is the game process's where the website reads one apart from it (map.game_origin).
+        assertTrue(browser.eval("new URL(document.querySelector('.lg-window .rv').dataset.frame, location.href).pathname"
+                + ".startsWith('/api/realms/radium/card3d/')").asBoolean(), "the login page's card the first realm's 3D one");
         browser.screenshot(SHOTS.resolve("login.png"));
     }
 }

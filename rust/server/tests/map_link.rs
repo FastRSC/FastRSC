@@ -3,22 +3,19 @@
 //! token that does not hold is refused; a map link never opens a channel, and a bot link never takes a map token; the
 //! page's frames are held to their limits. A deliberate deviation (design §2, D-map-link).
 
-use fastrsc_bot_transport::session::Kind;
 use fastrsc_bot_transport::wire::{self, Frame, In, Out};
-use fastrsc_bot_transport::{BotSettings, BotTransport, Hooks};
-use fastrsc_map::feed_world::FeedWorld;
 use fastrsc_map::json::{Node, Value};
 use fastrsc_map::map_hub::Sink;
 use fastrsc_map::map_token::{self, Audience, MapToken};
 use fastrsc_map::own;
 use fastrsc_map::row::{COLUMNS, Cell};
 use fastrsc_map::world_wire::{self, Decoder};
-use fastrsc_net::event::Connection;
 use fastrsc_net::trusted::{ProxyProtocol, Resolved, TrustedPeers};
 use fastrsc_server::feed::own_taps::OwnTaps;
 use fastrsc_server::model::{GameWorld, Player, PlayerId};
 use fastrsc_server::net::bot_watch::{self, BotWatch};
 use fastrsc_server::net::engine_frames as ef;
+use fastrsc_server::net::map_endpoint::{self, MapEndpoint};
 use fastrsc_server::net::map_link::{self, MapLink};
 use fastrsc_server::net::map_links::{self, MapLinks};
 use fastrsc_server::protocol::outbound::{LogoutConfirm, Outbound};
@@ -49,54 +46,12 @@ fn now_ms() -> i64 {
 /// What the endpoints' worlds logged, every test's.
 static LOGGED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
-/// `MapEndpoint`'s hooks: world 0, keys by id, every login token unknown. Key 30 fails in the store; key 31 is never
-/// answered.
-struct EndpointHooks;
-
-impl Hooks for EndpointHooks {
-    fn world(&self) -> i32 {
-        0
-    }
-    fn config_frame(&self) -> Vec<u8> {
-        Vec::new()
-    }
-    fn reattach(&self, _c: Arc<dyn Connection>, done: Box<dyn FnOnce(bool) + Send>) {
-        done(false);
-    }
-    fn token_kind(&self, _hash: &[u8], then: Box<dyn FnOnce(Result<Kind, String>) + Send>) {
-        then(Ok(Kind::None));
-    }
-    fn log_out(&self, c: Arc<dyn Connection>) {
-        c.close();
-    }
-    fn log(&self, line: &str) {
-        LOGGED.lock().unwrap().push(line.to_string());
-    }
-    fn client_version(&self) -> i32 {
-        10009
-    }
-    fn map_limits(&self) -> Vec<u8> {
-        Vec::new()
-    }
-    fn on_game_thread(&self, r: Box<dyn FnOnce() + Send>) {
-        r();
-    }
-    fn online(&self, _hash: i64) -> Option<Arc<dyn Connection>> {
-        None
-    }
-    fn queue(&self, _c: Arc<dyn Connection>, _f: fastrsc_net::frame::Frame) {}
-    fn map_key(&self, id: i64, then: fastrsc_bot_transport::bot_transport::KeyThen) {
-        match id {
-            30 => then(Err("java.lang.IllegalStateException: the store is down".to_string())),
-            31 => drop(then),
-            _ => then(Ok((id == 7).then(|| KEY.to_vec()))),
-        }
-    }
-    fn tls(&self) -> Option<Arc<rustls::ServerConfig>> {
-        None
-    }
-    fn trusted_peer(&self, _peer: IpAddr) -> bool {
-        false
+/// `MapEndpoint`'s keys: key 7 the test's, key 30 failing in the store, key 31 never answered, no other.
+fn keys(id: i64, then: fastrsc_bot_transport::bot_transport::KeyThen) {
+    match id {
+        30 => then(Err("java.lang.IllegalStateException: the store is down".to_string())),
+        31 => drop(then),
+        _ => then(Ok((id == 7).then(|| KEY.to_vec()))),
     }
 }
 
@@ -125,28 +80,25 @@ const HELLO: &str = r#"{"e":"hello","d":{"world":%d,"realm":"radium","name":"W%d
 
 /// `MapEndpoint`: a bot transport of realm `radium` listening on loopback, serving map links alone.
 struct Endpoint {
-    transport: Arc<BotTransport>,
+    endpoint: MapEndpoint,
     maps: Arc<MapLinks>,
     port: u16,
 }
 
 impl Endpoint {
     fn new(peers: Arc<dyn TrustedPeers>, headers: &[String]) -> Endpoint {
-        let transport = BotTransport::new(BotSettings::off(), "radium");
-        transport.attach(Arc::new(EndpointHooks), Arc::new(|_| {}), Box::new(|| 0));
-        let maps = MapLinks::install(&transport);
-        let port = transport
-            .listen_web_socket(Some(IpAddr::V4(Ipv4Addr::LOCALHOST)), 0, "radium-1", peers, headers, &[])
+        let log: map_endpoint::Log = Arc::new(|line| LOGGED.lock().unwrap().push(line.to_string()));
+        let e = MapEndpoint::open("radium", "radium-1", Arc::new(keys), log, peers, headers, map_endpoint::Port::Own)
             .unwrap();
-        Endpoint { transport, maps, port }
+        Endpoint { maps: e.maps().clone(), port: e.port(), endpoint: e }
     }
 
     fn world(&self, number: i32) {
-        self.maps.attach(FeedWorld::new(number));
+        self.endpoint.world(number);
     }
 
     fn publish(&self, number: i32, json: &str) {
-        self.maps.hub().apply_json(number, &Node::parse(json).unwrap(), now_ms()).unwrap();
+        self.endpoint.publish(number, &Node::parse(json).unwrap()).unwrap();
     }
 
     /// The test's up: worlds 1 and 2, world 1's players Alpha and Bravo.
@@ -167,12 +119,6 @@ impl Endpoint {
 
     fn page(&self) -> Page {
         Page::open(self.port, "fastrsc-map.1", None)
-    }
-}
-
-impl Drop for Endpoint {
-    fn drop(&mut self) {
-        self.transport.close();
     }
 }
 
@@ -370,9 +316,14 @@ impl Page {
 
     /// The ERROR's code the link ends with, past every frame before it.
     fn error(&mut self) -> u64 {
-        let until = Instant::now() + WAIT;
+        self.error_within(WAIT)
+    }
+
+    /// [`Page::error`], the ERROR waited for up to `within`.
+    fn error_within(&mut self, within: Duration) -> u64 {
+        let until = Instant::now() + within;
         while Instant::now() < until {
-            let Some(f) = self.poll(WAIT) else { break };
+            let Some(f) = self.poll(until.saturating_duration_since(Instant::now())) else { break };
             if f.kind() == wire::ERROR {
                 return In::new(&f.payload).uv().unwrap();
             }
@@ -537,7 +488,8 @@ fn a_key_the_store_cannot_read_is_logged_as_java_throws_it() {
     for id in [30, 31] {
         let mut p = e.page();
         p.hello(&token(Audience::Public, None, &[], &[], now() + 60).sign(id, KEY));
-        assert_eq!(wire::SESSION_REJECTED, p.error());
+        // A key never answered is waited for its 10 s first.
+        assert_eq!(wire::SESSION_REJECTED, p.error_within(WAIT * 2));
     }
     let logged: Vec<String> = LOGGED
         .lock()
@@ -1069,8 +1021,8 @@ fn a_hosts_links_are_capped() {
 /// §7.8) on a JVM endpoint, over a real socket: a name the token's `ctl` does not hold is refused as a wrong password,
 /// and a link without the right never controls; a world the JVM has not, a second CONTROL of an id and a seventeenth
 /// id are protocol errors; a COMMAND for an id not granted reaches nothing, and COMMANDs are not held to the link's
-/// bucket of control frames. The commands' framing and the ops a session's own family sends. A deliberate deviation
-/// (design §2, D-map-control).
+/// bucket of control frames. The commands' framing and the ops a session's own family sends.
+/// A deliberate deviation (design §2, D-map-control).
 mod control {
     use super::*;
     use fastrsc_server::net::map_control;

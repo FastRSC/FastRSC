@@ -233,6 +233,10 @@ pub trait Content {
     /// each holds let go.
     fn interrupt_plugins(&self, _world: &mut GameWorld, _player: PlayerId) {}
 
+    /// The player's object taken back at the tick's end ([`GameWorld::sweep`]): what the content keeps of the player,
+    /// which Java's player object holds, goes with it.
+    fn taken_back(&self, _player: PlayerId) {}
+
     /// `GameWorld.questComplete`, `Player.sendQuestComplete` (Player.java:2770-2782), which runs the quest's own
     /// reward: the content's (`ContentModule` sets it). A world without content has none. The reward runs in the
     /// plugin task that completes the quest, and may wait there: false when it does, and the same call again, once
@@ -251,8 +255,8 @@ pub trait Content {
     }
 
     /// `world.crossingAtLogin` (GameServer.java:1687), content's: at a login, the crossing the player's cache records
-    /// it was saved part-way through, run on. Nothing without content. A deliberate deviation (design §2,
-    /// D-resumable-crossings).
+    /// it was saved part-way through, run on. Nothing without content.
+    /// A deliberate deviation (design §2, D-resumable-crossings).
     fn crossing_at_login(&self, _world: &mut GameWorld, _player: PlayerId) -> Result<(), Fault> {
         Ok(())
     }

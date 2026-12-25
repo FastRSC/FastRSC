@@ -1,7 +1,7 @@
 // Mines the best ore its level allows and banks it, leaving any fight, after
 // MinerV2.
 
-import {buyOne, eat, gather, lowHP, sleep} from "@fastrsc/library";
+import {buyOne, eat, gather, lowHP, Shop, sleep} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -64,10 +64,10 @@ function flee(): Action {
     return bot.walkTo(75, 544);
 }
 
-/** A pickaxe: the bank's, else bought from Bob. */
+/** A pickaxe: the bank's, else bought from Bob in Lumbridge. */
 function getPickaxe(): Action {
     return bot.count(pickaxes) == 0 && bot.banked(pickaxes) == 0
-        ? buyOne(pickaxes, NpcId.BOB, 124, 669)
+        ? buyOne(pickaxes, Shop.BOB)
         : done();
 }
 

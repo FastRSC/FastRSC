@@ -4,6 +4,7 @@ import {
     type RefObject,
     useCallback,
     useEffect,
+    useEffectEvent,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -143,6 +144,7 @@ import {
     type DrawnView,
     drawnWorld,
     interestSlots,
+    interestWanted,
     ownCandidatesOf,
 } from "./ownWorld";
 import {type Realm, realmOf} from "./realms";
@@ -487,17 +489,20 @@ export default function App({
             }),
         [],
     );
-    useEffect(() => {
+    // Once, for the view the page opens on.
+    const fitOpening = useEffectEvent((alive: () => boolean) => {
         if (cameraReady) return;
-        let alive = true;
         fitTo(shownView).then(
-            () => alive && setCameraReady(true),
-            () => alive && setCameraReady(true),
+            () => alive() && setCameraReady(true),
+            () => alive() && setCameraReady(true),
         );
+    });
+    useEffect(() => {
+        let alive = true;
+        fitOpening(() => alive);
         return () => {
             alive = false;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the view the page opens on
     }, []);
     // The 2D view's dots are placed afresh each time it is shown, as the 3D view's are.
     const [mapShows, setMapShows] = useState(0);
@@ -542,6 +547,16 @@ export default function App({
         address.get(FOLLOW_PARAM) === "1" ? opened : null,
     );
     const following = followFor != null && followFor === selection;
+    // A player the address names, picked (and followed where it says) once its world shows it: staff see every name,
+    // an owner its own characters'.
+    const [named] = useState(() => namedPlayer(address));
+    // Whether what the camera follows is the named player, shown or not.
+    const followsNamed =
+        following &&
+        named != null &&
+        selection.thing?.kind === "player" &&
+        selection.thing.name?.toLowerCase() === named.name;
+    const [namedPicked, setNamedPicked] = useState(false);
     const selectedPlayer = selectedPlayerKey(selection);
     const selectedNpc = selection?.npc ?? null;
     // Where the results stack over the inspector, they fold to their summary on each pick until it is clicked, or the
@@ -857,8 +872,12 @@ export default function App({
         () => ownCandidatesOf(ownOnline, liveWorld.players, ownNames),
         [ownOnline, liveWorld.players, ownNames],
     );
+    // The address's own character, asked for wherever the camera is until it is picked, and while it is followed: its
+    // stream is how an owner's page sees it at all, the public's rows naming no one.
+    const namedOwn = named != null && ownNames.has(named.name) && (!namedPicked || followsNamed) ? named.label : null;
     useEffect(() => {
-        if (ownCandidates.length === 0 && ownSlotsRef.current.length === 0 && playedName == null) return;
+        if (ownCandidates.length === 0 && ownSlotsRef.current.length === 0 && playedName == null && namedOwn == null)
+            return;
         const ask = () => {
             const cam = sharedViewRef.current;
             const reach = (cam?.zoom ?? 0) + OWN_NEAR_TILES;
@@ -868,14 +887,14 @@ export default function App({
                 if (now - at < OWN_RESEED_MS) broken.add((ownSlotsRef.current[slot] ?? "").toLowerCase());
                 else ownBrokenRef.current.delete(slot);
             }
-            const near = ownCandidates.filter(
-                (c) =>
-                    cam != null &&
-                    Math.abs(c.x - cam.x) <= reach &&
-                    Math.abs((c.z % FLOOR_ROWS) - (cam.z % FLOOR_ROWS)) <= reach,
+            const wanted = interestWanted(
+                [playedName, followedName, namedOwn],
+                ownCandidates,
+                cam,
+                reach,
+                FLOOR_ROWS,
+                broken,
             );
-            const first = [...new Set([playedName, followedName].filter((n): n is string => n != null))];
-            const wanted = [...first, ...near.map((c) => c.name)].filter((n) => !broken.has(n.toLowerCase()));
             const slots = interestSlots(ownSlotsRef.current, wanted);
             if (slots.join("\n") === ownSlotsRef.current.join("\n")) return;
             ownSlotsRef.current = slots;
@@ -885,7 +904,7 @@ export default function App({
         ask();
         const timer = setInterval(ask, OWN_ASK_MS);
         return () => clearInterval(timer);
-    }, [ownCandidates, followedName, playedName, send, ownLanded]);
+    }, [ownCandidates, followedName, playedName, namedOwn, send, ownLanded]);
     // The played character's stream, seeded before the page's client world could follow it: let go and asked for
     // again, so it seeds afresh.
     const reseed = play.reseed;
@@ -1400,14 +1419,13 @@ export default function App({
         }
         return null;
     }, [selection, npcNow, picked, world]);
-    // A player the address names, picked (and followed where it says) once its world shows it; staff alone see names.
-    const [named] = useState(() => namedPlayer(address));
+    // As the views draw it: an owner's own characters are named only by their streams.
     const namedLive = useMemo(
         () =>
             named && (isStaff || ownNames.has(named.name))
-                ? (liveWorld.players.find((e) => e.name?.toLowerCase() === named.name) ?? null)
+                ? (world.players.find((e) => e.name?.toLowerCase() === named.name) ?? null)
                 : null,
-        [named, isStaff, ownNames, liveWorld.players],
+        [named, isStaff, ownNames, world.players],
     );
     // Where the named player was last seen, or saved as the address says while it is offline: the embedded map draws
     // its ghost there while its world does not show it.
@@ -1435,12 +1453,6 @@ export default function App({
         }
     }
     const ghostAt = embedded && isStaff && named != null && namedLive == null ? namedLast : null;
-    // Whether what the camera follows is the named player, shown or not.
-    const followsNamed =
-        following &&
-        named != null &&
-        selection.thing?.kind === "player" &&
-        selection.thing.name?.toLowerCase() === named.name;
     // What the camera follows: the NPC or player while the world shows it, under the key the views draw it by (staff
     // follow a player by name, as their views name players); else the tile it holds at, its ghost's or where the
     // player was last seen, until it is back.
@@ -1454,10 +1466,11 @@ export default function App({
     // A thing that never moves is held on where it stands, its floor's with it.
     const stillNow = picked ? stillTile(picked) : null;
     // One object while the thing stays put, so the views it is handed to see no change.
+    const stillX = stillNow?.x;
+    const stillZ = stillNow?.z;
     const still = useMemo(
-        () => (stillNow ? {x: stillNow.x, z: stillNow.z} : null),
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- kept by its coordinates, not its identity
-        [stillNow?.x, stillNow?.z],
+        () => (stillX !== undefined && stillZ !== undefined ? {x: stillX, z: stillZ} : null),
+        [stillX, stillZ],
     );
     const followed = following
         ? still
@@ -1545,7 +1558,6 @@ export default function App({
             setFollowFor(pick({kind: "player", name: named.label, npcId: null, serverIndex: null, inCombat: false}));
     }, [named, pick]);
     const namedRef = useRef(named);
-    const [namedPicked, setNamedPicked] = useState(false);
     useEffect(() => {
         const n = namedRef.current;
         if (n == null) return;

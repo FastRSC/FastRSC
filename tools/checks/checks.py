@@ -12,9 +12,14 @@
         shard fails too, as Gradle fails a task that finds none; so do shards whose deals (deal.tsv) differ, as each
         runs what its own deal gives it, naming the units that no shard ran or that more than one did. Exits 1 on any
         failure.
-    checks.py args JSON GRADLE FETCH
-        The decrypted `args` input, {"gradle": [...], "fetch": [...]}: its Gradle arguments to GRADLE and the paths in
-        the tree to bring back to FETCH, each NUL-terminated.
+    checks.py args JSON GRADLE FETCH [DEPLOY]
+        The decrypted `args` input, {"gradle": [...], "fetch": [...], "deploy": [...]}: its Gradle arguments to GRADLE,
+        the paths in the tree to bring back to FETCH, and to DEPLOY the paths a deployment takes from the run (a main
+        check's, ops/deploy/prebuild.args), which go back apart from the results (checks.yml's checks-deploy-<shard>),
+        each NUL-terminated.
+    checks.py built DIR TASK...
+        Exits 0 when each TASK succeeded on a shard of the run whose task records DIR/shard-<n>/tasks.tsv are (ran, or
+        came from the cache or up to date) and failed on none; else prints which did not, and exits 1.
     checks.py place DIR TOP
         The files a fetched run brought back (DIR/shard-<n>/fetched/), each into the checkout TOP at its path from the
         shard whose copy is newest (`fetched`): a shard that did not build it sent the tree's old copy, which never
@@ -30,7 +35,9 @@
         The tasks a change reaches (gh-check suggest, --auto), from the changed paths on stdin, one a line: FULL for a
         change to the build itself (FULL_PATHS), else each reached project's build and EXTRA_TASKS, NUL-joined; why
         each was reached goes to stderr. A project's own tests and the files its tests read (docs/,
-        gradle/test-reads.tsv) reach that project alone; any other change reaches its users too.
+        gradle/test-reads.tsv) reach that project alone; any other change reaches its users too. A file of a crate of
+        the cargo workspace reaches the crates that build on it or include it (cargo_crates), and the projects they
+        are in: of the Rust server's (rust/), each one's own test and clippy tasks, not its `build`.
     checks.py estimate TREE [--share SECONDS] [--max N] ARGS...
         "shards seconds" for a run of ARGS, from TREE's test-times.tsv: one shard with --tests, else about SECONDS
         (SHARD_SECONDS) of work a shard, at most N (MAX_SHARDS).
@@ -52,6 +59,10 @@
     checks.py failed DIR
         The arguments that run again what failed in a fetched run, NUL-joined: each failed top-level test class after
         its task's --tests, and each task that failed without a failed test.
+    checks.py drift TREE MESSAGES
+        The Java trees the Rust port mirrors (TREE's tools/checks/rust-twins.tsv) that a change, its changed paths on
+        stdin, changes the .java files of and none of whose Rust trees it changes: each printed with its Java files and
+        Rust trees, and exit 1. None when the change's commit messages (the file MESSAGES) have a `Rust-port:` line.
 """
 import glob
 import os
@@ -293,7 +304,12 @@ def dealt_apart(shard_dirs):
     return out
 
 
-def times(directory, tree, paths):
+def times(directory, tree, paths, old=None):
+    """test-times.tsv from a fetched full run: each test class's seconds, and each other task's that ran, the median of
+    the shards that ran it (none from the cache, none up to date), however short. With OLD, the file it replaces, the
+    rows of what the run did not measure stay: a test class it has no report of that is still in the tree (all of
+    :web:browserTest's, or a shard's that was lost), and each other task that no shard ran (from the cache, or not in its
+    graph), so that a task never weighs nothing for having come from the cache in the run the times were taken from."""
     mods = all_projects(tree)
     allowed = {x.strip() for x in open(paths, encoding='utf-8')}
     sources = {}
@@ -329,17 +345,29 @@ def times(directory, tree, paths):
                 runs.setdefault(t, []).append(s)
     for t, ss in runs.items():
         ss.sort()
-        s = ss[len(ss) // 2]
-        if s >= 1:
-            acc[(t, '+')] = s
+        acc[(t, '+')] = ss[len(ss) // 2]
+    kept = []
+    if old and os.path.isfile(old):
+        with open(old, encoding='utf-8') as lines:
+            for line in lines:
+                if line.startswith('#') or not line.strip():
+                    continue
+                f = line.rstrip('\n').split('\t')
+                if f[1] == '+':
+                    keep = f[0] not in runs
+                else:
+                    keep = (f[0], f[1]) not in acc and (f[0] not in test_tasks or f[1] in sources.get(f[0].rsplit(':', 1)[0] or ':', ()))
+                if keep:
+                    kept.append(line.rstrip('\n'))
     print('# Each test class\'s seconds on a check\'s runner, its nested classes\' among them, and the longest of those when')
     print('# it has any; and each other task\'s own run time (`+`), the median of the shards that ran it')
     print('# (tools/checks/checks.py times), by which shard.init.gradle deals the work out. A class not here weighs its')
-    print('# task\'s median, a task nothing.')
+    print('# task\'s median; another task not here weighs UNWEIGHED when it starts a process (shard.gradle), else nothing.')
     print('# <task path>\t<top-level class, or +>\t<seconds>[\t<longest nested class\'s seconds>]')
-    for (t, c), s in sorted(acc.items()):
-        m = longest.get((t, c), s)
-        print(f'{t}\t{c}\t{s:.1f}' + (f'\t{m:.1f}' if round(m, 1) < round(s, 1) else ''))
+    rows = [f'{t}\t{c}\t{s:.1f}' + (f'\t{longest.get((t, c), s):.1f}' if round(longest.get((t, c), s), 1) < round(s, 1) else '')
+            for (t, c), s in acc.items()]
+    for row in sorted(rows + kept, key=lambda r: tuple(r.split('\t')[:2])):
+        print(row)
 
 
 LONG = 40.0
@@ -372,7 +400,8 @@ def long_classes(directory, tree, paths):
     if os.path.isfile(old):
         for line in open(old, encoding='utf-8'):
             f = line.split('#')[0].split()
-            if len(f) == 2 and f[0] not in ran:
+            if len(f) == 2 and (f[0] not in ran or ((f[0], f[1]) not in acc and
+                                                    f[1].split('$')[0] in sources.get(f[0].rsplit(':', 1)[0] or ':', ()))):
                 kept.append((f[0], f[1]))
     rows = sorted({(t, c) for (t, c), s in acc.items() if s >= LONG or t.endswith(':cabbageTest')} | set(kept))
     print('# The test classes each test task deals out first (build.gradle.kts): the ones that took 40 s or more on a')
@@ -389,14 +418,14 @@ PROFILE_ROW = re.compile(r'<td class="indentPath">(:[^<]*)</td>\s*<td class="num
 
 
 def task_seconds(shard):
-    """Task path -> seconds, for each task a shard ran (not from a cache, not up to date): from its tasks.tsv
-    (shard.init.gradle), else its Gradle --profile report."""
+    """Task path -> seconds, for each task a shard ran (not from a cache, not up to date), to its end or its failure:
+    from its tasks.tsv (shard.init.gradle), else its Gradle --profile report."""
     out = {}
     tsv = os.path.join(shard, 'tasks.tsv')
     if os.path.isfile(tsv):
         for line in open(tsv, encoding='utf-8'):
             f = line.rstrip('\n').split('\t')
-            if len(f) == 4 and f[3] == 'ran':
+            if len(f) == 4 and f[3] in ('ran', 'failed'):
                 out[f[0]] = (int(f[2]) - int(f[1])) / 1000
         return out
     for f in glob.glob(os.path.join(shard, 'build/reports/profile/*.html')):
@@ -406,20 +435,37 @@ def task_seconds(shard):
     return out
 
 
-def args(path, gradle, fetch):
+def args(path, gradle, fetch, deploy=None):
     import json
     with open(path, encoding='utf-8') as f:
         a = json.load(f)
-    g, p = a.get('gradle'), a.get('fetch', [])
+    g, p, d = a.get('gradle'), a.get('fetch', []), a.get('deploy', [])
     if not isinstance(g, list) or not all(isinstance(x, str) and '\0' not in x for x in g):
         sys.exit('args: gradle is not a list of strings')
-    if not isinstance(p, list) or not all(isinstance(x, str) and x and not x.startswith('/') and '\0' not in x
-                                          and '..' not in x.split('/') for x in p):
-        sys.exit('args: fetch is not a list of paths in the tree')
+    for name, paths in (('fetch', p), ('deploy', d)):
+        if not isinstance(paths, list) or not all(isinstance(x, str) and x and not x.startswith('/') and '\0' not in x
+                                                  and '..' not in x.split('/') for x in paths):
+            sys.exit(f'args: {name} is not a list of paths in the tree')
     with open(gradle, 'w', encoding='utf-8') as f:
         f.write(''.join(x + '\0' for x in g))
     with open(fetch, 'w', encoding='utf-8') as f:
         f.write(''.join(x + '\0' for x in p))
+    if deploy is not None:
+        with open(deploy, 'w', encoding='utf-8') as f:
+            f.write(''.join(x + '\0' for x in d))
+
+
+def built(run, tasks):
+    """The TASKS that did not succeed in the run at RUN (its shards' tasks.tsv): each with why."""
+    done, failed = set(), set()
+    for f in glob.glob(os.path.join(run, 'shard-*', 'tasks.tsv')):
+        for line in open(f, encoding='utf-8'):
+            w = line.rstrip('\n').split('\t')
+            if len(w) == 4 and w[3] in ('ran', 'cache', 'up-to-date'):
+                done.add(w[0])
+            elif len(w) == 4 and w[3] == 'failed':
+                failed.add(w[0])
+    return [f'{t}: failed' if t in failed else f'{t}: not run' for t in tasks if t in failed or t not in done]
 
 
 def fetched(run, top):
@@ -508,6 +554,11 @@ def all_projects(tree):
     return out
 
 
+# The tasks that install Rust's toolchain and targets, which every project that runs cargo names: naming one builds on
+# no code of its project.
+TOOLCHAIN_TASKS = (':launcher-rs:rustToolchain', ':bot-lang-rs:wasmTarget')
+
+
 def project_graph(tree):
     """(dirs, users, reads): each project's directory; for each project, the projects whose build files name it; for
     each project, the tree paths its build file names outside its own directory."""
@@ -521,6 +572,8 @@ def project_graph(tree):
             continue
         text = open(f, encoding='utf-8').read()
         for ref in re.findall(r'"(:[\w:-]+)"', text):
+            if ref in TOOLCHAIN_TASKS:
+                continue
             while ref and ref not in users:
                 ref = ref.rpartition(':')[0]
             if ref and ref not in (p, ':'):
@@ -563,6 +616,88 @@ def test_reads(tree):
     return out
 
 
+# A crate no task of `build` builds: the deployment's hosted process, which only :bot-lang-rs:deploymentHosted does.
+CHECKLESS_CRATES = ('fastrsc-deployment-hosted',)
+# The crate folders whose files only the crate's own tests build, unless another crate includes them.
+CRATE_TEST_DIRS = ('tests/', 'benches/', 'examples/')
+CRATE_INCLUDE = re.compile(r'(?:#\[path\s*=\s*|include_str!\(\s*|include_bytes!\(\s*)"([^"]+)"')
+PATH_DEPENDENCY = re.compile(r'^[A-Za-z0-9_-]+\s*=\s*\{[^}\n]*\bpath\s*=\s*"([^"]+)"', re.M)
+PACKAGE_NAME = re.compile(r'^name = "([^"]+)"', re.M)
+
+
+def cargo_crates(tree):
+    """(dirs, users, includes): each crate of the cargo workspace (the root Cargo.toml's members), its folder
+    (relative) -> its package name; each package -> the packages whose manifests take it as a path dependency, of any
+    kind; and each file another crate's Rust includes (#[path], include_str!, include_bytes!) -> (that crate, whether
+    it is library code, src/ or build.rs) for each including file."""
+    root = open(os.path.join(tree, 'Cargo.toml'), encoding='utf-8').read()
+    ws = re.search(r'^\[workspace\][^\[]*?^members\s*=\s*\[(.*?)\]', root, re.M | re.S)
+    dirs = {}
+    for member in re.findall(r'"([^"]+)"', ws.group(1) if ws else ''):
+        for d in sorted(glob.glob(os.path.join(tree, member))):
+            f = os.path.join(d, 'Cargo.toml')
+            if os.path.isfile(f):
+                m = PACKAGE_NAME.search(open(f, encoding='utf-8').read())
+                if m:
+                    dirs[os.path.relpath(d, tree)] = m.group(1)
+    users = {n: set() for n in dirs.values()}
+    for d, n in dirs.items():
+        text = open(os.path.join(tree, d, 'Cargo.toml'), encoding='utf-8').read()
+        for rel in PATH_DEPENDENCY.findall(text):
+            dep = dirs.get(os.path.normpath(os.path.join(d, rel)))
+            if dep and dep != n:
+                users[dep].add(n)
+    includes = {}
+    for d, n in dirs.items():
+        for base, subdirs, files in os.walk(os.path.join(tree, d)):
+            subdirs[:] = [x for x in subdirs if x not in ('target', 'build', 'node_modules')]
+            for f in files:
+                if not f.endswith('.rs'):
+                    continue
+                at = os.path.join(base, f)
+                text = open(at, encoding='utf-8', errors='replace').read()
+                rel_at = os.path.relpath(at, os.path.join(tree, d))
+                library = rel_at.startswith('src/') or rel_at == 'build.rs'
+                for target in CRATE_INCLUDE.findall(text):
+                    t = os.path.relpath(os.path.normpath(os.path.join(base, target)), tree)
+                    includes.setdefault(t, set()).add((n, library))
+    return dirs, users, includes
+
+
+def crates_reached(tree, paths):
+    """(crates, owners): for each changed path inside a crate of the cargo workspace, the crates it reaches: its own
+    crate and, unless it is one of the crate's tests, every crate that builds on it; and each crate that includes it,
+    with the ones that build on that crate when library code includes it. owners: each such path -> the crates."""
+    dirs, users, includes = cargo_crates(tree)
+
+    def upward(n):
+        seen, todo = {n}, [n]
+        while todo:
+            for u in users.get(todo.pop(), ()):
+                if u not in seen:
+                    seen.add(u)
+                    todo.append(u)
+        return seen
+
+    owners = {}
+    for p in paths:
+        d = max((d for d in dirs if p.startswith(d + '/')), key=len, default=None)
+        if d is None:
+            continue
+        n = dirs[d]
+        own = p[len(d) + 1:]
+        reached = {n} if own.startswith(CRATE_TEST_DIRS) else upward(n)
+        for k, library in includes.get(p, ()):
+            reached |= upward(k) if library else {k}
+        owners[p] = (d, reached - set(CHECKLESS_CRATES))
+    return dirs, owners
+
+
+def crate_task_suffix(name):
+    """rust/build.gradle.kts's name for a crate's own tasks: cargoTest<suffix>, cargoClippy<suffix>."""
+    return ''.join(w[:1].upper() + w[1:] for w in name.removeprefix('fastrsc-').split('-'))
+
+
 def affected(tree, paths):
     """(full, projects, tasks, why): whether the change reaches everything, the fastrsc projects it reaches, their tasks,
     and for each changed path what it reached."""
@@ -575,8 +710,38 @@ def affected(tree, paths):
     # A project's own tests and the notes they read (docs/) reach it alone; its other files, and any other path a build
     # file names, reach the projects that build on it too.
     hit, alone, why = set(), set(), {}
+    crate_dirs, crate_paths = crates_reached(tree, paths)
+    rust_crates = set()
     for p in paths:
         reached, mine_only = set(), set()
+        if p in crate_paths:
+            # A crate's file: the projects of the crates it reaches; of rust/'s, each crate's own tasks.
+            for n in crate_paths[p][1]:
+                d = next(d for d, m in crate_dirs.items() if m == n)
+                o = owner(dirs, d)
+                if o == ':rust':
+                    rust_crates.add(n)
+                    mine_only.add(o)
+                elif o and o != ':':
+                    reached.add(o)
+            for q in users.get(':rust', ()) if rust_crates else ():
+                reached.add(q)
+            why[p] = ' '.join(sorted(reached | {f'{n} (crate)' for n in crate_paths[p][1]})) or 'nothing'
+            for prefix, qs in extra.items():
+                if p == prefix or p.startswith(prefix + '/'):
+                    mine_only.update(qs)
+            # A build file that names it reaches its project; of a project that runs cargo, only one that names the
+            # crate itself or a folder of it (nav-rust's walker), not all of the crates' folder, and not for its tests.
+            crate_dir = crate_paths[p][0]
+            own = p[len(crate_dir) + 1:]
+            for q, rs in reads.items():
+                hits = [r for r in rs if p == r or p.startswith(r + '/')]
+                if hits and (q not in CARGO_PROJECTS or (not own.startswith(CRATE_TEST_DIRS) and any(
+                        r == crate_dir or r.startswith(crate_dir + '/') for r in hits))):
+                    reached.add(q)
+            hit |= reached
+            alone |= mine_only
+            continue
         if any(p == c or (c.endswith('/') and p.startswith(c)) for c in CARGO_PATHS):
             reached.update(q for q in CARGO_PROJECTS if q in users)
         if any(p == c or (c.endswith('/') and p.startswith(c)) for c in PNPM_PATHS):
@@ -606,9 +771,31 @@ def affected(tree, paths):
     mine = sorted(p for p in hit | alone if p != ':')
     tasks = []
     for p in mine:
+        if p == ':rust' and p not in hit:
+            for n in sorted(rust_crates):
+                tasks.append(f':rust:cargoTest{crate_task_suffix(n)}')
+                tasks.append(f':rust:cargoClippy{crate_task_suffix(n)}')
+            tasks.append(':rust:cargoFmtCheck')
+            if 'fastrsc-server' in rust_crates:
+                tasks.append(':rust:wasmCheck')
+            continue
         tasks.append(f'{p}:build')
         tasks.extend(EXTRA_TASKS.get(p, []))
     return False, mine, tasks, why
+
+
+def class_times(times_file):
+    """test task -> {class: (seconds, its longest nested class's seconds, else its own)} from test-times.tsv."""
+    out = {}
+    if os.path.isfile(times_file):
+        for line in open(times_file, encoding='utf-8'):
+            if line.startswith('#') or not line.strip():
+                continue
+            f = line.rstrip('\n').split('\t')
+            if f[1] != '+':
+                s = float(f[2])
+                out.setdefault(f[0], {})[f[1]] = (s, float(f[3]) if len(f) > 3 else s)
+    return out
 
 
 def weights(times_file):
@@ -624,6 +811,162 @@ def weights(times_file):
             else:
                 tests[f[0]] = tests.get(f[0], 0.0) + float(f[2])
     return tests, others
+
+
+def test_filter(patterns):
+    """A class name (a.b.C) -> whether Gradle's --tests PATTERNS select it or a method of it, as shard.gradle matches
+    them: a pattern's last part that starts lower case is a method; a class part without a package and a wildcard is a
+    simple name; `*` is any run of characters."""
+    matchers = []
+    for p in patterns:
+        head, _, last = p.rpartition('.')
+        if head and last[:1].islower():
+            p = head
+        if '.' not in p and '*' not in p:
+            matchers.append(lambda c, p=p: c.rpartition('.')[2] == p)
+        else:
+            rx = re.compile('.*'.join(re.escape(x) for x in p.split('*')) + r'\Z')
+            matchers.append(lambda c, rx=rx: bool(rx.match(c)))
+    return lambda c: any(m(c) for m in matchers)
+
+
+# The bot's integration tests (hbj/integration-tests, docs/checks.md §1): which a check runs. Each check that reaches
+# them runs the fast list (FastIntegrationTestList), the ITs whose own files the change changes, the ITs that name a
+# class the change changes (IT_WIDE at most: a class more of them name is a primitive, for which the fast list and the
+# sweeps stand in), and the sweeps its paths call for (IT_SWEEPS); a check that names --all-its, and the day's fresh
+# main check, run every one.
+IT_TASK = ':integration-tests:integrationTest'
+IT_PROJECT = ':integration-tests'
+IT_SOURCES = 'hbj/integration-tests/src/test/java/'
+IT_FAST_LIST = IT_SOURCES + 'openrsc/it/FastIntegrationTestList.java'
+IT_SWEEPS = 'tools/checks/it-sweeps.tsv'
+IT_WIDE = 40
+# The JUnit classes its one JVM runs at once (its build file's openrsc.it.parallelism), whose processors it keeps busy
+# (its checks.cpuBound): its seconds on a shard are its classes' over that, or its longest class's.
+IT_PARALLEL = 10.0
+CPU_BOUND_TESTS = (IT_TASK,)
+JAVA_PACKAGE = re.compile(r'^package\s+([\w.]+)\s*;', re.M)
+JAVA_IMPORT = re.compile(r'^import\s+(static\s+)?([\w.]+?)(\.\*)?\s*;', re.M)
+JAVA_HEADER = re.compile(r'^\s*(?:package|import)\s[^;]*;', re.M)
+JAVA_WORD = re.compile(r'\b[A-Z]\w*\b')
+
+
+def java_names(text):
+    """(package, imported names, wildcard-imported packages, capitalised words outside the header) of a Java file."""
+    m = JAVA_PACKAGE.search(text)
+    imports, wild = set(), set()
+    for static, name, star in JAVA_IMPORT.findall(text):
+        if star:
+            wild.add(name)
+            if static:
+                imports.add(name)
+        else:
+            imports.add(name.rpartition('.')[0] if static else name)
+    return m.group(1) if m else '', imports, wild, set(JAVA_WORD.findall(JAVA_HEADER.sub('', text)))
+
+
+def integration_tests(tree):
+    """IT class name (a.b.FooIT) -> its source file, every *IT.java of the integration tests."""
+    out = {}
+    root = os.path.join(tree, IT_SOURCES)
+    for d, _, files in os.walk(root):
+        for f in files:
+            if f.endswith('IT.java'):
+                rel = os.path.relpath(os.path.join(d, f), root)
+                out[rel[:-5].replace(os.sep, '.')] = IT_SOURCES + rel.replace(os.sep, '/')
+    return out
+
+
+def fast_list(tree, its):
+    """The ITs FastIntegrationTestList selects, by class name; a name it selects that is no IT of the tree fails."""
+    text = open(os.path.join(tree, IT_FAST_LIST), encoding='utf-8').read()
+    pkg, imports, _, _ = java_names(text)
+    m = re.search(r'^@SelectClasses\(\{(.*?)\}\)', text, re.M | re.S)
+    if not m:
+        sys.exit(f'{IT_FAST_LIST}: no @SelectClasses list')
+    out = []
+    for name in re.findall(r'(\w+)\.class', m.group(1)):
+        full = next((i for i in imports if i.rpartition('.')[2] == name), f'{pkg}.{name}')
+        if full not in its:
+            sys.exit(f'{IT_FAST_LIST}: {name} is no IT of {IT_SOURCES} (an *IT.java)')
+        out.append(full)
+    return out
+
+
+def it_sweeps(tree, its):
+    """[(path prefix, [IT class names])] of IT_SWEEPS; a class it names that is no IT of the tree fails."""
+    out = []
+    f = os.path.join(tree, IT_SWEEPS)
+    if os.path.isfile(f):
+        for line in open(f, encoding='utf-8'):
+            line = line.split('#')[0].rstrip('\n')
+            if line.strip():
+                prefix, names = line.split('\t')
+                for n in names.split():
+                    if n not in its:
+                        sys.exit(f'{IT_SWEEPS}: {n} is no IT of {IT_SOURCES}')
+                out.append((prefix.strip(), names.split()))
+    return out
+
+
+def it_selection(tree, paths):
+    """(classes, why): the ITs a check of the change (its changed paths) runs, by class name, the fast list's first;
+    and for each one beyond it, and each changed class that names too many to reach, why."""
+    its = integration_tests(tree)
+    fast = fast_list(tree, its)
+    chosen = {}
+    why = {}
+
+    def add(c, reason):
+        if c not in chosen:
+            chosen[c] = reason
+
+    sources = {f: c for c, f in its.items()}
+    sweeps = it_sweeps(tree, its)
+    for p in paths:
+        if p in sources:
+            add(sources[p], 'its own file')
+        for prefix, names in sweeps:
+            if p == prefix or p.startswith(prefix):
+                for n in names:
+                    add(n, f'a sweep for {prefix}')
+    changed = []
+    for p in paths:
+        f = os.path.join(tree, p)
+        if p.endswith('.java') and p not in sources and os.path.isfile(f):
+            pkg, _, _, _ = java_names(open(f, encoding='utf-8', errors='replace').read())
+            changed.append((p, pkg, os.path.basename(p)[:-5]))
+    if changed:
+        named = {p: [] for p, _, _ in changed}
+        for c, f in sorted(its.items()):
+            pkg, imports, wild, words = java_names(open(os.path.join(tree, f), encoding='utf-8', errors='replace').read())
+            for p, cpkg, name in changed:
+                full = f'{cpkg}.{name}' if cpkg else name
+                if full in imports or (name in words and (cpkg == pkg or cpkg in wild)):
+                    named[p].append(c)
+        for p, _, name in changed:
+            if len(named[p]) > IT_WIDE:
+                why[p] = f'named by {len(named[p])} ITs, more than {IT_WIDE}: a primitive: the fast list and the sweeps stand in, the fresh main check runs the rest'
+                continue
+            for c in named[p]:
+                add(c, f'names {name}')
+    out = list(fast)
+    for c, reason in chosen.items():
+        if c not in fast:
+            out.append(c)
+            why[c] = reason
+    return out, why
+
+
+def its_args(tree, paths):
+    """The Gradle arguments that run the ITs a check of the change runs (it_selection): the task, each class after
+    --tests. Why each beyond the fast list runs goes to stderr."""
+    classes, why = it_selection(tree, [p for p in paths if p])
+    fast = len(classes) - sum(1 for c in classes if c in why)
+    print(f'# the bot\'s ITs: the fast list ({fast}) and {len(classes) - fast} more', file=sys.stderr)
+    for k, w in why.items():
+        print(f'# {k}: {w}' if '/' in k else f'# IT {k}: {w}', file=sys.stderr)
+    return [IT_TASK] + [x for c in classes for x in ('--tests', c)]
 
 
 # A shard's share by the estimate: about 4 minutes of its work beside its 2 minutes of setting up; the deal's fit
@@ -642,14 +985,23 @@ def serial(task):
 def estimate(tree, gradle_args, share=SHARD_SECONDS, most=MAX_SHARDS):
     """(seconds, shards): the work the Gradle arguments ask for by test-times.tsv, and the shards that end it in about
     SHARD_SECONDS each. A project's `build`/`check`/`test` counts its test tasks and its other tasks; a named task its
-    own weight and its project's other tasks'; --tests asks for one shard. A test task's seconds count a sixth, as the
-    deal counts them, but those of a task that runs in one JVM (SERIAL_TESTS, which no `build` runs) count whole."""
-    if '--tests' in gradle_args:
-        return 0.0, 1
-    tests, others = weights(os.path.join(tree, 'tools/checks/test-times.tsv'))
+    own weight and its project's other tasks'; a task named with --tests only the classes they select. A test task's
+    seconds count a sixth, as the deal counts them, but those of a task that runs in one JVM (SERIAL_TESTS, which no
+    `build` runs) count whole, and a CPU-bound one's (CPU_BOUND_TESTS) as long as it keeps the shard's processors busy:
+    its classes' seconds over the classes it runs at once, or its longest class's."""
+    times_file = os.path.join(tree, 'tools/checks/test-times.tsv')
+    tests, others = weights(times_file)
+    classes = class_times(times_file)
     dirs, users, _ = project_graph(tree)
     known = set(dirs.values())
     excluded = {gradle_args[i + 1] for i, a in enumerate(gradle_args) if a == '-x' and i + 1 < len(gradle_args)}
+    filters = {}
+    last = None
+    for i, a in enumerate(gradle_args):
+        if a == '--tests' and i + 1 < len(gradle_args):
+            filters.setdefault(last, []).append(gradle_args[i + 1])
+        elif a.startswith(':') and (i == 0 or gradle_args[i - 1] not in VALUED):
+            last = a
     wanted_projects, wanted_tests = set(), set()
     skip = False
     for a in gradle_args:
@@ -674,9 +1026,27 @@ def estimate(tree, gradle_args, share=SHARD_SECONDS, most=MAX_SHARDS):
                 wanted_tests |= {t for t in tests if t.rpartition(':')[0] == p and not serial(t)}
             elif a in tests:
                 wanted_tests.add(a)
+    for t in filters:
+        if t in known or t is None or t in excluded:
+            continue
+        if t in tests:
+            wanted_tests.add(t)
+        elif t.rpartition(':')[0] in known:
+            # A test task with no times: one shard for it, as before any full check measured it.
+            return 0.0, 1
     for x in excluded:
         wanted_tests.discard(x)
-    work = sum(tests[t] / (1.0 if serial(t) else 6.0) for t in wanted_tests)
+
+    def seconds(t):
+        chosen = classes.get(t, {})
+        if t in filters:
+            picks = test_filter(filters[t])
+            chosen = {c: s for c, s in chosen.items() if picks(c)}
+        if t in CPU_BOUND_TESTS:
+            return max([sum(s for s, _ in chosen.values()) / IT_PARALLEL] + [n for _, n in chosen.values()])
+        return sum(s for s, _ in chosen.values()) / (1.0 if serial(t) else 6.0)
+
+    work = sum(seconds(t) for t in wanted_tests)
     work += sum(s for t, s in others.items() if t.rpartition(':')[0] in wanted_projects and t not in excluded) / 4.0
     shards = max(1, min(most, -(-int(work) // int(share))))
     return work, shards
@@ -929,13 +1299,57 @@ def apply(delta_dir, tree):
     print(f'the change applied: {n} file(s) put in place, {len(deleted)} deleted')
 
 
+RUST_TWINS = 'tools/checks/rust-twins.tsv'
+RUST_PORT_LINE = re.compile(r'^Rust-port:\s*\S', re.MULTILINE)
+
+
+def rust_twins(tree):
+    """[(java tree, [rust trees])] of TREE's rust-twins.tsv; none when it has none."""
+    out = []
+    f = os.path.join(tree, RUST_TWINS)
+    if os.path.isfile(f):
+        for line in open(f, encoding='utf-8'):
+            line = line.split('#')[0].rstrip('\n')
+            if line.strip():
+                java, rust = line.split('\t')
+                out.append((java.strip().rstrip('/'), rust.split()))
+    return out
+
+
+def drift(tree, paths, messages):
+    """[(java tree, its changed .java files, rust trees)] for each twin row `paths` changes the Java of and none of its
+    Rust trees; none when `messages` has a `Rust-port:` line."""
+    if RUST_PORT_LINE.search(messages):
+        return []
+    under = lambda p, d: p == d or p.startswith(d + '/')
+    out = []
+    for java, rust in rust_twins(tree):
+        changed = [p for p in paths if under(p, java) and p.endswith('.java') and not p.endswith('BrowserTest.java')]
+        if changed and not any(under(p, r) for p in paths for r in rust):
+            out.append((java, changed, rust))
+    return out
+
+
 def main():
     a = sys.argv[1:]
+    if a[:1] == ['drift'] and len(a) == 3:
+        with open(a[2], encoding='utf-8') as f:
+            found = drift(a[1], [p.strip() for p in sys.stdin if p.strip()], f.read())
+        for java, changed, rust in found:
+            shown = ', '.join(changed[:5]) + (f' and {len(changed) - 5} more' if len(changed) > 5 else '')
+            print(f'{java}/ changes ({shown}) and none of {" ".join(rust)}')
+        sys.exit(1 if found else 0)
     if a[:1] == ['affected'] and len(a) == 2:
-        full, mine, tasks, why = affected(a[1], [p.strip() for p in sys.stdin])
+        paths = [p.strip() for p in sys.stdin]
+        full, mine, tasks, why = affected(a[1], paths)
         for p, w in sorted(why.items()):
             print(f'# {p}: {w}', file=sys.stderr)
+        if not full and IT_PROJECT in mine:
+            tasks = tasks + its_args(a[1], paths)
         print('FULL' if full else ' '.join(tasks))
+        return
+    if a[:1] == ['its'] and len(a) == 2:
+        print(' '.join(its_args(a[1], [p.strip() for p in sys.stdin])))
         return
     if a[:1] == ['estimate'] and len(a) >= 2:
         rest, share, most = a[2:], SHARD_SECONDS, MAX_SHARDS
@@ -951,8 +1365,8 @@ def main():
     if a[:1] == ['failed'] and len(a) == 2:
         print('\0'.join(failed(a[1])))
         return
-    if a[:1] == ['args'] and len(a) == 4:
-        args(a[1], a[2], a[3])
+    if a[:1] == ['args'] and len(a) in (4, 5):
+        args(*a[1:])
         return
     if a[:1] == ['cargo'] and len(a) == 3:
         with open(a[2], encoding='utf-8') as f:
@@ -966,6 +1380,11 @@ def main():
     if a[:1] == ['apply'] and len(a) == 3:
         apply(a[1], a[2])
         return
+    if a[:1] == ['built'] and len(a) >= 2:
+        missing = built(a[1], a[2:])
+        for m in missing:
+            print(m)
+        sys.exit(1 if missing else 0)
     if a[:1] == ['place'] and len(a) == 3:
         place(a[1], a[2])
         return
@@ -973,8 +1392,8 @@ def main():
         counts(a[1])
     elif a[:1] == ['report'] and len(a) == 2:
         sys.exit(report(a[1]))
-    elif a[:1] == ['times'] and len(a) == 4:
-        times(a[1], a[2], a[3])
+    elif a[:1] == ['times'] and len(a) in (4, 5):
+        times(a[1], a[2], a[3], a[4] if len(a) == 5 else None)
     elif a[:1] == ['long'] and len(a) == 4:
         long_classes(a[1], a[2], a[3])
     else:

@@ -1,0 +1,923 @@
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 100 760 10009
+stat 0 0 5 5
+stat 0 2 1 1
+stat 0 3 1 5
+stat 0 5 15 40
+stat 0 6 35 60
+inv 0 13 1 0 0
+inv 0 75 1 0 0
+inv 0 5 1 0 0
+player 1 120 780 235
+stat 1 0 4 60
+stat 1 1 2 20
+stat 1 2 17 40
+stat 1 4 40 40
+stat 1 5 35 60
+stat 1 6 4 5
+inv 1 11 2 0 0
+inv 1 981 1 0 0
+inv 1 11 5 0 0
+inv 1 7 1 0 0
+inv 1 8 1 0 0
+inv 1 1 1 0 0
+inv 1 16 1 0 0
+player 2 70 740 10009
+stat 2 0 0 1
+stat 2 1 1 1
+stat 2 3 2 5
+stat 2 4 0 5
+stat 2 5 29 60
+stat 2 6 0 1
+inv 2 31 1000 0 0
+inv 2 14 1 0 0
+player 3 150 800 203
+stat 3 0 2 5
+stat 3 1 6 20
+stat 3 2 17 20
+stat 3 3 2 5
+stat 3 5 11 20
+stat 3 6 15 20
+inv 3 6 1 1 0
+player 4 49 815 10009
+stat 4 0 51 60
+stat 4 1 39 40
+stat 4 3 3 5
+stat 4 5 7 20
+inv 4 64 1 0 0
+inv 4 24 1 0 0
+inv 4 1 1 0 0
+watch 100 760
+watch 120 780
+watch 70 740
+watch 150 800
+watch 49 815
+dump
+stat 0 3 99 99
+inv 0 341 1 0 0
+inv 0 1082 1 0 0
+eq 0 2 1019 1
+inv 0 28 1 0 1
+set 0 group 1
+joined 0
+stat 1 3 99 99
+eq 1 6 2 1
+joined 1
+stat 2 3 99 99
+inv 2 1082 1 0 0
+inv 2 1016 1 0 0
+inv 2 1085 1 0 0
+inv 2 1085 1 0 0
+inv 2 140 1 0 0
+inv 2 1 1 0 1
+cache 2 desert_heat_counter l 5
+joined 2
+stat 3 3 99 99
+inv 3 141 1 0 0
+eq 3 7 4 1
+eq 3 5 2 1
+eq 3 7 5 1
+eq 3 2 6 1
+eq 3 8 7 1
+eq 3 9 9 1
+joined 3
+stat 4 3 99 99
+inv 4 1083 1 0 0
+inv 4 1082 1 0 0
+inv 4 1020 1 0 1
+inv 4 1019 1 0 1
+joined 4
+in 3 Equip ITEM_EQUIP_FROM_INVENTORY -2
+tick 21
+tick 1
+inv 0 342 1 0 0
+tick 46
+tick 2
+place 4 49 815
+tick 53
+tick 1
+place 3 49 815
+tick 34
+tick 2
+stat 4 3 68 99
+tick 55
+place 2 100 760
+tick 14
+stat 1 3 98 99
+tick 60
+place 1 150 800
+tick 20
+place 3 100 760
+tick 47
+tick 2
+inv 0 1083 1 0 0
+tick 56
+tick 2
+in 0 Equip ITEM_EQUIP_FROM_INVENTORY 4
+tick 6
+tick 2
+tick 33
+tick 2
+stat 3 3 87 99
+tick 33
+tick 2
+stat 1 3 84 99
+tick 24
+tick 1
+place 4 120 780
+tick 32
+tick 2
+place 0 120 780
+tick 45
+tick 2
+place 2 189 815
+tick 35
+place 0 70 740
+tick 3
+tick 1
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 59
+tick 1
+tick 58
+tick 1
+inv 4 341 1 0 0
+tick 4
+tick 2
+stat 3 3 90 99
+tick 36
+tick 1
+inv 3 1084 1 0 0
+tick 45
+tick 1
+place 2 150 800
+tick 25
+tick 1
+place 3 59 733
+tick 15
+tick 2
+place 4 70 740
+tick 30
+inv 1 342 1 0 0
+tick 22
+tick 2
+tick 46
+place 3 49 815
+tick 58
+tick 1
+stat 4 3 94 99
+tick 4
+tick 1
+place 4 170 790
+tick 17
+tick 3
+tick 1
+place 1 49 815
+tick 23
+tick 2
+tick 31
+tick 1
+tick 58
+tick 2
+in 2 Equip ITEM_EQUIP_FROM_INVENTORY 3
+tick 46
+tick 1
+inv 0 342 1 0 0
+tick 49
+tick 2
+place 2 70 740
+tick 60
+tick 1
+tick 44
+tick 2
+inv 0 140 1 0 0
+tick 59
+tick 2
+place 4 100 760
+tick 59
+tick 2
+place 3 59 733
+tick 8
+tick 2
+inv 3 50 1 0 0
+tick 30
+tick 46
+tick 1
+inv 0 1083 1 0 0
+tick 6
+in 4 Equip ITEM_EQUIP_FROM_INVENTORY 1
+tick 21
+tick 1
+inv 0 342 1 0 0
+tick 6
+place 3 49 815
+tick 6
+tick 1
+tick 16
+stat 2 3 91 99
+tick 43
+tick 1
+place 3 189 815
+tick 50
+in 3 Equip ITEM_EQUIP_FROM_INVENTORY 14
+tick 41
+tick 8
+tick 2
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 15
+tick 2
+tick 40
+tick 2
+place 4 85 805
+tick 18
+tick 1
+stat 0 3 73 99
+tick 59
+tick 1
+place 1 62 725
+tick 28
+tick 1
+place 2 85 805
+tick 48
+tick 1
+in 4 Equip ITEM_EQUIP_FROM_INVENTORY 30
+tick 18
+tick 2
+tick 4
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 100 760 10009
+stat 0 3 20 20
+stat 0 4 5 20
+stat 0 5 0 1
+stat 0 6 9 20
+inv 0 5 1 0 0
+inv 0 13 1 0 0
+inv 0 24 1 0 0
+inv 0 10 2 0 0
+inv 0 16 1 0 0
+inv 0 5 1 0 0
+inv 0 5 1 0 0
+inv 0 75 1 0 0
+inv 0 24 1 0 0
+inv 0 16 1 0 0
+inv 0 10 1000 0 0
+player 1 120 780 235
+stat 1 1 24 40
+stat 1 3 14 40
+stat 1 4 20 20
+stat 1 6 1 20
+inv 1 10 1 0 0
+inv 1 31 2 0 0
+inv 1 5 1 0 0
+inv 1 13 1 0 0
+player 2 70 740 10009
+stat 2 0 1 1
+stat 2 1 3 5
+stat 2 2 55 60
+stat 2 3 15 40
+stat 2 4 17 40
+stat 2 5 15 20
+stat 2 6 0 1
+inv 2 7 1 0 0
+inv 2 45 1 0 0
+inv 2 14 1 0 0
+inv 2 6 1 0 0
+inv 2 2 1 0 0
+player 3 150 800 203
+stat 3 1 1 5
+stat 3 3 10 60
+stat 3 4 10 20
+stat 3 6 3 5
+inv 3 13 1 0 0
+player 4 49 815 10009
+stat 4 0 0 1
+stat 4 3 1 5
+stat 4 4 10 60
+stat 4 5 15 20
+stat 4 6 18 20
+inv 4 31 1000 0 0
+inv 4 77 1 0 0
+watch 100 760
+watch 120 780
+watch 70 740
+watch 150 800
+watch 49 815
+dump
+stat 0 3 99 99
+inv 0 1083 1 0 0
+inv 0 28 1 0 1
+cache 0 desert_heat_counter l -3
+set 0 group 1
+joined 0
+stat 1 3 99 99
+inv 1 1084 1 0 0
+inv 1 4 1 0 1
+inv 1 5 1 0 1
+joined 1
+stat 2 3 99 99
+inv 2 1085 1 0 0
+inv 2 1085 1 0 0
+inv 2 1016 1 0 0
+inv 2 1084 1 0 0
+inv 2 1083 1 0 0
+inv 2 50 1 0 0
+inv 2 28 1 0 1
+eq 2 2 7 1
+eq 2 5 8 1
+inv 2 9 1 0 1
+joined 2
+stat 3 3 99 99
+inv 3 141 1 0 0
+inv 3 140 1 0 0
+inv 3 342 1 0 0
+inv 3 1084 1 0 0
+inv 3 1083 1 0 0
+eq 3 2 1019 1
+inv 3 28 1 0 1
+eq 3 1 6 1
+inv 3 9 1 0 1
+set 3 group 2
+joined 3
+stat 4 3 99 99
+inv 4 5 1 0 1
+eq 4 9 9 1
+set 4 group 2
+joined 4
+tick 59
+in 0 Equip ITEM_EQUIP_FROM_INVENTORY 4
+tick 42
+tick 1
+place 4 120 780
+tick 39
+place 3 59 733
+tick 24
+in 3 Equip ITEM_EQUIP_FROM_INVENTORY 1
+tick 20
+place 1 59 733
+tick 21
+tick 1
+place 2 170 790
+tick 53
+in 0 Equip ITEM_EQUIP_FROM_INVENTORY 11
+tick 7
+tick 2
+stat 2 3 99 99
+tick 21
+tick 2
+inv 3 341 1 0 0
+tick 37
+tick 2
+tick 10
+in 3 Equip ITEM_EQUIP_FROM_INVENTORY 4
+tick 7
+tick 1
+tick 36
+tick 2
+tick 54
+tick 19
+tick 1
+tick 15
+stat 0 3 80 99
+tick 54
+tick 2
+stat 4 3 65 99
+tick 21
+tick 2
+in 2 Equip ITEM_EQUIP_FROM_INVENTORY 4
+tick 15
+tick 2
+tick 11
+tick 1
+place 4 100 760
+tick 15
+tick 2
+place 4 100 760
+tick 46
+tick 2
+place 3 85 805
+tick 44
+place 0 49 815
+tick 18
+tick 1
+tick 9
+place 1 100 760
+tick 1
+tick 1
+place 2 70 740
+tick 5
+tick 2
+place 2 49 815
+tick 54
+tick 1
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+inv 1 342 1 0 0
+tick 58
+tick 1
+place 3 70 740
+tick 14
+place 0 59 733
+tick 15
+tick 1
+place 4 75 722
+tick 42
+tick 2
+place 2 120 780
+tick 15
+tick 1
+in 1 Equip ITEM_EQUIP_FROM_INVENTORY -2
+tick 34
+tick 2
+place 1 100 760
+tick 14
+place 0 100 760
+tick 48
+place 3 120 780
+tick 60
+tick 2
+inv 2 50 1 0 0
+tick 10
+tick 2
+place 1 49 815
+tick 19
+place 2 120 780
+tick 33
+tick 1
+place 0 70 740
+tick 9
+inv 1 1085 1 0 0
+tick 32
+stat 0 3 81 99
+tick 57
+tick 44
+tick 1
+tick 18
+tick 2
+stat 0 3 95 99
+tick 48
+tick 1
+place 2 85 805
+tick 43
+tick 1
+tick 8
+tick 1
+in 4 Equip ITEM_EQUIP_FROM_INVENTORY 4
+tick 34
+tick 2
+place 1 59 733
+tick 3
+place 4 70 740
+tick 28
+tick 1
+tick 59
+tick 1
+place 2 150 800
+tick 29
+tick 28
+tick 2
+place 4 85 805
+tick 45
+tick 2
+inv 1 1082 1 0 0
+tick 26
+tick 2
+place 0 49 815
+tick 50
+tick 1
+in 1 Equip ITEM_EQUIP_FROM_INVENTORY 1
+tick 23
+in 1 Equip ITEM_EQUIP_FROM_INVENTORY 0
+tick 55
+place 1 62 725
+tick 55
+tick 4
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 100 760 10009
+stat 0 0 23 40
+stat 0 1 1 60
+stat 0 2 5 20
+stat 0 5 13 60
+inv 0 312 1 0 0
+inv 0 45 1 0 0
+inv 0 64 1 0 0
+inv 0 4 1 0 0
+inv 0 166 1 0 0
+inv 0 9 1 0 0
+inv 0 10 1000 0 0
+inv 0 18 1 0 0
+player 1 120 780 235
+stat 1 0 3 20
+stat 1 1 7 40
+stat 1 2 18 20
+stat 1 4 7 20
+player 2 70 740 10009
+stat 2 3 9 40
+stat 2 5 4 40
+stat 2 6 4 5
+inv 2 75 1 0 0
+inv 2 14 1 0 0
+player 3 150 800 203
+stat 3 0 6 20
+stat 3 2 6 20
+stat 3 3 0 5
+stat 3 5 7 20
+inv 3 2 1 0 0
+watch 100 760
+watch 120 780
+watch 70 740
+watch 150 800
+dump
+stat 0 3 99 99
+inv 0 1083 1 0 0
+inv 0 21 1 0 0
+inv 0 1083 1 0 0
+inv 0 342 1 0 0
+inv 0 341 1 0 0
+inv 0 1085 1 0 0
+joined 0
+stat 1 3 99 99
+inv 1 1084 1 0 0
+inv 1 342 1 0 0
+eq 1 1 1020 1
+eq 1 8 5 1
+joined 1
+stat 2 3 99 99
+inv 2 342 1 0 0
+inv 2 1016 1 0 0
+inv 2 28 1 0 1
+inv 2 9 1 0 1
+cache 2 desert_heat_counter l 139
+joined 2
+stat 3 3 99 99
+inv 3 341 1 0 0
+inv 3 1083 1 0 0
+inv 3 342 1 0 0
+inv 3 1016 1 0 0
+cache 3 desert_heat_counter l 5
+joined 3
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+tick 15
+tick 2
+inv 0 1082 1 0 0
+tick 30
+tick 1
+in 0 Equip ITEM_EQUIP_FROM_INVENTORY 0
+tick 10
+tick 2
+inv 1 341 1 0 0
+tick 6
+tick 18
+tick 1
+in 3 Equip ITEM_EQUIP_FROM_INVENTORY 0
+tick 53
+tick 1
+place 2 189 815
+tick 55
+tick 1
+place 0 170 790
+tick 28
+tick 2
+inv 0 1083 1 0 0
+tick 24
+tick 2
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+stat 0 3 61 99
+tick 60
+tick 2
+tick 51
+place 2 70 740
+tick 55
+tick 2
+place 1 120 780
+tick 7
+place 0 85 805
+tick 9
+inv 1 1083 1 0 0
+tick 32
+tick 2
+place 2 150 800
+tick 46
+place 3 70 740
+tick 26
+tick 2
+place 1 59 733
+tick 11
+inv 0 21 1 0 0
+tick 23
+tick 2
+in 2 Equip ITEM_EQUIP_FROM_INVENTORY 0
+tick 6
+tick 2
+tick 22
+tick 1
+stat 1 3 69 99
+tick 33
+place 3 59 733
+tick 13
+inv 3 141 1 0 0
+tick 38
+tick 2
+tick 3
+tick 47
+tick 1
+place 2 70 740
+tick 43
+tick 2
+place 1 59 733
+tick 47
+tick 2
+tick 28
+tick 1
+tick 45
+tick 1
+tick 37
+tick 1
+place 2 49 815
+tick 6
+tick 2
+tick 46
+tick 1
+place 1 70 740
+tick 41
+inv 3 1082 1 0 0
+tick 60
+tick 2
+inv 3 141 1 0 0
+tick 21
+tick 1
+tick 29
+tick 1
+place 3 49 815
+tick 57
+tick 1
+place 0 189 815
+tick 14
+tick 2
+stat 2 3 65 99
+tick 60
+tick 44
+inv 2 1016 1 0 0
+tick 40
+place 3 120 780
+tick 50
+tick 2
+place 2 150 800
+tick 3
+tick 2
+place 3 150 800
+tick 32
+tick 2
+place 3 150 800
+tick 55
+inv 1 341 1 0 0
+tick 31
+place 1 62 725
+tick 50
+tick 1
+place 1 49 815
+tick 55
+place 3 120 780
+tick 51
+tick 1
+place 3 120 780
+tick 46
+inv 2 141 1 0 0
+tick 19
+tick 32
+place 0 59 733
+tick 1
+tick 1
+place 3 100 760
+tick 29
+tick 59
+tick 2
+place 3 150 800
+tick 29
+tick 1
+place 2 120 780
+tick 48
+tick 1
+tick 35
+inv 0 342 1 0 0
+tick 31
+tick 4
+world uranium.conf 0
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+player 0 100 760 10009
+stat 0 2 0 1
+stat 0 5 19 40
+player 1 120 780 235
+stat 1 1 39 60
+stat 1 4 8 20
+inv 1 16 1 0 0
+inv 1 28 1 0 0
+inv 1 64 1 0 0
+inv 1 77 1 0 0
+inv 1 31 1000 0 0
+inv 1 166 1 0 0
+inv 1 2 1 0 0
+inv 1 2 1 0 0
+inv 1 5 1 0 0
+inv 1 20 1 0 0
+inv 1 2 1 0 0
+inv 1 77 1 1 0
+player 2 70 740 10009
+stat 2 0 36 40
+stat 2 1 3 5
+stat 2 3 0 1
+stat 2 6 1 1
+inv 2 14 1 0 0
+player 3 150 800 203
+stat 3 2 0 5
+stat 3 3 52 60
+stat 3 6 1 1
+watch 100 760
+watch 120 780
+watch 70 740
+watch 150 800
+dump
+stat 0 3 99 99
+inv 0 341 1 0 0
+inv 0 50 1 0 0
+inv 0 341 1 0 0
+inv 0 4 1 0 1
+inv 0 9 1 0 1
+joined 0
+stat 1 3 99 99
+inv 1 342 1 0 0
+inv 1 21 1 0 0
+inv 1 21 1 0 0
+inv 1 141 1 0 0
+inv 1 342 1 0 0
+inv 1 1020 1 0 1
+eq 1 9 2 1
+eq 1 0 7 1
+joined 1
+stat 2 3 99 99
+inv 2 21 1 0 0
+inv 2 141 1 0 0
+inv 2 1084 1 0 0
+inv 2 1082 1 0 0
+inv 2 5 1 0 1
+cache 2 desert_heat_counter l 5
+set 2 group 2
+joined 2
+stat 3 3 99 99
+inv 3 1016 1 0 0
+inv 3 50 1 0 0
+inv 3 21 1 0 0
+inv 3 50 1 0 0
+inv 3 1084 1 0 0
+eq 3 9 7 1
+joined 3
+inv 1 1082 1 0 0
+tick 19
+tick 2
+place 0 70 740
+tick 42
+tick 1
+stat 2 3 81 99
+tick 11
+in 3 Equip ITEM_EQUIP_FROM_INVENTORY 14
+tick 36
+tick 1
+place 1 75 722
+tick 54
+tick 1
+place 3 100 760
+tick 59
+place 3 59 733
+tick 43
+stat 2 3 93 99
+tick 49
+tick 2
+place 0 100 760
+tick 58
+tick 1
+place 1 62 725
+tick 21
+tick 2
+tick 45
+tick 2
+place 0 120 780
+tick 44
+tick 2
+place 2 59 733
+tick 7
+tick 2
+inv 3 342 1 0 0
+tick 3
+tick 2
+place 1 70 740
+tick 20
+tick 2
+place 1 70 740
+tick 33
+inv 1 50 1 0 0
+tick 35
+tick 1
+stat 3 3 64 99
+tick 15
+tick 2
+inv 2 1084 1 0 0
+tick 26
+tick 1
+place 2 189 815
+tick 35
+tick 1
+stat 2 3 72 99
+tick 54
+place 2 150 800
+tick 25
+inv 2 1083 1 0 0
+tick 16
+tick 59
+stat 3 3 79 99
+tick 51
+place 0 189 815
+tick 31
+tick 1
+inv 1 1083 1 0 0
+tick 6
+tick 1
+place 3 49 815
+tick 19
+tick 1
+stat 1 3 62 99
+tick 21
+tick 1
+place 1 49 815
+tick 16
+tick 2
+inv 0 141 1 0 0
+tick 24
+tick 1
+tick 39
+tick 2
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+place 3 70 740
+tick 7
+tick 1
+tick 38
+native TALK_NPC OP_NPC OP_LOC OP_BOUND USE_LOC USE_BOUND USE_NPC USE_PLAYER TAKE_OBJ ATTACK_NPC ATTACK_PLAYER KILL_NPC ESCAPE_NPC COMMAND WEAR_OBJ REMOVE_OBJ TIMED_EVENT PLAYER_RANGE_NPC PLAYER_RANGE_PLAYER SPELL_NPC OP_INV DROP_OBJ SPELL_INV SPELL_PLAYER SPELL_LOC USE_OBJ USE_INV CAT_GROWTH WINE_FERMENT
+place 0 189 815
+tick 18
+in 2 Equip ITEM_EQUIP_FROM_INVENTORY 7
+tick 9
+tick 2
+tick 36
+tick 1
+tick 9
+tick 1
+place 1 150 800
+tick 37
+tick 2
+tick 10
+tick 2
+tick 28
+tick 54
+tick 2
+place 2 100 760
+tick 28
+tick 2
+inv 3 1016 1 0 0
+tick 7
+tick 1
+place 2 120 780
+tick 60
+tick 50
+tick 1
+place 2 150 800
+tick 18
+place 0 120 780
+tick 40
+tick 2
+stat 2 3 77 99
+tick 36
+tick 1
+tick 38
+tick 1
+tick 27
+stat 0 3 72 99
+tick 11
+tick 1
+in 3 Equip ITEM_EQUIP_FROM_INVENTORY 5
+tick 32
+in 2 Equip ITEM_EQUIP_FROM_INVENTORY 3
+tick 13
+tick 1
+tick 22
+tick 1
+place 0 120 780
+tick 3
+inv 2 1082 1 0 0
+tick 20
+place 3 150 800
+tick 31
+in 3 Equip ITEM_EQUIP_FROM_INVENTORY 5
+tick 5
+tick 2
+place 0 49 815
+tick 23
+tick 4

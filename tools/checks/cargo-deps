@@ -8,9 +8,11 @@
 #       Those tasks' cargo commands as the tree's Gradle configures them (cargo.init.gradle), one a line, to OUT.
 #   cargo-deps key TREE COMMANDS
 #       The cache key's part that says what it holds: the lock file, every manifest of the workspace, Rust, cargo's
-#       settings and the commands.
+#       settings, the commands and this script.
 #   cargo-deps build TREE COMMANDS LOG
-#       Each command in its folder, a test's with --no-run, then the tree's target/ cut down to the packages' builds
+#       The components of Rust the commands run (clippy: the toolbox's Rust is the minimal profile, as the build's
+#       :rust:rustComponents adds them), then each command in its folder, a test's with --no-run, then the tree's
+#       target/ cut down to the packages' builds
 #       (checks.py cargo-keep). What cargo prints goes to LOG, which names the workspace's crates: the public log gets
 #       each command's number and whether it failed. A command that fails does not stop the others: what it built of
 #       the packages is kept.
@@ -38,12 +40,16 @@ case $cmd in
         LC_ALL=C sort | xargs sha256sum
       sha256sum Cargo.lock rust-toolchain.toml .cargo/config.toml
       sha256sum < "$commands"
+      sha256sum < "$here/cargo-deps"
     } | sha256sum | cut -c1-16
     ;;
   build)
     [ $# -eq 3 ] || usage
     tree=$1 commands=$2 log=$3 failed=0 n=0
     : > "$log"
+    if awk -F'\t' '$3 == "clippy"' "$commands" | grep -q .; then
+      (cd "$tree" && rustup component add clippy) >> "$log" 2>&1 || echo "cargo-deps: clippy did not install" >&2
+    fi
     while IFS=$'\t' read -r -a w; do
       n=$((n + 1))
       dir=${w[0]} run=("${w[@]:1}")

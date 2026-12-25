@@ -210,8 +210,9 @@ pub fn closed_code(end: Option<End>) -> i32 {
 pub const RUNAWAY: &str = "More than 8 shares of work in one tick: a loop that never ends?";
 
 /// A bot's state as its owner reads why it is so (`EngineLinks.Status.reason`): none while it runs; a refused login
-/// as `Login refused:` and the world's answer in words; a close as the world's reason; a fault as the script's error,
-/// its runaway as out of CPU and the engine's own as an engine error, without the engine's tick.
+/// as `Login refused:` and the world's answer in words; a close as the world's reason; a detach as its logout refused,
+/// its character left in the world; a fault as the script's error, its runaway as out of CPU and the engine's own as an
+/// engine error, without the engine's tick.
 pub fn status_reason(state: i32, end: i32, code: i32, why: &str) -> String {
     if state == STATE_RUNNING {
         return String::new();
@@ -222,7 +223,8 @@ pub fn status_reason(state: i32, end: i32, code: i32, why: &str) -> String {
     match end {
         END_REFUSED => format!("Login refused: {}", refusal(code)),
         END_CLOSED => closed(code).to_string(),
-        END_DETACHED => "Engine stopped".to_string(),
+        // Let go of where its leaving's logout was refused (a fight) or unanswered: the character stays a while.
+        END_DETACHED => "Logout refused: stays until it can log out".to_string(),
         _ => why.to_string(),
     }
 }

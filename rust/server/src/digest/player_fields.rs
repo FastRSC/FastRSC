@@ -18,7 +18,7 @@ const CACHE_BOOLEAN: i64 = 2;
 const CACHE_LONG: i64 = 3;
 const CACHE_OTHER: i64 = 4;
 
-pub(super) fn write(category: usize, p: &Player, world: &GameWorld, o: &mut dyn Fields) {
+pub(super) fn write(category: usize, p: &Player, world: &GameWorld, o: &mut impl Fields) {
     o.str("key", &p.username);
     match category {
         PLAYERS_POS => {
@@ -167,7 +167,7 @@ pub(super) fn write(category: usize, p: &Player, world: &GameWorld, o: &mut dyn 
 }
 
 /// A mob as the digest names it: kind 0 none, 1 player, 2 NPC, and its server index.
-pub(super) fn mob(kind: &str, index: &str, m: Option<MobRef>, world: &GameWorld, o: &mut dyn Fields) {
+pub(super) fn mob(kind: &str, index: &str, m: Option<MobRef>, world: &GameWorld, o: &mut impl Fields) {
     o.num(
         Some(kind),
         match m {
@@ -180,7 +180,7 @@ pub(super) fn mob(kind: &str, index: &str, m: Option<MobRef>, world: &GameWorld,
 }
 
 /// A preset's slots; an empty one is written as (-1, 0, false).
-fn preset(name: &str, slots: &[Option<ItemRef>], o: &mut dyn Fields) {
+fn preset(name: &str, slots: &[Option<ItemRef>], o: &mut impl Fields) {
     o.list(name, slots.len() as i32);
     for item in slots {
         o.item();
@@ -192,7 +192,7 @@ fn preset(name: &str, slots: &[Option<ItemRef>], o: &mut dyn Fields) {
     o.close();
 }
 
-fn pairs(name: &str, value: &str, map: &BTreeMap<i32, i32>, o: &mut dyn Fields) {
+fn pairs(name: &str, value: &str, map: &BTreeMap<i32, i32>, o: &mut impl Fields) {
     o.list(name, map.len() as i32);
     for (k, v) in map {
         o.item();

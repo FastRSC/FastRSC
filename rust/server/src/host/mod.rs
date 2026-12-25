@@ -1,6 +1,7 @@
 //! A world's host on a machine: its game thread and inbox, its live ticks, its log file, and what a live boot
 //! checks first.
 
+pub mod allocations;
 pub mod args;
 pub mod audit_tool;
 pub mod audit_writer;

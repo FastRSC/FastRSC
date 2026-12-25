@@ -6,6 +6,8 @@ import type {CharacterState} from "../staff/api";
 import {CACHE_COLUMNS, CACHE_FIRST, QUEST_COLUMNS, QUESTS_FIRST, sortCache, sortQuests} from "../staff/logic";
 import {type Editor, whole} from "./Edits";
 import {RowsEdit, RowValue, type ValueAt} from "./InPlace";
+import {Empty} from "../ui/Empty";
+import {Select} from "../ui/Select";
 
 /** A quest a character's stages are of. */
 export interface QuestRow {
@@ -180,7 +182,7 @@ export const CacheTable = memo(function CacheTable({
                     ))
                 }
             </RowsEdit>
-            {cache.length === 0 && <div className="st-empty muted">—</div>}
+            {cache.length === 0 && <Empty />}
             {editor && <NewCacheKey editor={editor} />}
         </>
     );
@@ -280,15 +282,13 @@ function NewCacheKey({editor}: {editor: Editor}) {
                     onKeyDown={onEnter}
                 />
             </label>
-            <label className="field st-rank-field">
-                <select aria-label="Type" value={type} onChange={(e) => setType(e.target.value as CacheType)}>
-                    {CACHE_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                            {t}
-                        </option>
-                    ))}
-                </select>
-            </label>
+            <Select sm label="Type" value={type} onChange={(v) => setType(v as CacheType)}>
+                {CACHE_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                        {t}
+                    </option>
+                ))}
+            </Select>
             <span className="st-cache-add">
                 <label className="field st-reason">
                     <input

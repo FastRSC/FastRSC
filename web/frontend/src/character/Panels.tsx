@@ -41,7 +41,7 @@ export function Fact({label, children}: {label: string; children: ReactNode}) {
     );
 }
 
-type PanelTab = "stats" | "inventory" | "equipment" | "bank";
+export type PanelTab = "stats" | "inventory" | "equipment" | "bank";
 const PANELS: {key: PanelTab; label: string}[] = [
     {key: "stats", label: "Stats"},
     {key: "inventory", label: "Inventory"},
@@ -181,7 +181,7 @@ export function Panels({
     const spawn = edit?.powers.spawn === true;
     return (
         <section className="card st-card st-panels">
-            <PanelTabs tab={tab} equipment={equipment} more={more} tabIcons={tabIcons} onPick={setPicked} />
+            <MemoPanelTabs tab={tab} equipment={equipment} more={more} tabIcons={tabIcons} onPick={setPicked} />
             <div className="cd-panes st-panes">
                 <section className={"cd-pane" + (tab === "stats" ? " on" : "")} aria-label="Stats">
                     <h3 className="cd-pane-title">Stats</h3>
@@ -255,19 +255,22 @@ export function Panels({
     );
 }
 
-/** The panels' tabs: a tab with an icon in `tabIcons` shows only that, named in a tip. */
-const PanelTabs = memo(function PanelTabs({
+/**
+ * The game's panels as tabs, then any `more`: a tab with an icon in `tabIcons` shows only that, named in a tip. The
+ * character pages', a bot's and staff's.
+ */
+export function PanelTabs<K extends string = never>({
     tab,
-    equipment,
-    more,
-    tabIcons,
+    equipment = true,
+    more = NO_TABS,
+    tabIcons = NO_ICONS,
     onPick,
 }: {
-    tab: string;
-    equipment: boolean;
-    more: readonly PanelMore[];
-    tabIcons: Readonly<Record<string, ReactNode>>;
-    onPick: (key: string) => void;
+    tab: PanelTab | NoInfer<K>;
+    equipment?: boolean;
+    more?: readonly {key: K; label: string}[];
+    tabIcons?: Readonly<Record<string, ReactNode>>;
+    onPick: (key: PanelTab | NoInfer<K>) => void;
 }) {
     return (
         <div className="cd-tabs" role="tablist" aria-label="Panels">
@@ -302,4 +305,6 @@ const PanelTabs = memo(function PanelTabs({
             })}
         </div>
     );
-});
+}
+const MemoPanelTabs = memo(PanelTabs<string>);
+const NO_TABS: readonly never[] = [];

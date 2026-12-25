@@ -104,7 +104,8 @@ pub fn skills_set_level(cx: &Cx, this: Skills, skill: i32, level: i32) -> Result
 }
 
 /// `Skills.setLevel` (Skills.java:106-122), the engine's for a player. An NPC's is floored at 0 and, for any skill
-/// but hits and prayer, resyncs its stat restoration.
+/// but hits and prayer, resyncs its stat restoration. Prayer keeps the engine's drain count,
+/// a deliberate deviation (design §2, U200).
 pub fn skills_set_level_i32_i32_bool(cx: &Cx, this: Skills, skill: i32, level: i32, send_update: bool) -> Result<()> {
     let of = of(this)?;
     let at = world(cx, |w| index(skill, levels(w, of).len()))?;
@@ -155,7 +156,8 @@ pub fn skills_decrement_level(cx: &Cx, this: Skills, skill: i32) -> Result<()> {
     skills_subtract_level(cx, this, skill, 1)
 }
 
-/// `Skills.normalize` (Skills.java:343-355): back to the maximum, sent, with no resync.
+/// `Skills.normalize` (Skills.java:343-355): back to the maximum, sent, with no resync. Prayer keeps the engine's
+/// drain count, a deliberate deviation (design §2, U200).
 pub fn skills_normalize(cx: &Cx, this: Skills, skill: i32) -> Result<()> {
     let of = of(this)?;
     let at = world(cx, |w| index(skill, levels(w, of).len()))?;
@@ -166,7 +168,9 @@ pub fn skills_normalize(cx: &Cx, this: Skills, skill: i32) -> Result<()> {
     })
 }
 
-/// `Skills.setExperience(int, int)` (Skills.java:132-151), the engine's: the int as the world holds experience.
+/// `Skills.setExperience(int, int)` (Skills.java:132-151), the engine's: the int as the world holds experience, on an
+/// uncapped world (`xp::uncapped`) read unsigned and set whole as a long,
+/// a deliberate deviation (design §2, D-uncapped-experience).
 pub fn skills_set_experience(cx: &Cx, this: Skills, skill: i32, exp: i32) -> Result<()> {
     let uncapped = world(cx, |w: &mut GameWorld| xp::uncapped(&w.config));
     skills_set_experience_i32_i64(cx, this, skill, xp::from_int(uncapped, exp))

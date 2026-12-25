@@ -96,6 +96,25 @@ pub fn skill_realms(name: &str) -> Realms {
     skills().0.get(name).copied().unwrap_or(Realms::ALL)
 }
 
+/// The banks of the library's `Bank` a realm alone has, by name (library.ts's `interface KimchiBanks`).
+fn kimchi_banks() -> &'static HashSet<&'static str> {
+    static BANKS: OnceLock<HashSet<&'static str>> = OnceLock::new();
+    BANKS.get_or_init(|| {
+        let body =
+            crate::modules::LIBRARY_SOURCE.split_once("\nexport interface KimchiBanks {\n").map_or("", |(_, b)| b);
+        body.lines()
+            .take_while(|l| *l != "}")
+            .filter_map(|l| l.trim().strip_prefix("readonly ")?.split_once(':'))
+            .map(|(name, _)| name)
+            .collect()
+    })
+}
+
+/// The realms the library's bank `name` (`Bank.NAME`) is on.
+pub fn bank_realms(name: &str) -> Realms {
+    if kimchi_banks().contains(name) { Realms::kimchi() } else { Realms::ALL }
+}
+
 /// The program's realm errors: each use of a name, in code that runs on a realm without it. `entry` is the entry's
 /// path, `main` its onTick, `realms` what it runs on; `sources` each file's text, for the names and lines messages give.
 pub struct Check<'p> {
@@ -392,10 +411,18 @@ impl Flow<'_> {
                     }
                 }
             }
-            Expr::Member { e, args, .. } => {
+            Expr::Member { e, name, args, .. } => {
                 self.cond(e, on);
                 if let Some(args) = args {
                     self.all(args, on);
+                }
+                // A bank of the library's `Bank` that a realm lacks.
+                if let Expr::Global { g, .. } = &e.k
+                    && let Some(global) = self.c.globals.get(*g as usize)
+                    && global.name == "Bank"
+                    && self.c.paths.get(global.file as usize).is_some_and(|p| p == crate::modules::LIBRARY)
+                {
+                    self.uses(n, bank_realms(name), on);
                 }
             }
             Expr::Def { kind, id, .. } => self.uses(n, def_realms(kind, *id), on),

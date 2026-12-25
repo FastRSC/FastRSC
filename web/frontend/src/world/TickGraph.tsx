@@ -3,6 +3,7 @@ import {Icon, Tooltip, wholeThousands} from "@rsc-map-renderer/world3d";
 import type {TickTimes} from "./tickTimes";
 import type {WorldInfo} from "./worldApi";
 import {gridLines, nextCeiling} from "./tickScale";
+import {readStored, writeStored} from "../stored.ts";
 
 /** Device-independent px a tick's bar takes, its gap included. */
 const PITCH = 2;
@@ -64,22 +65,12 @@ export function share(us: number, tickMs: number): string {
     return `${p < 1 ? p.toFixed(2) : p < 10 ? p.toFixed(1) : Math.round(p)}%`;
 }
 
-function readStored(): boolean | null {
-    try {
-        const v = localStorage.getItem(STORE_KEY);
-        return v === "open" ? true : v === "closed" ? false : null;
-    } catch {
-        return null;
-    }
+function readOpen(): boolean | null {
+    const v = readStored(STORE_KEY);
+    return v === "open" ? true : v === "closed" ? false : null;
 }
 
-function store(open: boolean): void {
-    try {
-        localStorage.setItem(STORE_KEY, open ? "open" : "closed");
-    } catch {
-        // A viewer without storage starts from the layout's default each time.
-    }
-}
+const store = (open: boolean): void => writeStored(STORE_KEY, open ? "open" : "closed");
 
 /**
  * The watched world's live ticks: a bar a tick of its time on the game thread, on a linear scale from 0 to the tick's
@@ -93,7 +84,7 @@ export function TickGraph({times, compact, world}: {times: TickTimes; compact: b
         (l) => times.subscribe(l),
         () => times.has(),
     );
-    const [open, setOpen] = useState(() => readStored() ?? !compact);
+    const [open, setOpen] = useState(() => readOpen() ?? !compact);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const lastRef = useRef<HTMLSpanElement | null>(null);
     const shareRef = useRef<HTMLSpanElement | null>(null);

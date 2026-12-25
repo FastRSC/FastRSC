@@ -141,6 +141,8 @@ pub struct Reader {
     needs_full: AtomicBool,
     /// Whether the feed closed: nothing more comes once its frames are read.
     closed: AtomicBool,
+    /// Whether a poll is to return at once, as an interrupted thread's wait does.
+    interrupted: AtomicBool,
     /// A watch asked for and not yet taken by the feed's thread: player indexes, ascending and distinct.
     pending: Mutex<Option<Vec<i32>>>,
     /// The players its last watch named, ascending, from the watch on: what [`WorldFeed::probed`] is made of.
@@ -157,6 +159,7 @@ impl Reader {
             binary,
             needs_full: AtomicBool::new(true),
             closed: AtomicBool::new(false),
+            interrupted: AtomicBool::new(false),
             pending: Mutex::new(None),
             asked: Mutex::new(Vec::new()),
             watch: Mutex::new(Watching::default()),
@@ -183,7 +186,7 @@ impl Reader {
     /// sent a full snapshot next.
     pub fn poll(&self, timeout: Duration) -> Option<Frame> {
         let mut f = lock(&self.frames);
-        if f.is_empty() {
+        if f.is_empty() && !self.interrupted.load(Ordering::SeqCst) {
             f = self.arrived.wait_timeout(f, timeout).unwrap_or_else(|e| e.into_inner()).0;
         }
         match f.pop_front()? {
@@ -193,6 +196,13 @@ impl Reader {
                 None
             }
         }
+    }
+
+    /// A poll waiting now returns, and every later one without waiting: `Thread.interrupt` of its reader's thread.
+    pub fn interrupt(&self) {
+        let _f = lock(&self.frames);
+        self.interrupted.store(true, Ordering::SeqCst);
+        self.arrived.notify_all();
     }
 
     /// The next frame queued, none waiting; for a feed with no thread of its own.

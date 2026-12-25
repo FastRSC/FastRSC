@@ -1,0 +1,213 @@
+component_count	1526
+component_id	3806208	0	739b8fa27979c529
+static_steps	3806208	0	e635fa27a8ca374a
+flags	92085	14136	f093e3d4c6cb7518
+can_step	828765	333186	7019264c6e4f0925
+check_adjacent	331506	151815	bfb340d9adc803c4
+reach_mob	1381275	252656	279d41761b3ff05
+check_path	73668	30418	991fa5409b27a965
+check_adjacent_distance	663012	362541	434df7a24d75c734
+can_reach_scenery	73668	51165	8f26b0991b13e7b4
+misc	184170	66828	f4122bbea5616d05
+engage_tiles_around	835345	0	2ac4558b6870d457
+range_tiles	109444	0	fbe481a60fb70811
+mob_targets	479666	7157	87ebf869e05802ea
+closest_mob	63120	0	4e89ffab0b99b91d
+scenery_targets	76308	5290	8ebbb7bab5f93e2c
+boundary_targets	687	0	7d94d4704967af3c
+items	67690	210	8cd1ea7cddf2af2a
+npcs	40601	66	8b222e05404b5654
+spell	0	0	Wind strike	1
+spell	1	1	Confuse	3
+spell	2	2	Water strike	5
+spell	3	3	Enchant lvl-1 amulet	7
+spell	4	4	Earth strike	9
+spell	5	5	Weaken	11
+spell	6	6	Fire strike	13
+spell	7	7	Bones to bananas	15
+spell	8	8	Wind bolt	17
+spell	9	9	Curse	19
+spell	10	10	Low level alchemy	21
+spell	11	11	Water bolt	23
+spell	12	12	Varrock teleport	25
+spell	13	13	Enchant lvl-2 amulet	27
+spell	14	14	Earth bolt	29
+spell	15	15	Lumbridge teleport	31
+spell	16	16	Telekinetic grab	33
+spell	17	17	Fire bolt	35
+spell	18	18	Falador teleport	37
+spell	19	19	Crumble undead	39
+spell	20	20	Wind blast	41
+spell	21	21	Superheat item	43
+spell	22	22	Camelot teleport	45
+spell	23	23	Water blast	47
+spell	24	24	Enchant lvl-3 amulet	49
+spell	25	25	Iban blast	50
+spell	26	26	Ardougne teleport	51
+spell	27	27	Earth blast	53
+spell	28	28	High level alchemy	55
+spell	29	29	Charge Water Orb	56
+spell	30	30	Enchant lvl-4 amulet	57
+spell	31	31	Watchtower teleport	58
+spell	32	32	Fire blast	59
+spell	33	33	Claws of Guthix	60
+spell	34	34	Saradomin strike	60
+spell	35	35	Flames of Zamorak	60
+spell	36	36	Charge earth Orb	60
+spell	37	37	Wind wave	62
+spell	38	38	Charge Fire Orb	63
+spell	39	39	Water wave	65
+spell	40	40	Charge air Orb	66
+spell	41	41	Vulnerability	66
+spell	42	42	Enchant lvl-5 amulet	68
+spell	43	43	Earth wave	70
+spell	44	44	Enfeeble	73
+spell	45	45	Fire wave	75
+spell	46	46	Stun	80
+spell	47	47	Charge	80
+location	BANK_AL_KHARID	Al Kharid bank	BANK	89	695	Rect[(89, 695)..(89, 695)]	AL_KHARID	null	true	[268]	[]	[1670, 1673, 1681, 1683]	false
+location	BANK_VARROCK_WEST	Varrock west bank	BANK	151	505	Rect[(151, 505)..(151, 505)]	VARROCK_WEST	null	true	[95]	[]	[589, 590, 592]	false
+location	BANK_VARROCK_EAST	Varrock east bank	BANK	102	513	Rect[(102, 513)..(102, 513)]	VARROCK_EAST	null	true	[95]	[]	[568, 570, 571]	false
+location	BANK_FALADOR_WEST	Falador west bank	BANK	332	553	Rect[(332, 553)..(332, 553)]	FALADOR_WEST	null	true	[95]	[]	[865, 866, 868, 869, 870]	false
+location	BANK_FALADOR_EAST	Falador east bank	BANK	283	567	Rect[(283, 567)..(283, 567)]	FALADOR_EAST	null	true	[95]	[]	[845, 846, 847, 848, 849]	false
+location	BANK_EDGEVILLE	Edgeville bank	BANK	219	449	Rect[(219, 449)..(219, 449)]	EDGEVILLE	null	true	[95]	[]	[380, 382, 383]	false
+location	BANK_DRAYNOR	Draynor bank	BANK	220	635	Rect[(220, 635)..(220, 635)]	DRAYNOR	null	true	[95]	[]	[1408, 1409, 1410]	false
+location	BANK_SEERS	Seers' Village bank	BANK	501	450	Rect[(501, 450)..(501, 450)]	SEERS_VILLAGE	null	true	[95]	[]	[465, 466, 467, 468, 469]	false
+location	BANK_CATHERBY	Catherby bank	BANK	440	492	Rect[(440, 492)..(440, 492)]	CATHERBY	null	true	[95]	[]	[653, 654, 656]	false
+location	BANK_ARDOUGNE_NORTH	East Ardougne north bank	BANK	581	574	Rect[(581, 574)..(581, 574)]	EAST_ARDOUGNE_NORTH	null	true	[95]	[]	[957, 958, 960, 1185]	false
+location	BANK_ARDOUGNE_SOUTH	East Ardougne south bank	BANK	552	613	Rect[(552, 613)..(552, 613)]	EAST_ARDOUGNE_SOUTH	null	true	[95]	[]	[1175, 1176, 1178, 1180]	false
+location	BANK_YANILLE	Yanille bank	BANK	587	754	Rect[(587, 754)..(587, 754)]	YANILLE	null	true	[95]	[]	[2016, 2017, 2018]	false
+location	BANK_MAGE_ARENA	Mage Arena bank (Gundai)	BANK	454	3378	Rect[(454, 3378)..(454, 3378)]	MAGE_ARENA	null	true	[792]	[]	[2944]	false
+location	BANK_ZANARIS	Zanaris (Lost City) bank	BANK	173	3524	Rect[(173, 3524)..(173, 3524)]	ZANARIS	null	true	[224]	[]	[3319, 3320, 3322]	false
+location	BANK_TREE_GNOME_STRONGHOLD	Tree Gnome Stronghold bank	BANK	714	1453	Rect[(714, 1453)..(714, 1453)]	TREE_GNOME_STRONGHOLD	null	true	[540]	[]	[2397, 2398]	false
+location	BANK_GRAND_TREE	Grand Tree Bank	BANK	715	1401	Rect[(715, 1401)..(715, 1401)]	GRAND_TREE_SECOND_FLOOR	null	true	[540]	[]	[2361, 2362, 2369, 2370]	false
+location	BANK_SHILO	Shilo Village bank	BANK	402	851	Rect[(402, 851)..(402, 851)]	SHILO_VILLAGE	null	true	[617]	[]	[2191, 2194, 2196]	false
+location	BANK_LEGENDS_GUILD	Legends' Guild bank	BANK	514	2423	Rect[(514, 2423)..(514, 2423)]	LEGENDS_GUILD	null	true	[95]	[]	[2474, 2475, 2476]	false
+location	BANK_SHANTAY_CHEST	Shantay Pass bank chest	BANK	59	731	Rect[(59, 731)..(59, 731)]	SHANTAY_PASS	(58, 731)	true	[]	[]	[]	true
+location	BANK_FISHING_GUILD	Fishing Guild bank chest	BANK	604	505	Rect[(604, 505)..(604, 505)]	null	(605, 505)	false	[]	[]	[]	true
+location	BANK_CRAFTING_GUILD	Crafting Guild bank chest	BANK	345	609	Rect[(345, 609)..(345, 609)]	null	(346, 609)	false	[]	[]	[]	true
+location	BANK_WOODCUTTING_GUILD	Woodcutting Guild bank chest (McGrubor)	BANK	555	455	Rect[(555, 455)..(555, 455)]	null	(556, 455)	false	[]	[]	[3703]	false
+location	GENERAL_STORE_LUMBRIDGE	Lumbridge general store	GENERAL_STORE	134	644	Rect[(134, 644)..(134, 644)]	null	null	true	[55]	[]	[1358]	false
+location	GENERAL_STORE_VARROCK	Varrock general store	GENERAL_STORE	127	517	Rect[(127, 517)..(127, 517)]	null	null	true	[51]	[]	[574]	false
+location	GENERAL_STORE_FALADOR	Falador general store	GENERAL_STORE	320	536	Rect[(320, 536)..(320, 536)]	null	null	true	[105]	[]	[853]	false
+location	GENERAL_STORE_AL_KHARID	Al Kharid general store	GENERAL_STORE	55	684	Rect[(55, 684)..(55, 684)]	null	null	true	[87]	[]	[1660]	false
+location	GENERAL_STORE_RIMMINGTON	Rimmington general store	GENERAL_STORE	330	663	Rect[(330, 663)..(330, 663)]	null	null	true	[145]	[]	[1440]	false
+location	GENERAL_STORE_KARAMJA	Karamja general store	GENERAL_STORE	360	716	Rect[(360, 716)..(360, 716)]	null	null	true	[168]	[]	[1708]	false
+location	GENERAL_STORE_EDGEVILLE	Edgeville general store	GENERAL_STORE	225	442	Rect[(225, 442)..(225, 442)]	null	null	true	[185]	[]	[376]	false
+location	GENERAL_STORE_ZANARIS	Zanaris (Lost City) General Store	GENERAL_STORE	166	3523	Rect[(166, 3523)..(166, 3523)]	null	null	true	[222, 223]	[]	[3318, 3321]	false
+location	GENERAL_STORE_DWARVEN_MINE	Dwarven Mine General Store	GENERAL_STORE	292	3340	Rect[(292, 3340)..(292, 3340)]	null	null	true	[143]	[]	[2768]	false
+location	GENERAL_STORE_ARDOUGNE	East Ardougne Adventurers' Store	GENERAL_STORE	581	600	Rect[(581, 600)..(581, 600)]	null	null	true	[336, 337]	[]	[1203, 1204]	false
+location	GENERAL_STORE_WEST_ARDOUGNE	Chadwell's General Store (West Ardougne)	GENERAL_STORE	683	589	Rect[(683, 589)..(683, 589)]	null	null	true	[661]	[]	[1269]	false
+location	GENERAL_STORE_TREE_GNOME_VILLAGE	Bolkoy's General Store (Tree Gnome Village)	GENERAL_STORE	635	1633	Rect[(635, 1633)..(635, 1633)]	null	null	true	[398]	[]	[2443]	false
+location	GENERAL_STORE_FISHING_TRAWLER	Fishing Trawler General Store (Port Khazard)	GENERAL_STORE	553	708	Rect[(553, 708)..(553, 708)]	null	null	true	[391]	[]	[1764]	false
+location	GENERAL_STORE_JIMINUA	Jiminua's Jungle Store (Shilo Village)	GENERAL_STORE	459	754	Rect[(459, 754)..(459, 754)]	null	null	true	[522]	[]	[1981]	false
+location	GENERAL_STORE_SHILO_VILLAGE	Obli's General Store (Shilo Village)	GENERAL_STORE	417	847	Rect[(417, 847)..(417, 847)]	null	null	true	[620]	[]	[2188]	false
+location	GENERAL_STORE_VALAINE_VARROCK	Valaine's House of Help (Varrock)	GENERAL_STORE	150	1498	Rect[(150, 1498)..(150, 1498)]	null	null	true	[112]	[]	[2399]	false
+location	GENERAL_STORE_BANDIT_CAMP	Noterazzo's General Store (Bandit Camp)	GENERAL_STORE	279	296	Rect[(279, 296)..(279, 296)]	null	null	true	[233]	[]	[242]	false
+location	GENERAL_STORE_MAGE_ARENA	Mage Arena Staves (Chamber Guardian)	GENERAL_STORE	471	3387	Rect[(471, 3387)..(471, 3387)]	null	null	true	[784]	[]	[2945, 2946]	false
+location	GENERAL_STORE_LEGENDS_GUILD	Fionella's General Store (Legends' Guild)	GENERAL_STORE	512	1481	Rect[(512, 1481)..(512, 1481)]	null	null	true	[788]	[]	[2394]	false
+location	GENERAL_STORE_ARHEIN_CATHERBY	Arhein's General Store (Catherby)	GENERAL_STORE	440	504	Rect[(440, 504)..(440, 504)]	null	null	true	[280]	[]	[657]	false
+location	SHOP_GEM_TRADER	Al Kharid Gem Trader	SHOP	81	667	Rect[(81, 667)..(81, 667)]	null	null	true	[308]	[]	[1330]	false
+location	SHOP_LOUIE_LEGS	Louie's Legs (Al Kharid)	SHOP	55	686	Rect[(55, 686)..(55, 686)]	null	null	true	[85]	[]	[1664]	false
+location	SHOP_RANAEL_PLATESKIRT	Ranael's Plateskirt Shop (Al Kharid)	SHOP	54	694	Rect[(54, 694)..(54, 694)]	null	null	true	[103]	[]	[1677]	false
+location	SHOP_SHANTAY_PASS	Shantay Pass Shop (Al Kharid)	SHOP	63	731	Rect[(63, 731)..(63, 731)]	null	null	true	[720, 549]	[]	[1870, 1871, 1872]	false
+location	SHOP_ZEKE_SCIMITARS	Zeke's Scimitar Shop (Al Kharid)	SHOP	75	676	Rect[(75, 676)..(75, 676)]	null	null	true	[84]	[]	[1653]	false
+location	SHOP_BAKER_ARDOUGNE	Bakers Stall (East Ardougne)	SHOP	545	601	Rect[(545, 601)..(545, 601)]	null	null	true	[325]	[]	[1171]	false
+location	SHOP_FUR_TRADER_ARDOUGNE	Fur Trader (East Ardougne)	SHOP	549	585	Rect[(549, 585)..(549, 585)]	null	null	true	[327]	[]	[1156]	false
+location	SHOP_GEM_MERCHANT	Gem Merchant (East Ardougne)	SHOP	551	598	Rect[(551, 598)..(551, 598)]	null	null	true	[330]	[]	[1170]	false
+location	SHOP_KING_LATHAS_WEAPONRY	King Lathas' Weaponry Shop (East Ardougne / Combat Training Camp)	SHOP	652	537	Rect[(652, 537)..(652, 537)]	null	null	true	[528]	[]	[967]	false
+location	SHOP_SILVER_MERCHANT	Silver Stall (Silver Merchant, East Ardougne)	SHOP	555	595	Rect[(555, 595)..(555, 595)]	null	null	true	[328]	[]	[1162]	false
+location	SHOP_SPICE_MERCHANT	Spice Merchant (East Ardougne)	SHOP	544	589	Rect[(544, 589)..(544, 589)]	null	null	true	[329]	[]	[1160]	false
+location	SHOP_ZENESHA_PLATE_MAIL_TOP	Zenesha's Plate Mail Top Shop (East Ardougne)	SHOP	556	603	Rect[(556, 603)..(556, 603)]	null	null	true	[331]	[]	[1173]	false
+location	SHOP_PEKSA_HELMETS	Peksa's Helmet Shop (Barbarian Village)	SHOP	236	510	Rect[(236, 510)..(236, 510)]	null	null	true	[75]	[]	[610]	false
+location	SHOP_ALFONSE_THE_WAITER	Alfonse the Waiter (Shrimp and Parrot, Brimhaven)	SHOP	451	684	Rect[(451, 684)..(451, 684)]	null	null	true	[260]	[]	[1734]	false
+location	SHOP_DAVON_AMULET_STORE	Davon's Amulet Store (Brimhaven)	SHOP	444	706	Rect[(444, 706)..(444, 706)]	null	null	true	[278]	[]	[1749]	false
+location	SHOP_CANDLEMAKER	Candle Shop (Catherby)	SHOP	449	493	Rect[(449, 493)..(449, 493)]	null	null	true	[282]	[]	[655]	false
+location	SHOP_HICKTON_ARCHERY	Hickton's Archery Store (Catherby)	SHOP	427	489	Rect[(427, 489)..(427, 489)]	null	null	true	[289]	[]	[650]	false
+location	SHOP_DOMMIK_CRAFTING	Dommik's Crafting Equipment Shop (Al Kharid)	SHOP	51	675	Rect[(51, 675)..(51, 675)]	null	null	true	[173]	[]	[1652]	false
+location	SHOP_ROMMIK_CRAFTING	Rommik's Crafting Equipment Shop (Rimmington)	SHOP	330	667	Rect[(330, 667)..(330, 667)]	null	null	true	[156]	[]	[1446]	false
+location	SHOP_DROGO_MINING_STORE	Drogo's Mining Store (Dwarven Mine)	SHOP	269	3330	Rect[(269, 3330)..(269, 3330)]	null	null	true	[113]	[]	[2752]	false
+location	SHOP_NURMOF_PICKAXE	Nurmof's Pickaxe Shop (Dwarven Mine)	SHOP	292	3330	Rect[(292, 3330)..(292, 3330)]	null	null	true	[773]	[]	[2767]	false
+location	SHOP_OZIACH_BODY_ARMOUR	Oziach's Body Armour Shop (Edgeville)	SHOP	244	443	Rect[(244, 443)..(244, 443)]	null	null	true	[187]	[]	[394]	false
+location	SHOP_FRINCOS_VIALS	Frincos' Vial Shop (Entrana)	SHOP	435	564	Rect[(435, 564)..(435, 564)]	null	null	true	[297]	[]	[899]	false
+location	SHOP_CASSIE_SHIELDS	Cassie's Shields (Falador)	SHOP	309	533	Rect[(309, 533)..(309, 533)]	null	null	true	[101]	[]	[852]	false
+location	SHOP_FLYNN_MACES	Flynn's mace shop (Falador)	SHOP	327	538	Rect[(327, 538)..(327, 538)]	null	null	true	[115]	[]	[856]	false
+location	SHOP_HERQUIN_GEMS	Herquin's Jewel Shop (Falador)	SHOP	332	567	Rect[(332, 567)..(332, 567)]	null	null	true	[155]	[]	[874]	false
+location	SHOP_WAYNE_CHAINS	Wayne's Chains (Falador)	SHOP	303	578	Rect[(303, 578)..(303, 578)]	null	null	true	[141]	[]	[1103]	false
+location	SHOP_BLURBERRY_BARMAN	Blurberry's cocktail bar (Tree Gnome Stronghold)	SHOP	690	1403	Rect[(690, 1403)..(690, 1403)]	null	null	true	[580]	[]	[2371, 2373]	false
+location	SHOP_GNOME_WAITER	Gnome Waiter (Grand Tree restaurant)	SHOP	714	1388	Rect[(714, 1388)..(714, 1388)]	null	null	true	[581]	[]	[2326, 2341]	false
+location	SHOP_GULLUCK_AND_SONS	Gulluck and Sons (Grand Tree)	SHOP	691	1379	Rect[(691, 1379)..(691, 1379)]	null	null	true	[587]	[]	[2322]	false
+location	SHOP_HECKEL_FUNCH	Heckel Funch's Grocery Store (Grand Tree)	SHOP	685	1402	Rect[(685, 1402)..(685, 1402)]	null	null	true	[535]	[]	[2366]	false
+location	SHOP_HUDO_GLENFAD_GROCERIES	Hudo Glenfad's Grocery Store (Tree Gnome Stronghold)	SHOP	715	1380	Rect[(715, 1380)..(715, 1380)]	null	null	true	[537]	[]	[2324]	false
+location	SHOP_ROMETTI_FASHION_OUTLET	Rometti's fashion outlet (Tree Gnome Stronghold)	SHOP	717	1409	Rect[(717, 1409)..(717, 1409)]	null	null	true	[532]	[]	[2375]	false
+location	SHOP_GRUDS_HERBLAW_STALL	Grud's Herblaw Stall (Gu'Tanoth)	SHOP	644	791	Rect[(644, 791)..(644, 791)]	null	null	true	[686]	[]	[2150]	false
+location	SHOP_OGRE_TRADER_GENSTORE	Ogre Trader General Store (Gu'Tanoth)	SHOP	652	791	Rect[(652, 791)..(652, 791)]	null	null	true	[687]	[]	[2151]	false
+location	SHOP_FISHING_GUILD	Fishing Guild Shop (Hemenster)	SHOP	600	517	Rect[(600, 517)..(600, 517)]	null	null	true	[371]	[]	[695]	false
+location	SHOP_ZAMBO_RUM	Zambo's fine wines and spirits (Karamja, Musa Point)	SHOP	346	713	Rect[(346, 713)..(346, 713)]	null	null	true	[165]	[]	[1706]	false
+location	SHOP_IRKSOL_RUBY_RING	Irksol's Ruby Ring Shop (Zanaris)	SHOP	107	3541	Rect[(107, 3541)..(107, 3541)]	null	null	true	[218]	[]	[3312]	false
+location	SHOP_JAKUT_DRAGON_SWORD	Dragon Sword Shop (Lost City)	SHOP	113	3546	Rect[(113, 3546)..(113, 3546)]	null	null	true	[220]	[]	[3315]	false
+location	SHOP_BETTY_MAGIC_EMPORIUM	Betty's Magic Emporium (Port Sarim)	SHOP	272	632	Rect[(272, 632)..(272, 632)]	null	null	true	[149]	[]	[1420]	false
+location	SHOP_BRIAN_BATTLE_AXES	Brian's Great Axes (Port Sarim)	SHOP	264	629	Rect[(264, 629)..(264, 629)]	null	null	true	[131]	[]	[1418]	false
+location	SHOP_GRUM_GOLD	Grum's Gold (Jewellers), Port Sarim	SHOP	279	632	Rect[(279, 632)..(279, 632)]	null	null	true	[157]	[]	[1421]	false
+location	SHOP_FERNAHEI_FISHING	Fernahei's Fishing Shop (Shilo Village)	SHOP	395	837	Rect[(395, 837)..(395, 837)]	null	null	true	[616]	[]	[2182]	false
+location	SHOP_HELEMOS_HEROES_GUILD	Helemos' Hero's Guild Shop (Taverley)	SHOP	374	437	Rect[(374, 437)..(374, 437)]	null	null	true	[269]	[]	[432]	false
+location	SHOP_JATIX_HERBLAW	Jatix's Olde Herbalist (Taverley)	SHOP	368	506	Rect[(368, 506)..(368, 506)]	null	null	true	[230]	[]	[642]	false
+location	SHOP_AUBURY_RUNES	Aubury's Rune Shop (Varrock)	SHOP	102	523	Rect[(102, 523)..(102, 523)]	null	null	true	[54]	[]	[581]	false
+location	SHOP_HORVIK_ARMOUR	Horvik's Armour Shop (Varrock)	SHOP	116	502	Rect[(116, 502)..(116, 502)]	null	null	true	[48]	[]	[562]	false
+location	SHOP_LOWE_ARCHERY	Lowe's Archery Store (Varrock)	SHOP	115	515	Rect[(115, 515)..(115, 515)]	null	null	true	[58]	[]	[572]	false
+location	SHOP_SCAVVO_RUNE_STORE	Scavvo's Rune Store (Varrock)	SHOP	150	1505	Rect[(150, 1505)..(150, 1505)]	null	null	true	[183]	[]	[2400]	false
+location	SHOP_TAILOR_FANCY_DRESS	Tailor's fancy dress (Varrock)	SHOP	84	525	Rect[(84, 525)..(84, 525)]	null	null	true	[501]	[]	[556]	false
+location	SHOP_TEA_SELLER	Tea stall (Varrock)	SHOP	90	519	Rect[(90, 519)..(90, 519)]	null	null	true	[780]	[]	[553]	false
+location	SHOP_THESSALIA_CLOTHES	Thessalia's Clothes Shop (Varrock)	SHOP	137	516	Rect[(137, 516)..(137, 516)]	null	null	true	[59]	[]	[575]	false
+location	SHOP_ZAFF_STAFFS	Zaff's staff shop (Varrock)	SHOP	140	504	Rect[(140, 504)..(140, 504)]	null	null	true	[69]	[]	[564]	false
+location	SHOP_FAT_TONY_PIZZA_BASE	Fat Tony's Pizza Base Shop (Bandit Camp)	SHOP	270	291	Rect[(270, 291)..(270, 291)]	null	null	true	[235]	[]	[240]	false
+location	SHOP_FRENITA_COOKING	Frenita's Cooking Shop (Yanille)	SHOP	615	750	Rect[(615, 750)..(615, 750)]	null	null	true	[530]	[]	[2015]	false
+location	SHOP_MAGIC_STORE_OWNER	Magic Guild Store (Yanille)	SHOP	600	1703	Rect[(600, 1703)..(600, 1703)]	null	null	true	[514]	[]	[2447]	false
+location	SHOP_LUNDAIL_MAGE_ARENA_RUNES	Lundail's Mage Arena Rune Shop	SHOP	440	3376	Rect[(440, 3376)..(440, 3376)]	null	null	true	[793]	[]	[2943]	false
+location	SHOP_NULODION_CANNON_PARTS	Nulodion's Cannon Parts (Dwarven Mine / Dwarf Cannon site)	SHOP	275	493	Rect[(275, 493)..(275, 493)]	null	null	true	[770]	[]	[618]	false
+location	SHOP_SIEGFRIED_ERKLE	Legends' Guild Shop (Siegfried Erkle)	SHOP	510	2425	Rect[(510, 2425)..(510, 2425)]	null	null	true	[779]	[]	[2477]	false
+location	SHOP_BOBS_AXES	Bob's Axes (Lumbridge)	SHOP	124	670	Rect[(124, 670)..(124, 670)]	null	null	true	[1]	[]	[1376]	false
+location	SHOP_VARROCK_SWORDS	Varrock Swords	SHOP	137	527	Rect[(137, 527)..(137, 527)]	null	null	true	[130, 56]	[]	[583, 586]	false
+location	SHOP_GAIUS_TAVERLEY	Gaius' Two-Handed Swords (Taverley)	SHOP	379	502	Rect[(379, 502)..(379, 502)]	null	null	true	[228]	[]	[640]	false
+location	SHOP_GERRANTS_FISHING	Gerrant's Fishing Supplies (Port Sarim)	SHOP	279	648	Rect[(279, 648)..(279, 648)]	null	null	true	[167]	[]	[1427]	false
+location	SHOP_HARRYS_FISHING	Harry's Fishing Shack (Catherby)	SHOP	418	489	Rect[(418, 489)..(418, 489)]	null	null	true	[250]	[]	[648]	false
+location	SHOP_BARMAID_FALADOR	Falador Barmaid (Rising Sun Inn)	SHOP	319	549	Rect[(319, 549)..(319, 549)]	null	null	true	[142]	[]	[864]	false
+location	SHOP_CAPTAIN_ROVIN	Captain Rovin	SHOP	138	1406	Rect[(138, 1406)..(138, 1406)]	null	null	true	[18]	[]	[2347]	false
+location	SHOP_HEAD_CHEF	Head Chef	SHOP	178	484	Rect[(178, 484)..(178, 484)]	null	null	true	[133]	[]	[588]	false
+location	SHOP_THURGO	Thurgo	SHOP	291	713	Rect[(291, 713)..(291, 713)]	null	null	true	[134]	[]	[1702]	false
+location	SHOP_SIR_VYVIN	Sir Vyvin	SHOP	319	2456	Rect[(319, 2456)..(319, 2456)]	null	null	true	[138]	[]	[2478]	false
+location	SHOP_BROTHER_JERED	Brother Jered	SHOP	250	1410	Rect[(250, 1410)..(250, 1410)]	null	null	true	[176]	[]	[2355]	false
+location	SHOP_KAQEMEEX	Kaqemeex	SHOP	362	459	Rect[(362, 459)..(362, 459)]	null	null	true	[204]	[]	[435]	false
+location	SHOP_MASTER_CRAFTER	Master Crafter	SHOP	348	606	Rect[(348, 606)..(348, 606)]	null	null	true	[231]	[]	[1119]	false
+location	SHOP_ACHETTIES	Achetties	SHOP	372	443	Rect[(372, 443)..(372, 443)]	null	null	true	[253]	[]	[433]	false
+location	SHOP_MASTER_FISHER	Master Fisher	SHOP	586	526	Rect[(586, 526)..(586, 526)]	null	null	true	[368]	[]	[702]	false
+location	SHOP_DOCTOR_ORBON	Doctor Orbon	SHOP	578	591	Rect[(578, 591)..(578, 591)]	null	null	true	[435]	[]	[1200]	false
+location	SHOP_WIZARD_FRUMSCONE	Wizard Frumscone	SHOP	606	3585	Rect[(606, 3585)..(606, 3585)]	null	null	true	[515]	[]	[3461]	false
+location	SHOP_GUNNJORN	Gunnjorn	SHOP	489	555	Rect[(489, 555)..(489, 555)]	null	null	true	[588]	[]	[914]	false
+location	SHOP_LILY	Lily	SHOP	184	600	Rect[(184, 600)..(184, 600)]	null	null	false	[]	[]	[3653]	false
+location	SHOP_ROBIN_BANKS	Robin Banks	SHOP	615	3496	Rect[(615, 3496)..(615, 3496)]	null	null	false	[]	[]	[3697]	false
+location	SHOP_WYDINS_GROCERY	Wydin's Grocery (Port Sarim)	SHOP	275	659	Rect[(275, 659)..(275, 659)]	null	null	true	[129]	[]	[1431]	false
+location	GRIND_FALADOR_GUARDS	Falador guard ring	GRIND_SPOT	315	540	Rect[(303, 528)..(327, 552)]	null	null	true	[]	[65]	[]	true
+location	GRIND_LUMBRIDGE_GOBLINS	Lumbridge goblin field	GRIND_SPOT	115	632	Rect[(107, 624)..(123, 640)]	null	null	true	[]	[62]	[]	true
+location	ALTAR_VARROCK_NORTH	Varrock north altar	ALTAR	98	474	Rect[(98, 474)..(98, 474)]	null	null	true	[]	[]	[]	true
+location	ALTAR_VARROCK_SOUTH	Varrock south altar	ALTAR	96	529	Rect[(96, 529)..(96, 529)]	null	null	true	[]	[]	[]	true
+location	ALTAR_EDGEVILLE	Edgeville altar	ALTAR	260	458	Rect[(260, 458)..(260, 458)]	null	null	true	[]	[]	[]	true
+location	ALTAR_TAVERLEY_CIRCLE	Taverley stone circle (Altar of Guthix)	ALTAR	361	461	Rect[(361, 461)..(361, 461)]	null	null	true	[]	[]	[]	true
+location	ALTAR_TAVERLEY_NORTH	Taverley north altar	ALTAR	333	435	Rect[(333, 435)..(333, 435)]	null	null	true	[]	[]	[]	true
+location	ALTAR_LUMBRIDGE	Lumbridge altar	ALTAR	109	667	Rect[(109, 667)..(109, 667)]	null	null	true	[]	[]	[]	true
+location	ALTAR_RIMMINGTON	Rimmington altar	ALTAR	303	689	Rect[(303, 689)..(303, 689)]	null	null	true	[]	[]	[]	true
+location	ALTAR_ENTRANA	Entrana altar	ALTAR	411	561	Rect[(411, 561)..(411, 561)]	null	null	true	[]	[]	[]	true
+location	ALTAR_SEERS	Seers' Village altar	ALTAR	523	476	Rect[(523, 476)..(523, 476)]	null	null	true	[]	[]	[]	true
+location	ALTAR_ARDOUGNE_NORTH	East Ardougne north altar	ALTAR	576	590	Rect[(576, 590)..(576, 590)]	null	null	true	[]	[]	[]	true
+location	ALTAR_ARDOUGNE_WEST	West Ardougne altar	ALTAR	698	649	Rect[(698, 649)..(698, 649)]	null	null	true	[]	[]	[]	true
+location	ALTAR_PORT_KHAZARD	Port Khazard altar	ALTAR	587	666	Rect[(587, 666)..(587, 666)]	null	null	true	[]	[]	[]	true
+location	ALTAR_COMBAT_CAMP	Combat Training Camp altar	ALTAR	637	575	Rect[(637, 575)..(637, 575)]	null	null	true	[]	[]	[]	true
+location	ALTAR_BANDIT_CAMP	Bandit Camp altar (wilderness 38)	ALTAR	332	200	Rect[(332, 200)..(332, 200)]	null	null	true	[]	[]	[]	true
+location	ALTAR_WILDERNESS_CHAOS_TEMPLE	Wilderness chaos temple altar (wilderness 11)	ALTAR	115	365	Rect[(115, 365)..(115, 365)]	null	null	true	[]	[]	[]	true
+location	ALTAR_MONASTERY_UPSTAIRS	Edgeville monastery upstairs (monks' altar, +2)	ALTAR	263	1408	Rect[(263, 1408)..(263, 1408)]	null	null	true	[]	[]	[]	true
+location	ALTAR_UPSTAIRS_136_1400	upstairs altar (136,1400)	ALTAR	136	1400	Rect[(136, 1400)..(136, 1400)]	null	null	true	[]	[]	[]	true
+location	ALTAR_UPSTAIRS_368_1380	upstairs altar (368,1380)	ALTAR	368	1380	Rect[(368, 1380)..(368, 1380)]	null	null	true	[]	[]	[]	true
+location	ALTAR_UPSTAIRS_473_1389	upstairs altar (473,1389)	ALTAR	473	1389	Rect[(473, 1389)..(473, 1389)]	null	null	true	[]	[]	[]	true
+location	ALTAR_UPSTAIRS_271_2331	upstairs altar (271,2331)	ALTAR	271	2331	Rect[(271, 2331)..(271, 2331)]	null	null	true	[]	[]	[]	true
+location	ALTAR_UNDERGROUND_724_3450	underground altar (724,3450)	ALTAR	724	3450	Rect[(724, 3450)..(724, 3450)]	null	null	true	[]	[]	[]	true
+location	ALTAR_UNDERGROUND_767_3441	underground altar (767,3441)	ALTAR	767	3441	Rect[(767, 3441)..(767, 3441)]	null	null	true	[]	[]	[]	true

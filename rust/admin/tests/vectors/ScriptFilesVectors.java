@@ -35,8 +35,8 @@ public final class ScriptFilesVectors {
         w.put("nul_text", new Object[] {"a", "x\u0000y", 0L, 9});
         w.put("api_negative", new Object[] {"a", "x", 0L, -1});
         w.put("api_zero", new Object[] {"a", "x", 0L, 0});
-        w.put("api_now", new Object[] {"a", "x", 0L, 10});
-        w.put("api_next", new Object[] {"a", "x", 0L, 11});
+        w.put("api_now", new Object[] {"a", "x", 0L, fastrsc.backbone.admin.HostedBots.API});
+        w.put("api_next", new Object[] {"a", "x", 0L, fastrsc.backbone.admin.HostedBots.API + 1});
         w.put("most_bytes", new Object[] {"a", "x".repeat(128 * 1024), 0L, 9});
         w.put("past_most_bytes", new Object[] {"a", "x".repeat(128 * 1024 + 1), 0L, 9});
         w.put("past_most_multibyte", new Object[] {"a", "é".repeat(64 * 1024 + 1), 0L, 9});

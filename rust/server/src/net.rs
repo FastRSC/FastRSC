@@ -30,6 +30,8 @@ pub mod map_control;
 #[cfg(feature = "host")]
 pub mod map_controls;
 #[cfg(feature = "host")]
+pub mod map_endpoint;
+#[cfg(feature = "host")]
 pub mod map_link;
 #[cfg(feature = "host")]
 pub mod map_links;
@@ -52,8 +54,8 @@ pub trait BotWorld {
     /// After the updates: every link sends what the world wrote as one batch.
     fn flush_point(&self);
 
-    /// A player of `hash` joined the world: a takeover's map controls control it from now on. A deliberate deviation
-    /// (design §2, D-map-control).
+    /// A player of `hash` joined the world: a takeover's map controls control it from now on.
+    /// A deliberate deviation (design §2, D-map-control).
     fn joined(&self, hash: i64);
 
     /// The player of `hash` left the world: its map controls end with it.
@@ -80,6 +82,13 @@ pub trait Connection {
 
     /// Hands bytes to the writer, in order.
     fn write(&self, bytes: Vec<u8>);
+
+    /// Hands the first `length` bytes of `buf` to the writer, in order with every other write, and gives `buf` to
+    /// `sent` once they are written and it is no longer read, on any thread; or never, where the writer keeps it.
+    fn write_lent(&self, mut buf: Vec<u8>, length: usize, _sent: Box<dyn FnOnce(Vec<u8>) + Send>) {
+        buf.truncate(length);
+        self.write(buf);
+    }
 
     /// Upstream's `Channel.close()`.
     fn close(&self);
@@ -211,8 +220,8 @@ pub struct Frame {
     pub length: i32,
     pub joined: bool,
     /// A hosted bot's engine sent it (docs/hosted-engine.md): its opcode is a typed command's kind and its payload the
-    /// command's fields, read with the hosted decoder into the record the custom parser makes. A deliberate deviation
-    /// (design §2, D-hosted-engine).
+    /// command's fields, read with the hosted decoder into the record the custom parser makes.
+    /// A deliberate deviation (design §2, D-hosted-engine).
     pub hosted: bool,
     /// A recorded custom client's packet played on a hosted seat (docs/hosted-engine.md §4, the relabel replay): read
     /// with the custom parser when it is handled, made into the command that reads into the same record, and read

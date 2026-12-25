@@ -1,0 +1,315 @@
+//! `openrsc.nav.eligibility.EntranaAccess`: what the Monk of Entrana refuses: he ferries a player from Port Sarim only
+//! while nothing in the inventory, or (on a world with an equipment tab) worn, is blocked. An item up to the scythe's
+//! id is blocked when it is on the server's list; a later one when it is wearable anywhere but the neck or cape and
+//! needs Ranged or has an aim, power or armour bonus, or, not wearable, when it is on the server's short custom list. A
+//! custom-sprites world also blocks [`CABBAGE_ONLY`].
+//!
+//! See <https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/npcs/portsarim/MonkOfEntrana.java#L349>
+//! and <https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/npcs/portsarim/MonkOfEntrana.java#L375>.
+
+use fastrsc_account_data::eligibility::AccountFacts;
+use fastrsc_account_data::stats::Skill;
+use fastrsc_game_data::data::item_id;
+use fastrsc_game_data::server_data::ServerData;
+
+/// The server's list for items up to the scythe's id, followed by its list for later items that are not wearable.
+///
+/// See <https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/npcs/portsarim/MonkOfEntrana.java#L24>
+/// and <https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/npcs/portsarim/MonkOfEntrana.java#L341>.
+pub const BLOCKED: &[i32] = &[
+    item_id::BRONZE_ARROWS,
+    item_id::IRON_ARROWS,
+    item_id::STEEL_ARROWS,
+    item_id::MITHRIL_ARROWS,
+    item_id::ADAMANTITE_ARROWS,
+    item_id::RUNE_ARROWS,
+    item_id::ICE_ARROWS,
+    item_id::POISON_BRONZE_ARROWS,
+    item_id::POISON_IRON_ARROWS,
+    item_id::POISON_STEEL_ARROWS,
+    item_id::POISON_MITHRIL_ARROWS,
+    item_id::POISON_ADAMANTITE_ARROWS,
+    item_id::POISON_RUNE_ARROWS,
+    item_id::BRONZE_ARROW_HEADS,
+    item_id::IRON_ARROW_HEADS,
+    item_id::STEEL_ARROW_HEADS,
+    item_id::MITHRIL_ARROW_HEADS,
+    item_id::ADAMANTITE_ARROW_HEADS,
+    item_id::RUNE_ARROW_HEADS,
+    item_id::BRONZE_AXE,
+    item_id::IRON_AXE,
+    item_id::STEEL_AXE,
+    item_id::BLACK_AXE,
+    item_id::MITHRIL_AXE,
+    item_id::ADAMANTITE_AXE,
+    item_id::RUNE_AXE,
+    item_id::BRONZE_BATTLE_AXE,
+    item_id::IRON_BATTLE_AXE,
+    item_id::STEEL_BATTLE_AXE,
+    item_id::BLACK_BATTLE_AXE,
+    item_id::MITHRIL_BATTLE_AXE,
+    item_id::ADAMANTITE_BATTLE_AXE,
+    item_id::RUNE_BATTLE_AXE,
+    item_id::DRAGON_AXE,
+    item_id::BATTLESTAFF,
+    item_id::BATTLESTAFF_OF_AIR,
+    item_id::BATTLESTAFF_OF_WATER,
+    item_id::BATTLESTAFF_OF_EARTH,
+    item_id::BATTLESTAFF_OF_FIRE,
+    item_id::ENCHANTED_BATTLESTAFF_OF_AIR,
+    item_id::ENCHANTED_BATTLESTAFF_OF_WATER,
+    item_id::ENCHANTED_BATTLESTAFF_OF_EARTH,
+    item_id::ENCHANTED_BATTLESTAFF_OF_FIRE,
+    item_id::LONGBOW,
+    item_id::OAK_LONGBOW,
+    item_id::WILLOW_LONGBOW,
+    item_id::MAPLE_LONGBOW,
+    item_id::YEW_LONGBOW,
+    item_id::MAGIC_LONGBOW,
+    item_id::SHORTBOW,
+    item_id::OAK_SHORTBOW,
+    item_id::WILLOW_SHORTBOW,
+    item_id::MAPLE_SHORTBOW,
+    item_id::YEW_SHORTBOW,
+    item_id::MAGIC_SHORTBOW,
+    item_id::LEATHER_ARMOUR,
+    item_id::BRONZE_CHAIN_MAIL_BODY,
+    item_id::IRON_CHAIN_MAIL_BODY,
+    item_id::STEEL_CHAIN_MAIL_BODY,
+    item_id::BLACK_CHAIN_MAIL_BODY,
+    item_id::MITHRIL_CHAIN_MAIL_BODY,
+    item_id::ADAMANTITE_CHAIN_MAIL_BODY,
+    item_id::RUNE_CHAIN_MAIL_BODY,
+    item_id::PHOENIX_CROSSBOW,
+    item_id::CROSSBOW,
+    item_id::CROSSBOW_BOLTS,
+    item_id::POISON_CROSSBOW_BOLTS,
+    item_id::OYSTER_PEARL_BOLTS,
+    item_id::OYSTER_PEARL_BOLT_TIPS,
+    item_id::BRONZE_DAGGER,
+    item_id::IRON_DAGGER,
+    item_id::STEEL_DAGGER,
+    item_id::BLACK_DAGGER,
+    item_id::MITHRIL_DAGGER,
+    item_id::ADAMANTITE_DAGGER,
+    item_id::RUNE_DAGGER,
+    item_id::POISONED_BRONZE_DAGGER,
+    item_id::POISONED_IRON_DAGGER,
+    item_id::POISONED_STEEL_DAGGER,
+    item_id::POISONED_BLACK_DAGGER,
+    item_id::POISONED_MITHRIL_DAGGER,
+    item_id::POISONED_ADAMANTITE_DAGGER,
+    item_id::POISONED_RUNE_DAGGER,
+    item_id::DWARF_CANNON_BASE,
+    item_id::DWARF_CANNON_STAND,
+    item_id::DWARF_CANNON_BARRELS,
+    item_id::DWARF_CANNON_FURNACE,
+    item_id::MEDIUM_BRONZE_HELMET,
+    item_id::MEDIUM_IRON_HELMET,
+    item_id::MEDIUM_STEEL_HELMET,
+    item_id::MEDIUM_BLACK_HELMET,
+    item_id::MEDIUM_MITHRIL_HELMET,
+    item_id::MEDIUM_ADAMANTITE_HELMET,
+    item_id::MEDIUM_RUNE_HELMET,
+    item_id::DRAGON_MEDIUM_HELMET,
+    item_id::LARGE_BRONZE_HELMET,
+    item_id::LARGE_IRON_HELMET,
+    item_id::LARGE_STEEL_HELMET,
+    item_id::LARGE_BLACK_HELMET,
+    item_id::LARGE_MITHRIL_HELMET,
+    item_id::LARGE_ADAMANTITE_HELMET,
+    item_id::LARGE_RUNE_HELMET,
+    item_id::BRONZE_MACE,
+    item_id::IRON_MACE,
+    item_id::STEEL_MACE,
+    item_id::BLACK_MACE,
+    item_id::MITHRIL_MACE,
+    item_id::ADAMANTITE_MACE,
+    item_id::RUNE_MACE,
+    item_id::BRONZE_PLATE_MAIL_BODY,
+    item_id::IRON_PLATE_MAIL_BODY,
+    item_id::STEEL_PLATE_MAIL_BODY,
+    item_id::BLACK_PLATE_MAIL_BODY,
+    item_id::MITHRIL_PLATE_MAIL_BODY,
+    item_id::ADAMANTITE_PLATE_MAIL_BODY,
+    item_id::RUNE_PLATE_MAIL_BODY,
+    item_id::BRONZE_PLATE_MAIL_LEGS,
+    item_id::IRON_PLATE_MAIL_LEGS,
+    item_id::STEEL_PLATE_MAIL_LEGS,
+    item_id::BLACK_PLATE_MAIL_LEGS,
+    item_id::MITHRIL_PLATE_MAIL_LEGS,
+    item_id::ADAMANTITE_PLATE_MAIL_LEGS,
+    item_id::RUNE_PLATE_MAIL_LEGS,
+    item_id::BRONZE_PLATE_MAIL_TOP,
+    item_id::IRON_PLATE_MAIL_TOP,
+    item_id::STEEL_PLATE_MAIL_TOP,
+    item_id::BLACK_PLATE_MAIL_TOP,
+    item_id::MITHRIL_PLATE_MAIL_TOP,
+    item_id::ADAMANTITE_PLATE_MAIL_TOP,
+    item_id::RUNE_PLATE_MAIL_TOP,
+    item_id::BRONZE_PLATED_SKIRT,
+    item_id::IRON_PLATED_SKIRT,
+    item_id::STEEL_PLATED_SKIRT,
+    item_id::BLACK_PLATED_SKIRT,
+    item_id::MITHRIL_PLATED_SKIRT,
+    item_id::ADAMANTITE_PLATED_SKIRT,
+    item_id::RUNE_SKIRT,
+    item_id::BRONZE_SCIMITAR,
+    item_id::IRON_SCIMITAR,
+    item_id::STEEL_SCIMITAR,
+    item_id::BLACK_SCIMITAR,
+    item_id::MITHRIL_SCIMITAR,
+    item_id::ADAMANTITE_SCIMITAR,
+    item_id::RUNE_SCIMITAR,
+    item_id::BRONZE_SQUARE_SHIELD,
+    item_id::IRON_SQUARE_SHIELD,
+    item_id::STEEL_SQUARE_SHIELD,
+    item_id::BLACK_SQUARE_SHIELD,
+    item_id::MITHRIL_SQUARE_SHIELD,
+    item_id::ADAMANTITE_SQUARE_SHIELD,
+    item_id::RUNE_SQUARE_SHIELD,
+    item_id::DRAGON_SQUARE_SHIELD,
+    item_id::BRONZE_KITE_SHIELD,
+    item_id::IRON_KITE_SHIELD,
+    item_id::STEEL_KITE_SHIELD,
+    item_id::BLACK_KITE_SHIELD,
+    item_id::MITHRIL_KITE_SHIELD,
+    item_id::ADAMANTITE_KITE_SHIELD,
+    item_id::RUNE_KITE_SHIELD,
+    item_id::WOODEN_SHIELD,
+    item_id::ANTI_DRAGON_BREATH_SHIELD,
+    item_id::BRONZE_SPEAR,
+    item_id::IRON_SPEAR,
+    item_id::STEEL_SPEAR,
+    item_id::MITHRIL_SPEAR,
+    item_id::ADAMANTITE_SPEAR,
+    item_id::RUNE_SPEAR,
+    item_id::POISONED_BRONZE_SPEAR,
+    item_id::POISONED_IRON_SPEAR,
+    item_id::POISONED_STEEL_SPEAR,
+    item_id::POISONED_MITHRIL_SPEAR,
+    item_id::POISONED_ADAMANTITE_SPEAR,
+    item_id::POISONED_RUNE_SPEAR,
+    item_id::BRONZE_2_HANDED_SWORD,
+    item_id::IRON_2_HANDED_SWORD,
+    item_id::STEEL_2_HANDED_SWORD,
+    item_id::BLACK_2_HANDED_SWORD,
+    item_id::MITHRIL_2_HANDED_SWORD,
+    item_id::ADAMANTITE_2_HANDED_SWORD,
+    item_id::RUNE_2_HANDED_SWORD,
+    item_id::BRONZE_SHORT_SWORD,
+    item_id::IRON_SHORT_SWORD,
+    item_id::STEEL_SHORT_SWORD,
+    item_id::BLACK_SHORT_SWORD,
+    item_id::MITHRIL_SHORT_SWORD,
+    item_id::ADAMANTITE_SHORT_SWORD,
+    item_id::RUNE_SHORT_SWORD,
+    item_id::BRONZE_LONG_SWORD,
+    item_id::IRON_LONG_SWORD,
+    item_id::STEEL_LONG_SWORD,
+    item_id::BLACK_LONG_SWORD,
+    item_id::MITHRIL_LONG_SWORD,
+    item_id::ADAMANTITE_LONG_SWORD,
+    item_id::RUNE_LONG_SWORD,
+    item_id::DRAGON_SWORD,
+    item_id::BRONZE_THROWING_DART,
+    item_id::IRON_THROWING_DART,
+    item_id::STEEL_THROWING_DART,
+    item_id::MITHRIL_THROWING_DART,
+    item_id::ADAMANTITE_THROWING_DART,
+    item_id::RUNE_THROWING_DART,
+    item_id::BRONZE_DART_TIPS,
+    item_id::IRON_DART_TIPS,
+    item_id::STEEL_DART_TIPS,
+    item_id::MITHRIL_DART_TIPS,
+    item_id::ADAMANTITE_DART_TIPS,
+    item_id::RUNE_DART_TIPS,
+    item_id::POISONED_BRONZE_THROWING_DART,
+    item_id::POISONED_IRON_THROWING_DART,
+    item_id::POISONED_STEEL_THROWING_DART,
+    item_id::POISONED_MITHRIL_THROWING_DART,
+    item_id::POISONED_ADAMANTITE_THROWING_DART,
+    item_id::POISONED_RUNE_THROWING_DART,
+    item_id::BRONZE_THROWING_KNIFE,
+    item_id::IRON_THROWING_KNIFE,
+    item_id::STEEL_THROWING_KNIFE,
+    item_id::BLACK_THROWING_KNIFE,
+    item_id::MITHRIL_THROWING_KNIFE,
+    item_id::ADAMANTITE_THROWING_KNIFE,
+    item_id::RUNE_THROWING_KNIFE,
+    item_id::POISONED_BRONZE_THROWING_KNIFE,
+    item_id::POISONED_IRON_THROWING_KNIFE,
+    item_id::POISONED_STEEL_THROWING_KNIFE,
+    item_id::POISONED_BLACK_THROWING_KNIFE,
+    item_id::POISONED_MITHRIL_THROWING_KNIFE,
+    item_id::POISONED_ADAMANTITE_THROWING_KNIFE,
+    item_id::POISONED_RUNE_THROWING_KNIFE,
+    item_id::SILVERLIGHT,
+    item_id::STAKE,
+    item_id::EXCALIBUR,
+    item_id::FALADIAN_KNIGHTS_SWORD,
+    item_id::MACE_OF_ZAMORAK,
+    item_id::KHAZARD_HELMET,
+    item_id::KHAZARD_CHAINMAIL,
+    item_id::BLOODY_AXE_OF_ZAMORAK,
+    item_id::CARNILLEAN_ARMOUR,
+    item_id::CATTLE_PROD,
+    item_id::STAFF_OF_IBAN,
+    item_id::STAFF_OF_ARMADYL,
+    item_id::PROTOTYPE_THROWING_DART,
+    item_id::PROTOTYPE_DART_TIP,
+    item_id::HALLOWEEN_CRACKER,
+    item_id::DRAGON_ARROWS,
+    item_id::POISON_DRAGON_ARROWS,
+    item_id::DRAGON_BOLTS,
+    item_id::POISON_DRAGON_BOLTS,
+];
+
+/// What the monk blocks only on a world with custom sprites: a present and every pickaxe.
+///
+/// See <https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/npcs/portsarim/MonkOfEntrana.java#L331>.
+pub const CABBAGE_ONLY: &[i32] = &[
+    item_id::PRESENT,
+    item_id::BRONZE_PICKAXE,
+    item_id::IRON_PICKAXE,
+    item_id::STEEL_PICKAXE,
+    item_id::MITHRIL_PICKAXE,
+    item_id::ADAMANTITE_PICKAXE,
+    item_id::RUNE_PICKAXE,
+];
+
+const NECK: i32 = 10;
+
+const CAPE: i32 = 11;
+
+/// Whether the monk blocks `item_id` on `sd`'s world.
+pub fn blocked(item_id: i32, sd: &ServerData) -> bool {
+    if sd.world().custom_sprites() && CABBAGE_ONLY.contains(&item_id) {
+        return true;
+    }
+    if item_id <= item_id::SCYTHE {
+        return BLOCKED.contains(&item_id);
+    }
+    if let Some(def) = sd.item(item_id)
+        && def.wearable
+    {
+        if def.wear_slot == NECK || def.wear_slot == CAPE {
+            return false;
+        }
+        if def.required_skill_id == Skill::RANGED.id() {
+            return true;
+        }
+        return def.weapon_power_bonus != 0 || def.weapon_aim_bonus != 0 || def.armour_bonus != 0;
+    }
+    BLOCKED.contains(&item_id)
+}
+
+/// Whether any carried slot, worn or not, holds an item the monk blocks.
+pub fn carries_blocked_gear(state: &dyn AccountFacts, sd: &ServerData) -> bool {
+    for it in state.inventory().slots() {
+        if blocked(it.item, sd) {
+            return true;
+        }
+    }
+    false
+}

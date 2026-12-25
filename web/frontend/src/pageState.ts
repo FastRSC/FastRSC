@@ -36,6 +36,15 @@ export function bootBlock(): Record<string, unknown> | null {
     return bootRead;
 }
 
+/**
+ * The URL of `path` at the game process, which serves the worlds live (the world list, the realms' cards): on the origin
+ * the page's boot facts name (`game`), else on the page's own.
+ */
+export function gameUrl(path: string): string {
+    const g = bootBlock()?.game;
+    return typeof g === "string" && g !== "" ? g + path : path;
+}
+
 /** A build as the website names it, `<digest> <started>`: `started` when the website serving it started, epoch ms. */
 function parseBuild(b: string | null | undefined): {id: string; started: number} | null {
     const m = /^(\S+) (\d+)$/.exec(b ?? "");

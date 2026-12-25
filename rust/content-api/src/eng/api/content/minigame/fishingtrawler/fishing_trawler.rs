@@ -483,6 +483,7 @@ impl Game {
             };
             let hole = GameObject::new(cx, w, Some(Point::new(cx, x, y)?), LEAK1, direction, 0)?;
             w.register_game_object(cx, Some(hole))?;
+            crate::regions::escaped();
             self.leaks.borrow_mut()[free] = Some(hole);
         }
         Ok(())
@@ -568,6 +569,7 @@ fn made(cx: &Cx, boat: TrawlerBoat) -> Result<FishingTrawler> {
         Run::Class(Rc::new(Tick(game.clone()))),
     )?;
     game.this.set(Some(this));
+    crate::regions::escaped();
     cx.statics::<Games>()?.made.borrow_mut().insert(this.handle(), game);
     Ok(this)
 }
@@ -593,6 +595,7 @@ pub(crate) fn of_boat(cx: &Cx, boat: TrawlerBoat) -> Result<FishingTrawler> {
     }
     let t = made(cx, boat)?;
     game(cx, t)?.subscribed.set(true);
+    crate::regions::escaped();
     games.by_boat.borrow_mut().insert(boat_id(boat), t);
     // getGameEventHandler().add (GameEventHandler.java), whose answer is unread.
     let id = event::made(cx, t.handle())?.id();

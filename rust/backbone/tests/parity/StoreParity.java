@@ -351,6 +351,29 @@ public final class StoreParity {
         answered("move erin " + erin + " 121 651", store.moveCharacter("erin", erin, 121, 651));
         answered("move nobody 987654321 1 2", store.moveCharacter("nobody", 987_654_321L, 1, 2));
         answered("move renamee " + renamee + " 122 652", store.moveCharacter("renamee", renamee, 122, 652));
+        // A stored item gone or cut while its slot holds it as loaded, one its slot no longer holds left as it is
+        // (U177), of carol as a world that went away leaves her: no world holds her session or her row.
+        sql("UPDATE game_sessions SET world = NULL, instance = NULL WHERE account_id = (SELECT account_id FROM characters WHERE id = "
+                + carol + ")");
+        sql("UPDATE characters SET holder = 0 WHERE id = " + carol);
+        CharacterRow carolRow = store.load("carol").join().orElseThrow();
+        op("load carol", "row " + file(carolRow));
+        for (int container = 0; container < 3; container++) {
+            List<CharacterRow.Slot> slots = container == 0 ? carolRow.inventory() : container == 1 ? carolRow.equipment() : carolRow.bank();
+            for (CharacterRow.Slot s : slots) {
+                String slot = " " + container + " " + s.slot() + " " + s.id() + " " + s.amount() + " " + s.noted() + " " + s.wielded();
+                answered("setamount carol " + carol + slot + " 1", store.setItemAmount("carol", carol, container, s, 1));
+                answered("setamount carol " + carol + slot + " 2", store.setItemAmount("carol", carol, container, s, 2));
+                CharacterRow.Slot cut = new CharacterRow.Slot(s.slot(), s.id(), 1, s.noted(), s.wielded());
+                String cutSlot = " " + container + " " + cut.slot() + " " + cut.id() + " 1 " + cut.noted() + " " + cut.wielded();
+                answered("removeitem carol " + carol + cutSlot, store.removeItem("carol", carol, container, cut));
+                answered("removeitem carol " + carol + slot, store.removeItem("carol", carol, container, s));
+            }
+        }
+        CharacterRow.Slot none = new CharacterRow.Slot(0, 10, 5, false, false);
+        answered("removeitem nobody 987654321 0 0 10 5 false false", store.removeItem("nobody", 987_654_321L, 0, none));
+        answered("setamount erin " + erin + " 2 0 10 5 false false 3", store.setItemAmount("erin", erin, 2, none, 3));
+        loadedId("carol");
     }
 
     /** {@link #load}, its character's id answered: 0 for none. */
@@ -951,11 +974,12 @@ public final class StoreParity {
 
         long bob = claimed.get("Bob 2").id();
         long carol = claimed.get("carol").id();
+        int api = fastrsc.backbone.admin.HostedBots.API;
         sql("INSERT INTO hosted_bots (character_id, user_id, realm, world, entry, files, ir, ir_sha256, interests, desired, api, sources,"
                 + " address) SELECT c.id, a.user_id, c.realm, w.world, 'main.ts', '{}'::jsonb, w.ir, sha256(convert_to(w.ir, 'UTF8')), 0,"
-                + " w.desired, w.api, '{}'::jsonb, w.address FROM (VALUES ('Bob 2', 2, 'ir one', 'running', 10, '5.6.7.8'),"
-                + " ('carol', 1, 'ir one', 'stopped', 10, ''), ('dave', 1, 'ir one', 'running', 10, '2001:db8::1'),"
-                + " ('alice', 1, 'ir two', 'running', 9, ''), ('erin', 3, 'ir two \u00e9', 'running', 10, ''))"
+                + " w.desired, w.api, '{}'::jsonb, w.address FROM (VALUES ('Bob 2', 2, 'ir one', 'running', " + api + ", '5.6.7.8'),"
+                + " ('carol', 1, 'ir one', 'stopped', " + api + ", ''), ('dave', 1, 'ir one', 'running', " + api + ", '2001:db8::1'),"
+                + " ('alice', 1, 'ir two', 'running', " + (api - 1) + ", ''), ('erin', 3, 'ir two \u00e9', 'running', " + api + ", ''))"
                 + " w(name, world, ir, desired, api, address) JOIN accounts a ON a.username = w.name JOIN characters c ON c.account_id = a.id");
         links = new EngineLinks(line -> {});
         var worlds = (Map<Integer, Object>) field(links, EngineLinks.class, "worlds");

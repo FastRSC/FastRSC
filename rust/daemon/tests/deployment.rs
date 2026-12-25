@@ -408,3 +408,86 @@ fn the_one_process_config_reads_as_both_realms_on_one_port() {
     assert_eq!("127.0.0.1:9460", c.metrics_listen);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The process stopped by SIGTERM with no player on: every world down and the process gone within moments, as Java's
+/// stop of the same worlds (about a second for five), with its exit SIGTERM's 143. Its recorder kept each world's
+/// ticks, and its control socket answered for it while it ran: the worlds' status, every thread's stack, a dump.
+#[test]
+fn the_process_stops_at_once_with_no_one_on_and_its_recorder_and_socket_answer() {
+    let Some(root) = world_common::data_root() else { return };
+    let Some(bin) = common::pg_bin() else { return };
+    let pg = Postgres::start(&bin);
+    let made = database::scratch(&Config::of(&pg.host(), "postgres", "postgres", None, "fastrsc stop"), "rstop")
+        .expect("a scratch database");
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("deployment-stop-{}", std::process::id()));
+    // A socket's path is at most 107 bytes.
+    let socket = std::env::temp_dir().join(format!("fastrsc-stop-{}.sock", std::process::id()));
+    let frec = dir.join("frec");
+    let extra = [format!("frec.dir={}", frec.display()), format!("control.socket={}", socket.display())];
+    let extra: Vec<&str> = extra.iter().map(String::as_str).collect();
+    let mut props = properties(&dir, &root, &pg.host(), &made.database, &[(1, "One"), (2, "Two")], &extra);
+    for p in props.iter_mut().filter(|p| p.contains(".overrides=")) {
+        p.push_str(", stop_countdown_seconds=0");
+    }
+    let file = dir.join("deployment.properties");
+    std::fs::write(&file, props.join("\n") + "\n").unwrap();
+    let out = std::fs::File::create(dir.join("out.txt")).unwrap();
+    /// The process killed should the test fail first.
+    struct Killed(std::process::Child);
+    impl Drop for Killed {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+    let mut child = Killed(
+        std::process::Command::new(env!("CARGO_BIN_EXE_fastrsc-deployment"))
+            .arg(&file)
+            .stdout(out.try_clone().unwrap())
+            .stderr(out)
+            .spawn()
+            .expect("the deployment starts"),
+    );
+    let listening = || std::fs::read_to_string(dir.join("out.txt")).unwrap_or_default().matches("listening on").count();
+    let until = Instant::now() + Duration::from_secs(120);
+    while listening() < 2 {
+        assert!(
+            child.0.try_wait().unwrap().is_none(),
+            "exited early: {}",
+            std::fs::read_to_string(dir.join("out.txt")).unwrap()
+        );
+        assert!(Instant::now() < until, "not up within 120 s");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let ask = |command: &str| fastrsc_frec::control::request(&socket, command, Duration::from_secs(60));
+    wait_for("a few ticks", || {
+        ask("status").is_ok_and(|s| s.lines().filter(|l| l.starts_with("1\t") || l.starts_with("2\t")).count() == 2)
+    });
+    let status = ask("status").unwrap();
+    assert!(status.contains("\nworld\tname\trealm\tport\tplayers"), "{status}");
+    let stacks = ask("stacks").unwrap();
+    assert!(stacks.contains("\"control\"") && stacks.contains("tid="), "{stacks}");
+    std::thread::sleep(Duration::from_secs(2));
+    let dumped = ask("frec dump 60").unwrap();
+    let dump = Path::new(dumped.split('\t').next().unwrap());
+    let recorded = fastrsc_frec::read::open(&[dump.to_path_buf()]).expect("the dump reads");
+    let ticks = fastrsc_frec::export::ticks(&recorded, &fastrsc_frec::export::Filter::default());
+    assert_eq!(ticks.keys().cloned().collect::<Vec<_>>(), ["One", "Two"], "each world's ticks recorded");
+    assert!(ticks["One"].lines().count() > 2, "{}", ticks["One"]);
+    assert_eq!(ticks["One"].lines().next().unwrap(), fastrsc_frec::export::TICK_COLUMNS.join("\t"));
+
+    let db = Database::reader(made.clone());
+    let t = Instant::now();
+    let killed = std::process::Command::new("kill").args(["-TERM", &child.0.id().to_string()]).status().unwrap();
+    assert!(killed.success());
+    let status = child.0.wait().unwrap();
+    let took = t.elapsed();
+    assert_eq!(std::os::unix::process::ExitStatusExt::into_raw(status) >> 8, 143, "SIGTERM's status");
+    assert!(took < Duration::from_secs(3), "stopped in {took:?}");
+    assert_eq!(vec!["1 One 1 false", "2 Two 2 false"], worlds_table(&db), "every instance marked down");
+    let kept = fastrsc_frec::read::open(&[frec]).expect("the repository reads");
+    assert!(kept.events.iter().any(|e| e.kind == fastrsc_frec::schema::TICK), "the repository holds ticks");
+    db.close();
+    let _ = std::fs::remove_file(&socket);
+    let _ = std::fs::remove_dir_all(&dir);
+}

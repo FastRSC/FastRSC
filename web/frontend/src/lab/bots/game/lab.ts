@@ -67,6 +67,31 @@ export interface Made {
     refused: string | null;
 }
 
+/** An NPC of the world: its server index, its id, where it stands, and its spawn. */
+export interface PlacedNpc {
+    index: number;
+    id: number;
+    x: number;
+    y: number;
+    sx: number;
+    sy: number;
+}
+
+/** A shop's definition: its rates, and its items' ids and base stock. */
+export interface ShopDef {
+    general: boolean;
+    buy: number;
+    sell: number;
+    sensitivity: number;
+    items: [number, number][];
+}
+
+/** What opens a shop or the bank (Sandbox.labOpeners): each keeper with the shops its talk may open, each banker. */
+export interface Openers {
+    shops: (PlacedNpc & {plugin: string; shops: ShopDef[]})[];
+    bankers: (PlacedNpc & {inBank: boolean})[];
+}
+
 function madeOf(json: string): Made {
     const m = JSON.parse(json) as {line?: string; refused?: string};
     return {line: m.line ?? null, refused: m.refused ?? null};
@@ -152,6 +177,11 @@ export class LabWorld {
     /** The NPCs waiting to respawn. */
     async respawns(): Promise<Respawning[]> {
         return JSON.parse(await this.world.labRespawns()) as Respawning[];
+    }
+
+    /** What opens a shop or the bank in the world, as its content says to the character `name` plays. */
+    async openers(name: string): Promise<Openers> {
+        return JSON.parse(await this.world.labOpeners(name)) as Openers;
     }
 
     /** Each player's look as the world shows it now, by server index. */

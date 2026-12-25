@@ -2,6 +2,9 @@
 //! as `BigInteger.toByteArray` gives it.
 
 use num_bigint::{BigInt, BigUint, Sign};
+use rsa::BoxedUint;
+use rsa::traits::PublicKeyParts;
+use std::sync::Arc;
 
 const KNOWN: [(&str, &str); 2] = [
     (
@@ -25,14 +28,46 @@ pub struct RsaKeys {
     pub exponent: BigUint,
     pub modulus: BigUint,
     private_exponent: BigUint,
+    /// The pair as the vetted implementation holds it, which decrypts in constant time behind blinding; None for a
+    /// pair it refuses (a toy pair of the tests, smaller than any client's), which is worked as a plain `modpow`.
+    private: Option<Arc<rsa::PrivateKey>>,
+}
+
+fn boxed(n: &BigUint) -> BoxedUint {
+    BoxedUint::from_be_slice_vartime(&n.to_bytes_be())
 }
 
 impl RsaKeys {
+    /// The pair from its public exponent, modulus and private exponent, its primes recovered from them.
     pub fn new(exponent: BigUint, modulus: BigUint, private_exponent: BigUint) -> RsaKeys {
-        RsaKeys { exponent, modulus, private_exponent }
+        let private =
+            rsa::PrivateKey::from_components(boxed(&modulus), boxed(&exponent), boxed(&private_exponent), vec![])
+                .ok()
+                .map(Arc::new);
+        RsaKeys { exponent, modulus, private_exponent, private }
     }
 
-    /// `Crypto.decryptRSA`; Err where `new BigInteger(block)` throws, an empty block.
+    /// The pair with its primes, which the vetted implementation must take.
+    fn with_primes(
+        exponent: BigUint,
+        modulus: BigUint,
+        d: BigUint,
+        p: &BigUint,
+        q: &BigUint,
+    ) -> Result<RsaKeys, String> {
+        let private =
+            rsa::PrivateKey::from_components(boxed(&modulus), boxed(&exponent), boxed(&d), vec![boxed(p), boxed(q)])
+                .map_err(|e| format!("not an RSA private key: {e}"))?;
+        Ok(RsaKeys { exponent, modulus, private_exponent: d, private: Some(Arc::new(private)) })
+    }
+
+    /// Whether the private operation is the vetted implementation's.
+    pub fn constant_time(&self) -> bool {
+        self.private.is_some()
+    }
+
+    /// `Crypto.decryptRSA`; Err where `new BigInteger(block)` throws, an empty block. The block, reduced by the
+    /// modulus, is decrypted blinded, in time that does not depend on it.
     pub fn decrypt(&self, block: &[u8]) -> Result<Vec<u8>, String> {
         if block.is_empty() {
             return Err("Zero length BigInteger".into());
@@ -43,7 +78,23 @@ impl RsaKeys {
         if m.sign() == Sign::Minus {
             m += &n;
         }
-        let r = m.to_biguint().expect("non-negative").modpow(&self.private_exponent, &self.modulus);
+        let m = m.to_biguint().expect("non-negative");
+        let r = match &self.private {
+            Some(key) => {
+                let c = BoxedUint::from_be_slice(&m.to_bytes_be(), key.n_bits_precision())
+                    .map_err(|e| format!("the block does not fit the modulus: {e}"))?;
+                #[cfg(not(target_arch = "wasm32"))]
+                let blinding = Some(&mut getrandom::SysRng);
+                #[cfg(target_arch = "wasm32")]
+                let blinding: Option<
+                    &mut dyn rsa::rand_core::TryCryptoRng<Error = core::convert::Infallible>,
+                > = None;
+                let plain = rsa::hazmat::rsa_decrypt_and_check(&**key, blinding, &c)
+                    .map_err(|e| format!("the RSA private operation failed: {e}"))?;
+                BigUint::from_bytes_be(&plain.to_be_bytes())
+            }
+            None => m.modpow(&self.private_exponent, &self.modulus),
+        };
         Ok(BigInt::from_biguint(Sign::Plus, r).to_signed_bytes_be())
     }
 
@@ -107,8 +158,17 @@ impl RsaKeys {
     pub fn from_pem(private: &str, public: &str) -> Result<RsaKeys, String> {
         let p = der::pem(private)?;
         let (n, e) = der::public_key(&der::pem(public)?)?;
-        let d = der::private_exponent(&p)?;
-        Ok(RsaKeys::new(e, n, d))
+        let (d, primes) = der::private_parts(&p)?;
+        match primes {
+            Some((p, q)) => RsaKeys::with_primes(e, n, d, &p, &q),
+            None => {
+                let keys = RsaKeys::new(e, n, d);
+                if keys.private.is_none() {
+                    return Err("not an RSA private key the private operation takes".into());
+                }
+                Ok(keys)
+            }
+        }
     }
 }
 
@@ -184,7 +244,8 @@ mod der {
         Ok((ints[0].clone(), ints[1].clone()))
     }
 
-    pub fn private_exponent(der: &[u8]) -> Result<BigUint, String> {
+    /// The private exponent, and the primes where the key holds them (not zero).
+    pub fn private_parts(der: &[u8]) -> Result<(BigUint, Option<(BigUint, BigUint)>), String> {
         let (outer, _) = read(der)?;
         let (_version, rest) = read(outer.body)?;
         let (_alg, rest) = read(rest)?;
@@ -197,6 +258,10 @@ mod der {
         if ints.len() < 4 {
             return Err("not an RSA private key".into());
         }
-        Ok(ints[3].clone())
+        let primes = match (ints.get(4), ints.get(5)) {
+            (Some(p), Some(q)) if p.bits() > 1 && q.bits() > 1 => Some((p.clone(), q.clone())),
+            _ => None,
+        };
+        Ok((ints[3].clone(), primes))
     }
 }

@@ -113,10 +113,7 @@ impl GameWorld {
         let target = target.map_or(0, |p| self.player(p).database_id());
         let row = GameLogRow::of(table, time, actor, target, values).expect("a game log row has its table's columns");
         // The world feed sees every row as it is added, whatever `game_logs` keeps (`GameLogWriter.tap`).
-        if let Some(mut feed) = self.feed.take() {
-            feed.logged(self, &row);
-            self.feed = Some(feed);
-        }
+        crate::restore::lent(self, |w| &mut w.feed, |feed, w| feed.logged(w, &row));
         if let Some(logs) = self.social.game_logs.as_mut() {
             logs.add(row);
         }

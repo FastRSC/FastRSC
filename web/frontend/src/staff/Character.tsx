@@ -55,6 +55,7 @@ import {
 } from "./logic";
 import {Problem, SessionList} from "./Player";
 import {ACTION_COLS, RowsToCome} from "./toCome";
+import {Empty} from "../ui/Empty";
 
 const IRON = ["—", "Ironman", "Ultimate", "Hardcore"];
 
@@ -170,7 +171,7 @@ function Saved({
                                     <span className="num r">{num(k.count)}</span>
                                 </div>
                             ))}
-                            {s.kills.length === 0 && <div className="st-empty muted">—</div>}
+                            {s.kills.length === 0 && <Empty />}
                         </>
                     ),
                 },
@@ -201,7 +202,7 @@ function Saved({
                                     />
                                 </div>
                             ))}
-                            {s.presets.length === 0 && <div className="st-empty muted">—</div>}
+                            {s.presets.length === 0 && <Empty />}
                         </div>
                     ),
                 },

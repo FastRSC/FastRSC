@@ -3,6 +3,7 @@ package openrsc.nav;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import openrsc.bot.api.Nullable;
 import openrsc.bot.api.eligibility.AccountFacts;
 import openrsc.gamedata.geometry.Area;
@@ -56,6 +57,16 @@ public interface Planner {
      */
     default List<String> sameGate(String transport) {
         return List.of(transport);
+    }
+
+    /**
+     * Every key a {@link NavPolicy} may address the transport a {@link Route.Hop} names by, every tier of
+     * {@link Transport#policyKeys} of every transport so named; null when this planner cannot tell, or for a name it
+     * did not emit.
+     */
+    @Nullable
+    default Set<String> policyKeysOf(String transport) {
+        return null;
     }
 
     /**

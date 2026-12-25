@@ -96,6 +96,8 @@ pub(crate) struct Made {
     held: std::cell::RefCell<Vec<MobRef>>,
     /// The fields of a class of the facade's own.
     facade: Option<Rc<dyn Any>>,
+    /// The regions the event was made under, which its body holds while the store keeps it.
+    regions: Vec<std::rc::Weak<crate::regions::Region>>,
 }
 
 impl Made {
@@ -114,6 +116,15 @@ impl Made {
     pub(crate) fn this(&self) -> Handle {
         self.this.get().expect("an event's handle is set as it is made")
     }
+
+    /// The event's handle for content that found it in the store, which may keep it past the store: its regions
+    /// then live for the world's life.
+    pub(crate) fn found(&self) -> Handle {
+        for r in self.regions.iter().filter_map(std::rc::Weak::upgrade) {
+            r.pin();
+        }
+        self.this()
+    }
 }
 
 struct Content {
@@ -121,10 +132,14 @@ struct Content {
     made: Rc<Made>,
     run: Run,
     descriptor: String,
-    /// `madeFor`.
+    /// `madeFor`: the player whose script, or whose event, made this one. What it hands over is that player's, and the
+    /// two sides are saved together (docs/item-integrity.md §14),
+    /// a deliberate deviation (design §2, D-handovers-saved-together).
     made_for: Option<PlayerId>,
     /// `pluginStream`.
     plugin: Option<StreamId>,
+    /// The regions the event was made under, whose objects it may hold: kept for as long as the engine keeps it.
+    regions: Vec<Rc<crate::regions::Region>>,
 }
 
 impl Content {
@@ -150,25 +165,23 @@ impl Content {
 impl Body for Content {
     /// `invoke` (GameTickEvent.java:82-86).
     fn run(&mut self, id: EventId, world: &mut GameWorld) -> std::result::Result<(), EngineFault> {
-        let bound = &self.content.event;
-        let outer_for = bound.made_for.replace(self.made_for);
-        let outer_draw = bound.draw.replace(Some(self.draw(world)));
-        let outer_plugin = bound.plugin.replace(self.plugin);
-        let cx = Cx::new(self.content.clone());
-        let this = self.made.this();
-        let result = cx.lend(world, || match &self.run {
-            Run::Delayed(hooks) => hooks.run(&cx, DelayedEvent::of(this)),
-            Run::Single(hooks) => hooks.action(&cx, SingleEvent::of(this)),
-            Run::Restartable(hooks) => hooks.run(&cx, RestartableDelayedEvent::of(this)),
-            Run::Immediate(hooks) => hooks.action(&cx, ImmediateEvent::of(this)),
-            Run::Tick(hooks) => hooks.action(&cx, SingleTickEvent::of(this)),
-            Run::State(states) => game_state_event::run(&cx, id, states),
-            Run::Class(class) => class.run(&cx, this),
-            Run::Facade(run) => run.run(&cx, this),
-        });
-        bound.made_for.set(outer_for);
-        *bound.draw.borrow_mut() = outer_draw;
-        bound.plugin.set(outer_plugin);
+        let draw = self.draw(world);
+        let result = {
+            let _bound = self.content.event.bind(self.made_for, draw, self.plugin);
+            let cx = Cx::new(self.content.clone());
+            let this = self.made.this();
+            let _in = crate::regions::enter_held(&self.regions);
+            cx.lend(world, || match &self.run {
+                Run::Delayed(hooks) => hooks.run(&cx, DelayedEvent::of(this)),
+                Run::Single(hooks) => hooks.action(&cx, SingleEvent::of(this)),
+                Run::Restartable(hooks) => hooks.run(&cx, RestartableDelayedEvent::of(this)),
+                Run::Immediate(hooks) => hooks.action(&cx, ImmediateEvent::of(this)),
+                Run::Tick(hooks) => hooks.action(&cx, SingleTickEvent::of(this)),
+                Run::State(states) => game_state_event::run(&cx, id, states),
+                Run::Class(class) => class.run(&cx, this),
+                Run::Facade(run) => run.run(&cx, this),
+            })
+        };
         result.map_err(|f| f.to_engine())?;
         if self.run.once() {
             world.stop_event(id);
@@ -186,6 +199,8 @@ impl Body for Content {
 struct Release {
     made: Rc<Made>,
     content: Rc<WorldContent>,
+    /// The event's regions, which its cleanup runs under.
+    regions: Vec<Rc<crate::regions::Region>>,
 }
 
 impl Stopper for Release {
@@ -195,6 +210,7 @@ impl Stopper for Release {
     fn stopped(&mut self, world: &mut GameWorld) {
         if let Some(states) = &self.made.states {
             let cx = Cx::new(self.content.clone());
+            let _in = crate::regions::enter_held(&self.regions);
             if let Err(f) = cx.lend(world, || game_state_event::cleanup(&cx, states)) {
                 states.refused.replace(Some(f));
             }
@@ -245,7 +261,9 @@ pub(crate) fn make<F: HandleType + 'static>(
         Run::Facade(run) => Some(run.clone() as Rc<dyn Any>),
         _ => None,
     };
+    let regions = crate::regions::held();
     let this: F = cx.content().heap.alloc(Made {
+        regions: regions.iter().map(Rc::downgrade).collect(),
         id: Cell::new(None),
         this: Cell::new(None),
         owner,
@@ -264,10 +282,14 @@ pub(crate) fn make<F: HandleType + 'static>(
         descriptor: descriptor.to_string(),
         made_for,
         plugin,
+        regions: regions.clone(),
     };
     let id = world(cx, |w| {
-        let mut event = GameEvent::new(owner, name, dedup, ticks, Box::new(body))
-            .on_stop(Box::new(Release { made: made.clone(), content: cx.content().clone() }));
+        let mut event = GameEvent::new(owner, name, dedup, ticks, Box::new(body)).on_stop(Box::new(Release {
+            made: made.clone(),
+            content: cx.content().clone(),
+            regions,
+        }));
         if let Some(MobRef::Player(p)) = owner {
             event = event.of_player(w.player(p).username_hash);
         }

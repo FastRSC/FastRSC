@@ -3,7 +3,8 @@
 
 /// A ban (`mute` false) or mute of `host` made, lifted (`until` 0) or made for good (-1) on a world; else its end in
 /// wall ms. `version` is the kind's version of the change in the store, 0 for a change that has none yet; `world` the
-/// world that made the change, 0 for none known.
+/// world that made the change, 0 for none known. Every world of the deployment takes it,
+/// a deliberate deviation (design §2, D-ip-sanctions-shared).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IpSanctioned {
     pub mute: bool,

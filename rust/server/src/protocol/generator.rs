@@ -51,8 +51,8 @@ pub fn send_default<G: Generator + ?Sized>(g: &G, p: &Outbound, o: &mut Outbox) 
     if opcode < 0 {
         return Ok(());
     }
-    o.begin(opcode);
-    if g.write(p, o)? {
+    let mut o = o.begun(opcode);
+    if g.write(p, &mut o)? {
         o.end();
     } else {
         o.cancel();

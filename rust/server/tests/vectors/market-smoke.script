@@ -9,6 +9,7 @@ market
 sell 0 81 1 5000
 sell 0 11 200 400
 process
+digest
 open 1
 process
 buy 1 1 1
@@ -19,3 +20,4 @@ collect 0
 process
 cancel 0 2
 process
+digest

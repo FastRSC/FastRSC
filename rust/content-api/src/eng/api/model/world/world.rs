@@ -166,6 +166,7 @@ pub fn world_event_chest(cx: &Cx, this: World) -> Result<Option<GameObject>> {
 }
 
 pub fn world_set_event_chest(cx: &Cx, this: World, value: Option<GameObject>) -> Result<()> {
+    crate::regions::escaped();
     state(cx, this, |s| s.event_chest.set(value))
 }
 

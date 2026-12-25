@@ -309,6 +309,41 @@ export function onTick(): Action {
 }
 
 #[test]
+fn an_edited_programs_notes_begin_anew_its_variables_kept() {
+    let mut r = Run::new(
+        "let n = 0;
+export function onTick(): Action {
+    n += 1;
+    bot.setStatus(`Tick ${n}`);
+    bot.log(`Tick ${n}: at ${bot.x}`);
+    return idle();
+}
+",
+    );
+    r.tick();
+    r.tick();
+    let prev = r.bot.notes().clone();
+    let edited = Program::load(&ir("let n = 0;
+export function onTick(): Action {
+    n += 1;
+    if (n > 2) bot.log(`Fished ${n}`);
+    return idle();
+}
+"))
+    .expect("it loads");
+    let mut again = r.m.restart(&edited, &mut r.host, &r.p, &r.bot).expect("a restart");
+    let n = again.notes();
+    assert_eq!(n.run(), prev.run() + 1, "a start of its own: its log goes whole");
+    assert!(n.status_seq() != prev.status_seq(), "its status told again");
+    assert!(n.status().is_empty(), "the old program's status is not the new one's");
+    assert_eq!(n.log_since(0).count(), 0, "the old program's entries are of its templates, not these");
+    let o = r.m.tick(&edited, &mut again, &mut r.host, false);
+    assert!(o.error().is_none(), "{:?}", o.error());
+    let log: Vec<J> = again.notes().log_since(0).map(|e| serde_json::from_str(&json_entry(e)).unwrap()).collect();
+    assert_eq!(log.iter().map(|e| e["line"].clone()).collect::<Vec<_>>(), [json!({"t": 0, "v": [3]})], "n kept");
+}
+
+#[test]
 fn a_tick_that_faults_keeps_no_notes() {
     let src = "let n = 0;
 export function onTick(): Action {

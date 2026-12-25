@@ -269,23 +269,48 @@ fn fastpath_delimiter(regex: &str) -> Option<char> {
 pub fn split<'t>(s: &'t str, regex: &str, limit: i32) -> Result<Vec<&'t str>, Error> {
     match fastpath_delimiter(regex) {
         Some(delimiter) => Ok(split_char(s, delimiter, limit)),
-        None => Pattern::compile(regex)?.split(s, limit),
+        None => compiled(regex)?.split(s, limit),
     }
+}
+
+/// The most patterns a thread keeps compiled for the `String` methods below.
+const KEPT: usize = 64;
+
+thread_local! {
+    /// The patterns this thread's `String` methods compiled, by their text: a pattern is compiled once, not once a
+    /// call. Emptied when full.
+    static COMPILED: std::cell::RefCell<std::collections::HashMap<String, std::rc::Rc<Pattern>>> =
+        std::cell::RefCell::default();
+}
+
+/// `Pattern.compile(regex)`, from this thread's patterns where it compiled it before.
+fn compiled(regex: &str) -> Result<std::rc::Rc<Pattern>, PatternSyntaxError> {
+    if let Some(p) = COMPILED.with_borrow(|c| c.get(regex).cloned()) {
+        return Ok(p);
+    }
+    let p = std::rc::Rc::new(Pattern::compile(regex)?);
+    COMPILED.with_borrow_mut(|c| {
+        if c.len() >= KEPT {
+            c.clear();
+        }
+        c.insert(regex.to_string(), p.clone());
+    });
+    Ok(p)
 }
 
 /// `String.replaceAll(regex, replacement)`.
 pub fn replace_all(s: &str, regex: &str, replacement: &str) -> Result<String, Error> {
-    Pattern::compile(regex)?.replace_all(s, replacement)
+    compiled(regex)?.replace_all(s, replacement)
 }
 
 /// `String.replaceFirst(regex, replacement)`.
 pub fn replace_first(s: &str, regex: &str, replacement: &str) -> Result<String, Error> {
-    Pattern::compile(regex)?.replace_first(s, replacement)
+    compiled(regex)?.replace_first(s, replacement)
 }
 
 /// `String.matches(regex)`.
 pub fn matches(s: &str, regex: &str) -> Result<bool, Error> {
-    Pattern::compile(regex)?.matches(s)
+    compiled(regex)?.matches(s)
 }
 
 /// `Pattern.quote(s)`.

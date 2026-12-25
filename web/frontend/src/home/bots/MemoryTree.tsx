@@ -20,6 +20,7 @@ import {
     stepTo,
     type NewKind,
 } from "./logic";
+import {Select} from "../../ui/Select";
 
 const pathKey = (at: readonly Step[]) => JSON.stringify(at);
 
@@ -45,28 +46,18 @@ function ValueInput({
 }) {
     return (
         <>
-            <label className="field select-field mt-kind">
-                <select aria-label={`${label} kind`} value={kind} onChange={(e) => onKind(e.target.value as NewKind)}>
-                    {kinds.map((k) => (
-                        <option key={k.key} value={k.key}>
-                            {k.label}
-                        </option>
-                    ))}
-                </select>
-                <Icon name="chev" />
-            </label>
+            <Select className="mt-kind" label={`${label} kind`} value={kind} onChange={(v) => onKind(v as NewKind)}>
+                {kinds.map((k) => (
+                    <option key={k.key} value={k.key}>
+                        {k.label}
+                    </option>
+                ))}
+            </Select>
             {kind === "bool" ? (
-                <label className="field select-field mt-kind">
-                    <select
-                        aria-label={label}
-                        value={text === "true" ? "true" : "false"}
-                        onChange={(e) => onText(e.target.value)}
-                    >
-                        <option value="true">true</option>
-                        <option value="false">false</option>
-                    </select>
-                    <Icon name="chev" />
-                </label>
+                <Select className="mt-kind" label={label} value={text === "true" ? "true" : "false"} onChange={onText}>
+                    <option value="true">true</option>
+                    <option value="false">false</option>
+                </Select>
             ) : kind === "text" || kind === "num" ? (
                 <label className="field mt-text">
                     <input
@@ -290,7 +281,7 @@ export function MemoryTree({
                         </button>
                     ) : node.t === "ref" ? (
                         <span className="mt-ref">
-                            <span className="mt-ref-tag">ref</span>
+                            <span className="tag">ref</span>
                             {target ? summary(target) : `#${node.id}`}
                         </span>
                     ) : node.t === "deep" ? (

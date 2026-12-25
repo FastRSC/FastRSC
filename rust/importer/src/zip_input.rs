@@ -4,13 +4,25 @@
 
 use flate2::{Decompress, FlushDecompress, Status};
 
-/// What reading fails with: `ZipException`, another `IOException` (`EOFException`), or an entry past the limit.
+/// What reading fails with: `ZipException`, another `IOException` (`EOFException`), or a zip past its bounds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ZipError {
     Zip(String),
     Io(String),
-    /// The entry's name.
+    /// An entry past [`Bounds::entry`]: its name.
     TooLarge(String),
+    /// More entries than [`Bounds::entries`].
+    TooMany,
+    /// The entries past [`Bounds::in_all`] together: the bound.
+    TooMuch(usize),
+}
+
+/// What a zip may hold: bytes an entry, entries (directories counted), and bytes in all.
+#[derive(Clone, Copy, Debug)]
+pub struct Bounds {
+    pub entry: usize,
+    pub entries: usize,
+    pub in_all: usize,
 }
 
 const LOCSIG: u32 = 0x0403_4b50;
@@ -38,10 +50,12 @@ fn hex(v: u32) -> String {
 }
 
 /// The zip's entries but its directories, by name in the order first met, a later entry of a name replacing the
-/// earlier's bytes (`LinkedHashMap.put`); an entry whose bytes pass `limit` refused.
-pub fn entries(zip: &[u8], limit: usize) -> Result<Vec<(String, Vec<u8>)>, ZipError> {
+/// earlier's bytes (`LinkedHashMap.put`); a zip past `bounds` refused.
+pub fn entries(zip: &[u8], bounds: Bounds) -> Result<Vec<(String, Vec<u8>)>, ZipError> {
     let mut out: Vec<(String, Vec<u8>)> = Vec::new();
     let mut at = 0usize;
+    let mut count = 0usize;
+    let mut held = 0usize;
     loop {
         // A header that is not there, or not whole, ends the entries (ZipInputStream.readLOC).
         if zip.len() < at + 30 || u32_at(zip, at) != LOCSIG {
@@ -69,11 +83,19 @@ pub fn entries(zip: &[u8], limit: usize) -> Result<Vec<(String, Vec<u8>)>, ZipEr
         if flag & 8 == 8 && method != DEFLATED {
             return Err(ZipError::Zip("only DEFLATED entries can have EXT descriptor".to_string()));
         }
+        count += 1;
+        if count > bounds.entries {
+            return Err(ZipError::TooMany);
+        }
+        // The entry, a directory's bytes too, is refused by the lower of its two bounds, wherever the inflater's steps fall.
+        let own_bound = bounds.entry <= bounds.in_all - held;
+        let limit = if own_bound { bounds.entry } else { bounds.in_all - held };
+        let too_large = || if own_bound { ZipError::TooLarge(name.clone()) } else { ZipError::TooMuch(bounds.in_all) };
         let data = match method {
             STORED => {
                 let size = header_size as usize;
                 if size > limit {
-                    return Err(ZipError::TooLarge(name));
+                    return Err(too_large());
                 }
                 let Some(bytes) = zip.get(data_at..data_at + size) else {
                     return Err(ZipError::Zip("unexpected EOF".to_string()));
@@ -103,7 +125,7 @@ pub fn entries(zip: &[u8], limit: usize) -> Result<Vec<(String, Vec<u8>)>, ZipEr
                         .decompress_vec(&input[read..], &mut bytes, FlushDecompress::None)
                         .map_err(|e| ZipError::Zip(e.message().unwrap_or("Invalid ZLIB data format").to_string()))?;
                     if bytes.len() > limit {
-                        return Err(ZipError::TooLarge(name));
+                        return Err(too_large());
                     }
                     if status == Status::StreamEnd {
                         break;
@@ -156,6 +178,7 @@ pub fn entries(zip: &[u8], limit: usize) -> Result<Vec<(String, Vec<u8>)>, ZipEr
             }
             _ => return Err(ZipError::Zip("invalid compression method".to_string())),
         };
+        held += data.len();
         if name.ends_with('/') {
             continue;
         }

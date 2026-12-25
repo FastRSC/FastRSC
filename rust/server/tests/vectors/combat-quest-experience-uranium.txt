@@ -1,0 +1,733 @@
+> world uranium.conf 0
+> player 0 122 650
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> cache p0 freezexp 1
+> player 1 128 664
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> cache p1 freezexp 1
+> fatigue p1 149000
+> skull p0 p1
+skull ok
+> xpq p1 13 0 1
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 0 Smithing experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 0 7 0
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 1 Attack experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 5 -40 0
+sent p1 ServerMessage[icon=0, type=0, message=You passed on -10 Prayer experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 17 450 1
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 112 Thieving experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 17 1 1
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 0 Thieving experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 15 -40 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on -10 Herblaw experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 5 3 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 0 Prayer experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 17 1 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 0 Thieving experience because your exp is frozen.]
+xpq ok
+> rng
+> state
+p0 at=122,650 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=true kills=0/-1 pk=0 app=true range=0 cache=skull_remaining=1200000;last_skull=1750000000000; ev=Player Add Skull;
+p1 at=128,664 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events Player_Add_Skull:1875
+> world uranium.conf 0 want_fatigue=true
+> player 0 128 318
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> player 1 129 324
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> cache p1 onexp_mode 1
+> fatigue p1 149000
+> xpq p1 7 450 0
+sent p1 ExperienceChange[skill=7, current=1, max=1, xp=450]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 cooking level!]
+sent p1 Stat[skill=7, current=2, max=2, xp=450]
+xpq ok
+> rng
+> xpq p0 13 3 1
+sent p0 ExperienceChange[skill=13, current=1, max=1, xp=3]
+sent p0 Fatigue[serverFatigue=24]
+xpq ok
+> rng
+> xpq p0 0 7500 1
+sent p0 ExperienceChange[skill=0, current=30, max=30, xp=43500]
+sent p0 Fatigue[serverFatigue=37524]
+xpq ok
+> rng
+> xpq p0 5 7 0
+sent p0 ExperienceChange[skill=5, current=30, max=30, xp=36007]
+xpq ok
+> rng
+> xpq p0 0 2000000000 1
+sent p0 ExperienceChange[skill=0, current=30, max=30, xp=2000043500]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 69 attack level!]
+sent p0 Stat[skill=0, current=99, max=99, xp=2000043500]
+sent p0 Fatigue[serverFatigue=150000]
+xpq ok
+> rng
+> xpq p0 12 0 1
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You are too tired to gain experience, get some rest!]
+xpq ok
+> rng
+> xpq p1 7 0 0
+sent p1 ExperienceChange[skill=7, current=2, max=2, xp=450]
+xpq ok
+> rng
+> xpq p1 15 2000000000 0
+sent p1 ExperienceChange[skill=15, current=1, max=1, xp=2000000000]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 herblaw level!]
+sent p1 Stat[skill=15, current=99, max=99, xp=2000000000]
+xpq ok
+> rng
+> state
+p0 at=128,318 lv=99,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=99,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=2000043500,36000,36000,36000,36000,36007,36000,0,0,0,0,0,0,3,0,0,0,0 fat=150000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=129,324 lv=30,30,30,30,30,30,30,2,1,1,1,1,1,1,1,99,1,1 max=30,30,30,30,30,30,30,2,1,1,1,1,1,1,1,99,1,1 xp=36000,36000,36000,36000,36000,36000,36000,450,0,0,0,0,0,0,0,2000000000,0,0 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world uranium.conf 0 skilling_exp_rate=5.0 combat_exp_rate=5.0
+> player 0 137 316
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> cache p0 freezexp 1
+> xpq p0 3 7500 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 9375 Hits experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 15 450 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 562 Herblaw experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 17 7500 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 9375 Thieving experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 16 25 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 31 Agility experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 10 2000000000 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 352516352 Fishing experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 3 0 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 0 Hits experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 16 7500 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 9375 Agility experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 3 450 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 562 Hits experience because your exp is frozen.]
+xpq ok
+> rng
+> state
+p0 at=137,316 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world uranium.conf 0
+> player 0 135 675
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> cache p0 onexp_mode 1
+> xpq p0 5 7500 0
+sent p0 ExperienceChange[skill=5, current=30, max=30, xp=43500]
+xpq ok
+> rng
+> xpq p0 5 130000 1
+sent p0 ExperienceChange[skill=5, current=30, max=30, xp=173500]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 11 prayer level!]
+sent p0 Stat[skill=5, current=41, max=41, xp=173500]
+sent p0 Fatigue[serverFatigue=150000]
+xpq ok
+> rng
+> xpq p0 13 25 1
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You are too tired to gain experience, get some rest!]
+xpq ok
+> rng
+> xpq p0 16 2000000000 1
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You are too tired to gain experience, get some rest!]
+xpq ok
+> rng
+> xpq p0 3 7 0
+sent p0 ExperienceChange[skill=3, current=30, max=30, xp=36007]
+xpq ok
+> rng
+> xpq p0 13 0 1
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You are too tired to gain experience, get some rest!]
+xpq ok
+> rng
+> xpq p0 10 450 1
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You are too tired to gain experience, get some rest!]
+xpq ok
+> rng
+> xpq p0 10 25 1
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You are too tired to gain experience, get some rest!]
+xpq ok
+> rng
+> state
+p0 at=135,675 lv=30,30,30,30,30,41,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,41,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36007,36000,173500,36000,0,0,0,0,0,0,0,0,0,0,0 fat=150000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world uranium.conf 0 want_fatigue=true
+> player 0 141 315
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> player 1 128 654
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> cache p1 freezexp 1
+> xpq p1 17 130000 0
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 32500 Thieving experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 10 1 0
+sent p0 ExperienceChange[skill=10, current=1, max=1, xp=1]
+xpq ok
+> rng
+> xpq p1 0 7500 0
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 1875 Attack experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 7 450 0
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 112 Cooking experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 5 2000000000 1
+sent p0 ExperienceChange[skill=5, current=98, max=98, xp=2000384160]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 prayer level!]
+sent p0 Stat[skill=5, current=99, max=99, xp=2000384160]
+sent p0 Fatigue[serverFatigue=-1179869184]
+xpq ok
+> rng
+> xpq p1 10 1 0
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 0 Fishing experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 3 3 0
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=384163]
+xpq ok
+> rng
+> xpq p0 17 3 1
+sent p0 ExperienceChange[skill=17, current=1, max=1, xp=3]
+sent p0 Fatigue[serverFatigue=-1179869160]
+xpq ok
+> rng
+> state
+p0 at=141,315 lv=98,98,98,98,98,99,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,99,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,384163,384160,2000384160,384160,0,0,0,1,0,0,0,0,0,0,3 fat=-1179869160 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=128,654 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world uranium.conf 0
+> player 0 129 668
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> player 1 124 661
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> cache p1 freezexp 1
+> cache p1 onexp_mode 1
+> skull p0 p1
+skull ok
+> xpq p1 17 7 1
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 1 Thieving experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 16 7 1
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 1 Agility experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 5 450 1
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 112 Prayer experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 0 130000 1
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 32500 Attack experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 7 2000000000 0
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 500000000 Cooking experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 12 7500 1
+sent p0 ExperienceChange[skill=12, current=1, max=1, xp=7500]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 12 crafting level!]
+sent p0 Stat[skill=12, current=13, max=13, xp=7500]
+sent p0 Fatigue[serverFatigue=60000]
+xpq ok
+> rng
+> xpq p0 0 450 1
+sent p0 ExperienceChange[skill=0, current=1, max=1, xp=490]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 attack level!]
+sent p0 Stat[skill=0, current=2, max=2, xp=490]
+sent p0 Fatigue[serverFatigue=62250]
+xpq ok
+> rng
+> xpq p1 5 -40 1
+sent p1 ServerMessage[icon=0, type=0, message=You passed on -10 Prayer experience because your exp is frozen.]
+xpq ok
+> rng
+> state
+p0 at=129,668 lv=2,1,1,10,1,1,1,1,1,1,1,1,13,1,1,1,1,1 max=2,1,1,10,1,1,1,1,1,1,1,1,13,1,1,1,1,1 xp=490,40,40,4000,40,40,40,0,0,0,0,0,7500,0,0,0,0,0 fat=62250 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=true kills=0/-1 pk=0 app=true range=0 cache=skull_remaining=1200000;last_skull=1750000000000; ev=Player Add Skull;
+p1 at=124,661 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events Player_Add_Skull:1875
+> world uranium.conf 0 skilling_exp_rate=5.0 combat_exp_rate=2.0
+> player 0 129 314
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> cache p0 freezexp 1
+> player 1 139 320
+> ip p1 10.0.0.1
+> stat p1 0 30 30 36000
+> stat p1 1 30 30 36000
+> stat p1 2 30 30 36000
+> stat p1 3 30 30 36000
+> stat p1 4 30 30 36000
+> stat p1 5 30 30 36000
+> stat p1 6 30 30 36000
+> cache p1 onexp_mode 1
+> xpq p0 13 1 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 1 Smithing experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 13 7500 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 9375 Smithing experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 0 7500 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 3750 Attack experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 10 3 0
+sent p1 ExperienceChange[skill=10, current=1, max=1, xp=3]
+xpq ok
+> rng
+> xpq p0 17 2000000000 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 352516352 Thieving experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 3 7500 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 3750 Hits experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 10 1 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 1 Fishing experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 16 7 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 8 Agility experience because your exp is frozen.]
+xpq ok
+> rng
+> state
+p0 at=129,314 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=139,320 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,3,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world uranium.conf 0 want_fatigue=false
+> player 0 133 665
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> player 1 127 675
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> fatigue p1 149000
+> xpq p0 10 25 0
+sent p0 ExperienceChange[skill=10, current=1, max=1, xp=25]
+xpq ok
+> rng
+> xpq p0 3 0 1
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=384160]
+xpq ok
+> rng
+> xpq p0 16 25 1
+sent p0 ExperienceChange[skill=16, current=1, max=1, xp=25]
+xpq ok
+> rng
+> xpq p1 0 7 0
+sent p1 ExperienceChange[skill=0, current=98, max=98, xp=384167]
+xpq ok
+> rng
+> xpq p0 5 7 1
+sent p0 ExperienceChange[skill=5, current=98, max=98, xp=384167]
+xpq ok
+> rng
+> xpq p0 5 25 0
+sent p0 ExperienceChange[skill=5, current=98, max=98, xp=384192]
+xpq ok
+> rng
+> xpq p1 0 -40 1
+sent p1 ExperienceChange[skill=0, current=98, max=98, xp=384127]
+xpq ok
+> rng
+> xpq p0 0 3 0
+sent p0 ExperienceChange[skill=0, current=98, max=98, xp=384163]
+xpq ok
+> rng
+> state
+p0 at=133,665 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384163,384160,384160,384160,384160,384192,384160,0,0,0,25,0,0,0,0,0,25,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=127,675 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384127,384160,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,0 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world uranium.conf 0
+> player 0 138 666
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> xpq p0 15 450 1
+sent p0 ExperienceChange[skill=15, current=1, max=1, xp=450]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 herblaw level!]
+sent p0 Stat[skill=15, current=2, max=2, xp=450]
+sent p0 Fatigue[serverFatigue=3600]
+xpq ok
+> rng
+> xpq p0 5 7 1
+sent p0 ExperienceChange[skill=5, current=98, max=98, xp=384167]
+sent p0 Fatigue[serverFatigue=3656]
+xpq ok
+> rng
+> xpq p0 5 3 0
+sent p0 ExperienceChange[skill=5, current=98, max=98, xp=384170]
+xpq ok
+> rng
+> xpq p0 17 7500 0
+sent p0 ExperienceChange[skill=17, current=1, max=1, xp=7500]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 12 thieving level!]
+sent p0 Stat[skill=17, current=13, max=13, xp=7500]
+xpq ok
+> rng
+> xpq p0 16 2000000000 0
+sent p0 ExperienceChange[skill=16, current=1, max=1, xp=2000000000]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 agility level!]
+sent p0 Stat[skill=16, current=99, max=99, xp=2000000000]
+xpq ok
+> rng
+> xpq p0 10 -40 0
+sent p0 ExperienceChange[skill=10, current=1, max=1, xp=0]
+xpq ok
+> rng
+> xpq p0 3 2000000000 1
+sent p0 ExperienceChange[skill=3, current=98, max=98, xp=2000384160]
+sent p0 PlaySound[name=advance]
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You just advanced 1 hitpoints level!]
+sent p0 Stat[skill=3, current=99, max=99, xp=2000384160]
+sent p0 Fatigue[serverFatigue=150000]
+xpq ok
+> rng
+> xpq p0 3 7 1
+sent p0 ServerMessage[icon=0, type=0, message=@gre@You are too tired to gain experience, get some rest!]
+xpq ok
+> rng
+> state
+p0 at=138,666 lv=98,98,98,99,98,98,98,1,1,1,1,1,1,1,1,2,99,13 max=98,98,98,99,98,98,98,1,1,1,1,1,1,1,1,2,99,13 xp=384160,384160,384160,2000384160,384160,384170,384160,0,0,0,0,0,0,0,0,450,2000000000,7500 fat=150000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world uranium.conf 0
+> player 0 123 672
+> ip p0 10.0.0.0
+> stat p0 0 1 1 40
+> stat p0 1 1 1 40
+> stat p0 2 1 1 40
+> stat p0 3 10 10 4000
+> stat p0 4 1 1 40
+> stat p0 5 1 1 40
+> stat p0 6 1 1 40
+> cache p0 freezexp 1
+> player 1 137 317
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> cache p1 freezexp 1
+> xpq p0 5 3 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 0 Prayer experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 0 0 1
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 0 Attack experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 5 25 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 6 Prayer experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 15 450 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 112 Herblaw experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 13 130000 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 32500 Smithing experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 16 7500 1
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 1875 Agility experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 5 -40 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on -10 Prayer experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 0 450 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 112 Attack experience because your exp is frozen.]
+xpq ok
+> rng
+> state
+p0 at=123,672 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=137,317 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events
+> world uranium.conf 0 want_fatigue=true skilling_exp_rate=5.0 combat_exp_rate=5.0
+> player 0 142 654
+> ip p0 10.0.0.0
+> stat p0 0 30 30 36000
+> stat p0 1 30 30 36000
+> stat p0 2 30 30 36000
+> stat p0 3 30 30 36000
+> stat p0 4 30 30 36000
+> stat p0 5 30 30 36000
+> stat p0 6 30 30 36000
+> cache p0 freezexp 1
+> player 1 140 675
+> ip p1 10.0.0.1
+> stat p1 0 98 98 384160
+> stat p1 1 98 98 384160
+> stat p1 2 98 98 384160
+> stat p1 3 98 98 384160
+> stat p1 4 98 98 384160
+> stat p1 5 98 98 384160
+> stat p1 6 98 98 384160
+> player 2 125 669
+> ip p2 10.0.0.2
+> stat p2 0 30 30 36000
+> stat p2 1 30 30 36000
+> stat p2 2 30 30 36000
+> stat p2 3 30 30 36000
+> stat p2 4 30 30 36000
+> stat p2 5 30 30 36000
+> stat p2 6 30 30 36000
+> cache p2 freezexp 1
+> fatigue p2 149000
+> skull p0 p1
+skull ok
+> xpq p1 10 2000000000 0
+sent p1 ExperienceChange[skill=10, current=1, max=1, xp=2147483647]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 98 fishing level!]
+sent p1 Stat[skill=10, current=99, max=99, xp=2147483647]
+xpq ok
+> rng
+> xpq p1 15 450 0
+sent p1 ExperienceChange[skill=15, current=1, max=1, xp=2250]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 5 herblaw level!]
+sent p1 Stat[skill=15, current=6, max=6, xp=2250]
+xpq ok
+> rng
+> xpq p1 3 25 0
+sent p1 ExperienceChange[skill=3, current=98, max=98, xp=384285]
+xpq ok
+> rng
+> xpq p0 0 -40 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on -50 Attack experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 13 7 0
+sent p1 ExperienceChange[skill=13, current=1, max=1, xp=35]
+xpq ok
+> rng
+> xpq p2 16 25 1
+sent p2 ServerMessage[icon=0, type=0, message=You passed on 31 Agility experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 7 3 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 3 Cooking experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 12 7500 1
+sent p1 ExperienceChange[skill=12, current=1, max=1, xp=37500]
+sent p1 PlaySound[name=advance]
+sent p1 ServerMessage[icon=0, type=0, message=@gre@You just advanced 25 crafting level!]
+sent p1 Stat[skill=12, current=26, max=26, xp=37500]
+sent p1 Fatigue[serverFatigue=60000]
+xpq ok
+> rng
+> state
+p0 at=142,654 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=true kills=0/-1 pk=0 app=true range=0 cache=skull_remaining=1200000;last_skull=1750000000000; ev=Player Add Skull;
+p1 at=140,675 lv=98,98,98,98,98,98,98,1,1,1,99,1,26,1,1,6,1,1 max=98,98,98,98,98,98,98,1,1,1,99,1,26,1,1,6,1,1 xp=384160,384160,384160,384285,384160,384160,384160,0,0,0,2147483647,0,37500,35,0,2250,0,0 fat=60000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p2 at=125,669 lv=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 max=30,30,30,30,30,30,30,1,1,1,1,1,1,1,1,1,1,1 xp=36000,36000,36000,36000,36000,36000,36000,0,0,0,0,0,0,0,0,0,0,0 fat=149000 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events Player_Add_Skull:1875
+> world uranium.conf 0
+> player 0 138 663
+> ip p0 10.0.0.0
+> stat p0 0 98 98 384160
+> stat p0 1 98 98 384160
+> stat p0 2 98 98 384160
+> stat p0 3 98 98 384160
+> stat p0 4 98 98 384160
+> stat p0 5 98 98 384160
+> stat p0 6 98 98 384160
+> cache p0 freezexp 1
+> player 1 123 652
+> ip p1 10.0.0.1
+> stat p1 0 1 1 40
+> stat p1 1 1 1 40
+> stat p1 2 1 1 40
+> stat p1 3 10 10 4000
+> stat p1 4 1 1 40
+> stat p1 5 1 1 40
+> stat p1 6 1 1 40
+> cache p1 freezexp 1
+> cache p1 onexp_mode 1
+> xpq p1 5 450 0
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 112 Prayer experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 12 450 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 112 Crafting experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 17 7 1
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 1 Thieving experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 16 0 0
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 0 Agility experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 15 2000000000 1
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 500000000 Herblaw experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 5 130000 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 32500 Prayer experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p1 15 7 0
+sent p1 ServerMessage[icon=0, type=0, message=You passed on 1 Herblaw experience because your exp is frozen.]
+xpq ok
+> rng
+> xpq p0 0 25 0
+sent p0 ServerMessage[icon=0, type=0, message=You passed on 6 Attack experience because your exp is frozen.]
+xpq ok
+> rng
+> state
+p0 at=138,663 lv=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 max=98,98,98,98,98,98,98,1,1,1,1,1,1,1,1,1,1,1 xp=384160,384160,384160,384160,384160,384160,384160,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+p1 at=123,652 lv=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 max=1,1,1,10,1,1,1,1,1,1,1,1,1,1,1,1,1,1 xp=40,40,40,4000,40,40,40,0,0,0,0,0,0,0,0,0,0,0 fat=0 cs=WAITING opp=- last=- ce=- hm=0 kt=0 dmg=- pois=0/false busy=false removed=false killed=false timer=0 chat=- proj=- skull=false kills=0/-1 pk=0 app=true range=0 cache= ev=
+> events
+events

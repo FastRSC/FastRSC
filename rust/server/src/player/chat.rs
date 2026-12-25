@@ -103,7 +103,11 @@ pub fn handle(world: &mut GameWorld, p: PlayerId, message: &str, _cx: &mut Cx<'_
             Err(_) => {
                 // An empty line: PayloadProcessorManager.processed fails, and the player is asked to leave
                 // (Player.java:2520-2523).
-                world.player_mut(p).unregister(Force::WaitUntilCombatEnds);
+                world.player_mut(p).unregister_with(
+                    Force::WaitUntilCombatEnds,
+                    Some(crate::persist::login_history::End::Error),
+                    Some("malformed packet".to_string()),
+                );
                 return Ok(());
             }
         }

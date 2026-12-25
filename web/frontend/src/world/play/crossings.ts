@@ -35,8 +35,6 @@ export interface BankSpec {
     x: number;
     z: number;
     chest: [number, number] | null;
-    /** Opened by `::b` alone. */
-    quick: boolean;
     /** Its bankers, by spawn index and NPC id. */
     staff: {index: number; id: number}[];
 }
@@ -311,11 +309,10 @@ export function placed(size: {w: number; h: number} | null, dir: number): {w: nu
 /** The menu options that open a bank: a banker's, then a staffed chest's (BankVisit.BANK_OPTION). */
 export const BANK_OPTION = [["access my bank account"], ["use bank chest"]];
 
-/** What opens the bank: its chest, `::b`, or its nearest banker in view (BankVisit.open); null for none in view. */
+/** What opens the bank: its chest, or its nearest banker in view (BankVisit.open); null for none in view. */
 export function bankOpener(bank: BankSpec | null, view: CrossingView, from: Tile): Command | null {
     if (!bank) return null;
     if (bank.chest) return {kind: "object_command1", x: bank.chest[0], z: bank.chest[1]};
-    if (bank.quick) return {kind: "chat", text: "::b"};
     const banker = view.npcs
         .filter((n) => bank.staff.some((s) => s.index === n.index && s.id === n.id))
         .reduce<Npc | null>(

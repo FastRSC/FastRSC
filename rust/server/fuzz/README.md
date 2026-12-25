@@ -33,11 +33,11 @@ target, the first byte included.
 Where a Java-written vector holds an input's outcome, the target holds the Rust one to it: the same record, the same
 null, the same exception class.
 
-`rust/daemon/fuzz` holds a third target, `world_packets`, which needs the data root (`FASTRSC_DATA_ROOT`, else the
-tests' default), a private input the nightly takes from enc/inputs (docs/fuzzing.md). It plays on a world of a conf
-with the plugins installed: two players of any client families, and frames of any bytes through the players' ticks as
-the game thread runs them, with items, stats, NPCs and view updates between. A panic or a fault the server's guard does
-not take is a crash.
+`rust/daemon/fuzz` holds a third target, `world_packets`, which needs the data root named by `FASTRSC_DATA_ROOT`
+(`gh-fuzz fetch` names the tests' default), a private input the nightly takes from enc/inputs (docs/fuzzing.md). It
+plays on a world of a conf with the plugins installed: two players of any client families, and frames of any bytes
+through the players' ticks as the game thread runs them, with items, stats, NPCs and view updates between. A panic
+or a fault the server's guard does not take is a crash.
 
 ## Running them
 
@@ -55,7 +55,7 @@ and for the world's packets:
 ```sh
 cd rust/daemon/fuzz
 cargo +nightly fuzz build -s none
-cargo +nightly fuzz run -s none world_packets corpus/world_packets seeds/world_packets -- \
+FASTRSC_DATA_ROOT=<data root> cargo +nightly fuzz run -s none world_packets corpus/world_packets seeds/world_packets -- \
     -jobs=2 -workers=2 -max_total_time=1200 -rss_limit_mb=2048 -max_len=70000 -timeout=10
 ```
 
@@ -64,7 +64,9 @@ address sanitizer), and runs each input in a fork of itself, on a copy of that w
 from the same world, and none leaves anything behind. The forks' coverage comes back through shared memory. A fork
 that crashes or hangs is run again in the process, where libFuzzer reports it as it reports any other. Long-lived
 workers (`-jobs`) boot once each; `-fork`'s short jobs would boot again and again. It builds without the address
-sanitizer (`-s none`), as the nightly does: a fork of the sanitizer's 5-times-larger process runs 4 times slower.
+sanitizer (`-s none`), as the nightly does: a fork of the sanitizer's 5-times-larger process runs 4 times slower. A
+plugin's recursion that would spend the stack fails the plugin, as on the game thread; one in the server's own code
+that spends it is a crash, which libFuzzer's handler reports from a signal stack of its own.
 
 `corpus/` and `artifacts/` are left out of git. A crash is written to `artifacts/<target>/`; run it again with
 `cargo +nightly fuzz run <target> <file>`. Fix it so that the input fails only its connection, its request or its

@@ -55,7 +55,7 @@ fn boot(test_capability: bool) -> Option<GameServer> {
     Some(GameServer::boot(loaded.config, loaded.settings, loaded.image, loaded.census, host).expect("the world boots"))
 }
 
-/// A player loaded and logged in at 120,648, in its region and the world list.
+/// A player loaded and logged in at 120,648, its account fenced, in its region, the world list and the friend index.
 fn labbot(server: &mut GameServer) -> PlayerId {
     let hash = fastrsc_server::protocol::names::username_to_hash("labbot");
     let mut player = Player::new("labbot", hash, server.world.skills.count(), 14);
@@ -68,9 +68,12 @@ fn labbot(server: &mut GameServer) -> PlayerId {
     player.mob.x = 120;
     player.mob.y = 648;
     let p = server.world.make_player(player);
+    server.logins.fence.loaded(&server.world, p).expect("not fenced yet");
     server.world.hold_player(p);
+    server.logins.fence.admitted(&server.world, p).expect("fenced");
     server.world.regions.moved_player(&mut server.world.players, p);
     server.world.roster_put(p).expect("a free slot");
+    fastrsc_server::player::friends::entered(&mut server.world, p).expect("in the friend index");
     p
 }
 

@@ -1,6 +1,6 @@
 // Cuts uncut sapphires with a chisel at the bank, after SimpleProcessorV2.
 
-import {buyOne} from "@fastrsc/library";
+import {buyOne, Shop} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -30,10 +30,10 @@ export function onTick(): Action {
     );
 }
 
-/** The tool: the bank's, else bought at the general store. */
+/** The tool: the bank's, else bought at Falador's general store. */
 function getTool(): Action {
     return bot.count(tool) == 0 && bot.banked(tool) == 0
-        ? buyOne(tool, NpcId.SHOPKEEPER_FALADOR, 320, 535)
+        ? buyOne(tool, Shop.FALADOR_GENERAL)
         : done();
 }
 

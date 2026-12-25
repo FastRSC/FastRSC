@@ -261,19 +261,92 @@ pub(crate) fn mob_ref(h: impl Into<Handle>) -> Result<MobRef> {
     }
 }
 
-/// The objects content made, each with the facade class it was made as. An object stays for as long as its world
-/// does: nothing says when the last handle to one is gone.
+/// The objects content made, each with the facade class it was made as, in slots a handle names by place and
+/// generation. An object goes with the region it was made in ([`crate::regions`]), and its slot then names the next
+/// object made under a generation of its own: a handle of the one gone never names it.
 #[derive(Default)]
-pub struct Heap {
-    objects: RefCell<Vec<(TypeId, Rc<dyn Any>)>>,
+pub struct Heap(Rc<Slots>);
+
+#[derive(Default)]
+pub(crate) struct Slots {
+    slots: RefCell<Vec<Slot>>,
+    free: RefCell<Vec<u32>>,
+}
+
+struct Slot {
+    generation: u32,
+    object: Option<(TypeId, Rc<dyn Any>)>,
+}
+
+/// A slot's generations: one that has had them all is never used again.
+const GENERATIONS: u32 = 1 << 24;
+
+impl Slots {
+    /// The regions' objects at `places` gone, their slots free for objects to come.
+    pub(crate) fn free(&self, places: &[u32]) {
+        let mut gone = Vec::with_capacity(places.len());
+        {
+            let mut slots = self.slots.borrow_mut();
+            let mut free = self.free.borrow_mut();
+            for &i in places {
+                let slot = &mut slots[i as usize];
+                gone.push(slot.object.take());
+                slot.generation += 1;
+                if slot.generation < GENERATIONS {
+                    free.push(i);
+                }
+            }
+        }
+        // The objects' own drops may reach the heap.
+        drop(gone);
+    }
 }
 
 impl Heap {
-    /// A new object of the facade class `F`.
+    /// A new object of the facade class `F`, which goes with the innermost region.
     pub(crate) fn alloc<F: HandleType + 'static, V: Any>(&self, value: V) -> F {
-        let mut objects = self.objects.borrow_mut();
-        objects.push((TypeId::of::<F>(), Rc::new(value)));
-        F::of(make(Tag::Heap, objects.len() as u64 - 1))
+        self.place(value, true)
+    }
+
+    /// A new object of the facade class `F` that the facade keeps for the world's life.
+    pub(crate) fn alloc_kept<F: HandleType + 'static, V: Any>(&self, value: V) -> F {
+        self.place(value, false)
+    }
+
+    fn place<F: HandleType + 'static, V: Any>(&self, value: V, in_region: bool) -> F {
+        let object = Some((TypeId::of::<F>(), Rc::new(value) as Rc<dyn Any>));
+        let free = self.0.free.borrow_mut().pop();
+        let (index, generation) = {
+            let mut slots = self.0.slots.borrow_mut();
+            match free {
+                Some(i) => {
+                    let slot = &mut slots[i as usize];
+                    slot.object = object;
+                    (i, slot.generation)
+                }
+                None => {
+                    let i = u32::try_from(slots.len()).expect("a heap's slots fit 32 bits");
+                    slots.push(Slot { generation: 0, object });
+                    (i, 0)
+                }
+            }
+        };
+        if let Some(region) = crate::regions::for_object().filter(|_| in_region) {
+            region.made(&self.0, index);
+        }
+        F::of(make(Tag::Heap, (u64::from(generation) << 32) | u64::from(index)))
+    }
+
+    /// The object in `h`'s slot, the one `h` was made for. A slot whose object has gone, or holds a later one, is
+    /// a use of an object after its region ended, which nothing reaches: a bug of the engine's.
+    fn object(&self, h: Handle) -> Option<(TypeId, Rc<dyn Any>)> {
+        let (index, generation) = ((payload(h) & 0xffff_ffff) as usize, (payload(h) >> 32) as u32);
+        let slots = self.0.slots.borrow();
+        let slot = slots.get(index)?;
+        match &slot.object {
+            Some((class, o)) if slot.generation == generation => Some((*class, o.clone())),
+            _ => panic!("a handle of an object content made is used after its region ended: {h:?}"),
+        }
     }
 
     /// The object a handle names, a `V` content made; a `ClassCastException` for any other handle.
@@ -281,7 +354,7 @@ impl Heap {
         if !is(h, Tag::Heap) {
             return Err(wrong(h, std::any::type_name::<V>()));
         }
-        let found = self.objects.borrow().get(payload(h) as usize).map(|(_, o)| o.clone());
+        let found = self.object(h).map(|(_, o)| o);
         found.and_then(|o| o.downcast::<V>().ok()).ok_or_else(|| wrong(h, std::any::type_name::<V>()))
     }
 
@@ -290,17 +363,16 @@ impl Heap {
         if !is(h, Tag::Heap) {
             return None;
         }
-        let found = self.objects.borrow().get(payload(h) as usize).map(|(_, o)| o.clone());
-        found.and_then(|o| o.downcast::<V>().ok())
+        self.object(h).and_then(|(_, o)| o.downcast::<V>().ok())
     }
 
     fn class(&self, h: Handle) -> Option<TypeId> {
-        self.objects.borrow().get(payload(h) as usize).map(|(c, _)| *c)
+        self.object(h).map(|(c, _)| c)
     }
 
-    /// The objects made so far.
+    /// The objects the heap holds now.
     pub fn len(&self) -> usize {
-        self.objects.borrow().len()
+        self.0.slots.borrow().iter().filter(|s| s.object.is_some()).count()
     }
 
     pub fn is_empty(&self) -> bool {

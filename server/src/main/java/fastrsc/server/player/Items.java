@@ -1199,10 +1199,14 @@ public final class Items {
                 }
             }
         } else {
+            // The ring's own slot is skipped here as in the tab's pass, so a wielded ring whose appearance is no
+            // morph's leaves the morph once, a deliberate deviation (design §2, U253).
             for (Item item : p.inventory) {
                 if (item.wielded) {
                     ItemDef d = def(item.id);
-                    updateWornItems(p, d.wornItemIndex(), d.appearanceId(), d.wearableId(), true);
+                    if (d.wornItemIndex() < 12) {
+                        updateWornItems(p, d.wornItemIndex(), d.appearanceId(), d.wearableId(), true);
+                    }
                 }
             }
         }

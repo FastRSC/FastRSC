@@ -462,9 +462,9 @@ pub trait CharacterStore: Send + Sync {
     /// The session claim (design §8), once `loaded`'s password has checked: the character as stored when the claim
     /// took hold, or none while a claim of the identity is pending or joined on this world, or held by any other
     /// ("already logged in"), deliberate deviations (design §2, U1, U2). With `via_map` the session is marked as
-    /// held by a map login; a store that keeps sessions for several worlds fails a claim with
-    /// [`StoreError::HeldByMap`] while another world holds the session for one, a deliberate deviation (design §2,
-    /// D-map-control). By default every claim is granted with the row it loaded.
+    /// held by a map login; a store that keeps sessions for several worlds fails a claim with [`StoreError::HeldByMap`]
+    /// while another world holds the session for one, a deliberate deviation (design §2, D-map-control). By default
+    /// every claim is granted with the row it loaded.
     fn claim(&self, loaded: &RowRef, _via_map: bool) -> Completion<Option<RowRef>> {
         Completion::done(Some(loaded.clone()))
     }
@@ -555,9 +555,9 @@ pub trait CharacterStore: Send + Sync {
     }
 
     /// The memory of the hosted bot of the character `id` as kept, with its user's on world `world`
-    /// (docs/hosted-engine.md §10): read once the character's claim holds, so it is of the save the character was
-    /// read at; none for no such character. A store that keeps none has none. A deliberate deviation (design §2,
-    /// D-hosted-engine).
+    /// (docs/hosted-engine.md §10): read once the character's claim holds, so it is of the save the character was read
+    /// at; none for no such character. A store that keeps none has none.
+    /// A deliberate deviation (design §2, D-hosted-engine).
     fn hosted_memory(&self, _id: i64, _world: i32) -> Completion<Option<hosted_memory::Loaded>> {
         Completion::done(Some(hosted_memory::Loaded {
             user_id: 0,
@@ -718,14 +718,14 @@ pub trait CharacterStore: Send + Sync {
         unreachable("keeps IPs")
     }
 
-    /// Every account whose login or creation IP is one of `ips`, a deliberate deviation (design §2,
-    /// D-related-addresses).
+    /// Every account whose login or creation IP is one of `ips`, as the worlds write addresses, each matched whole;
+    /// the caller decides which addresses relate (`client_addresses::relatable`),
+    /// a deliberate deviation (design §2, D-related-addresses).
     fn linked_players(&self, _ips: Vec<String>) -> Completion<Vec<LinkedPlayer>> {
         unreachable("keeps IPs")
     }
 
-    /// The sanctions stored for each account `usernames` names, a deliberate deviation (design §2,
-    /// D-sanction-reach).
+    /// The sanctions stored for each account `usernames` names, a deliberate deviation (design §2, D-sanction-reach).
     fn sanctions(&self, _usernames: Vec<String>) -> Completion<HashMap<String, Sanctions>> {
         Completion::done(HashMap::new())
     }
@@ -749,15 +749,16 @@ pub trait CharacterStore: Send + Sync {
     }
 
     /// `lines` told to every character of the user owning the account `username` that a world holds, the account's
-    /// own aside: a mute's notice to the user's other characters online, as the mute is theirs too, a deliberate
-    /// deviation (design §2, D-user-state). A store whose accounts are each a user of their own tells none.
+    /// own aside: a mute's notice to the user's other characters online, as the mute is theirs too,
+    /// a deliberate deviation (design §2, D-user-state). A store whose accounts are each a user of their own tells
+    /// none.
     fn tell_other_characters(&self, _username: &str, _lines: Vec<String>) -> Completion<()> {
         Completion::done(())
     }
 
-    /// Each mute stored for the users of the realm's characters last logged in from the IP set to 0; from any
-    /// address its mute held (`ClientAddresses.held`), an IPv6 one's /56, a deliberate deviation (design §2,
-    /// D-ipv6-sanction-prefix).
+    /// A deliberate deviation (design §2, D-ipv6-sanction-prefix): each mute stored for the users of the realm's
+    /// characters last logged in from the IP set to 0; from any address its mute held (`ClientAddresses.held`), an
+    /// IPv6 one's /56.
     fn clear_mutes_by_login_ip(&self, _ip: &str) -> Completion<()> {
         unreachable("writes mutes alone")
     }

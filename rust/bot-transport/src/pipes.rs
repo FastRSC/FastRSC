@@ -20,6 +20,8 @@ struct Unread {
     at: usize,
     bytes: usize,
     ended: bool,
+    /// The link reads nothing more: what comes is let go as it comes.
+    discarding: bool,
 }
 
 /// What the connection's task has read and the link's reader has not.
@@ -36,6 +38,9 @@ impl Inbox {
     /// More of the link's bytes; whether the connection reads on. The connection's task.
     pub fn push(&self, b: &[u8]) -> bool {
         let mut u = self.unread.locked();
+        if u.discarding && !u.ended {
+            return true;
+        }
         if u.ended || u.bytes + b.len() > MAX_UNREAD {
             return false;
         }
@@ -43,6 +48,15 @@ impl Inbox {
         u.chunks.push_back(b.to_vec());
         self.more.notify_all();
         true
+    }
+
+    /// What the client sent and sends from now on let go unread, the connection reading on: a link with no reader.
+    pub fn discard(&self) {
+        let mut u = self.unread.locked();
+        u.discarding = true;
+        u.chunks.clear();
+        u.at = 0;
+        u.bytes = 0;
     }
 
     /// The connection has ended, or is closed.
@@ -69,6 +83,11 @@ impl ConnPipe {
         let told = inbox.clone();
         conn.on_drained(Arc::new(move || told.drained()));
         ConnPipe { conn, inbox, web_socket }
+    }
+
+    /// What the connection has read and the link's reader has not.
+    pub fn inbox(&self) -> &Inbox {
+        &self.inbox
     }
 
     fn gone() -> io::Error {
@@ -149,5 +168,28 @@ impl Pipe for ConnPipe {
 
     fn stop_deflating(&self) {
         self.conn.stop_deflating();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Inbox, MAX_UNREAD};
+
+    /// An inbox let go of keeps nothing of what came or comes, however much, and reads on until the connection ends.
+    #[test]
+    fn a_discarded_inbox_keeps_nothing_and_reads_on() {
+        let inbox = Inbox::default();
+        assert!(inbox.push(b"held"));
+        inbox.discard();
+        assert_eq!(0, inbox.unread.lock().unwrap().bytes);
+        let big = vec![0u8; 1 << 20];
+        for _ in 0..2 * MAX_UNREAD / big.len() {
+            assert!(inbox.push(&big), "read on past the bound of what is kept");
+        }
+        let u = inbox.unread.lock().unwrap();
+        assert_eq!((0, 0), (u.bytes, u.chunks.len()));
+        drop(u);
+        inbox.end();
+        assert!(!inbox.push(b"late"), "an ended connection reads no more");
     }
 }

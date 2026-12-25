@@ -29,8 +29,11 @@ body {
     height: calc(var(--ov-top-h) + env(safe-area-inset-top, 0px));
 }
 
-/* The lab's own small controls, the debugging panes' (the toolbar's are the site's buttons). */
-:is(.bl-prog, .bl-map, .bl-side) :is(button, select, input):not(.btn, .seg *) {
+/*
+ * The lab's own small controls, the debugging panes' (the toolbar's are the site's buttons): a default of no weight, so
+ * a control's own class (`.bl .bl-diag-toggle`) always wins over it.
+ */
+:where(:is(.bl-prog, .bl-map, .bl-side) :is(button, select, input):not(.btn, .seg *)) {
     height: 26px;
     padding: 0 8px;
     border: 1px solid var(--ov-line);
@@ -39,11 +42,11 @@ body {
     color: var(--ov-text);
     font: 500 var(--ov-fs-meta) / 1 var(--ov-font);
 }
-:is(.bl-prog, .bl-map, .bl-side) input:not(.btn) {
+:where(:is(.bl-prog, .bl-map, .bl-side) input:not(.btn)) {
     background: var(--ov-hover);
     font-weight: 400;
 }
-:is(.bl-prog, .bl-map, .bl-side) select {
+:where(:is(.bl-prog, .bl-map, .bl-side) select) {
     field-sizing: content;
 }
 :is(.bl-prog, .bl-map, .bl-side) button:not(.btn, .seg *):hover:not(:disabled) {
@@ -53,7 +56,7 @@ body {
     opacity: 0.4;
     cursor: default;
 }
-:is(.bl-prog, .bl-map, .bl-side) button:not(.btn, .seg *) {
+:where(:is(.bl-prog, .bl-map, .bl-side) button:not(.btn, .seg *)) {
     cursor: pointer;
 }
 .bl :focus-visible {
@@ -98,38 +101,10 @@ body {
 .ov .bl-bar .bl-primary:not(:disabled):hover {
     background: color-mix(in srgb, var(--ov-accent) 88%, white);
 }
-/* The script Run runs: a select drawn as the site's buttons, its chevron its own. */
-.bl-select {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    min-width: 0;
-}
-.bl-select select {
+/* The script Run runs. */
+.ov .bl-select {
     width: 17rem;
     max-width: 100%;
-    height: var(--ov-ctl-h);
-    padding: 0 30px 0 10px;
-    border: 1px solid var(--ov-line);
-    border-radius: var(--ov-r-ctl);
-    background: transparent;
-    color: var(--ov-text);
-    font: 500 var(--ov-fs-body) / 1 var(--ov-font);
-    text-overflow: ellipsis;
-    appearance: none;
-    cursor: pointer;
-}
-.bl-select select:hover {
-    background: var(--ov-hover);
-}
-.bl-select select option {
-    background: var(--ov-raised);
-}
-.bl-select .ov-i {
-    position: absolute;
-    right: 9px;
-    color: var(--ov-text-2);
-    pointer-events: none;
 }
 .ov .bl-speed button {
     min-width: 0;
@@ -1048,12 +1023,6 @@ body {
     margin-left: auto;
     color: var(--ov-text-3);
 }
-.bl-remember {
-    padding: 0 6px;
-    border-radius: 4px;
-    background: rgb(210 153 34 / 0.15);
-    color: var(--ov-warn);
-}
 
 /* The running chain. */
 .bl-crumbs {
@@ -1514,7 +1483,6 @@ body {
 .sc-stepwrap.met > .sc-step {
     opacity: 0.75;
 }
-.sc-finish,
 .sc-stepnote {
     font-size: var(--ov-fs-meta);
     color: var(--ov-text-3);
@@ -1962,12 +1930,6 @@ body {
     color: var(--ov-text-3);
     font-variant-numeric: tabular-nums;
 }
-.bl-route-ticks {
-    grid-area: ticks;
-    align-self: center;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-}
 
 /* Every route the hosted world knows: a line a route (its number, ticks, coins, needs), the state's own marked; a route
    hint's state named over it. */
@@ -2135,8 +2097,8 @@ body {
     .bl-bar > .bl-group:first-child .bl-select {
         flex: 1 1 0;
     }
-    .bl-select select {
-        width: 100%;
+    .ov .bl-select {
+        width: auto;
     }
     .ov .bl-seed {
         flex: 1 1 auto;
@@ -2196,4 +2158,9 @@ body {
     .bl-panels .cd-pane[aria-label="Inventory"] .slot-grid.insp-slots {
         width: auto;
     }
+}
+/* The fleet's script, as tall as the fleet's other small controls. */
+.ov .bl-add-script {
+    height: 26px;
+    font-size: var(--ov-fs-meta);
 }

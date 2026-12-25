@@ -5,7 +5,11 @@
 //!
 //! Only the font glyphs.txt was baked from is painted with: [`AwtPainter::paints_with`] says whether a font file is
 //! it. The [`super::sleepword_strategies::Lettering`] strategies' pictures, which AWT fills as turned and slanted
-//! shapes, are not painted here.
+//! shapes, are painted by [`lettering::LetteringPainter`].
+
+pub mod lettering;
+pub mod outline;
+pub mod raster;
 
 use super::captcha::{Painter, Picture};
 use super::sleep_image;
@@ -128,9 +132,9 @@ impl Painter for AwtPainter {
                 let picture = self.picture(sizes, drawing)?;
                 if custom { Ok(png(&picture)) } else { sleep_image::run_length(&picture) }
             }
-            Drawn::Lettering(_) => {
-                Err(Fault::not_built("SleepwordStrategies.Lettering.paint: AWT's filled shapes are not built"))
-            }
+            Drawn::Lettering(_) => Err(Fault::not_built(
+                "SleepwordStrategies.Lettering.paint: the lettering is painted by the lettering painter",
+            )),
         }
     }
 }

@@ -1,0 +1,36 @@
+[package]
+name = "fastrsc-live-map"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# rsc-map-renderer's `live-map` (`openrsc.livemap`): the live map's server parts, and what the website takes of them.
+[lib]
+name = "fastrsc_live_map"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-java = { path = "../java" }
+# The account facts the panel and the items read, and the item names.
+fastrsc-account-data = { path = "../account-data" }
+fastrsc-game-data = { path = "../game-data" }
+# The 2D map's GeoJSON, the navigation's layers, and the PNG writer the danger layer is drawn with.
+fastrsc-map2d = { path = "../map2d" }
+fastrsc-nav = { path = "../nav" }
+fastrsc-imageio = { path = "../imageio" }
+# Jackson 3's JSON as the map's Java writes and reads it.
+fastrsc-map = { path = "../map" }
+fastrsc-map-bake = { path = "../map-bake" }
+# Tomcat and Spring MVC as Spring Boot runs them, which the website shares.
+fastrsc-http = { path = "../http" }
+# PasswordAuth's token: HmacSHA256, base64url without padding.
+hmac = "0.13"
+sha2 = "0.11"
+base64 = "0.22"
+
+[dev-dependencies]
+# The wire tests' masks.
+regex = "1"
+# The danger layer's PNG read back.
+png = "0.18"

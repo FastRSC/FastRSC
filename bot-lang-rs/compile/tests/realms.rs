@@ -247,3 +247,17 @@ fn a_packet_only_kimchis_client_sends_is_an_error_at_its_call_on_radium() {
     let kimchi = "export const scriptConfig: ScriptConfig = {realms: [\"kimchi\"]};";
     assert_eq!(alone(kimchi, &format!("    return {call};")), Vec::new());
 }
+
+#[test]
+fn a_bank_of_the_librarys_kimchi_alone_has_is_an_error_where_it_runs_on_radium() {
+    let top = "import {Bank} from \"@fastrsc/library\";";
+    assert_eq!(
+        alone(top, "    return bot.openBank(Bank.CRAFTING_GUILD) ?? idle();"),
+        one("main.ts", "Bank.CRAFTING_GUILD", "CRAFTING_GUILD is Kimchi only; this runs on Radium.")
+    );
+    assert_eq!(alone(top, "    return bot.openBank(Bank.DRAYNOR) ?? idle();"), vec![]);
+    let kimchi = format!("{top}\nexport const scriptConfig = {{realms: [\"kimchi\"]}};");
+    assert_eq!(alone(&kimchi, "    return bot.openBank(Bank.FISHING_GUILD) ?? idle();"), vec![]);
+    let guarded = "    return bot.realm == \"kimchi\" ? (bot.openBank(Bank.FISHING_GUILD) ?? idle()) : idle();";
+    assert_eq!(alone(top, guarded), vec![]);
+}

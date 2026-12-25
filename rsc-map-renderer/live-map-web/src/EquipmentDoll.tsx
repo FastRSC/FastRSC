@@ -1,4 +1,4 @@
-import type {MouseEvent} from "react";
+import {memo, type MouseEvent} from "react";
 import {wholeThousands} from "@rsc-map-renderer/world3d/numbers.ts";
 import {ITEM_GAME_SCALE, ItemIcon, type ItemAtlasIndex} from "@rsc-map-renderer/world3d/ItemIcon.tsx";
 import {showsStackCount} from "@rsc-map-renderer/world3d/stackCount.ts";
@@ -26,7 +26,7 @@ function GameIcon({atlas, id, name}: {atlas: ItemAtlasIndex | null; id: number; 
  * `defs` ({@link ItemFacts} `blocks`). Each slot carries its name in `data-slot`. With `onClick`, every slot is a button
  * that reports its click with its slot's name, from the pointer or the keyboard.
  */
-export function EquipmentDoll({
+export const EquipmentDoll = memo(function EquipmentDoll({
     worn,
     defs,
     onClick,
@@ -86,4 +86,4 @@ export function EquipmentDoll({
             <SlotTips />
         </div>
     );
-}
+});

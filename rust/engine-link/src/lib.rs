@@ -522,7 +522,9 @@ impl<'a> In<'a> {
         Ok(u64::from_be_bytes(self.bytes(8)?.try_into().expect("eight bytes")))
     }
 
-    /// A string, its bytes decoded as Java's `new String(bytes, UTF_8)` does: each malformed sequence a U+FFFD.
+    /// A string, its bytes decoded as Java's `new String(bytes, UTF_8)` does for every string the engine writes: each
+    /// malformed sequence a U+FFFD. Java reads a surrogate's three bytes as one U+FFFD where this reads three, which
+    /// no engine's string holds: the engine writes Rust strings, valid UTF-8, and its message values are those strings.
     pub fn str(&mut self) -> Result<String, Malformed> {
         let n = usize::from(self.u16()?);
         Ok(String::from_utf8_lossy(self.bytes(n)?).into_owned())
@@ -912,6 +914,9 @@ pub fn memory_answer(r: &mut In<'_>) -> Result<MemoryAnswer, Malformed> {
     Ok(MemoryAnswer { ask, outcome, version, kept, cap, why, tree, part, bytes })
 }
 
+/// An entry's kind, seat and body, unread.
+pub type Body<'a> = (u8, u32, &'a [u8]);
+
 /// A COMMANDS frame's body read entry by entry, so a host acts on each as it reads it.
 pub struct Commands<'a> {
     pub world: u16,
@@ -942,6 +947,14 @@ impl<'a> Commands<'a> {
 
     /// The next entry, its seat and the entry; none past the count.
     pub fn next_entry(&mut self) -> Result<Option<(u32, Entry)>, Malformed> {
+        match self.next_body()? {
+            Some((kind, seat, body)) => Ok(Some((seat, Entry::read(kind, body)?))),
+            None => Ok(None),
+        }
+    }
+
+    /// The next entry's kind, seat and body, unread; none past the count.
+    pub fn next_body(&mut self) -> Result<Option<Body<'a>>, Malformed> {
         if self.count == 0 {
             return Ok(None);
         }
@@ -949,8 +962,7 @@ impl<'a> Commands<'a> {
         let kind = self.i.u8()?;
         let seat = self.i.u32()?;
         let n = usize::from(self.i.u16()?);
-        let body = self.i.bytes(n)?;
-        Ok(Some((seat, Entry::read(kind, body)?)))
+        Ok(Some((kind, seat, self.i.bytes(n)?)))
     }
 
     /// Nothing past the entries.

@@ -2,10 +2,12 @@
 //! radium=uranium.conf:1,kimchi=rsccoleslaw.conf:5] [--players 2000] [--rate 4] [--crowding 1.0] [--mix fight=22,mine=11,…]
 //! [--settle 60] [--window 120] [--windows 1] [--server-cpus 6-9] [--server-heap 5g] [--server-jvm "<flags>"]
 //! [--pg-shared-buffers 1GB] [--memory-limit bytes] [--guests <name>,… [--guest-at x,y]] [--hold-file <file> [--still-file
-//! <file>]] [--reference-jar <jar>] [--rsa <dir>]`, then its report. The worlds boot on a data root the bench assembles
-//! from the corpora's embedded jar (`--reference-jar`, else `fastrsc-corpus/jars/`'s) with the login pair in `--rsa`
-//! (else a fresh one), `--data-root`'s other files linked beside it; `report <out dir>` alone; or `atlas <data root>
-//! <conf>`, the sites a realm's players use. Leading `-Dkey=value` arguments are the tool's system properties.
+//! <file>]] [--reference-jar <jar>] [--rsa <dir>] [--one-process true] [--deployment-extra <file>]`, then its report;
+//! `--one-process true` runs every realm's worlds in one server process, `--deployment-extra` appends the file's lines to
+//! its deployment file (every option takes a value). The worlds boot on a data root the bench
+//! assembles from the corpora's embedded jar (`--reference-jar`, else `fastrsc-corpus/jars/`'s) with the login pair in
+//! `--rsa` (else a fresh one), `--data-root`'s other files linked beside it; `report <out dir>` alone; or `atlas <data
+//! root> <conf>`, the sites a realm's players use. Leading `-Dkey=value` arguments are the tool's system properties.
 
 use crate::atlas::Atlas;
 use crate::bench::{self, Bench};

@@ -516,6 +516,66 @@ fn a_past_hour_is_compressed_whole_and_a_death_after_its_rename_is_held() {
 }
 
 /// The tool's command lines over the directory `dir` of the world "Test World".
+/// A writer whose log lines are said into `said`, its slices left to the test.
+fn alerting(dir: &Path, clock: &Arc<AtomicI64>, said: &Said) -> (AuditLog, Arc<AuditWriter>) {
+    let (c, s) = (clock.clone(), said.clone());
+    let w = AuditWriter::start(
+        dir,
+        "w",
+        "w",
+        Box::new(move |line: &str| say(&s, line.to_string())),
+        audit_writer::HELD,
+        Box::new(move || c.load(Ordering::SeqCst)),
+    );
+    w.set_slice(0);
+    (AuditLog::open(w.file(), 1, true), w)
+}
+
+/// What the writer could not do on disk is told in the JDK's words: the exception `Files` or `FileChannel.open`
+/// throws, by the path it names.
+#[test]
+fn a_failure_on_disk_is_told_as_the_jdk_words_it() {
+    let base = scratch("failures");
+    let clock = Arc::new(AtomicI64::new(HOUR_9 + 1000));
+    let said: Said = Arc::new(Mutex::new(Vec::new()));
+    // The directory is a file: its creation fails.
+    let file = base.join("not-a-directory");
+    std::fs::write(&file, b"").unwrap();
+    let (mut log, _w) = alerting(&file, &clock, &said);
+    log.close();
+    assert_eq!(
+        said.lock().unwrap().first().cloned(),
+        Some(format!(
+            "ALERT the audit log in {0} could not be written, 1 time(s) so far; its lines since are lost: \
+             java.nio.file.FileAlreadyExistsException: {0}",
+            file.display()
+        ))
+    );
+    // A past hour whose .gz.tmp is a directory: its compression cannot open it.
+    said.lock().unwrap().clear();
+    let dir = base.join("logs");
+    let (mut log, w) = alerting(&dir, &clock, &said);
+    log.text(b'T', 0, "the hour 09");
+    flushed(&mut log, &w);
+    clock.store(HOUR_9 + HOUR_MS + 5, Ordering::SeqCst);
+    log.text(b'T', 0, "the hour 10");
+    flushed(&mut log, &w);
+    let tmp = dir.join("w-20261224-09.audit.gz.tmp");
+    std::fs::create_dir(&tmp).unwrap();
+    compressed(&w);
+    assert_eq!(
+        *said.lock().unwrap(),
+        [format!(
+            "ALERT the audit log in {} could not be written, 1 time(s) so far; its lines since are lost: \
+             java.nio.file.FileSystemException: {}: Is a directory",
+            dir.display(),
+            tmp.display()
+        )]
+    );
+    log.close();
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
 fn commands(dir: &Path) -> Vec<Vec<String>> {
     let d = dir.to_str().unwrap();
     let mut out: Vec<Vec<&str>> = vec![

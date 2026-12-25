@@ -29,9 +29,11 @@ const MIN_PATH_PX = 2;
 // A dash and its gap stay at least this long on screen.
 const MIN_DASH_PX = 6;
 
-// The factor that keeps `px` screen pixels at least `tiles` long at this zoom, in half-octave steps so
-// zooming redrapes the line only now and then.
-function screenFloor(ctx: OverlayContext, px: number, tiles: number): number {
+/**
+ * The factor that keeps `px` screen pixels at least `tiles` long at this zoom, 1 or more, in half-octave steps so
+ * zooming redrapes a line only now and then.
+ */
+export function screenFloor(ctx: OverlayContext, px: number, tiles: number): number {
     const want = (px * ctx.zoomTiles) / Math.max(1, ctx.view.h) / tiles;
     if (!(want > 1)) return 1;
     return Math.SQRT2 ** Math.ceil(Math.log2(want) * 2);
@@ -44,7 +46,7 @@ const DASH_EPS = 1e-6;
  * computed from its index against the distance along the whole chain, and the loop is capped at the
  * edges the chain can hold, so rounding cannot make it spin.
  */
-function dashed(
+export function dashed(
     chain: {x: number; z: number}[],
     on: number,
     off: number,

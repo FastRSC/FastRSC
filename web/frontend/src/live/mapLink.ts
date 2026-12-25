@@ -24,7 +24,7 @@ import {
     WELCOME,
     type Welcome,
 } from "./mapWire.ts";
-import {noteAnswer, refreshSession} from "../pageState.ts";
+import {gameUrl, noteAnswer, refreshSession} from "../pageState.ts";
 import {HEARTBEAT_MS, heartbeatPacket} from "../world/play/encode.ts";
 import type {ControlState} from "../world/play/types.ts";
 
@@ -1032,7 +1032,7 @@ let routesRead: {at: number; routes: Promise<readonly MapRoute[]>} | null = null
 export function worldRoutes(): Promise<readonly MapRoute[]> {
     const now = Date.now();
     if (routesRead && now - routesRead.at < ROUTES_FRESH_MS) return routesRead.routes;
-    const routes = fetch("/api/worlds", {headers: {Accept: "application/json"}})
+    const routes = fetch(gameUrl("/api/worlds"), {headers: {Accept: "application/json"}})
         .then((r) => {
             noteAnswer(r);
             if (!r.ok) throw new Error(`/api/worlds → ${r.status}`);

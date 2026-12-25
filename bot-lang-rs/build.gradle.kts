@@ -9,9 +9,9 @@ plugins {
 }
 
 // The workspace's Rust (rust-toolchain.toml), installed by launcher-rs's task: two rustup installs at once fail on each
-// other's files. The workspace's target/ is the root's.
+// other's files. The workspace's target/ is cargo's: CARGO_TARGET_DIR, else the root's.
 val rustToolchain = ":launcher-rs:rustToolchain"
-val target = rootProject.layout.projectDirectory.dir("target")
+val target = rootProject.layout.projectDirectory.dir(providers.environmentVariable("CARGO_TARGET_DIR").getOrElse("target"))
 
 /** The runtime's and the compiler's tests by cargo, ARGS after the two crates: what they read is every one's inputs. */
 fun botLangTest(name: String, what: String, vararg args: String) = tasks.register<Exec>(name) {
@@ -27,6 +27,8 @@ fun botLangTest(name: String, what: String, vararg args: String) = tasks.registe
         "compile/build.rs", "compile/Cargo.toml", "build.rs", "Cargo.toml",
         "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
         "../web/frontend/src/lab/bots/scripts",
+        "../backbone/src/main/java/fastrsc/backbone/admin/HostedBots.java",
+        "../rust/backbone/src/hosted_bots.rs",
     )
         .withPathSensitivity(PathSensitivity.RELATIVE)
     fastrsc.gradle.Cargo.workspace(this)
@@ -286,24 +288,38 @@ configurations.consumable("walkerTools")
 artifacts {
     add("walkerTools", walkerToolsDir) { builtBy(walkerTools) }
 }
+// Gradle runs one task of a project at a time: the walker's tools first, so that the bakes waiting on them (web's
+// mapBake, labBakes, minutes each) start before this project's other cargo builds and tests rather than after them.
+tasks.withType<Exec>().configureEach {
+    if (name != "walkerTools") {
+        mustRunAfter(walkerTools)
+    }
+}
 
 // The hosted engine's process, fastrsc-hosted (engine/src/bin), built for this machine into build/hosted-engine: what
 // the harness's hostedFleetTest runs on a deployment's world. A snapshot has no walk/: there the folder is empty.
 // -Pfastrsc.deploy.cpu=<cpu> builds it for that x86-64 CPU (rustc's target-cpu, e.g. x86-64-v3) in place of the
 // baseline: a deployment's build, for the oldest CPU its hosts have. Cargo joins the flag to .cargo/config.toml's.
 val hostedEngineCpu = providers.gradleProperty("fastrsc.deploy.cpu").getOrElse("")
-val cpuFlags = if (hostedEngineCpu.isEmpty()) listOf()
-    else listOf("--config", "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$hostedEngineCpu\"]")
 val hostedEngineDir = layout.buildDirectory.dir("hosted-engine")
-val hostedEngine = if (hasWalker) {
-    tasks.register<Exec>("hostedEngine") {
-        description = "the hosted engine's process, fastrsc-hosted, built for this machine"
+
+/**
+ * The engine task [name]: fastrsc-hosted built for [cpu] (none: the baseline) into [dir], by cargo in [targetDir]
+ * (none: the workspace's target/).
+ */
+fun engineTask(name: String, what: String, cpu: String, dir: Provider<Directory>, targetDir: Directory?) =
+    tasks.register<Exec>(name) {
+        description = what
         group = "build"
         dependsOn(rustToolchain)
         workingDir = projectDir
+        val flags = if (cpu.isEmpty()) listOf()
+            else listOf("--config", "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$cpu\"]")
+        // Relative to the project, so that the command, which the task's cache key holds, is the same in every checkout.
+        val into = targetDir?.let { listOf("--target-dir", it.asFile.relativeTo(projectDir).path) } ?: listOf()
         commandLine(listOf("cargo", "build", "--locked", "--release", "-p", "fastrsc-bot-engine", "--features", "socket",
-            "--bin", "fastrsc-hosted") + cpuFlags)
-        inputs.property("cpu", hostedEngineCpu)
+            "--bin", "fastrsc-hosted") + into + flags)
+        inputs.property("cpu", cpu)
         inputs.files(
             fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "build.rs", "Cargo.toml",
             fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
@@ -314,11 +330,11 @@ val hostedEngine = if (hasWalker) {
             fileTree("walk") { exclude("target/**") },
         ).withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
-        outputs.dir(hostedEngineDir)
+        outputs.dir(dir)
         outputs.cacheIf { true }
         val walker = file("walk/Cargo.toml")
-        val out = hostedEngineDir.get().asFile
-        val built = target.file("release/fastrsc-hosted").asFile
+        val out = dir.get().asFile
+        val built = (targetDir ?: target).file("release/fastrsc-hosted").asFile
         doFirst {
             if (!walker.isFile) {
                 throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
@@ -331,6 +347,9 @@ val hostedEngine = if (hasWalker) {
             out.resolve("fastrsc-hosted").setExecutable(true)
         }
     }
+val hostedEngine = if (hasWalker) {
+    engineTask("hostedEngine", "the hosted engine's process, fastrsc-hosted, built for this machine", hostedEngineCpu,
+        hostedEngineDir, null)
 } else {
     tasks.register("hostedEngine") {
         description = "no walker: an empty folder in the hosted engine's place, for a snapshot's build"
@@ -346,16 +365,35 @@ artifacts {
     add("hostedEngine", hostedEngineDir) { builtBy(hostedEngine) }
 }
 
+// The hosted engine a deployment runs (ops/deploy/), into build/deployment-engine: fastrsc-hosted built for the box's
+// CPU, -Pfastrsc.deploy.cpu (skylake by default: the production host's i5-6600K), whatever the hosted engine above is
+// built for, so that the main check builds the deployment's engine beside the tests' baseline one. Its own target
+// directory: in target/ the two builds' flags would make cargo build the other's packages again each time.
+if (hasWalker) {
+    engineTask("deploymentEngine", "the hosted engine's process as a deployment runs it, built for the box's CPU",
+        providers.gradleProperty("fastrsc.deploy.cpu").getOrElse("skylake"),
+        layout.buildDirectory.dir("deployment-engine"), target.dir("deployment-engine"))
+}
+
 // A deployment's process with the hosted engine beside its worlds, fastrsc-deployment-hosted (engine/deploy), built for
-// this machine (-Pfastrsc.deploy.cpu as above) into build/deployment-hosted. A snapshot has no walk/, and no task.
+// this machine (-Pfastrsc.deploy.cpu as above) into build/deployment-hosted. A snapshot has no walk/, and no task. The
+// box runs it as its fastrsc-deployment, so it is built as rust/build.gradle.kts's deploymentBinaries builds that: the
+// deploy profile, jemalloc with its configuration baked in, frame pointers.
 if (hasWalker) {
     tasks.register<Exec>("deploymentHosted") {
         description = "a deployment's process with the hosted engine beside its worlds, fastrsc-deployment-hosted"
         group = "build"
         dependsOn(rustToolchain)
         workingDir = projectDir
-        commandLine(listOf("cargo", "build", "--locked", "--release", "-p", "fastrsc-deployment-hosted") + cpuFlags)
+        val mallocConf = "prof:true,lg_prof_sample:19,background_thread:true"
+        val flags = (if (hostedEngineCpu.isEmpty()) listOf() else listOf("\"-C\", \"target-cpu=$hostedEngineCpu\"")) +
+            listOf("\"-C\", \"force-frame-pointers=yes\"")
+        commandLine("cargo", "build", "--locked", "--profile", "deploy", "-p", "fastrsc-deployment-hosted",
+            "--features", "fastrsc-daemon/jemalloc",
+            "--config", "target.x86_64-unknown-linux-gnu.rustflags=[${flags.joinToString(", ")}]")
+        environment("JEMALLOC_SYS_WITH_MALLOC_CONF", mallocConf)
         inputs.property("cpu", hostedEngineCpu)
+        inputs.property("mallocConf", mallocConf)
         inputs.files(
             fileTree("engine") { exclude("target/**", "lab/**") }, fileTree("src"), "build.rs", "Cargo.toml",
             fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
@@ -367,7 +405,7 @@ if (hasWalker) {
         val out = layout.buildDirectory.dir("deployment-hosted")
         outputs.dir(out)
         outputs.cacheIf { true }
-        val built = target.file("release/fastrsc-deployment-hosted").asFile
+        val built = target.file("deploy/fastrsc-deployment-hosted").asFile
         doLast {
             val dir = out.get().asFile
             dir.deleteRecursively()

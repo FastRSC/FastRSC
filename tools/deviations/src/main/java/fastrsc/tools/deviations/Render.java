@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  * {@code docs/deviations.md} from {@code docs/deviations.tsv}: the template's text with {@code {{summary}}} and
  * {@code {{body}}} replaced. The summary counts each reason's deviations by verdict, and all of them by what the bot can
  * observe; the body groups the deviations by reason, in {@link Register#REASONS}' order, each group a table and then
- * each deviation in full, by number.
+ * each deviation in full, by number, its Java tests and code and then the Rust port's.
  * Usage: {@code Render <tsv> <template> <out>}.
  */
 public final class Render {
@@ -106,8 +106,10 @@ public final class Render {
                 b.append("- **fastrsc:** ").append(r.fastrsc()).append('\n');
                 b.append("- **Decided:** ").append(r.decided()).append('\n');
                 b.append("- **Recordings (").append(r.verdict()).append("):** ").append(evidence(r.evidence())).append('\n');
-                b.append("- **Tests:** ").append(code(r.testList())).append('\n');
-                b.append("- **Code:** ").append(code(r.siteList())).append('\n');
+                b.append("- **Tests:** ").append(code(java(r.testList()))).append('\n');
+                b.append("- **Code:** ").append(code(java(r.siteList()))).append('\n');
+                b.append("- **Rust tests:** ").append(code(rust(r.testList()))).append('\n');
+                b.append("- **Rust code:** ").append(code(rust(r.siteList()))).append('\n');
                 b.append("- **Corpus:** ").append(r.corpus()).append('\n');
                 b.append("- **Bot (").append(r.botTag()).append("):** ").append(r.botNote()).append("\n\n");
             }
@@ -125,6 +127,14 @@ public final class Render {
             b.append("\n  - ").append(item.strip());
         }
         return b.toString();
+    }
+
+    private static List<String> java(List<String> items) {
+        return items.stream().filter(i -> !Register.Row.rust(i)).toList();
+    }
+
+    private static List<String> rust(List<String> items) {
+        return items.stream().filter(Register.Row::rust).toList();
     }
 
     private static String code(List<String> items) {

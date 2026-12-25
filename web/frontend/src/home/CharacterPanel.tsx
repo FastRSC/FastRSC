@@ -1,6 +1,5 @@
 import {useEffect, useRef, useState, type MouseEvent} from "react";
 import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
-import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
 import type {Me} from "./api";
 import {NewAccount} from "./Characters";
 import {
@@ -20,6 +19,7 @@ import {plainClick} from "./router";
 import {SortHead} from "./SortHead";
 import {useNow} from "./useData";
 import {rowKeys} from "./WorldPanel";
+import {SearchField} from "../ui/SearchField";
 
 /**
  * The browser client's character button's panel: the user's characters in the world's realm, searched by name and
@@ -75,10 +75,7 @@ export function CharacterPanel({
         >
             {here.length === 0 && newAccount}
             <div className="cf">
-                <label className="field cf-find">
-                    <Icon name="search" />
-                    <ClearableInput value={q} placeholder="Name" onChange={(e) => setQ(e.target.value)} />
-                </label>
+                <SearchField className="cf-find" label="Name" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             <SortHead
                 className="ch-thead"

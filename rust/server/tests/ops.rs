@@ -227,6 +227,12 @@ fn endpoint() {
         assert_eq!(metrics_endpoint::address(listen), expected, "{listen}");
     }
     assert!(MetricsEndpoint::start("off").expect("off").is_none());
+    // The allocator's heap under the JVM's names, as the daemon's jemalloc hands it over.
+    fastrsc_server::host::allocations::heap_by(|| {
+        Some(fastrsc_server::host::allocations::Heap { used: 5, committed: 8 })
+    });
+    // Content's regions, as the daemon hands content's count over.
+    fastrsc_server::host::allocations::regions_by(|| fastrsc_server::host::allocations::Regions { kept: 3, freed: 41 });
     let endpoint = MetricsEndpoint::start("127.0.0.1:0").expect("the endpoint").expect("listening");
     let port = endpoint.port();
     let (head, body) = exchange(port, "GET /metrics HTTP/1.1\r\nHost: x\r\n\r\n");
@@ -239,11 +245,20 @@ fn endpoint() {
         "process_max_fds",
         "process_virtual_memory_bytes",
         "process_resident_memory_bytes",
-        "process_threads",
+        "jvm_threads_current",
         "process_start_time_seconds",
         "process_uptime_seconds",
     ] {
         assert!(body.contains(&format!("\n{family} ")), "{family} in {body}");
+    }
+    for sample in [
+        "jvm_memory_used_bytes{area=\"heap\"} 5\n",
+        "jvm_memory_committed_bytes{area=\"heap\"} 8\n",
+        "jvm_memory_max_bytes{area=\"heap\"} -1\n",
+        "# TYPE fastrsc_content_regions_kept_total counter\nfastrsc_content_regions_kept_total 3\n",
+        "# TYPE fastrsc_content_regions_freed_total counter\nfastrsc_content_regions_freed_total 41\n",
+    ] {
+        assert!(body.contains(sample), "{sample} in {body}");
     }
     let (head, body) = exchange(port, "HEAD /metrics?x=1 HTTP/1.1\r\n\r\n");
     assert!(head.starts_with("HTTP/1.1 200 OK\r\n") && body.is_empty(), "{head}");

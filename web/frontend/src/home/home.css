@@ -92,9 +92,6 @@ body {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-.ov .muted {
-    color: var(--ov-text-3);
-}
 .ov .spacer {
     flex: 1;
 }
@@ -105,46 +102,6 @@ body {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.ov .card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--ov-line);
-    border-radius: var(--ov-r-sheet);
-    background: var(--ov-raised);
-    overflow: hidden;
-}
-.ov .card-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    margin: 0;
-    padding: 8px 16px;
-    font-size: var(--ov-fs-title);
-    font-weight: 600;
-}
-.ov .btn.lg {
-    height: 40px;
-    padding: 0 18px;
-    font-size: var(--ov-fs-title);
-}
-.ov .btn.sm {
-    height: 28px;
-    padding: 0 10px;
-    font-size: var(--ov-fs-meta);
-}
-.ov .btn:disabled {
-    cursor: default;
-    opacity: 0.5;
-}
-.ov .btn.primary:not(:disabled):hover {
-    background: color-mix(in srgb, var(--ov-accent) 88%, white);
-}
-.ov .btn.danger {
-    border-color: color-mix(in srgb, var(--ov-danger) 40%, transparent);
-    color: var(--ov-danger);
-}
 .ov .discord-btn {
     border-color: #5865f2;
     background: #5865f2;
@@ -154,12 +111,6 @@ body {
 .ov .discord-btn:hover {
     background: #4752c4;
 }
-@media (pointer: coarse) {
-    .ov .btn.lg {
-        height: 48px;
-    }
-}
-
 /* A realm's name. */
 .ov .realm-tag {
     display: inline-flex;
@@ -187,15 +138,6 @@ body {
 .ov .chip .dot {
     width: 7px;
     height: 7px;
-}
-.ov .good {
-    color: var(--ov-live);
-}
-.ov .slow {
-    color: var(--ov-warn);
-}
-.ov .bad {
-    color: var(--ov-danger);
 }
 .ov .ok {
     display: inline-flex;
@@ -393,11 +335,6 @@ body {
     font-size: var(--ov-fs-title);
     text-shadow: 0 1px 8px rgb(0 0 0 / 0.7);
 }
-.hm-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
 .hm-figs {
     display: flex;
     flex-wrap: wrap;
@@ -466,18 +403,6 @@ body {
 .ov a.hm-label:focus-visible {
     outline: 2px solid var(--ov-accent);
     outline-offset: 2px;
-}
-.hm-chips .chip {
-    height: 28px;
-    border: 1px solid var(--ov-line);
-    color: var(--ov-text-2);
-}
-.hm-chips .chip b {
-    min-width: 2ch;
-    color: var(--ov-text);
-}
-.hm-chips .mine {
-    color: var(--ov-accent-text);
 }
 .hm-small-title {
     display: flex;
@@ -628,15 +553,6 @@ body {
     margin: 0 auto;
     padding: 20px 24px 24px;
 }
-.hs-head {
-    flex-wrap: wrap;
-    gap: 12px;
-}
-.hs-head h1 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
 .hs-split {
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);
@@ -693,30 +609,6 @@ body {
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
-/* A select in a field: the field's box, its own arrow over the select's right end. */
-.ov .select-field {
-    position: relative;
-    padding: 0;
-    background: var(--ov-surface-solid);
-}
-.select-field select {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    padding: 0 30px 0 10px;
-    border: 0;
-    background: none;
-    color: var(--ov-text);
-    font: inherit;
-    appearance: none;
-    cursor: pointer;
-}
-.select-field > .ov-i {
-    position: absolute;
-    right: 8px;
-    color: var(--ov-text-3);
-    pointer-events: none;
-}
 .ov .hs-select {
     display: none;
     background: var(--ov-raised);
@@ -737,15 +629,6 @@ body {
 }
 .hs-find {
     width: 200px;
-    background: var(--ov-surface-solid);
-}
-.hs-find .clearable {
-    flex: 1;
-    min-width: 0;
-}
-.hs-miss {
-    font-size: var(--ov-fs-meta);
-    white-space: nowrap;
 }
 .hs-thead,
 .hs-row {
@@ -783,19 +666,8 @@ body {
 .ov a.hs-name:hover {
     text-decoration: underline;
 }
-.hs-iron {
-    padding: 0 5px;
-    border: 1px solid var(--ov-line-strong);
-    border-radius: 4px;
-    color: var(--ov-text-2);
-    font-size: var(--ov-fs-label);
-    font-weight: 600;
-}
 .hs-rows {
     min-height: calc(21 * var(--hs-row));
-}
-.hs-empty {
-    padding: 16px;
 }
 .hs-pager {
     display: flex;
@@ -819,10 +691,6 @@ body {
 .ov .hs-pager .hs-step.off {
     opacity: 0.35;
     pointer-events: none;
-}
-.ov .hs-pager .btn.on {
-    border-color: var(--ov-accent);
-    color: var(--ov-accent-text);
 }
 
 /*
@@ -854,27 +722,7 @@ body {
     text-decoration: underline;
 }
 
-/* A page: a head row with a way back, then its card. */
-.page-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-.page-head h1 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 800;
-}
-.page-head .chip b {
-    color: var(--ov-text);
-}
-
 /* The auction house: the staff lists' table, an item's icon and name, then its figures, the seller, and staff's Delete. */
-.ah-head h1 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
 /* The one realm with a house, after the heading, as the home page's label. */
 .ah-head .ah-realm {
     height: 28px;
@@ -1084,13 +932,6 @@ body {
     max-width: 1240px;
     margin: 0 auto;
     padding: 20px 24px 40px;
-}
-.pl-card {
-    gap: 12px;
-    padding: 16px;
-}
-.pl-card p {
-    margin: 0;
 }
 .pl-split {
     display: grid;
@@ -1392,15 +1233,6 @@ body {
     padding-left: 4px;
     text-overflow: ellipsis;
 }
-.ch-page .ch-allow {
-    order: 2;
-}
-.ac-error {
-    flex-basis: 100%;
-    color: var(--ov-danger);
-    font-size: var(--ov-fs-meta);
-    text-align: right;
-}
 .name-mark {
     display: inline-flex;
     align-items: center;
@@ -1417,19 +1249,6 @@ body {
 }
 .name-field.refused {
     border-color: color-mix(in srgb, var(--ov-danger) 55%, transparent);
-}
-.spin {
-    width: 12px;
-    height: 12px;
-    border: 2px solid var(--ov-text-3);
-    border-right-color: transparent;
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-}
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
 }
 .ch-split {
     display: grid;
@@ -1493,12 +1312,6 @@ body {
 }
 .cf-find {
     flex: 1 1 160px;
-    min-width: 0;
-    background: var(--ov-surface-solid);
-}
-.cf-find .clearable {
-    flex: 1;
-    min-width: 0;
 }
 .ov .cf-online.on {
     border-color: var(--ov-live);
@@ -1588,9 +1401,6 @@ body {
     border-top: 1px solid var(--ov-line);
     color: var(--ov-text-3);
     font-size: var(--ov-fs-meta);
-}
-.ch-empty {
-    padding: 16px;
 }
 /* Over the card's own overflow (`.ov .card`): the detail scrolls. */
 .ov .ch-panel {
@@ -1986,22 +1796,9 @@ body {
     .ov .hs-select {
         display: flex;
     }
-    /* The realm switch a row of its own, over the back link and the world. */
-    .pl-head {
-        flex-wrap: wrap;
-        row-gap: 12px;
-    }
-    .pl-head .realm-switch {
-        order: -1;
-        flex: 1 0 100%;
-    }
-    .pl-head .realm-switch > * {
-        flex: 1;
-        justify-content: center;
-    }
     /* The modes fill what the title and the realm switch leave of the head's row. */
-    .hs-head .spacer {
-        display: none;
+    .hs-head .page-acts {
+        flex: 1;
     }
     .hs-head .hs-modes {
         flex: 1;
@@ -2046,6 +1843,15 @@ body {
         grid-column: auto;
         grid-row: auto;
     }
+    /* The realm switch a row of its own, over the back link and the world. */
+    .pl-head .realm-switch {
+        order: -1;
+        flex: 1 0 100%;
+    }
+    .pl-head .realm-switch > * {
+        flex: 1;
+        justify-content: center;
+    }
     .pl-new {
         order: 1;
         margin-top: 18px;
@@ -2053,7 +1859,6 @@ body {
     .pl-worlds {
         max-height: 260px;
     }
-    .page-head h1,
     .ov .realm-tag.big {
         font-size: 20px;
     }

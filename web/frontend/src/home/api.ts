@@ -1,5 +1,5 @@
 import type {FloorsResponse} from "@rsc-map-renderer/livemap/api.ts";
-import {noteAnswer} from "../pageState";
+import {gameUrl, noteAnswer} from "../pageState";
 import type {ClientFlags} from "../world/stock/model";
 
 /** The website's routes the home page reads and writes (docs/2026-11-27-users-and-accounts.md, docs/web-frontend.md). */
@@ -263,7 +263,7 @@ function write<T>(method: string, path: string, body: unknown): Promise<T> {
 }
 
 export const fetchRealms = () => json<Realm[]>("/api/realms");
-export const fetchWorlds = () => json<World[]>("/api/worlds");
+export const fetchWorlds = () => json<World[]>(gameUrl("/api/worlds"));
 /** How often a page showing the worlds asks for them again. */
 export const WORLDS_EVERY_MS = 5000;
 /**
@@ -293,7 +293,8 @@ export interface CardMapView {
     yaw: number;
     pitch: number;
 }
-export const fetchRealmShots = (init?: RequestInit) => json<Record<string, RealmShot>>("/api/realms/players", init);
+export const fetchRealmShots = (init?: RequestInit) =>
+    json<Record<string, RealmShot>>(gameUrl("/api/realms/players"), init);
 export const fetchFloors = (root: string) => json<Floors>(`${root}/api/map/floors`);
 export function fetchHiscores(
     realm: string,

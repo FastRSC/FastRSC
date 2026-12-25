@@ -291,6 +291,27 @@ pub fn set_experience(world: &mut GameWorld, p: PlayerId, skill: usize, exp: i64
     send_stat(world, p, skill)
 }
 
+/// `Player.incQuestExp` (Player.java:1674-1684): a frozen player is told a quarter of the experience it would have had
+/// with the world's rates, which a one-experience player does not take; the award itself is the bare amount.
+pub fn award_quest(
+    world: &mut GameWorld,
+    p: PlayerId,
+    skill: usize,
+    amount: i32,
+    use_fatigue: bool,
+) -> Result<(), Fault> {
+    let mut applied = amount;
+    if !world.player(p).cache_bool("onexp_mode", false) {
+        applied = fastrsc_java::number::round(multiplier(world, p, skill) * f64::from(amount)) as i32;
+    }
+    if world.player(p).cache_bool("freezexp", false) {
+        let name = world.skills.names[skill];
+        let text = format!("You passed on {} {name} experience because your exp is frozen.", applied / 4);
+        return actions::message(world, p, &text);
+    }
+    award(world, p, skill, amount, use_fatigue, true)
+}
+
 /// `getExperienceMultiplier` (Player.java:1692-1730).
 fn multiplier(world: &GameWorld, p: PlayerId, skill: usize) -> f64 {
     let game = &world.config.game;

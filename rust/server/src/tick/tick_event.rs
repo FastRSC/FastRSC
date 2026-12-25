@@ -35,6 +35,9 @@ pub struct TickEvent {
 pub trait TickSink {
     fn nanos(&self) -> i64;
 
+    /// A tick starts: what the sink reads beside the clock at each end of it (its thread's CPU, say).
+    fn begin(&mut self) {}
+
     fn tick(&mut self, e: &TickEvent);
 }
 

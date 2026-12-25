@@ -254,6 +254,80 @@ class LoginPipelineTest {
     }
 
     /**
+     * The guesses refuse a password login before its password is checked, no bcrypt run for it: a host past its guesses,
+     * answered 7.
+     * A deliberate deviation (design §2, D-guesses-first).
+     * And an account past ten wrong passwords in five minutes, from any hosts, answered 7 from a host it never logged in
+     * from, its last login's host let in.
+     * A deliberate deviation (design §2, D-account-guesses).
+     * With the bcrypt threads full, a login is answered 16, to try again.
+     * A deliberate deviation (design §2, D-bcrypt-queue).
+     */
+    @Test
+    void the_guesses_refuse_a_login_before_its_password_is_checked() throws Exception {
+        Map<String, String> conf = new HashMap<>(CONF);
+        conf.put("max_password_guesses_per_five_minutes", "3");
+        GameWorld world = TestWorld.of("uranium.conf", conf);
+        try (OneWorld.Offline db = OneWorld.offline(TestPostgres.scratch("pipeguess"))) {
+            SkillTable skills = SkillTable.of(world.config);
+            db.store().create(new NewCharacter("guess0", password(0), "10.0.0.1", "10.9.9.9", 10, 216, 451, 1_000, 1_000,
+                    skills.minLevels().clone(), skills.newXp())).join();
+            Harness h = new Harness(world, db.store(), true, false, m -> 0);
+            for (int i = 0; i < 3; i++) {
+                assertEquals("03", answer(h, new Ask(false, "guess0", "wrong" + i, "10.9.2.1")), "guess " + i);
+            }
+            long ran = Hashing.ran();
+            assertEquals("07", answer(h, new Ask(false, "guess0", password(0), "10.9.2.1")), "the host past its guesses");
+            assertEquals(ran, Hashing.ran(), "no password checked for it");
+            for (int i = 0; i < 7; i++) {
+                assertEquals("03", answer(h, new Ask(false, "guess0", "wrong" + i, "10.9.3." + i)), "the account's guess " + (i + 4));
+            }
+            ran = Hashing.ran();
+            assertEquals("07", answer(h, new Ask(false, "guess0", password(0), "10.9.4.1")), "the account past ten wrong passwords");
+            assertEquals(ran, Hashing.ran(), "no password checked for it");
+
+            java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+            List<CompletableFuture<Boolean>> full = new ArrayList<>();
+            try {
+                for (int i = 0; i < Hashing.MOST; i++) {
+                    full.add(Hashing.run(() -> {
+                        try {
+                            return go.await(HANG_SECONDS, TimeUnit.SECONDS);
+                        } catch (InterruptedException e) {
+                            throw new IllegalStateException(e);
+                        }
+                    }));
+                }
+                assertEquals("10", answer(h, new Ask(false, "guess0", password(0), "10.9.9.9")), "the bcrypt threads full");
+            } finally {
+                go.countDown();
+                full.forEach(CompletableFuture::join);
+            }
+            String home = answer(h, new Ask(false, "guess0", password(0), "10.9.9.9"));
+            assertTrue(!home.equals("03") && !home.equals("07") && !home.equals("10"), "its last login's host let in: " + h.answers);
+        }
+    }
+
+    /** {@code a} submitted and run to its answer, ticking as a live world does: the code it was answered, in hex. */
+    private static String answer(Harness h, Ask a) throws Exception {
+        int before = h.answered();
+        h.submit(a);
+        h.inboxDrained();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(HANG_SECONDS);
+        while (h.answered() == before) {
+            assertTrue(System.nanoTime() < deadline, "answered in time: " + h.calls);
+            h.logins.runBetweenTicks();
+            Runnable r = h.inbox.poll(2, TimeUnit.MILLISECONDS);
+            if (r != null) {
+                r.run();
+            }
+        }
+        h.tick();
+        String last = h.answers.get(h.answers.size() - 1);
+        return last.substring(last.lastIndexOf(' ') + 1, last.lastIndexOf(' ') + 3);
+    }
+
+    /**
      * The game thread's hops to answer {@code n} logins, every read's answer held until the test lets it go. Ahead, all
      * {@code n} reads are out before any comes back, and come back before the second login's turn; one at a time, each
      * read is asked once the login before it is answered.

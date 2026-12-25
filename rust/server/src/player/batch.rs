@@ -32,9 +32,10 @@ struct CloseBar {
 
 impl Body for CloseBar {
     fn run(&mut self, id: EventId, world: &mut GameWorld) -> Result<(), Fault> {
-        actions::send(world, self.player, ProgressBar { interface_id: 2, delay: 0, times_repeat: 0 })?;
+        let sent = actions::send(world, self.player, ProgressBar { interface_id: 2, delay: 0, times_repeat: 0 });
+        world.release_player(self.player);
         world.stop_event(id);
-        Ok(())
+        sent
     }
 }
 
@@ -81,6 +82,8 @@ impl Batch {
         if want_batching(world) && self.showing_bar {
             // DelayedEvent's milliseconds as ticks rounded up (DelayedEvent.java:15-17).
             let ticks = (f64::from(self.delay) / f64::from(world.game_tick)).ceil() as i64;
+            // The event names the player past its logout: it holds the player's object until it runs.
+            world.hold_player(self.player);
             let body = Box::new(CloseBar { player: self.player });
             world.add_event(GameEvent::new(None, "Close Batch Bar", Dedup::AllowMultiple, ticks, body));
             self.showing_bar = false;

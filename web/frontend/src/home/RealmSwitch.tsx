@@ -1,7 +1,6 @@
 import type {MouseEvent} from "react";
 import type {Realm} from "./api";
 import {follow, plainClick} from "./router";
-import "./realmswitch.css";
 
 /**
  * A page's realm: each realm a link to the page for it (`href`), the one shown filled. With `onPick`, a plain click picks
@@ -29,7 +28,11 @@ export function RealmSwitch({
               }
             : follow;
     return (
-        <div className={"seg realm-switch" + (className ? ` ${className}` : "")} role="radiogroup" aria-label="Realm">
+        <div
+            className={"seg links realm-switch" + (className ? ` ${className}` : "")}
+            role="radiogroup"
+            aria-label="Realm"
+        >
             {realms.map((r) => (
                 <a key={r.key} role="radio" aria-checked={r.key === shown} href={href(r.key)} onClick={click(r.key)}>
                     {r.name}

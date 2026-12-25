@@ -390,16 +390,18 @@ export class LabSession {
      * A run of `origin`'s bots from `origin`'s seed, each started as its script's `scriptConfig.lab` says (a start that
      * does not suit the realm throws, saying why); its world keeping a digest of each tick when `digest`. The world is
      * `booted` when given, else booted now. A bot whose files do not compile stands where a script with no
-     * `scriptConfig.lab` starts.
+     * `scriptConfig.lab` starts. A run has `most` bots at most: the lab's `MAX_BOTS`, more for a test that sends a bot to
+     * each of the world's shops.
      */
     static async start(
         source: WorldSource,
         origin: Origin,
         digest = false,
         booted: Booted | null = null,
+        most = MAX_BOTS,
     ): Promise<LabSession> {
         if (!isSeed(origin.seed)) throw new Error(`not a seed: ${origin.seed}`);
-        if (origin.bots.length > MAX_BOTS) throw new StartRefused(`A run has ${String(MAX_BOTS)} bots at most.`);
+        if (origin.bots.length > most) throw new StartRefused(`A run has ${String(most)} bots at most.`);
         const names: string[] = [];
         for (const b of origin.bots) {
             const why = nameRefused(b.name, names);

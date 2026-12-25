@@ -1,6 +1,4 @@
 import {useState} from "react";
-import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
-import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
 import type {Realm} from "../home/api";
 import {sortClick} from "../home/logic";
 import {RealmSwitch} from "../home/RealmSwitch";
@@ -20,33 +18,24 @@ import {
     readSort,
 } from "./logic";
 import {LISTED_CHARACTER_COLS, LISTED_LOGIN_COLS, RowsToCome} from "./toCome";
+import {SearchField} from "../ui/SearchField";
 
 /** A list's name filter: the start of a name, applied on Enter, and cleared at once. */
 function NameFilter({applied, label, go}: {applied: string; label: string; go: (q: string) => void}) {
     const [typed, setTyped] = useState(applied);
     return (
-        <form
-            className="field st-find"
-            role="search"
-            onSubmit={(e) => {
-                e.preventDefault();
-                go(typed.trim());
+        <SearchField
+            className="st-find"
+            name="q"
+            label={label}
+            value={typed}
+            maxLength={64}
+            onChange={(e) => {
+                setTyped(e.target.value);
+                if (e.target.value === "" && applied) go("");
             }}
-        >
-            <Icon name="search" />
-            <ClearableInput
-                name="q"
-                value={typed}
-                aria-label={label}
-                maxLength={64}
-                spellCheck={false}
-                autoComplete="off"
-                onChange={(e) => {
-                    setTyped(e.target.value);
-                    if (e.target.value === "" && applied) go("");
-                }}
-            />
-        </form>
+            onSubmit={() => go(typed.trim())}
+        />
     );
 }
 

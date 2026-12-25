@@ -1,6 +1,6 @@
 //! `fastrsc.server.persist.GameLogWriter`: upstream's game logger (MySqlGameLogger.java), which a full queue makes
-//! throw into the game: here a queue bounded in rows and in bytes whose [`GameLogWriter::add`] never fails or
-//! waits, drained once a second by one thread in batches into the store, a deliberate deviation (design §2, U23).
+//! throw into the game (U23): here a queue bounded in rows and in bytes whose [`GameLogWriter::add`] never fails or
+//! waits, drained once a second by one thread in batches into the store.
 //! A row added while the queue is full is dropped and counted, and the next batch written after drops carries one
 //! generic row saying how many rows and bytes were dropped; a batch the store refuses is tried again until the
 //! store takes it or the writer closes.

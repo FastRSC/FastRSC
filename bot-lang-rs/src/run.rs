@@ -23,7 +23,7 @@ use crate::sets::Set;
 use crate::store::{Acct, Halt, Keep, ListOp, Place, Store, Table, compact_held, unhomed};
 use crate::text::{self, js_num, json_str, utf16_cmp, utf16_index_of, utf16_len, words};
 use crate::value::{
-    Carried, CmdRec, Cx, Frame, Heap, Items, Over, Site, Stack, Value, cmd_of, depth_of, frames_of, items_of,
+    Carried, CmdRec, Cx, Frame, Heap, Items, LineArg, Over, Site, Stack, Value, cmd_of, depth_of, frames_of, items_of,
     kept_bytes, list_item, list_len, position, same, spend, str_of, text_cost, truthy,
 };
 use std::collections::HashMap;
@@ -950,7 +950,8 @@ impl<P: Clone> Machine<P> {
 
     /// A script edited: `p` started as `start` starts it, then each variable (a `let`) it still declares, by its
     /// file's path and its name, as `from` has it, a bot of `from_p`; its constants are its own. What `from` keeps
-    /// stays itself: a list is the list it was. Its memory is `from`'s store, as it is.
+    /// stays itself: a list is the list it was. Its memory is `from`'s store, as it is. Its notes are its own, following
+    /// `from`'s (`Notes::follow`): its status and log of `p`'s templates alone.
     pub fn restart<H: Host<Packet = P>>(
         &mut self,
         p: &Program,
@@ -961,13 +962,19 @@ impl<P: Clone> Machine<P> {
         let mut copies = Copies::new(Some(from_p));
         copies.own = Some(from.acct.id);
         let mut bot = self.start_at(p, host, &from.mem, |_, _| Ok(()))?;
+        // `from_p`'s variables by file and name, the first of a pair, so that a program of many is matched in time
+        // linear in them.
+        let mut was: HashMap<(&str, &str), usize> = HashMap::new();
+        for (j, (n, o)) in from_p.globals().enumerate() {
+            if o.mutable {
+                was.entry((from_p.file(o.file), n)).or_insert(j);
+            }
+        }
         for (i, (name, g)) in p.globals().enumerate() {
             if !g.mutable {
                 continue;
             }
-            let file = p.file(g.file);
-            let Some(j) = from_p.globals().position(|(n, o)| o.mutable && n == name && from_p.file(o.file) == file)
-            else {
+            let Some(&j) = was.get(&(p.file(g.file), name)) else {
                 continue;
             };
             bot.sizes[i] = from.sizes[j];
@@ -979,7 +986,8 @@ impl<P: Clone> Machine<P> {
             bot.acct.objs.borrow_mut().push(o.clone());
         }
         bot.recount(false);
-        bot.notes = from.notes.clone();
+        // A note holds its template's index in its program: the new one's notes begin anew, as a start's do.
+        bot.notes.follow(&from.notes);
         Ok(bot)
     }
 
@@ -1597,6 +1605,13 @@ fn show_charged<P: Clone, H: Host<Packet = P>>(
         }
     }
     Ok(())
+}
+
+/// A command that takes a template given in place as a line, its parts and values written into the packet's text by
+/// the host (`Cx::line_onto`): no text made between.
+#[inline]
+fn takes_lines(cmd: Command) -> bool {
+    matches!(cmd, Command::PChat | Command::PCommand | Command::PPrivateMessage | Command::PrivateMessage)
 }
 
 /// What comparing two texts costs: a unit per 64 UTF-16 units of the shorter.
@@ -3927,7 +3942,7 @@ where
             }
         }
         m.vals.truncate(base);
-        let bytes = c.bytes() + extras as u64;
+        let bytes = crate::api::OBJ_BYTES as u64 + c.bytes() + extras as u64;
         let o = Obj::new(m.heap.next_serial(), Data::Coll(c), bytes);
         m.heap.born.push(o.clone());
         Ok(Value::Obj(o))
@@ -5221,16 +5236,24 @@ where
     /// A command: its packet, made now and sent if the tick returns it; null, a warning, when its target is not there.
     /// One that answers several packets answers them as a list, each a command; one that has none to send, a done.
     fn command(&mut self, e: u32, cmd: Command, args: u32, n: u32) -> R<Value<H::Packet>> {
-        let base = self.push_args(args, n)?;
+        let holes = self.m.vals.len();
+        let (base, lines) = if takes_lines(cmd) && (args..args + n).any(|x| matches!(self.p.x[x as usize], X::Tmpl { .. }))
+        {
+            self.line_args(e, args, n)?
+        } else {
+            (self.push_args(args, n)?, [None; 2])
+        };
         self.usable_of(e, base, false, cmd.takes_objects())?;
         let s = self.xspan(e);
         self.ask(s, base, command_cost(cmd))?;
         let site = Site { at: s.at, end: s.end, file: self.file };
         let m = &mut *self.m;
         let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+        cx.holes = &m.vals[holes..base];
+        cx.lines = lines;
         let made = self.host.command(&mut cx, cmd, &m.vals[base..]);
         let gave = (cx.work, cx.fault.take());
-        m.vals.truncate(base);
+        m.vals.truncate(holes);
         self.settle(s, gave)?;
         if let Made::Packet { why, .. } = &made {
             let units = str_of(self.p, &self.m.heap, why).map_or(0, utf16_len);
@@ -5289,6 +5312,133 @@ where
                 Ok(Value::Cmd((heap.cmds.len() - 1) as u32))
             }
         }
+    }
+
+    /// A command's arguments where one or more is a template given in place as a line (`takes_lines`): each evaluated
+    /// in order, a template's values side by side on the stack, each that is not a text, a number, a flag, null or
+    /// undefined shown as text there, as the template shows it (a list as its value is reached, the rest after); then
+    /// the arguments again from where they end, a template's as undefined, its values and parts the host's to write
+    /// (`Cx::line_onto`). Its line's length is held to a text's and to what the game is asked, as the template's
+    /// text and the command's would be. Where the arguments start, and the templates.
+    fn line_args(&mut self, e: u32, args: u32, n: u32) -> R<(usize, [Option<LineArg>; 2])> {
+        let holes = self.m.vals.len();
+        let mut lines = [None; 2];
+        let mut at = [NONE; 4];
+        if n as usize > at.len() {
+            return Err(self.fault(self.xspan(e), "A command of too many lines.".to_owned()));
+        }
+        for (i, x) in (args..args + n).enumerate() {
+            let X::Tmpl { head, parts, len, .. } = self.p.x[x as usize] else {
+                let v = self.ex(x)?;
+                at[i] = (self.m.vals.len() - holes) as u32;
+                self.m.vals.push(v);
+                continue;
+            };
+            let first = self.m.vals.len();
+            for k in parts..parts + len {
+                let v = self.expr(self.p.parts[k as usize].0)?;
+                let v = if list_len(&self.m.heap, &v).is_some() { self.shown_text(x, &v)? } else { v };
+                self.m.vals.push(v);
+            }
+            for k in first..first + len as usize {
+                // Each value costs as the template shows it: a number by its digits, a text by its length.
+                let cost = match &self.m.vals[k] {
+                    Value::Num(v) | Value::Tick(v, _) => {
+                        if fraction(*v) {
+                            FRACTION
+                        } else {
+                            DIGITS
+                        }
+                    }
+                    v => str_of(self.p, &self.m.heap, v).map_or(0, text_cost),
+                };
+                self.charge(cost, |r| r.xspan(x))?;
+                if !matches!(
+                    self.m.vals[k],
+                    Value::Undef
+                        | Value::Null
+                        | Value::Bool(_)
+                        | Value::Num(_)
+                        | Value::Tick(..)
+                        | Value::Lit(_)
+                        | Value::Sym { .. }
+                        | Value::Text { .. }
+                        | Value::Kept(_)
+                ) {
+                    let v = self.m.vals[k].clone();
+                    self.m.vals[k] = self.shown_text(x, &v)?;
+                }
+            }
+            let line = LineArg { arg: i as u8, head, parts, len, at: (first - holes) as u32 };
+            let units = self.line_units(&line, holes);
+            if units > MAX_TEXT {
+                return Err(self.fault(self.xspan(x), format!("A text of more than {MAX_TEXT} characters.")));
+            }
+            if units > MAX_HOST_TEXT {
+                let s = self.xspan(e);
+                return Err(self.fault(s, format!("More than {MAX_HOST_TEXT} characters of text asked of the game.")));
+            }
+            let Some(slot) = lines.iter_mut().find(|l| l.is_none()) else {
+                return Err(self.fault(self.xspan(e), "A command of too many lines.".to_owned()));
+            };
+            *slot = Some(line);
+            at[i] = NONE;
+        }
+        let base = self.m.vals.len();
+        for &a in &at[..n as usize] {
+            let v = if a == NONE { Value::Undef } else { self.m.vals[holes + a as usize].clone() };
+            self.m.vals.push(v);
+        }
+        Ok((base, lines))
+    }
+
+    /// `v`, a value of template `x`'s, as the template shows it: new text, charged as it is.
+    fn shown_text(&mut self, x: u32, v: &Value<H::Packet>) -> R<Value<H::Packet>> {
+        let m = &mut *self.m;
+        let off = m.heap.text.len();
+        let shown = show_onto(self.p, &mut m.heap, &mut m.scratch, &*self.host, v, &mut self.work);
+        match shown {
+            Err(Deep::Over) => return Err(self.over(self.xspan(x))),
+            Err(Deep::Deep) => return Err(self.too_deep(self.xspan(x))),
+            Ok(()) => {}
+        }
+        let units = utf16_len(&self.m.heap.text[off..]);
+        self.made_text(self.xspan(x), units)?;
+        Ok(self.m.heap.text_from(off))
+    }
+
+    /// The UTF-16 units of `line`'s text, its values on the stack from `holes`, where they may pass `MAX_HOST_TEXT`;
+    /// else at most that. A number takes `NUMBER_UNITS` at most, and is written out, into the scratch, only where the
+    /// most its line could take passes.
+    fn line_units(&mut self, line: &LineArg, holes: usize) -> usize {
+        const NUMBER_UNITS: usize = 25;
+        let m = &mut *self.m;
+        let mut units = utf16_len(self.p.str(line.head));
+        let mut numbers = 0;
+        for k in 0..line.len {
+            units += utf16_len(self.p.str(self.p.parts[(line.parts + k) as usize].1));
+            units += match &m.vals[holes + (line.at + k) as usize] {
+                Value::Undef => 9,
+                Value::Null => 4,
+                Value::Bool(b) => 4 + !*b as usize,
+                Value::Num(_) | Value::Tick(..) => {
+                    numbers += 1;
+                    0
+                }
+                v => str_of(self.p, &m.heap, v).map_or(0, utf16_len),
+            };
+        }
+        if units + numbers * NUMBER_UNITS <= MAX_HOST_TEXT {
+            return units;
+        }
+        for k in 0..line.len {
+            if let Value::Num(x) | Value::Tick(x, _) = m.vals[holes + (line.at + k) as usize] {
+                m.scratch.clear();
+                js_num(&mut m.scratch, x);
+                units += m.scratch.len();
+            }
+        }
+        units
     }
 
     /// A done with a note or a warning: marked met with its note, or warn with its why, where it is.
@@ -5350,7 +5500,6 @@ where
                 i += 1;
             }
         }
-        drop(w);
         self.m.pending = pending;
         self.m.vals.truncate(base);
         match wrote {

@@ -187,10 +187,32 @@ pub fn process_figures() -> ProcessFigures {
     )
 }
 
-/// The process's own figures from `/proc/self`, where Java's endpoint writes the JVM's heap, pools, collections and
-/// threads (Metrics.java:48-73): a figure the system does not give is left out.
+/// The process's own figures from `/proc/self` and its allocator, under Java's names where the JVM has the figure
+/// (Metrics.java:48-73): the allocator's heap as `jvm_memory_*{area="heap"}`, its limit -1 as no limit is set, and
+/// the threads as `jvm_threads_current`; and content's regions, which Java's collector has no figure for. A figure the
+/// system, the allocator or content does not give is left out.
 fn process(out: &mut Exposition) {
     let none: [&str; 0] = [];
+    if let Some(heap) = crate::host::allocations::heap() {
+        let area = ["area", "heap"];
+        out.gauge("jvm_memory_used_bytes", "Memory in use, by area.", &area, heap.used as f64);
+        out.gauge("jvm_memory_committed_bytes", "Memory committed, by area.", &area, heap.committed as f64);
+        out.gauge("jvm_memory_max_bytes", "The most memory an area may use; -1 for no limit.", &area, -1.0);
+    }
+    if let Some(regions) = crate::host::allocations::regions() {
+        out.counter(
+            "fastrsc_content_regions_kept_total",
+            "Content's regions kept for their world's life, their objects with them.",
+            &none,
+            regions.kept as f64,
+        );
+        out.counter(
+            "fastrsc_content_regions_freed_total",
+            "Content's regions ended, their objects freed with them.",
+            &none,
+            regions.freed as f64,
+        );
+    }
     let stat = std::fs::read_to_string("/proc/self/stat").ok();
     let field = |n: usize| stat.as_deref().and_then(|s| stat_field(s, n));
     let ticks = rustix::param::clock_ticks_per_second() as f64;
@@ -220,7 +242,7 @@ fn process(out: &mut Exposition) {
         );
     }
     if let Some(threads) = field(20) {
-        out.gauge("process_threads", "The process's threads.", &none, threads);
+        out.gauge("jvm_threads_current", "Live platform threads.", &none, threads);
     }
     let boot = std::fs::read_to_string("/proc/stat")
         .ok()

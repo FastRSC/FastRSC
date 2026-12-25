@@ -1,0 +1,27 @@
+> world uranium.conf 0
+> content
+> player 0 120 648 10009
+> inv 0 104 1 0 1
+> inv 0 1320 1 0 0
+> inv 0 117 1 0 1
+> worn 0 5 70
+> worn 0 1 28
+> watch 120 648
+> dump
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,28,0,0,0,70,0,0,0,0,0,0, inv=104*1w.1320*1.117*1w. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+script p0 menu=false opt=-1 cancel=false early=false shop=- batch=false said=-
+ground 120,648 
+rng plugin-order 0 453
+> tick 1
+> in 0 Equip ITEM_EQUIP_FROM_INVENTORY 1
+in ok
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=0,28,0,0,0,70,0,0,0,0,0,0, inv=104*1w.1320*1.117*1w. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Default.onWearObj;
+> tick 2
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=1,28,3,0,0,70,0,0,0,0,0,0, inv=104*1w.1320*1w.117*1w. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 001035030068010005280100007501000009cc636c69636b0a001c9912010101010000001200000001000000010000000100000001
+> in 0 Equip ITEM_UNEQUIP_FROM_INVENTORY 0
+in ok
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=1,28,3,0,0,70,0,0,0,0,0,0, inv=104*1w.1320*1w.117*1w. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=Default.onRemoveObj;
+> tick 2
+p0 at=120,648 sprite=0 busy=false wta=false follow=-/-1 inter=-/null click=0 chg=false male=true iron=0 look=1,2,2,8,14,0 drain=0 fat=0 drop=- q=0 worn=1,28,3,0,0,0,0,0,0,0,0,0, inv=104*1.1320*1w.117*1w. eq= bank= pray=00000000000000 lv=1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1.1/1. cache= ev=
+out p0 0009cc636c69636b0a001c990f010101010000000f0000000100000001000000010000000100103503006800000528010000750100

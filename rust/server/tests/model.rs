@@ -13,6 +13,7 @@ use fastrsc_server::model::player::{
 };
 use fastrsc_server::model::regions::region_of;
 use fastrsc_server::model::{GameWorld, MobRef, NpcId, Player, PlayerId};
+use fastrsc_server::player::batch::Batch;
 use fastrsc_world::spawn::NpcLoc;
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -695,4 +696,26 @@ fn the_digest_of_players_built_field_by_field_as_java() {
         seen += usize::from(java.is_some());
     }
     assert!(seen > 150, "{seen}");
+}
+
+/// A batch's bar closes by an event of no owner three ticks after the batch stops: the event holds the player's
+/// object, so a player who logs out before it runs is written to and taken back only after it.
+#[test]
+fn a_batch_bar_closes_after_its_player_has_gone() {
+    let out = Rc::default();
+    let Some(mut w) = support::world("rsccabbage.conf", &out) else { return };
+    let p = w.make_player(Player::new("batcher".to_string(), 1, 18, 14));
+    w.hold_player(p);
+    let batch = Batch::new(&w, p);
+    batch.borrow_mut().initialize(&w, 5);
+    batch.borrow_mut().start(&mut w).expect("the bar is sent");
+    batch.borrow_mut().stop(&mut w);
+    w.release_player(p);
+    w.advance_tick();
+    assert!(w.has_player(p), "the close event holds the player");
+    for _ in 0..10 {
+        w.run_non_player_events().expect("the events run");
+        w.advance_tick();
+    }
+    assert!(!w.has_player(p), "the player is taken back once the bar has closed");
 }

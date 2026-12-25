@@ -25,7 +25,10 @@ export function option(args, name, fallback) {
 /** Whether `setpriv --pdeathsig` (util-linux) is there to tie a browser's life to this process's. */
 const DEATH_SIGNAL = (() => {
     try {
-        return process.platform === "linux" && execFileSync("setpriv", ["--help"], {encoding: "utf8"}).includes("--pdeathsig");
+        return (
+            process.platform === "linux" &&
+            execFileSync("setpriv", ["--help"], {encoding: "utf8"}).includes("--pdeathsig")
+        );
     } catch {
         return false;
     }

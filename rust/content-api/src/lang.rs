@@ -37,13 +37,84 @@ pub fn detached<T>(future: impl Future<Output = Result<T>>) -> Result<T> {
     }
 }
 
-/// A field of a plugin instance or of a class's statics: read by copy, written whole.
-#[derive(Debug, Default)]
-pub struct Field<T>(RefCell<T>);
+/// A container's storage and the region it was made in, whose objects it may hold without pinning it
+/// ([`crate::regions`]).
+#[derive(Debug)]
+pub struct Tagged<V> {
+    region: u64,
+    cell: RefCell<V>,
+}
 
-impl<T: Clone> Field<T> {
+impl<V> Tagged<V> {
+    fn new(value: V) -> Tagged<V> {
+        Tagged { region: crate::regions::current(), cell: RefCell::new(value) }
+    }
+
+    /// The storage, for a write of values into it: of `plain` ones, which pin nothing.
+    fn written(&self, plain: bool) -> std::cell::RefMut<'_, V> {
+        if !plain {
+            crate::regions::written(self.region);
+        }
+        self.cell.borrow_mut()
+    }
+}
+
+/// Whether a `T` holds no object content made, so that storing one keeps no region's objects: a primitive, a
+/// string, an array or list of them, or a player or NPC, which the engine names.
+fn plain<T: 'static>() -> bool {
+    use crate::api::model::entity::npc::npc::Npc;
+    use crate::api::model::entity::player::player::Player;
+    use std::any::TypeId;
+    let t = TypeId::of::<T>();
+    [
+        TypeId::of::<()>(),
+        TypeId::of::<bool>(),
+        TypeId::of::<char>(),
+        TypeId::of::<i8>(),
+        TypeId::of::<i16>(),
+        TypeId::of::<i32>(),
+        TypeId::of::<i64>(),
+        TypeId::of::<f32>(),
+        TypeId::of::<f64>(),
+        TypeId::of::<String>(),
+        TypeId::of::<Option<bool>>(),
+        TypeId::of::<Option<i32>>(),
+        TypeId::of::<Option<i64>>(),
+        TypeId::of::<Option<String>>(),
+        TypeId::of::<Arr<i32>>(),
+        TypeId::of::<Arr<String>>(),
+        TypeId::of::<Arr<Option<String>>>(),
+        TypeId::of::<List<i32>>(),
+        TypeId::of::<List<String>>(),
+        TypeId::of::<Player>(),
+        TypeId::of::<Npc>(),
+        TypeId::of::<Option<Player>>(),
+        TypeId::of::<Option<Npc>>(),
+    ]
+    .contains(&t)
+}
+
+impl<V> std::ops::Deref for Tagged<V> {
+    type Target = RefCell<V>;
+
+    fn deref(&self) -> &RefCell<V> {
+        &self.cell
+    }
+}
+
+/// A field of a plugin instance or of a class's statics: read by copy, written whole.
+#[derive(Debug)]
+pub struct Field<T>(Tagged<T>);
+
+impl<T: Default> Default for Field<T> {
+    fn default() -> Field<T> {
+        Field(Tagged::new(T::default()))
+    }
+}
+
+impl<T: Clone + 'static> Field<T> {
     pub fn new(value: T) -> Field<T> {
-        Field(RefCell::new(value))
+        Field(Tagged::new(value))
     }
 
     pub fn get(&self) -> T {
@@ -51,7 +122,7 @@ impl<T: Clone> Field<T> {
     }
 
     pub fn set(&self, value: T) {
-        *self.0.borrow_mut() = value;
+        *self.0.written(plain::<T>()) = value;
     }
 }
 
@@ -64,7 +135,7 @@ fn index(i: i32, len: usize, kind: Throwable) -> Result<usize> {
 
 /// A Java array: fixed length, shared by reference.
 #[derive(Debug)]
-pub struct Arr<T>(Rc<RefCell<Vec<T>>>);
+pub struct Arr<T>(Rc<Tagged<Vec<T>>>);
 
 impl<T> Clone for Arr<T> {
     fn clone(&self) -> Arr<T> {
@@ -79,14 +150,14 @@ impl<T> PartialEq for Arr<T> {
     }
 }
 
-impl<T: Clone> Arr<T> {
+impl<T: Clone + 'static> Arr<T> {
     /// A copy whose elements may be `null`.
     pub fn some(&self) -> Arr<Option<T>> {
         Arr::from_vec(self.to_vec().into_iter().map(Some).collect())
     }
 
     pub fn from_vec(v: Vec<T>) -> Arr<T> {
-        Arr(Rc::new(RefCell::new(v)))
+        Arr(Rc::new(Tagged::new(v)))
     }
 
     pub fn of(v: &[T]) -> Arr<T> {
@@ -115,7 +186,7 @@ impl<T: Clone> Arr<T> {
     }
 
     pub fn set(&self, i: i32, value: T) -> Result<()> {
-        let mut v = self.0.borrow_mut();
+        let mut v = self.0.written(plain::<T>());
         let at = index(i, v.len(), Throwable::ArrayIndexOutOfBoundsException)?;
         v[at] = value;
         Ok(())
@@ -168,7 +239,7 @@ macro_rules! arr {
 
 /// A `java.util.List` (an `ArrayList`), shared by reference.
 #[derive(Debug)]
-pub struct List<T>(Rc<RefCell<Vec<T>>>);
+pub struct List<T>(Rc<Tagged<Vec<T>>>);
 
 impl<T> Clone for List<T> {
     fn clone(&self) -> List<T> {
@@ -178,7 +249,7 @@ impl<T> Clone for List<T> {
 
 impl<T> Default for List<T> {
     fn default() -> List<T> {
-        List(Rc::new(RefCell::new(Vec::new())))
+        List(Rc::new(Tagged::new(Vec::new())))
     }
 }
 
@@ -188,13 +259,13 @@ impl<T> PartialEq for List<T> {
     }
 }
 
-impl<T: Clone> List<T> {
+impl<T: Clone + 'static> List<T> {
     pub fn new() -> List<T> {
         List::default()
     }
 
     pub fn from_vec(v: Vec<T>) -> List<T> {
-        List(Rc::new(RefCell::new(v)))
+        List(Rc::new(Tagged::new(v)))
     }
 
     pub fn size(&self) -> i32 {
@@ -211,19 +282,19 @@ impl<T: Clone> List<T> {
     }
 
     pub fn add(&self, value: T) -> bool {
-        self.0.borrow_mut().push(value);
+        self.0.written(plain::<T>()).push(value);
         true
     }
 
     pub fn add_at(&self, i: i32, value: T) -> Result<()> {
-        let mut v = self.0.borrow_mut();
+        let mut v = self.0.written(plain::<T>());
         let at = index(i, v.len() + 1, Throwable::IndexOutOfBoundsException)?;
         v.insert(at, value);
         Ok(())
     }
 
     pub fn set(&self, i: i32, value: T) -> Result<T> {
-        let mut v = self.0.borrow_mut();
+        let mut v = self.0.written(plain::<T>());
         let at = index(i, v.len(), Throwable::IndexOutOfBoundsException)?;
         Ok(std::mem::replace(&mut v[at], value))
     }
@@ -236,13 +307,13 @@ impl<T: Clone> List<T> {
 
     pub fn add_all(&self, other: &List<T>) -> bool {
         let more = other.to_vec();
-        self.0.borrow_mut().extend(more.iter().cloned());
+        self.0.written(plain::<T>()).extend(more.iter().cloned());
         !more.is_empty()
     }
 
     /// `Collections.addAll(list, elements...)`.
     pub fn add_each(&self, elements: &[T]) -> bool {
-        self.0.borrow_mut().extend(elements.iter().cloned());
+        self.0.written(plain::<T>()).extend(elements.iter().cloned());
         !elements.is_empty()
     }
 
@@ -262,10 +333,10 @@ impl<T: Clone> List<T> {
     /// `toArray(a)` (AbstractCollection.java, `toArray(T[])`): where `a` is long enough the elements are copied into
     /// it, and a null put after the last where it is longer; a shorter `a` is left as it is. What it returns is a
     /// copy of the elements, which content only reads.
-    pub fn to_array_into<V: From<T> + Clone>(&self, a: &Arr<Option<V>>) -> Arr<T> {
+    pub fn to_array_into<V: From<T> + Clone + 'static>(&self, a: &Arr<Option<V>>) -> Arr<T> {
         let v = self.to_vec();
         if a.len() as usize >= v.len() {
-            let mut into = a.0.borrow_mut();
+            let mut into = a.0.written(plain::<Option<V>>());
             for (at, x) in v.iter().enumerate() {
                 into[at] = Some(V::from(x.clone()));
             }
@@ -328,7 +399,7 @@ impl<T: Clone + Ord> List<T> {
     }
 }
 
-impl<T: Clone> List<T> {
+impl<T: Clone + 'static> List<T> {
     /// `Collections.sort` by a `compareTo` the content wrote: Java's `TimSort`, comparison for comparison, so a
     /// comparator that is no total order gives Java's order, or Java's `IllegalArgumentException`. The first fault
     /// a comparison raises ends the sort and is returned, the list in the order the sort had reached.
@@ -398,7 +469,7 @@ impl<K: JavaHash, V> Table<K, V> {
 
 /// A `java.util.Map`, shared by reference: a `HashMap` iterates in the JDK's order, a `LinkedHashMap` (and Guava's
 /// `ImmutableMap`) in insertion order.
-pub struct Map<K, V>(Rc<RefCell<Table<K, V>>>);
+pub struct Map<K, V>(Rc<Tagged<Table<K, V>>>);
 
 impl<K, V> Clone for Map<K, V> {
     fn clone(&self) -> Map<K, V> {
@@ -418,15 +489,15 @@ impl<K, V> std::fmt::Debug for Map<K, V> {
     }
 }
 
-impl<K: JavaHash + Clone, V: Clone> Map<K, V> {
+impl<K: JavaHash + Clone + 'static, V: Clone + 'static> Map<K, V> {
     /// `new HashMap<>()`.
     pub fn hash() -> Map<K, V> {
-        Map(Rc::new(RefCell::new(Table::Hash(fastrsc_java::HashMap::new()))))
+        Map(Rc::new(Tagged::new(Table::Hash(fastrsc_java::HashMap::new()))))
     }
 
     /// `new LinkedHashMap<>()`.
     pub fn linked() -> Map<K, V> {
-        Map(Rc::new(RefCell::new(Table::Linked(fastrsc_java::LinkedHashMap::new()))))
+        Map(Rc::new(Tagged::new(Table::Linked(fastrsc_java::LinkedHashMap::new()))))
     }
 
     /// A `HashMap` subclass that holds each key as `key` makes it, of `entries` already so held.
@@ -435,11 +506,11 @@ impl<K: JavaHash + Clone, V: Clone> Map<K, V> {
         for (k, v) in entries {
             m.put(k, v);
         }
-        Map(Rc::new(RefCell::new(Table::Keyed(m, key))))
+        Map(Rc::new(Tagged::new(Table::Keyed(m, key))))
     }
 
     pub fn put(&self, key: K, value: V) -> Option<V> {
-        let mut t = self.0.borrow_mut();
+        let mut t = self.0.written(plain::<K>() && plain::<V>());
         let key = t.held(&key).unwrap_or(key);
         t.map_mut().put(key, value)
     }
@@ -528,7 +599,7 @@ impl<K: JavaHash + Clone, V: Clone> Map<K, V> {
 }
 
 /// A `java.util.HashSet`, shared by reference, iterating in the JDK's order.
-pub struct Set<T>(Rc<RefCell<fastrsc_java::HashSet<T>>>);
+pub struct Set<T>(Rc<Tagged<fastrsc_java::HashSet<T>>>);
 
 impl<T> Clone for Set<T> {
     fn clone(&self) -> Set<T> {
@@ -542,13 +613,13 @@ impl<T> std::fmt::Debug for Set<T> {
     }
 }
 
-impl<T: JavaHash + Clone> Set<T> {
+impl<T: JavaHash + Clone + 'static> Set<T> {
     pub fn hash() -> Set<T> {
-        Set(Rc::new(RefCell::new(fastrsc_java::HashSet::new())))
+        Set(Rc::new(Tagged::new(fastrsc_java::HashSet::new())))
     }
 
     pub fn add(&self, value: T) -> bool {
-        self.0.borrow_mut().add(value)
+        self.0.written(plain::<T>()).add(value)
     }
 
     pub fn contains(&self, value: &T) -> bool {
@@ -666,7 +737,7 @@ fn collection_string<T: JavaDisplay>(items: Vec<T>) -> String {
 }
 
 /// `Arrays.toString` of an array that is not null.
-impl<T: JavaDisplay + Clone> JavaDisplay for Arr<T> {
+impl<T: JavaDisplay + Clone + 'static> JavaDisplay for Arr<T> {
     fn java_string(&self) -> String {
         collection_string(self.to_vec())
     }
@@ -685,13 +756,13 @@ pub fn present<T>(items: Vec<Option<T>>) -> Result<Vec<T>> {
     items.into_iter().map(|x| x.ok_or_else(Fault::null)).collect()
 }
 
-impl<T: JavaDisplay + Clone> JavaDisplay for List<T> {
+impl<T: JavaDisplay + Clone + 'static> JavaDisplay for List<T> {
     fn java_string(&self) -> String {
         collection_string(self.to_vec())
     }
 }
 
-impl<T: JavaDisplay + JavaHash + Clone> JavaDisplay for Set<T> {
+impl<T: JavaDisplay + JavaHash + Clone + 'static> JavaDisplay for Set<T> {
     fn java_string(&self) -> String {
         collection_string(self.to_vec())
     }
@@ -766,7 +837,7 @@ impl JavaDisplay for StringBuilder {
     }
 }
 
-impl<T: Clone> Arr<Option<T>> {
+impl<T: Clone + 'static> Arr<Option<T>> {
     /// A copy whose elements are never `null`: a `NullPointerException` where one is, as where Java would use it.
     pub fn present(&self) -> Result<Arr<T>> {
         Ok(Arr::from_vec(self.to_vec().into_iter().map(|x| nn(&x)).collect::<Result<Vec<T>>>()?))

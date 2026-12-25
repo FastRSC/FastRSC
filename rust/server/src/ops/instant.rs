@@ -90,8 +90,15 @@ pub fn parse(text: &str) -> Result<i64, String> {
         Err(Stop::Thrown(why)) => return Err(format!("Text '{abbr}' could not be parsed: {why}")),
     };
     if !(-31_557_014_167_219_200..=31_556_889_864_403_199).contains(&secs) {
-        // `Instant.from` throws, naming the parsed fields as `Parsed.toString` writes them, which is not ported.
-        return Err(format!("Text '{abbr}' could not be parsed: Unable to obtain Instant from TemporalAccessor"));
+        // `Instant.from` throws, naming the parsed fields as `Parsed.toString` writes them: the second, and the
+        // nanosecond with the micro and milli of second its resolving adds. Their order is the field map's, a
+        // `HashMap` of identity-hashed keys, which differs between JVM runs; this is one of its orders.
+        return Err(format!(
+            "Text '{abbr}' could not be parsed: Unable to obtain Instant from TemporalAccessor: {{MilliOfSecond={}, \
+             InstantSeconds={secs}, MicroOfSecond={}, NanoOfSecond={nanos}}},ISO of type java.time.format.Parsed",
+            nanos / 1_000_000,
+            nanos / 1_000
+        ));
     }
     let overflow = || "long overflow".to_string();
     // Instant.toEpochMilli.
@@ -297,6 +304,19 @@ mod tests {
             ("2024-01-01T10:00:00+18:00", Ok(1704038400000)),
             ("2024-01-01T10:60:00Z", Err("Text '2024-01-01T10:60:00Z' could not be parsed at index 0")),
             ("2024-01-01T10:00:61Z", Err("Text '2024-01-01T10:00:61Z' could not be parsed at index 0")),
+            // Past Instant's range: the fields in the order one JDK 27 run wrote them.
+            (
+                "-1000000001-01-01T00:00:00Z",
+                Err("Text '-1000000001-01-01T00:00:00Z' could not be parsed: Unable to obtain Instant from \
+                     TemporalAccessor: {MilliOfSecond=0, InstantSeconds=-31557014198755200, MicroOfSecond=0, \
+                     NanoOfSecond=0},ISO of type java.time.format.Parsed"),
+            ),
+            (
+                "+1000000001-01-01T00:00:00.123456789Z",
+                Err("Text '+1000000001-01-01T00:00:00.123456789Z' could not be parsed: Unable to obtain Instant \
+                     from TemporalAccessor: {MilliOfSecond=123, InstantSeconds=31556889864403200, \
+                     MicroOfSecond=123456, NanoOfSecond=123456789},ISO of type java.time.format.Parsed"),
+            ),
         ];
         for (text, want) in java {
             assert_eq!(super::parse(text), want.map_err(str::to_string), "{text}");

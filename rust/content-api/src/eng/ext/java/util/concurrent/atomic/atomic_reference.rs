@@ -25,6 +25,8 @@ pub fn atomic_reference_get<V: Clone + 'static>(cx: &Cx, this: AtomicReference) 
 
 pub fn atomic_reference_set<V: Clone + 'static>(cx: &Cx, this: AtomicReference, value: Option<V>) -> Result<()> {
     let held = cx.content().heap.get::<Held>(this.0)?;
+    // The cell is shared with what the plugin starts, which may outlive the value's region.
+    crate::regions::escaped();
     *held.borrow_mut() = value.map(|v| Rc::new(v) as Rc<dyn Any>);
     Ok(())
 }

@@ -26,6 +26,7 @@ import openrsc.bot.api.container.Inventory;
 import openrsc.bot.api.container.InventorySlot;
 import openrsc.bot.api.container.MutableBank;
 import openrsc.bot.api.container.MutableInventory;
+import openrsc.bot.api.packets.DropPacket;
 import openrsc.bot.api.packets.TradeOfferPacket;
 import openrsc.bot.api.quest.MutableQuests;
 import openrsc.bot.api.quest.Quests;
@@ -293,6 +294,9 @@ public class MutableGameState implements SentNotes {
     @Override
     public void noteWalkSent(int tick, List<Point> waypoints) {
         this.walkSent = new GameState.SentWalk(tick, List.copyOf(waypoints));
+        // A walk resets the player, which clears the walk-to action:
+        // https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/net/rsc/handlers/WalkRequest.java#L94
+        this.engageSent = null;
     }
 
     private int styleSent = -1;
@@ -475,6 +479,7 @@ public class MutableGameState implements SentNotes {
     }
 
     private long engageSentTick = Long.MIN_VALUE / 2;
+    private @Nullable Packet engageSent;
 
     @Override
     public void noteEngageSent(long sessionTick) {
@@ -541,6 +546,7 @@ public class MutableGameState implements SentNotes {
                 served,
                 nav,
                 engageSentTick,
+                engageSent,
                 deaths,
                 deathTile,
                 hitsThisFight,
@@ -1202,6 +1208,13 @@ public class MutableGameState implements SentNotes {
 
     public void notePacketSent(Packet packet, SessionTick now) {
         packet.noteSent(this, now);
+        // A drop resets the player, which clears the walk-to action:
+        // https://gitlab.com/openrsc/openrsc/-/blob/273e630b6/server/src/com/openrsc/server/net/rsc/handlers/ItemDropHandler.java#L35
+        if (packet.installsWalkToAction()) {
+            engageSent = packet;
+        } else if (packet instanceof DropPacket) {
+            engageSent = null;
+        }
         auction.sent(packet, now, serverTickTime);
         bankOps.sent(packet, now, bankOpen);
     }
@@ -1482,11 +1495,12 @@ public class MutableGameState implements SentNotes {
      */
     private void noteDeathsOutOfSight() {
         List<NpcKillCredit> credits = tickEvents.openKillCredits();
-        List<String> reading = new ArrayList<>();
-        for (ServerMessage sm : messages.reading()) {
-            reading.add(sm.text());
+        // A tick's lines come ahead of the coords packets that close it, which publish them as this tick's.
+        List<String> lines = new ArrayList<>();
+        for (ServerMessage sm : messages.thisTick()) {
+            lines.add(sm.text());
         }
-        boolean breathed = Messages.breathedOn(reading);
+        boolean breathed = Messages.breathedOn(lines);
         if (credits.isEmpty() && !breathed) {
             return;
         }

@@ -125,7 +125,7 @@ export interface PackCell {
  * `onContextMenu` make every stack's cell a button that reports its click (from the pointer or the keyboard) or its
  * right click with its stack.
  */
-export function InventoryGrid<C extends PackCell>({
+function InventoryGridOf<C extends PackCell>({
     items,
     defs,
     name,
@@ -182,6 +182,8 @@ export function InventoryGrid<C extends PackCell>({
         </div>
     );
 }
+// memo loses the type parameter; the cast puts it back, the component unchanged.
+export const InventoryGrid = memo(InventoryGridOf) as typeof InventoryGridOf;
 
 /**
  * One tip for every cell in the element this is put in (a `data-tip` of it): the one under the pointer's. Thirty cells

@@ -906,7 +906,7 @@ fn big_map_cases() -> Vec<Case> {
     for k in [8u32, 10] {
         let n = 1u32 << k;
         // A step through the places prime to their count: each key once before any again.
-        let step = 40503 % n | 1;
+        let step = (40503 % n) | 1;
         let num = format!(
             "const m = new Map<number, number>();\n    let i = 0;\n    while (i < {n}) {{ m.set(i * 7, i); i += 1; }}"
         );

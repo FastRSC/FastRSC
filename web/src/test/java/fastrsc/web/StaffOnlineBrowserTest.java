@@ -111,7 +111,7 @@ class StaffOnlineBrowserTest {
         assertEquals("false", browser.eval(ONLINE + ".getAttribute('aria-pressed')").asString(), "pressed again, every Live1");
 
         browser.navigate(site + "/staff/characters?realm=radium&q=live99&online=1");
-        browser.waitFor("document.querySelector('.st-card .st-empty') != null");
+        browser.waitFor("document.querySelector('.st-card .empty') != null");
         assertEquals(0, browser.eval(ROWS + ".length").asInt(), "Live99 is offline: the list's empty state");
 
         browser.navigate(site + "/staff/characters?realm=radium&online=1");

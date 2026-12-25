@@ -11,7 +11,9 @@ use fastrsc_server::fault::Fault;
 use fastrsc_server::game_server::Host;
 use fastrsc_server::model::game_world::NoLog;
 use fastrsc_server::model::npc::HITS;
-use fastrsc_server::model::{GameWorld, MobRef, NpcId};
+use fastrsc_server::model::player::Player;
+use fastrsc_server::model::shop::{CYCLE_TICKS, Shop, Stock};
+use fastrsc_server::model::{GameWorld, MobRef, NpcId, PlayerId};
 use fastrsc_server::net::packet_filter::MemoryLists;
 use fastrsc_server::not_built::Mode;
 use fastrsc_server::npc::npc_stat_restore;
@@ -213,6 +215,68 @@ fn a_taken_world_spawn_comes_back_after_its_ticks() {
     assert_ne!(back, item, "a new item, not the taken one");
 }
 
+/// The player whose run shuffled, and the order the shuffle left.
+type Shuffled = Rc<RefCell<Option<(i32, Vec<i32>)>>>;
+
+/// A player's event that notes each run, and on the first run of any of them shuffles the PID order, noting where the
+/// pass stood in the order and the order the shuffle left.
+struct ShufflesOnce {
+    pid: i32,
+    runs: Rc<RefCell<Vec<i32>>>,
+    shuffled: Shuffled,
+}
+
+impl Body for ShufflesOnce {
+    fn run(&mut self, _id: EventId, w: &mut GameWorld) -> Result<(), Fault> {
+        self.runs.borrow_mut().push(self.pid);
+        if self.shuffled.borrow().is_none() {
+            w.pid.shuffle(&mut w.streams);
+            *self.shuffled.borrow_mut() = Some((self.pid, w.pid.order().to_vec()));
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn a_shuffle_in_a_players_turn_orders_the_rest_of_the_pass() {
+    let Some(mut server) = boot("uranium.conf") else { return };
+    assert!(server.world.shuffle_pid_order);
+    let runs: Rc<RefCell<Vec<i32>>> = Rc::default();
+    let shuffled: Shuffled = Rc::default();
+    let count = 40;
+    let prayers = server.world.image.definitions.prayers.len();
+    for k in 0..count {
+        let w = &mut server.world;
+        let mut q = Player::new(format!("p{k}"), 500 + i64::from(k), w.skills.count(), prayers);
+        q.mob.x = 120 + k;
+        q.mob.y = 650;
+        q.membership.admitted().expect("a loaded player");
+        q.logged_in = true;
+        let p: PlayerId = w.make_player(q);
+        server.logins.fence.loaded(&server.world, p).expect("not fenced yet");
+        let w = &mut server.world;
+        w.hold_player(p);
+        server.logins.fence.admitted(w, p).expect("fenced");
+        w.roster.put(&mut w.players, p, k as usize).expect("a free slot");
+        w.regions.moved_player(&mut w.players, p);
+        fastrsc_server::player::friends::entered(w, p).expect("in the friend index");
+        let body = ShufflesOnce { pid: k, runs: runs.clone(), shuffled: shuffled.clone() };
+        assert!(w.add_event(GameEvent::new(Some(MobRef::Player(p)), "notes", Dedup::AllowMultiple, 1, Box::new(body))));
+    }
+    let before = server.world.pid.order().to_vec();
+    server.tick().expect("a tick");
+    let (by, after) = shuffled.borrow().clone().expect("a shuffle in the pass");
+    let at = |order: &[i32], pid: i32| order.iter().position(|o| *o == pid).expect("every slot");
+    // GameServer.java:1539-1544 reads each slot of the order as the pass reaches it: the players before the shuffle
+    // in the old order, then those after its place in the new one.
+    let cut = at(&before, by);
+    for k in 0..count {
+        let expected = usize::from(at(&before, k) <= cut) + usize::from(at(&after, k) > cut);
+        let got = runs.borrow().iter().filter(|r| **r == k).count();
+        assert_eq!(got, expected, "player {k}'s runs");
+    }
+}
+
 #[test]
 fn an_npcs_hits_come_back_a_point_each_cycle() {
     let Some(mut server) = boot("uranium.conf") else { return };
@@ -239,6 +303,26 @@ fn an_npcs_hits_come_back_a_point_each_cycle() {
     assert_eq!(restored_at, [1, period + 1]);
     assert_eq!(server.world.npc(id).level[HITS], max);
     assert_eq!(server.world.npc(id).mob.opponent, None::<MobRef>);
+}
+
+#[test]
+fn a_shop_on_the_cycle_restocks_on_the_tick_each_cycle_ends() {
+    let Some(mut server) = boot("uranium.conf") else { return };
+    let mut shop = Shop::new(false, 30000, 100, 60, 3, vec![Stock::new(1, 5)]);
+    shop.set_on_cycle(&[1]).expect("a period for the base item");
+    let at = server.world.register_shop(shop);
+    server.world.shops[at].remove_shop_item(1, 2);
+    let mut restocked_at = Vec::new();
+    for _ in 0..2 * CYCLE_TICKS {
+        let (was, running) = (server.world.shops[at].get_item_count(1), server.world.ticks_run());
+        server.tick().expect("a tick");
+        if server.world.shops[at].get_item_count(1) != was {
+            restocked_at.push(running);
+        }
+    }
+    // The world's shop cycle, a deliberate deviation (design §2, U243): on every CYCLE_TICKS-th tick run.
+    assert_eq!(restocked_at.iter().map(|t| t % CYCLE_TICKS).collect::<Vec<_>>(), [0, 0]);
+    assert_eq!(server.world.shops[at].get_item_count(1), 5);
 }
 
 fn settings(pairs: &[(&str, &str)]) -> Result<Settings, String> {

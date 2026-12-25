@@ -164,7 +164,7 @@ class PlaceholdersBrowserTest {
             Map<String, String> staff = boxes(player);
             shot(width + "-staff-player-loading");
             release("document.querySelector('.st-page .sk') == null && document.querySelectorAll('.st-chars.st-row').length === 1"
-                    + " && document.querySelector('.st-act.st-row, .st-card .st-empty') != null");
+                    + " && document.querySelector('.st-act.st-row, .st-card .empty') != null");
             assertEquals(staff, boxes(player), "the player's head, and the accounts and their realm switch under it, where they were");
             shot(width + "-staff-player-loaded");
 

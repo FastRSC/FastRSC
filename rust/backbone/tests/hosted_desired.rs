@@ -92,7 +92,7 @@ fn the_reader_reads_at_its_start_and_each_ring_and_writes_each_status() {
         .expect("the character");
     db.tx(|c| {
         Ok(c.update(
-            "INSERT INTO hosted_bots (character_id, user_id, realm, world, entry, files, ir, ir_sha256, interests, desired, api, sources) SELECT c.id, a.user_id, c.realm, 1, 'main.ts', '{}'::jsonb, 'the ir', sha256('the ir'::bytea), 0, 'running', 10, '{}'::jsonb FROM characters c JOIN accounts a ON a.id = c.account_id WHERE c.id = ?",
+            &format!("INSERT INTO hosted_bots (character_id, user_id, realm, world, entry, files, ir, ir_sha256, interests, desired, api, sources) SELECT c.id, a.user_id, c.realm, 1, 'main.ts', '{{}}'::jsonb, 'the ir', sha256('the ir'::bytea), 0, 'running', {}, '{{}}'::jsonb FROM characters c JOIN accounts a ON a.id = c.account_id WHERE c.id = ?", hosted_desired::API),
             &[P::Long(made.id)],
         )?)
     })

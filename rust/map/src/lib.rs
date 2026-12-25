@@ -7,12 +7,14 @@
 
 pub mod chat_line;
 pub mod feed_world;
+pub mod game_paths;
 pub mod json;
 pub mod long_long_map;
 pub mod map_hub;
 pub mod map_token;
 pub mod own;
 pub mod public_ids;
+pub mod realm_card;
 pub mod row;
 pub mod scoped_pool;
 pub mod view_scope;

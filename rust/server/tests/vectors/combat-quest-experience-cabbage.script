@@ -1,0 +1,440 @@
+world rsccabbage.conf 0
+player 0 138 655
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+cache p0 onexp_mode 1
+player 1 144 304
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+cache p1 freezexp 1
+fatigue p1 150000
+player 2 140 653
+ip p2 10.0.0.2
+stat p2 0 1 1 40
+stat p2 1 1 1 40
+stat p2 2 1 1 40
+stat p2 3 10 10 4000
+stat p2 4 1 1 40
+stat p2 5 1 1 40
+stat p2 6 1 1 40
+skull p0 p1
+xpq p1 10 130000 0
+rng
+xpq p2 10 -40 0
+rng
+xpq p2 12 25 0
+rng
+xpq p2 12 0 0
+rng
+xpq p1 12 1 1
+rng
+xpq p0 7 -40 0
+rng
+xpq p1 10 25 1
+rng
+xpq p0 3 -40 1
+rng
+state
+events
+world rsccabbage.conf 0 want_fatigue=true
+player 0 135 306
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 136 324
+ip p1 10.0.0.1
+stat p1 0 1 1 40
+stat p1 1 1 1 40
+stat p1 2 1 1 40
+stat p1 3 10 10 4000
+stat p1 4 1 1 40
+stat p1 5 1 1 40
+stat p1 6 1 1 40
+cache p1 onexp_mode 1
+player 2 140 317
+ip p2 10.0.0.2
+stat p2 0 98 98 384160
+stat p2 1 98 98 384160
+stat p2 2 98 98 384160
+stat p2 3 98 98 384160
+stat p2 4 98 98 384160
+stat p2 5 98 98 384160
+stat p2 6 98 98 384160
+cache p2 freezexp 1
+cache p2 onexp_mode 1
+xpq p0 15 450 1
+rng
+xpq p1 5 -40 1
+rng
+xpq p1 7 450 0
+rng
+xpq p0 15 450 1
+rng
+xpq p1 3 0 0
+rng
+xpq p1 13 7500 1
+rng
+xpq p2 16 7500 1
+rng
+xpq p0 10 25 1
+rng
+state
+events
+world rsccabbage.conf 0 skilling_exp_rate=5.0 combat_exp_rate=2.0
+player 0 122 675
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+cache p0 onexp_mode 1
+player 1 142 670
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+cache p1 freezexp 1
+xpq p1 13 450 1
+rng
+xpq p0 13 0 1
+rng
+xpq p1 3 3 0
+rng
+xpq p0 16 -40 0
+rng
+xpq p1 5 3 0
+rng
+xpq p0 3 0 0
+rng
+xpq p0 16 130000 0
+rng
+xpq p0 12 25 0
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 144 316
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+xpq p0 10 130000 1
+rng
+xpq p0 13 3 1
+rng
+xpq p0 7 2000000000 0
+rng
+xpq p0 5 130000 1
+rng
+xpq p0 7 -40 0
+rng
+xpq p0 3 25 0
+rng
+xpq p0 15 1 0
+rng
+xpq p0 13 -40 1
+rng
+state
+events
+world rsccabbage.conf 0 want_fatigue=false
+player 0 124 651
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+cache p0 freezexp 1
+cache p0 onexp_mode 1
+player 1 128 309
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+xpq p1 10 7 1
+rng
+xpq p1 16 25 0
+rng
+xpq p0 12 -40 1
+rng
+xpq p0 12 7 1
+rng
+xpq p1 3 1 1
+rng
+xpq p1 15 450 1
+rng
+xpq p1 17 7500 0
+rng
+xpq p0 3 3 0
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 137 652
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+player 1 139 656
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+cache p1 freezexp 1
+cache p1 onexp_mode 1
+skull p0 p1
+xpq p0 16 25 1
+rng
+xpq p0 10 2000000000 1
+rng
+xpq p1 5 25 0
+rng
+xpq p1 17 0 0
+rng
+xpq p0 15 0 0
+rng
+xpq p1 15 3 0
+rng
+xpq p1 3 -40 0
+rng
+xpq p1 5 -40 0
+rng
+state
+events
+world rsccabbage.conf 0 skilling_exp_rate=1.5 combat_exp_rate=5.0
+player 0 127 674
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+xpq p0 16 450 1
+rng
+xpq p0 15 7 0
+rng
+xpq p0 10 3 0
+rng
+xpq p0 15 450 0
+rng
+xpq p0 0 450 1
+rng
+xpq p0 5 3 1
+rng
+xpq p0 13 7 0
+rng
+xpq p0 13 -40 1
+rng
+state
+events
+world rsccabbage.conf 0 want_fatigue=true
+player 0 128 313
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+player 1 136 653
+ip p1 10.0.0.1
+stat p1 0 30 30 36000
+stat p1 1 30 30 36000
+stat p1 2 30 30 36000
+stat p1 3 30 30 36000
+stat p1 4 30 30 36000
+stat p1 5 30 30 36000
+stat p1 6 30 30 36000
+cache p1 freezexp 1
+cache p1 onexp_mode 1
+xpq p1 5 2000000000 0
+rng
+xpq p1 5 7500 1
+rng
+xpq p0 10 1 0
+rng
+xpq p0 13 25 0
+rng
+xpq p1 3 7 1
+rng
+xpq p0 5 -40 1
+rng
+xpq p0 0 1 1
+rng
+xpq p1 13 2000000000 1
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 143 319
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+cache p0 freezexp 1
+fatigue p0 149000
+xpq p0 3 130000 0
+rng
+xpq p0 0 -40 1
+rng
+xpq p0 10 1 0
+rng
+xpq p0 13 3 1
+rng
+xpq p0 17 -40 1
+rng
+xpq p0 12 2000000000 1
+rng
+xpq p0 17 2000000000 1
+rng
+xpq p0 5 2000000000 0
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 143 657
+ip p0 10.0.0.0
+stat p0 0 30 30 36000
+stat p0 1 30 30 36000
+stat p0 2 30 30 36000
+stat p0 3 30 30 36000
+stat p0 4 30 30 36000
+stat p0 5 30 30 36000
+stat p0 6 30 30 36000
+cache p0 freezexp 1
+xpq p0 10 7500 0
+rng
+xpq p0 13 7 1
+rng
+xpq p0 10 3 0
+rng
+xpq p0 12 3 0
+rng
+xpq p0 5 -40 1
+rng
+xpq p0 5 1 0
+rng
+xpq p0 7 450 1
+rng
+xpq p0 15 7 1
+rng
+state
+events
+world rsccabbage.conf 0 want_fatigue=false skilling_exp_rate=1.5 combat_exp_rate=5.0
+player 0 130 304
+ip p0 10.0.0.0
+stat p0 0 1 1 40
+stat p0 1 1 1 40
+stat p0 2 1 1 40
+stat p0 3 10 10 4000
+stat p0 4 1 1 40
+stat p0 5 1 1 40
+stat p0 6 1 1 40
+cache p0 freezexp 1
+xpq p0 10 1 1
+rng
+xpq p0 15 25 1
+rng
+xpq p0 5 450 0
+rng
+xpq p0 15 2000000000 1
+rng
+xpq p0 12 3 0
+rng
+xpq p0 0 7500 0
+rng
+xpq p0 13 7500 0
+rng
+xpq p0 7 -40 0
+rng
+state
+events
+world rsccabbage.conf 0
+player 0 125 303
+ip p0 10.0.0.0
+stat p0 0 98 98 384160
+stat p0 1 98 98 384160
+stat p0 2 98 98 384160
+stat p0 3 98 98 384160
+stat p0 4 98 98 384160
+stat p0 5 98 98 384160
+stat p0 6 98 98 384160
+cache p0 freezexp 1
+cache p0 onexp_mode 1
+player 1 122 665
+ip p1 10.0.0.1
+stat p1 0 98 98 384160
+stat p1 1 98 98 384160
+stat p1 2 98 98 384160
+stat p1 3 98 98 384160
+stat p1 4 98 98 384160
+stat p1 5 98 98 384160
+stat p1 6 98 98 384160
+cache p1 freezexp 1
+xpq p1 5 25 1
+rng
+xpq p1 12 1 0
+rng
+xpq p0 5 450 1
+rng
+xpq p0 15 130000 0
+rng
+xpq p0 12 25 0
+rng
+xpq p1 5 25 1
+rng
+xpq p1 5 -40 1
+rng
+xpq p1 3 25 0
+rng
+state
+events

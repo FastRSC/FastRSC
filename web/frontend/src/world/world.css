@@ -240,12 +240,6 @@
     padding: 8px 14px;
 }
 
-.ov .staff-name {
-    max-width: 14em;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .ov .toasts {
     position: relative;
     z-index: var(--z-toasts);

@@ -9,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import openrsc.bot.api.container.Inventory;
 import openrsc.bot.api.container.InventorySlot;
@@ -177,7 +179,7 @@ public final class NoRouteReport {
                     d -> ask.route(respec(loadout, without(all, d), true), policy);
             List<LoadoutSpec.Requirement> droppable = without(all, forbidden);
             Route w = dropping.apply(droppable);
-            return w == null ? null : narrowed(droppable, w, dropping);
+            return w == null ? null : narrowed(droppable, w, dropping, (c, r) -> false, ask.plans());
         });
         List<Found<LoadoutSpec.Requirement>> found = new ArrayList<>(search.found());
         if (found.isEmpty()) {
@@ -304,7 +306,7 @@ public final class NoRouteReport {
             Function<List<Integer>, Route> keepingOnly = k -> ask.route(keeping(loadout, k, unclaimed), policy);
             List<Integer> kept = without(ids, forbidden);
             Route w = keepingOnly.apply(kept);
-            return w == null ? null : narrowed(kept, w, keepingOnly);
+            return w == null ? null : narrowed(kept, w, keepingOnly, (c, r) -> false, ask.plans());
         });
         List<Found<Integer>> found = new ArrayList<>(search.found());
         if (found.isEmpty()) {
@@ -466,9 +468,13 @@ public final class NoRouteReport {
 
     private record Teleports(boolean spells) implements Lift {}
 
+    /**
+     * The policy's knobs, its prohibits by key: an immutable map's order changes from one run of the JVM to the next,
+     * and the order they are dropped in picks the minimal fix found.
+     */
     private static List<Lift> policyLifts(NavPolicy policy) {
         List<Lift> out = new ArrayList<>();
-        for (Map.Entry<String, Integer> e : policy.costOverrides().entrySet()) {
+        for (Map.Entry<String, Integer> e : new TreeMap<>(policy.costOverrides()).entrySet()) {
             if (e.getValue() == NavPolicy.PROHIBITIVE) {
                 out.add(new Prohibit(e.getKey()));
             }
@@ -579,23 +585,80 @@ public final class NoRouteReport {
     record Search<T>(List<Found<T>> found, boolean complete) {}
 
     /**
-     * {@code changes} less every one the trip still routes without, so each survivor is necessary,
-     * with the route of the last probe that routed.
+     * {@code changes} less every one the trip still routes without, so each survivor is necessary, in their order,
+     * with the route of the changes kept. A change {@code unused} by a route the kept changes open is dropped without
+     * asking, as a plan would have found: that route still routes without it, and a plan finds a route wherever one
+     * is. It is counted in {@code plans} as the plan it stands for, so that the searches' budgets stop where they
+     * would.
      */
-    private static <T> Found<T> narrowed(List<T> changes, Route witness, Function<List<T>, Route> routeWith) {
+    private static <T> Found<T> narrowed(
+            List<T> changes,
+            Route witness,
+            Function<List<T>, Route> routeWith,
+            BiPredicate<T, Route> unused,
+            int[] plans) {
         List<T> keep = new ArrayList<>(changes);
+        Route open = witness;
+        boolean asked = false;
         int i = 0;
         while (i < keep.size()) {
+            if (unused.test(keep.get(i), open)) {
+                keep.remove(i);
+                plans[0]++;
+                asked = false;
+                continue;
+            }
             T dropped = keep.remove(i);
             Route r = routeWith.apply(keep);
             if (r == null) {
                 keep.add(i, dropped);
                 i++;
             } else {
-                witness = r;
+                open = r;
+                asked = true;
             }
         }
-        return new Found<>(List.copyOf(keep), witness);
+        // The route of the last drop asked is the kept changes' own; after a drop unasked, they are planned once.
+        if (!asked && keep.size() < changes.size()) {
+            open = routeWith.apply(keep);
+            plans[0]--;
+            if (open == null) {
+                // A plan missed a route there is: every drop asked, as if none were unused.
+                return narrowed(changes, witness, routeWith, (c, r) -> false, plans);
+            }
+        }
+        return new Found<>(List.copyOf(keep), open);
+    }
+
+    /**
+     * Whether {@code route} takes nothing {@code lift} opens: no hop it takes answers to a key the lift addresses (a
+     * prohibit's key, a gate's hops), by any tier of {@link Planner#policyKeysOf}. A teleport knob, a prohibit on a
+     * route that banks (a key may name a bank), and any lift on a planner that cannot name a hop's keys, are always
+     * asked.
+     */
+    private static boolean unused(Planner planner, Lift lift, Route route) {
+        List<String> addressed = switch (lift) {
+            case Prohibit(String key) -> route.steps().stream().anyMatch(Route.BankStop.class::isInstance)
+                    ? null
+                    : List.of(key);
+            case Gate(List<String> hops) -> hops;
+            default -> null;
+        };
+        if (addressed == null) {
+            return false;
+        }
+        for (String hop : hopNames(route.steps())) {
+            Set<String> keys = planner.policyKeysOf(hop);
+            if (keys == null) {
+                return false;
+            }
+            for (String key : addressed) {
+                if (key.equals(hop) || keys.contains(key)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static Diagnosis verdict(List<Diagnosis.Fix> fixes, boolean complete) {
@@ -659,7 +722,9 @@ public final class NoRouteReport {
         }
         Function<List<Lift>, Route> lifting = k -> ask.route(LoadoutSpec.any(), fenced(widened(policy, k), forbidden));
         Route witness = lifting.apply(keep);
-        return witness == null ? new Found<>(List.copyOf(keep), null) : narrowed(keep, witness, lifting);
+        return witness == null
+                ? new Found<>(List.copyOf(keep), null)
+                : narrowed(keep, witness, lifting, (l, r) -> unused(ask.planner(), l, r), ask.plans());
     }
 
     private static Diagnosis unproven(Ask ask, NavPolicy policy, List<Lift> lifts) {

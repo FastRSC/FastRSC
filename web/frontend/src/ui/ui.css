@@ -1,0 +1,223 @@
+/*
+ * The site's own controls over the design system's (`@world3d/ui/overlay.css`), one way each, for every page: the home
+ * page's, the staff pages', the map's and the lab's. A page's sheet sizes and places them; it does not draw them again.
+ */
+
+/* Buttons: the overlay's `.btn` in three sizes, a danger look, and one look for a button that is on. */
+.ov .btn.lg {
+    height: 40px;
+    padding: 0 18px;
+    font-size: var(--ov-fs-title);
+}
+.ov .btn.sm {
+    height: 28px;
+    min-width: 28px;
+    padding: 0 10px;
+    font-size: var(--ov-fs-meta);
+}
+.ov .btn.sm.icon {
+    width: 28px;
+    padding: 0;
+}
+.ov .btn.primary:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ov-accent) 88%, white);
+}
+.ov .btn.danger {
+    border-color: color-mix(in srgb, var(--ov-danger) 40%, transparent);
+    color: var(--ov-danger);
+}
+/* A button whose state is on, or whose popup is open. */
+.ov .btn.on,
+.ov .btn[data-popup-open] {
+    border-color: color-mix(in srgb, var(--ov-accent) 40%, transparent);
+    background: var(--ov-selected);
+    color: var(--ov-accent-text);
+}
+@media (pointer: coarse) {
+    .ov .btn.lg {
+        height: 48px;
+    }
+}
+
+/* What a colour says: quiet, well, slow, wrong. */
+.ov .muted {
+    color: var(--ov-text-3);
+}
+.ov .good {
+    color: var(--ov-live);
+}
+.ov .slow {
+    color: var(--ov-warn);
+}
+.ov .bad {
+    color: var(--ov-danger);
+}
+
+/* A card of a page: its title row, then its content. */
+.ov .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-r-sheet);
+    background: var(--ov-raised);
+    overflow: hidden;
+}
+.ov .card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    margin: 0;
+    padding: 8px 16px;
+    font-size: var(--ov-fs-title);
+    font-weight: 600;
+}
+
+/*
+ * A segmented control of links (`.seg.links`): the realm switch (`RealmSwitch`) and staff's pages, each choice as tall
+ * and as round as a segmented control's button; the one shown filled.
+ */
+.ov .seg.links a {
+    display: inline-flex;
+    align-items: center;
+    height: calc(var(--ov-ctl-h) - 6px);
+    padding: 0 12px;
+    border-radius: 4px;
+    color: inherit;
+    text-decoration: none;
+}
+.ov .seg.links a:is([aria-checked="true"], [aria-current="page"]) {
+    background: var(--ov-accent);
+    color: var(--ov-on-accent);
+    font-weight: 700;
+}
+
+/* A page's head row (`PageHead`): the way back, the title, what it is of, then the page's actions. */
+.ov .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+.ov .page-head h1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+}
+.ov .page-head .chip b {
+    color: var(--ov-text);
+}
+/* The page's actions, at the row's end; wrapped, together on a row of their own, from its start when they fill it. */
+.ov .page-head > .page-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+@media (max-width: 719px) {
+    .ov .page-head h1 {
+        font-size: 20px;
+    }
+}
+
+/* A select in a field (`Select`): the field's box, its own arrow over the select's right end. */
+.ov .select-field {
+    position: relative;
+    padding: 0;
+    background: var(--ov-surface-solid);
+}
+.ov .select-field.sm {
+    height: 28px;
+}
+.ov .select-field select {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 30px 0 10px;
+    border: 0;
+    background: none;
+    color: var(--ov-text);
+    font: inherit;
+    text-overflow: ellipsis;
+    appearance: none;
+    cursor: pointer;
+}
+.ov .select-field select option {
+    background: var(--ov-raised);
+}
+.ov .select-field > .ov-i {
+    position: absolute;
+    right: 8px;
+    color: var(--ov-text-3);
+    pointer-events: none;
+}
+
+/* A search in a field (`SearchField`): the icon, then what is typed, cleared by its ×. */
+.ov .find {
+    background: var(--ov-surface-solid);
+}
+.ov .find .clearable {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Something under way, in the colour of what holds it. */
+.spin {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* A word set apart in a row: a file stuck at an older API, an iron man's mode, a reference. */
+.ov .tag {
+    flex: none;
+    padding: 0 5px;
+    border: 1px solid var(--ov-line-strong);
+    border-radius: 4px;
+    color: var(--ov-text-2);
+    font-size: var(--ov-fs-label);
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.ov .tag.warn {
+    border-color: currentColor;
+    color: var(--ov-warn);
+}
+
+/* A list or table with nothing in it (`Empty`). */
+.ov .empty {
+    padding: 12px 16px;
+    color: var(--ov-text-3);
+}
+.ov .empty.bad {
+    color: var(--ov-danger);
+}
+
+/* A button asked twice (`ConfirmButton`): both its words in one cell, the one not shown holding the width. */
+.ov .confirm-label {
+    display: inline-grid;
+}
+.ov .confirm-label > * {
+    grid-area: 1 / 1;
+}
+.ov .confirm-label > .off {
+    visibility: hidden;
+}

@@ -36,7 +36,6 @@ use fastrsc_prelogin::frame_reader::{Client, Framing};
 use fastrsc_prelogin::isaac::Isaac;
 use fastrsc_world::config::ServerConfig;
 use std::collections::{BTreeMap, HashMap};
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{RecvTimeoutError, channel};
@@ -49,6 +48,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 pub const FATAL_STATUS: i32 = 70;
 /// `EX_TEMPFAIL`: the exit status of a process whose world was fenced.
 pub const FENCED_STATUS: i32 = 75;
+/// How long after a panic in a player's turn that one of the process's worlds played on past another stops its
+/// world, as every other panic does.
+pub const CAUGHT_WITHIN: Duration = Duration::from_secs(10 * 60);
 
 /// How long a call from another thread waits for the game thread.
 pub const CALL: Duration = Duration::from_secs(60);
@@ -138,6 +140,9 @@ impl Connection for Adapter {
     fn write(&self, bytes: Vec<u8>) {
         self.0.write(bytes);
     }
+    fn write_lent(&self, buf: Vec<u8>, length: usize, sent: Box<dyn FnOnce(Vec<u8>) + Send>) {
+        self.0.write_lent(buf, length, sent);
+    }
     fn close(&self) {
         self.0.close();
     }
@@ -225,51 +230,141 @@ impl Wakes for ShardWakes {
     }
 }
 
-/// Each tick's timings as a line of a file, tab-separated, for a host started with `FASTRSC_TICK_TRACE` naming it.
-struct TickTrace {
+/// Each tick's timings into the flight recorder ([`fastrsc_frec::schema::TICK`]), the game thread registered with it
+/// under the world's name. Beside the phases: the tick's start (epoch milliseconds), its whole length, and the game
+/// thread's time on a CPU and waiting on a run queue in it (`/proc/thread-self/schedstat`), all in nanoseconds, and the
+/// bytes it allocated where the process's allocator counts them (-1 where not); then the tick's packets summed
+/// ([`fastrsc_frec::schema::TICK_PACKETS`]).
+struct RecordedTicks {
+    world: i64,
     from: Instant,
-    out: std::io::BufWriter<std::fs::File>,
+    start_ms: i64,
+    start: i64,
+    sched: [i64; 2],
+    allocated: Option<u64>,
 }
 
-impl TickTrace {
-    const COLUMNS: &str = "tick\tplayers\tnpcs\tbetween\tevents\tnpc_ai\tplayer_ticks\tglobal\tlogouts\tupdates\tcleanup\tflushed\tscenery_settled\tscenery_cell\tscenery_regions\tscenery_objects";
+impl RecordedTicks {
+    /// On the game thread.
+    fn new(world: i32, name: &str) -> RecordedTicks {
+        fastrsc_frec::thread(name, "world");
+        RecordedTicks {
+            world: i64::from(world),
+            from: Instant::now(),
+            start_ms: 0,
+            start: 0,
+            sched: [0; 2],
+            allocated: None,
+        }
+    }
 
-    fn open(path: &Path) -> std::io::Result<TickTrace> {
-        let mut out = std::io::BufWriter::new(std::fs::OpenOptions::new().create(true).append(true).open(path)?);
-        writeln!(out, "{}", TickTrace::COLUMNS)?;
-        Ok(TickTrace { from: Instant::now(), out })
+    /// The calling thread's nanoseconds on a CPU and on a run queue; zeros where the kernel keeps no schedstat.
+    fn sched() -> [i64; 2] {
+        let text = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
+        let mut f = text.split_ascii_whitespace().map(|v| v.parse::<i64>().unwrap_or(0));
+        [f.next().unwrap_or(0), f.next().unwrap_or(0)]
     }
 }
 
-impl TickSink for TickTrace {
+impl TickSink for RecordedTicks {
     fn nanos(&self) -> i64 {
         self.from.elapsed().as_nanos() as i64
     }
 
+    fn begin(&mut self) {
+        self.start_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        self.sched = RecordedTicks::sched();
+        self.allocated = super::allocations::thread_allocated();
+        self.start = self.nanos();
+    }
+
     fn tick(&mut self, e: &TickEvent) {
-        let _ = writeln!(
-            self.out,
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-            e.tick,
-            e.players,
-            e.npcs,
-            e.between,
-            e.events,
-            e.npc_ai,
-            e.player_ticks,
-            e.global,
-            e.logouts,
-            e.updates,
-            e.cleanup,
-            e.flushed,
-            e.scenery_settled,
-            e.scenery_cell,
-            e.scenery_regions,
-            e.scenery_objects
+        let nanos = self.nanos() - self.start;
+        let sched = RecordedTicks::sched();
+        let allocated = match (self.allocated, super::allocations::thread_allocated()) {
+            (Some(a), Some(b)) => b.wrapping_sub(a) as i64,
+            _ => -1,
+        };
+        fastrsc_frec::event(
+            fastrsc_frec::schema::TICK,
+            &[
+                self.world,
+                e.tick,
+                self.start_ms,
+                nanos,
+                sched[0] - self.sched[0],
+                sched[1] - self.sched[1],
+                allocated,
+                i64::from(e.players),
+                i64::from(e.npcs),
+                e.between,
+                e.events,
+                e.npc_ai,
+                e.player_ticks,
+                e.global,
+                e.logouts,
+                e.updates,
+                e.cleanup,
+                e.flushed,
+                i64::from(e.scenery_settled),
+                i64::from(e.scenery_cell),
+                i64::from(e.scenery_regions),
+                i64::from(e.scenery_objects),
+            ],
         );
-        let _ = self.out.flush();
+        let [count, sum, max] = crate::recorded::take_packets();
+        if count > 0 {
+            fastrsc_frec::event(fastrsc_frec::schema::TICK_PACKETS, &[self.world, count, sum, max]);
+        }
     }
 }
+
+/// How long a live world's game thread may go without finishing a tick before the stall watch reports it.
+pub const STALL: Duration = Duration::from_secs(10);
+
+/// A live world's game thread stalled ([`fastrsc_frec::watch`]): every thread's stack and the recorder's last minute
+/// in a report of the world's own (`<time>-<server name>-stalled`), and an alert naming it, once a stall.
+struct Stalled {
+    log: Arc<ServerLog>,
+    reports: Option<Arc<CrashReports>>,
+}
+
+impl fastrsc_frec::watch::Watched for Stalled {
+    fn stalled(&self, tid: i32, seconds: i64) {
+        let why = format!("the game thread (tid {tid}) has not finished a tick for {seconds} s");
+        let stacks = fastrsc_frec::stacks::capture(Duration::from_secs(2));
+        let dump = fastrsc_frec::enabled().then(|| fastrsc_frec::dump_named("stall"));
+        let recorded = match &dump {
+            Some(Ok(d)) => format!("; the recorder's last minute in {}", d.path.display()),
+            Some(Err(e)) => format!("; the recorder's dump failed: {e}"),
+            None => String::new(),
+        };
+        let written = self.reports.as_ref().and_then(|r| {
+            r.write_now(
+                "stalled",
+                &why,
+                vec![(
+                    STACKS,
+                    Box::new(|| {
+                        let mut symbols = fastrsc_frec::symbols::Symbolizer::of_process();
+                        fastrsc_frec::stacks::print(&stacks, &mut symbols)
+                    }),
+                )],
+            )
+        });
+        self.log.line(&match written {
+            Some(at) => format!("ALERT {why}; every thread's stack in {}{recorded}", at.join(STACKS).display()),
+            None => format!("ALERT {why}; no report written{recorded}"),
+        });
+    }
+
+    fn resumed(&self, seconds: i64) {
+        self.log.line(&format!("the game thread finished a tick again after {seconds} s"));
+    }
+}
+
+/// A stall report's file of every thread's stack.
+pub const STACKS: &str = "stacks.txt";
 
 type Gates = Arc<Mutex<HashMap<u32, Arc<PreLoginGate>>>>;
 
@@ -503,6 +598,21 @@ fn secret() -> Result<[u8; 16], String> {
     Ok(key)
 }
 
+/// A live world's key, as it boots: a line `<epoch ms> <server name> key=<32 hex digits>` appended to `<server
+/// name>.keys` beside its log, so that the draws of an incident can be worked out again from it and the inbound log.
+fn keep_key(log: &ServerLog, server_name: &str, key: &[u8; 16]) -> Result<(), String> {
+    let path = log.path().with_file_name(format!("{server_name}.keys"));
+    let hex: String = key.iter().map(|b| format!("{b:02x}")).collect();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+    let line = format!("{now} {server_name} key={hex}\n");
+    std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .and_then(|mut f| std::io::Write::write_all(&mut f, line.as_bytes()))
+        .map_err(|e| format!("the world's key in {}: {e}", path.display()))
+}
+
 /// `%.1f` of a `java.util.Formatter`: one decimal, a tie rounded away from zero.
 fn one_decimal(x: f64) -> String {
     let tenths = x * 10.0;
@@ -565,6 +675,8 @@ struct Core {
     saved: AtomicBool,
     /// The game thread has ended.
     ended: AtomicBool,
+    /// The world failed fast: its stop counts nothing down.
+    failed: AtomicBool,
     tick_times: TickTimes,
     metrics: Arc<WorldMetrics>,
     /// The world's operator events' sink, which the live driver's late ticks go to and the stop closes.
@@ -572,6 +684,8 @@ struct Core {
     minute: Mutex<Minute>,
     /// The world's crash reports; none under the test capability, whose failures stop the tick instead.
     reports: Option<Arc<CrashReports>>,
+    /// The game thread's beat on the stall watch, from its first live tick until the world stops.
+    beat: Mutex<Option<Arc<fastrsc_frec::watch::Beat>>>,
 }
 
 impl Core {
@@ -620,19 +734,31 @@ impl Core {
     /// `GameServer.crashReport` (GameServer.java:3726-3735): a report of `why`, every player's state in it, where
     /// the world keeps reports.
     fn crash_report(&self, server: &GameServer, kind: &str, why: &str, thrown: Option<&Thrown>) {
+        self.crash_report_of(server, kind, why, thrown, None);
+    }
+
+    /// [`Core::crash_report`] of `involved`'s state and packets, every player's for none.
+    fn crash_report_of(
+        &self,
+        server: &GameServer,
+        kind: &str,
+        why: &str,
+        thrown: Option<&Thrown>,
+        involved: Option<&[crate::model::PlayerId]>,
+    ) {
         if let Some(reports) = &self.reports {
-            let log = &self.log;
-            super::crash_reports::report(reports, server, kind, why, thrown, None, &|l: &str| log.line(l));
+            super::crash_reports::report(reports, server, kind, why, thrown, involved);
         }
     }
 
     /// A live tick on the game thread (GameServer.java:3605-3632): its time kept, `late` the nanoseconds it started
     /// after it was due, and once a minute of ticks one line of what the minute held, for an operator grepping the
-    /// log. The world feed's recorder of the tick, still the world's after it, is handed the tick's time; the bytes
-    /// it allocated are not counted, -1 (`JvmMemory`'s thread allocation counter has no counterpart here).
+    /// log. The world feed's recorder of the tick, still the world's after it, is handed the tick's time and the bytes
+    /// it allocated, -1 where the process's allocator does not count them.
     fn live_tick(&self, server: &mut GameServer, late: i64) {
         let feed = server.world.feed.as_deref().map(std::ptr::from_ref);
         let before = server.world.tick();
+        let allocated = super::allocations::thread_allocated();
         let start = Instant::now();
         let thrown = server.live_tick_reporting(&mut |server, t| {
             self.crash_report(server, "tick-exception", "an exception in the server tick", Some(&Thrown::fault(t)));
@@ -647,10 +773,26 @@ impl Core {
         if let Some(f) = server.world.feed.as_deref_mut()
             && feed == Some(std::ptr::from_ref(f))
         {
-            f.timed(before, nanos, late, -1, players);
+            let allocated = match (allocated, super::allocations::thread_allocated()) {
+                (Some(a), Some(b)) => b.wrapping_sub(a) as i64,
+                _ => -1,
+            };
+            f.timed(before, nanos, late, allocated, players);
         }
         self.metrics.tick(nanos, players);
         self.summary(players, nanos);
+        self.beat();
+    }
+
+    /// The game thread's beat on the stall watch, the first one its watch's start.
+    fn beat(&self) {
+        let mut beat = self.beat.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(b) = beat.as_ref() {
+            b.beat();
+            return;
+        }
+        let stalled = Stalled { log: self.log.clone(), reports: self.reports.clone() };
+        *beat = Some(fastrsc_frec::watch::watch(STALL, Box::new(stalled)));
     }
 
     /// `GameServer.summary` (GameServer.java:3644-3664).
@@ -689,6 +831,16 @@ impl Core {
         *m = Minute { from: now, ..Minute::default() };
     }
 }
+
+/// The instant every world's live tick clock counts from: one for the process, as `System.nanoTime`'s origin is one
+/// for a JVM, so that the slots worlds tick in ([`WorldThread::start_live_ticks`]) are slots of one clock, whenever
+/// each world started.
+pub fn live_clock_origin() -> Instant {
+    *PROCESS_ORIGIN.get_or_init(Instant::now)
+}
+
+/// The process's clock origin: [`nano_time`]'s and the live ticks'.
+static PROCESS_ORIGIN: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
 
 /// What the live driver runs: each on the game thread, between what the network read; the instant its clock counts
 /// from.
@@ -755,6 +907,53 @@ struct Booted {
     kept: Option<Kept>,
 }
 
+/// A live world's host for a panic in one player's turn (D-fail-fast): its crash report and its alert, as a stop's,
+/// and the world plays on without the player, unless a world of the process played on past another within
+/// [`CAUGHT_WITHIN`].
+struct Caught {
+    core: Arc<Core>,
+    process: Arc<countdown::Process>,
+}
+
+impl crate::game_server::PlayerPanics for Caught {
+    fn caught(&self, server: &GameServer, p: crate::model::PlayerId, panic: &(dyn std::any::Any + Send)) -> bool {
+        if !self.process.catch_panic(Instant::now(), CAUGHT_WITHIN) {
+            return false;
+        }
+        let message = super::crash_reports::panic_message(panic);
+        let why = format!("a programming bug in the turn of {}: {message}", server.world.player(p).username);
+        self.core.log.line(&format!("ALERT logging a player out unsaved for {why}"));
+        let thrown = Thrown::panic(&message);
+        self.core.crash_report_of(server, super::crash_reports::PLAYER_PANIC, &why, Some(&thrown), Some(&[p]));
+        true
+    }
+}
+
+/// A world's host for its fail-fast (`GameServer.failFast`, GameServer.java:3745-3754): the crash report, then the
+/// process's exit with [`FATAL_STATUS`], whose stop stops this world at once with its saves, every player's but
+/// those the logins hold unwritable and those whose saves go with theirs.
+struct FailFast {
+    core: Arc<Core>,
+    exit: Option<Arc<dyn Fn(i32) + Send + Sync>>,
+}
+
+impl crate::game_server::FailsFast for FailFast {
+    fn failed(
+        &self,
+        server: &GameServer,
+        why: &str,
+        thrown: Option<&crate::fault::Fault>,
+        involved: &[crate::model::PlayerId],
+    ) {
+        let thrown = thrown.map(Thrown::fault);
+        self.core.crash_report_of(server, "fail-fast", why, thrown.as_ref(), Some(involved));
+        self.core.failed.store(true, Ordering::SeqCst);
+        if let Some(exit) = &self.exit {
+            exit(FATAL_STATUS);
+        }
+    }
+}
+
 pub struct WorldThread {
     core: Arc<Core>,
     transport: Arc<SocketTransport>,
@@ -786,6 +985,7 @@ impl WorldThread {
         let (booted, boots) = channel::<Result<Booted, String>>();
         let gates: Gates = Arc::new(Mutex::new(HashMap::new()));
         let completions = inbox.clone();
+        let answers = inbox.clone();
         let countdown =
             Countdown::new(boot.process.clone(), Box::new(move |work: Work| completions.add(Item::Completion(work))));
         let (core_to, core_from) = channel::<Arc<Core>>();
@@ -794,6 +994,7 @@ impl WorldThread {
             (boot.data_root.clone(), boot.conf.clone(), boot.overrides.clone(), countdown.clone());
         let zone = boot.zone.clone();
         let content = boot.content.clone();
+        let process = boot.process.clone();
         // `WorldHost.realm`: a deployment's world's is its realm's key, the world's own host's the default.
         let host_realm = boot.bot_host.as_ref().map(|h| h.realm.clone());
         // The world's WebSocket certificate, once its port listens: the listener starts after the world boots.
@@ -813,8 +1014,12 @@ impl WorldThread {
                     let feed_settings = FeedSettings::read(&raw).map_err(|e| e.to_string())?;
                     let lockstep = loaded.settings.lockstep;
                     let timer = loaded.config.game.session_id_sender_timer;
+                    let key = secret()?;
+                    if !lockstep && !loaded.settings.test_capability {
+                        keep_key(&log, &loaded.config.game.server_name, &key)?;
+                    }
                     let host = Host {
-                        secret: secret()?,
+                        secret: key,
                         wall: Box::new(SystemClock),
                         log: Box::new(log.clone()),
                         sanction_lists: Box::new(DiskLists::new(data_root.clone())),
@@ -832,6 +1037,11 @@ impl WorldThread {
                         GameServer::boot(loaded.config, loaded.settings, loaded.image, loaded.census, host)
                             .map_err(|e| e.to_string())?;
                     server.world.started_nanos = nano_time();
+                    // GameServer.java:266-274: a live world never waits for its store or its logins' CPU work.
+                    if !lockstep && !server.settings.test_capability {
+                        let answers = answers.clone();
+                        server.go_live(Arc::new(move |c| answers.add(Item::Completion(c))), workers());
+                    }
                     // GameServer.java:197-199: the metrics' realm is the host's.
                     if let Some(realm) = &host_realm {
                         server.world.metrics = Arc::new(crate::ops::world_metrics::WorldMetrics::new(
@@ -904,10 +1114,9 @@ impl WorldThread {
                         filter.public_only = host_settings.client_addresses.public_only;
                     }
                     server.world.public_clients_only = host_settings.client_addresses.public_only;
-                    if let Some(path) = std::env::var_os("FASTRSC_TICK_TRACE") {
-                        let trace =
-                            TickTrace::open(Path::new(&path)).map_err(|e| format!("FASTRSC_TICK_TRACE: {e}"))?;
-                        server.tick_sink = Some(Box::new(trace));
+                    if fastrsc_frec::enabled() {
+                        let ticks = RecordedTicks::new(config.game.world_number, &config.game.server_name);
+                        server.tick_sink = Some(Box::new(ticks));
                     }
                     // The feed reads the world at the tick's cleanup and hands it to its own thread (design §5); it
                     // changes nothing (GameServer.java:305-316). The game log's rows reach it through the world's
@@ -965,35 +1174,42 @@ impl WorldThread {
                 };
                 let Ok(core) = core_from.recv() else { return };
                 let running = core.clone();
-                // A bug in the engine's own code is a panic: the world fails fast, a deliberate deviation
-                // (design §2, D-fail-fast).
+                // A bug in the engine's own code is a panic: the world fails fast,
+                // a deliberate deviation (design §2, D-fail-fast). A live world plays on past one in a player's turn,
+                // once in a while.
+                let mut server = server;
+                // As the boot went live (GameServer.java:266-274).
+                if !server.settings.lockstep && !server.settings.test_capability {
+                    server.catch_player_panics(Box::new(Caught { core: core.clone(), process }));
+                }
+                server.fails_fast_by(Box::new(FailFast { core: core.clone(), exit: exit.clone() }));
                 GAME.with(|g| g.borrow_mut().server = Some(server));
                 let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&running)));
-                // The server as the loop or the panic left it, with the connections the hooks reached.
-                let left = GAME.with(|g| std::mem::take(&mut *g.borrow_mut()));
-                let server = left.server.expect("the game thread's server");
                 core.ended.store(true, Ordering::SeqCst);
                 while items.poll().is_some() {}
                 if let Err(panic) = ran {
-                    let why = panic
-                        .downcast_ref::<String>()
-                        .cloned()
-                        .or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()))
-                        .or_else(|| {
-                            panic
-                                .downcast_ref::<crate::stack::Exhausted>()
-                                .map(|_| crate::stack::Exhausted::MESSAGE.to_string())
-                        })
-                        .unwrap_or_else(|| "a panic".to_string());
+                    let why = super::crash_reports::panic_message(&*panic);
                     core.log.line(&format!("ALERT stopping the world for a programming bug: {why}"));
+                    core.failed.store(true, Ordering::SeqCst);
                     // GameServer.java:3716: its crash report, the world as the panic left it.
                     let thrown = Thrown::panic(&why);
-                    core.crash_report(&server, "fail-fast", &why, Some(&thrown));
+                    with_server(|server| core.crash_report(server, "fail-fast", &why, Some(&thrown)));
+                    // GameServer.java:3747-3752: the stop's saves, as a world failing fast stops, then the process's
+                    // exit.
+                    let stopped = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        with_server(|server| server.stop_failed(&why));
+                    }));
+                    if let Err(again) = stopped {
+                        let again = super::crash_reports::panic_message(&*again);
+                        core.log.line(&format!("ALERT the stop of the world failing fast panicked: {again}"));
+                    }
                     core.log.drain();
                     if let Some(exit) = exit {
                         exit(FATAL_STATUS);
                     }
                 }
+                // The server as the loop, the panic or its stop left it, with the connections the hooks reached.
+                drop(GAME.with(|g| std::mem::take(&mut *g.borrow_mut())));
             })
             .map_err(|e| format!("the game thread: {e}"))?;
         let mut b = boots.recv().map_err(|_| "the game thread ended at its boot".to_string())??;
@@ -1009,11 +1225,13 @@ impl WorldThread {
             stopping: AtomicBool::new(false),
             saved: AtomicBool::new(false),
             ended: AtomicBool::new(false),
+            failed: AtomicBool::new(false),
             tick_times: TickTimes::new(1 << 16),
             metrics: b.metrics.clone(),
             ops_events: b.ops_events.clone(),
             minute: Mutex::new(Minute::default()),
             reports,
+            beat: Mutex::new(None),
         });
         let log = boot.log.clone();
         let transport = Arc::new(SocketTransport::new(b.test_capability, Arc::new(move |line: &str| log.line(line))));
@@ -1070,6 +1288,8 @@ impl WorldThread {
             let ordinals = Box::new(move || ordinals.take_ordinal());
             BotLinks::start(&b.bot_transport, hooks, events, ordinals, public_only, &b.metrics, boot.bot_host.clone())
         });
+        // upstream_websocket: false opens no world's own WebSocket port: the bot links have their endpoint.
+        // A deliberate deviation (design §2, D-ws-bot-links-only).
         let web_socket_port = (b.config.game.want_feature_websockets && b.bot_transport.upstream_web_socket)
             .then(|| listen_web_socket(&transport, &b.config, &b.host, tls.clone(), &boot.log, &tls_slot))
             .flatten();
@@ -1139,6 +1359,12 @@ impl WorldThread {
         }
     }
 
+    /// The map links of the world's bot transport, whose hub holds its rows as the map feed reads them; none without
+    /// a bot transport.
+    pub fn map_links(&self) -> Option<&Arc<crate::net::map_links::MapLinks>> {
+        self.bot_links.as_ref().map(|b| &b.maps)
+    }
+
     /// The world's own WebSocket port; none when it serves none.
     pub fn web_socket_port(&self) -> Option<u16> {
         self.web_socket_port
@@ -1181,7 +1407,7 @@ impl WorldThread {
         if self.lockstep {
             return Err("a lockstep world ticks only when its host asks".to_string());
         }
-        let from = Instant::now();
+        let from = live_clock_origin();
         let clock = Box::new(move || from.elapsed().as_nanos() as i64);
         let (behind, events) = (self.core.log.clone(), self.core.ops_events.clone());
         let server_name = self.core.config.game.server_name.clone();
@@ -1260,12 +1486,13 @@ impl WorldThread {
     }
 
     /// A stop of the process with `stop_countdown_seconds`: [`WorldThread::update`] with no reason, unless a
-    /// countdown runs already, then a wait until it runs out. False, and no wait, without the setting or without
-    /// live ticks to run the countdown.
+    /// countdown runs already, then a wait until it runs out. False, and no wait, without the setting, without
+    /// live ticks to run the countdown, or on a world that failed fast, which ticks no more.
     pub fn count_down_to_stop(&self) -> bool {
         let seconds = self.stop_countdown_seconds;
         let live = self.live.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_some();
-        if seconds == 0 || !live || self.core.stopping.load(Ordering::SeqCst) {
+        let failed = self.core.failed.load(Ordering::SeqCst);
+        if seconds == 0 || !live || failed || self.core.stopping.load(Ordering::SeqCst) {
             return false;
         }
         // False: a countdown runs already, which stops the world as this one would.
@@ -1321,6 +1548,8 @@ impl WorldThread {
     /// closed.
     fn stop(&self, save: bool) {
         let _one = self.stop.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        // The stop's saves may hold the game thread longer than a tick: no stall of a world that is stopping.
+        drop(self.core.beat.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take());
         self.core.countdown.deregister();
         self.core.metrics.deregister();
         let live = self.live.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
@@ -1371,6 +1600,8 @@ impl WorldThread {
         }
         // GameServer.java:4167-4170: the world's log off the carrier watch's, then closed.
         drop(self.unwatch.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take());
+        // A report still being written names itself in this log.
+        super::crash_reports::flush(super::crash_reports::FLUSH_WAIT);
         self.core.log.close();
     }
 }
@@ -1393,8 +1624,9 @@ fn certificate(config: &ServerConfig, log: &ServerLog) -> Option<Arc<Tls>> {
     }
 }
 
-/// The world's own WebSocket port, upstream's (`want_feature_websockets`), served under the world's certificate
-/// (`ssl_server_cert_path`, `ssl_server_key_path`); none, and why logged, when it is not started.
+/// The world's own WebSocket port (`want_feature_websockets`), served under the world's certificate
+/// (`ssl_server_cert_path`, `ssl_server_key_path`): without one it does not start, and says why,
+/// a deliberate deviation (design §2, U57). None, and why logged, when it is not started.
 fn listen_web_socket(
     transport: &SocketTransport,
     config: &ServerConfig,
@@ -1537,8 +1769,53 @@ fn serve(core: &Core) {
     }
 }
 
+/// The process's workers for its worlds' CPU work off the game threads (bcrypt, RSA), one per CPU the process may
+/// run on and shared by its worlds, as Java's per-task virtual threads share their carriers (GameServer.java:270-272).
+fn workers() -> crate::handoff::Workers {
+    type Job = Box<dyn FnOnce() + Send>;
+    static POOL: std::sync::OnceLock<crate::handoff::Workers> = std::sync::OnceLock::new();
+    POOL.get_or_init(|| {
+        let (to, from) = channel::<Job>();
+        let from = Arc::new(Mutex::new(from));
+        for i in 0..std::thread::available_parallelism().map_or(2, std::num::NonZero::get) {
+            let from = from.clone();
+            std::thread::Builder::new()
+                .name(format!("worker {i}"))
+                .spawn(move || {
+                    loop {
+                        let job = from.lock().unwrap_or_else(std::sync::PoisonError::into_inner).recv();
+                        match job {
+                            Ok(job) => job(),
+                            Err(_) => return,
+                        }
+                    }
+                })
+                .expect("a worker thread");
+        }
+        let to = Mutex::new(to);
+        Arc::new(move |job: Job| {
+            // The pool's threads live as long as the process: a send never fails.
+            let _ = to.lock().unwrap_or_else(std::sync::PoisonError::into_inner).send(job);
+        })
+    })
+    .clone()
+}
+
 /// `System.nanoTime`: the process's monotonic clock, in ns from an origin of its own.
 pub fn nano_time() -> i64 {
-    static ORIGIN: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
-    ORIGIN.get_or_init(Instant::now).elapsed().as_nanos() as i64
+    live_clock_origin().elapsed().as_nanos() as i64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn worlds_started_apart_read_one_live_clock() {
+        let first = live_clock_origin();
+        std::thread::sleep(Duration::from_millis(60));
+        let second = live_clock_origin();
+        let (a, b) = (first.elapsed(), second.elapsed());
+        assert!(a.abs_diff(b) < Duration::from_millis(20), "the first world's clock reads {a:?}, the second's {b:?}");
+    }
 }

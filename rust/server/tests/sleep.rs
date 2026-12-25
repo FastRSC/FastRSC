@@ -906,3 +906,43 @@ fn a_generated_words_picture_is_painted_as_the_java_paints_it() {
 fn text_of(b: &[u8]) -> String {
     String::from_utf8(b.to_vec()).unwrap()
 }
+
+/// Content's world, which writes each player taken back.
+struct TakenBack(Rc<RefCell<Vec<PlayerId>>>);
+
+impl fastrsc_server::content::Content for TakenBack {
+    fn dispatch(&self, _world: &mut GameWorld, _trigger: &fastrsc_server::content::Trigger<'_>) -> Result<bool, Fault> {
+        Ok(false)
+    }
+
+    fn taken_back(&self, player: PlayerId) {
+        self.0.borrow_mut().push(player);
+    }
+}
+
+/// A player's queue goes with the player: the tick's end that takes the player back forgets it, and names the
+/// player to the content and to the server.
+#[test]
+fn a_players_queue_goes_with_the_player() {
+    let out = Out::default();
+    let Some(mut world) = support::world("uranium.conf", &out) else { return };
+    let settings = SleepwordSettings::read(&ConfSettings::empty()).expect("the default settings");
+    let words = UnpaintedSleepWords::new(vec!["alpha".to_string()], 1, settings.clone()).expect("the words");
+    let sleep = Rc::new(Sleep::new(&settings, Box::new(words)));
+    world.sleep = Some(sleep.clone());
+    let taken = Rc::new(RefCell::new(Vec::new()));
+    world.content = Rc::new(TakenBack(taken.clone()));
+    let kept = world.make_player(Player::new("kept".to_string(), 1000, 18, 14));
+    let gone = world.make_player(Player::new("gone".to_string(), 1001, 18, 14));
+    for p in [kept, gone] {
+        world.hold_player(p);
+        let queue = TestQueue { k: 0, queued: RefCell::new(None), out: out.clone() };
+        sleep.set_queue(p, Some(Rc::new(queue)));
+    }
+    world.release_player(gone);
+    world.sweep();
+    assert!(sleep.queue(kept).is_some());
+    assert!(sleep.queue(gone).is_none());
+    assert_eq!(*taken.borrow(), vec![gone]);
+    assert_eq!(world.taken_back, vec![gone]);
+}

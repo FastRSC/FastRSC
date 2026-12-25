@@ -7,6 +7,37 @@ use fastrsc_world::map::world_area;
 
 const REGIONS: usize = world_area::REGIONS as usize;
 
+/// A counted tile's key in [`Regions::npc_tiles`]: its region's tiles, then its own among them.
+fn tile_key(region: usize, tile: i32) -> u32 {
+    (region * world_area::TILES_PER_REGION as usize + tile as usize) as u32
+}
+
+/// A tile key's hash: the key times the golden ratio's 64-bit fraction, its high bits turned down.
+#[derive(Default)]
+pub struct TileHasher(u64);
+
+impl std::hash::Hasher for TileHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.write_u64(u64::from(b));
+        }
+    }
+
+    fn write_u32(&mut self, k: u32) {
+        self.write_u64(u64::from(k));
+    }
+
+    fn write_u64(&mut self, k: u64) {
+        self.0 = (self.0 ^ k).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(26);
+    }
+}
+
+type TileMap = std::collections::HashMap<u32, (NpcId, NpcId), std::hash::BuildHasherDefault<TileHasher>>;
+
 /// Each region's entities in upstream's order. Upstream keeps a region's entities in a `LinkedHashMultimap` keyed by
 /// tile, which iterates in the order entries were added; every move takes the entry out and puts it back at the end
 /// (Entity.java:42-52, Region.java:173-196), so a move within a region reorders it too. NPCs and players are
@@ -19,6 +50,10 @@ pub struct Regions {
     /// a tile with none needs no walk of the region's NPCs to find none there. Every write of an NPC's tile is
     /// followed by [`Regions::moved`], so the counts are the list's.
     npcs_on_tile: Vec<Option<Vec<i16>>>,
+    /// Per tile an NPC is counted on, the first and the last NPC standing there in last-move order, linked by
+    /// [`Npc::tile_next`]: a tile's list is its region's order restricted to the tile, as each move appends an NPC to
+    /// both, so the first NPC a tile lookup finds is read without walking the region.
+    npc_tiles: TileMap,
     /// Per region and tile (`world_area::local`), the players standing there, linked in the order of their last
     /// move: each move appends a player to its tile's list as it does to its region's, so a tile's list is its
     /// region's last-move order restricted to the tile, as upstream's multimap is read by tile (Region.java:269-276).
@@ -73,6 +108,7 @@ impl Default for Regions {
             npc_head: vec![None; REGIONS],
             npc_tail: vec![None; REGIONS],
             npcs_on_tile: (0..REGIONS).map(|_| None).collect(),
+            npc_tiles: TileMap::default(),
             objects: vec![Vec::new(); REGIONS],
             items: vec![Vec::new(); REGIONS],
             objects_added: vec![0; REGIONS],
@@ -145,6 +181,22 @@ impl Regions {
             counts[tile as usize] += 1;
         }
         n.counted_tile = tile;
+        n.tile_next = None;
+        n.tile_prev = None;
+        if tile >= 0 {
+            match self.npc_tiles.entry(tile_key(r, tile)) {
+                std::collections::hash_map::Entry::Occupied(mut e) => {
+                    let last = e.get().1;
+                    e.get_mut().1 = id;
+                    npcs[id.0 as usize].tile_prev = Some(last);
+                    npcs[last.0 as usize].tile_next = Some(id);
+                }
+                std::collections::hash_map::Entry::Vacant(e) => {
+                    e.insert((id, id));
+                }
+            }
+        }
+        let n = &mut npcs[id.0 as usize];
         n.region_prev = self.npc_tail[r];
         n.region_next = None;
         match self.npc_tail[r] {
@@ -160,9 +212,30 @@ impl Regions {
             return;
         }
         let r = n.region as usize;
-        if n.counted_tile >= 0 {
-            self.npcs_on_tile[r].as_mut().expect("counted in a region with counts")[n.counted_tile as usize] -= 1;
+        let tile = n.counted_tile;
+        if tile >= 0 {
+            self.npcs_on_tile[r].as_mut().expect("counted in a region with counts")[tile as usize] -= 1;
+            let (prev, next) = (n.tile_prev.take(), n.tile_next.take());
+            let key = tile_key(r, tile);
+            match prev {
+                Some(p) => npcs[p.0 as usize].tile_next = next,
+                None => match next {
+                    Some(x) => self.npc_tiles.get_mut(&key).expect("a counted tile's list").0 = x,
+                    None => {
+                        self.npc_tiles.remove(&key);
+                    }
+                },
+            }
+            match next {
+                Some(x) => npcs[x.0 as usize].tile_prev = prev,
+                None => {
+                    if let Some(p) = prev {
+                        self.npc_tiles.get_mut(&key).expect("a counted tile's list").1 = p;
+                    }
+                }
+            }
         }
+        let n = &mut npcs[id.0 as usize];
         n.counted_tile = -1;
         let (prev, next) = (n.region_prev, n.region_next);
         n.region = -1;
@@ -199,13 +272,19 @@ impl Regions {
         if !self.npc_may_stand(x, y) {
             return None;
         }
-        let mut at = self.npc_head[region_of(x, y) as usize];
+        let r = region_of(x, y) as usize;
+        // A tile off the map's corner is not counted: its NPCs are found by a walk of the region.
+        let (mut at, on_tile) = if x >= 0 && y >= 0 {
+            (self.npc_tiles.get(&tile_key(r, world_area::local(x, y))).map(|e| e.0), true)
+        } else {
+            (self.npc_head[r], false)
+        };
         while let Some(id) = at {
             let n = &npcs[id.0 as usize];
             if n.mob.x == x && n.mob.y == y && seen(id) {
                 return Some(id);
             }
-            at = n.region_next;
+            at = if on_tile { n.tile_next } else { n.region_next };
         }
         None
     }
@@ -481,5 +560,69 @@ impl Regions {
     /// The region's ground items in placement order; empty for none.
     pub fn items(&self, region: i32) -> &[ItemId] {
         &self.items[region as usize]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fastrsc_java::SplittableRandom;
+    use fastrsc_world::defs::NpcDef;
+    use fastrsc_world::spawn::NpcLoc;
+
+    /// The first NPC in its region's last-move order standing on the tile that `seen` accepts, by a walk of the
+    /// region.
+    fn by_region(r: &Regions, npcs: &[Npc], x: i32, y: i32, seen: impl Fn(NpcId) -> bool) -> Option<NpcId> {
+        let mut at = r.first_npc(region_of(x, y));
+        while let Some(id) = at {
+            let n = &npcs[id.0 as usize];
+            if n.mob.x == x && n.mob.y == y && seen(id) {
+                return Some(id);
+            }
+            at = n.region_next;
+        }
+        None
+    }
+
+    #[test]
+    fn a_tile_lookup_finds_the_npc_a_walk_of_its_region_finds() {
+        let mut rng = SplittableRandom::new(7);
+        let def = NpcDef::default();
+        // NPCs crowded on a few tiles of two regions side by side, so most tiles hold several in turn.
+        let (x0, y0) = (world_area::REGION_SIZE - 3, 2 * world_area::REGION_SIZE);
+        let mut npcs: Vec<Npc> = (0..40)
+            .map(|i| Npc::new(i, NpcLoc { start_x: x0, start_y: y0, ..NpcLoc::default() }, &def, &[1; 18]))
+            .collect();
+        let mut r = Regions::default();
+        for i in 0..npcs.len() {
+            r.moved(&mut npcs, NpcId(i as u32));
+        }
+        for step in 0..20_000 {
+            let id = NpcId(rng.next_int_bound(npcs.len() as i32) as u32);
+            match rng.next_int_bound(10) {
+                0 => r.remove(&mut npcs, id),
+                1 => {
+                    npcs[id.0 as usize].mob.removed = !npcs[id.0 as usize].mob.removed;
+                    r.moved(&mut npcs, id);
+                }
+                _ => {
+                    let n = &mut npcs[id.0 as usize];
+                    n.mob.x = x0 + rng.next_int_bound(6);
+                    n.mob.y = y0 + rng.next_int_bound(3);
+                    r.moved(&mut npcs, id);
+                }
+            }
+            for x in x0 - 1..x0 + 7 {
+                for y in y0 - 1..y0 + 4 {
+                    assert_eq!(
+                        r.npc_at(&npcs, x, y),
+                        by_region(&r, &npcs, x, y, |_| true),
+                        "step {step} at ({x}, {y})"
+                    );
+                    let odd = |n: NpcId| n.0 % 2 == 1;
+                    assert_eq!(r.npc_at_seen(&npcs, x, y, odd), by_region(&r, &npcs, x, y, odd), "step {step}");
+                }
+            }
+        }
     }
 }

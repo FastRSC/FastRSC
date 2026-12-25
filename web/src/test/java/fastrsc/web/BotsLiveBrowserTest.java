@@ -2,10 +2,8 @@ package fastrsc.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import fastrsc.backbone.HostedOwners;
 import fastrsc.backbone.admin.HostedBots;
 import fastrsc.server.net.FakeBots;
-import fastrsc.server.net.MapEndpoint;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -52,17 +50,9 @@ class BotsLiveBrowserTest {
     private WebFixture f;
     private Chromium browser;
     private @Nullable FakeWorlds worlds;
-    private @Nullable HostedOwners owners;
-    private @Nullable FakeBots bots;
 
     @AfterEach
     void down() {
-        if (bots != null) {
-            bots.close();
-        }
-        if (owners != null) {
-            owners.close();
-        }
         if (worlds != null) {
             worlds.close();
         }
@@ -92,11 +82,8 @@ class BotsLiveBrowserTest {
         f.query("UPDATE hosted_bots SET desired = 'running', state = 'starting', reason = 'Engine unavailable' RETURNING character_id");
 
         short realm = Short.parseShort(f.query("SELECT id FROM realms WHERE name = 'radium'").getFirst());
-        HostedOwners o = HostedOwners.start(f.operator.deployment().db(), realm, line -> {});
-        owners = o;
-        MapEndpoint endpoint = worlds.endpoint("radium-1", "radium");
-        endpoint.owners(o);
-        bots = new FakeBots(endpoint, List.of(new FakeBots.Bot("Kestrel", 1, "running", "", character)));
+        worlds.owners("radium-1", "radium", realm, f.operator.deployment().db());
+        worlds.bots("radium-1", "radium", List.of(new FakeBots.Bot("Kestrel", 1, "running", "", character)));
 
         String site = "http://127.0.0.1:" + Objects.requireNonNull(f.web).port();
         browser = Chromium.launch(Files.createDirectories(dir.resolve("profile")));

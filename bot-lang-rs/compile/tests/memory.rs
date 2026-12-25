@@ -29,10 +29,9 @@ fn a_memorys_fields_are_the_scripts() {
 /// The price bench's probe of memory.
 #[test]
 fn the_probe_compiles() {
-    for path in ["../ruler/probes/p-memory.ts"] {
-        let text = std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR"))).expect(path);
-        assert_eq!(errors(&text), vec![], "{path}");
-    }
+    let path = "../ruler/probes/p-memory.ts";
+    let text = std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR"))).expect(path);
+    assert_eq!(errors(&text), vec![], "{path}");
 }
 
 #[test]

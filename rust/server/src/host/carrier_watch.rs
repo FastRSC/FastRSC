@@ -548,11 +548,18 @@ mod tests {
         assert!(wait(&|| shards.unread(SECOND) == 0), "each loopback read");
         let (release, released) = std::sync::mpsc::channel::<()>();
         let released = Arc::new(Mutex::new(released));
+        let (began, holding) = std::sync::mpsc::channel::<()>();
         for shard in Shards::all() {
             let released = released.clone();
+            let began = began.clone();
             shard.spawn(async move {
+                let _ = began.send(());
                 let _ = lock(&released).recv_timeout(Duration::from_secs(10));
             });
+        }
+        // A spawn only queues its task: each shard is held once its task has begun.
+        for _ in 0..count {
+            holding.recv_timeout(Duration::from_secs(10)).expect("each shard's holding task begun");
         }
         let counted = ran.clone();
         shards.each(&mut || {

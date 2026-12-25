@@ -1,9 +1,8 @@
 //! An auction house operation's rows (`fastrsc.backbone.store.AuctionOps`), in the transaction that writes its
 //! character (docs/auction-house.md §2), a deliberate deviation (design §2, D-auction-operations). Each row the
 //! operation decides on is read under its lock, and the operation refused when they are not as its world read them.
-//!
-//! The rows an operation writes are posted to no bus: a world on its own has none, and its market applies the
-//! answer's rows itself.
+//! The rows it writes, and a sale's word to its seller, are the bus messages its caller posts in the same
+//! transaction to every world of the realm, a deliberate deviation (design §2, D-auction-shared).
 
 use crate::sql::{Conn, Failure, P, SqlError, get};
 use fastrsc_server::market::auction_store::{Answer, Auction, Claim, Op, Why, append_buyer, share};
@@ -55,8 +54,14 @@ fn answer(a: Option<Auction>) -> Answer {
 }
 
 pub struct AuctionOps {
+    pub realm: String,
     pub realm_id: i16,
     pub instance: i64,
+}
+
+/// A bus message's body that could not be made, as the store's failure.
+fn unmade(e: fastrsc_server::fault::Fault) -> Stopped {
+    Stopped::Sql(SqlError::new(None, e.to_string()))
 }
 
 /// The rows an operation or an import wrote, to every world of the realm, the writer's own among them.
@@ -70,8 +75,27 @@ pub fn rows(realm: &str, a: &Answer) -> Result<crate::bus::Message, fastrsc_serv
 }
 
 impl AuctionOps {
-    /// `op`, and for `character` (-1 for none) the mark that tells a lost answer's world it landed.
-    pub fn apply(&self, c: &mut Conn, op: &Op, character: i64) -> Result<Answer, Stopped> {
+    /// `op`, and for `character` (-1 for none) the mark that tells a lost answer's world it landed; what it posts
+    /// (AuctionOps.java:40-60) put in `posts`, in order, for the caller to post in the transaction.
+    pub fn apply(
+        &self,
+        c: &mut Conn,
+        op: &Op,
+        character: i64,
+        posts: &mut Vec<crate::bus::Message>,
+    ) -> Result<Answer, Stopped> {
+        let a = self.applied(c, op, character, posts)?;
+        posts.push(rows(&self.realm, &a).map_err(unmade)?);
+        Ok(a)
+    }
+
+    fn applied(
+        &self,
+        c: &mut Conn,
+        op: &Op,
+        character: i64,
+        posts: &mut Vec<crate::bus::Message>,
+    ) -> Result<Answer, Stopped> {
         if character >= 0 {
             c.update(
                 "INSERT INTO auction_marks (character_id, instance, op_key) VALUES (?, ?, ?) ON CONFLICT (character_id) DO UPDATE SET instance = excluded.instance, op_key = excluded.op_key",
@@ -80,7 +104,7 @@ impl AuctionOps {
         }
         match op {
             Op::Buy { auction, buyer, buyer_name, amount, price, now_sec, item_name, .. } => {
-                self.buy(c, *auction, *buyer, buyer_name, *amount, *price, *now_sec, item_name)
+                self.buy(c, *auction, *buyer, buyer_name, *amount, *price, *now_sec, item_name, posts)
             }
             Op::Sell { item_id, amount, price, seller, seller_name, time, .. } => {
                 self.sell(c, *item_id, *amount, *price, *seller, seller_name, *time)
@@ -112,6 +136,7 @@ impl AuctionOps {
         price: i32,
         now_sec: i64,
         item_name: &str,
+        posts: &mut Vec<crate::bus::Message>,
     ) -> Result<Answer, Stopped> {
         let a = match self.locked(c, auction)? {
             Some(a) if !a.sold_out && a.amount_left > 0 => a,
@@ -142,6 +167,16 @@ impl AuctionOps {
             now_sec,
             &format!("Sold {item_name}({}) x{amount} for {price}gp", a.item_id),
         )?;
+        let told = crate::social::wire::auction(&fastrsc_server::market::auction_news::AuctionNews::Sold {
+            realm: self.realm.clone(),
+            seller: a.seller,
+            lines: vec![
+                format!("@gre@[Auction House]@lre@ {amount}x {item_name}@whi@ has been sold!"),
+                "@gre@[Auction House]@whi@ You can collect your earnings from a bank.".to_string(),
+            ],
+        })
+        .map_err(unmade)?;
+        posts.push(crate::bus::Message::of(crate::bus::EVERY_WORLD, crate::social::wire::AUCTION, told));
         Ok(Answer { auctions: vec![sold], claims: vec![coins] })
     }
 

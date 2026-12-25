@@ -1,7 +1,7 @@
 // Picks flax, or shears sheep, and spins it at the kitchen's wheel, dropping
 // what it spins, after HarvestV2.
 
-import {buyOne, sleep} from "@fastrsc/library";
+import {buyOne, retreat, Shop, sleep} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -37,21 +37,14 @@ const wheel = bot.sceneryAt(wheelX, wheelY, SceneryId.SPINNING_WHEEL);
 export function onTick(): Action {
     return (
         getShears() ??
-        retreat() ??
+        retreat(fieldX, fieldY) ??
         sleep() ??
         spinDrop()
     );
 }
 
-/** Attacked, it walks back to the field as soon as the game lets it. */
-function retreat(): Action {
-    return (bot.opponent ?? bot.playerOpponent)
-        ? bot.walkTo(fieldX, fieldY)
-        : done();
-}
-
 /**
- * Shears, when it shears: the bank's, else bought at the general store.
+ * Shears, when it shears: the bank's, else bought at Falador's general store.
  */
 function getShears(): Action {
     if (
@@ -59,7 +52,7 @@ function getShears(): Action {
         bot.count(ItemId.SHEARS) == 0 &&
         bot.banked(ItemId.SHEARS) == 0
     )
-        return buyOne(ItemId.SHEARS, NpcId.SHOPKEEPER_FALADOR, 320, 535);
+        return buyOne(ItemId.SHEARS, Shop.FALADOR_GENERAL);
     return bot.ensureLoadout(tools);
 }
 

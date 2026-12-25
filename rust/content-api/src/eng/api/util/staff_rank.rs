@@ -28,7 +28,8 @@ fn capability(c: StaffRulesCapability) -> Capability {
 }
 
 /// `StaffRank.protects` (StaffRank.java:23-26): whether `username`'s stored character is staff of `staff`'s rank or
-/// above, other than `staff`'s own; false for a name with no character in the realm.
+/// above, other than `staff`'s own; false for a name with no character in the realm. The test is made on the
+/// target's stored group wherever the target is, a deliberate deviation (design §2, U165).
 pub fn protects(cx: &Cx, staff: Player, username: Option<&str>) -> Result<bool> {
     let p = handles::player_id(staff)?;
     let username = username.ok_or_else(Fault::null)?;
@@ -80,8 +81,8 @@ pub fn holds(cx: &Cx, staff: Player, c: StaffRulesCapability) -> Result<bool> {
     Ok(world(cx, |w| w.staff_rules.allows(w.player(p).group_id, capability(c))))
 }
 
-/// `StaffRank.item` (StaffRank.java:371-373): whether the deployment leaves the staff item's power on, a deliberate
-/// deviation (design §2, D-staff-items).
+/// `StaffRank.item` (StaffRank.java:371-373): whether the deployment leaves the staff item's power on,
+/// a deliberate deviation (design §2, D-staff-items).
 pub fn item(cx: &Cx, staff: Player, item: &str) -> Result<bool> {
     handles::player_id(staff)?;
     engine(cx, |w| w.staff_switches.item_on(item))
@@ -149,7 +150,10 @@ fn queue(cx: &Cx) -> &Sanctions {
     &cx.content().sanctions
 }
 
-/// `StaffRank.outOfReach` (StaffRank.java:33-36).
+/// `StaffRank.outOfReach` (StaffRank.java:33-36): whether `p` may not change a stored sanction of `kind` ending
+/// `stored` (-1 for good, 0 for none, else wall ms) to one ending `end` (-1 for good, 0 to lift): one they could not
+/// give, below the kind's limits, is neither lifted nor shortened by them,
+/// a deliberate deviation (design §2, D-sanction-reach).
 fn out_of_reach(w: &fastrsc_server::model::GameWorld, p: PlayerId, kind: Kind, stored: i64, end: i64) -> bool {
     let now = w.wall_time();
     sanction_reach::refused(kind, w.player(p).group_id, stored, if end == 0 { now } else { end }, now)
@@ -165,6 +169,8 @@ fn in_turn<T: 'static>(
     then: Then<T>,
     command: impl FnOnce(&Cx, Refuse, Then<T>) -> Result<()> + 'static,
 ) -> Result<()> {
+    // What it hands the engine for later holds content's callbacks, and what they hold.
+    crate::regions::escaped();
     let running = queue(cx).running.borrow().clone();
     if let Some(t) = running {
         return within(cx, staff, t, refuse, then, command);
@@ -182,7 +188,8 @@ fn in_turn<T: 'static>(
     }
 }
 
-/// `StaffRank.inQueue` (StaffRank.java:213-218): `command`, a sanction command needing no reach check, in its turn.
+/// `StaffRank.inQueue` (StaffRank.java:213-218): `command`, a sanction command needing no reach check, in its turn,
+/// a deliberate deviation (design §2, D-sanction-reach).
 pub fn in_queue(cx: &Cx, staff: Player, command: impl Fn(&Cx) -> Result<()> + 'static) -> Result<()> {
     in_turn::<()>(cx, staff, Rc::new(|_, _| Ok(())), Rc::new(|_, ()| Ok(())), move |cx, _refused, answered| {
         command(cx)?;
@@ -192,10 +199,14 @@ pub fn in_queue(cx: &Cx, staff: Player, command: impl Fn(&Cx) -> Result<()> + 's
 
 /// Runs `f` as part of turn `t`, the turn running before put back after it.
 fn as_part<R>(cx: &Cx, t: &Rc<Turn>, f: impl FnOnce() -> R) -> R {
-    let was = queue(cx).running.replace(Some(t.clone()));
-    let r = f();
-    *queue(cx).running.borrow_mut() = was;
-    r
+    struct Back<'a>(&'a Sanctions, Option<Rc<Turn>>);
+    impl Drop for Back<'_> {
+        fn drop(&mut self) {
+            *self.0.running.borrow_mut() = self.1.take();
+        }
+    }
+    let _back = Back(queue(cx), queue(cx).running.replace(Some(t.clone())));
+    f()
 }
 
 /// `StaffRank.within` (StaffRank.java:221-270): one check of turn `t`, open until it has run `refuse` or `then`, or
@@ -227,7 +238,10 @@ fn within<T: 'static>(
             if closed.get() {
                 return Ok(());
             }
-            let r = as_part(cx, &t, || refuse(cx, line));
+            let r = {
+                let _unwinding = Unwinding { cx, closed: &closed, t: &t };
+                as_part(cx, &t, || refuse(cx, line))
+            };
             // `finally`: the turn's close runs whatever `refuse` threw, and what it throws comes first.
             close(cx)?;
             r
@@ -239,11 +253,15 @@ fn within<T: 'static>(
             if closed.get() {
                 return Ok(());
             }
-            let r = as_part(cx, &t, || then(cx, v));
+            let r = {
+                let _unwinding = Unwinding { cx, closed: &closed, t: &t };
+                as_part(cx, &t, || then(cx, v))
+            };
             close(cx)?;
             r
         })
     };
+    let _unwinding = Unwinding { cx, closed: &closed, t: &t };
     as_part(cx, &t, || {
         let r = command(cx, refused, answered);
         if r.is_err() {
@@ -251,6 +269,26 @@ fn within<T: 'static>(
         }
         r
     })
+}
+
+/// A check of a turn under way, closed as a panic unwinds out of it as `close` closes it, but with no waiting command
+/// started: the next command to start runs them after its own turn.
+struct Unwinding<'a> {
+    cx: &'a Cx,
+    closed: &'a Cell<bool>,
+    t: &'a Turn,
+}
+
+impl Drop for Unwinding<'_> {
+    fn drop(&mut self) {
+        if std::thread::panicking() && !self.closed.get() {
+            self.closed.set(true);
+            self.t.open.set(self.t.open.get() - 1);
+            if self.t.open.get() == 0 {
+                queue(self.cx).current.set(false);
+            }
+        }
+    }
 }
 
 /// `StaffRank.next` (StaffRank.java:273-286): the queue's turn over; the next command waiting started as an event,
@@ -266,6 +304,8 @@ fn next(cx: &Cx, staff: Player) -> Result<()> {
 
 /// An `ImmediateEvent` of `java_class` running `run` (StaffRank.java:280-285, :311-316), added to the world's events.
 fn later(cx: &Cx, staff: Player, descriptor: &str, java_class: &'static str, run: Start) -> Result<()> {
+    // What it hands the engine for later holds content's callbacks, and what they hold.
+    crate::regions::escaped();
     struct Hooks {
         java_class: &'static str,
         run: RefCell<Option<Start>>,
@@ -305,6 +345,8 @@ fn read<T: Send + 'static>(
     refuse: Refuse,
     then: Then<T>,
 ) -> Result<()> {
+    // What it hands the engine for later holds content's callbacks, and what they hold.
+    crate::regions::escaped();
     let waited = world(cx, |w| w.sql.waits() || w.sql.on_work()) || f.is_done();
     if waited {
         let got = f.join();
@@ -480,3 +522,40 @@ pub fn ip_out_of_reach(
 
 /// What closes a queued command's turn, once.
 type Close = Rc<dyn Fn(&Cx) -> Result<()>>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A sanction command whose check panics ends its turn, so the next command starts rather than waiting forever;
+    /// the turn it ran in is let go.
+    #[test]
+    fn a_check_that_panics_ends_its_turn() {
+        let cx = Cx::new(Rc::default());
+        let t = Rc::new(Turn { open: Cell::new(1) });
+        queue(&cx).current.set(true);
+        let closed = Cell::new(false);
+        let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _unwinding = Unwinding { cx: &cx, closed: &closed, t: &t };
+            as_part(&cx, &t, || -> () { panic!("a bug in the command") })
+        }));
+        assert!(unwound.is_err());
+        assert!(closed.get() && t.open.get() == 0);
+        assert!(!queue(&cx).current.get(), "the queue's turn is over");
+        assert!(queue(&cx).running.borrow().is_none());
+    }
+
+    /// A check that returns leaves its turn open for its answer.
+    #[test]
+    fn a_check_that_returns_leaves_its_turn_open() {
+        let cx = Cx::new(Rc::default());
+        let t = Rc::new(Turn { open: Cell::new(1) });
+        queue(&cx).current.set(true);
+        let closed = Cell::new(false);
+        {
+            let _unwinding = Unwinding { cx: &cx, closed: &closed, t: &t };
+            as_part(&cx, &t, || ());
+        }
+        assert!(!closed.get() && t.open.get() == 1 && queue(&cx).current.get());
+    }
+}

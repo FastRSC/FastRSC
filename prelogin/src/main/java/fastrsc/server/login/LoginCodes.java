@@ -17,6 +17,7 @@ public final class LoginCodes {
     public static final int ACCOUNT_PERM_DISABLED = 12;
     public static final int WORLD_IS_FULL = 14;
     public static final int NEED_MEMBERS_ACCOUNT = 15;
+    public static final int LOGINSERVER_OFFLINE = 16;
     public static final int WORLD_DOES_NOT_ACCEPT_NEW_PLAYERS = 24;
     /** {@code RegisterLoginResponse.REGISTER_SUCCESSFUL}, which no login is answered. */
     public static final int REGISTER_SUCCESSFUL = 2;

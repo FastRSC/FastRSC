@@ -104,6 +104,30 @@ fn a_tampered_or_untrusted_export_is_refused() {
     assert!(e.contains("does not check"), "{e}");
 }
 
+/// An export's zips hold at most 32 entries, and their entries together at most a hundred times the zip's bytes past
+/// 1 MiB, and 64 MiB at most: a zip past either is refused before its signature is read.
+/// A deliberate deviation (design §2, D-export-bounds).
+#[test]
+fn a_zip_of_too_many_entries_or_inflating_too_far_is_refused() {
+    let names: Vec<String> = (0..33).map(|i| format!("e{i}")).collect();
+    let many: Vec<(&str, Vec<u8>)> = names.iter().map(|n| (n.as_str(), Vec::new())).collect();
+    let none = |_| None;
+    assert_eq!("the zip holds more than 32 entries", refused(website_export::from_bytes(&zip(&many), &none)));
+    assert_eq!("no data.zip.gpg in the export", refused(website_export::from_bytes(&zip(&many[..32]), &none)));
+
+    let bomb = zip(&[("zeros", vec![0; 8 << 20])]);
+    let in_all = "the zip's entries hold more than 1048576 bytes in all";
+    assert_eq!(in_all, refused(website_export::from_bytes(&bomb, &none)));
+    let spread = zip(&[("a", vec![0; 600 << 10]), ("b", vec![0; 600 << 10])]);
+    assert_eq!(in_all, refused(website_export::from_bytes(&spread, &none)));
+    let fits = zip(&[("a", vec![0; 1 << 20])]);
+    assert_eq!("no data.zip.gpg in the export", refused(website_export::from_bytes(&fits, &none)));
+
+    assert_eq!(1 << 20, website_export::in_all(10_000));
+    assert_eq!(100 * 400_000, website_export::in_all(400_000));
+    assert_eq!(64 << 20, website_export::in_all(16 << 20));
+}
+
 /// The key the website signs with parses from the copy shipped beside the importer.
 #[test]
 fn the_websites_key_is_shipped() {

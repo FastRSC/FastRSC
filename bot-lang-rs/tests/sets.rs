@@ -159,8 +159,8 @@ fn a_kept_set_read_keeps_the_skip_exact_and_one_made_again_runs_the_next_tick() 
     assert!(watch.changed(&mut host));
     assert_eq!(watched(&p, &mut m, &mut bot, &mut host, &mut watch), (false, 2));
     assert_eq!(shown(&p, &m, &bot, &host, "seen"), "[object Set]");
-    // What it keeps: two keys, an index of four slots, as a list's items count.
-    assert_eq!(bot.kept(), 2 * 16 + 4 * 8);
+    // What it keeps: the Set's own record, two keys, an index of four slots, as a list's items count.
+    assert_eq!(bot.kept(), bot_lang::api::OBJ_BYTES + 2 * 16 + 4 * 8);
 }
 
 #[test]

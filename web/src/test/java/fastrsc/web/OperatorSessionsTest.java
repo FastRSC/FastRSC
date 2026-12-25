@@ -56,7 +56,7 @@ class OperatorSessionsTest {
     }
 
     private HttpResponse<String> admin(String method, String path, String json) throws Exception {
-        int port = Objects.requireNonNull(Objects.requireNonNull(f.web).http()).address().getPort();
+        int port = Objects.requireNonNull(Objects.requireNonNull(f.web).admin()).getPort();
         return f.http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json))
                 .header("Authorization", "Bearer " + SECRET)

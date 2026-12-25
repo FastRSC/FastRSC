@@ -7,7 +7,7 @@
 
 use super::session::{Session, Waiting};
 use crate::fault::{Fault, Kind};
-use crate::model::GameWorld;
+use crate::model::{GameWorld, PlayerId};
 use crate::net::packet_filter::PacketFilter;
 use crate::net::{Frame, NetEvent};
 use crate::rng::purpose;
@@ -46,7 +46,7 @@ pub struct PreLogin {
     pub idle_logins: bool,
     /// Each player's first session, by its connection's accept ordinal (`GameServer.sessionOf`); a character's other
     /// sessions are its player's [`crate::model::player::player::Attached`].
-    pub session_of: std::collections::HashMap<crate::model::PlayerId, u32>,
+    pub session_of: std::collections::HashMap<PlayerId, u32>,
 }
 
 impl PreLogin {
@@ -89,11 +89,25 @@ impl PreLogin {
         self.sessions.values()
     }
 
-    /// A session whose player has left the world and whose connection has closed is let go.
-    pub fn forget(&mut self, ordinal: u32) {
-        if !self.due.contains(&ordinal) {
-            self.sessions.remove(&ordinal);
+    /// The tick's sweep took `taken`'s objects back: their sessions have no player from here, and none is a player's
+    /// first; one whose connection has closed goes, as a closed session goes once its player has left the world list
+    /// (Roster.java:67-78, PreLogin.java:114-128). One still due goes at its pass, as a closed session with no
+    /// player does.
+    pub fn players_taken_back(&mut self, taken: &[PlayerId]) {
+        if taken.is_empty() {
+            return;
         }
+        for p in taken {
+            self.session_of.remove(p);
+        }
+        let due = &self.due;
+        self.sessions.retain(|ordinal, s| {
+            if !s.player.is_some_and(|p| taken.contains(&p)) {
+                return true;
+            }
+            s.player = None;
+            !s.closed || due.contains(ordinal)
+        });
     }
 
     /// The server configs' frame, which a custom client's player is sent as it joins.
@@ -151,7 +165,11 @@ impl PreLogin {
                     // (RSCConnectionHandler.java:137-151).
                     let player = world.player_mut(p);
                     player.connection_closed = true;
-                    player.unregister(crate::model::player::player::Force::WaitUntilCombatEnds);
+                    player.unregister_with(
+                        crate::model::player::player::Force::WaitUntilCombatEnds,
+                        Some(crate::persist::login_history::End::ConnectionLost),
+                        None,
+                    );
                 } else if !self.due.contains(&ordinal) {
                     self.sessions.remove(&ordinal);
                 }

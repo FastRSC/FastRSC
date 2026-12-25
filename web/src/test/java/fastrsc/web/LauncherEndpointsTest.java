@@ -221,6 +221,16 @@ class LauncherEndpointsTest {
         assertEquals(me.path("worlds"), json(listed), "the list /me carries");
         HomeEndpointsTest.assertNoId(json(listed), "/api/launcher/worlds");
         assertEquals(401, f.get("/api/launcher/worlds").statusCode(), "the session's alone");
+        // The launcher reads the worlds at the website's origin, whichever process serves them.
+        for (String path : List.of("/api/worlds", "/api/realms/players")) {
+            HttpResponse<String> game = f.get(path);
+            HttpResponse<String> atSite = f.http.send(java.net.http.HttpRequest.newBuilder(
+                    java.net.URI.create("http://127.0.0.1:" + f.port() + path)).build(), HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, atSite.statusCode(), path + ": " + atSite.body());
+            assertEquals(game.body(), atSite.body(), path + ": the game's");
+            assertEquals(game.headers().firstValue("Content-Type"), atSite.headers().firstValue("Content-Type"), path);
+            assertEquals(game.headers().firstValue("Cache-Control"), atSite.headers().firstValue("Cache-Control"), path);
+        }
         assertEquals("launcher", me.path("session").path("kind").asString());
         String user = "(SELECT user_id FROM accounts WHERE username = 'Wren')";
         f.query("UPDATE user_logins SET display_name = 'Wren the Bold' WHERE user_id = " + user + " RETURNING 1");

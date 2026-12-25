@@ -165,6 +165,21 @@ class FilterVectorsTest {
             step("guesses", f.passwordAttempts(host), host);
         }
 
+        void accountGuess(long account) {
+            f.addAccountGuess(account);
+            step("accountguess", null, account);
+        }
+
+        void accountGuesses(String host, long account, boolean adminAccount, String home) {
+            PacketFilter.Guesses g = f.guesses(host, account);
+            step("accountguesses", g.hostOver() + " " + g.accountWaits() + " " + g.refuse(adminAccount, home), host, account,
+                    adminAccount, home);
+        }
+
+        void accounts() {
+            step("accounts", f.accountsHeld());
+        }
+
         void exceeded(String host, boolean admin) {
             step("exceeded", f.guessesExceeded(host, admin), host, admin);
         }
@@ -574,6 +589,11 @@ class FilterVectorsTest {
         s.mute("10.3.0.5", 7_200_000, "by ipmute command");
         s.admit(1, "10.3.0.6");
         s.admit(2, "10.3.0.6");
+        // A flood from a host banned already, for a while or for good, bans it no further.
+        // A deliberate deviation (design §2, D-flood-ban-once).
+        s.admit(3, "10.3.0.6");
+        s.admit(4, "10.3.0.4");
+        s.admit(5, "10.3.0.4");
         s.holds();
         s.reloadBans();
         s.holds();
@@ -611,6 +631,44 @@ class FilterVectorsTest {
             s.step("reach", s.f.heldForReach(false, "10.4.0.6").join(), false, "10.4.0.6", there);
             s.step("reach", s.f.heldForReach(true, "10.4.0.6").join(), true, "10.4.0.6", there);
         }
+
+        // An account's wrong passwords from any hosts: past ten in five minutes, a next guess waits 30 s from the last
+        // but from the host the account last logged in from, 127.0.0.1 or an admin's host, and the host's own guesses
+        // hold all but an admin's account. A deliberate deviation (design §2, D-account-guesses).
+        s = new Script(out, root, "accounts", Map.of("max_password_guesses_per_five_minutes", "3"));
+        s.clock(1_000_000, 9_000_000);
+        for (int i = 0; i < 9; i++) {
+            s.accountGuess(77);
+        }
+        s.accountGuesses("10.5.0.1", 77, false, "10.5.0.9");
+        s.accountGuess(77);
+        s.accountGuesses("10.5.0.1", 77, false, "10.5.0.9");
+        s.accountGuesses("10.5.0.9", 77, false, "10.5.0.9");
+        s.accountGuesses("10.5.0.1", 77, true, "");
+        s.accountGuesses("127.0.0.1", 77, false, "");
+        s.admin("10.5.0.2");
+        s.accountGuesses("10.5.0.2", 77, false, "");
+        s.accountGuesses("10.5.0.1", 78, false, "");
+        s.accountGuesses("10.5.0.1", PacketFilter.NO_ACCOUNT, false, "");
+        s.clock(1_029_999, 9_029_999);
+        s.accountGuesses("10.5.0.1", 77, false, "10.5.0.9");
+        s.clock(1_030_000, 9_030_000);
+        s.accountGuesses("10.5.0.1", 77, false, "10.5.0.9");
+        s.accountGuess(77);
+        s.accountGuesses("10.5.0.1", 77, false, "10.5.0.9");
+        s.accounts();
+        for (int i = 0; i < 3; i++) {
+            s.guess("10.5.0.3");
+        }
+        s.accountGuesses("10.5.0.3", 78, false, "10.5.0.3");
+        s.accountGuesses("10.5.0.3", 78, true, "10.5.0.3");
+        s.clock(1_300_000, 9_300_000);
+        s.accountGuesses("10.5.0.1", 77, false, "10.5.0.9");
+        s.sweep();
+        s.accounts();
+        s.clock(1_330_000, 9_330_000);
+        s.sweep();
+        s.accounts();
 
         // A connection's packet times against a deque of boxed times.
         for (int seed = 0; seed < 8; seed++) {

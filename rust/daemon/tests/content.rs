@@ -109,9 +109,18 @@ impl GameLogs for StaffRows {
 }
 
 fn replay(name: &str, script: &str, expected: &str) {
+    replay_at(name, script, expected, None);
+}
+
+/// [`replay`], the world's monotonic clock `clock` where one is given, read from the content's install on.
+fn replay_at(name: &str, script: &str, expected: &str, clock: Option<fn() -> i64>) {
     packet_run::replay_with(name, script, expected, &mut |run, out, a| match a[0] {
         "content" => {
             content(run, out, a);
+            if let Some(clock) = clock {
+                run.world.nano_clock = Some(clock);
+                run.world.started_nanos = 0;
+            }
             true
         }
         // `staffrules capability=group ...`: the world's staff rules, the defaults with these in their place.
@@ -189,15 +198,16 @@ fn staff() {
     );
 }
 
-/// The staff rows of commands that run on to what the facade has not built.
+/// The staff rows of commands that run on to what the facade has not built. `::uptime` off lockstep answers from the
+/// host's monotonic clock (PlayerModerator.java:1499-1507): the generator's JVM answered its own, 2 s after the world's
+/// start, which the world's clock here stands at.
 #[test]
-#[ignore = "line 26 holds ::uptime's answer off lockstep, the generator's own wall-clock uptime (2s); \
-            Server.getServerStartedTime is not built, and built would answer its own run's"]
 fn staff_ran() {
-    replay(
+    replay_at(
         "content-staff-ran",
         include_str!("../../server/tests/vectors/content-staff-ran.script"),
         include_str!("../../server/tests/vectors/content-staff-ran.txt"),
+        Some(|| 2_000_000_000),
     );
 }
 
@@ -223,11 +233,24 @@ fn cannon() {
     );
 }
 
+/// The Dwarven ring, whose appearance is no morph's, wielded from the inventory on a world without the equipment tab:
+/// leaving the morph skips the ring's own slot, a deliberate deviation (design §2, U253), so the wield's plugin
+/// finishes and sends the equipment stats.
+#[test]
+fn morph_ring() {
+    replay(
+        "content-morph-ring",
+        include_str!("../../server/tests/vectors/content-morph-ring.script"),
+        include_str!("../../server/tests/vectors/content-morph-ring.txt"),
+    );
+}
+
 vectors! {
     smoke: "content-smoke",
     unregister: "content-unregister",
     dialogue: "content-dialogue",
     rules: "content-rules",
     commands: "content-commands",
+    teleports: "content-teleports",
     world: "content-world",
 }

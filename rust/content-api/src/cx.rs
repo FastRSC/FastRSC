@@ -67,7 +67,9 @@ struct Inner {
     script: Option<Rc<ScriptState>>,
     /// What the running plugin knows besides its code; none off a plugin's task.
     context: Option<Rc<crate::eng::context::ScriptContext>>,
-    world: Cell<Option<NonNull<dyn Any>>>,
+    /// The world lent, one cell for a context, its clones and its detached copies alike: what one takes, none of the
+    /// others can reach, and none holds it past its lend.
+    world: Rc<Cell<Option<NonNull<dyn Any>>>>,
 }
 
 /// The context of a call. Cheap to clone; never `Send`.
@@ -77,7 +79,7 @@ pub struct Cx(Rc<Inner>);
 impl Cx {
     /// A context with no script: a `block*` call, an event's body.
     pub fn new(content: Rc<WorldContent>) -> Cx {
-        Cx(Rc::new(Inner { content, script: None, context: None, world: Cell::new(None) }))
+        Cx(Rc::new(Inner { content, script: None, context: None, world: Rc::new(Cell::new(None)) }))
     }
 
     pub(crate) fn of_script(
@@ -85,7 +87,7 @@ impl Cx {
         script: Rc<ScriptState>,
         context: Option<Rc<crate::eng::context::ScriptContext>>,
     ) -> Cx {
-        Cx(Rc::new(Inner { content, script: Some(script), context, world: Cell::new(None) }))
+        Cx(Rc::new(Inner { content, script: Some(script), context, world: Rc::new(Cell::new(None)) }))
     }
 
     /// `PluginTask.getContextPluginTask().getScriptContext()`: the running plugin's context, the
@@ -103,14 +105,10 @@ impl Cx {
     }
 
     /// This context with no script, Java's `Detached.NO_SCRIPT`: a `delay` in it returns at once, and a draw is
-    /// refused. The world it is lent is the one this context holds when it is made.
+    /// refused. It shares this context's world: lent to either, it is lent to both, and taken by either, it is taken
+    /// from both.
     pub fn detached(&self) -> Cx {
-        Cx(Rc::new(Inner {
-            content: self.0.content.clone(),
-            script: None,
-            context: None,
-            world: Cell::new(self.0.world.get()),
-        }))
+        Cx(Rc::new(Inner { content: self.0.content.clone(), script: None, context: None, world: self.0.world.clone() }))
     }
 
     pub fn is_detached(&self) -> bool {
@@ -121,16 +119,33 @@ impl Cx {
         self.0.script.as_ref()
     }
 
-    /// Runs `f` with `world` lent to this context.
+    /// Runs `f` with `world` lent to this context. A panic that unwinds out of `f` also closes the `Rng.scope`s it
+    /// left open, which the translated `try`-with-resources closes only as its body returns.
     pub fn lend<W: Any, R>(&self, world: &mut W, f: impl FnOnce() -> R) -> R {
-        struct Back<'a>(&'a Cell<Option<NonNull<dyn Any>>>, Option<NonNull<dyn Any>>);
+        // A call no script is under is a region of its own, which goes after the world is back.
+        let _region = crate::regions::enter_outermost();
+        struct Back<'a> {
+            world: &'a Cell<Option<NonNull<dyn Any>>>,
+            lent: Option<NonNull<dyn Any>>,
+            scoped: &'a Cell<Option<fastrsc_server::rng::StreamId>>,
+            outer: Option<fastrsc_server::rng::StreamId>,
+        }
         impl Drop for Back<'_> {
             fn drop(&mut self) {
-                self.0.set(self.1);
+                self.world.set(self.lent);
+                if std::thread::panicking() {
+                    self.scoped.set(self.outer);
+                }
             }
         }
         let lent: &mut dyn Any = world;
-        let _back = Back(&self.0.world, self.0.world.replace(Some(NonNull::from(lent))));
+        let scoped = &self.0.content.scoped;
+        let _back = Back {
+            world: &self.0.world,
+            lent: self.0.world.replace(Some(NonNull::from(lent))),
+            scoped,
+            outer: scoped.get(),
+        };
         f()
     }
 
@@ -152,10 +167,10 @@ impl Cx {
         let mut taken = self.0.world.take().expect("no world is lent to this context, or it is in use");
         let back = Back(&self.0.world, taken);
         // SAFETY: the pointer was made in `lend` from a `&mut W` that outlives the closure `lend` runs, and `lend`
-        // clears it before that borrow ends. Taking it out of the cell for the length of `f` leaves no second way to
-        // reach the world, so this is the only reference to it. A detached copy holds the same pointer; it is used
-        // only inside the same `lend`, on the same thread, and never while this one's `f` runs, since `f` gets no
-        // context.
+        // puts the cell back as it was before that borrow ends. The cell is the only place the pointer is kept, shared
+        // by every clone and detached copy of this context (`Rc`, so never across threads): taking it out for the
+        // length of `f` leaves no second way to reach the world, so this is the only reference to it, and a copy kept
+        // past the `lend` finds the cell as it was before it.
         let world = unsafe { taken.as_mut() }.downcast_mut::<W>().expect("the lent world is of another type");
         let r = f(world);
         drop(back);
@@ -188,12 +203,14 @@ impl Cx {
             return Ok(found.clone().downcast::<T>().expect("statics are stored by their type"));
         }
         let made = Rc::new(T::init(self)?);
+        crate::regions::escaped();
         self.0.content.statics.borrow_mut().insert(id, made.clone());
         Ok(made)
     }
 
     /// Registers the instance the registry made of a plugin class.
     pub fn register_plugin<T: Any>(&self, plugin: Rc<T>) {
+        crate::regions::escaped();
         self.0.content.plugins.borrow_mut().insert(TypeId::of::<T>(), plugin);
     }
 
@@ -207,5 +224,33 @@ impl Cx {
                 Err(Fault::not_built(&format!("the plugin class {}, which was not made", std::any::type_name::<T>())))
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Cx, WorldContent};
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    use std::rc::Rc;
+
+    /// A detached copy shares its context's world: lent to the context, the copy reaches it; taken by the context, the
+    /// copy cannot; kept past the lend, the copy reaches nothing.
+    #[test]
+    fn a_detached_copy_reaches_the_world_only_while_its_context_could() {
+        let cx = Cx::new(Rc::new(WorldContent::default()));
+        let copy = cx.detached();
+        let mut world = 7u32;
+        cx.lend(&mut world, || {
+            assert_eq!(copy.with_world(|w: &mut u32| *w), 7, "lent to the copy too");
+            cx.with_world(|_: &mut u32| {
+                let nested = catch_unwind(AssertUnwindSafe(|| copy.with_world(|w: &mut u32| *w)));
+                assert!(nested.is_err(), "taken from the copy too");
+            });
+            let late = cx.detached();
+            assert_eq!(late.with_world(|w: &mut u32| *w), 7, "a copy made under the lend");
+        });
+        let after = catch_unwind(AssertUnwindSafe(|| copy.with_world(|w: &mut u32| *w)));
+        assert!(after.is_err(), "a copy kept past the lend reaches nothing");
+        assert_eq!(world, 7);
     }
 }

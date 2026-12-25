@@ -896,6 +896,27 @@ impl World {
                     )
                     .join(),
             )),
+            // A stored item gone or cut only while its slot holds it as loaded,
+            // a deliberate deviation (design §2, U177).
+            "removeitem" | "setamount" => {
+                let slot = fastrsc_server::persist::character_row::Slot {
+                    slot: p[4].parse().expect("a slot"),
+                    id: p[5].parse().expect("an item"),
+                    amount: p[6].parse().expect("an amount"),
+                    noted: p[7] == "true",
+                    wielded: p[8] == "true",
+                };
+                let (name, id, container) =
+                    (text(p[1]), p[2].parse().expect("an id"), p[3].parse().expect("a container"));
+                line(answered(
+                    if p[0] == "removeitem" {
+                        self.store.remove_item(&name, id, container, slot)
+                    } else {
+                        self.store.set_item_amount(&name, id, container, slot, p[9].parse().expect("an amount"))
+                    }
+                    .join(),
+                ))
+            }
             "release" => line(answered(self.store.release(self.id(p[1])).join())),
             "userof" => {
                 let name = text(p[1]);

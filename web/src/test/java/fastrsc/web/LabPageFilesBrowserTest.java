@@ -265,15 +265,15 @@ class LabPageFilesBrowserTest extends LabPageBrowserTest {
             browser.send("Input.dispatchKeyEvent", Map.of("type", type, "key", "End", "code", "End",
                     "windowsVirtualKeyCode", 35, "modifiers", 2));
         }
-        String opponent = "[...document.querySelectorAll('.bl-monaco .view-lines span')].find(e => e.children.length === 0"
-                + " && e.textContent === 'playerOpponent')";
-        await(opponent + " != null");
-        double top = browser.eval(opponent + ".getBoundingClientRect().top").asDouble();
-        definitionOf("playerOpponent", "@fastrsc/radium/bot.d.ts");
+        String banked = "[...document.querySelectorAll('.bl-monaco .view-lines span')].find(e => e.children.length === 0"
+                + " && e.textContent === 'banked')";
+        await(banked + " != null");
+        double top = browser.eval(banked + ".getBoundingClientRect().top").asDouble();
+        definitionOf("banked", "@fastrsc/radium/bot.d.ts");
         browser.click(back + ".click()");
-        await(SHOWN + " === 'examples/fisher.ts' && " + line + " === '58' && " + opponent + " != null");
-        assertEquals(top, browser.eval(opponent + ".getBoundingClientRect().top").asDouble(), 1,
-                "playerOpponent's place on the screen, back from its declaration");
+        await(SHOWN + " === 'examples/fisher.ts' && " + line + " === '58' && " + banked + " != null");
+        assertEquals(top, browser.eval(banked + ".getBoundingClientRect().top").asDouble(), 1,
+                "banked's place on the screen, back from its declaration");
 
         // An example: read-only, neither renamed, deleted nor dragged; copied, the copy the person's to edit.
         String editor = "document.querySelector('.bl-monaco .native-edit-context, .bl-monaco textarea')";

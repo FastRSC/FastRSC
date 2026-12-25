@@ -1,4 +1,4 @@
-import {useCallback, useRef, useState, useEffect, useLayoutEffect} from "react";
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 
 type FloorIndex = 0 | 1 | 2 | 3;
 
@@ -78,5 +78,7 @@ export function useFloorController(activeSurface: FloorSurface | null, initialFl
         (window as unknown as {__floorJournal?: () => FloorTransition[]}).__floorJournal = journal;
     }, [journal]);
 
-    return {floor, setterFor, journal};
+    // One object while the floor stays: callbacks that depend on the controller keep their identity, and the rows given
+    // them (the chat's) are not drawn again on every render of the page.
+    return useMemo(() => ({floor, setterFor, journal}), [floor, setterFor, journal]);
 }

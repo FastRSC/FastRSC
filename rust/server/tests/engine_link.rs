@@ -776,6 +776,53 @@ fn a_frame_that_breaks_the_protocol_closes_the_link_after_an_error_on() {
     assert_eq!(0, t.events_len());
 }
 
+/// An entry malformed two ways at once is refused for the first a field-by-field reader meets, as EngineLink.java's
+/// does: a NOTES's status is read into its JSON before its log's count (EngineLink.java:324-334), each log entry before
+/// the next, and the body's end is checked last; a HEARD's count is checked before its lines are read
+/// (EngineLink.java:311-322).
+#[test]
+fn an_entry_malformed_two_ways_is_refused_for_what_a_field_by_field_read_meets_first() {
+    both(an_entry_malformed_two_ways_is_refused_for_what_a_field_by_field_read_meets_first_on);
+}
+
+fn an_entry_malformed_two_ways_is_refused_for_what_a_field_by_field_read_meets_first_on() {
+    // A line of template 0 whose one value is of no tag, and a log entry of a text line of the same.
+    let status: [u8; 8] = [0, 1, 0, 0, 0, 0, 1, 9];
+    let entry: [u8; 11] = [0, 0, 0, 1, 0, 0xff, 0xff, 0xff, 0xff, 1, 9];
+    let cases: [(&str, i32, Out); 3] = [
+        (
+            "a status malformed, then a byte past the body's fields",
+            ef::NOTES,
+            out(|o| {
+                o.u8(ef::NOTES_STATUS).u16(status.len() as i32).bytes(&status).u8(0).u8(0xAA);
+            }),
+        ),
+        (
+            "a log entry malformed, then one cut short",
+            ef::NOTES,
+            out(|o| {
+                o.u8(0).u8(2).u16(entry.len() as i32).bytes(&entry).u16(50).u8(0);
+            }),
+        ),
+        (
+            "a HEARD of no lines, then a byte past them",
+            ef::HEARD,
+            out(|o| {
+                o.u8(0).u8(0xAA);
+            }),
+        ),
+    ];
+    let wants = ["a note's value of tag 9", "a note's value of tag 9", "a HEARD of 0 lines"];
+    for ((what, kind, body), want) in cases.iter().zip(wants) {
+        let t = T::new();
+        t.hello();
+        t.entries(1, |b| entry_of(b, *kind, 5, body.as_slice()));
+        assert_eq!(ef::ERROR, t.last().kind, "{what}");
+        assert_eq!(want, rd(&t.last().body).str(), "{what}");
+        assert!(t.peer_closed(), "{what}");
+    }
+}
+
 #[test]
 fn a_second_open_of_a_seat_open_is_a_protocol_error() {
     both(a_second_open_of_a_seat_open_is_a_protocol_error_on);
@@ -917,6 +964,11 @@ fn a_status_is_worded_for_its_bots_owner_on() {
     assert_eq!("Login refused: online limit reached", r(ef::STATE_STOPPED, ef::END_REFUSED, 6, "refused: answer 6"));
     assert_eq!("Logged out: idle", r(ef::STATE_STOPPED, ef::END_CLOSED, 2, "logged out: idle"));
     assert_eq!("Banned", r(ef::STATE_STOPPED, ef::END_CLOSED, 6, "logged out: banned"));
+    assert_eq!(
+        "Logout refused: stays until it can log out",
+        r(ef::STATE_STOPPED, ef::END_DETACHED, 0, "let go of, its character held in the world"),
+        "a stop whose logout the world refused, its character left standing"
+    );
     assert_eq!("Script error: x is undefined", r(ef::STATE_FAULTED, ef::END_NONE, 0, "tick 41: x is undefined"));
     assert_eq!(
         "Out of CPU: a loop that never ends?",

@@ -66,6 +66,14 @@ public final class SocketTransport implements Transport {
      */
     private final Set<java.io.Closeable> preambles = ConcurrentHashMap.newKeySet();
     private static final java.util.concurrent.ScheduledThreadPoolExecutor DEADLINES = deadlines();
+    /** The connections every transport of the JVM holds at once, from their accept to their end. */
+    static final int MOST_CONNECTIONS = 32_768;
+    private static final Seats PROCESS_SEATS = new Seats(MOST_CONNECTIONS);
+    private volatile Seats seats = PROCESS_SEATS;
+    /** How long a connection has from its accept to its first packet that may be a login's. */
+    static final long LOGIN_MS = 30_000;
+    /** {@link #LOGIN_MS}; none for a test host, whose world's time is not the wall's. */
+    private volatile long loginMs;
 
     private static java.util.concurrent.ScheduledThreadPoolExecutor deadlines() {
         java.util.concurrent.ScheduledThreadPoolExecutor e = new java.util.concurrent.ScheduledThreadPoolExecutor(1,
@@ -95,6 +103,80 @@ public final class SocketTransport implements Transport {
     public SocketTransport(boolean hostGate, Consumer<String> log) {
         this.hostGate = hostGate;
         this.log = log;
+        this.loginMs = hostGate ? 0 : LOGIN_MS;
+    }
+
+    /**
+     * The connections accepted and not yet ended, of every transport of the JVM: past {@link #MOST_CONNECTIONS} one is
+     * closed as it is accepted, and the world never sees it. A deliberate deviation (design §2, D-connection-cap).
+     */
+    static final class Seats {
+        private final int most;
+        private final AtomicInteger held = new AtomicInteger();
+
+        Seats(int most) {
+            this.most = most;
+        }
+
+        /** A seat, or null while {@code most} are held. */
+        Seat take() {
+            if (held.incrementAndGet() > most) {
+                held.decrementAndGet();
+                return null;
+            }
+            return new Seat(this);
+        }
+    }
+
+    /** A connection's place in its {@link Seats}, given back once. */
+    static final class Seat {
+        private final Seats seats;
+        private final AtomicBoolean given = new AtomicBoolean();
+
+        Seat(Seats seats) {
+            this.seats = seats;
+        }
+
+        void give() {
+            if (given.compareAndSet(false, true)) {
+                seats.held.decrementAndGet();
+            }
+        }
+    }
+
+    /** At most {@code most} connections of this transport's at once, apart from the JVM's; for a test. */
+    void mostConnections(int most) {
+        this.seats = new Seats(most);
+    }
+
+    /** How long a connection has to send a packet that may be a login's; for a test. */
+    void loginMs(long ms) {
+        this.loginMs = ms;
+    }
+
+    /**
+     * Whether {@code f}, before a login, may be one: a packet of more than 10 bytes, or a forgotten password's of any
+     * length.
+     */
+    private static boolean mayLogIn(Frame f) {
+        return f.length() > 10 || f.opcode() == 4;
+    }
+
+    /**
+     * Ends {@code c} once {@link #loginMs} from its accept has gone by with no packet that may be a login's, the world
+     * seeing it closed. A deliberate deviation (design §2, D-login-deadline).
+     */
+    private void loginDeadline(Live c, long acceptedNanos) {
+        long ms = loginMs;
+        if (ms <= 0) {
+            return;
+        }
+        long left = ms - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - acceptedNanos);
+        DEADLINES.schedule(() -> {
+            if (!c.loginSeen()) {
+                c.abort();
+            }
+        }, Math.max(0, left), TimeUnit.MILLISECONDS);
     }
 
     /** Whose word on a connection's client is taken, for connections accepted from now on. */
@@ -224,6 +306,11 @@ public final class SocketTransport implements Transport {
                 continue;
             }
             long at = System.nanoTime();
+            Seat seat = seats.take();
+            if (seat == null) {
+                closeQuietly(s);
+                continue;
+            }
             try {
                 s.setTcpNoDelay(true);
             } catch (SocketException e) {
@@ -231,15 +318,18 @@ public final class SocketTransport implements Transport {
             }
             if (addresses.trusts(s.getInetAddress()) || botLinks != null && wire.webSocket()) {
                 Socket taken = s;
-                Thread.ofVirtual().name("upgrade-" + s.getPort()).start(() -> openTrusted(taken, wire, at));
+                Thread.ofVirtual().name("upgrade-" + s.getPort()).start(() -> openTrusted(taken, wire, at, seat));
                 continue;
             }
-            takeOn(new SocketConnection(nextOrdinal.getAndIncrement(), s, wire, TrustedPeers.host(s.getInetAddress()), null, at));
+            takeOn(new SocketConnection(nextOrdinal.getAndIncrement(), s, wire, TrustedPeers.host(s.getInetAddress()), null, at),
+                    seat);
         }
     }
 
-    private void takeOn(SocketConnection c) {
+    private void takeOn(SocketConnection c, Seat seat) {
+        c.seat = seat;
         accepted(c);
+        loginDeadline(c, c.acceptedNanos);
         Thread.ofVirtual().name("read-" + c.ordinal).start(c::readLoop);
         c.writer.start();
         if (closing) {
@@ -252,7 +342,7 @@ public final class SocketTransport implements Transport {
      * A trusted peer's WebSocket: opened before the world sees it, so that its client is the one the upgrade's headers
      * name ({@link TrustedPeers#resolve}); refused for a header it sends malformed, or an upgrade not done in time.
      */
-    private void openTrusted(Socket s, Wire wire, long at) {
+    private void openTrusted(Socket s, Wire wire, long at, Seat seat) {
         Wire.Link link = null;
         java.util.concurrent.ScheduledFuture<?> deadline = deadline(s);
         try {
@@ -274,14 +364,17 @@ public final class SocketTransport implements Transport {
         }
         if (host == null) {
             closeQuietly(s);
+            seat.give();
             return;
         }
         BotLinks bots = botLinks;
         if (bots != null && WebSocketWire.transportLink(link.subprotocol())) {
+            // A link is the bot transport's to bound from here on.
+            seat.give();
             bots.take(s, link, host);
             return;
         }
-        takeOn(new SocketConnection(nextOrdinal.getAndIncrement(), s, wire, host, link, at));
+        takeOn(new SocketConnection(nextOrdinal.getAndIncrement(), s, wire, host, link, at), seat);
     }
 
     /** Closes {@code c} once {@link #preambleMs} has gone by, unless cancelled; it is {@link #close}'s until then. */
@@ -344,22 +437,27 @@ public final class SocketTransport implements Transport {
                 continue;
             }
             long at = System.nanoTime();
+            Seat seat = seats.take();
+            if (seat == null) {
+                closeQuietly(ch);
+                continue;
+            }
             if (opener != null) {
                 SocketChannel taken = ch;
-                Thread.ofVirtual().name("open-" + ch.socket().getPort()).start(() -> open(taken, opener, at));
+                Thread.ofVirtual().name("open-" + ch.socket().getPort()).start(() -> open(taken, opener, at, seat));
                 continue;
             }
             if (addresses.proxyProtocol() != TrustedPeers.ProxyProtocol.OFF && trustedPeer(ch)) {
                 SocketChannel taken = ch;
-                Thread.ofVirtual().name("proxy-" + ch.socket().getPort()).start(() -> readProxyHeader(taken, at));
+                Thread.ofVirtual().name("proxy-" + ch.socket().getPort()).start(() -> readProxyHeader(taken, at, seat));
                 continue;
             }
-            takeOn(ch, null, null, null, at);
+            takeOn(ch, null, null, null, at, seat);
         }
     }
 
     /** A connection to a port with an opener: taken on once {@code opener} has opened it, else closed. */
-    private void open(SocketChannel ch, Opener opener, long at) {
+    private void open(SocketChannel ch, Opener opener, long at, Seat seat) {
         preambles.add(ch);
         if (closing) {
             closeQuietly(ch);
@@ -374,9 +472,10 @@ public final class SocketTransport implements Transport {
         }
         if (o == null || closing) {
             closeQuietly(ch);
+            seat.give();
             return;
         }
-        takeOn(ch, null, o.first(), o.note(), at);
+        takeOn(ch, null, o.first(), o.note(), at, seat);
     }
 
     private boolean trustedPeer(SocketChannel ch) {
@@ -389,7 +488,7 @@ public final class SocketTransport implements Transport {
      * names; with none, refused when {@code proxy_protocol} requires one, else its peer is its client and the bytes read
      * looking for one are its stream's first. Refused for a header malformed or not sent in time.
      */
-    private void readProxyHeader(SocketChannel ch, long at) {
+    private void readProxyHeader(SocketChannel ch, long at, Seat seat) {
         java.net.InetAddress peer = ch.socket().getInetAddress();
         ProxyHeader.Result r = null;
         String why = null;
@@ -428,16 +527,17 @@ public final class SocketTransport implements Transport {
                 log.accept("refusing a connection from " + peer.getHostAddress() + ": " + why);
             }
             closeQuietly(ch);
+            seat.give();
             return;
         }
-        takeOn(ch, host, first, null, at);
+        takeOn(ch, host, first, null, at, seat);
     }
 
     /**
      * Takes {@code ch} on: its client {@code host}, the peer when null; {@code first} the stream's bytes already read, when
      * any, which go to the world first; {@code opened} what its opener said of it; {@code at} when it was accepted.
      */
-    private void takeOn(SocketChannel ch, String host, byte[] first, Object opened, long at) {
+    private void takeOn(SocketChannel ch, String host, byte[] first, Object opened, long at, Seat seat) {
         TcpConnection c;
         try {
             ch.configureBlocking(false);
@@ -455,9 +555,12 @@ public final class SocketTransport implements Transport {
             } catch (IOException ignored) {
                 // closing anyway
             }
+            seat.give();
             return;
         }
+        c.seat = seat;
         accepted(c);
+        loginDeadline(c, at);
         if (first != null && first.length > 0 && !c.first(first)) {
             c.end();
         } else if (!c.shard.join(c)) {
@@ -640,6 +743,9 @@ public final class SocketTransport implements Transport {
     private interface Live extends Connection {
         void abort();
 
+        /** Whether it has sent a packet that may be a login's. */
+        boolean loginSeen();
+
         /** The port of the transport's the connection reached. */
         int listenPort();
     }
@@ -659,6 +765,20 @@ public final class SocketTransport implements Transport {
         final FrameDecoder decoder = new FrameDecoder();
         volatile boolean closed;
         final AtomicBoolean aborted = new AtomicBoolean();
+        /** Its place in the connections held, given back as it is aborted; null for none. */
+        volatile Seat seat;
+        volatile boolean loginSeen;
+
+        @Override
+        public boolean loginSeen() {
+            return loginSeen;
+        }
+
+        private void seen(Frame f) {
+            if (!loginSeen && mayLogIn(f)) {
+                loginSeen = true;
+            }
+        }
         /** The player it carries, once one has joined on it; for the log. */
         volatile String player;
 
@@ -865,16 +985,24 @@ public final class SocketTransport implements Transport {
             try {
                 Wire.Link in = link;
                 if (in == null) {
+                    // The upgrade, TLS handshake and head both, is done within the preamble's deadline or the
+                    // connection closes, a deliberate deviation (design §2, D-ws-upgrade-deadline).
+                    java.util.concurrent.ScheduledFuture<?> deadline = wire.webSocket() ? deadline(socket) : null;
                     try {
                         in = wire.open(socket);
                         link = in;
                     } finally {
+                        if (deadline != null) {
+                            deadline.cancel(false);
+                            preambles.remove(socket);
+                        }
                         opened.countDown();
                     }
                 }
                 int n;
                 while ((n = in.read(buf)) > 0) {
                     decoder.feed(buf, n, joined, f -> {
+                        seen(f);
                         sink.accept(new NetEvent.Read(this, f));
                         handled.addAndGet(f.wireBytes());
                     });
@@ -957,6 +1085,9 @@ public final class SocketTransport implements Transport {
             }
             out.add(ABORT);
             open.remove(this);
+            if (seat != null) {
+                seat.give();
+            }
         }
     }
 
@@ -983,6 +1114,20 @@ public final class SocketTransport implements Transport {
         final FrameDecoder decoder = new FrameDecoder();
         volatile boolean closed;
         final AtomicBoolean aborted = new AtomicBoolean();
+        /** Its place in the connections held, given back as it is aborted; null for none. */
+        volatile Seat seat;
+        volatile boolean loginSeen;
+
+        @Override
+        public boolean loginSeen() {
+            return loginSeen;
+        }
+
+        private void seen(Frame f) {
+            if (!loginSeen && mayLogIn(f)) {
+                loginSeen = true;
+            }
+        }
         /** The player it carries, once one has joined on it; for the log. */
         volatile String player;
 
@@ -1044,6 +1189,7 @@ public final class SocketTransport implements Transport {
          */
         boolean first(byte[] b) {
             decoder.feed(b, b.length, joined, f -> {
+                seen(f);
                 sink.accept(new NetEvent.Read(this, f));
                 handled.addAndGet(f.wireBytes());
             });
@@ -1179,6 +1325,9 @@ public final class SocketTransport implements Transport {
                 // already closed
             }
             open.remove(this);
+            if (seat != null) {
+                seat.give();
+            }
             shard.see(this);
         }
 
@@ -1266,6 +1415,7 @@ public final class SocketTransport implements Transport {
                         return;
                     }
                     decoder.feed(b.array(), n, joined, f -> {
+                        seen(f);
                         sink.accept(new NetEvent.Read(this, f));
                         handled.addAndGet(f.wireBytes());
                     });

@@ -37,6 +37,9 @@ import java.util.concurrent.CompletableFuture;
  * the account is online ({@code account online true|false}) or missing ({@code account noaccount true|false}), and
  * the recovery questions' previous and earlier passwords ({@code account previous|earlier <hex|~>}) and their answers
  * ({@code account answers <hex,...>}) as a recovery attempt reads them.
+ *
+ * <p>registration.script runs the same way for an authentic client's registration: {@code account exists <name>} gives
+ * the store an account of that name, {@code account registered <n>} the count of accounts its host made in the last hour.
  */
 public final class SecurityVectors {
     static final HexFormat HEX = HexFormat.of();
@@ -54,6 +57,8 @@ public final class SecurityVectors {
         String previous;
         String earlier;
         List<String> answers;
+        final java.util.Set<String> accounts = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        int registered;
 
         void say(String line) {
             PacketVectors.out.println("store " + line);
@@ -173,17 +178,42 @@ public final class SecurityVectors {
 
         @Override
         public CompletableFuture<Optional<fastrsc.server.persist.CharacterRow>> load(String username) {
-            throw new UnsupportedOperationException();
+            boolean found = accounts.contains(username);
+            say("load " + username + " -> " + (found ? "found" : "none"));
+            return answer("load", found ? Optional.of(row(accounts.size(), username, "", "0.0.0.0", 0, 0, new int[18], new int[18]))
+                    : Optional.empty());
         }
 
         @Override
         public CompletableFuture<fastrsc.server.persist.CharacterRow> create(fastrsc.server.persist.NewCharacter c) {
-            throw new UnsupportedOperationException();
+            say("create " + c.username() + " " + c.password() + " " + c.creationIp() + " " + c.lastIp() + " " + c.groupId() + " "
+                    + c.x() + " " + c.y() + " " + c.createdAt() + " " + c.lastLogin() + " " + java.util.Arrays.toString(c.level()) + " "
+                    + java.util.Arrays.toString(c.xp()));
+            CompletableFuture<fastrsc.server.persist.CharacterRow> f = answer("create",
+                    row(accounts.size() + 1, c.username(), c.password(), c.lastIp(), c.x(), c.y(), c.level(), c.xp()));
+            if (!f.isCompletedExceptionally()) {
+                accounts.add(c.username());
+            }
+            return f;
+        }
+
+        /** A row of the players table's defaults (core.sqlite:234-275), as a made account's reads. */
+        static fastrsc.server.persist.CharacterRow row(long id, String username, String password, String lastIp, int x, int y, int[] level,
+                int[] xp) {
+            long[] exp = new long[xp.length];
+            for (int i = 0; i < xp.length; i++) {
+                exp[i] = xp[i];
+            }
+            return new fastrsc.server.persist.CharacterRow(id, username, password, 10, x, y, 0, 0, lastIp, 0, 0, 0, level.clone(),
+                    level.clone(), exp, List.of(), List.of(), List.of(), new java.util.TreeMap<>(), new java.util.TreeMap<>(),
+                    java.util.Map.of(), new fastrsc.server.persist.CharacterRow.Appearance(2, 8, 14, 0, 1, 2, true), null, null, null,
+                    List.of(), List.of(), null, null, 0, 0, null);
         }
 
         @Override
         public CompletableFuture<Integer> registeredSince(String ip, long sinceSec) {
-            throw new UnsupportedOperationException();
+            say("registeredSince " + ip + " " + sinceSec + " -> " + registered);
+            return answer("registeredSince", registered);
         }
 
         @Override
@@ -288,6 +318,8 @@ public final class SecurityVectors {
             case "previous" -> store.previous = a[2].equals("~") ? null : texts(a[2])[0];
             case "earlier" -> store.earlier = a[2].equals("~") ? null : texts(a[2])[0];
             case "answers" -> store.answers = List.of(texts(a[2]));
+            case "exists" -> store.accounts.add(a[2]);
+            case "registered" -> store.registered = Integer.parseInt(a[2]);
             default -> throw new IllegalArgumentException(a[1]);
         }
     }

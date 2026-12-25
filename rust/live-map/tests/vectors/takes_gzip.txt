@@ -1,0 +1,141 @@
+case 0
+false
+case 1
+
+false
+case 1
+gzip
+true
+case 1
+GZip
+true
+case 1
+ gzip 
+true
+case 1
+deflate, gzip
+true
+case 2
+deflate
+gzip
+true
+case 1
+deflate
+false
+case 1
+gzip;q=0
+false
+case 1
+gzip;q=0.0
+false
+case 1
+gzip;q=0.000
+false
+case 1
+gzip;q=0.001
+true
+case 1
+gzip;q=1
+true
+case 1
+gzip; q=0
+false
+case 1
+gzip;q = 0
+false
+case 1
+gzip;q=.5
+true
+case 1
+gzip;q=
+false
+case 1
+gzip;q=x
+false
+case 1
+gzip;q=0x
+false
+case 1
+gzip;q=1.2.3
+NumberFormatException
+case 1
+gzip;q=0;q=1
+false
+case 1
+gzip;q=1;q=0
+false
+case 1
+gzip;level=0
+true
+case 1
+gzip;Q=0
+true
+case 1
+gzip;q=0, gzip
+false
+case 1
+gzip, gzip;q=0
+true
+case 1
+x;q=0, gzip;q=0.5
+true
+case 1
+;
+ArrayIndexOutOfBoundsException
+case 1
+;;
+ArrayIndexOutOfBoundsException
+case 1
+ ; 
+ArrayIndexOutOfBoundsException
+case 1
+deflate, ;
+ArrayIndexOutOfBoundsException
+case 1
+gzip, ;
+true
+case 1
+,gzip
+true
+case 1
+,,
+false
+case 1
+gzip;
+true
+case 1
+gzip;;q=0
+false
+case 1
+*
+false
+case 1
+x-gzip
+false
+case 1
+gzip\t
+true
+case 1
+\tgzip;q=0\t
+false
+case 1
+gzip;q=-0
+false
+case 1
+gzip;q=1e5
+true
+case 1
+gzip;q=0e5
+true
+case 1
+gzip;q=\u0660
+false
+case 1
+gzip;q=0.\u00a0
+false
+case 1
+gzip;q=.
+false
+case 1
+gzip;q=..
+NumberFormatException

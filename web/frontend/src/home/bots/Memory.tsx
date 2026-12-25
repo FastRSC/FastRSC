@@ -1,8 +1,6 @@
-import {useEffect, useMemo, useRef, useState} from "react";
+import {useEffect, useEffectEvent, useMemo, useRef, useState} from "react";
 import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
-import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
 import {ApiError, type Realm} from "../api";
-import {PageIcon} from "../icons";
 import {num} from "../numbers";
 import {RealmSwitch} from "../RealmSwitch";
 import {follow} from "../router";
@@ -13,6 +11,9 @@ import {editStore, fetchStores, readStore, type MemEdit, type StoreListed, type 
 import {CLEAR, botHref, botsHref, fullness, memoryHref, sameStore, sizeOf, storeExpr, storeLabel} from "./logic";
 import {MemoryTree} from "./MemoryTree";
 import "./bots.css";
+import {PageHead} from "../../ui/PageHead";
+import {SearchField} from "../../ui/SearchField";
+import {ConfirmButton} from "../../ui/ConfirmButton";
 
 const STORES_EVERY_MS = 10_000;
 
@@ -64,28 +65,23 @@ export function Memory({realms, realm, store}: {realms: readonly Realm[]; realm:
     const [shown, setShown] = useState<{key: string; store: StoreShown} | null>(null);
     const [note, setNote] = useState<{key: string; note: Note} | null>(null);
     const [busy, setBusy] = useState(false);
-    const [asking, setAsking] = useState(false);
     const [reads, setReads] = useState(0);
     const keyRef = useRef(chosenKey);
     useEffect(() => {
         keyRef.current = chosenKey;
     });
+    // The store by its key: `chosen` is a new object each render.
+    const readChosen = useEffectEvent(() => readStore(realm, chosen));
     useEffect(() => {
         let alive = true;
-        readStore(realm, chosen).then(
+        readChosen().then(
             (s) => alive && setShown({key: chosenKey, store: s}),
             (e: unknown) => alive && setNote({key: chosenKey, note: noteOf(e)}),
         );
         return () => {
             alive = false;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- the store by its key
     }, [chosenKey, reads]);
-    useEffect(() => {
-        if (!asking) return;
-        const t = setTimeout(() => setAsking(false), 4000);
-        return () => clearTimeout(t);
-    }, [asking]);
     const current = shown?.key === chosenKey ? shown.store : null;
     const shownNote = note?.key === chosenKey ? note.note : null;
     const valueMost = listed?.valueMost ?? 0;
@@ -142,15 +138,14 @@ export function Memory({realms, realm, store}: {realms: readonly Realm[]; realm:
 
     return (
         <main className="st-page bt-page mm-page">
-            <div className="page-head bt-head">
-                <a className="btn ghost icon" href={botsHref(realm)} onClick={follow} aria-label="Bots">
-                    <Icon name="back" />
-                </a>
-                <h1>
-                    <PageIcon name="layers" /> Memory
-                </h1>
-                {realms.length > 1 && <RealmSwitch realms={realms} shown={realm} href={(r) => memoryHref(r, null)} />}
-            </div>
+            <PageHead
+                back={{href: botsHref(realm), label: "Bots"}}
+                icon="layers"
+                title="Memory"
+                of={
+                    realms.length > 1 && <RealmSwitch realms={realms} shown={realm} href={(r) => memoryHref(r, null)} />
+                }
+            />
             <div className="mm-split">
                 <nav className="card mm-stores" aria-label="Stores">
                     {listed == null ? (
@@ -166,17 +161,12 @@ export function Memory({realms, realm, store}: {realms: readonly Realm[]; realm:
                             {groups.world.map(item)}
                             {groups.bots > 0 && <div className="mm-sep">Bots</div>}
                             {groups.bots > 8 && (
-                                <label className="field mm-find">
-                                    <Icon name="search" />
-                                    <ClearableInput
-                                        value={q}
-                                        aria-label="Bot"
-                                        placeholder="Bot"
-                                        spellCheck={false}
-                                        autoComplete="off"
-                                        onChange={(e) => setQ(e.target.value)}
-                                    />
-                                </label>
+                                <SearchField
+                                    className="mm-find"
+                                    label="Bot"
+                                    value={q}
+                                    onChange={(e) => setQ(e.target.value)}
+                                />
                             )}
                             {groups.bot.map(item)}
                         </>
@@ -214,21 +204,13 @@ export function Memory({realms, realm, store}: {realms: readonly Realm[]; realm:
                             <ReloadIcon />
                         </button>
                         {!readOnly && current && (
-                            <button
-                                type="button"
-                                className={"btn sm" + (asking ? " danger" : " ghost")}
+                            <ConfirmButton
+                                className="sm"
+                                ghost
+                                label="Clear"
                                 disabled={busy || sizeOf(current.tree) === 0}
-                                onClick={() => {
-                                    if (!asking) {
-                                        setAsking(true);
-                                        return;
-                                    }
-                                    setAsking(false);
-                                    send([CLEAR]);
-                                }}
-                            >
-                                {asking ? "Clear?" : "Clear"}
-                            </button>
+                                onConfirm={() => send([CLEAR])}
+                            />
                         )}
                     </div>
                     {shownNote && (

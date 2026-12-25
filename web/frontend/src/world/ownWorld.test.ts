@@ -9,6 +9,7 @@ import {
     drawnShots,
     drawnWorld,
     interestSlots,
+    interestWanted,
     ownCandidatesOf,
 } from "./ownWorld.ts";
 import {tileDirection} from "./own/landscape.ts";
@@ -20,6 +21,28 @@ void test("an INTEREST keeps each name in its slot, frees a slot for one gone an
     assert.deepEqual(interestSlots(["", "Bravo"], ["Bravo", "Charlie"]), ["Charlie", "Bravo"]);
     assert.deepEqual(interestSlots(["Alpha", "Bravo"], ["Alpha"]), ["Alpha"]);
     assert.deepEqual(interestSlots([], ["a", "b", "c"], 2), ["a", "b"]);
+});
+
+void test("the INTEREST asks for the address's own character wherever the camera is, then those near it", () => {
+    const cam = {x: 120, z: 648};
+    const own = [
+        {name: "Near", x: 130, z: 650},
+        {name: "Bot", x: 277, z: 649},
+        {name: "Far", x: 400, z: 100},
+    ];
+    assert.deepEqual(interestWanted([null, null, "Bot"], own, cam, 72, 944, new Set()), ["Bot", "Near"]);
+    assert.deepEqual(interestWanted([null, null, null], own, cam, 72, 944, new Set()), ["Near"], "else only the near");
+    assert.deepEqual(interestWanted(["Near", null, "near"], own, null, 72, 944, new Set()), ["Near"], "each once");
+    assert.deepEqual(
+        interestWanted([null, null, "Bot"], own, cam, 72, 944, new Set(["bot"])),
+        ["Near"],
+        "one broken waits",
+    );
+    assert.deepEqual(
+        interestWanted([], [{name: "Upstairs", x: 125, z: 944 + 650}], cam, 72, 944, new Set()),
+        ["Upstairs"],
+        "a floor's rows are its tiles",
+    );
 });
 
 const row = (serverIndex: number, x: number, z: number, more: Partial<MapEntity> = {}): MapEntity => ({

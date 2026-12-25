@@ -1,0 +1,26 @@
+[package]
+name = "fastrsc-map-bake"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# rsc-map-renderer's `map-bake` (`openrsc.mapbake`): a world's map baked ahead of its host, and the bake as a host reads it.
+[lib]
+name = "fastrsc_map_bake"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-account-data = { path = "../account-data" }
+fastrsc-game-data = { path = "../game-data" }
+fastrsc-java = { path = "../java" }
+fastrsc-map = { path = "../map" }
+fastrsc-map2d = { path = "../map2d" }
+fastrsc-nav = { path = "../nav" }
+# The console log's zone, the host's as the JVM reads it (console_log).
+fastrsc-server = { path = "../server", default-features = false, features = ["host"] }
+fastrsc-world3d-bake = { path = "../world3d-bake" }
+sha2 = { version = "0.10", default-features = false }
+
+[dev-dependencies]
+fastrsc-world = { path = "../world" }

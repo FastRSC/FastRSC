@@ -32,6 +32,31 @@ pub(crate) struct Bound {
     pub(crate) plugin: Cell<Option<StreamId>>,
 }
 
+impl Bound {
+    /// The three set for a body's run, each put back as it was once the guard goes: as the run returns or unwinds.
+    pub(crate) fn bind(&self, made_for: Option<PlayerId>, draw: Draw, plugin: Option<StreamId>) -> impl Drop + '_ {
+        struct Unbound<'a> {
+            bound: &'a Bound,
+            made_for: Option<PlayerId>,
+            draw: Option<Draw>,
+            plugin: Option<StreamId>,
+        }
+        impl Drop for Unbound<'_> {
+            fn drop(&mut self) {
+                self.bound.made_for.set(self.made_for);
+                *self.bound.draw.borrow_mut() = self.draw.take();
+                self.bound.plugin.set(self.plugin);
+            }
+        }
+        Unbound {
+            bound: self,
+            made_for: self.made_for.replace(made_for),
+            draw: self.draw.replace(Some(draw)),
+            plugin: self.plugin.replace(plugin),
+        }
+    }
+}
+
 /// `Script.acting` (Script.java:133-140): the running script's player, else the player the event now running was
 /// made for.
 pub(crate) fn acting(cx: &Cx) -> Option<PlayerId> {
@@ -101,4 +126,27 @@ pub fn npcsay(cx: &Cx, player: Option<Player>, npc: Option<Npc>, messages: &[imp
 /// task has none of.
 pub fn random(cx: &Cx, low: i32, high: i32) -> Result<i32> {
     crate::eng::api::util::rsc::data_conversions::random_on(cx, draw_stream(cx)?, low, high)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What a content event's body binds is put back as a panic unwinds out of the body.
+    #[test]
+    fn a_body_that_panics_leaves_the_binding_as_it_found_it() {
+        let mut streams = fastrsc_server::rng::Streams::seeded(1);
+        let (outer, inner) = (streams.stream("outer", 1), streams.stream("inner", 1));
+        let bound = Bound::default();
+        bound.plugin.set(Some(outer));
+        let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _bound = bound.bind(None, Draw::Stream(inner), Some(inner));
+            assert_eq!(bound.plugin.get(), Some(inner));
+            panic!("a bug in the body");
+        }));
+        assert!(unwound.is_err());
+        assert_eq!(bound.plugin.get(), Some(outer));
+        assert!(bound.draw.borrow().is_none());
+        assert_eq!(bound.made_for.get(), None);
+    }
 }

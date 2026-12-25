@@ -1,7 +1,16 @@
 // Nets shrimps, cooks them on the kitchen's range once the pack is full, and
 // banks them, after FishCookV2.
 
-import {buyOne, fish, inventoryFull, sleep} from "@fastrsc/library";
+import {
+    buyOne,
+    Camp,
+    earnCoins,
+    fish,
+    inventoryFull,
+    retreat,
+    Shop,
+    sleep,
+} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -32,6 +41,11 @@ const spots = SceneryId.FISH_NET_BAIT;
 const netLevel = spots.level;
 const raw: Items = [ItemId.RAW_SHRIMP, ItemId.RAW_ANCHOVIES];
 const burnt: Items = ItemId.BURNT_FISH;
+// The coins for a net from Port Sarim: the toll at Al Kharid's gate each way,
+// and the net.
+const tripCoins = 25;
+/** It has had them since it last had a net. */
+let funded = false;
 const spotX = 88;
 const spotY = 716;
 // The kitchen's range, looked up once: in view it is the range as the bot
@@ -53,7 +67,7 @@ const loadout: Loadout = {
 export function onTick(): Action {
     return (
         getTackle() ??
-        retreat() ??
+        retreat(spotX, spotY) ??
         shedBurnt() ??
         cook() ??
         bot.ensureLoadout(loadout) ??
@@ -63,18 +77,22 @@ export function onTick(): Action {
     );
 }
 
-/** Attacked, it walks back to the spot as soon as the game lets it. */
-function retreat(): Action {
-    return (bot.opponent ?? bot.playerOpponent)
-        ? bot.walkTo(spotX, spotY)
-        : done();
-}
-
-/** The tackle: the bank's, else bought at the general store. */
+/**
+ * The net: the bank's, else bought at Gerrant's in Port Sarim, the nearest to
+ * sell one, past Al Kharid's toll gate; the coins for the trip fought for
+ * first, from Al Kharid's men.
+ */
 function getTackle(): Action {
-    return bot.count(tackle) == 0 && bot.banked(tackle) == 0
-        ? buyOne(tackle, NpcId.SHOPKEEPER_ALKHARID, 55, 683)
-        : done();
+    if (bot.count(tackle) > 0 || bot.banked(tackle) != 0) {
+        if (funded) funded = false;
+        return done();
+    }
+    if (!funded) {
+        if (bot.count(ItemId.COINS) < tripCoins)
+            return earnCoins(tripCoins, Camp.AL_KHARID_MEN);
+        funded = true;
+    }
+    return buyOne(tackle, Shop.GERRANT);
 }
 
 /** Drops burnt fish. */

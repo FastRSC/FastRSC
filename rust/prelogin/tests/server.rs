@@ -85,3 +85,42 @@ fn what_a_world_reads_is_what_java_reads() {
     }
     assert_eq!(seen.len(), 6, "every kind of case is in the file: {:?}", seen);
 }
+
+/// The data root's pair decrypts through the vetted implementation, blinded and in constant time, to the bytes the
+/// textbook operation gives for every block: short, long, negative and past the modulus.
+#[test]
+fn a_pair_decrypts_blinded_to_the_textbook_bytes() {
+    use fastrsc_java::SplittableRandom;
+    use num_bigint::{BigInt, Sign};
+    let resources = concat!(env!("CARGO_MANIFEST_DIR"), "/../../launcher-rs/resources");
+    let read = |f: &str| std::fs::read_to_string(format!("{resources}/{f}")).expect("the key");
+    let keys = RsaKeys::from_pem(&read("login-rsa.pem"), &read("login-rsa.pub.pem")).expect("the pair");
+    assert!(keys.constant_time(), "the pair is the vetted implementation's");
+    let toy = RsaKeys::new(BigUint::from(65537u32), BigUint::from(3233u32), BigUint::from(2753u32));
+    let mut r = SplittableRandom::new(0x5eed);
+    let n = BigInt::from_biguint(Sign::Plus, keys.modulus.clone());
+    for i in 0..400 {
+        let len = 1 + (r.next_int_bound(80) as usize);
+        let block: Vec<u8> = (0..len).map(|_| r.next_int() as u8).collect();
+        let mut c = BigInt::from_signed_bytes_be(&block) % &n;
+        if c.sign() == Sign::Minus {
+            c += &n;
+        }
+        let plain = keys.decrypt(&block).expect("a block decrypts");
+        let back = keys.encrypt(&plain);
+        assert_eq!(BigInt::from_signed_bytes_be(&back), c, "block {i} of {len} bytes");
+        assert!(BigInt::from_signed_bytes_be(&plain).sign() != Sign::Minus, "block {i}: unsigned");
+        assert_eq!(toy.decrypt(&block[..1]), Ok(toy_textbook(block[0])), "the toy pair, block {i}");
+    }
+}
+
+fn toy_textbook(b: u8) -> Vec<u8> {
+    use num_bigint::{BigInt, Sign};
+    let n = BigInt::from(3233);
+    let mut c = BigInt::from_signed_bytes_be(&[b]) % &n;
+    if c.sign() == Sign::Minus {
+        c += &n;
+    }
+    let m = c.to_biguint().expect("non-negative").modpow(&BigUint::from(2753u32), &BigUint::from(3233u32));
+    BigInt::from_biguint(Sign::Plus, m).to_signed_bytes_be()
+}

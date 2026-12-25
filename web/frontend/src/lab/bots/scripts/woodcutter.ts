@@ -2,7 +2,7 @@
 // chops with a dragon woodcutting axe when it has one; on Radium, which has
 // none, with the others, and it packs a sleeping bag.
 
-import {buyOne, eat, gather, lowHP, sleep} from "@fastrsc/library";
+import {buyOne, eat, gather, lowHP, Shop, sleep} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -91,12 +91,12 @@ function fight(): Action {
 }
 
 /**
- * An axe: the bank's, else the cheapest Bob sells, bought with coins from
- * goblins.
+ * An axe: the bank's, else the cheapest Bob sells, in Lumbridge. Nearer, East
+ * Ardougne's general store sells an iron axe alone, at some 70 coins.
  */
 function getAxe(): Action {
     return bot.count(axes) == 0 && bot.banked(axes) == 0
-        ? buyOne(axes, NpcId.BOB, 124, 669)
+        ? buyOne(axes, Shop.BOB)
         : done();
 }
 

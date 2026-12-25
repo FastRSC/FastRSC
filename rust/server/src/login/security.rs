@@ -221,7 +221,7 @@ impl Logins {
             let (current, legacy) = (stored.password, stored.salt);
             let asks_old = cx.world.player(p).profile.old_password_on_change;
             let (check_current, check_legacy) = (current.clone(), legacy.clone());
-            logins.compute(
+            logins.hash(
                 cx,
                 move || {
                     if !asks_old {
@@ -253,7 +253,7 @@ impl Logins {
                         let hash = cx.world.player(p).username_hash;
                         let stream = cx.world.streams.stream(purpose::BCRYPT_SALT, hash);
                         let salt = super::bcrypt::gensalt(BCRYPT_WORK_FACTOR, &mut cx.world.streams, stream)?;
-                        logins.compute(
+                        logins.hash(
                             cx,
                             move || passwords::hash_password(Some(&new_password), Some(&legacy), &salt),
                             move |logins, cx, hashed| {
@@ -276,6 +276,7 @@ impl Logins {
                                             // No login here keeps a verified password, so none is forgotten
                                             // (Logins.java:2238).
                                             if logins.account_recovery {
+                                                // The row holds no hash: a deliberate deviation (design §2, U113).
                                                 logins.player_security_change(
                                                     cx,
                                                     p,
@@ -309,8 +310,8 @@ impl Logins {
     /// With `account_recovery` off it is answered as for an account that has never set its questions: every field
     /// filled, then "Recovery questions set successfully!", the five salts drawn as a set that kept them draws them,
     /// so the stream moves as the recorded server's. Nothing is kept, so a second set is answered as the first, where
-    /// upstream's submits a change of them or refuses one while a change is pending: a deliberate deviation (design
-    /// §2, D-security-details-unkept).
+    /// upstream's submits a change of them or refuses one while a change is pending:
+    /// a deliberate deviation (design §2, D-security-details-unkept).
     pub(super) fn change_recovery_request(
         &mut self,
         cx: &mut Cx<'_>,
@@ -421,7 +422,7 @@ impl Logins {
         }
         let answers: Vec<String> = (0..5).map(|i| nth(&given, i).cloned()).collect::<Result<_, _>>()?;
         let username = cx.world.player(p).username.clone();
-        self.compute(
+        self.hash(
             cx,
             move || {
                 let mut hashed = Vec::with_capacity(5);
@@ -536,9 +537,9 @@ impl Logins {
     }
 
     /// CHANGE_RECOVERY_REQUEST's test (SecuritySettingsHandler.java:66-72, Logins.java:2047-2069): with no pending
-    /// change, or one fourteen days old, the screen; else "You have pending recovery questions to get applied".
-    /// With `account_recovery` off no questions are kept, so none is ever pending: a deliberate deviation (design
-    /// §2, D-security-details-unkept).
+    /// change, or one fourteen days old, the screen; else "You have pending recovery questions to get applied". With
+    /// `account_recovery` off no questions are kept, so none is ever pending:
+    /// a deliberate deviation (design §2, D-security-details-unkept).
     pub fn recovery_screen(&mut self, cx: &mut Cx<'_>, p: PlayerId, screen: Screen) -> Result<(), Fault> {
         if !self.account_recovery {
             return screen(cx.world);

@@ -101,7 +101,7 @@ class PlayBrowserTest {
     @Test
     void playedFromTheMapItsClicksAreTheClientsPackets() throws Exception {
         worlds = new FakeWorlds(() -> f);
-        game = new StockGuiBrowserTest.Game(worlds.endpoint("radium-1", "radium"));
+        game = new StockGuiBrowserTest.Game(worlds, "radium-1", "radium");
         f = WebFixture.gameData(dir, "map.link_origin = " + worlds.origin());
         f.query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) SELECT 1, id, '1', 1, true,"
                 + " now() + interval '1 hour', now(), 'radium-1' FROM realms WHERE name = 'radium' ON CONFLICT (number) DO UPDATE"

@@ -127,7 +127,7 @@ fn value(o: &mut String, r: &mut In, names: Names) -> Result<(), Malformed> {
         }
         5 => {
             let n = r.u16()? as usize;
-            quote(o, &String::from_utf8_lossy(&r.bytes(n)?));
+            quote(o, &fastrsc_java::string::decode_utf8(&r.bytes(n)?));
         }
         6 => {
             let kind = r.u8()?;
@@ -201,6 +201,7 @@ pub fn templates(ir: &str) -> String {
             let from = s.at;
             s.skip_value()?;
             if key == "templates" {
+                // Units of a Rust string, cut at a JSON delimiter: whole characters, which Java's substring keeps.
                 return Ok(Some(String::from_utf16_lossy(&units[from..s.at])));
             }
             s.space();
@@ -252,6 +253,13 @@ pub fn parts(templates: &str) -> Vec<Vec<String>> {
     read.unwrap_or_default()
 }
 
+/// UTF-16 units as Java's `String` holds them, each lone surrogate, which a `\u` escape may give (BotNotes.java:287)
+/// and a bot's template may hold (bot_lang's ir.rs), as `?`: what the driver writes of it where a status kept reaches
+/// the store (BotNotes.java:93, HostedDesired.java:327).
+fn java_text(units: &[u16]) -> String {
+    char::decode_utf16(units.iter().copied()).map(|c| c.unwrap_or('?')).collect()
+}
+
 /// A reader of JSON text, in UTF-16 units as Java's is: its strings read, any other value stepped over. Err where
 /// Java's throws.
 struct Scan<'a> {
@@ -289,7 +297,7 @@ impl Scan<'_> {
             let c = self.char_at(self.at)?;
             self.at += 1;
             if c == b'"' as u16 {
-                return Ok(String::from_utf16_lossy(&o));
+                return Ok(java_text(&o));
             }
             if c != b'\\' as u16 {
                 o.push(c);

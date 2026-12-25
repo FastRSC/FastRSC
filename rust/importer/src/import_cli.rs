@@ -225,10 +225,22 @@ pub fn conf(w: &World) -> Result<ServerConfig, String> {
 pub fn raw(w: &World) -> Result<ConfSettings, String> {
     let conf: PathBuf =
         if Path::new(&w.conf).is_absolute() { PathBuf::from(&w.conf) } else { w.data_root.join(&w.conf) };
+    let connections = w.data_root.join("connections.conf");
     Ok(ConfSettings::empty()
-        .read(&w.data_root.join("connections.conf"))
-        .map_err(|e| e.to_string())?
+        .read(&connections)
+        .map_err(|e| read_failed(&connections, &e))?
         .read(&conf)
-        .map_err(|e| e.to_string())?
+        .map_err(|e| read_failed(&conf, &e))?
         .r#override(&w.overrides_map()))
+}
+
+/// The message of what `Files.readAllLines` throws for `file`: its path for one missing or forbidden, the decoder's for
+/// one not UTF-8.
+fn read_failed(file: &Path, e: &std::io::Error) -> String {
+    match e.kind() {
+        std::io::ErrorKind::NotFound | std::io::ErrorKind::PermissionDenied => file.display().to_string(),
+        std::io::ErrorKind::IsADirectory => "Is a directory".to_string(),
+        std::io::ErrorKind::InvalidData => "Input length = 1".to_string(),
+        _ => format!("{}: {e}", file.display()),
+    }
 }

@@ -1,6 +1,6 @@
 // Mines iron and banks the ore.
 
-import {buyOne, eat, gather, lowHP, sleep} from "@fastrsc/library";
+import {buyOne, eat, gather, lowHP, Shop, sleep} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -63,10 +63,10 @@ function fight(): Action {
     return bot.walkTo(75, 544);
 }
 
-/** A pickaxe: the bank's, else bought from Bob with coins from goblins. */
+/** A pickaxe: the bank's, else bought from Bob in Lumbridge. */
 function getPickaxe(): Action {
     return bot.count(pickaxes) == 0 && bot.banked(pickaxes) == 0
-        ? buyOne(pickaxes, NpcId.BOB, 124, 669)
+        ? buyOne(pickaxes, Shop.BOB)
         : done();
 }
 

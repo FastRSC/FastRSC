@@ -100,3 +100,24 @@ fn the_feed_is_the_hubs_world_and_its_watch_the_feeds() {
     map.close();
     assert!(lines.lock().unwrap().is_empty(), "{:?}", lines.lock().unwrap());
 }
+
+/// A feed with nothing to read closes at once: its thread's wait for a frame is interrupted (MapFeed.java:88-97).
+#[test]
+fn an_idle_feed_closes_without_waiting_out_its_poll() {
+    let feed = Arc::new(WorldFeed::new(
+        Identity { world: 1, realm: "radium".to_string(), name: "1".to_string(), interval: 1 },
+        DEFAULT_TICK_MS,
+        Arc::new(|_: &str| {}),
+    ));
+    let hub = Arc::new(MapHub::new(
+        ViewScope::Everything,
+        PublicIds::new(ROUND_KEYS, 777),
+        Arc::new(|| 1_000_000),
+        Arc::new(|_: &str| {}),
+    ));
+    let mut map = MapFeed::new(feed, 1, hub, Arc::new(|_: &str| {}));
+    std::thread::sleep(Duration::from_millis(50));
+    let t = std::time::Instant::now();
+    map.close();
+    assert!(t.elapsed() < Duration::from_millis(200), "closed in {:?}", t.elapsed());
+}

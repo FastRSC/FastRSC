@@ -561,6 +561,7 @@ public final class CombatVectors {
             case "pdmg" -> act("pdmg", () -> combat.damage(p(a[1]), n(a[2])));
             case "ndmg" -> act("ndmg", () -> combat.damage(npc(a[1]), n(a[2])));
             case "xp" -> act("xp", () -> experience.award(p(a[1]), n(a[2]), n(a[3]), b(a[4]), b(a[5])));
+            case "xpq" -> act("xpq", () -> experience.awardQuest(p(a[1]), n(a[2]), n(a[3]), b(a[4])));
             case "xpd" -> act("xpd",
                     () -> experience.award(p(a[1]), new int[] {n(a[3]), n(a[4]), n(a[5]), n(a[6])}, n(a[2]), b(a[7])));
             case "setxp" -> act("setxp", () -> experience.setExperience(p(a[1]), n(a[2]), Long.parseLong(a[3])));

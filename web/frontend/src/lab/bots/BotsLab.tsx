@@ -1,4 +1,4 @@
-import {memo, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
+import {memo, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {
     fetchFloorComponents,
     type SharedCamera,
@@ -70,6 +70,8 @@ import {RoutePanel, type HintShown, type RouteEnd, type RouteShown} from "../pla
 import {routeMarksOverlay} from "../planner/marks.ts";
 import {routePoints, type RoutesAnswer} from "../planner/routes.ts";
 import type {Tile} from "../planner/walker.ts";
+import {Select} from "../../ui/Select";
+import {readStored, writeStored} from "../../stored.ts";
 
 const SPEEDS = [1, 2, 4, 16, 64];
 /** The view's height in tiles as it opens on the bot. */
@@ -85,50 +87,25 @@ const ROUTE_FIT = 160;
 /** Whether the files' tree is shown, as the page was last left. */
 const TREE_KEY = "fastrsc.lab.tree";
 
-function treeStored(): boolean {
-    try {
-        return localStorage.getItem(TREE_KEY) !== "closed";
-    } catch {
-        return true;
-    }
-}
-
-function storeTree(open: boolean): void {
-    store(TREE_KEY, open ? "open" : "closed");
-}
+const treeStored = (): boolean => readStored(TREE_KEY) !== "closed";
+const storeTree = (open: boolean): void => writeStored(TREE_KEY, open ? "open" : "closed");
 
 /** How much of the run's diagnostics shows: the CPU strip and the last tick's numbers, all of it, or a line. */
 type DiagSize = "compact" | "full" | "closed";
 const DIAG_KEY = "fastrsc.lab.diag";
 
 function diagStored(): DiagSize {
-    const s = stored(DIAG_KEY);
+    const s = readStored(DIAG_KEY);
     return s === "full" || s === "closed" ? s : "compact";
 }
 
-function stored(key: string): string | null {
-    try {
-        return localStorage.getItem(key);
-    } catch {
-        return null;
-    }
-}
-
-function store(key: string, value: string): void {
-    try {
-        localStorage.setItem(key, value);
-    } catch {
-        // A browser without storage starts as new each time.
-    }
-}
-
 /** The browser's storage, for the bots' memory. */
-const KEPT: Kept = {getItem: stored, setItem: store};
+const KEPT: Kept = {getItem: readStored, setItem: writeStored};
 
 /** The bots a folder's runs start with, in their order, as the page last left them: a name and a script each. */
 function fleetStored(key: string): BotSpec[] {
     try {
-        const saved = JSON.parse(stored(`${key}fleet`) ?? "[]") as unknown;
+        const saved = JSON.parse(readStored(`${key}fleet`) ?? "[]") as unknown;
         if (!Array.isArray(saved)) return [];
         return saved.flatMap((b: unknown) => {
             const {name, entry} = (b ?? {}) as Partial<BotSpec>;
@@ -151,12 +128,12 @@ function editorStored(key: string, files: Files): Editor {
     const there = (t: unknown): t is string => typeof t === "string" && (files.has(t) || BUILT_INS.includes(t));
     let saved: {tabs?: unknown; active?: unknown} = {};
     try {
-        saved = JSON.parse(stored(`${key}tabs`) ?? "{}") as typeof saved;
+        saved = JSON.parse(readStored(`${key}tabs`) ?? "{}") as typeof saved;
     } catch {
         // Not ours: started again.
     }
     const tabs = Array.isArray(saved.tabs) ? saved.tabs.filter(there) : [];
-    const run = stored(`${key}run`);
+    const run = readStored(`${key}run`);
     return {
         tabs,
         active: there(saved.active) && tabs.includes(saved.active) ? saved.active : (tabs[0] ?? null),
@@ -350,7 +327,7 @@ export function BotsLab({
     const [diagSize, setDiagSize] = useState<DiagSize>(diagStored);
     const sizeDiag = (d: DiagSize) => {
         setDiagSize(d);
-        store(DIAG_KEY, d);
+        writeStored(DIAG_KEY, d);
     };
     // The run's scriptConfig as it started, which its ticks never read again: an edit of it waits for a Restart.
     const [startConfig, setStartConfig] = useState<string | null>(null);
@@ -410,10 +387,6 @@ export function BotsLab({
             else w?.[0](m.answer);
         } else if (m.k === "error") setFailed(m.message);
     };
-    const heardRef = useRef(heardOfRun);
-    useEffect(() => {
-        heardRef.current = heardOfRun;
-    });
     // The snapshot the page has taken and not yet drawn: the worker is told once a render has drawn it (worker.ts
     // `drawn`).
     const undrawnRef = useRef<Snapshot | null>(null);
@@ -433,35 +406,34 @@ export function BotsLab({
         worker.postMessage({k: "drawn"} satisfies ToWorker);
         undrawnRef.current = null;
     });
+    // What the worker says, read with the page as it is when it comes: the realm, the roots, the run's callbacks.
+    const heard = useEffectEvent((m: FromWorker) => {
+        if (m.k === "tick") {
+            if (m.memory) keepMemory(KEPT, m.memory.saved, m.realm);
+            if (passedOver(m)) return;
+            if (m.at && !cameraRef.current) cameraRef.current = {x: m.at.x, z: m.at.y % FLOOR_ROWS, zoom: ZOOM};
+            setLatest(take(m));
+        } else if (m.k === "listening") {
+            worker.postMessage({k: "boot", realm, root: roots[realm] ?? ""} satisfies ToWorker);
+        } else if (m.k === "nobots") {
+            setNoBots(true);
+        } else if (m.k === "booted") {
+            bootedRef.current = true;
+            setBooted(true);
+            firstOpenRef.current();
+        } else heardOfRun(m);
+    });
     useEffect(() => {
-        const heard = (e: MessageEvent<FromWorker>) => {
-            const m = e.data;
-            if (m.k === "tick") {
-                if (m.memory) keepMemory(KEPT, m.memory.saved, m.realm);
-                if (passedOver(m)) return;
-                if (m.at && !cameraRef.current) cameraRef.current = {x: m.at.x, z: m.at.y % FLOOR_ROWS, zoom: ZOOM};
-                setLatest(take(m));
-            } else if (m.k === "listening") {
-                worker.postMessage({k: "boot", realm, root: roots[realm] ?? ""} satisfies ToWorker);
-            } else if (m.k === "nobots") {
-                setNoBots(true);
-            } else if (m.k === "booted") {
-                bootedRef.current = true;
-                setBooted(true);
-                firstOpenRef.current();
-            } else heardRef.current(m);
-        };
+        const onMessage = (e: MessageEvent<FromWorker>) => heard(e.data);
         // A worker whose code did not load says nothing of itself.
         const lost = () => setFailed("The world could not start");
-        worker.addEventListener("message", heard);
+        worker.addEventListener("message", onMessage);
         worker.addEventListener("error", lost);
         return () => {
-            worker.removeEventListener("message", heard);
+            worker.removeEventListener("message", onMessage);
             worker.removeEventListener("error", lost);
             worker.terminate();
         };
-        // The worker is the page's, as are the roots.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [worker]);
 
     // The files last sent to the run: an edit sends them again only when a text changed.
@@ -518,7 +490,7 @@ export function BotsLab({
     const keepFleet = (next: BotSpec[]) => {
         setFleet(next);
         const w = wsRef.current;
-        if (w) store(`${w.folder.key}fleet`, JSON.stringify(next));
+        if (w) writeStored(`${w.folder.key}fleet`, JSON.stringify(next));
     };
     /**
      * A new run, its first bot running the script at `path` from the start, the others theirs, paused unless `play`: from the seed typed, else a
@@ -647,7 +619,7 @@ export function BotsLab({
 
     // The editor kept for the next visit.
     useEffect(() => {
-        if (ws) store(`${ws.folder.key}tabs`, JSON.stringify({tabs: shownTabs, active: shownActive}));
+        if (ws) writeStored(`${ws.folder.key}tabs`, JSON.stringify({tabs: shownTabs, active: shownActive}));
     }, [ws, shownTabs, shownActive]);
 
     /** `tab` shown, opened at the tabs' end when it is not open. */
@@ -678,7 +650,7 @@ export function BotsLab({
     };
     const pickRun = (path: string | null) => {
         setRunConfig(path);
-        if (ws) store(`${ws.folder.key}run`, path ?? "");
+        if (ws) writeStored(`${ws.folder.key}run`, path ?? "");
     };
     /** The script at `path` picked to run: a new run of it, not started, where it runs in the realm. */
     const loadScript = (path: string) => {
@@ -784,7 +756,7 @@ export function BotsLab({
     );
     const paths = useMemo(() => [...files.keys()], [files]);
     const conflict = openPath === null ? null : (ws?.files.get(openPath)?.conflict ?? null);
-    const poke = (p: Poke) => tell({k: "poke", poke: p});
+    const poke = useStable((p: Poke) => tell({k: "poke", poke: p}));
     const editCharacter = useStable((edit: StaffEdit) => {
         const n = ++editsRef.current;
         tell({k: "character", n, edit});
@@ -843,8 +815,7 @@ export function BotsLab({
                 });
             return out;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- tell and its wrappers post to the one worker
-    }, [botName, realm]);
+    }, [botName, realm, poke, editCharacter]);
     const closePicker = useMemo(() => () => setSpawnAt(null), []);
     /** A route hint's "no route" in the Route panel: its ends, every route known, judged for its tick's state. */
     const openHint = (tick: number, hint: NonNullable<LogLine["hint"]>) => {
@@ -1106,27 +1077,24 @@ export function BotsLab({
                             }}
                         />
                     )}
-                    <span className="bl-select">
-                        <select
-                            aria-label="Run configuration"
-                            className="bl-runconfig"
-                            value={target ?? ""}
-                            onChange={(e) => {
-                                if (e.target.value !== "") loadScript(e.target.value);
-                            }}
-                        >
-                            {target === null && <option value="">No script</option>}
-                            {[...new Set([...scripts, ...(target !== null ? [target] : [])])].map((p) => (
-                                <option key={p} value={p}>
-                                    {p}
-                                    {scriptRealms.get(p)
-                                        ? ` · ${(scriptRealms.get(p) ?? []).map((r) => REALM_NAMES[r]).join(", ")}`
-                                        : ""}
-                                </option>
-                            ))}
-                        </select>
-                        <Icon name="chev" />
-                    </span>
+                    <Select
+                        className="bl-select"
+                        label="Run configuration"
+                        value={target ?? ""}
+                        onChange={(v) => {
+                            if (v !== "") loadScript(v);
+                        }}
+                    >
+                        {target === null && <option value="">No script</option>}
+                        {[...new Set([...scripts, ...(target !== null ? [target] : [])])].map((p) => (
+                            <option key={p} value={p}>
+                                {p}
+                                {scriptRealms.get(p)
+                                    ? ` · ${(scriptRealms.get(p) ?? []).map((r) => REALM_NAMES[r]).join(", ")}`
+                                    : ""}
+                            </option>
+                        ))}
+                    </Select>
                 </div>
                 <div className="bl-group">
                     <button
@@ -1415,17 +1383,19 @@ export function BotsLab({
                                             spellCheck={false}
                                             onChange={(e) => setAdding({...adding, name: e.target.value})}
                                         />
-                                        <select
-                                            aria-label="Script"
+                                        <Select
+                                            sm
+                                            className="bl-add-script"
+                                            label="Script"
                                             value={adding.entry}
-                                            onChange={(e) => setAdding({...adding, entry: e.target.value})}
+                                            onChange={(entry) => setAdding({...adding, entry})}
                                         >
                                             {scripts.map((p) => (
                                                 <option key={p} value={p}>
                                                     {p}
                                                 </option>
                                             ))}
-                                        </select>
+                                        </Select>
                                         <button type="submit" disabled={!files.has(adding.entry)}>
                                             Add
                                         </button>

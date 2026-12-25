@@ -241,6 +241,10 @@ pub fn run(dir: &Path) -> Res<String> {
             reference_ticks(win, jvm, v, &mut worlds);
         }
     }
+    ticks_of_recording(dir)?;
+    for w in worlds.iter_mut() {
+        rust_ticks(&dir.join(servers::TICKS).join(format!("{}.tsv", w.world)), w)?;
+    }
     for line in lines(&dir.join("schedstat.tsv"))? {
         let f = split(&line);
         let mut name: Option<String> = None;
@@ -709,6 +713,59 @@ fn reference_ticks(window: &str, jvm: &str, v: &mut JvmWindow, worlds: &mut [Wor
             }
         }
     }
+}
+
+/// Each world's ticks as `fastrsc-frec ticks --out` writes them, from the Rust daemon's recording, once.
+fn ticks_of_recording(dir: &Path) -> Res<()> {
+    let (frec, ticks) = (dir.join(servers::FREC), dir.join(servers::TICKS));
+    if !frec.is_dir() || ticks.is_dir() {
+        return Ok(());
+    }
+    let r = fastrsc_frec::read::open(&[frec]).map_err(Error)?;
+    std::fs::create_dir_all(&ticks)?;
+    for (world, tsv) in fastrsc_frec::export::ticks(&r, &fastrsc_frec::export::Filter::default()) {
+        std::fs::write(ticks.join(format!("{world}.tsv")), tsv)?;
+    }
+    Ok(())
+}
+
+/// The Rust daemon's ticks of one world (its recording's), those that started in the window: each tick's length,
+/// its phases, its bytes flushed and allocated, and its game thread's time on a CPU and on a run queue, which stand for
+/// the JVM's schedstat probe. Nothing where the world wrote no trace.
+fn rust_ticks(file: &Path, w: &mut WorldWindow) -> Res<()> {
+    let mut rows = lines(file)?.into_iter();
+    let Some(head) = rows.next() else {
+        return Ok(());
+    };
+    let names = split(&head);
+    let at = |n: &str| names.iter().position(|c| *c == n).ok_or_else(|| Error(format!("{}: no {n}", file.display())));
+    let (start, nanos, cpu, wait, flushed) = (at("start_ms")?, at("nanos")?, at("cpu")?, at("wait")?, at("flushed")?);
+    let allocated = at("allocated")?;
+    let mut phases = [0usize; PHASES.len()];
+    for (i, ph) in
+        ["between", "events", "npc_ai", "player_ticks", "global", "logouts", "updates", "cleanup"].iter().enumerate()
+    {
+        phases[i] = at(ph)?;
+    }
+    for line in rows {
+        let f = split(&line);
+        if f[0] == names[0] {
+            continue;
+        }
+        let t = long(f[start])?;
+        if t < w.from || t >= w.to {
+            continue;
+        }
+        w.ticks.push(long(f[nanos])?);
+        for (i, &c) in phases.iter().enumerate() {
+            w.phases[i] += long(f[c])?;
+        }
+        w.flushed += long(f[flushed])?;
+        w.allocated += long(f[allocated])?.max(0);
+        w.sched_cpu = w.sched_cpu.max(0) + long(f[cpu])?;
+        w.sched_wait = w.sched_wait.max(0) + long(f[wait])?;
+    }
+    Ok(())
 }
 
 /// `Files.readAllLines`: UTF-8, failing on a malformed byte.

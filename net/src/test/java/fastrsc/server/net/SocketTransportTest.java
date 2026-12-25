@@ -2,6 +2,7 @@ package fastrsc.server.net;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -206,6 +207,97 @@ class SocketTransportTest {
             s.close();
             closed.await(5, TimeUnit.SECONDS);
             awaitNoWriters(t);
+        } finally {
+            t.close();
+        }
+    }
+
+    /**
+     * A WebSocket peer that has not finished its upgrade, TLS handshake and head both, by the preamble's deadline is
+     * closed, the world seeing it accepted and closed, a deliberate deviation (design §2, D-ws-upgrade-deadline).
+     */
+    @Test
+    void an_upgrade_not_done_in_time_closes_the_connection() throws Exception {
+        CountDownLatch closed = new CountDownLatch(1);
+        SocketTransport t = new SocketTransport(true, line -> {});
+        t.preambleMs(300);
+        t.start(0, e -> {
+            if (e instanceof NetEvent.Closed) {
+                closed.countDown();
+            }
+        });
+        int port = t.listen(0, new WebSocketWire(NetFixtures::tls));
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.getOutputStream().write("GET / HTTP/1.1\r\nHost: x\r\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            assertNotNull(t.awaitAccepted(s.getPort(), s.getLocalPort(), 5000));
+            assertTrue(closed.await(5, TimeUnit.SECONDS), "closed at the deadline");
+            s.setSoTimeout(5000);
+            assertEquals(-1, s.getInputStream().read(), "the socket closed");
+        } finally {
+            t.close();
+        }
+    }
+
+    /**
+     * Past the most connections held at once, one is closed as it is accepted, the world never told of it; one that
+     * ended gives its place back. A deliberate deviation (design §2, D-connection-cap).
+     */
+    @Test
+    void past_the_most_connections_held_one_is_closed_as_it_is_accepted() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger accepted = new java.util.concurrent.atomic.AtomicInteger();
+        SocketTransport t = new SocketTransport(true, line -> {});
+        t.mostConnections(2);
+        t.start(0, e -> {
+            if (e instanceof NetEvent.Accepted) {
+                accepted.incrementAndGet();
+            }
+        });
+        Socket a = new Socket("127.0.0.1", t.port());
+        try (Socket b = new Socket("127.0.0.1", t.port())) {
+            assertNotNull(t.awaitAccepted(a.getPort(), a.getLocalPort(), 5000));
+            assertNotNull(t.awaitAccepted(b.getPort(), b.getLocalPort(), 5000));
+            try (Socket c = new Socket("127.0.0.1", t.port())) {
+                c.setSoTimeout(5000);
+                assertEquals(-1, c.getInputStream().read(), "the third closed as it is accepted");
+            }
+            assertEquals(2, accepted.get(), "the world told of the first two alone");
+            a.close();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (t.openByWire()[0] > 1 && System.nanoTime() < deadline) {
+                Thread.sleep(5);
+            }
+            try (Socket d = new Socket("127.0.0.1", t.port())) {
+                assertNotNull(t.awaitAccepted(d.getPort(), d.getLocalPort(), 5000), "the first's place taken again");
+            }
+        } finally {
+            a.close();
+            t.close();
+        }
+    }
+
+    /**
+     * A connection that sends no packet that may be a login's within the deadline of its accept is closed, the world
+     * seeing it closed; one that sent a login's in time stays. A deliberate deviation (design §2, D-login-deadline).
+     */
+    @Test
+    void a_connection_with_no_login_packet_in_time_is_closed() throws Exception {
+        SocketTransport t = new SocketTransport(true, line -> {});
+        t.loginMs(300);
+        t.start(0, e -> {});
+        try (Socket idle = new Socket("127.0.0.1", t.port()); Socket login = new Socket("127.0.0.1", t.port())) {
+            Connection i = t.awaitAccepted(idle.getPort(), idle.getLocalPort(), 5000);
+            Connection l = t.awaitAccepted(login.getPort(), login.getLocalPort(), 5000);
+            idle.getOutputStream().write(OPENING);
+            login.getOutputStream().write(concat(OPENING, frame(0, new byte[20])));
+            idle.setSoTimeout(5000);
+            assertEquals(-1, idle.getInputStream().read(), "closed at the deadline");
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (!i.closed() && System.nanoTime() < deadline) {
+                Thread.sleep(5);
+            }
+            assertTrue(i.closed(), "the world sees it closed");
+            Thread.sleep(600);
+            assertFalse(l.closed(), "the connection that sent a login's packet stays");
         } finally {
             t.close();
         }

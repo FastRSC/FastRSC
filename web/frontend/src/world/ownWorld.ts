@@ -334,6 +334,35 @@ export function ownCandidatesOf(
 }
 
 /**
+ * The names the INTEREST wants, in order: `first` (the character the page plays, the one it follows, the one its address
+ * names), then the candidates within `reach` tiles of the camera's centre (`floorRows` a floor's rows); none of
+ * `broken`'s (lower-cased).
+ */
+export function interestWanted(
+    first: readonly (string | null)[],
+    candidates: readonly {name: string; x: number; z: number}[],
+    cam: {x: number; z: number} | null,
+    reach: number,
+    floorRows: number,
+    broken: ReadonlySet<string>,
+): string[] {
+    const near = candidates.filter(
+        (c) =>
+            cam != null && Math.abs(c.x - cam.x) <= reach && Math.abs((c.z % floorRows) - (cam.z % floorRows)) <= reach,
+    );
+    const firsts = first.filter((n): n is string => n != null);
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const n of [...firsts, ...near.map((c) => c.name)]) {
+        const lc = n.toLowerCase();
+        if (seen.has(lc) || broken.has(lc)) continue;
+        seen.add(lc);
+        out.push(n);
+    }
+    return out;
+}
+
+/**
  * The INTEREST's names by slot: each name kept in its slot, a name no longer wanted leaving its slot free (""), a new
  * one in the first free slot; at most `max`, and no free slot last.
  */

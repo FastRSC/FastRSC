@@ -309,6 +309,7 @@ pub fn sleep_words(
     use super::sleep_painter::AwtPainter;
     use fastrsc_world::config::ConfigException;
     let server = data_root.join("conf").join("server");
+    // A word list of the operator's, a deliberate deviation (design §2, D-sleepword-words): else words.list.
     let words = if sleepwords.words.is_some() {
         super::sleepword_list::read_file(&sleepwords.words_file(data_root))?
     } else {

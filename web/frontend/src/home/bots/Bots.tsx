@@ -1,12 +1,10 @@
-import {useMemo, useState} from "react";
-import {Tooltip} from "@rsc-map-renderer/world3d";
-import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
-import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
+import {memo, useMemo, useState} from "react";
+import {Tooltip} from "@rsc-map-renderer/world3d/ui/Tooltip.tsx";
 import type {Me, Realm} from "../api";
 import {PageIcon} from "../icons";
 import {sortClick, type Sort} from "../logic";
 import {num} from "../numbers";
-import {Popdown} from "../Popdown";
+import {Popdown} from "../../ui/Popdown";
 import {RealmSwitch} from "../RealmSwitch";
 import {follow, navigate} from "../router";
 import {Sk} from "../Skeleton";
@@ -37,6 +35,10 @@ import {StatusFirst} from "./NoteViews";
 import {StatePill} from "./StatePill";
 import {liveKey, useHosted, useHostedLive} from "./useHosted";
 import "./bots.css";
+import {Empty} from "../../ui/Empty";
+import {Select} from "../../ui/Select";
+import {PageHead} from "../../ui/PageHead";
+import {SearchField} from "../../ui/SearchField";
 
 const STATES: StateFilter[] = ["running", "faulted", "starting", "stopped", "none"];
 
@@ -46,7 +48,15 @@ const STATES: StateFilter[] = ["running", "faulted", "starting", "stopped", "non
  * than its owner saved, and Assign, which opens its form over the page under its button. `realm` the address's, else the first with a
  * bot.
  */
-export function Bots({me, realms, realm: asked}: {me: Me; realms: readonly Realm[]; realm: string | null}) {
+export const Bots = memo(function Bots({
+    me,
+    realms,
+    realm: asked,
+}: {
+    me: Me;
+    realms: readonly Realm[];
+    realm: string | null;
+}) {
     const hosted = useHosted();
     const readOnly = isViewAsTab();
     const [q, setQ] = useState("");
@@ -84,23 +94,24 @@ export function Bots({me, realms, realm: asked}: {me: Me; realms: readonly Realm
     const files = hosted.scripts?.files ?? null;
     return (
         <main className="st-page bt-page">
-            <div className="page-head bt-head">
-                <h1>
-                    <PageIcon name="bot" /> Bots
-                </h1>
-                {realms.length > 1 && (
-                    <RealmSwitch
-                        realms={realms}
-                        shown={realm}
-                        href={botsHref}
-                        onPick={(r) => {
-                            setWorld(null);
-                            setAssigning(null);
-                            navigate(botsHref(r));
-                        }}
-                    />
-                )}
-                <span className="spacer" />
+            <PageHead
+                icon="bot"
+                title="Bots"
+                of={
+                    realms.length > 1 && (
+                        <RealmSwitch
+                            realms={realms}
+                            shown={realm}
+                            href={botsHref}
+                            onPick={(r) => {
+                                setWorld(null);
+                                setAssigning(null);
+                                navigate(botsHref(r));
+                            }}
+                        />
+                    )
+                }
+            >
                 {realm && (
                     <a className="btn" href={memoryHref(realm, null)} onClick={follow}>
                         <PageIcon name="layers" size={14} />
@@ -111,51 +122,42 @@ export function Bots({me, realms, realm: asked}: {me: Me; realms: readonly Realm
                     <PageIcon name="code" size={14} />
                     Lab
                 </a>
-            </div>
+            </PageHead>
             <section className="card st-card bt-card">
                 <div className="st-tools">
-                    <label className="field st-find bt-find">
-                        <Icon name="search" />
-                        <ClearableInput
-                            value={q}
-                            aria-label="Name or script"
-                            placeholder="Name or script"
-                            spellCheck={false}
-                            autoComplete="off"
-                            onChange={(e) => setQ(e.target.value)}
-                        />
-                    </label>
-                    <label className="field select-field bt-filter">
-                        <select
-                            aria-label="World"
-                            value={world ?? ""}
-                            onChange={(e) => setWorld(e.target.value === "" ? null : Number(e.target.value))}
-                        >
-                            <option value="">All worlds</option>
-                            {worlds.map((w) => (
-                                <option key={w} value={w}>
-                                    World {w}
-                                </option>
-                            ))}
-                        </select>
-                        <Icon name="chev" />
-                    </label>
-                    <label className="field select-field bt-filter">
-                        <select
-                            aria-label="State"
-                            value={state}
-                            onChange={(e) => setState(e.target.value as StateFilter)}
-                        >
-                            <option value="">All states</option>
-                            {STATES.map((s) => (
-                                <option key={s} value={s}>
-                                    {STATE_LABEL[s === "" ? "none" : s]}
-                                    {counts ? ` (${num(counts[s === "" ? "none" : s])})` : ""}
-                                </option>
-                            ))}
-                        </select>
-                        <Icon name="chev" />
-                    </label>
+                    <SearchField
+                        className="st-find bt-find"
+                        label="Name or script"
+                        value={q}
+                        onChange={(e) => setQ(e.target.value)}
+                    />
+                    <Select
+                        className="bt-filter"
+                        label="World"
+                        value={world ?? ""}
+                        onChange={(v) => setWorld(v === "" ? null : Number(v))}
+                    >
+                        <option value="">All worlds</option>
+                        {worlds.map((w) => (
+                            <option key={w} value={w}>
+                                World {w}
+                            </option>
+                        ))}
+                    </Select>
+                    <Select
+                        className="bt-filter"
+                        label="State"
+                        value={state}
+                        onChange={(v) => setState(v as StateFilter)}
+                    >
+                        <option value="">All states</option>
+                        {STATES.map((s) => (
+                            <option key={s} value={s}>
+                                {STATE_LABEL[s === "" ? "none" : s]}
+                                {counts ? ` (${num(counts[s === "" ? "none" : s])})` : ""}
+                            </option>
+                        ))}
+                    </Select>
                     <PhoneSort columns={BOT_COLUMNS} sort={sort} onSort={setSort} />
                 </div>
                 <SortHead
@@ -196,7 +198,7 @@ export function Bots({me, realms, realm: asked}: {me: Me; realms: readonly Realm
                                                     <span className="bt-path">{b.entry}</span>
                                                     {file?.stuck && (
                                                         <Tooltip content={file.stuck}>
-                                                            <span className="bt-tag warn">Stuck</span>
+                                                            <span className="tag warn">Stuck</span>
                                                         </Tooltip>
                                                     )}
                                                 </>
@@ -265,7 +267,7 @@ export function Bots({me, realms, realm: asked}: {me: Me; realms: readonly Realm
                             </div>
                         );
                     })}
-                    {list?.length === 0 && <div className="st-empty muted">—</div>}
+                    {list?.length === 0 && <Empty />}
                 </div>
                 {list && here && (
                     <div className="ch-foot num">
@@ -275,4 +277,4 @@ export function Bots({me, realms, realm: asked}: {me: Me; realms: readonly Realm
             </section>
         </main>
     );
-}
+});

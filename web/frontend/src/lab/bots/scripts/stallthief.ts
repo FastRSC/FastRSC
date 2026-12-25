@@ -32,6 +32,10 @@ const stallX = 544;
 const stallY = 599;
 const bankX = 551;
 const bankY = 607;
+// How far from the tiles beside the stall it picks one: from farther it walks
+// to the stall, as a tile `bot.reachable` does not find is searched for again
+// each tick, the farther the dearer.
+const pickFrom = 8;
 // The stall, full or emptied, looked up once: in view as the bot sees it, from
 // afar as the map places it.
 const stall = bot.sceneryAt(stallX, stallY, stalls);
@@ -50,6 +54,8 @@ const ring: [number, number][] = [];
 // again each tick it walks there. One not found is asked again: from too far
 // the search gives up.
 const reached: boolean[] = [];
+// The ring's tile last picked as the hidden one (`search`): -1 for none.
+let kept = -1;
 
 export function onTick(): Action {
     return (
@@ -80,13 +86,16 @@ function heal(): Action {
 
 /**
  * Steals from a tile beside the stall no watcher sees, walking to the nearest
- * such; with every tile seen, waits on the nearest till one is not.
+ * such; with every tile seen, waits on the nearest till one is not. With none
+ * reached, it walks to the stall.
  */
 function steal(): Action {
     if (!stall) return bot.walkTo(stallX, stallY + 2);
     spot(stall);
     if (hiddenX < 0)
-        return nearX >= 0 ? (bot.walkTo(nearX, nearY) ?? idle()) : idle();
+        return nearX >= 0
+            ? (bot.walkTo(nearX, nearY) ?? idle())
+            : bot.walkTo(stallX, stallY + 2);
     if (bot.x != hiddenX || bot.y != hiddenY)
         return bot.walkTo(hiddenX, hiddenY);
     if (stall.def != SceneryId.STALL_BAKERS) return idle();
@@ -96,13 +105,25 @@ function steal(): Action {
 /**
  * The tiles beside the stall the bot can get to: the nearest, and the nearest
  * no watcher sees; of those as near, the first going east, then south. With a
- * hidden one, the nearest is not looked for.
+ * hidden one, the nearest is not looked for. Farther from the ring than
+ * `pickFrom`, neither.
  */
 function spot(stall: Scenery): void {
     hiddenX = -1;
     hiddenY = -1;
     nearX = -1;
     nearY = -1;
+    const away = Math.max(
+        stall.x - 1 - bot.x,
+        bot.x - stall.x - stall.def.width,
+        stall.y - 1 - bot.y,
+        bot.y - stall.y - stall.def.height,
+    );
+    if (away <= pickFrom) spotWithin(stall);
+}
+
+/** `spot` within `pickFrom` of the ring. */
+function spotWithin(stall: Scenery): void {
     // No tile is nearer than the bot's own: beside the stall, it is the
     // nearest, and the nearest hidden one when none sees it. The stall's own
     // tiles are blocked, so within the ring's bounds is on it.
@@ -124,6 +145,33 @@ function spot(stall: Scenery): void {
  * time.
  */
 function search(tiles: [number, number][]): void {
+    if (keeps(tiles)) {
+        hiddenX = tiles[kept][0];
+        hiddenY = tiles[kept][1];
+    } else searchAll(tiles);
+}
+
+/**
+ * Whether the hidden tile it picked stays its goal: while no watcher sees it.
+ * One picked anew as it walks turns its walk, a new walk each time, and of two
+ * as near it may turn to and fro and never get to either.
+ */
+function keeps(tiles: [number, number][]): boolean {
+    if (kept < 0) return false;
+    const t = tiles[kept];
+    if (
+        !bot.seenBy(t[0], t[1], [
+            {npcIds: owner, range: ownerRange},
+            {npcIds: guard, range: guardRange},
+        ])
+    )
+        return true;
+    kept = -1;
+    return false;
+}
+
+/** `search` through all the tiles. */
+function searchAll(tiles: [number, number][]): void {
     const seen = bot.seenBy(tiles, [
         {npcIds: owner, range: ownerRange},
         {npcIds: guard, range: guardRange},
@@ -158,6 +206,7 @@ function nearestOf(tiles: [number, number][], seen: readonly boolean[]): void {
         if (reach(hidden)) {
             hiddenX = t[0];
             hiddenY = t[1];
+            kept = hidden;
         } else byDistance(tiles, seen);
     } else if (nearX < 0 && nearest >= 0) {
         const t = tiles[nearest];
@@ -213,6 +262,7 @@ function byDistance(tiles: [number, number][], seen: readonly boolean[]): void {
                         hidden = d;
                         hiddenX = t[0];
                         hiddenY = t[1];
+                        kept = i;
                     }
                 }
             }

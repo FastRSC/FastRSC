@@ -2,7 +2,8 @@
 //! SecurityVectors.java ran security.script on the PacketVectors world, its security the server's `Logins` on a
 //! store that keeps one account's security rows in memory, and wrote every line; the same script runs here through
 //! the packet handlers and [`Logins`], and every line is compared. recovery.script runs the same way: a forgotten
-//! password's questions and a recovery attempt from a connection with no player, through [`Logins::submit`].
+//! password's questions and a recovery attempt from a connection with no player, through [`Logins::submit`], and
+//! registration.script an authentic client's registration from one.
 
 #[path = "support/packet_run.rs"]
 mod packet_run;
@@ -73,6 +74,10 @@ struct Rows {
     previous: Option<String>,
     earlier: Option<String>,
     answers: Option<Vec<String>>,
+    /// The accounts the store holds, by name in any case.
+    accounts: Vec<String>,
+    /// The accounts the host made in the last hour.
+    registered: i32,
 }
 
 /// One account's security rows, each call written.
@@ -210,16 +215,44 @@ impl CharacterStore for Store {
         self.answer("addRecoveryAttempt", ())
     }
 
-    fn load(&self, _username: &str) -> Completion<Option<RowRef>> {
-        unimplemented!()
+    fn load(&self, username: &str) -> Completion<Option<RowRef>> {
+        let rows = self.rows();
+        let found = rows.accounts.iter().any(|a| a.eq_ignore_ascii_case(username));
+        let id = rows.accounts.len() as i64;
+        drop(rows);
+        say(format!("store load {username} -> {}", if found { "found" } else { "none" }));
+        self.answer("load", found.then(|| row(id, username, "", "0.0.0.0", 0, 0, vec![0; 18], &[0; 18])))
     }
 
-    fn create(&self, _c: NewCharacter) -> Completion<RowRef> {
-        unimplemented!()
+    fn create(&self, c: NewCharacter) -> Completion<RowRef> {
+        let list = |v: &[i32]| format!("[{}]", v.iter().map(i32::to_string).collect::<Vec<_>>().join(", "));
+        say(format!(
+            "store create {} {} {} {} {} {} {} {} {} {} {}",
+            c.username,
+            c.password,
+            c.creation_ip,
+            c.last_ip,
+            c.group_id,
+            c.x,
+            c.y,
+            c.created_at,
+            c.last_login,
+            list(&c.level),
+            list(&c.xp)
+        ));
+        let failing = self.rows().failing.as_deref() == Some("create");
+        let id = self.rows().accounts.len() as i64 + 1;
+        let f = self.answer("create", row(id, &c.username, &c.password, &c.last_ip, c.x, c.y, c.level.clone(), &c.xp));
+        if !failing {
+            self.rows().accounts.push(c.username);
+        }
+        f
     }
 
-    fn registered_since(&self, _ip: &str, _since_sec: i64) -> Completion<i32> {
-        unimplemented!()
+    fn registered_since(&self, ip: &str, since_sec: i64) -> Completion<i32> {
+        let registered = self.rows().registered;
+        say(format!("store registeredSince {ip} {since_sec} -> {registered}"));
+        self.answer("registeredSince", registered)
     }
 
     fn usernames(&self) -> Completion<Vec<String>> {
@@ -239,6 +272,55 @@ impl CharacterStore for Store {
     }
 
     fn close(&self) {}
+}
+
+/// A row of the players table's defaults (core.sqlite:234-275), as a made account's reads.
+#[allow(clippy::too_many_arguments)]
+fn row(id: i64, username: &str, password: &str, last_ip: &str, x: i32, y: i32, level: Vec<i32>, xp: &[i32]) -> RowRef {
+    use fastrsc_server::persist::character_row::{Appearance, CacheMap, CharacterRow, Counts, Settings};
+    Arc::new(CharacterRow {
+        id,
+        username: username.to_string(),
+        password: password.to_string(),
+        group_id: 10,
+        x,
+        y,
+        created_at: 0,
+        last_login: 0,
+        last_ip: last_ip.to_string(),
+        fatigue: 0,
+        combat_style: 0,
+        quest_points: 0,
+        max_level: level.clone(),
+        level,
+        xp: CharacterRow::xp(xp),
+        inventory: Vec::new(),
+        equipment: Vec::new(),
+        bank: Vec::new(),
+        cache: CacheMap::new(),
+        quests: Vec::new(),
+        kills: Vec::new(),
+        appearance: Appearance {
+            hair_colour: 2,
+            top_colour: 8,
+            trouser_colour: 14,
+            skin_colour: 0,
+            head_sprite: 1,
+            body_sprite: 2,
+            male: true,
+        },
+        counts: Counts { pk_kills: 0, pk_deaths: 0, npc_kills: 0 },
+        settings: Settings::DEFAULT,
+        iron_man: None,
+        friends: Vec::new(),
+        ignores: Vec::new(),
+        presets: None,
+        exp_caps: None,
+        account_version: 0,
+        account_banned: 0,
+        user_flags: Default::default(),
+        recovery_change_set: 0,
+    })
 }
 
 /// The server's `Logins` and what it works with.
@@ -506,69 +588,78 @@ fn account(s: &Security, a: &[&str]) {
         "previous" => rows.previous = text(a[2]),
         "earlier" => rows.earlier = text(a[2]),
         "answers" => rows.answers = texts(a[2]),
+        "exists" => rows.accounts.push(a[2].to_string()),
+        "registered" => rows.registered = a[2].parse().unwrap(),
         other => panic!("no such field: {other}"),
     }
 }
 
 #[test]
 fn recovery_from_a_connection_with_no_player() {
+    connections("recovery", include_str!("vectors/recovery.script"), include_str!("vectors/recovery.txt"));
+}
+
+/// An authentic client's registration from a connection with no player, its lines Java's (registration.script):
+/// U163's blank password and name of hash 0 answered UNSUCCESSFUL, a deliberate deviation (design §2, U163), and
+/// 190's packet refused, a deliberate deviation (design §2, U65).
+#[test]
+fn authentic_registration_from_a_connection_with_no_player() {
+    connections("registration", include_str!("vectors/registration.script"), include_str!("vectors/registration.txt"));
+}
+
+/// A script of connections with no player, each line against Java's.
+fn connections(name: &str, script: &str, expected: &str) {
     let mut state: Option<Security> = None;
     let mut keys: Option<Arc<RsaKeys>> = None;
-    let mut logged = false;
-    replay_with(
-        "recovery",
-        include_str!("vectors/recovery.script"),
-        include_str!("vectors/recovery.txt"),
-        &mut |run, out, a| {
-            if !logged {
+    replay_with(name, script, expected, &mut |run, out, a| {
+        let say = |s: String| out.borrow_mut().push(s);
+        match a[0] {
+            "rsa" => {
+                let n = |t: &str| t.parse::<BigUint>().unwrap();
+                keys = Some(Arc::new(RsaKeys::new(n(a[1]), n(a[2]), n(a[3]))));
+            }
+            "security" => {
+                // Each world is the script's own: its log and the store's lines go to the script's lines.
                 OUT.with(|o| *o.borrow_mut() = Some(out.clone()));
                 run.world.log_to(Box::new(Lines(out.clone())));
-                logged = true;
+                state = Some(security_with(run, a, keys.clone().expect("rsa first")));
             }
-            let say = |s: String| out.borrow_mut().push(s);
-            match a[0] {
-                "rsa" => {
-                    let n = |t: &str| t.parse::<BigUint>().unwrap();
-                    keys = Some(Arc::new(RsaKeys::new(n(a[1]), n(a[2]), n(a[3]))));
-                }
-                "security" => state = Some(security_with(run, a, keys.clone().expect("rsa first"))),
-                "stored" => stored(run, state.as_ref().expect("security first"), a),
-                "storefail" => state.as_ref().expect("security first").store.rows().failing = Some(a[1].to_string()),
-                "account" => account(state.as_ref().expect("security first"), a),
-                "connect" => {
-                    let s = state.as_mut().expect("security first");
-                    let conn = Conn {
-                        ordinal: a[1].parse().unwrap(),
-                        host: a[2].to_string(),
-                        port: a[3].parse().unwrap(),
-                        client: if a[4] == "custom" { Client::Custom } else { Client::Authentic },
-                        out: out.clone(),
-                    };
-                    s.pre.on(&mut run.world, NetEvent::Accepted(Box::new(conn))).expect("accepted");
-                }
-                "frame" => {
-                    let s = state.as_mut().expect("security first");
-                    let k: u32 = a[1].parse().unwrap();
-                    let payload = unhex(a[3]);
-                    let length = payload.len() as i32;
-                    s.pre.session_mut(k).expect("connected").login_frame =
-                        Some(Frame::read(a[2].parse().unwrap(), payload, length, false));
-                    let mut cx = LoginCx { world: &mut run.world, pre: &mut s.pre, countdown: &s.countdown };
-                    if let Err(e) = s.logins.submit(&mut cx, k) {
-                        say(format!("frame {}", thrown(&e)));
-                    }
-                }
-                "run" => {
-                    let s = state.as_mut().expect("security first");
-                    let mut cx = LoginCx { world: &mut run.world, pre: &mut s.pre, countdown: &s.countdown };
-                    if let Err(e) = s.logins.run_between_ticks(&mut cx) {
-                        say(format!("run {}", thrown(&e)));
-                    }
-                    run.dump(out);
-                }
-                _ => return false,
+            "stored" => stored(run, state.as_ref().expect("security first"), a),
+            "storefail" => state.as_ref().expect("security first").store.rows().failing = Some(a[1].to_string()),
+            "account" => account(state.as_ref().expect("security first"), a),
+            "connect" => {
+                let s = state.as_mut().expect("security first");
+                let conn = Conn {
+                    ordinal: a[1].parse().unwrap(),
+                    host: a[2].to_string(),
+                    port: a[3].parse().unwrap(),
+                    client: if a[4] == "custom" { Client::Custom } else { Client::Authentic },
+                    out: out.clone(),
+                };
+                s.pre.on(&mut run.world, NetEvent::Accepted(Box::new(conn))).expect("accepted");
             }
-            true
-        },
-    );
+            "frame" => {
+                let s = state.as_mut().expect("security first");
+                let k: u32 = a[1].parse().unwrap();
+                let payload = unhex(a[3]);
+                let length = payload.len() as i32;
+                s.pre.session_mut(k).expect("connected").login_frame =
+                    Some(Frame::read(a[2].parse().unwrap(), payload, length, false));
+                let mut cx = LoginCx { world: &mut run.world, pre: &mut s.pre, countdown: &s.countdown };
+                if let Err(e) = s.logins.submit(&mut cx, k) {
+                    say(format!("frame {}", thrown(&e)));
+                }
+            }
+            "run" => {
+                let s = state.as_mut().expect("security first");
+                let mut cx = LoginCx { world: &mut run.world, pre: &mut s.pre, countdown: &s.countdown };
+                if let Err(e) = s.logins.run_between_ticks(&mut cx) {
+                    say(format!("run {}", thrown(&e)));
+                }
+                run.dump(out);
+            }
+            _ => return false,
+        }
+        true
+    });
 }

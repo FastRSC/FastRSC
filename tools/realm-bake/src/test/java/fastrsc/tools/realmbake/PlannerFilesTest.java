@@ -2,6 +2,7 @@ package fastrsc.tools.realmbake;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -82,6 +83,33 @@ class PlannerFilesTest {
         assertEquals(List.of("cut", "edges", "lbl", "paid", "sites", "sitelist"), List.copyOf(files.keySet()));
         assertEquals("walkovs", Files.readString(files.get("lbl")));
         assertEquals("api/nav/radium.paid", PlannerFiles.path("radium", "paid"));
+    }
+
+    @Test
+    void filesMadeBeforehandAreTakenOnlyOfTheSameInputs() throws Exception {
+        Path walk = Files.writeString(dir.resolve("realm.walk"), "walk");
+        Path given = Files.createDirectories(dir.resolve("given"));
+        for (String part : PlannerFiles.HOSTED) {
+            Files.writeString(given.resolve("radium." + part), part);
+        }
+        Files.writeString(given.resolve("radium.in-walk"), "walk");
+        Files.write(given.resolve("radium.in-overlay"), new byte[] {'o'});
+        Files.write(given.resolve("radium.in-sites"), new byte[] {'s'});
+
+        byte[] o = {'o'};
+        byte[] s = {'s'};
+        Map<String, Path> files = PlannerFiles.given(given, "radium", walk, o, s);
+        assertEquals(PlannerFiles.HOSTED, List.copyOf(files.keySet()));
+        assertEquals("lbl", Files.readString(files.get("lbl")));
+
+        assertNull(PlannerFiles.given(given, "kimchi", walk, o, s), "another realm's");
+        assertNull(PlannerFiles.given(given, "radium", walk, new byte[] {'x'}, s), "another overlay");
+        assertNull(PlannerFiles.given(given, "radium", walk, o, new byte[] {'x'}), "other sites");
+        Files.writeString(walk, "another walk");
+        assertNull(PlannerFiles.given(given, "radium", walk, o, s), "another walk");
+        Files.writeString(walk, "walk");
+        Files.delete(given.resolve("radium.paid"));
+        assertNull(PlannerFiles.given(given, "radium", walk, o, s), "a file missing");
     }
 
     @Test

@@ -1,9 +1,7 @@
-import {useEffect, useMemo, useRef, useState} from "react";
+import {memo, useEffect, useMemo, useRef, useState} from "react";
 import {useItemAtlas} from "@rsc-map-renderer/livemap/ItemGrid.tsx";
 import {setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
 import {ItemIcon} from "@rsc-map-renderer/world3d/ItemIcon.tsx";
-import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
-import {ClearableInput} from "@rsc-map-renderer/world3d/ui/ClearableInput.tsx";
 import {
     ApiError,
     AUCTIONS_EVERY_MS,
@@ -16,13 +14,16 @@ import {
 } from "./api";
 import {useSite} from "./boot";
 import {useItemFacts} from "../itemFacts";
-import {PageIcon} from "./icons";
 import {AUCTION_COLUMNS, AUCTIONS_FIRST, each, shownListings, sortClick} from "./logic";
 import {num} from "./numbers";
 import {RealmSwitch} from "./RealmSwitch";
 import {nameWidth, Sk, skRows} from "./Skeleton";
 import {PhoneSort, SortHead} from "./SortHead";
 import {usePoll} from "./useData";
+import {Empty} from "../ui/Empty";
+import {PageHead} from "../ui/PageHead";
+import {SearchField} from "../ui/SearchField";
+import {ConfirmButton} from "../ui/ConfirmButton";
 
 const newId = () => crypto.randomUUID();
 
@@ -30,7 +31,7 @@ const newId = () => crypto.randomUUID();
 interface Deleting {
     handle: string;
     what: string;
-    state: "confirm" | "sending" | "done";
+    state: "sending" | "done";
     outcome: AuctionDelete | null;
     error: unknown;
 }
@@ -41,7 +42,15 @@ interface Deleting {
  * realm switch only where more than one realm has the house. Staff holding `auction` delete a listing as the game's
  * "[Staff] Delete Item" does, made by a world of the realm, confirmed in place.
  */
-export function Auctions({realms, realm, me}: {realms: Realm[]; realm: string | null; me: Me | null}) {
+export const Auctions = memo(function Auctions({
+    realms,
+    realm,
+    me,
+}: {
+    realms: Realm[];
+    realm: string | null;
+    me: Me | null;
+}) {
     const site = useSite();
     const houses = realms.filter((r) => site?.realms.find((s) => s.realm === r.key)?.auctionHouse === true);
     const shown = houses.find((r) => r.key === realm) ?? houses.at(0) ?? null;
@@ -111,29 +120,27 @@ export function Auctions({realms, realm, me}: {realms: Realm[]; realm: string | 
     const cls = "st-row ah-list" + (staff ? " staff" : "");
     return (
         <main className="st-page ah-page">
-            <div className="page-head ah-head">
-                <h1>
-                    <PageIcon name="gavel" /> Auction house
-                </h1>
-                {shown && houses.length === 1 && <span className="chip surface ah-realm">{shown.name}</span>}
-                {houses.length > 1 && (
-                    <RealmSwitch realms={houses} shown={key} href={(r) => `/auctions/${encodeURIComponent(r)}`} />
-                )}
-            </div>
+            <PageHead
+                className="ah-head"
+                icon="gavel"
+                title="Auction house"
+                of={
+                    houses.length > 1 ? (
+                        <RealmSwitch realms={houses} shown={key} href={(r) => `/auctions/${encodeURIComponent(r)}`} />
+                    ) : (
+                        shown && <span className="chip surface ah-realm">{shown.name}</span>
+                    )
+                }
+            />
             <section className="card st-card">
                 <div className="st-tools">
-                    <form className="field st-find ah-find" role="search" onSubmit={(e) => e.preventDefault()}>
-                        <Icon name="search" />
-                        <ClearableInput
-                            value={typed}
-                            aria-label="Item"
-                            placeholder="Item"
-                            maxLength={64}
-                            spellCheck={false}
-                            autoComplete="off"
-                            onChange={(e) => setTyped(e.target.value)}
-                        />
-                    </form>
+                    <SearchField
+                        className="st-find ah-find"
+                        label="Item"
+                        value={typed}
+                        maxLength={64}
+                        onChange={(e) => setTyped(e.target.value)}
+                    />
                     <span
                         className={"ah-note" + (deleting?.outcome?.status === "applied" ? " good" : " muted")}
                         aria-live="polite"
@@ -173,7 +180,6 @@ export function Auctions({realms, realm, me}: {realms: Realm[]; realm: string | 
                     ))}
                 {rows?.map((l) => {
                     const removed = gone.of === data && gone.handles.has(l.handle);
-                    const mine = deleting?.handle === l.handle ? deleting : null;
                     const what = `${name(l.item) || `Item ${l.item}`} x${num(l.amount)}`;
                     return (
                         <div key={l.handle} className={cls + (removed ? " gone" : "")}>
@@ -198,44 +204,29 @@ export function Auctions({realms, realm, me}: {realms: Realm[]; realm: string | 
                                         <button type="button" className="btn sm ah-act" disabled>
                                             Removed
                                         </button>
-                                    ) : mine?.state === "confirm" ? (
-                                        <button
-                                            type="button"
-                                            className="btn sm danger ah-act"
-                                            autoFocus
-                                            onClick={() => confirm(mine)}
-                                            onBlur={() => setDeleting((d) => (d === mine ? null : d))}
-                                            onKeyDown={(e) => {
-                                                if (e.key === "Escape") setDeleting(null);
-                                            }}
-                                        >
-                                            Confirm
-                                        </button>
                                     ) : (
-                                        <button
-                                            type="button"
-                                            className="btn sm ah-act"
-                                            disabled={mine?.state === "sending" || deleting?.state === "sending"}
-                                            onClick={() =>
-                                                setDeleting({
+                                        <ConfirmButton
+                                            className="sm ah-act"
+                                            label="Delete"
+                                            disabled={deleting?.state === "sending"}
+                                            onConfirm={() =>
+                                                confirm({
                                                     handle: l.handle,
                                                     what,
-                                                    state: "confirm",
+                                                    state: "sending",
                                                     outcome: null,
                                                     error: null,
                                                 })
                                             }
-                                        >
-                                            Delete
-                                        </button>
+                                        />
                                     )}
                                 </span>
                             )}
                         </div>
                     );
                 })}
-                {rows?.length === 0 && <div className="st-empty muted">—</div>}
+                {rows?.length === 0 && <Empty />}
             </section>
         </main>
     );
-}
+});

@@ -124,7 +124,7 @@ class RealmCard3dTest {
 
     private HttpResponse<byte[]> bytes(String path) throws Exception {
         WebFixture w = Objects.requireNonNull(f);
-        HttpRequest r = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + Objects.requireNonNull(w.web).port() + path)).build();
+        HttpRequest r = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + w.port(path) + path)).build();
         return w.http.send(r, HttpResponse.BodyHandlers.ofByteArray());
     }
 }

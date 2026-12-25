@@ -38,15 +38,16 @@ impl PlayersByHash {
         }
     }
 
-    /// The first player in `list`, the world list with each player's hash, with this hash, or none.
-    pub fn get(&self, hash: i64, list: &[(i64, PlayerId)]) -> Option<PlayerId> {
-        if self.shared == 0 { self.first.get(&hash).copied() } else { scan(hash, list) }
+    /// The first player in `list`, the world list with each player's hash, with this hash, or none. The list is
+    /// made only while a hash is shared.
+    pub fn get(&self, hash: i64, list: impl FnOnce() -> Vec<(i64, PlayerId)>) -> Option<PlayerId> {
+        if self.shared == 0 { self.first.get(&hash).copied() } else { scan(hash, &list()) }
     }
 
     /// The first player with this hash in `by_index`, the same players by server index, or none: the one player of
-    /// the hash while no hash is shared.
-    pub fn first_by_index(&self, hash: i64, by_index: &[(i64, PlayerId)]) -> Option<PlayerId> {
-        if self.shared == 0 { self.first.get(&hash).copied() } else { scan(hash, by_index) }
+    /// the hash while no hash is shared, when the list is not made.
+    pub fn first_by_index(&self, hash: i64, by_index: impl FnOnce() -> Vec<(i64, PlayerId)>) -> Option<PlayerId> {
+        if self.shared == 0 { self.first.get(&hash).copied() } else { scan(hash, &by_index()) }
     }
 }
 

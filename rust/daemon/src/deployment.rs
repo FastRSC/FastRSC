@@ -31,8 +31,6 @@ use fastrsc_server::host::server_log::ServerLog;
 use fastrsc_server::host::world_thread::{Boot, EngineHub, HostedOwners, WorldThread};
 use fastrsc_server::host::{BotHost, BotTransports};
 use fastrsc_server::net::engine_links;
-use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
-use signal_hook::iterator::Signals;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
@@ -118,9 +116,9 @@ impl Worlds {
         self.worlds.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// One world registered as a new instance of its number, its heartbeat started, booted and ticking: in the slot
-    /// of its place among the process's worlds, so that their ticks start evenly apart within a tick and not all at
-    /// once, on the cores they share.
+    /// One world registered as a new instance of its number, its heartbeat started, booted and ticking: in its slot
+    /// ([`tick_slot`]) of the process's one tick clock, so that the worlds' ticks start apart within a tick and not
+    /// all at once, on the cores they share.
     fn boot_one(&self, w: &deployment_config::World) -> Result<World, String> {
         let c = &self.config;
         let node = self.deployment.register(w.number, &w.name, &w.realm, w.take_over).map_err(|e| e.to_string())?;
@@ -137,8 +135,8 @@ impl Worlds {
                 return Err(e);
             }
         };
-        let slot = c.worlds.iter().position(|o| o.number == w.number).unwrap_or(0) as i32;
-        if let Err(e) = server.start_live_ticks(slot, c.worlds.len() as i32) {
+        let (slot, slots) = tick_slot(&c.realms, &c.worlds, w.number);
+        if let Err(e) = server.start_live_ticks(slot, slots) {
             server.close();
             host.lock().unwrap_or_else(std::sync::PoisonError::into_inner).close();
             node.close();
@@ -153,6 +151,11 @@ impl Worlds {
 
     pub fn deployment(&self) -> &Deployment {
         &self.deployment
+    }
+
+    /// The bot transports and the WebSocket ports the process's worlds share.
+    pub fn bots(&self) -> &Arc<BotTransports> {
+        &self.bots
     }
 
     /// Upstream's main thread (Server.java:231-248) for this process's worlds: once a second, a world whose
@@ -294,8 +297,29 @@ pub fn main(args: &[String]) -> ExitCode {
     main_with(args, None)
 }
 
-/// [`main`], with `beside` run beside the worlds.
+/// The slot of world `number`'s ticks, of how many slots within its tick: a realm's worlds evenly over the realm's
+/// tick, and each realm's between the others', in `realms`' order. Worlds of one tick length then tick apart, and those
+/// of another drift past them, never all at once; where within the wall clock a world's ticks fall no player sees.
+fn tick_slot(realms: &[String], worlds: &[deployment_config::World], number: i32) -> (i32, i32) {
+    let Some(w) = worlds.iter().find(|o| o.number == number) else { return (0, 1) };
+    let realm = realms.iter().position(|r| *r == w.realm).unwrap_or(0) as i32;
+    let of_realm: Vec<i32> = worlds.iter().filter(|o| o.realm == w.realm).map(|o| o.number).collect();
+    let place = of_realm.iter().position(|&n| n == number).unwrap_or(0) as i32;
+    let spread = realms.len().max(1) as i32;
+    (place * spread + realm, of_realm.len() as i32 * spread)
+}
+
+/// [`main`], with `beside` run beside the worlds. It hands the server the allocator's counts first, so every binary
+/// built on it traces each tick's allocation.
+/// The deployment file's keys and values.
+fn deployment_keys(file: &Path) -> Result<BTreeMap<String, String>, String> {
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let p = fastrsc_java::properties::Properties::load(&text)?;
+    Ok(p.string_property_names().into_iter().filter_map(|k| Some((k.clone(), p.get(&k)?.to_string()))).collect())
+}
+
 pub fn main_with(args: &[String], beside: Option<Box<dyn Beside>>) -> ExitCode {
+    crate::allocator::install();
     if let Some(line) = crate::cpu::refusal() {
         eprintln!("{line}");
         return ExitCode::from(2);
@@ -304,7 +328,8 @@ pub fn main_with(args: &[String], beside: Option<Box<dyn Beside>>) -> ExitCode {
         eprintln!("usage: fastrsc-deployment <deployment.properties>");
         return ExitCode::from(2);
     }
-    let checked = DeploymentConfig::read(Path::new(&args[0])).map_err(|e| e.to_string()).and_then(|config| {
+    let file = Path::new(&args[0]);
+    let checked = DeploymentConfig::read(file).map_err(|e| e.to_string()).and_then(|config| {
         for w in &config.worlds {
             live_check::check(&format!("world {} ({})", w.number, w.name), &w.data_root, &w.conf, &w.overrides_map())
                 .map_err(|e| e.line())?;
@@ -318,16 +343,33 @@ pub fn main_with(args: &[String], beside: Option<Box<dyn Beside>>) -> ExitCode {
         for root in roots {
             live_check::data_root(root).map_err(|e| e.line())?;
         }
-        Ok(config)
+        let site = crate::realm_site::settings(file)?;
+        Ok((config, site))
     });
-    let config = match checked {
+    let (config, site) = match checked {
         Ok(c) => c,
         Err(line) => {
             eprintln!("{line}");
             return ExitCode::from(2);
         }
     };
+    let keys = match deployment_keys(file) {
+        Ok(k) => k,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(2);
+        }
+    };
+    let base = std::path::absolute(file).ok().and_then(|f| f.parent().map(Path::to_path_buf)).unwrap_or_default();
+    match crate::ops::OpsSettings::of(&keys, &base) {
+        Ok(s) => crate::ops::start(&s),
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(2);
+        }
+    }
     let metrics = config.metrics_listen.clone();
+    let site_config = config.clone();
     let realms: Vec<String> = {
         let mut r: Vec<String> = Vec::new();
         for w in &config.worlds {
@@ -337,8 +379,10 @@ pub fn main_with(args: &[String], beside: Option<Box<dyn Beside>>) -> ExitCode {
         }
         r
     };
-    // A world that fails fast has written whom it could; the process exits, the others stopping with their saves.
-    let worlds = match Worlds::boot(config, Arc::new(|status| std::process::exit(status))) {
+    // A world that fails fast has written whom it could; the process exits, the others stopping with their saves
+    // (Main.java:42-44).
+    let shutdown = crate::shutdown::Shutdown::start();
+    let worlds = match Worlds::boot(config, shutdown.exits()) {
         Ok(w) => Arc::new(w),
         Err(e) => {
             eprintln!("{e}");
@@ -347,19 +391,7 @@ pub fn main_with(args: &[String], beside: Option<Box<dyn Beside>>) -> ExitCode {
     };
     let beside: Option<Arc<dyn Beside>> = beside.map(Arc::from);
     if let Some(b) = &beside {
-        let file = Path::new(&args[0]);
-        let started = std::fs::read_to_string(file)
-            .map_err(|e| format!("{}: {e}", file.display()))
-            .and_then(|text| fastrsc_java::properties::Properties::load(&text))
-            .and_then(|p| {
-                let keys: BTreeMap<String, String> = p
-                    .string_property_names()
-                    .into_iter()
-                    .filter_map(|k| Some((k.clone(), p.get(&k)?.to_string())))
-                    .collect();
-                let base = std::path::absolute(file).map_err(|e| e.to_string())?;
-                b.start(&worlds.engines, &keys, base.parent().unwrap_or(Path::new("/")), &realms)
-            });
+        let started = b.start(&worlds.engines, &keys, &base, &realms);
         if let Err(e) = started {
             eprintln!("{e}");
             worlds.close();
@@ -367,25 +399,24 @@ pub fn main_with(args: &[String], beside: Option<Box<dyn Beside>>) -> ExitCode {
         }
     }
     // A stop of the process saves every player, a deliberate deviation (design §2, U21).
-    match Signals::new([SIGTERM, SIGINT, SIGHUP]) {
-        Err(e) => eprintln!("ERROR: no signal is handled: {e}"),
-        Ok(mut signals) => {
-            let (worlds, beside) = (worlds.clone(), beside.clone());
-            std::thread::Builder::new()
-                .name("shutdown".to_string())
-                .spawn(move || {
-                    let Some(signal) = signals.forever().next() else { return };
-                    if let Some(b) = &beside {
-                        b.stop();
-                    }
-                    worlds.close();
-                    std::process::exit(128 + signal);
-                })
-                .expect("the shutdown thread");
-        }
+    {
+        let (worlds, beside) = (worlds.clone(), beside.clone());
+        shutdown.closing(move || {
+            if let Some(b) = &beside {
+                b.stop();
+            }
+            worlds.close();
+        });
     }
+    shutdown.on_signals();
+    crate::ops::worlds(&worlds);
     for w in worlds.worlds() {
         println!("world {} ({}) listening on {}", w.config.number, w.config.name, w.server.port());
+    }
+    if let Err(e) = crate::realm_site::serve(&worlds, &site_config, &site) {
+        eprintln!("{e}");
+        worlds.close();
+        return ExitCode::from(1);
     }
     // The endpoint serves until the process ends; one that cannot listen is logged, and the worlds run on without it.
     let _metrics = match MetricsEndpoint::start(&metrics) {
@@ -403,11 +434,79 @@ pub fn main_with(args: &[String], beside: Option<Box<dyn Beside>>) -> ExitCode {
     // status its unit starts again after the daily shutdown.
     worlds.watch();
     if worlds.closing.load(Ordering::SeqCst) {
-        // The signal's thread exits the process.
+        // The shutdown thread exits the process.
         loop {
             std::thread::park();
         }
     }
     println!("Exiting server process...");
     ExitCode::from(worlds.process.exit_status() as u8)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn world(number: i32, realm: &str) -> deployment_config::World {
+        deployment_config::World {
+            number,
+            name: number.to_string(),
+            realm: realm.to_string(),
+            data_root: std::path::PathBuf::new(),
+            conf: String::new(),
+            overrides: Vec::new(),
+            take_over: false,
+            store_lanes: 1,
+            log_dir: std::path::PathBuf::new(),
+            lazy_autosaves: false,
+        }
+    }
+
+    /// Where within its tick each world starts its ticks, as a fraction of the tick.
+    fn phases(realms: &[&str], worlds: &[(i32, &str)]) -> Vec<(i32, f64)> {
+        let realms: Vec<String> = realms.iter().map(|r| r.to_string()).collect();
+        let worlds: Vec<_> = worlds.iter().map(|&(n, r)| world(n, r)).collect();
+        worlds
+            .iter()
+            .map(|w| {
+                let (slot, slots) = tick_slot(&realms, &worlds, w.number);
+                (w.number, f64::from(slot) / f64::from(slots))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_realms_worlds_spread_over_its_whole_tick_and_the_realms_between_one_another() {
+        let five = |r, from| (from..from + 5).map(move |n| (n, r));
+        let worlds: Vec<_> = five("radium", 1).chain(five("kimchi", 1001)).collect();
+        assert_eq!(
+            phases(&["radium", "kimchi"], &worlds),
+            vec![
+                (1, 0.0),
+                (2, 0.2),
+                (3, 0.4),
+                (4, 0.6),
+                (5, 0.8),
+                (1001, 0.1),
+                (1002, 0.3),
+                (1003, 0.5),
+                (1004, 0.7),
+                (1005, 0.9),
+            ]
+        );
+    }
+
+    #[test]
+    fn realms_of_other_sizes_each_spread_over_their_own_tick() {
+        let worlds = [(1, "a"), (2, "a"), (3, "b"), (4, "b"), (5, "b"), (6, "b")];
+        assert_eq!(
+            phases(&["a", "b"], &worlds),
+            vec![(1, 0.0), (2, 0.5), (3, 0.125), (4, 0.375), (5, 0.625), (6, 0.875)]
+        );
+    }
+
+    #[test]
+    fn a_world_alone_ticks_at_the_start_of_its_tick() {
+        assert_eq!(phases(&["radium"], &[(1, "radium")]), vec![(1, 0.0)]);
+    }
 }

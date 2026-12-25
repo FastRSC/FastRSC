@@ -1,0 +1,948 @@
+# The website's HTTP on the wire: each case a connection of its own, its bytes sent as written and each response read
+# whole by its framing. web/src/test/java/fastrsc/web/WebWireRecorder.java runs it on the Java website (the pairs file
+# beside this one is what it answered); rust/web/tests/http_wire.rs on the Rust one.
+
+# Spring MVC: what the handlers' kinds of answer are on the wire.
+case json_map
+send GET /api/probe/map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case json_record
+send GET /api/probe/record HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case json_sparse_and_list
+send GET /api/probe/sparse HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/list HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case string_body
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\nAccept: application/json\r\n\r\n
+read
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\nAccept: text/html\r\n\r\n
+read
+end
+
+case bytes_bodies
+send GET /api/probe/bytes HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/png HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/html HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/bytes HTTP/1.1\r\nHost: localhost\r\nAccept: text/html\r\n\r\n
+read
+end
+
+case no_body_answers
+send GET /api/probe/void HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/notfound HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/redirect HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case status_and_headers
+send GET /api/probe/status HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/teapot HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/cookie HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variables_1
+send GET /api/probe/items/42 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variables_2
+send GET /api/probe/items/42?limit=5&q=a+b%20c HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variables_3
+send GET /api/probe/items/x HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variables_4
+send GET /api/probe/items/42?limit=many HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variables_5
+send GET /api/probe/items/42?limit= HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variables_6
+send GET /api/probe/items/99999999999999999999 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variables_7
+send GET /api/probe/items/-7?limit=+3 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variables_8
+send GET /api/probe/items/42?limit=1&limit=2 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variable_decoding_1
+send GET /api/probe/names/Mod%20Bob HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variable_decoding_2
+send GET /api/probe/names/Mod+Bob HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variable_decoding_3
+send GET /api/probe/names/caf%C3%A9 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variable_decoding_4
+send GET /api/probe/names/a%2Bb HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variable_decoding_5
+send GET /api/probe/names/bob/radium HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variable_decoding_6
+send GET /api/probe/names/bob.json HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variable_decoding_7
+send GET /api/probe/names/bob;x=1 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variable_decoding_8
+send GET /api/probe/names/caf\xc3\xa9 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variable_decoding_9
+send GET /api/probe/names/%E9 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_variable_regex
+send GET /api/probe/digits/123 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/digits/12a HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case trailing_slash_and_suffix
+send GET /api/probe/map/ HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/map.json HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe//map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /API/probe/map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/names/bob/ HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case request_params_1
+send GET /api/probe/need HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case request_params_2
+send GET /api/probe/need?q= HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case request_params_3
+send GET /api/probe/need?q=x&page=2 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case request_params_4
+send GET /api/probe/need?q=x&page=1.5 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case request_params_5
+send GET /api/probe/need?q=%ZZ HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case request_params_6
+send GET /api/probe/need?q HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case empty_parameter_name
+send GET /api/probe/request?a=1&=d HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_parameter_escape
+send GET /api/probe/request?a=%ZZ HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case what_a_handler_sees
+send GET /api/probe/request?a=1&b=%20x&a=2&c&e=%C3%A9&g=a+b&h=%2B HTTP/1.1\r\nHost: localhost\r\nX-One: 1\r\nx-one: 2\r\nCookie: fastrsc_session=abc; other="quoted"; bad\r\nCookie: second=2\r\nUser-Agent:   spaced   \r\n\r\n
+read
+send GET /api/probe/request HTTP/1.1\r\nHost: localhost:8080\r\nConnection: keep-alive, Upgrade-Insecure\r\nAccept: */*\r\n\r\n
+read
+end
+
+case parameter_not_utf8
+send GET /api/probe/request?f=%E9 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case header_not_utf8
+send GET /api/probe/request HTTP/1.1\r\nHost: localhost\r\nX-Latin: caf\xe9\r\n\r\n
+read
+end
+
+case json_bodies_1
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 39\r\n\r\n{"name":"n","count":2,"tags":["a","b"]}
+read
+end
+
+case json_bodies_2
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 9\r\n\r\n{not json
+read
+end
+
+case json_bodies_3
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 0\r\n\r\n
+read
+end
+
+case json_bodies_4
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n[]
+read
+end
+
+case json_bodies_5
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 28\r\n\r\n{"name":"n","count":"three"}
+read
+end
+
+case json_bodies_6
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 30\r\n\r\n{"name":"n","count":2,"more":1}
+read
+end
+
+case json_bodies_missing_number
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 12\r\n\r\n{"name":"n"}
+read
+end
+
+case json_bodies_7
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json;charset=UTF-8\r\nContent-Length: 13\r\n\r\n{"name":"\xc3\xa9"}
+read
+end
+
+case json_tree_bodies_1
+send POST /api/probe/tree HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 25\r\n\r\n{"b":[1,2.50,"x"],"a":{}}
+read
+end
+
+case json_tree_bodies_2
+send POST /api/probe/tree HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 0\r\n\r\n
+read
+end
+
+case json_tree_bodies_3
+send POST /api/probe/tree HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n\r\n
+read
+end
+
+case json_tree_bodies_4
+send POST /api/probe/tree HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 3\r\n\r\n{,}
+read
+end
+
+case write_guard_1
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\n{}
+read
+end
+
+case write_guard_2
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: text/plain\r\nContent-Length: 2\r\n\r\n{}
+read
+end
+
+case write_guard_3
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nOrigin: http://evil.example\r\nContent-Length: 2\r\n\r\n{}
+read
+end
+
+case write_guard_4
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nOrigin: http://localhost\r\nContent-Length: 15\r\n\r\n{"name":"same"}
+read
+end
+
+case media_types
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/vnd.thing+json\r\nContent-Length: 15\r\n\r\n{"name":"plus"}
+read
+send GET /api/probe/map HTTP/1.1\r\nHost: localhost\r\nAccept: text/html\r\n\r\n
+read
+send GET /api/probe/map HTTP/1.1\r\nHost: localhost\r\nAccept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\r\n\r\n
+read
+send GET /api/probe/map HTTP/1.1\r\nHost: localhost\r\nAccept: application/*\r\n\r\n
+read
+send GET /api/probe/map HTTP/1.1\r\nHost: localhost\r\nAccept: nonsense\r\n\r\n
+read
+end
+
+case methods
+send PUT /api/probe/both HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 0\r\n\r\n
+read
+send GET /api/probe/both HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send POST /api/probe/map HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 0\r\n\r\n
+read
+send DELETE /api/probe/items/1 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case head_requests
+send HEAD /api/probe/map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read head
+send HEAD /api/probe/big HTTP/1.1\r\nHost: localhost\r\n\r\n
+read head
+send HEAD /api/probe/both HTTP/1.1\r\nHost: localhost\r\n\r\n
+read head
+send HEAD /api/probe/nothing HTTP/1.1\r\nHost: localhost\r\n\r\n
+read head
+end
+
+case options_requests
+send OPTIONS /api/probe/map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send OPTIONS /api/probe/both HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send OPTIONS /api/probe/nothing HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send OPTIONS * HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send OPTIONS /api/probe/map HTTP/1.1\r\nHost: localhost\r\nOrigin: http://other.example\r\nAccess-Control-Request-Method: GET\r\n\r\n
+read
+end
+
+case trace_and_unknown_methods
+send TRACE /api/probe/map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case unknown_method
+send FOO /api/probe/map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case lowercase_method
+send get /api/probe/map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case request_mapping_any_method
+send PATCH /api/probe/any HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 0\r\n\r\n
+read
+send OPTIONS /api/probe/any HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send HEAD /api/probe/any HTTP/1.1\r\nHost: localhost\r\n\r\n
+read head
+end
+
+case failures
+send GET /api/probe/throw HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case failure_to_a_browser
+send GET /api/probe/throw HTTP/1.1\r\nHost: localhost\r\nAccept: text/html\r\n\r\n
+read
+end
+
+case failure_of_the_website
+send GET /api/probe/unavailable HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case not_found
+send GET /api/probe/nothing HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /nothing/at/all HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /nothing/at/all HTTP/1.1\r\nHost: localhost\r\nAccept: text/html\r\n\r\n
+read
+end
+
+case framing_by_size
+send GET /api/probe/big HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/bigbytes HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/written HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/flushed HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case page_outside_the_api
+send GET /probe-page HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /probe-page/failing HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+# Tomcat's connector.
+case keep_alive_by_default
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case connection_keep_alive_asked
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\nConnection: keep-alive\r\n\r\n
+read
+end
+
+case connection_close_asked
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n
+read
+end
+
+case http_1_0
+send GET /api/probe/text HTTP/1.0\r\n\r\n
+read
+end
+
+case http_1_0_keep_alive
+send GET /api/probe/text HTTP/1.0\r\nConnection: keep-alive\r\n\r\n
+read
+send GET /api/probe/big HTTP/1.0\r\nConnection: keep-alive\r\n\r\n
+read
+end
+
+case http_1_0_big
+send GET /api/probe/big HTTP/1.0\r\n\r\n
+read
+end
+
+case pipelined
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\n\r\nGET /api/probe/void HTTP/1.1\r\nHost: localhost\r\n\r\nGET /api/probe/map HTTP/1.1\r\nHost: localhost\r\n\r\n
+readn 3
+end
+
+case max_keep_alive_requests
+sendx 101 GET /api/probe/void HTTP/1.1\r\nHost: localhost\r\n\r\n
+readn 101
+end
+
+case leading_blank_lines
+send \r\n\r\nGET /api/probe/text HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case expect_continue
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 25\r\nExpect: 100-continue\r\n\r\n
+read
+send {"name":"cont","count":1}
+read
+end
+
+case expect_continue_refused_before_body
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Length: 15\r\nExpect: 100-continue\r\n\r\n
+read
+read
+end
+
+case expect_unknown
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\nExpect: something\r\n\r\n
+read
+end
+
+case chunked_request_body
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n5\r\n{"nam\r\n15;ext=1\r\ne":"chunk","count":1}\r\n0\r\nX-Trailer: 1\r\n\r\n
+read
+end
+
+case chunked_request_bad_size
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n{}\r\n0\r\n\r\n
+read
+end
+
+case unknown_transfer_coding
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nTransfer-Encoding: gzip\r\n\r\n
+read
+end
+
+case chunked_after_gzip
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nTransfer-Encoding: gzip, chunked\r\n\r\n0\r\n\r\n
+read
+end
+
+case length_and_chunked
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\nTransfer-Encoding: chunked\r\n\r\nb\r\n{"count":2}\r\n0\r\n\r\n
+read
+end
+
+case two_lengths
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\nContent-Length: 2\r\n\r\n{}
+read
+end
+
+case bad_length
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: abc\r\n\r\n{}
+read
+end
+
+case body_on_a_get
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\n\r\nhelloGET /api/probe/void HTTP/1.1\r\nHost: localhost\r\n\r\n
+readn 2
+end
+
+case short_body_then_close
+send POST /api/probe/echo HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 20\r\n\r\n{"name"
+shut
+read
+end
+
+case missing_host
+send GET /api/probe/text HTTP/1.1\r\n\r\n
+read
+end
+
+case two_hosts
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\nHost: other\r\n\r\n
+read
+end
+
+case bad_host
+send GET /api/probe/text HTTP/1.1\r\nHost: bad host\r\n\r\n
+read
+end
+
+case absolute_target
+send GET http://localhost/api/probe/text HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case absolute_target_other_host
+send GET http://elsewhere:81/api/probe/request HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_request_line_no_version
+send GET /api/probe/text\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_request_line_bad_version
+send GET /api/probe/text HTTP/1.2\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_request_line_http2
+send GET /api/probe/text HTTP/2.0\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_request_line_lowercase_version
+send GET /api/probe/text http/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_request_line_extra_space
+send GET  /api/probe/text HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_request_line_space_in_target
+send GET /api/probe/te xt HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_request_line_control
+send GET /api/probe/te\x01xt HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_request_line_bad_method
+send G(T /api/probe/text HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_request_line_brace
+send GET /api/probe/{text} HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_request_line_pipe_in_query
+send GET /api/probe/request?a=|b HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case bad_request_line_bad_escape
+send GET /api/probe/names/%zz HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case http_0_9
+send GET /api/probe/text\r\n
+read
+end
+
+case lone_lf_line_ends
+send GET /api/probe/text HTTP/1.1\nHost: localhost\n\n
+read
+end
+
+case bad_header_no_colon
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\nNoColon\r\n\r\n
+read
+end
+
+case bad_header_space_before_colon
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\nX-A : 1\r\n\r\n
+read
+end
+
+case bad_header_folded
+send GET /api/probe/request HTTP/1.1\r\nHost: localhost\r\nX-A: 1\r\n  folded\r\n\r\n
+read
+end
+
+case bad_header_control_in_value
+send GET /api/probe/request HTTP/1.1\r\nHost: localhost\r\nX-A: a\x01b\r\n\r\n
+read
+end
+
+case bad_header_bad_name
+send GET /api/probe/request HTTP/1.1\r\nHost: localhost\r\nX(A): 1\r\n\r\n
+read
+end
+
+case header_too_large
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\nX-Big:
+sendx 9000 a
+send \r\n\r\n
+read
+end
+
+case target_too_large
+send GET /api/probe/text?q=
+sendx 9000 a
+send  HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case many_headers
+send GET /api/probe/text HTTP/1.1\r\nHost: localhost\r\n
+sendx 101 X-Many: 1\r\n
+send \r\n
+read
+end
+
+case encoded_slash
+send GET /api/probe/names/a%2Fb HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case encoded_backslash
+send GET /api/probe/names/a%5Cb HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case raw_backslash
+send GET /api/probe\\map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case dot_segments
+send GET /api/probe/x/../map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/./map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/%2E%2E/probe/map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case dot_segments_above_root
+send GET /../api/probe/map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case encoded_null
+send GET /api/probe/names/a%00b HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case path_parameters
+send GET /api/probe/map;jsessionid=1 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api;x=1/probe/map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/probe/items/42;v=1?limit=2 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case fragment_in_target
+send GET /api/probe/text#frag HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case no_leading_slash
+send GET api/probe/text HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case utf8_header_value
+send GET /api/probe/request HTTP/1.1\r\nHost: localhost\r\nX-U: \xc3\xa9\r\n\r\n
+read
+end
+
+case closed_without_request
+shut
+read
+end
+
+# The website's filters: StaffGuard, RateLimit.
+case staff_guard
+send GET /api/staff/anything HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/staff HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/staffx HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/%73taff/anything HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /api/staff;x=1/anything HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case rate_limit
+send GET /api/hiscores/probe/none HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send POST /api/hiscores/probe/none HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 0\r\n\r\n
+read
+send POST /api/hiscores/probe/none HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 0\r\n\r\n
+read
+send POST /api/hiscores/probe/none HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 0\r\n\r\n
+read
+send GET /api/hiscores/probe/none HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+# Static files: the root page's assets, the lab's page, the icons, the browser client's files.
+case static_types
+send GET /assets/index-probe1.js HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.css HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.svg HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.wasm HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.json HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.txt HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.html HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.mjs HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.woff2 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.png HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.unknownext HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/LICENSE HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/empty.js HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case static_paths
+send GET /assets/sub/deep.js HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/with%20space.js HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/caf%C3%A9.js HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/missing.js HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/ HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/sub HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.css?v=1 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets//probe.css HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/sub/../probe.css HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/%2e%2e/assets/probe.css HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/probe.css;v=1 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /assets/PROBE.CSS HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case static_missing_to_a_browser
+send GET /assets/missing.js HTTP/1.1\r\nHost: localhost\r\nAccept: text/html\r\n\r\n
+read
+end
+
+case static_conditional
+send GET /assets/probe.css HTTP/1.1\r\nHost: localhost\r\nIf-Modified-Since: Fri, 02 Jan 2026 03:04:05 GMT\r\n\r\n
+read
+send GET /assets/probe.css HTTP/1.1\r\nHost: localhost\r\nIf-Modified-Since: Fri, 02 Jan 2026 03:04:04 GMT\r\n\r\n
+read
+send GET /assets/probe.css HTTP/1.1\r\nHost: localhost\r\nIf-Modified-Since: Sat, 03 Jan 2026 00:00:00 GMT\r\n\r\n
+read
+send GET /assets/probe.css HTTP/1.1\r\nHost: localhost\r\nIf-Modified-Since: garbage\r\n\r\n
+read
+send GET /assets/probe.css HTTP/1.1\r\nHost: localhost\r\nIf-None-Match: *\r\n\r\n
+read
+send GET /assets/probe.css HTTP/1.1\r\nHost: localhost\r\nIf-None-Match: "x"\r\nIf-Modified-Since: Fri, 02 Jan 2026 03:04:05 GMT\r\n\r\n
+read
+send HEAD /assets/probe.css HTTP/1.1\r\nHost: localhost\r\nIf-Modified-Since: Fri, 02 Jan 2026 03:04:05 GMT\r\n\r\n
+read head
+send GET /assets/probe.css HTTP/1.1\r\nHost: localhost\r\nIf-Unmodified-Since: Thu, 01 Jan 2026 00:00:00 GMT\r\n\r\n
+read
+end
+
+case static_ranges
+send GET /assets/digits.txt HTTP/1.1\r\nHost: localhost\r\nRange: bytes=0-3\r\n\r\n
+read
+send GET /assets/digits.txt HTTP/1.1\r\nHost: localhost\r\nRange: bytes=15-\r\n\r\n
+read
+send GET /assets/digits.txt HTTP/1.1\r\nHost: localhost\r\nRange: bytes=-4\r\n\r\n
+read
+send GET /assets/digits.txt HTTP/1.1\r\nHost: localhost\r\nRange: bytes=10-100\r\n\r\n
+read
+send GET /assets/digits.txt HTTP/1.1\r\nHost: localhost\r\nRange: bytes=50-60\r\n\r\n
+read
+send GET /assets/digits.txt HTTP/1.1\r\nHost: localhost\r\nRange: bytes=5-2\r\n\r\n
+read
+send GET /assets/digits.txt HTTP/1.1\r\nHost: localhost\r\nRange: lines=1-2\r\n\r\n
+read
+send GET /assets/digits.txt HTTP/1.1\r\nHost: localhost\r\nRange: bytes=0-3\r\nIf-Range: Fri, 02 Jan 2026 03:04:05 GMT\r\n\r\n
+read
+send GET /assets/digits.txt HTTP/1.1\r\nHost: localhost\r\nRange: bytes=0-3\r\nIf-Range: Thu, 01 Jan 2026 00:00:00 GMT\r\n\r\n
+read
+send HEAD /assets/digits.txt HTTP/1.1\r\nHost: localhost\r\nRange: bytes=0-3\r\n\r\n
+read head
+send GET /assets/empty.js HTTP/1.1\r\nHost: localhost\r\nRange: bytes=0-3\r\n\r\n
+read
+end
+
+case static_methods
+send HEAD /assets/probe.css HTTP/1.1\r\nHost: localhost\r\n\r\n
+read head
+send POST /assets/probe.css HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 0\r\n\r\n
+read
+send OPTIONS /assets/probe.css HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send PUT /assets/probe.css HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 0\r\n\r\n
+read
+end
+
+case static_lab_page
+send GET /lab/bots/probe.txt HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /lab/bots/assets/lab-1.js HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /lab/bots/sub/deeper.txt HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /lab/bots/nothing HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /lab/bots/nothing.js HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /lab/bots/assets/nothing HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send HEAD /lab/bots HTTP/1.1\r\nHost: localhost\r\n\r\n
+read head
+send HEAD /lab/bots/ HTTP/1.1\r\nHost: localhost\r\n\r\n
+read head
+send GET /map/anything HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case root_page_routes
+send HEAD / HTTP/1.1\r\nHost: localhost\r\n\r\n
+read head
+send HEAD /login HTTP/1.1\r\nHost: localhost\r\n\r\n
+read head
+send GET /index.html HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /?world=1&x=2 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send HEAD /hiscores/radium/Bob HTTP/1.1\r\nHost: localhost\r\n\r\n
+read head
+send POST /login HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 0\r\n\r\n
+read
+send GET /map HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /map/ HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case icons
+send GET /icons/favicon.ico HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /favicon.ico HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /manifest.webmanifest HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /icons/icon-192.png HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /icons/missing.png HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /favicon.png HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end
+
+case browser_client
+send GET /play/web/client/teavm/classes.js HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /play/web/client/cache/data.bin HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /play/web/client/pack/p.zip HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /play/web/client/index.html HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /play/web/client/teavm/classes.js HTTP/1.1\r\nHost: localhost\r\nIf-Modified-Since: Fri, 02 Jan 2026 03:04:05 GMT\r\n\r\n
+read
+send GET /play/web/frame HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /play HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+send GET /play/?world=1 HTTP/1.1\r\nHost: localhost\r\n\r\n
+read
+end

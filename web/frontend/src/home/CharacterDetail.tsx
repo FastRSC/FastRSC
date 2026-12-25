@@ -1,8 +1,7 @@
-import {useEffect, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useState} from "react";
 import {BankGrid} from "@rsc-map-renderer/livemap/BankGrid.tsx";
 import {EquipmentDoll} from "@rsc-map-renderer/livemap/EquipmentDoll.tsx";
 import {InventoryGrid, type ItemFacts, type PackCell} from "@rsc-map-renderer/livemap/ItemGrid.tsx";
-import {PanelTabIcon} from "@rsc-map-renderer/livemap/PanelTabIcon.tsx";
 import {StatsPanel, type StatsSkill} from "@rsc-map-renderer/livemap/StatsPanel.tsx";
 import {setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
 import {statsLayout} from "@rsc-map-renderer/livemap/statsLayout.ts";
@@ -16,15 +15,9 @@ import {RealmMap} from "./RealmMap";
 import {Sk, SkFill} from "./Skeleton";
 import {Swap} from "./Swap";
 import {useOnce} from "./useData";
+import {PanelTabs} from "../character/Panels";
 
 export type Tab = "stats" | "inventory" | "equipment" | "bank";
-
-export const TABS: {key: Tab; label: string}[] = [
-    {key: "stats", label: "Stats"},
-    {key: "inventory", label: "Inventory"},
-    {key: "equipment", label: "Equipment"},
-    {key: "bank", label: "Bank"},
-];
 
 /**
  * The stats tab while the character is still to come: its lines where the client puts them (`StatsPanel`), the realm's
@@ -76,23 +69,31 @@ export function Panes({
     skillCount: number;
     traits: Traits;
 }) {
+    // Each panel from its own part of `d`, which a live bot's page makes anew each tick with the parts that did not
+    // change kept: a panel is drawn again only when its part changed.
+    const skillMax = d?.skillMax;
+    const skillCur = d?.skillCur;
+    const skillXp = d?.skillXp;
     const skills = useMemo<StatsSkill[]>(() => {
-        if (!d) return [];
-        const names = skillNames(d.skillMax.length);
-        return d.skillMax.map((max, i) => ({
+        if (!skillMax || !skillCur || !skillXp) return [];
+        const names = skillNames(skillMax.length);
+        return skillMax.map((max, i) => ({
             key: names[i] ?? `skill${i}`,
-            level: d.skillCur[i] ?? max,
+            level: skillCur[i] ?? max,
             maxLevel: max,
-            xp: d.skillXp[i] ?? 0,
+            xp: skillXp[i] ?? 0,
         }));
-    }, [d]);
+    }, [skillMax, skillCur, skillXp]);
+    const packed = d?.inventory;
     const inventory = useMemo<PackCell[] | null>(
-        () => d?.inventory.map((s) => ({id: s.id, amount: s.amount, worn: s.worn, noted: s.noted})) ?? null,
-        [d],
+        () => packed?.map((s) => ({id: s.id, amount: s.amount, worn: s.worn, noted: s.noted})) ?? null,
+        [packed],
     );
-    const bank = useMemo(() => d?.bank.map((s, slot) => ({slot, id: s.id, amount: s.amount})) ?? null, [d]);
-    const worn = useMemo(() => (d ? wornItems(d.worn, facts) : []), [d, facts]);
-    const itemName = (id: number) => facts?.[String(id)]?.name ?? "Item";
+    const banked = d?.bank;
+    const bank = useMemo(() => banked?.map((s, slot) => ({slot, id: s.id, amount: s.amount})) ?? null, [banked]);
+    const wornCells = d?.worn;
+    const worn = useMemo(() => (wornCells ? wornItems(wornCells, facts) : []), [wornCells, facts]);
+    const itemName = useCallback((id: number) => facts?.[String(id)]?.name ?? "Item", [facts]);
     return (
         <>
             <section className={"cd-pane" + (tab === "stats" ? " on" : "")} aria-label="Stats">
@@ -191,21 +192,7 @@ export function CharacterDetail({row, realm, now}: {row: Row; realm: Realm | nul
                     Map
                 </a>
             </div>
-            <div className="cd-tabs" role="tablist" aria-label="Panels">
-                {TABS.map((t) => (
-                    <button
-                        type="button"
-                        key={t.key}
-                        role="tab"
-                        aria-selected={tab === t.key}
-                        className={"cd-tab" + (tab === t.key ? " on" : "")}
-                        onClick={() => setTab(t.key)}
-                    >
-                        <PanelTabIcon kind={t.key} box={18} />
-                        {t.label}
-                    </button>
-                ))}
-            </div>
+            <PanelTabs tab={tab} onPick={setTab} />
             <Swap
                 id={key}
                 ready={d != null && facts != null}

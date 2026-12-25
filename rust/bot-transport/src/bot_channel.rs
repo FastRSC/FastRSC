@@ -109,9 +109,9 @@ pub(crate) struct Queued {
 /// The channel outlives its link: a lost link leaves a joined channel's player in the world as a connection cut where
 /// the world sees nothing leaves it, writes to it dropped, until the world's own rules take it out, the 30 s with no
 /// packet (GameStateUpdater.java:116-118) or a logout, and meanwhile an OPEN of the same account and family with the
-/// same session token on any link of the JVM reattaches the channel there (§3.10). A deliberate deviation (design §2,
-/// D-bot-reattach). A CLOSE is its client's leaving, as a socket its client closes: the world told at once, with no
-/// hold.
+/// same session token on any link of the JVM reattaches the channel there (§3.10).
+/// A deliberate deviation (design §2, D-bot-reattach). A CLOSE is its client's leaving, as a socket its client closes:
+/// the world told at once, with no hold.
 ///
 /// What carries it is a [`Carrier`]: a bot link, or a session the map started, held by the map links that control it,
 /// a deliberate deviation (design §2, D-map-control).

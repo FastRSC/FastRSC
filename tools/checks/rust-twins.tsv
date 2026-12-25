@@ -1,0 +1,25 @@
+# The Java trees the Rust port (rust/) mirrors, and the Rust trees that mirror each: checks.py drift flags a change to
+# one's .java files (its browser tests aside, which run against either website) that touches none of its Rust trees,
+# unless a commit message of the change has a `Rust-port:` line saying why Rust needs nothing. gh-check quick and
+# gh-check drift run it. Remove a row once its Java is deleted.
+# <java tree>	<rust trees, space-separated>
+server	rust/server rust/content rust/content-api rust/daemon rust/world rust/net
+content	rust/content rust/content-api rust/server
+content-api	rust/content-api rust/content rust/server
+backbone	rust/backbone rust/admin rust/web rust/realm-http rust/daemon rust/importer
+web	rust/web rust/realm-http rust/http rust/live-map rust/daemon
+world	rust/world rust/server
+net	rust/net rust/server rust/bot-transport
+prelogin	rust/prelogin
+map	rust/map
+load	rust/load
+tools/realm-bake	rust/realm-bake
+tools/sleepwords	rust/daemon rust/server
+rsc-map-renderer/game-data	rust/game-data
+rsc-map-renderer/nav	rust/nav
+rsc-map-renderer/map2d	rust/map2d
+rsc-map-renderer/map-bake	rust/map-bake
+rsc-map-renderer/live-map	rust/live-map
+rsc-map-renderer/world3d-bake	rust/world3d-bake
+rsc-map-renderer/client-render	rust/client-render
+rsc-map-renderer/account-data	rust/account-data

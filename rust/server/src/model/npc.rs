@@ -117,6 +117,9 @@ pub struct Npc {
     pub(super) region_next: Option<super::NpcId>,
     /// The tile within its region this NPC is counted on ([`super::Regions`]), -1 for none.
     pub(super) counted_tile: i32,
+    /// The NPCs before and after it on its counted tile, in last-move order ([`super::Regions`]).
+    pub(super) tile_prev: Option<super::NpcId>,
+    pub(super) tile_next: Option<super::NpcId>,
 }
 
 impl Npc {
@@ -184,6 +187,8 @@ impl Npc {
             region_prev: None,
             region_next: None,
             counted_tile: -1,
+            tile_prev: None,
+            tile_next: None,
         }
     }
 

@@ -10,6 +10,7 @@ import "leaflet/dist/leaflet.css";
 import "@rsc-map-renderer/livemap/livemap.css";
 import "../font.css";
 import "./world.css";
+import "../ui/ui.css";
 import type {Realm} from "./realms";
 import {MAP_LINK} from "../live/mapLink";
 import {pageSession, setPageSession, usePageSession} from "../pageState";

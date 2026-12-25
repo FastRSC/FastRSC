@@ -656,7 +656,7 @@ pub(crate) fn runtime(e: &Error) -> bool {
 }
 
 /// `e.toString()` as the Java class's log lines write it.
-pub(crate) fn java_string(e: &Error) -> String {
+pub fn java_string(e: &Error) -> String {
     match e {
         Error::Refused(r) => format!("fastrsc.backbone.admin.Accounts$Refused: {}", r.message()),
         Error::Sql(s) => format!("fastrsc.backbone.Database$DatabaseException: {}", s.message),

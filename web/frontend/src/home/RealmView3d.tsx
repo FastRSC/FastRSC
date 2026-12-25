@@ -1,10 +1,11 @@
 import {useEffect, useRef, useState} from "react";
 import {type CardView, FADE_MS, joinCards, offerFrame} from "./cardSync";
 import {SkFill} from "./Skeleton";
+import {gameUrl} from "../pageState";
 
-/** Frame `frame` of the realm's 3D card, the same image for every viewer (RealmCard3d.java). */
+/** Frame `frame` of the realm's 3D card, the same image for every viewer, the game process's (RealmCard3d.java). */
 export const frameUrl = (realm: string, frame: number): string =>
-    `/api/realms/${encodeURIComponent(realm)}/card3d/${frame}.jpg`;
+    gameUrl(`/api/realms/${encodeURIComponent(realm)}/card3d/${frame}.jpg`);
 
 /**
  * A realm's crowd in 3D: its card's frames as the website draws them, a new angle or a new crowd each frame (`frame`,

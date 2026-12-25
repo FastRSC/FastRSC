@@ -107,7 +107,7 @@ class StaffPageBrowserTest {
                 + " && document.querySelectorAll('.st-chars.st-row').length === 1");
         assertEquals("/staff/c/radium/Wren", browser.eval("document.querySelector('.st-chars.st-row a.st-link').getAttribute('href')").asString(),
                 "an account's character in the realm shown");
-        browser.waitFor("document.querySelector('.st-act.st-row:not([aria-hidden]), .st-card .st-empty') != null");
+        browser.waitFor("document.querySelector('.st-act.st-row:not([aria-hidden]), .st-card .empty') != null");
         String page = browser.eval("document.querySelector('.st-page').innerText").asString();
         assertTrue(page.contains("Wren") && page.contains("Accounts"), page);
         assertFalse(page.contains("0.0.0.0"), "no address for a Moderator: " + page);
@@ -128,7 +128,7 @@ class StaffPageBrowserTest {
         assertFalse(browser.eval("document.querySelector('.st-sess.ips') != null").asBoolean(), "no address column");
 
         browser.eval("[...document.querySelectorAll('.st-nav a')].find(a => a.textContent === 'Audit').click()");
-        browser.waitFor("location.pathname === '/staff/audit' && document.querySelector('.st-card .st-empty') != null");
+        browser.waitFor("location.pathname === '/staff/audit' && document.querySelector('.st-card .empty') != null");
         assertEquals(0, browser.eval("document.querySelectorAll('.st-act.st-row:not([aria-hidden])').length").asInt(),
                 "the Moderator's views and sign-ins left out until asked for, and no real action yet");
         assertFalse(browser.eval("[...document.querySelectorAll('.st-filter .section-label')].some(l => l.textContent === 'By')")
@@ -331,7 +331,7 @@ class StaffPageBrowserTest {
         assertEquals("Lister3 was Oldlister", browser.eval(rows + "[0].firstElementChild.textContent").asString(), "by a former name");
         type(".st-find input", "10.6.6.6");
         browser.eval("document.querySelector('.st-find').requestSubmit()");
-        browser.waitFor("location.search === '?realm=radium&q=10.6.6.6' && document.querySelector('.st-card .st-empty') != null");
+        browser.waitFor("location.search === '?realm=radium&q=10.6.6.6' && document.querySelector('.st-card .empty') != null");
         assertEquals(0, browser.eval(rows + ".length").asInt(), "no match by address below Admin");
         type(".st-find input", "lister10");
         browser.eval("document.querySelector('.st-find').requestSubmit()");
@@ -401,11 +401,11 @@ class StaffPageBrowserTest {
                 + "?.textContent ?? e.textContent)";
         assertEquals("Action", browser.eval("document.querySelector('.st-actions-btn').textContent").asString());
         String before = browser.eval("JSON.stringify([document.querySelector('.st-filters').getBoundingClientRect(),"
-                + " document.querySelector('.st-card .st-empty').getBoundingClientRect(), document.documentElement.clientWidth, scrollY])").asString();
+                + " document.querySelector('.st-card .empty').getBoundingClientRect(), document.documentElement.clientWidth, scrollY])").asString();
         clickOn("document.querySelector('.st-actions-btn')");
         browser.waitFor(menu + " != null && " + String.format(item, "Views and sign-ins") + " != null");
         assertEquals(before, browser.eval("JSON.stringify([document.querySelector('.st-filters').getBoundingClientRect(),"
-                + " document.querySelector('.st-card .st-empty').getBoundingClientRect(), document.documentElement.clientWidth, scrollY])").asString(),
+                + " document.querySelector('.st-card .empty').getBoundingClientRect(), document.documentElement.clientWidth, scrollY])").asString(),
                 "nothing moves as the menu opens");
         clickOn(String.format(item, "Views and sign-ins"));
         browser.waitFor("location.search === '?routine=1' && document.querySelector('.st-actions-btn').textContent === 'Every action'"
@@ -565,6 +565,7 @@ class StaffPageBrowserTest {
         private Chromium browser;
         private FakeWorlds worlds;
         private int feedPort;
+        private int feedWorld;
 
         @AfterEach
         void down() {
@@ -878,18 +879,29 @@ class StaffPageBrowserTest {
             return site;
         }
 
-        /** Near (the feed's player 1) logged out of the feed's world, or in again. */
+        /**
+         * Near (the feed's player 1) logged out of the feed's world, or in again: once the world's endpoint shows it, as a
+         * page reading the world from then on sees it.
+         */
         private void away(boolean out) throws Exception {
             var c = (java.net.HttpURLConnection) java.net.URI.create("http://127.0.0.1:" + feedPort + "/fake/away/1").toURL().openConnection();
             c.setRequestMethod(out ? "POST" : "DELETE");
             assertEquals(204, c.getResponseCode());
             c.disconnect();
+            WebFixture.eventually(() -> {
+                try {
+                    return (worlds.playerNamed(feedWorld, "Near") < 0) == out;
+                } catch (Exception e) {
+                    return false;
+                }
+            }, 5_000, "the world's endpoint shows Near " + (out ? "logged out" : "back"));
         }
 
         /** {@code e2e/fakes.py} feeding {@code world} of {@code realm}, on the JVM endpoint {@code link}: its origin. */
         private String feed(String world, String realm, String link) throws Exception {
             worlds = new FakeWorlds(() -> f);
-            feedPort = worlds.feed(link, realm, Integer.parseInt(world));
+            feedWorld = Integer.parseInt(world);
+            feedPort = worlds.feed(link, realm, feedWorld);
             return worlds.origin();
         }
 

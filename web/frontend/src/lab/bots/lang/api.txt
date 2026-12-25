@@ -1,4 +1,4 @@
-version 10
+version 12
 Array	Array: ArrayConstructor
 Array.[Symbol.iterator]	[Symbol.iterator](): IterableIterator<T>;
 Array.[]	[n: number]: T;
@@ -15,13 +15,14 @@ Array.sort	sort(this: (number | undefined)[], compare: (a: number, b: number) =>
 Array.splice	splice(start: number, deleteCount?: number, ...items: T[]): T[];
 Array.unshift	unshift(...items: T[]): number;
 ArrayConstructor.isArray	isArray(arg: unknown): arg is unknown[];
+Bank.areas	readonly areas: readonly BankArea[];
 Bank.name	readonly name: string;
 Bank.x	readonly x: number;
-Bank.x0	readonly x0: number;
-Bank.x1	readonly x1: number;
 Bank.y	readonly y: number;
-Bank.y0	readonly y0: number;
-Bank.y1	readonly y1: number;
+BankArea.x0	readonly x0: number;
+BankArea.x1	readonly x1: number;
+BankArea.y0	readonly y0: number;
+BankArea.y1	readonly y1: number;
 Bot.acceptTrade	acceptTrade(): Action;
 Bot.answer	answer(option: number | string): Action;
 Bot.answerSleep	answerSleep(): Action;
@@ -496,6 +497,7 @@ idle	declare function idle(): Command;
 interface Array	interface Array<T> { }
 interface ArrayConstructor	interface ArrayConstructor { }
 interface Bank	interface Bank { }
+interface BankArea	interface BankArea { }
 interface Boolean	interface Boolean { }
 interface Bot	interface Bot { }
 interface BotPacket	interface BotPacket { }
@@ -575,12 +577,10 @@ library.Banks.AL_KHARID	readonly AL_KHARID: Bank;
 library.Banks.ARDOUGNE_NORTH	readonly ARDOUGNE_NORTH: Bank;
 library.Banks.ARDOUGNE_SOUTH	readonly ARDOUGNE_SOUTH: Bank;
 library.Banks.CATHERBY	readonly CATHERBY: Bank;
-library.Banks.CRAFTING_GUILD	readonly CRAFTING_GUILD: Bank;
 library.Banks.DRAYNOR	readonly DRAYNOR: Bank;
 library.Banks.EDGEVILLE	readonly EDGEVILLE: Bank;
 library.Banks.FALADOR_EAST	readonly FALADOR_EAST: Bank;
 library.Banks.FALADOR_WEST	readonly FALADOR_WEST: Bank;
-library.Banks.FISHING_GUILD	readonly FISHING_GUILD: Bank;
 library.Banks.GRAND_TREE	readonly GRAND_TREE: Bank;
 library.Banks.LEGENDS_GUILD	readonly LEGENDS_GUILD: Bank;
 library.Banks.MAGE_ARENA	readonly MAGE_ARENA: Bank;
@@ -592,7 +592,26 @@ library.Banks.VARROCK_EAST	readonly VARROCK_EAST: Bank;
 library.Banks.VARROCK_WEST	readonly VARROCK_WEST: Bank;
 library.Banks.YANILLE	readonly YANILLE: Bank;
 library.Banks.ZANARIS	readonly ZANARIS: Bank;
-library.buyOne	(items: Items, keeper: NpcDefs, x: number, y: number): Action
+library.Camp	Camps
+library.Camp.npcs	readonly npcs: NpcDefs;
+library.Camp.x	readonly x: number;
+library.Camp.y	readonly y: number;
+library.Camps.AL_KHARID_MEN	readonly AL_KHARID_MEN: Camp;
+library.Camps.LUMBRIDGE_GOBLINS	readonly LUMBRIDGE_GOBLINS: Camp;
+library.Camps.PORT_SARIM_GOBLINS	readonly PORT_SARIM_GOBLINS: Camp;
+library.KimchiBanks.CRAFTING_GUILD	readonly CRAFTING_GUILD: Bank;
+library.KimchiBanks.FISHING_GUILD	readonly FISHING_GUILD: Bank;
+library.Shop	Shops
+library.Shop.camp	readonly camp: Camp;
+library.Shop.keepers	readonly keepers: NpcDefs;
+library.Shop.name	readonly name: string;
+library.Shop.x	readonly x: number;
+library.Shop.y	readonly y: number;
+library.Shops.BOB	readonly BOB: Shop;
+library.Shops.FALADOR_GENERAL	readonly FALADOR_GENERAL: Shop;
+library.Shops.GERRANT	readonly GERRANT: Shop;
+library.buyOne	(items: Items, shop: Shop): Action
+library.earnCoins	(amount: number, camp: Camp): Action
 library.eat	(food: Items): Action
 library.fish	<D extends SceneryDef>(spots: OneOrMany<D>, command: CommandOf<D>): Action
 library.gather	(scenery: SceneryDefs): Action
@@ -602,6 +621,7 @@ library.moveOn	(): Action
 library.noRetreat	(npc: Npc<NpcDef<string>>): boolean
 library.pickUp	(items: Items, x: number, y: number, r: number): Action
 library.poisoned	(): boolean
+library.retreat	(x: number, y: number): Action
 library.shopBuy	(n: number, items: Items, keepers: NpcDefs): Action
 library.sleep	(): Action
 library.toldToMove	(): boolean

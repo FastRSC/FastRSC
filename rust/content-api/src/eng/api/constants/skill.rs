@@ -59,7 +59,7 @@ pub fn skill_id(cx: &Cx, this: Skill) -> Result<i32> {
 }
 
 pub(crate) fn index_of(w: &GameWorld, name: &str) -> i32 {
-    w.skills.names.iter().position(|n| n.to_uppercase() == name).map_or(-1, |i| i as i32)
+    w.skills.names.iter().position(|n| n.chars().flat_map(char::to_uppercase).eq(name.chars())).map_or(-1, |i| i as i32)
 }
 
 pub fn skill_name(_cx: &Cx, this: Skill) -> Result<String> {

@@ -49,6 +49,7 @@ import openrsc.gamedata.defs.ItemDefs;
 import openrsc.mapbake.BakedTree;
 import openrsc.mapbake.ItemViews;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Assumptions;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -60,6 +61,17 @@ import tools.jackson.databind.json.JsonMapper;
  * ({@link #login}), a staff account (Kestrel, a Moderator) and a player's (Wren), both with the game password {@link
  * #PASSWORD}, and an operator's own way to the database beside the website's, for the test's writes. Settings given
  * after the fixture's own win.
+ *
+ * <p>The website is Java's ({@link WebMain}, in this JVM), or with {@code -Dfastrsc.web.rustSite} rust/web's ({@link
+ * RustSite}, a process on the same settings); a test that needs Java's in this JVM is skipped there ({@link #javaOnly}).
+ * With {@code -Dfastrsc.web.pairs} every request reaches the site through a proxy that writes each exchange down
+ * ({@link WirePairs}).
+ *
+ * <p>The Rust site reads the routes the game process serves (the world list, the realms' cards, the memory asks) from
+ * a game process of Rust's ({@link RustWorlds}): the test's fake worlds' where its {@code map.link_origin} is theirs
+ * ({@link FakeWorlds}), else one of the fixture's own, which no world feeds, at {@code map.game_origin}. It is given the
+ * fixture's deployment as the game process's settings, with the website's links and cards ({@link #gameSettings}), and
+ * the test's requests of those routes go to it ({@link #port(String)}).
  */
 final class WebFixture implements AutoCloseable {
 
@@ -70,6 +82,7 @@ final class WebFixture implements AutoCloseable {
     static final String FORMER_COOKIE = StaffAuth.COOKIE;
     private static final Pattern TOKEN = Pattern.compile(COOKIE + "=([A-Za-z0-9_-]{43});");
     private static final Pattern BINDING = Pattern.compile(OAuthEndpoints.BINDING + "=([A-Za-z0-9_-]{43});");
+    private static final LongSupplier WALL_CLOCK = System::currentTimeMillis;
 
     final Path dir;
     final Link link;
@@ -80,8 +93,72 @@ final class WebFixture implements AutoCloseable {
     final HttpClient http = HttpClient.newHttpClient();
     private final List<String> extra = new ArrayList<>();
     /** What the sign-up routes' rate limit counts its minutes by, epoch ms, as {@link #start} finds it. */
-    LongSupplier limitClock = System::currentTimeMillis;
-    @Nullable WebMain web;
+    LongSupplier limitClock = WALL_CLOCK;
+    /** The website while it runs. */
+    @Nullable Site web;
+    private @Nullable WebMain main;
+    private final @Nullable WirePairs pairs;
+    /** The Rust site's game process, and the fixture's own one, which it closes. */
+    private @Nullable RustWorlds game;
+    private @Nullable RustWorlds ownGame;
+    /** The port the test's requests of the game process's routes go to: its own, or its recording proxy's. */
+    private int gamePort;
+    private WirePairs.@Nullable Proxy gameProxy;
+
+    /** A website the fixture started: its port, which the test's requests go to, and its admin API's address while served. */
+    interface Site extends AutoCloseable {
+        int port();
+
+        @Nullable InetSocketAddress admin();
+
+        @Override
+        void close();
+    }
+
+    private record JavaSite(WebMain main) implements Site {
+        @Override
+        public int port() {
+            return main.port();
+        }
+
+        @Override
+        public @Nullable InetSocketAddress admin() {
+            var api = main.http();
+            return api == null ? null : api.address();
+        }
+
+        @Override
+        public void close() {
+            main.close();
+        }
+    }
+
+    /** {@code site} behind the proxy that writes its exchanges down: its port the proxy's. */
+    private record Recorded(Site site, WirePairs.Proxy proxy) implements Site {
+        @Override
+        public int port() {
+            return proxy.port();
+        }
+
+        @Override
+        public @Nullable InetSocketAddress admin() {
+            return site.admin();
+        }
+
+        @Override
+        public void close() {
+            site.close();
+            proxy.close();
+        }
+    }
+
+    /** Skips the test on the Rust site: it needs Java's, in this JVM, for {@code why}. */
+    void javaOnly(String why) {
+        if (RustSite.on() && pairs != null) {
+            pairs.skipped();
+        }
+        Assumptions.assumeFalse(RustSite.on(), "Java's site only: " + why);
+    }
 
     WebFixture(Path dir, String... extraSettings) throws Exception {
         this(dir, new LinkedHashMap<>(Map.of("radium", List.of(1))), extraSettings);
@@ -258,6 +335,7 @@ final class WebFixture implements AutoCloseable {
     private WebFixture(Path dir, SequencedMap<String, List<Integer>> realms, @Nullable String conf, boolean items,
             Map<String, Baked> baked, String... extraSettings) throws Exception {
         this.dir = dir;
+        pairs = WirePairs.forCaller();
         provider = new FakeProvider();
         Files.writeString(dir.resolve("discord-secret"), FakeProvider.SECRET + "\n");
         Database.Config db = TestPostgres.scratch("web test");
@@ -326,14 +404,139 @@ final class WebFixture implements AutoCloseable {
     }
 
     /** Starts the website, with {@code routes} beside its own; it is closed with the fixture. */
-    WebMain start(Class<?>... routes) throws Exception {
-        WebSettings s = WebSettings.load(webProperties);
-        List<MapService.RealmData> data = new ArrayList<>();
-        for (MapSettings.Realm r : s.map().realms()) {
-            data.add(new MapService.RealmData(r, BakedTree.open(r.bakeDir())));
+    Site start(Class<?>... routes) throws Exception {
+        Site site;
+        if (RustSite.on()) {
+            boolean probe = List.of(routes).equals(List.of(Probe.class)) && RustSite.probe();
+            if (routes.length > 0 && !probe) {
+                javaOnly("routes of the test's own (" + routes[0].getSimpleName() + ") are added to the site in this JVM");
+            }
+            if (limitClock != WALL_CLOCK) {
+                javaOnly("the sign-up routes' clock is the test's, in this JVM");
+            }
+            game();
+            site = new RustSite(webProperties, probe);
+        } else {
+            WebSettings s = WebSettings.load(webProperties);
+            List<MapService.RealmData> data = new ArrayList<>();
+            for (MapSettings.Realm r : s.map().realms()) {
+                data.add(new MapService.RealmData(r, BakedTree.open(r.bakeDir())));
+            }
+            main = WebMain.start(s, data, List.of(routes), limitClock);
+            site = new JavaSite(main);
         }
-        web = WebMain.start(s, data, List.of(routes), limitClock);
-        return web;
+        int sitePort = site.port();
+        if (pairs != null) {
+            pairs.relabel();
+            site = new Recorded(site, pairs.proxy(sitePort));
+        }
+        web = site;
+        return site;
+    }
+
+    /** The port the test's requests go to. */
+    int port() {
+        return Objects.requireNonNull(web, "the website is not running").port();
+    }
+
+    /** The port the test's request of {@code path} goes to: the game process's for its routes on the Rust site. */
+    int port(String path) {
+        return game != null && RustWorlds.served(path) ? gamePort : port();
+    }
+
+    /**
+     * The Rust site's game process: the fake worlds' at {@code map.link_origin}, else the fixture's own, its origin then
+     * {@code map.game_origin} unless the test sets one; given its settings once.
+     */
+    private void game() throws Exception {
+        java.util.Properties web = properties(webProperties);
+        if (game == null) {
+            String linkOrigin = web.getProperty("map.link_origin", "").trim();
+            RustWorlds worlds = RustWorlds.at(linkOrigin);
+            if (worlds == null) {
+                worlds = ownGame = new RustWorlds();
+                // A test that picked a free port for the worlds at the link origin binds it after this: the game
+                // process must not hold it.
+                for (int tries = 0; linkOrigin.endsWith(":" + worlds.port()) && tries < 10; tries++) {
+                    RustWorlds taken = worlds;
+                    worlds = ownGame = new RustWorlds();
+                    taken.close();
+                }
+                if (web.getProperty("map.game_origin", "").isBlank()) {
+                    Files.writeString(webProperties, "map.game_origin = " + worlds.gameOrigin() + "\n",
+                            java.nio.file.StandardOpenOption.APPEND);
+                }
+            }
+            game = worlds;
+            gamePort = worlds.port();
+            if (pairs != null) {
+                gameProxy = pairs.proxy(gamePort);
+                gamePort = gameProxy.port();
+            }
+        }
+        if (!game.sited()) {
+            Path file = dir.resolve("game.properties");
+            Files.writeString(file, String.join("\n", gameSettings(properties(operatorProperties), web)) + "\n");
+            game.site(file);
+        }
+    }
+
+    private static java.util.Properties properties(Path file) throws IOException {
+        java.util.Properties p = new java.util.Properties();
+        try (var r = Files.newBufferedReader(file)) {
+            p.load(r);
+        }
+        return p;
+    }
+
+    /**
+     * The game process's settings for the website of {@code web}: the deployment's ({@code operator}), its worlds' links
+     * at the website's {@code map.link_origin}, whether the browser client plays them ({@code map.play_client}), each
+     * realm's bake, the client's cache its cards are drawn with, and where the website's map names a realm's data
+     * root and conf, its worlds' there, which its card is drawn from.
+     */
+    static List<String> gameSettings(java.util.Properties operator, java.util.Properties web) {
+        List<String> out = new ArrayList<>();
+        for (String k : operator.stringPropertyNames()) {
+            out.add(k + " = " + operator.getProperty(k));
+        }
+        String origin = web.getProperty("map.link_origin", "").trim();
+        if (!origin.isEmpty()) {
+            out.add("site.link_origin = " + origin);
+        }
+        out.add("site.browser = " + !web.getProperty("map.play_client", "").isBlank());
+        List<String> realms = List.of(operator.getProperty("realms", "").trim().split("\\s*,\\s*"));
+        boolean one = web.getProperty("map.realms", "").isBlank();
+        for (String realm : realms) {
+            String prefix = one ? "map." : "map.realm." + realm + ".";
+            String bake = web.getProperty(prefix + "bake_dir", "").trim();
+            if (!bake.isEmpty()) {
+                out.add("site.bake_dir." + realm + " = " + bake);
+            }
+            String cache = web.getProperty(prefix + "client_cache", web.getProperty("map.client_cache", "")).trim();
+            if (!cache.isEmpty()) {
+                out.add("site.client_cache = " + cache);
+            }
+            String root = web.getProperty(prefix + "data_root", web.getProperty("map.data_root", "")).trim();
+            String conf = web.getProperty(one ? "map.realm_conf" : prefix + "conf", "").trim();
+            for (String k : operator.stringPropertyNames()) {
+                if (k.matches("world\\.\\d+\\.realm") && operator.getProperty(k).trim().equals(realm)) {
+                    String world = k.substring(0, k.length() - "realm".length());
+                    if (!root.isEmpty()) {
+                        out.add(world + "data_root = " + root);
+                    }
+                    if (!conf.isEmpty()) {
+                        out.add(world + "conf = " + conf);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The admin API's address while it is served; null while not. */
+    @Nullable InetSocketAddress admin() {
+        return Objects.requireNonNull(web, "the website is not running").admin();
     }
 
     /** Stops the website, as a restart does; its sessions stay in the database. */
@@ -341,20 +544,29 @@ final class WebFixture implements AutoCloseable {
         if (web != null) {
             web.close();
             web = null;
+            main = null;
         }
     }
 
     @Override
     public void close() {
         stop();
+        if (gameProxy != null) {
+            gameProxy.close();
+        }
+        if (ownGame != null) {
+            ownGame.close();
+        }
         operator.close();
         link.close();
         provider.close();
     }
 
     HttpResponse<String> send(String method, String path, @Nullable String json, String... headers) throws Exception {
-        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(
-                        "http://127.0.0.1:" + Objects.requireNonNull(web).port() + path))
+        if (pairs != null) {
+            pairs.relabel();
+        }
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port(path) + path))
                 .method(method, json == null
                         ? HttpRequest.BodyPublishers.noBody()
                         : HttpRequest.BodyPublishers.ofString(json));
@@ -406,6 +618,9 @@ final class WebFixture implements AutoCloseable {
      */
     void signIn(Chromium browser, String site, String name, String back) throws Exception {
         String subject = discordOf(name);
+        if (pairs != null) {
+            pairs.relabel();
+        }
         browser.navigate(site + "/login?return=" + java.net.URLEncoder.encode(back, StandardCharsets.UTF_8));
         browser.waitFor("document.querySelector('a.discord-btn') != null");
         browser.eval("document.querySelector('a.discord-btn').click()");
@@ -494,16 +709,34 @@ final class WebFixture implements AutoCloseable {
         query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) SELECT " + number + ", id, '"
                 + number + "', 0, false, now(), now(), '" + name + "' FROM realms WHERE name = '" + realm + "'"
                 + " ON CONFLICT (number) DO UPDATE SET link = excluded.link RETURNING number");
-        if (web != null) {
-            fastrsc.web.map.WorldLinks links = web.map().context().getBean(fastrsc.web.map.WorldLinks.class);
+        if (main != null) {
+            fastrsc.web.map.WorldLinks links = main.map().context().getBean(fastrsc.web.map.WorldLinks.class);
             eventually(() -> (links.url(number) instanceof String u) && u.endsWith("/ws/" + name), 5_000,
                     "the website reads world " + number + "'s link");
+        } else if (game != null) {
+            // The Rust site's links as its game process's world list gives them (WorldsEndpoint's link), asked past the
+            // proxy.
+            URI worlds = URI.create(game.gameOrigin() + "/api/worlds");
+            eventually(() -> {
+                try {
+                    for (JsonNode w : MAPPER.readTree(http.send(HttpRequest.newBuilder(worlds).build(),
+                            HttpResponse.BodyHandlers.ofString()).body())) {
+                        if (w.path("world").asInt() == number && w.path("link").asString().endsWith("/ws/" + name)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                } catch (Exception e) {
+                    return false;
+                }
+            }, 5_000, "the website reads world " + number + "'s link");
         }
     }
 
-    /** The website's bean of {@code type}. */
+    /** The website's bean of {@code type}: Java's site's alone. */
     <T> T bean(Class<T> type) {
-        return web.map().context().getBean(type);
+        javaOnly("reads the website's bean " + type.getSimpleName() + " in this JVM");
+        return Objects.requireNonNull(main, "the website is not running").map().context().getBean(type);
     }
 
     /** The rows of {@code sql}, each its columns joined by spaces, read straight from the database. */

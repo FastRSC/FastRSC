@@ -224,7 +224,11 @@ pub fn invited(world: &GameWorld, p: PlayerId) -> bool {
 pub fn handle(world: &mut GameWorld, p: PlayerId, o: &inbound::Options, _cx: &mut Cx<'_>) -> Result<(), Fault> {
     match option(world, p, o) {
         Err(e) if e.is_runtime() => {
-            world.player_mut(p).unregister(Force::WaitUntilCombatEnds);
+            world.player_mut(p).unregister_with(
+                Force::WaitUntilCombatEnds,
+                Some(crate::persist::login_history::End::Error),
+                Some("malformed packet".to_string()),
+            );
             Ok(())
         }
         done => done,
@@ -495,10 +499,7 @@ pub fn message_chat(world: &mut GameWorld, p: PlayerId, text: &str) -> Result<()
     let q = world.player(p);
     let (from, icon, group, preferred) = (q.username.clone(), view::icon(world, q), q.group_id, q.preferred_icon);
     chat_line(world, &c, &from, icon, text)?;
-    if let Some(mut feed) = world.feed.take() {
-        feed.clan_chat(world, p, &c.name, text);
-        world.feed = Some(feed);
-    }
+    crate::restore::lent(world, |w| &mut w.feed, |feed, w| feed.clan_chat(w, p, &c.name, text));
     let op =
         ClanOp::Chat { clan: c.id, from, from_group: group, from_preferred_icon: preferred, text: text.to_string() };
     drop(c);

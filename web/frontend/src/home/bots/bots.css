@@ -3,11 +3,6 @@
 .bt-page {
     gap: 14px;
 }
-.bt-head h1 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
 .ov .bt-link {
     display: inline-flex;
     align-items: center;
@@ -63,28 +58,6 @@
         opacity: 0.3;
     }
 }
-.ov .bt-tag {
-    flex: none;
-    padding: 0 6px;
-    border: 1px solid currentColor;
-    border-radius: 4px;
-    font-size: var(--ov-fs-label);
-    font-weight: 700;
-    line-height: 16px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-.ov .bt-tag.warn {
-    color: var(--ov-warn);
-}
-.bt-spin {
-    width: 12px;
-    height: 12px;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-}
 .bt-stop-i {
     width: 10px;
     height: 10px;
@@ -96,7 +69,6 @@
 .bt-find {
     flex: 1 1 200px;
     max-width: 360px;
-    background: var(--ov-surface-solid);
 }
 .ov .bt-filter {
     flex: none;
@@ -189,10 +161,6 @@
     min-width: 28px;
     justify-content: center;
 }
-.ov .btn.on,
-.ov .btn[data-popup-open] {
-    border-color: var(--ov-accent);
-}
 .bt-run {
     display: inline-flex;
     align-items: center;
@@ -270,19 +238,11 @@
 }
 
 /* A bot's page. */
-.bt-head {
-    flex-wrap: wrap;
-}
 .page-head .bt-title {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-.bt-bot-acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
 }
 .bt-fault {
     display: flex;
@@ -422,9 +382,6 @@
     flex: none;
     color: var(--ov-text-3);
 }
-.bt-none {
-    padding: 10px 14px;
-}
 .bt-panels {
     padding: 0 12px 12px;
 }
@@ -487,7 +444,6 @@
 }
 .mm-find {
     margin: 0 2px 4px;
-    background: var(--ov-surface-solid);
 }
 .ov .mm-store {
     position: relative;
@@ -716,12 +672,6 @@ button.mt-value:hover:not(:disabled) {
     gap: 6px;
     color: var(--ov-text-3);
 }
-.mt-ref-tag {
-    padding: 0 4px;
-    border: 1px solid var(--ov-line-strong);
-    border-radius: 3px;
-    font-size: var(--ov-fs-label);
-}
 .mt-size {
     flex: none;
     min-width: 72px;
@@ -808,6 +758,11 @@ button.mt-value:hover:not(:disabled) {
 }
 
 @media (max-width: 719px) {
+    /* A bot's actions on a row of their own, whatever its name and state leave of the first: a state or world that
+       comes in moves none of them. */
+    .bt-bot .page-head > .page-acts {
+        flex-basis: 100%;
+    }
     .bt-page {
         padding: 14px 12px 32px;
     }
@@ -889,11 +844,17 @@ button.mt-value:hover:not(:disabled) {
     gap: 8px;
     min-width: 0;
 }
-.bl-use-ask {
-    display: inline-flex;
+/* What the pick asks, then what came of it: a panel under the button (`PopAt`). */
+.ov .pop.bl-use-pop {
+    display: flex;
+    flex-direction: row;
     align-items: center;
-    gap: 6px;
-    min-width: 0;
+    gap: 8px;
+    max-width: min(420px, var(--available-width));
+    padding: 8px;
+}
+.ov .pop.bl-use-pop .bt-refused {
+    max-width: none;
 }
 .ov .pk-row .meta.bt-path {
     max-width: 40%;

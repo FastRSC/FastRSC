@@ -1,8 +1,9 @@
 //! `fastrsc.backbone.store.AccountRows`: an account change's rows (docs/account-changes.md §4.2), the same whether a
 //! world makes it or the operator's tools do (`fastrsc_admin::accounts`): the account's row locked, its state and
 //! version written, its staff row, and the notification every other world takes, each in the caller's transaction,
-//! handed to its `post`. The rank, the ban and the account-level keys are the user's who owns the account, so the
-//! change is every one of the user's accounts': a deliberate deviation (design §2, D-user-state).
+//! handed to its `post`, with no realm-scoped ban or mute: a deliberate deviation (design §2, D-account-state). The
+//! rank, the ban and the account-level keys are the user's who owns the account, so the change is every one of the
+//! user's accounts': a deliberate deviation (design §2, D-user-state).
 
 use super::character_rows::{ACCOUNT_COLUMNS, ACCOUNTS, Account};
 use crate::bus::{ALL_WORLDS, Message};
@@ -501,9 +502,9 @@ struct HeldSession {
     character: i64,
 }
 
-/// `AccountRows.Sessions` (AccountRows.java:40-52): the sessions an account's characters hold, one a realm: the
-/// first is the one a change tells and makes only where held, the rest are kicked with it, a deliberate deviation
-/// (design §2, D-session-per-realm).
+/// `AccountRows.Sessions` (AccountRows.java:40-52): the sessions an account's characters hold, one a realm: the first
+/// is the one a change tells and makes only where held, the rest are kicked with it,
+/// a deliberate deviation (design §2, D-session-per-realm).
 #[derive(Clone, Debug, Default)]
 struct Sessions {
     held: Vec<HeldSession>,
@@ -760,9 +761,9 @@ pub struct Sanctioned {
 /// `AccountRows.sanctionUser` (AccountRows.java:381-428): a ban or mute of the user `user` as a whole, the website's:
 /// every one of its accounts' sessions read under a share lock first, then the user's row and its accounts' rows
 /// locked; `sanctioning` chooses the change on that state (and may refuse); the user's state written, every account's
-/// version moved on, a staff row for each by `issuer` (its user `issuer_user`) about the user, and a notification
-/// each, which the world holding that account's session takes with the kick and the lines. A deliberate deviation
-/// (design §2, D-user-state). None for no user.
+/// version moved on, a staff row for each by `issuer` (its user `issuer_user`) about the user, and a notification each,
+/// which the world holding that account's session takes with the kick and the lines.
+/// A deliberate deviation (design §2, D-user-state). None for no user.
 pub fn sanction_user(
     c: &mut Conn,
     user: i64,

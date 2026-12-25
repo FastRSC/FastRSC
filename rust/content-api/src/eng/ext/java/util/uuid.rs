@@ -59,7 +59,7 @@ pub(crate) fn of_mob(cx: &Cx, mob: Mob) -> Result<UUID> {
         return Ok(*u);
     }
     let (msb, lsb) = uuids.random();
-    let u: UUID = cx.content().heap.alloc(UuidObj { msb, lsb });
+    let u: UUID = cx.content().heap.alloc_kept(UuidObj { msb, lsb });
     uuids.of.borrow_mut().insert(m, u);
     Ok(u)
 }

@@ -326,15 +326,9 @@ public enum Location {
         return chest;
     }
 
-    /** Whether this bank is used only through {@code ::b}, standing in its area, never through its bankers. */
-    public boolean quickBankOnly() {
-        return this == BANK_FALADOR_WEST;
-    }
-
     /**
-     * Whether this place exists on {@code data}'s world: a chest bank where its chest is placed, a
-     * {@link #quickBankOnly} bank where {@code ::b} is on, and the shops of custom content where that
-     * content is.
+     * Whether this place exists on {@code data}'s world: a chest bank where its chest is placed, and
+     * the shops of custom content where that content is.
      */
     public boolean existsIn(ServerData data) {
         if (this == SHOP_LILY) {
@@ -342,9 +336,6 @@ public enum Location {
         }
         if (this == SHOP_ROBIN_BANKS) {
             return data.world().customSprites();
-        }
-        if (quickBankOnly()) {
-            return data.world().rules().quickBank();
         }
         if (chest == null) {
             return true;

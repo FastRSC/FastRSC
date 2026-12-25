@@ -34,6 +34,9 @@ pub struct Config {
     pub connect_timeout: Duration,
     pub socket_timeout: Duration,
     pub pool_wait_retried: bool,
+    /// A URL Postgres's driver takes no connection of (`DriverSource`): every connection to it fails as the driver
+    /// leaves it, the pool waiting out its timeout each time as for a server out of reach.
+    pub not_postgres: Option<String>,
 }
 
 impl Config {
@@ -48,20 +51,27 @@ impl Config {
             connect_timeout: Duration::from_secs(5),
             socket_timeout: Duration::from_secs(30),
             pool_wait_retried: true,
+            not_postgres: None,
         }
     }
 
     /// `Database.Config.of(url, ...)`: a `jdbc:postgresql://host[:port]/database` URL. Its parameters, if any, are
-    /// not read: the pool sets what it needs on each connection.
+    /// not read: the pool sets what it needs on each connection. Any other URL is taken as Java takes it, and fails
+    /// each connection ([`Config::not_postgres`]).
     pub fn of_url(url: &str, user: &str, password: Option<&str>, application_name: &str) -> Result<Config, StoreError> {
-        let not = || StoreError::IllegalState(format!("not a jdbc:postgresql://host/database URL: {url}"));
-        let rest = url.strip_prefix("jdbc:postgresql://").ok_or_else(not)?;
-        let (host, rest) = rest.split_once('/').ok_or_else(not)?;
-        if host.contains('?') {
-            return Err(not());
-        }
-        let database = rest.split_once('?').map_or(rest, |(d, _)| d);
-        Ok(Config::of(host, database, user, password, application_name))
+        let parsed = url
+            .strip_prefix("jdbc:postgresql://")
+            .and_then(|rest| rest.split_once('/'))
+            .filter(|(host, _)| !host.contains('?'));
+        Ok(match parsed {
+            Some((host, rest)) => {
+                let database = rest.split_once('?').map_or(rest, |(d, _)| d);
+                Config::of(host, database, user, password, application_name)
+            }
+            None => {
+                Config { not_postgres: Some(url.to_string()), ..Config::of("", "", user, password, application_name) }
+            }
+        })
     }
 
     pub fn with_pool(mut self, size: usize) -> Config {
@@ -88,6 +98,9 @@ impl Config {
     }
 
     fn target(&self, application_name: String) -> Result<Target, SqlError> {
+        if let Some(url) = &self.not_postgres {
+            return Err(SqlError::new(None, format!("not a Postgres URL: {url}")));
+        }
         let (host, port) = self.host.rsplit_once(':').unwrap_or((&self.host, "5432"));
         let port = port.parse().map_err(|_| SqlError::new(None, format!("not a host and port: {}", self.host)))?;
         Ok(Target {
@@ -112,6 +125,8 @@ struct Pool {
     idle: Vec<Conn>,
     /// The connections made and not given up, idle or in use.
     total: usize,
+    /// The calls waiting for one of them (`getThreadsAwaitingConnection`).
+    waiting: usize,
 }
 
 struct Inner {
@@ -190,10 +205,16 @@ impl Inner {
         Ok(())
     }
 
-    /// A pooled connection, auto-commit off: a pool timeout when it waited the config's `connect_timeout` with
-    /// every connection in use.
+    /// A pooled connection, auto-commit off, as Hikari's `getConnection` hands one out: a connection that fails to
+    /// open is tried again, backing off from 10 ms, until the config's `connect_timeout` ran out, and the timeout
+    /// then fails the call. A pool timeout ([`pool_timeout`]) when every connection was in use for the whole wait and
+    /// no try at a new one failed; otherwise the timeout carries the last failure's SQL state (class 08 where it had
+    /// none), as Hikari's carries the failure as its cause.
     fn connection(&self) -> Result<Lease<'_>, SqlError> {
-        let deadline = Instant::now() + self.config.connect_timeout.max(Duration::from_millis(250));
+        let started = Instant::now();
+        let deadline = started + self.config.connect_timeout.max(Duration::from_millis(250));
+        let mut failed: Option<SqlError> = None;
+        let mut backoff = Duration::from_millis(10);
         let mut pool = self.pool();
         loop {
             self.refuse_closed()?;
@@ -206,30 +227,52 @@ impl Inner {
             if pool.total < self.config.pool_size {
                 pool.total += 1;
                 drop(pool);
-                return match Conn::connect(&self.config.target(self.config.application_name.clone())?) {
-                    Ok(conn) => Ok(Lease { db: self, conn: Some(conn) }),
+                match self.config.target(self.config.application_name.clone()).and_then(|t| Conn::connect(&t)) {
+                    Ok(conn) => return Ok(Lease { db: self, conn: Some(conn) }),
                     Err(e) => {
-                        self.pool().total -= 1;
+                        failed = Some(e);
+                        pool = self.pool();
+                        pool.total -= 1;
                         self.returned.notify_one();
-                        Err(e)
                     }
-                };
+                }
+                let now = Instant::now();
+                if now >= deadline {
+                    return Err(self.timed_out(&pool, started, failed));
+                }
+                // The wait before the next try, which a connection handed back cuts short.
+                let wake = (now + backoff).min(deadline);
+                backoff = (backoff * 2).min(Duration::from_secs(5));
+                pool.waiting += 1;
+                pool = self.returned.wait_timeout(pool, wake - now).unwrap_or_else(|e| e.into_inner()).0;
+                pool.waiting -= 1;
+                continue;
             }
             let now = Instant::now();
             if now >= deadline {
-                return Err(SqlError {
-                    state: None,
-                    message: format!(
-                        "{}{POOL_TIMEOUT}{} ms: {} of {} in use",
-                        self.config.application_name,
-                        self.config.connect_timeout.as_millis(),
-                        pool.total - pool.idle.len(),
-                        pool.total
-                    ),
-                    pool_timeout: true,
-                });
+                return Err(self.timed_out(&pool, started, failed));
             }
+            pool.waiting += 1;
             pool = self.returned.wait_timeout(pool, deadline - now).unwrap_or_else(|e| e.into_inner()).0;
+            pool.waiting -= 1;
+        }
+    }
+
+    /// Hikari's `createTimeoutException`: the wait since `started` ran out, the pool as it ended, and the last try at a
+    /// new connection that failed, if one did.
+    fn timed_out(&self, pool: &Pool, started: Instant, failed: Option<SqlError>) -> SqlError {
+        let idle = pool.idle.len();
+        let message = format!(
+            "{}{POOL_TIMEOUT}{}ms (total={}, active={}, idle={idle}, waiting={})",
+            self.config.application_name,
+            started.elapsed().as_millis(),
+            pool.total,
+            pool.total - idle,
+            pool.waiting
+        );
+        match failed {
+            None => SqlError { state: None, message, pool_timeout: true },
+            Some(e) => SqlError::new(Some(e.state.as_deref().unwrap_or(CONNECT_FAILED)), message),
         }
     }
 
@@ -248,7 +291,7 @@ impl Database {
         Database {
             inner: Arc::new(Inner {
                 config,
-                pool: Mutex::new(Pool { idle: Vec::new(), total: 0 }),
+                pool: Mutex::new(Pool { idle: Vec::new(), total: 0, waiting: 0 }),
                 returned: Condvar::new(),
                 closed: AtomicBool::new(false),
             }),
@@ -272,6 +315,10 @@ impl Database {
         migrations: &[(&str, &str)],
         log: &mut dyn FnMut(&str),
     ) -> Result<Database, StoreError> {
+        // HikariConfig.setMaximumPoolSize's check.
+        if config.pool_size < 1 {
+            return Err(StoreError::IllegalArgument("maxPoolSize cannot be less than 1".to_string()));
+        }
         let db = Database::pooled(config);
         // Free of the socket timeout: a migration rewriting a large table, and the wait for another server's, take
         // as long as they take.
@@ -519,12 +566,45 @@ impl Own {
 // ---- migrations ----
 
 /// The SHA-256 of `script` in hex, its line ends read as line feeds so a checkout's line ends do not change it.
-/// What a pool timeout's message holds after the pool's name: a [`StoreError`] carries no flag of its own.
-const POOL_TIMEOUT: &str = " - a connection was not free within ";
+/// What a pool timeout's message holds after the pool's name, Hikari's words: a [`StoreError`] carries no flag of its
+/// own, and a timeout without a SQL state is one.
+const POOL_TIMEOUT: &str = " - Connection is not available, request timed out after ";
+
+/// The SQL state a timeout takes from a failed try at a connection that had none: class 08, the connection failing.
+const CONNECT_FAILED: &str = "08001";
 
 /// `Database.poolTimeout`: whether `e` is a wait for one of the pool's connections that ran out.
 pub fn pool_timeout(e: &StoreError) -> bool {
     matches!(e, StoreError::Sql { state: None, message } if message.contains(POOL_TIMEOUT))
+}
+
+/// `Database.PoolTimeout`: a call that waited `waited` for one of the pool's connections, `in_use` of its `size` in
+/// use and `waiting` others waiting, as the wait ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PoolTimeout {
+    pub in_use: usize,
+    pub size: usize,
+    pub waiting: usize,
+    pub waited: Duration,
+}
+
+/// The pool's timeout `e` is, read back from its message, `waited` the time it waited; none for any other failure.
+pub fn pool_timeout_of(e: &StoreError) -> Option<PoolTimeout> {
+    let StoreError::Sql { state: None, message } = e else {
+        return None;
+    };
+    let (_, rest) = message.split_once(POOL_TIMEOUT)?;
+    let (waited, rest) = rest.split_once("ms (total=")?;
+    let (size, rest) = rest.split_once(", active=")?;
+    let (in_use, rest) = rest.split_once(", idle=")?;
+    let (_, rest) = rest.split_once(", waiting=")?;
+    let waiting = rest.strip_suffix(')')?;
+    Some(PoolTimeout {
+        in_use: in_use.parse().ok()?,
+        size: size.parse().ok()?,
+        waiting: waiting.parse().ok()?,
+        waited: Duration::from_millis(waited.parse().ok()?),
+    })
 }
 
 /// `Database.connectionLost`: whether `e` is the connection failing rather than the statement: SQL state class 08,

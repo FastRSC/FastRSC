@@ -2,8 +2,8 @@
 //! links' controls of each character's one session on the world, and the sessions the map started. A control binds to
 //! the character on the world, not to a connection: a reattach keeps the player, and a direct login's takeover of a
 //! session the map started hands every control to the session that follows. Game thread alone, which every change
-//! reaches through the world's inbox, in order with the session's own reads. A deliberate deviation (design §2,
-//! D-map-control).
+//! reaches through the world's inbox, in order with the session's own reads.
+//! A deliberate deviation (design §2, D-map-control).
 
 use super::map_control::{self, Control};
 use super::map_link::nanos;

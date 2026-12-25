@@ -231,8 +231,9 @@ fn an_edit_keeps_the_variables_it_still_declares_by_name_and_no_constant() {
     assert_eq!(shown(&m, &bot, "names"), "a,b");
     assert_eq!(shown(&m, &bot, "same"), "a,b");
     assert_eq!(shown(&m, &bot, "added"), "1");
-    // What it keeps is counted as the old bot counted it: two lists of two texts of a unit, and the new one's item.
-    assert_eq!(bot.kept(), old.kept() + bot_lang::api::ITEM_BYTES);
+    // What it keeps is counted as the old bot counted it: two lists of two texts of a unit, and the new one's list
+    // and its item.
+    assert_eq!(bot.kept(), old.kept() + bot_lang::api::OBJ_BYTES + bot_lang::api::ITEM_BYTES);
 
     // The list two variables held is still one list.
     let o = m.tick(&after, &mut bot, &mut host, true);
@@ -378,4 +379,51 @@ fn a_watch_says_which_read_changed_the_first_the_run_made() {
     assert_eq!(changed, Changed::Fact { on: None, name: Name::Inventory });
     assert_eq!(changed.label(&host).as_deref(), Some("inventory"));
     assert!(watch.changed(&mut host));
+}
+
+/// An edit matches the variables of a program of many in time linear in them, however alike their names: the
+/// restart costs about what a start does.
+#[test]
+fn an_edit_of_a_program_of_many_variables_takes_about_a_start() {
+    let prefix = "v".repeat(200);
+    let program = |tag: &str| {
+        let mut src = String::new();
+        for i in 0..4000 {
+            src.push_str(&format!("let {prefix}{tag}{i:05} = 0;\n"));
+        }
+        src.push_str("export function onTick(): Action {\n    return idle();\n}\n");
+        compile(&src)
+    };
+    let (before, after) = (program("a"), program("b"));
+    let mut host = Lab { x: 0.0, items: 0, charge: 0, read: Vec::new() };
+    let mut m = Machine::new();
+    let old = m.start(&before, &mut host).expect("a start");
+    let at = std::time::Instant::now();
+    let _ = m.start(&after, &mut host).expect("a start");
+    let start = at.elapsed();
+    let at = std::time::Instant::now();
+    let _ = m.restart(&after, &mut host, &before, &old).expect("a restart");
+    let restart = at.elapsed();
+    assert!(
+        restart < start * 4 + std::time::Duration::from_millis(50),
+        "a restart of {restart:?}, a start of {start:?}"
+    );
+}
+
+/// What a bot keeps counts each list and object it holds beside its items, an empty one too.
+#[test]
+fn an_empty_object_kept_counts_its_own_record() {
+    let (none, some) = (
+        compile("let a = 0;\nexport function onTick(): Action {\n    return idle();\n}\n"),
+        compile("let a = [[], {}, []];\nexport function onTick(): Action {\n    return idle();\n}\n"),
+    );
+    let mut host = Lab { x: 0.0, items: 0, charge: 0, read: Vec::new() };
+    let mut m = Machine::new();
+    let (a, b) = (m.start(&none, &mut host).expect("a start"), m.start(&some, &mut host).expect("a start"));
+    assert!(
+        b.kept() >= a.kept() + 3 * bot_lang::api::ITEM_BYTES + 4 * bot_lang::api::OBJ_BYTES,
+        "{} against {}",
+        b.kept(),
+        a.kept()
+    );
 }

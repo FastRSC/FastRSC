@@ -79,32 +79,57 @@ fun Exec.cachedCheck() {
 val publicMode = TestInputs.publicMode(project)
 val golden = rootProject.file("world/build/world-golden")
 
-val cargoTest = tasks.register<Exec>("cargoTest") {
-    description = "the Rust server's tests, by cargo"
+// What a crate's tests take from the Java build and the unpacked databases, by the variable that names it to them.
+// Each crate's tests get what their own files name, the files those include from other crates (`#[path]`,
+// `include_str!`) name, and the library code of the crates they build on names: a crate's tests that need none of the
+// Java jars or the image dumps start without waiting for them. The whole run's parts (cargoTest) get all of them.
+val prerequisites = mapOf(
+    "FASTRSC_SERVER_JAR" to "serverJar", "FASTRSC_DEPLOYMENT_JAR" to "deploymentJar", "FASTRSC_LOAD_JAR" to "loadJar",
+    "FASTRSC_WORLD_GOLDEN" to "golden", "FASTRSC_PG_BIN" to "postgres", "FASTRSC_MARIADB_BASE" to "mariadb",
+)
+
+/** The crates' tests by cargo over [cratePackages] (cargo's -p arguments), given the prerequisites [needs] names. */
+fun Exec.rustTests(cratePackages: List<String>, needs: Set<String>) {
     group = "verification"
-    dependsOn(rustToolchain, postgresBinaries, ":server:fatJar", ":backbone:fatJar", ":load:fatJar", mariadbBinaries)
+    dependsOn(rustToolchain)
     workingDir = projectDir
     // Every test binary runs: one that fails leaves the others' results in the log.
-    commandLine(listOf("cargo", "test", "--locked", "--no-fail-fast") + packages)
-    val serverJar = project(":server").tasks.named<Jar>("fatJar").flatMap { it.archiveFile }
-    inputs.file(serverJar).withPropertyName("serverJar").withPathSensitivity(PathSensitivity.NONE)
-    environment("FASTRSC_SERVER_JAR", serverJar.get().asFile.absolutePath)
+    commandLine(listOf("cargo", "test", "--locked", "--no-fail-fast") + cratePackages)
+    if ("serverJar" in needs) {
+        dependsOn(":server:fatJar")
+        val serverJar = project(":server").tasks.named<Jar>("fatJar").flatMap { it.archiveFile }
+        inputs.file(serverJar).withPropertyName("serverJar").withPathSensitivity(PathSensitivity.NONE)
+        environment("FASTRSC_SERVER_JAR", serverJar.get().asFile.absolutePath)
+    }
     // The importer's parity test runs the Java importer on the deployment's jar (importer/tests/parity.rs).
-    val deploymentJar = project(":backbone").tasks.named<Jar>("fatJar").flatMap { it.archiveFile }
-    inputs.file(deploymentJar).withPropertyName("deploymentJar").withPathSensitivity(PathSensitivity.NONE)
-    environment("FASTRSC_DEPLOYMENT_JAR", deploymentJar.get().asFile.absolutePath)
+    if ("deploymentJar" in needs) {
+        dependsOn(":backbone:fatJar")
+        val deploymentJar = project(":backbone").tasks.named<Jar>("fatJar").flatMap { it.archiveFile }
+        inputs.file(deploymentJar).withPropertyName("deploymentJar").withPathSensitivity(PathSensitivity.NONE)
+        environment("FASTRSC_DEPLOYMENT_JAR", deploymentJar.get().asFile.absolutePath)
+    }
     // The load tool's parity test runs the Java load tool (load/tests/parity.rs).
-    val loadJar = project(":load").tasks.named<Jar>("fatJar").flatMap { it.archiveFile }
-    inputs.file(loadJar).withPropertyName("loadJar").withPathSensitivity(PathSensitivity.NONE)
-    environment("FASTRSC_LOAD_JAR", loadJar.get().asFile.absolutePath)
-    inputs.files(mariadbBinaries).withPropertyName("mariadb").withPathSensitivity(PathSensitivity.RELATIVE)
-    environment("FASTRSC_MARIADB_BASE", mariadbBase.get().asFile.absolutePath)
+    if ("loadJar" in needs) {
+        dependsOn(":load:fatJar")
+        val loadJar = project(":load").tasks.named<Jar>("fatJar").flatMap { it.archiveFile }
+        inputs.file(loadJar).withPropertyName("loadJar").withPathSensitivity(PathSensitivity.NONE)
+        environment("FASTRSC_LOAD_JAR", loadJar.get().asFile.absolutePath)
+    }
+    if ("mariadb" in needs) {
+        dependsOn(mariadbBinaries)
+        inputs.files(mariadbBinaries).withPropertyName("mariadb").withPathSensitivity(PathSensitivity.RELATIVE)
+        environment("FASTRSC_MARIADB_BASE", mariadbBase.get().asFile.absolutePath)
+    }
     environment("FASTRSC_JAVA", jdk.get().executablePath.asFile.absolutePath)
     inputs.property("java", jdk.get().metadata.javaRuntimeVersion)
     // The Postgres programs' directory, named by their version's digest.
-    inputs.file(postgresBin).withPropertyName("postgresBin").withPathSensitivity(PathSensitivity.NONE)
-    doFirst {
-        environment("FASTRSC_PG_BIN", postgresBin.readText())
+    if ("postgres" in needs) {
+        dependsOn(postgresBinaries)
+        val binFile = postgresBin
+        inputs.file(binFile).withPropertyName("postgresBin").withPathSensitivity(PathSensitivity.NONE)
+        doFirst {
+            environment("FASTRSC_PG_BIN", binFile.readText())
+        }
     }
     inputs.files(crates).withPropertyName("crates").withPathSensitivity(PathSensitivity.RELATIVE)
     // The one process's shipped config, which daemon/tests/deployment.rs reads.
@@ -120,12 +145,38 @@ val cargoTest = tasks.register<Exec>("cargoTest") {
         "../backbone/src/main/resources/fastrsc/backbone/db", "../backbone/src/main/resources/fastrsc/backbone/importer",
         "../backbone/deployment.example.properties", "../ops/test-inputs.properties",
     ).withPropertyName("javaModules").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The map renderer's: the drop tables the map bake writes, the item, NPC and scenery ids game-data's tables are held
+    // to and the transports nav's golden test freezes; the server conf tree its tests read, found as the Java tests
+    // find it (ServerConf.resolve); the client cache its renderer's tests draw; and the NPC portraits the viewer
+    // lists, which the 3D bake's portrait test holds the atlas to; and the bot lab's realms, whose every item the realm
+    // bake's item atlas frames.
+    inputs.files(
+        "../rsc-map-renderer/world3d-bake/src/main/resources/openrsc/maprender/bake",
+        "../rsc-map-renderer/game-data/src/main/java/openrsc/gamedata/data/ItemId.java",
+        "../rsc-map-renderer/game-data/src/main/java/openrsc/gamedata/data/NpcId.java",
+        "../rsc-map-renderer/game-data/src/main/java/openrsc/gamedata/data/SceneryId.java",
+        "../rsc-map-renderer/nav/src/test/resources/openrsc/nav/transports",
+        "../hbj/openrsc/server/conf/server",
+        fileTree("../hbj/openrsc/server") { include("*.conf") },
+        "../clients/openrsc/Client_Base/Cache",
+        "../rsc-map-renderer/viewer/src/npc-portraits.json",
+        "../web/frontend/src/lab/bots/gamedata/realms.json",
+    ).withPropertyName("mapRenderer").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The website's: the deployment's example settings its tests read, the realm cards' fixture scenes and golden
+    // images, and the jar's resources the map's tests serve (the Play page's frame).
+    inputs.files(
+        "../deploy/web.properties", "../deploy/import.properties",
+        "../web/src/test/resources/fastrsc/web/map/card3d/fixture",
+        "../web/src/main/resources",
+    ).withPropertyName("website").withPathSensitivity(PathSensitivity.RELATIVE)
     if (publicMode) {
         environment("FASTRSC_PUBLIC", "true")
     } else {
-        dependsOn(":world:dumpImage")
-        inputs.dir(golden).withPropertyName("golden").withPathSensitivity(PathSensitivity.RELATIVE)
-        environment("FASTRSC_WORLD_GOLDEN", golden.absolutePath)
+        if ("golden" in needs) {
+            dependsOn(":world:dumpImage")
+            inputs.dir(golden).withPropertyName("golden").withPathSensitivity(PathSensitivity.RELATIVE)
+            environment("FASTRSC_WORLD_GOLDEN", golden.absolutePath)
+        }
         // The data root and upstream's server the tests boot and read, the ones :world:dumpImage read, which a check's
         // runner has because that task names them; and the reference's database schema the importer's upstream
         // databases are made from.
@@ -148,6 +199,96 @@ val cargoTest = tasks.register<Exec>("cargoTest") {
     }
     fastrsc.gradle.Cargo.workspace(this)
     fastrsc.gradle.Cargo.cachedTest(this)
+}
+
+// The tests in three parts, each a cargo run of its own, which a check deals to three runners: the game server's crate
+// (its tests a third of the whole run's time, its test binaries a third of the build), the website's, the admin's and
+// the tools' crates, and every other crate. Each crate is in exactly one part; each part has every input of the whole
+// run but the Java image dumps, which only the world crate's tests read.
+val packageNames = packages.windowed(2, 2).map { it[1] }
+val serverCrates = listOf("fastrsc-server")
+val toolCrates = listOf(
+    "fastrsc-addresses", "fastrsc-admin", "fastrsc-engine-link", "fastrsc-importer", "fastrsc-live-map", "fastrsc-load",
+    "fastrsc-map-bake", "fastrsc-nav", "fastrsc-web",
+)
+check(packageNames.containsAll(serverCrates + toolCrates)) { "a part names a crate the workspace lacks: ${(serverCrates + toolCrates) - packageNames}" }
+val testParts = mapOf(
+    "cargoServerTest" to ("the game server crate's tests, by cargo" to serverCrates),
+    "cargoToolsTest" to ("the website's, the admin's and the tools' crates' tests, by cargo" to toolCrates),
+    "cargoCoreTest" to ("the Rust server's other crates' tests, by cargo" to packageNames - serverCrates - toolCrates),
+)
+val cargoTests = testParts.map { (name, part) ->
+    tasks.register<Exec>(name) {
+        description = part.first
+        val golden = if ("fastrsc-world" in part.second) setOf("golden") else emptySet()
+        rustTests(part.second.flatMap { listOf("-p", it) }, prerequisites.values.toSet() - "golden" + golden)
+    }
+}
+
+val cargoTest = tasks.register("cargoTest") {
+    description = "the Rust server's tests, by cargo: its parts'"
+    group = "verification"
+    dependsOn(cargoTests)
+}
+
+// Each crate's tests and clippy on their own, cargoTest<Crate> and cargoClippy<Crate> (fastrsc-content-api's
+// cargoTestContentApi): the quick check runs those of the crates a change reaches (tools/checks/checks.py's
+// `affected`), check runs the whole. Their inputs are the whole runs'.
+val crateDirs = crateManifests.files.associate { manifest ->
+    manifest.parentFile.canonicalFile to Regex("""(?m)^name = "([^"]+)"""").find(manifest.readText())!!.groupValues[1]
+}
+val pathDependency = Regex("""(?m)^[A-Za-z0-9_-]+\s*=\s*\{[^}\n]*\bpath\s*=\s*"([^"]+)"""")
+val crateDeps = crateDirs.entries.associate { (dir, name) ->
+    name to pathDependency.findAll(dir.resolve("Cargo.toml").readText())
+        .mapNotNull { crateDirs[dir.resolve(it.groupValues[1]).canonicalFile] }.toSet()
+}
+val includedFile = Regex("""(?:#\[path\s*=\s*|include_str!\(\s*|include_bytes!\(\s*)"([^"]+)"""")
+
+/** The prerequisites the Rust files under [dir] name, following the files they include. */
+fun namedIn(dir: File, seen: MutableSet<File> = mutableSetOf()): Set<String> {
+    val found = mutableSetOf<String>()
+    val todo = ArrayDeque(dir.walkTopDown().onEnter { it.name != "target" && it.name != "build" }
+        .filter { it.isFile && it.name.endsWith(".rs") }.toList())
+    while (todo.isNotEmpty()) {
+        val f = todo.removeFirst().canonicalFile
+        if (!seen.add(f) || !f.isFile) continue
+        val text = f.readText()
+        prerequisites.forEach { (variable, need) -> if (variable in text) found.add(need) }
+        includedFile.findAll(text).forEach { m ->
+            val target = f.parentFile.resolve(m.groupValues[1])
+            if (target.name.endsWith(".rs")) todo.add(target)
+        }
+    }
+    return found
+}
+val ownNeeds = crateDirs.entries.associate { (dir, name) -> name to namedIn(dir) }
+val libraryNeeds = crateDirs.entries.associate { (dir, name) -> name to namedIn(dir.resolve("src")) }
+fun buildsOn(name: String): Set<String> {
+    val seen = mutableSetOf<String>()
+    val todo = ArrayDeque(crateDeps.getValue(name))
+    while (todo.isNotEmpty()) {
+        val d = todo.removeFirst()
+        if (seen.add(d)) todo.addAll(crateDeps.getValue(d))
+    }
+    return seen
+}
+fun taskSuffix(name: String) = name.removePrefix("fastrsc-").split('-').joinToString("") { it.replaceFirstChar(Char::uppercase) }
+for (name in crateDirs.values.sorted()) {
+    val needs = ownNeeds.getValue(name) + buildsOn(name).flatMap { libraryNeeds.getValue(it) }
+    tasks.register<Exec>("cargoTest${taskSuffix(name)}") {
+        description = "$name's tests, by cargo"
+        rustTests(listOf("-p", name), needs)
+    }
+    tasks.register<Exec>("cargoClippy${taskSuffix(name)}") {
+        description = "clippy over $name and its tests, every warning an error"
+        group = "verification"
+        dependsOn(rustComponents)
+        workingDir = projectDir
+        commandLine("cargo", "clippy", "--locked", "-p", name, "--all-targets", "--", "-D", "warnings")
+        inputs.files(crates).withPropertyName("crates").withPathSensitivity(PathSensitivity.RELATIVE)
+        fastrsc.gradle.Cargo.workspace(this)
+        cachedCheck()
+    }
 }
 
 val cargoClippy = tasks.register<Exec>("cargoClippy") {
@@ -231,14 +372,20 @@ tasks.check {
 // this machine's or `x86-64` for any. A binary started on a CPU without what it was built for refuses to start
 // (daemon/src/cpu.rs). A deployment's build runs it on the runners (gh-check full --fetch rust/build/deployment
 // :rust:deploymentBinaries).
+// Each runs on jemalloc, its heap profile sampled every 512 KiB (prof:true, lg_prof_sample:19) and its purging on a
+// thread of its own (background_thread), the configuration baked in; and with frame pointers, for a sampling profiler's
+// stacks. The flags go through cargo's --config, whose list joins .cargo/config.toml's (a RUSTFLAGS variable would
+// replace it). bot-lang-rs/build.gradle.kts builds fastrsc-deployment-hosted, the box's fastrsc-deployment, the same way.
 val deployCpu = providers.gradleProperty("fastrsc.deploy.cpu").getOrElse("skylake")
+val deployMallocConf = "prof:true,lg_prof_sample:19,background_thread:true"
 val deploymentDir = layout.buildDirectory.dir("deployment")
 val deploymentBins = mapOf(
     "fastrsc-daemon" to listOf(
         "fastrsc-deployment", "fastrsc-server", "fastrsc-client-pointers", "audit-tool", "crash-tool", "inbound-tool",
-        "rsa-key-tool", "data-root-tool",
+        "rsa-key-tool", "data-root-tool", "npc-spawns-tool", "sleepword-bake",
     ),
     "fastrsc-importer" to listOf("fastrsc-import"),
+    "fastrsc-frec" to listOf("fastrsc-frec", "fastrsc-ctl"),
 )
 tasks.register<Exec>("deploymentBinaries") {
     description = "the deployment's binaries, built for the box's CPU (-Pfastrsc.deploy.cpu) into build/deployment"
@@ -250,8 +397,11 @@ tasks.register<Exec>("deploymentBinaries") {
     val admin = listOf("-p", "fastrsc-admin", "--features", "fastrsc-admin/api-bin,fastrsc-admin/cli",
         "--bin", "fastrsc-accounts", "--bin", "fastrsc-users", "--bin", "fastrsc-admin-api")
     commandLine(listOf("cargo", "build", "--locked", "--profile", "deploy") + bins + admin +
-        listOf("--config", "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$deployCpu\"]"))
+        listOf("--features", "fastrsc-daemon/jemalloc", "--config",
+            "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$deployCpu\", \"-C\", \"force-frame-pointers=yes\"]"))
+    environment("JEMALLOC_SYS_WITH_MALLOC_CONF", deployMallocConf)
     inputs.property("cpu", deployCpu)
+    inputs.property("mallocConf", deployMallocConf)
     inputs.files(crates).withPropertyName("crates").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files("../backbone/src/main/resources/fastrsc/backbone/db")
         .withPropertyName("migrations").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -263,6 +413,7 @@ tasks.register<Exec>("deploymentBinaries") {
     val out = deploymentDir.get().asFile
     val names = deploymentBins.values.flatten() + listOf("fastrsc-accounts", "fastrsc-users", "fastrsc-admin-api")
     val cpu = deployCpu
+    val mallocConf = deployMallocConf
     doLast {
         out.deleteRecursively()
         out.mkdirs()
@@ -270,6 +421,6 @@ tasks.register<Exec>("deploymentBinaries") {
             target.resolve("deploy/$n").copyTo(out.resolve(n))
             out.resolve(n).setExecutable(true)
         }
-        out.resolve("BUILD").writeText("cpu=$cpu\nprofile=deploy\n")
+        out.resolve("BUILD").writeText("cpu=$cpu\nprofile=deploy\nallocator=jemalloc $mallocConf\nframe-pointers=yes\n")
     }
 }

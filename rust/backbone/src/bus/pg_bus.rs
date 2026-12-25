@@ -481,8 +481,15 @@ impl Inner {
                     continue;
                 }
                 if m.kind == WORLD_DOWN {
-                    let world = i32::from_be_bytes(m.body[0..4].try_into().expect("a world-down's world"));
-                    let instance = i64::from_be_bytes(m.body[4..12].try_into().expect("a world-down's instance"));
+                    // A body too short is `BufferUnderflowException`: the read fails and is tried again.
+                    let (Some(world), Some(instance)) = (m.body.get(0..4), m.body.get(4..12)) else {
+                        return Err(StoreError::IllegalState(format!(
+                            "java.nio.BufferUnderflowException: a world-down of {} bytes",
+                            m.body.len()
+                        )));
+                    };
+                    let world = i32::from_be_bytes(world.try_into().expect("four bytes"));
+                    let instance = i64::from_be_bytes(instance.try_into().expect("eight bytes"));
                     arrived.push_back(Delivery::WorldDown { world, instance });
                 } else {
                     arrived.push_back(Delivery::Received(m));

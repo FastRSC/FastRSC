@@ -51,8 +51,8 @@ pub fn framing(family: Family) -> Framing {
 }
 
 /// A family's framing on a bot channel (docs/bot-transport.md §12.2), which has no ISAAC: its own, but an ISAAC
-/// family's frames with their opcodes in the clear, as 93 to 182 frame them. A deliberate deviation (design §2,
-/// D-bot-transport).
+/// family's frames with their opcodes in the clear, as 93 to 182 frame them.
+/// A deliberate deviation (design §2, D-bot-transport).
 pub fn channel_framing(family: Family) -> Framing {
     let f = framing(family);
     if f == Framing::Isaac { Framing::Clear } else { f }

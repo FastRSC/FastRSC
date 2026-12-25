@@ -162,7 +162,7 @@ export function StaffToCome({
     return (
         <main className="st-page" data-staff={route.view} aria-busy>
             <div className="st-head">
-                <div className="seg st-nav" aria-hidden>
+                <div className="seg links st-nav" aria-hidden>
                     <Sk w={96} className="sk-ctl" />
                     <Sk w={66} className="sk-ctl" />
                     <Sk w={58} className="sk-ctl" />

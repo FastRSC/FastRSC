@@ -85,6 +85,7 @@ pub(crate) fn register_quest(cx: &Cx, quest: Rc<dyn QuestInterface>) -> Result<(
     if !world(cx, |w| w.config.custom.want_custom_quests) && quest.get_quest_id(cx)? > quests::LEGENDS_QUEST {
         return Ok(());
     }
+    crate::regions::escaped();
     cx.content().registered.quests.borrow_mut().push(quest);
     Ok(())
 }
@@ -103,6 +104,7 @@ pub(crate) fn register_mini_game(cx: &Cx, mini_game: Rc<dyn MiniGameInterface>) 
             return Err(illegal("MiniGame ID must be unique"));
         }
     }
+    crate::regions::escaped();
     cx.content().registered.mini_games.borrow_mut().push(mini_game);
     Ok(())
 }
@@ -111,6 +113,7 @@ pub(crate) fn register_mini_game(cx: &Cx, mini_game: Rc<dyn MiniGameInterface>) 
 /// its restock.
 pub(crate) fn register_shop(cx: &Cx, shop: Shop) -> Result<()> {
     let o = objects::shop(cx, shop)?;
+    crate::regions::escaped();
     cx.content().registered.shops.borrow_mut().push(shop);
     // The engine's list owns each shop once: one listed twice would be in it twice, restocked twice.
     let at = match (o.at.get(), o.pending.borrow_mut().take()) {

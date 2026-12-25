@@ -92,3 +92,36 @@ void worldTest("bot.openShop with no keeper in reach warns, naming it", async ()
     );
     s.close();
 });
+
+/** Opens Lumbridge's general store from a tile inside it, the shopkeeper wandering. */
+const LUMBRIDGE = (x: number, y: number) => `export function onTick(): Action {
+    return bot.openShop(NpcId.SHOPKEEPER_LUMBRIDGE) ?? bot.stop("open");
+}
+export const scriptConfig = {lab: {start: {x: ${x}, y: ${y}}}};
+`;
+
+for (const [x, y] of [
+    [134, 641],
+    [130, 639],
+    [129, 641],
+    [132, 644],
+    [136, 645],
+    [133, 642],
+] as const) {
+    void worldTest(
+        `bot.openShop from (${x}, ${y}) in Lumbridge's general store opens it, never walking out`,
+        async () => {
+            const {s, b} = await started("radium", "Labstore", LUMBRIDGE(x, y));
+            const at: string[] = [];
+            for (let i = 0; i < 60 && b.stopped === null; i++) {
+                await s.step();
+                const [bx, by] = b.report?.at ?? assert.fail("no report");
+                at.push(`${bx},${by}`);
+                // The store's floor: north of y 639 is the street the door opens onto.
+                assert.ok(bx >= 128 && bx <= 138 && by >= 639 && by <= 647, `out of the store: ${at.join(" ")}`);
+            }
+            assert.match(b.stopped ?? "", /open/, `opened: ${at.join(" ")}`);
+            s.close();
+        },
+    );
+}

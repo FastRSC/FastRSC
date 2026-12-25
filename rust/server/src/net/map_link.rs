@@ -2,8 +2,8 @@
 //! transport's framing, signed in by a map token the website minted, sent the map hub's frames and events of the world
 //! it watches as its token's audience is sent them. It opens no channel, and what it sends reaches no world: OPEN,
 //! DATA and BATCH are protocol errors. A deliberate deviation (design §2, D-map-link). The characters its token's `ctl`
-//! names it may play, each a control ([`MapControl`], §7.8): CONTROL, COMMAND and CONTROLLED. A deliberate deviation
-//! (design §2, D-map-control).
+//! names it may play, each a control ([`MapControl`], §7.8): CONTROL, COMMAND and CONTROLLED.
+//! A deliberate deviation (design §2, D-map-control).
 //!
 //! Its reader is a thread of its own; its writer is its connection's task. What it is sent waits as whole WebSocket
 //! frames, a frame of the hub's made once for every link it goes to ([`MapLink::frame`]), in a queue of at most
@@ -251,6 +251,14 @@ impl MapLink {
         self.me.upgrade().expect("a link in use is held")
     }
 
+    /// A link refused before it is read: its ERROR and Close sent as [`MapLink::fail`] sends them, with no reader,
+    /// what the page sends let go as it comes, as a reader of a failed link takes it and does nothing with it.
+    pub(crate) fn refuse_unread(&self, code: u64, text: &str) {
+        self.pipe.inbox().discard();
+        self.fail(code, text);
+        self.lost();
+    }
+
     pub(crate) fn start(&self) {
         let me = self.me();
         std::thread::Builder::new()
@@ -321,8 +329,8 @@ impl MapLink {
         self.links.hub()
     }
 
-    /// CONTROLLED: what became of control `id`, queued whatever the bound. A deliberate deviation (design §2,
-    /// D-map-control).
+    /// CONTROLLED: what became of control `id`, queued whatever the bound.
+    /// A deliberate deviation (design §2, D-map-control).
     pub(crate) fn controlled(&self, id: i32, state: i32, code: i32) {
         self.control_frame(map_control::CONTROLLED, Out::with_capacity(8).uv(id as u64).u8(state as u8).u8(code as u8));
     }
@@ -796,8 +804,7 @@ impl MapLink {
     /// The page watches its login's hosted bots of the realm, an owner's or a staff member's own
     /// ([`super::map_links::Owners`]): each `hosted` event the bots of the token's characters, all of them, sent at
     /// once and again at each change; and each running bot's status ([`BotWatch::watch_list`]), a `botStatus` event as
-    /// it changes. A token of no login watches none. A deliberate deviation (design §2,
-    /// D-hosted-engine).
+    /// it changes. A token of no login watches none. A deliberate deviation (design §2, D-hosted-engine).
     fn watch_hosted(&self) {
         let t = self.token().expect("a welcomed link's token");
         let was = lock(&self.hosted).take();
@@ -857,8 +864,8 @@ impl MapLink {
         let t = Arc::new(t);
         *lock(&self.token) = Some(t.clone());
         self.refuse(&t)?;
-        // A character the renewed token no longer names is controlled no more: a deliberate deviation (design §2,
-        // D-map-control).
+        // A character the renewed token no longer names is controlled no more:
+        // a deliberate deviation (design §2, D-map-control).
         self.control.sign_out(&|n| t.may_control(n));
         let scope = t.characters != was.characters
             || t.group != was.group

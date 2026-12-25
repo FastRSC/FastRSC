@@ -12,14 +12,13 @@
 //! The process ends with 0 once its world's countdown has run out, 3 after the daily shutdown, which its supervisor
 //! starts again, 70 for a world that failed fast, and a signal's own status (143 for SIGTERM) after a stop.
 
+use fastrsc_daemon::shutdown::Shutdown;
 use fastrsc_server::countdown;
 use fastrsc_server::host::args::{self, BadArguments};
 use fastrsc_server::host::live_check;
 use fastrsc_server::host::metrics_endpoint::{self, MetricsEndpoint};
 use fastrsc_server::host::server_log::ServerLog;
 use fastrsc_server::host::world_thread::{Boot, WorldThread};
-use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
-use signal_hook::iterator::Signals;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
@@ -32,6 +31,7 @@ fn boot(
     conf: &str,
     overrides: &BTreeMap<String, String>,
     process: &Arc<countdown::Process>,
+    shutdown: &Arc<Shutdown>,
 ) -> Result<WorldThread, ExitCode> {
     let checked = live_check::check(conf, root, conf, overrides).and_then(|c| live_check::data_root(root).map(|()| c));
     let checked = match checked {
@@ -55,7 +55,7 @@ fn boot(
         process: process.clone(),
         // A world that fails fast has written whom it could; the process exits for its supervisor to start the
         // realm again.
-        exit: Some(Arc::new(|status| std::process::exit(status))),
+        exit: Some(shutdown.exits()),
         zone: None,
         content: Some(crate::content::installer()),
         engines: None,
@@ -86,32 +86,33 @@ pub fn main(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let (root, conf) = (Path::new(&args[0]), args[1].as_str());
+    match fastrsc_daemon::ops::OpsSettings::of(&BTreeMap::new(), Path::new(".")) {
+        Ok(s) => fastrsc_daemon::ops::start(&s),
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(2);
+        }
+    }
     let process = Arc::new(countdown::Process::default());
-    let current = Arc::new(Mutex::new(match boot(root, conf, &overrides, &process) {
+    let shutdown = Shutdown::start();
+    let current = Arc::new(Mutex::new(match boot(root, conf, &overrides, &process, &shutdown) {
         Ok(world) => Arc::new(world),
         Err(status) => return status,
     }));
     // A stop of the process saves every player, a deliberate deviation (design §2, U21): the world's countdown
     // first, when it has one, then its stop; the process then ends as the signal's default would have ended it.
     let stopping = Arc::new(AtomicBool::new(false));
-    match Signals::new([SIGTERM, SIGINT, SIGHUP]) {
-        Err(e) => eprintln!("ERROR: no signal is handled: {e}"),
-        Ok(mut signals) => {
-            let (current, stopping) = (current.clone(), stopping.clone());
-            std::thread::Builder::new()
-                .name("shutdown".to_string())
-                .spawn(move || {
-                    let Some(signal) = signals.forever().next() else { return };
-                    stopping.store(true, Ordering::SeqCst);
-                    let world = current.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
-                    // Without a countdown the world closes at once.
-                    let _ = world.count_down_to_stop();
-                    world.close();
-                    std::process::exit(128 + signal);
-                })
-                .expect("the shutdown thread");
-        }
+    {
+        let (current, stopping) = (current.clone(), stopping.clone());
+        shutdown.closing(move || {
+            stopping.store(true, Ordering::SeqCst);
+            let world = current.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+            // Without a countdown the world closes at once.
+            let _ = world.count_down_to_stop();
+            world.close();
+        });
     }
+    shutdown.on_signals();
     let listen = live_check::confs(root, conf, &overrides)
         .ok()
         .and_then(|raw| raw.get("metrics_listen").map(str::to_string))
@@ -146,7 +147,7 @@ pub fn main(args: &[String]) -> ExitCode {
             println!("Exiting server process...");
             return ExitCode::from(process.exit_status() as u8);
         }
-        match boot(root, conf, &overrides, &process) {
+        match boot(root, conf, &overrides, &process, &shutdown) {
             Ok(next) => *current.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::new(next),
             Err(status) => return status,
         }

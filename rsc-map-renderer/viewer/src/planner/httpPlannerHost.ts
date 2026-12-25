@@ -21,11 +21,16 @@ export function planRoute(req: PlanRequest): Promise<PlanResponse> {
     return post("/api/pathfinder/plan", req);
 }
 
+/** The cheaper preview of {@link planRoute}: the walk and the engine's route only. */
+export function previewRoute(req: PlanRequest): Promise<PlanResponse> {
+    return post("/api/pathfinder/preview", req);
+}
+
 /** The route planner of a server that answers `/api/pathfinder`. */
 export const httpPlannerHost: PlannerHost = {
     inputs: fetchPlannerInputs,
     plan: planRoute,
-    preview: latestSlot((req: PlanRequest) => post<PlanResponse>("/api/pathfinder/preview", req)),
+    preview: latestSlot(previewRoute),
     account: (req) => post<PlannerAccount>("/api/pathfinder/account", req),
     reachable: (req) => post<PlannerReach>("/api/pathfinder/reachable", req),
 };

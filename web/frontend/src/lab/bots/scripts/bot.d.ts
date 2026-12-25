@@ -288,15 +288,20 @@ type WallDefs = OneOrMany<WallDef>;
 type ItemRef = InventoryItem | ItemDef | ItemName;
 
 /**
- * A bank: the tile the bot walks to, and the rectangle the server counts as
- * the bank, edges included, in which a banker stands to open it and from
- * which the bot opens it (Point.java:498-522, Bankers.java:73-77); a bank
- * chest's is the tile alone. The library's `Bank` names them.
+ * A bank: the tile the bot walks to, and the rectangles the server counts as
+ * the bank, in which a banker stands to open it and from which the bot opens
+ * it (Point.java:498-522, Bankers.java:73-77), the one the tile is in first; a
+ * bank chest's is the tile alone. The library's `Bank` names them.
  */
 interface Bank {
     readonly name: string;
     readonly x: number;
     readonly y: number;
+    readonly areas: readonly BankArea[];
+}
+
+/** A rectangle of a bank's, its edges included. */
+interface BankArea {
     readonly x0: number;
     readonly y0: number;
     readonly x1: number;
@@ -1107,7 +1112,7 @@ interface Bot {
      * @cost 1,092 CPU when following its route, asked again this tick, or where
      * it stood when it answered no route; 21,252 CPU when it steps, plus the
      * walker's work in the step (its near walk and the route it reads), up to
-     * ~366,700 CPU; 500,000 CPU when it plans a new route, one a tick (another
+     * ~550,000 CPU; 500,000 CPU when it plans a new route, one a tick (another
      * tile that needs one that tick, or one the bucket does not cover, waits at
      * 21,252 CPU); never more than 500,000 CPU a call. A tile a walk of 63
      * steps reaches needs no new route; one within 63 tiles that no such walk
@@ -1135,7 +1140,9 @@ interface Bot {
      * on, matched whatever the case; undefined for none.
      * `bot.heardAt(text)?.after(50).isAfter(bot.now)`: it came in the last 50
      * ticks.
-     * @cost 1,260 CPU; 504 CPU asked again this tick
+     * @cost 672 CPU, +5 CPU per line looked through and +21 CPU per 32 bytes of
+     * them, the lines heard since the text was last asked; for a text not among
+     * the last 16 asked, every line and +588 CPU; 504 CPU asked again this tick
      */
     heardAt(text: string): Tick | undefined;
     /**
@@ -1162,10 +1169,11 @@ interface Bot {
      * the reference machine's work, whatever machine runs the bot. A bot earns
      * 125,000 CPU a tick it runs, into a bucket that holds 1,000,000 CPU, a new
      * character's full; a tick spends what the bucket holds, 1,000,000 CPU at
-     * most, its routes too. A tick that would spend more is stopped and undone,
-     * and the bot sits out until its bucket holds 1,000,000 CPU; stopped again
-     * then, the script stops. Neither method wakes the script, but `remaining`
-     * when its answer changes.
+     * most, its routes too. The first question a tick asks of the game costs
+     * 12,600 CPU more, once a tick: the bot's state read cold. A tick that
+     * would spend more is stopped and undone, and the bot sits out until its
+     * bucket holds 1,000,000 CPU; stopped again then, the script stops. Neither
+     * method wakes the script, but `remaining` when its answer changes.
      */
     readonly cpu: {
         /**
@@ -1343,11 +1351,11 @@ interface Bot {
      * them and a player acts on them, their first command other than WalkTo or
      * their second other than Examine: never a range, a fire or a furnace, nor
      * a plain wall, a fence or a window (`sceneryAt` and `wallsAt` find those).
-     * @cost 1,260 CPU, +167 CPU per scenery of `defs` in view, +209 CPU per one
-     * near enough that its distances are read, +250 CPU per tile of the walk to
-     * the nearest, +42 CPU per cell of 8 tiles read (25 at most) and +42 CPU
-     * per thing in them; 882 CPU asked again this tick, +94 CPU per def in a
-     * list given
+     * @cost 11,802 CPU, +250 CPU per scenery of `defs` in view, +313 CPU per
+     * one near enough that its distances are read, +375 CPU per tile of the
+     * walk to the nearest, +42 CPU per cell of 8 tiles read (25 at most) and
+     * +42 CPU per thing in them; 882 CPU asked again this tick, +94 CPU per def
+     * in a list given
      */
     nearestScenery<D extends SceneryDef>(
         defs: OneOrMany<D>,
@@ -1360,8 +1368,8 @@ interface Bot {
      * first command other than WalkTo or its second other than Examine, a door
      * found open or shut; never a plain wall, a fence or a window (`wallsAt`
      * finds those).
-     * @cost 1,260 CPU, +167 CPU per wall of `defs` in view, +209 CPU per one
-     * near enough that its distances are read, +250 CPU per tile of the walk to
+     * @cost 11,802 CPU, +250 CPU per wall of `defs` in view, +313 CPU per one
+     * near enough that its distances are read, +375 CPU per tile of the walk to
      * the nearest, +42 CPU per cell of 8 tiles read (25 at most) and +42 CPU
      * per thing in them; 882 CPU asked again this tick, +94 CPU per def in a
      * list given
@@ -1371,8 +1379,8 @@ interface Bot {
         options?: {command?: CommandOf<D>},
     ): Wall<D> | undefined;
     /**
-     * @cost 1,260 CPU + the search's work, which grows with the distance it
-     * searches (~126,500 CPU for a whole 40-step search), +42 CPU per cell of 8
+     * @cost 11,802 CPU + the search's work, which grows with the distance it
+     * searches (~189,800 CPU for a whole 40-step search), +42 CPU per cell of 8
      * tiles read (25 at most) and +42 CPU per thing in them; 882 CPU asked
      * again this tick, +94 CPU per def in a list given
      */
@@ -1388,8 +1396,8 @@ interface Bot {
      * With `within`, one at most `r` tiles from (x, y), the larger axis; with
      * `fits`, one the pack has room for: a free slot, or a stackable item
      * already held.
-     * @cost 1,260 CPU + the search's work, which grows with the distance it
-     * searches (~126,500 CPU for a whole 40-step search), +42 CPU per cell of 8
+     * @cost 11,802 CPU + the search's work, which grows with the distance it
+     * searches (~189,800 CPU for a whole 40-step search), +42 CPU per cell of 8
      * tiles read (25 at most) and +42 CPU per thing in them; 882 CPU asked
      * again this tick, +94 CPU per def in a list given, +42 CPU per item
      * carried with `fits` and a full pack
@@ -1405,8 +1413,8 @@ interface Bot {
      * Of the players within 15 tiles, the one the bot walks the fewest steps to
      * fight from, 40 at most, as `nearestNpc` picks. Undefined when it can get
      * to none.
-     * @cost 1,260 CPU + the search's work, which grows with the distance it
-     * searches (~126,500 CPU for a whole 40-step search), +42 CPU per cell of 8
+     * @cost 11,802 CPU + the search's work, which grows with the distance it
+     * searches (~189,800 CPU for a whole 40-step search), +42 CPU per cell of 8
      * tiles read (25 at most) and +42 CPU per thing in them; 882 CPU asked
      * again this tick
      */
@@ -1617,11 +1625,12 @@ interface Bot {
     openBank(bank?: Bank | readonly Bank[]): Action;
     /**
      * Opens the shop of the nearest of `keepers` the bot can get to: on
-     * Kimchi by its Trade command where it has one, else talked to and
-     * answered for the shop, asked again each tick until it opens. Another
-     * NPC's menu or lines do not hold it up. Done when a shop is open, so that
-     * `bot.openShop(k) ?? next` goes on. A warning when none is in reach: "No
-     * Shopkeeper in reach".
+     * Kimchi by its Trade command where it has one, else talked to and its
+     * menus answered with the options that open its shop, asked again each
+     * tick until it opens. Another NPC's menu or lines do not hold it up. Done
+     * when a shop is open, so that `bot.openShop(k) ?? next` goes on. A
+     * warning when none is in reach: "No Shopkeeper in reach"; and for one no
+     * talk opens a shop of: "Dwarf commander opens no shop".
      * @cost 3,402 CPU, +94 CPU per keeper listed, and the keeper's `nearestNpc`
      * when it looks for one
      */
@@ -1749,7 +1758,8 @@ interface Bot {
      * characters. A warning, and nothing sent, unless they are on the bot's
      * friend list: "Bob is not a friend". It reaches them unless they ignore
      * the bot, if their private chat is on, or on for friends and the bot is
-     * on theirs.
+     * on theirs. A template written in place goes into the message as it
+     * shows, with no text made.
      * @cost 1,890 CPU
      */
     privateMessage(name: string, text: string): Action;
@@ -2211,17 +2221,20 @@ interface BotPacket {
     duelDecline(): Command;
     /**
      * CHAT (216): a line of at most 80 characters, sent as it is: one starting
-     * `::` is chat.
+     * `::` is chat. A template written in place goes into the packet as it
+     * shows, with no text made.
      * @cost 912 CPU, +10 CPU per UTF-8 byte of the line
      */
     chat(line: string): Command;
     /**
-     * COMMAND (38): the command line, with no `::`, 80 characters at most.
+     * COMMAND (38): the command line, with no `::`, 80 characters at most. A
+     * template written in place goes into the packet as it shows.
      * @cost 912 CPU, +10 CPU per UTF-8 byte of the line
      */
     command(line: string): Command;
     /**
-     * PRIVATE_MESSAGE (218): a name of 12 characters, a line of 80.
+     * PRIVATE_MESSAGE (218): a name of 12 characters, a line of 80. A
+     * template written in place goes into the packet as it shows.
      * @cost 932 CPU, +10 CPU per UTF-8 byte of the name and the line
      */
     privateMessage(name: string, line: string): Command;

@@ -140,7 +140,8 @@ pub trait Shared {
     fn told(&mut self, o: StaffOrder) -> Completion<()>;
 
     /// How the store holds the host's ban or mute (`IpSanctionList.stored`), off the calling thread: `then` is run
-    /// with it.
+    /// with it. A staff command's reach test reads it, so a hold made on another world or the website counts before
+    /// this world is told of it, a deliberate deviation (design §2, D-sanction-reach).
     fn stored(&mut self, mute: bool, host: &str, then: Box<dyn FnOnce(i64) + Send>);
 }
 
@@ -303,6 +304,29 @@ pub fn network(host: &str) -> String {
 
 type Attempts = HashMap<String, VecDeque<i64>>;
 
+/// No account's username hash, which [`PacketFilter::guesses`] is asked with for a login of no account.
+pub const NO_ACCOUNT: i64 = -1;
+/// The wrong passwords an account takes in five minutes before each next guess at it waits `ACCOUNT_SPACING`.
+pub const ACCOUNT_GUESSES: usize = 10;
+pub const ACCOUNT_SPACING: i64 = 30 * SECOND;
+
+/// A password login's guesses as they stood, which hold no state of the filter's and so are read on any thread:
+/// `host_over` its host's guesses past `max_password_guesses_per_five_minutes`, which an admin's account passes,
+/// and `account_waits` its account's, which a login from the host the account last logged in from passes.
+#[derive(Clone, Debug)]
+pub struct Guesses {
+    pub host: String,
+    pub host_over: bool,
+    pub account_waits: bool,
+}
+
+impl Guesses {
+    /// Whether they refuse the login of an account of an admin's group or not, last logged in from `home`.
+    pub fn refuse(&self, admin_account: bool, home: Option<&str>) -> bool {
+        self.host_over && !admin_account || self.account_waits && home != Some(self.host.as_str())
+    }
+}
+
 fn sweep_attempts(attempts: &mut Attempts, t: i64, window: i64) {
     attempts.retain(|_, times| {
         times.retain(|at| t - at < window);
@@ -324,6 +348,8 @@ pub struct PacketFilter {
     connection_attempts: Attempts,
     login_attempts: Attempts,
     password_attempts: Attempts,
+    /// Each account's last wrong passwords, by its username hash, oldest first: at most `ACCOUNT_GUESSES`.
+    account_guesses: HashMap<i64, VecDeque<i64>>,
     /// Each connection's packet times, by its ordinal; never walked.
     packets: std::collections::BTreeMap<u32, Times>,
     connection_counts: HashMap<String, i32>,
@@ -368,6 +394,7 @@ impl PacketFilter {
             connection_attempts: HashMap::new(),
             login_attempts: HashMap::new(),
             password_attempts: HashMap::new(),
+            account_guesses: HashMap::new(),
             packets: std::collections::BTreeMap::new(),
             connection_counts: HashMap::new(),
             connections: HashMap::new(),
@@ -587,6 +614,10 @@ impl PacketFilter {
         sweep_attempts(&mut self.connection_attempts, t, SECOND);
         sweep_attempts(&mut self.login_attempts, t, SECOND);
         sweep_attempts(&mut self.password_attempts, t, FIVE_MINUTES);
+        self.account_guesses.retain(|_, times| {
+            times.retain(|at| t - at < FIVE_MINUTES);
+            !times.is_empty()
+        });
         sweep_attempts(&mut self.login_reads, t, SECOND);
         self.logged_in.retain(|_, players| !players.is_empty());
     }
@@ -599,6 +630,11 @@ impl PacketFilter {
         hosts.extend(self.login_reads.keys());
         hosts.extend(self.logged_in.keys());
         hosts.len()
+    }
+
+    /// The accounts whose wrong passwords are held, for a test.
+    pub fn accounts_held(&self) -> usize {
+        self.account_guesses.len()
     }
 
     /// The connections whose packet times are held, for a test.
@@ -666,6 +702,35 @@ impl PacketFilter {
         self.admin_hosts.contains(&host.to_string())
     }
 
+    /// A wrong password for the account of username hash `account`. Past `ACCOUNT_GUESSES` of them in five
+    /// minutes, from any hosts, a password login of the account waits `ACCOUNT_SPACING` from the last before it is
+    /// checked, refused with `LOGIN_ATTEMPTS_EXCEEDED` until then; a login from the host it last logged in from,
+    /// from 127.0.0.1 or from an admin's host never waits. A guesser that stops leaves the account open again 30 s
+    /// on. A deliberate deviation (design §2, D-account-guesses).
+    pub fn add_account_guess(&mut self, w: &dyn World, account: i64) {
+        let times = self.account_guesses.compute_if_absent(account, |_| VecDeque::new());
+        times.push_back(w.game_time());
+        if times.len() > ACCOUNT_GUESSES {
+            times.pop_front();
+        }
+    }
+
+    /// What the guesses say of a password login from `host` of the account of username hash `account` now.
+    pub fn guesses(&mut self, w: &dyn World, host: &str, account: i64) -> Guesses {
+        let exempt = host == LOCALHOST || self.is_host_admin(host);
+        let host_over =
+            !exempt && self.password_attempts(w, host) >= self.config.game.max_password_guesses_per_five_minutes;
+        let account_waits = !exempt && self.account_waits(w, account);
+        Guesses { host: host.to_string(), host_over, account_waits }
+    }
+
+    fn account_waits(&mut self, w: &dyn World, account: i64) -> bool {
+        let now = w.game_time();
+        let Some(times) = self.account_guesses.get_mut(&account) else { return false };
+        recent(Some(times), now, FIVE_MINUTES) >= ACCOUNT_GUESSES as i32
+            && times.back().is_some_and(|last| now - last < ACCOUNT_SPACING)
+    }
+
     /// `addAdminHost`: an admin logged in from the host with the right password (LoginRequest.java:276-278).
     pub fn add_admin_host(&mut self, host: &str) {
         self.admin_hosts.add(host.to_string());
@@ -696,7 +761,9 @@ impl PacketFilter {
     /// :413; RSCConnectionHandler.java:131), [`PacketFilter::ip_ban_host`]'s: in a deployment every world's, as a
     /// staff command's is.
     fn flood_ban(&mut self, w: &dyn World, host: &str, reason: &str) {
-        self.ip_ban_host(w, host, w.wall_time() + self.flood_ban_ms(), reason);
+        if !self.flood_banned(w, host) {
+            self.ip_ban_host(w, host, w.wall_time() + self.flood_ban_ms(), reason);
+        }
     }
 
     /// `ipMuteHost` (RSCPacketFilter.java:261-323): [`PacketFilter::ip_ban_host`]'s rules over `ipmutes.txt`.
@@ -997,5 +1064,14 @@ fn unsanctionable(host: &str) -> &'static str {
         "not a public address (public_clients_only)"
     } else {
         "an address that names no host"
+    }
+}
+
+impl PacketFilter {
+    /// Whether a flood's ban would add nothing: its host is banned already, for a while or for good, so its ban is
+    /// neither written again nor handed on to every world, nor a ban for good cut short.
+    /// A deliberate deviation (design §2, D-flood-ban-once).
+    fn flood_banned(&self, w: &dyn World, host: &str) -> bool {
+        self.is_host_ip_banned(w, host)
     }
 }

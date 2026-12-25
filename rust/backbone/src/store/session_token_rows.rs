@@ -10,9 +10,9 @@ pub const NOW_MS: &str = "(extract(epoch FROM clock_timestamp()) * 1000)::bigint
 
 /// A scalar subquery, true where the token whose SHA-256 is its first parameter opens the account `a` in the realm
 /// of the character `c` now, null otherwise: of the account or of none (a launcher's or a runner's, every account),
-/// still its user's, of that realm or every realm, not expired, and a hosted bot's token where its second parameter
-/// is true, a hosted seat's login, and any other kind where it is false, a deliberate deviation (design §2,
-/// D-hosted-engine).
+/// still its user's, of that realm or every realm, not expired, and a hosted bot's token where its second parameter is
+/// true, a hosted seat's login, and any other kind where it is false,
+/// a deliberate deviation (design §2, D-hosted-engine).
 pub fn opens() -> String {
     format!(
         "(SELECT true FROM session_tokens t WHERE t.token_hash = ? AND (t.account_id = a.id OR t.account_id IS NULL) AND t.user_id = a.user_id AND (t.realm IS NULL OR t.realm = c.realm) AND t.expires_ms > {NOW_MS} AND (t.kind = 'hosted') = ?)"

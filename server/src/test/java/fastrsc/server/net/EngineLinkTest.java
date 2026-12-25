@@ -330,6 +330,9 @@ class EngineLinkTest {
                 "logged out: idle")));
         assertEquals("Banned", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED, EngineFrames.END_CLOSED, 6,
                 "logged out: banned")));
+        assertEquals("Logout refused: stays until it can log out", r.apply(new EngineLinks.Status(1, 1,
+                EngineFrames.STATE_STOPPED, EngineFrames.END_DETACHED, 0, "let go of, its character held in the world")),
+                "a stop whose logout the world refused, its character left standing");
         assertEquals("Script error: x is undefined", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_FAULTED,
                 EngineFrames.END_NONE, 0, "tick 41: x is undefined")));
         assertEquals("Out of CPU: a loop that never ends?", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_FAULTED,

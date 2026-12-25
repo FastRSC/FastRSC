@@ -25,8 +25,8 @@ pub const MALFORMED: i32 = 2;
 pub const IGNORED: i32 = 4;
 /// A duel was open to decline as the packet came, which decides what its opcode means to the custom parser.
 pub const DUEL_DECLINABLE: i32 = 8;
-/// A map control sent it, a custom client's packet whatever the session's family: a deliberate deviation (design §2,
-/// D-map-control).
+/// A map control sent it, a custom client's packet whatever the session's family:
+/// a deliberate deviation (design §2, D-map-control).
 pub const MAP: i32 = 16;
 /// A hosted bot's engine sent it, a typed command read by the hosted decoder.
 /// A deliberate deviation (design §2, D-hosted-engine).

@@ -943,3 +943,131 @@ fn a_trusted_peers_upgrade_names_the_client() {
     assert_eq!((c.ordinal(), c.host_address().as_str(), c.web_socket()), (0, "203.0.113.9", true));
     t.close();
 }
+
+/// A WebSocket peer that has not finished its upgrade, TLS handshake and head both, by the preamble's deadline is
+/// closed, the world seeing it accepted and closed, a deliberate deviation (design §2, D-ws-upgrade-deadline).
+#[test]
+fn an_upgrade_not_done_in_time_closes_the_connection() {
+    let _alone = alone();
+    let t = SocketTransport::new(true, quiet());
+    t.preamble(Duration::from_millis(300));
+    let events = Events::new();
+    t.start(0, events.sink()).unwrap();
+    let port = t.listen(0, WebSocketWire::new(Arc::new(|| None), Options::new("/", &[], &[]))).unwrap();
+    let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    s.write_all(b"GET / HTTP/1.1\r\nHost: x\r\n").unwrap();
+    let c = events.accepted(0);
+    events.closed(&c);
+    s.set_read_timeout(Some(SOON)).unwrap();
+    let mut b = [0u8; 16];
+    assert!(ended(s.read(&mut b)), "the socket closed");
+    t.close();
+}
+
+/// Past the most connections held at once, one is closed as it is accepted, the world never told of it; one that
+/// ended gives its place back. A deliberate deviation (design §2, D-connection-cap).
+#[test]
+fn past_the_most_connections_held_one_is_closed_as_it_is_accepted() {
+    let _alone = alone();
+    let t = SocketTransport::new(true, quiet());
+    t.most_connections(2);
+    let events = Events::new();
+    t.start(0, events.sink()).unwrap();
+    let port = t.port();
+    let a = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    let _b = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    let first = events.accepted(0);
+    events.accepted(1);
+    let mut c = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    c.set_read_timeout(Some(SOON)).unwrap();
+    let mut buf = [0u8; 16];
+    assert!(ended(c.read(&mut buf)), "the third closed as it is accepted");
+    let accepted = || events.all().iter().filter(|e| matches!(e, NetEvent::Accepted(_))).count();
+    assert_eq!(2, accepted(), "the world told of the first two alone");
+    drop(a);
+    events.closed(&first);
+    let _d = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    events.accepted(2);
+    t.close();
+}
+
+/// A connection that sends no packet that may be a login's within the deadline of its accept is closed, the world
+/// seeing it closed; one that sent a login's in time stays. A deliberate deviation (design §2, D-login-deadline).
+#[test]
+fn a_connection_with_no_login_packet_in_time_is_closed() {
+    let _alone = alone();
+    let t = SocketTransport::new(true, quiet());
+    t.login_within(Duration::from_millis(300));
+    let events = Events::new();
+    t.start(0, events.sink()).unwrap();
+    let mut idle = TcpStream::connect(("127.0.0.1", t.port())).unwrap();
+    let i = events.accepted(0);
+    let mut login = TcpStream::connect(("127.0.0.1", t.port())).unwrap();
+    let l = events.accepted(1);
+    idle.write_all(&packet(50, &[1, 2, 3, 4])).unwrap();
+    let mut sent = packet(50, &[1, 2, 3, 4]);
+    sent.extend(packet(0, &[0; 20]));
+    login.write_all(&sent).unwrap();
+    idle.set_read_timeout(Some(SOON)).unwrap();
+    let mut buf = [0u8; 16];
+    assert!(ended(idle.read(&mut buf)), "closed at the deadline");
+    events.closed(&i);
+    std::thread::sleep(Duration::from_millis(600));
+    assert!(!l.closed(), "the connection that sent a login's packet stays");
+    t.close();
+}
+
+/// Whether a read found the connection ended by its peer, not timed out.
+fn ended(read: std::io::Result<usize>) -> bool {
+    match read {
+        Ok(n) => n == 0,
+        Err(e) => matches!(e.kind(), std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionAborted),
+    }
+}
+
+/// A service that holds each connection it is handed until its peer leaves, counting them.
+struct Hold(Arc<AtomicUsize>);
+
+impl fastrsc_net::ws::HttpService for Hold {
+    fn serve(&self, mut conn: Box<dyn fastrsc_net::ws::HttpConn>, _head: Vec<u8>) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        let mut b = [0u8; 64];
+        while matches!(conn.read(&mut b), Ok(n) if n > 0) {}
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// The plain HTTP connections a WebSocket port hands to its services, a thread each, are held to so many from one
+/// host: one past them is closed at once, and a place given back is taken again.
+#[test]
+fn handed_http_connections_from_one_host_are_bounded() {
+    use fastrsc_net::socket::HTTP_PER_HOST;
+    use fastrsc_net::ws::handshake::Routes;
+    let _alone = alone();
+    let t = SocketTransport::new(true, quiet());
+    t.start(0, Events::new().sink()).unwrap();
+    let held = Arc::new(AtomicUsize::new(0));
+    let routes = Arc::new(Routes::default());
+    routes.add_http("/api/", Arc::new(Hold(held.clone()))).unwrap();
+    let mut options = Options::new("/", &[], &[]);
+    options.routes = Some(routes);
+    let port = t.listen(0, WebSocketWire::new(Arc::new(|| None), options)).unwrap();
+    let ask = || {
+        let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        s.write_all(b"GET /api/x HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+        s
+    };
+    let mut open: Vec<TcpStream> = (0..HTTP_PER_HOST).map(|_| ask()).collect();
+    until(SOON, "every connection handed over", || held.load(Ordering::SeqCst) == HTTP_PER_HOST);
+    let mut past = ask();
+    past.set_read_timeout(Some(SOON)).unwrap();
+    let mut b = [0u8; 16];
+    assert!(ended(past.read(&mut b)), "one past the bound closed");
+    assert_eq!(held.load(Ordering::SeqCst), HTTP_PER_HOST);
+    drop(open.pop());
+    until(SOON, "a place given back", || held.load(Ordering::SeqCst) == HTTP_PER_HOST - 1);
+    open.push(ask());
+    until(SOON, "the place taken again", || held.load(Ordering::SeqCst) == HTTP_PER_HOST);
+    drop(open);
+    t.close();
+}

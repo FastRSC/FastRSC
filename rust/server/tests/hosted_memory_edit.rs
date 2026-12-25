@@ -1,8 +1,8 @@
 //! `HostedMemoryEditTest`'s translation: the website's asks of kept memory (docs/hosted-engine.md §10.1) over a world
 //! with no game behind it and an engine the test plays: each taken to whoever owns the store, a seat's fleet, a let-go
 //! seat's copy or the rows, which are written by compare-and-write and made again on a race; a store passing between
-//! owners waited for; and a bot's load during a row's edit read again. A deliberate deviation (design §2,
-//! D-hosted-engine).
+//! owners waited for; and a bot's load during a row's edit read again.
+//! A deliberate deviation (design §2, D-hosted-engine).
 
 #![cfg(feature = "host")]
 

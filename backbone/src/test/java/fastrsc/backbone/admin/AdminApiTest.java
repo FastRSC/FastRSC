@@ -91,6 +91,16 @@ class AdminApiTest {
     }
 
     /**
+     * The JDK's server the admin API runs on takes at most 256 connections at once: loading the API sets its bound.
+     * A deliberate deviation (design §2, D-admin-connections).
+     */
+    @Test
+    void the_api_is_bounded_to_256_connections() throws Exception {
+        Class.forName(AdminApi.class.getName());
+        assertEquals("256", System.getProperty("sun.net.httpserver.maxConnections"));
+    }
+
+    /**
      * With {@code admin.map_player_logins} on, every user's sign-in starts a website session, a player's as no staff
      * member's, a banned one's too, and a session is valid while its user is not demoted from staff; off, a player's
      * sign-in starts none, and a player's session made while it was on is not valid.

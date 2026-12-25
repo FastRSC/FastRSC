@@ -24,7 +24,7 @@ pub fn game_event_handler_get_events(cx: &Cx, _this: GameEventHandler) -> Result
         tracked
             .into_iter()
             .filter_map(|id| w.events.get(id)?.shared()?.downcast::<Made>().ok())
-            .map(|made| GameTickEvent(made.this()))
+            .map(|made| GameTickEvent(made.found()))
             .collect::<Vec<_>>()
     });
     Ok(List::from_vec(made))
@@ -141,8 +141,10 @@ pub fn game_event_handler_submit(
     descriptor: &str,
 ) -> Result<()> {
     let content = cx.content().clone();
+    let regions = crate::regions::held();
     let event =
         fastrsc_server::event::WorldEvent::of(descriptor, 0, move |w: &mut fastrsc_server::model::GameWorld| {
+            let _in = crate::regions::enter_held(&regions);
             let cx = Cx::new(content.clone());
             cx.lend(w, || r(&cx)).map_err(|f| f.to_engine())
         });
@@ -153,7 +155,7 @@ pub fn game_event_handler_submit(
 /// The store's events content made of exactly the class `type_` names, by its simple name, in insertion order. An
 /// event's class is the name the store de-duplicates it under (GameEvent.java:71), a binary name whose last part
 /// is the simple name of a named class.
-fn of_class(cx: &Cx, type_: &str) -> Vec<GameTickEvent> {
+fn of_class(cx: &Cx, type_: &str) -> Vec<std::rc::Rc<Made>> {
     world(cx, |w| {
         w.events
             .tracked()
@@ -162,7 +164,7 @@ fn of_class(cx: &Cx, type_: &str) -> Vec<GameTickEvent> {
                 let e = w.events.get(id)?;
                 let made = e.shared()?.downcast::<Made>().ok()?;
                 let simple = e.name().rsplit('.').next().unwrap_or("");
-                (simple == type_).then(|| GameTickEvent(made.this()))
+                (simple == type_).then_some(made)
             })
             .collect()
     })
@@ -179,5 +181,5 @@ pub fn game_event_handler_get_events_class(
     _this: GameEventHandler,
     type_: &str,
 ) -> Result<List<GameTickEvent>> {
-    Ok(List::from_vec(of_class(cx, type_)))
+    Ok(List::from_vec(of_class(cx, type_).iter().map(|made| GameTickEvent(made.found())).collect()))
 }

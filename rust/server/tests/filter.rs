@@ -207,6 +207,15 @@ impl Script {
             }
             "guesses" => f.password_attempts(w, &s(0)).to_string(),
             "exceeded" => f.guesses_exceeded(w, &s(0), flag(1)).to_string(),
+            "accountguess" => {
+                f.add_account_guess(w, int(0));
+                none()
+            }
+            "accountguesses" => {
+                let g = f.guesses(w, &s(0), int(1));
+                format!("{} {} {}", g.host_over, g.account_waits, g.refuse(flag(2), Some(&s(3))))
+            }
+            "accounts" => f.accounts_held().to_string(),
             "admin" => {
                 f.add_admin_host(&s(0));
                 none()
@@ -354,8 +363,8 @@ fn the_packet_filter_answers_logs_and_writes_as_javas() {
         }
     }
     check_logged(&script, &mut expected, all.len());
-    assert_eq!(5, cases);
-    assert_eq!(389, steps);
+    assert_eq!(6, cases);
+    assert_eq!(431, steps);
 }
 
 fn rules(f: &[String]) -> Result<ClientAddresses, client_addresses::Refused> {

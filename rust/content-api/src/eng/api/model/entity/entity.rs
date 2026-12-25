@@ -71,8 +71,11 @@ pub(crate) fn facing(cx: &Cx, entity: Option<Entity>) -> Result<Option<(i32, i32
 }
 
 /// An `Object` as the engine's attribute map keeps it: a boxed primitive or a string as itself, which the engine
-/// reads too; anything else as content handed it.
+/// reads too; anything else as content handed it, kept past the regions that made it.
 pub(crate) fn attribute_of(x: Obj) -> Attribute {
+    if matches!(x, Obj::Any(_) | Obj::Handle(_)) {
+        crate::regions::escaped();
+    }
     match x {
         Obj::Bool(x) => Rc::new(x),
         Obj::Char(x) => Rc::new(x),

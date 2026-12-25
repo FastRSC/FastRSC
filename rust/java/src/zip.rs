@@ -50,6 +50,21 @@ pub fn deflate(level: i32, input: &[u8]) -> Vec<u8> {
     s.bits.out
 }
 
+/// A `GZIPOutputStream` whose `Deflater` is set to `level` (4 to 9) before anything is written, the whole of `input`
+/// written and the stream closed: its fixed header (no flags, no time, an unknown OS), the raw deflate of `input`, its
+/// CRC-32 and its length, little-endian. Setting the level before the first write gives the stream that level from
+/// its start (zlib's `deflateParams` with nothing deflated yet).
+pub fn gzip(level: i32, input: &[u8]) -> Vec<u8> {
+    let zlib = deflate(level, input);
+    let raw = &zlib[2..zlib.len() - 4];
+    let mut out = Vec::with_capacity(raw.len() + 18);
+    out.extend_from_slice(&[0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0xff]);
+    out.extend_from_slice(raw);
+    out.extend_from_slice(&crc32(0, input).to_le_bytes());
+    out.extend_from_slice(&(input.len() as u32).to_le_bytes());
+    out
+}
+
 /// `CRC32.update` from `crc`, `getValue`'s value before it: 0 for a new one.
 pub fn crc32(crc: u32, bytes: &[u8]) -> u32 {
     const TABLE: [u32; 256] = {

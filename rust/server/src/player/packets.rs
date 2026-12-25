@@ -190,12 +190,6 @@ pub trait Seams: world_entry::Seams {
         Err(Fault::not_built("Security.setDetails: the security settings are not built"))
     }
 
-    /// `world.staffIndex.like(name) != null`: whether the name is an account here, by a LIKE on the name
-    /// (MySqlGameDatabase.java:117-127).
-    fn account_like(&mut self, _world: &mut GameWorld, _name: &str) -> Result<bool, Fault> {
-        Err(Fault::not_built("StaffIndex.like: the staff index is not built"))
-    }
-
     /// `world.gameLog(GAME_REPORTS, ...)` of an abuse report (GameReport.java:22-68): the reporter, the reported
     /// player online or none, the name as given, the reason, and whether it suggests or asks for a mute.
     fn report_logged(
@@ -314,7 +308,12 @@ pub fn process_incoming(world: &mut GameWorld, p: PlayerId, cx: &mut Cx<'_>) -> 
         return Ok(());
     }
     while let Some(f) = world.player_mut(p).incoming.pop_front() {
-        match handle_frame(world, p, &f, cx) {
+        let started = crate::recorded::start();
+        let handled = handle_frame(world, p, &f, cx);
+        if started != 0 {
+            crate::recorded::packet(world.config.game.world_number, world.player(p).database_id(), f.opcode, started);
+        }
+        match handled {
             Err(e) if e.kind == Kind::Unsupported => {
                 let who = crate::not_built::who(world, Some(MobRef::Player(p)));
                 world.contain(e, &who, &format!("packet {}", f.opcode))?;
@@ -511,8 +510,7 @@ pub fn handle_frame(world: &mut GameWorld, p: PlayerId, f: &Frame, cx: &mut Cx<'
         cancel_menu_handler(world, p, cx);
     }
     world.audit.scope = Some(std::borrow::Cow::Borrowed(parsed.op().name()));
-    let handled = handle(world, p, &parsed, cx);
-    world.audit.scope = None;
+    let handled = crate::restore::restoring(world, |w| handle(w, p, &parsed, cx), |w| w.audit.scope = None);
     match handled {
         Ok(()) => Ok(()),
         Err(e) if e.kind == Kind::Unsupported => Err(e),
@@ -522,7 +520,11 @@ pub fn handle_frame(world: &mut GameWorld, p: PlayerId, f: &Frame, cx: &mut Cx<'
             // a deliberate deviation (design §2, U106).
             let name = world.player_name(p);
             world.log(&format!("Unable to process incoming packets for player with username: {name}: {e}"));
-            world.player_mut(p).unregister(Force::WaitUntilCombatEnds);
+            world.player_mut(p).unregister_with(
+                Force::WaitUntilCombatEnds,
+                Some(crate::persist::login_history::End::Error),
+                Some("malformed packet".to_string()),
+            );
             Ok(())
         }
     }
@@ -718,7 +720,7 @@ fn report(world: &mut GameWorld, p: PlayerId, r: &inbound::Report, cx: &mut Cx<'
         );
     }
     // GameDatabase.playerExists: MySqlQueries' userToId, a LIKE on the name (MySqlGameDatabase.java:117-127).
-    if !cx.seams.account_like(world, name)? {
+    if world.staff_index.like(name).is_none() {
         return items::message(world, p, "Invalid player name.");
     }
     items::message(world, p, "Thank-you, your abuse report has been received.")?;
@@ -1166,7 +1168,7 @@ pub fn logout_request(world: &mut GameWorld, p: PlayerId, cx: &mut Cx<'_>) -> Re
         }
         return Ok(());
     }
-    world.player_mut(p).unregister(Force::FailInCombat);
+    world.player_mut(p).unregister_with(Force::FailInCombat, Some(crate::persist::login_history::End::Logout), None);
     Ok(())
 }
 
@@ -1176,7 +1178,11 @@ pub fn logout_request(world: &mut GameWorld, p: PlayerId, cx: &mut Cx<'_>) -> Re
 fn confirm_logout(world: &mut GameWorld, p: PlayerId, cx: &mut Cx<'_>) -> Result<(), Fault> {
     let owned = cx.seams.owned_scripts(world, p);
     if world.can_logout(p, owned) {
-        world.player_mut(p).unregister(Force::FailInCombat);
+        world.player_mut(p).unregister_with(
+            Force::FailInCombat,
+            Some(crate::persist::login_history::End::Logout),
+            None,
+        );
     } else if world.player(p).deny_all_logout_requests {
         items::quest_message(world, p, "Type @or2@::stayin@whi@ if you would actually like to log out.")?;
     }

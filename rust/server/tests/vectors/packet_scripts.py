@@ -247,6 +247,79 @@ def commands(r, out, n):
     out.append(f"in {k} Command COMMAND {text.encode().hex() or '00'}")
 
 
+# The desert's tiles: in it, in the pass, by the north-west edge, in the camps, on the dunes, and Lumbridge.
+DESERT = [(100, 760), (120, 780), (70, 740), (150, 800), (49, 815), (59, 733)]
+NOT_DESERT = [(62, 725), (75, 722), (85, 805), (170, 790), (189, 815), (122, 650)]
+# Water skins from full to empty, jugs, bowls and buckets of water and empty, the desert shirt, robe and boots.
+WATER = [1016, 1082, 1083, 1084, 1085, 141, 140, 342, 341, 50, 21]
+DESERT_CLOTHES = [1020, 1019, 990]
+
+
+def heat_kit(r, out, k):
+    """Water and clothes for the desert, some of them worn, and armour."""
+    for _ in range(r.randint(0, 6)):
+        out.append(f"inv {k} {r.choice(WATER)} 1 0 0")
+    for item in DESERT_CLOTHES + ITEMS[3:12]:
+        if r.random() < 0.2:
+            if r.random() < 0.5:
+                out.append(f"inv {k} {item} 1 0 1")
+            else:
+                out.append(f"eq {k} {r.choice([0, 1, 2, 5, 6, 7, 8, 9])} {item} 1")
+
+
+def desert_start(r, out, n):
+    """Each player kitted, some carrying a counter from the save, one now and then staff, and the join's events. The
+    hits stay high: the vectors' world has no deaths."""
+    for k in range(n):
+        out.append(f"stat {k} 3 99 99")
+        heat_kit(r, out, k)
+        if r.random() < 0.3:
+            out.append(f"cache {k} desert_heat_counter l {r.choice([0, 1, 5, 139, -3])}")
+        if r.random() < 0.1:
+            out.append(f"set {k} group {r.choice([0, 1, 2])}")
+        out.append(f"joined {k}")
+
+
+def desert(r, out, n):
+    k = r.randrange(n)
+    kind = r.random()
+    if kind < 0.45:
+        x, y = r.choice(DESERT if r.random() < 0.75 else NOT_DESERT)
+        out.append(f"place {k} {x} {y}")
+    elif kind < 0.6:
+        out.append(f"inv {k} {r.choice(WATER)} 1 0 0")
+    elif kind < 0.7:
+        out.append(f"in {k} Equip ITEM_EQUIP_FROM_INVENTORY {slot(r)}")
+    elif kind < 0.8:
+        out.append(f"stat {k} 3 {r.randint(60, 99)} 99")
+    out.append(f"tick {r.randint(1, 60)}")
+
+
+# Names with an account, the players' own among them, and those given to reports.
+ACCOUNTS = ["p0", "p1", "p3", "Zed", "bob_y", "Al%ce"]
+REPORTED = ["p1", "P1", "p3", "p9", "", "zed", "ZED", "bob_y", "bobby", "bob", "%", "p_", "al%", "nobody", "Al%ce"]
+# The rules a report needs no recent line for, and three that do.
+REASONS = [4, 6, 72, 70, 36, 37, 38, 39, 44, 1, 2, 12]
+
+
+def reports_start(r, out, n):
+    for i, name in enumerate(ACCOUNTS):
+        if r.random() < 0.85:
+            out.append(f"account {10 + i} {name.encode().hex()}")
+    for k in range(n):
+        if r.random() < 0.15:
+            out.append(f"set {k} group {r.choice([1, 2, 3])}")
+
+
+def reports(r, out, n):
+    k = r.randrange(n)
+    name = f"p{k}" if r.random() < 0.08 else r.choice(REPORTED)
+    mutes = 1 if r.random() < 0.05 else 0
+    out.append(f"in {k} Report REPORT_ABUSE {name.encode().hex() or '-'} {r.choice(REASONS)} {mutes}")
+    if r.random() < 0.3:
+        out.append(f"tick {r.choice([1, 50, 94, 100])}")
+
+
 GROUPS = {
     "items": (items, DEFAULTS, 0),
     "takes": (takes, DEFAULTS, 0),
@@ -255,7 +328,10 @@ GROUPS = {
     "prayers": (prayers, [], 0),
     "newplayers": (new_players, DEFAULTS, 0),
     "commands": (commands, [], 0),
+    "desert": (desert, [], 0),
+    "reports": (reports, [], 0),
 }
+STARTS = {"desert": desert_start, "reports": reports_start}
 CONFS = {"cabbage": "rsccabbage.conf", "uranium": "uranium.conf"}
 
 
@@ -267,14 +343,17 @@ def script(group, conf, worlds, ops):
     for world in range(worlds):
         DROPPED.clear()
         wild = group == "mobs" and world % 2 == 1
-        n = start(r, out, CONFS[conf], populate, free, WILD if wild else SPOTS)
+        n = start(r, out, CONFS[conf], populate, free, WILD if wild else DESERT if group == "desert" else SPOTS)
+        if group in STARTS:
+            STARTS[group](r, out, n)
         if group == "newplayers":
             for k in range(n):
                 out.append(f"set {k} changing 1")
         for _ in range(ops):
             if r.random() < 0.05:
                 native(r, out, free)
-            trouble(r, out, n)
+            if group not in STARTS:
+                trouble(r, out, n)
             op(r, out, n)
             ticks(r, out, 6 if group in ("mobs", "objects", "takes") else 2)
         if group == "newplayers":
@@ -286,7 +365,7 @@ def script(group, conf, worlds, ops):
 def main():
     directory = sys.argv[1]
     sizes = {"items": (6, 160), "takes": (5, 160), "mobs": (5, 220), "objects": (5, 220), "prayers": (3, 150),
-             "newplayers": (4, 120), "commands": (1, 30)}
+             "newplayers": (4, 120), "commands": (1, 30), "desert": (4, 60), "reports": (3, 50)}
     for group, (worlds, ops) in sizes.items():
         for conf in CONFS:
             name, lines = script(group, conf, worlds, ops)

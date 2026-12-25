@@ -26,6 +26,13 @@ cargo	:bot-lang-rs:walkTest
 cargo	:bot-lang-rs:engineWasm
 cargo	:bot-lang-rs:walkerWasm
 cargo	:bot-lang-rs:botCompiler
-cargo	:rust:cargoTest
+cargo	:rust:cargoServerTest
+cargo	:rust:cargoCoreTest
+cargo	:rust:cargoToolsTest
 cargo	:rust:cargoClippy
 cargo	:rust:wasmCheck
+cargo	:bot-lang-rs:walkerTools
+cargo	:bot-lang-rs:hostedEngine
+cargo	:launcher-rs:cargoBuild
+cargo	:launcher-rs:cargoTest
+cargo	:launcher-gui-rs:cargoTest

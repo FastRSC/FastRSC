@@ -190,6 +190,8 @@ pub struct GameWorld {
     pub content: std::rc::Rc<dyn Content>,
     /// The world's sleep and its words ([`crate::player::sleep`]), the server's to set; none for a world on its own.
     pub sleep: Option<std::rc::Rc<crate::player::sleep::Sleep>>,
+    /// The players the arena took back since the server last forgot them ([`GameWorld::sweep`]).
+    pub taken_back: Vec<PlayerId>,
     /// `GameWorld.staffIndex`: what staff commands read of a character that may be offline.
     pub staff_index: crate::persist::staff_index::StaffIndex,
     /// `GameWorld.staffRules`: the deployment's staff rules, upstream's split unless the store keeps others.
@@ -307,6 +309,7 @@ impl GameWorld {
             npcs: vec![None; NPC_CAPACITY],
             npc_count: 0,
             players: Arena::default(),
+            taken_back: Vec::new(),
             roster: Roster::default(),
             save_pass: 0,
             joints: Default::default(),
@@ -915,6 +918,7 @@ impl GameWorld {
     pub fn left(&mut self, g: ItemId, from: PlayerId, cause: &'static str) -> ItemId {
         let source = self.player(from).source.clone();
         let pass = self.save_pass;
+        self.player_mut(from).left_pass = pass;
         let item = self.ground.get_mut(g);
         item.from = Some(source);
         item.left_at = pass;
@@ -1168,10 +1172,20 @@ impl GameWorld {
         self.sweep();
     }
 
-    /// [`Arena::sweep`] of the players and the ground items.
+    /// [`Arena::sweep`] of the players and the ground items. What the sleep and the content keep of a player taken
+    /// back, which Java's player object holds and the collector takes with it, goes with it here; the server forgets
+    /// its own from [`GameWorld::taken_back`].
     pub fn sweep(&mut self) {
-        self.players.sweep();
+        let from = self.taken_back.len();
+        let taken = &mut self.taken_back;
+        self.players.sweep_with(|s| taken.push(PlayerId(s)));
         self.ground.sweep();
+        for &p in &self.taken_back[from..] {
+            if let Some(sleep) = &self.sleep {
+                sleep.forget(p);
+            }
+            self.content.taken_back(p);
+        }
     }
 
     /// The live driver's skip: the tick count past ticks that never run, and the game time with it.

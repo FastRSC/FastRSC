@@ -4,7 +4,7 @@
 #   systemctl enable --now fastrsc
 # /opt/fastrsc/bin/fastrsc-deployment is the build with the hosted bots where the operator has it, else the public
 # build without them; both read the same file. /etc/fastrsc/fastrsc.env may set the environment the process reads
-# (FASTRSC_JOURNAL, FASTRSC_TICK_TRACE).
+# (FASTRSC_JOURNAL). The control socket is $RUNTIME_DIRECTORY/control.sock: `fastrsc-ctl help`.
 
 [Unit]
 Description=fastrsc

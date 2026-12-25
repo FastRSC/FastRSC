@@ -191,6 +191,8 @@ pub fn rename(
     who_changed: &str,
     reason: &str,
 ) -> Result<CharacterStoreRename> {
+    // What it hands the engine for later holds content's callbacks, and what they hold.
+    crate::regions::escaped();
     let r = rename_of(
         character_id,
         former_former_name,

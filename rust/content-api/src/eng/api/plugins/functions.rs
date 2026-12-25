@@ -49,7 +49,9 @@ fn normalize_ticks(ticks: i32, tick_duration: i32) -> i32 {
     (ratio * f64::from(ticks)).ceil() as i32
 }
 
-/// `Functions.calcDelay` (Functions.java:53-55): the ticks a line said waits.
+/// `Functions.calcDelay` (Functions.java:53-55): the ticks a line said waits, 4 for a line whose 235 chat-cipher
+/// encoding is 39 bytes or more, else 3, whichever client the world serves,
+/// a deliberate deviation (design §2, U215).
 fn calc_delay(message: &str) -> i32 {
     if chat_cipher::bit_length(message) >= LONG_LINE_BITS { 4 } else { 3 }
 }
@@ -868,7 +870,8 @@ pub fn inc_stat(cx: &Cx, player: Player, skill_id: i32, base_xp: i32, var_xp: i3
     inc_stat_player_i32_i32_i32_bool(cx, player, skill_id, base_xp, var_xp, false)
 }
 
-/// `Functions.incStat` (Functions.java:1281-1286): the quest's experience scales with the stat's level.
+/// `Functions.incStat` (Functions.java:1281-1286): the quest's experience scales with the stat's level, awarded as
+/// `Player.incQuestExp` awards it.
 pub fn inc_stat_player_i32_i32_i32_bool(
     cx: &Cx,
     player: Player,
@@ -880,7 +883,7 @@ pub fn inc_stat_player_i32_i32_i32_bool(
     if skill_id != crate::eng::api::constants::skill::id_of(cx, "NONE") && base_xp > 0 && var_xp >= 0 {
         let p = handles::player_id(player)?;
         let amount = max_level(cx, p, skill_id)?.wrapping_mul(var_xp).wrapping_add(base_xp);
-        return engine(cx, |w| experience::award(w, p, skill_id as usize, amount, use_fatigue, true));
+        return engine(cx, |w| experience::award_quest(w, p, skill_id as usize, amount, use_fatigue));
     }
     Ok(())
 }

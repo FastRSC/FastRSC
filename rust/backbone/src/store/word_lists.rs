@@ -1,8 +1,8 @@
 //! `fastrsc.backbone.store.WordLists`: the deployment's chat filter lists (`filter_words`), every world's where
-//! upstream keeps one world's in its memory and three files (MessageFilter.java:27-126, :406-431), a deliberate
-//! deviation (design §2, D-filter-words-shared). A world reads them as it boots and writes each sync's change, in
-//! the order its syncs ask, on a thread of its own; the admin module writes them too (`admin.FilterWords`). Every
-//! change writes a staff row ([`ACTION`]).
+//! upstream keeps one world's in its memory and three files (MessageFilter.java:27-126, :406-431),
+//! a deliberate deviation (design §2, D-filter-words-shared). A world reads them as it boots and writes each sync's
+//! change, in the order its syncs ask, on a thread of its own; the admin module writes them too (`admin.FilterWords`).
+//! Every change writes a staff row ([`ACTION`]).
 //!
 //! Every change of a list (a sync's, the admin module's, a data root's file's words) locks the list's row of
 //! `filter_word_versions` and bumps its version, so the list's changes are ordered by their commits, and sends its

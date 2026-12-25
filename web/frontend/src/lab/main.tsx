@@ -1,6 +1,8 @@
 import {createRoot} from "react-dom/client";
 import {setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
 import "@rsc-map-renderer/world3d/ui/tokens.css";
+import "@rsc-map-renderer/world3d/ui/overlay.css";
+import "../ui/ui.css";
 import "../font.css";
 import {BotsLab} from "./bots/BotsLab";
 import {browserFolder} from "./bots/folder.ts";

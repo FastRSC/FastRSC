@@ -4,8 +4,9 @@
 //! packet left them, combat style, the bank presets where the realm has them, friends, ignores, the party where the
 //! player is in one), then those of each screen open now: the bank, the shop, the trade and the duel with their offers
 //! and accepts, at the confirm screen its packet after them, the option menu, the sleep screen. A session attaching to
-//! a character is sent them (docs/hosted-engine.md §11). It reads the player and changes nothing, nor sends anything.
-//! A deliberate deviation (design §2, D-attach).
+//! a character is sent them (docs/hosted-engine.md §11), and a map link's seed carries them
+//! (docs/2026-11-24-world-map.md §7.5). It reads the player and changes nothing, nor sends anything.
+//! Deliberate deviations (design §2, D-attach, D-map-link).
 
 use crate::fault::Fault;
 use crate::login::world_entry::{self, Seams};

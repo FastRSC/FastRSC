@@ -1,0 +1,37 @@
+[package]
+name = "fastrsc-frec"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# The game process's flight recorder (frec), its stack dumps, CPU sampler and fatal-signal report, and the tools that
+# read them: `fastrsc-frec` (a recording printed, summed or exported to Perfetto and the Firefox Profiler) and
+# `fastrsc-ctl` (the process's control socket).
+[lib]
+name = "fastrsc_frec"
+path = "src/lib.rs"
+
+[[bin]]
+name = "fastrsc-frec"
+path = "src/bin/fastrsc-frec.rs"
+
+[[bin]]
+name = "fastrsc-ctl"
+path = "src/bin/fastrsc-ctl.rs"
+
+[dependencies]
+zstd = { version = "0.13", default-features = false }
+libc = "0.2"
+# Return addresses to functions, files and lines, read from the binary's own debug sections: on the thread that asks,
+# never a game thread.
+addr2line = { version = "0.25", default-features = false, features = ["loader", "rustc-demangle", "fallible-iterator", "smallvec"] }
+# jemalloc's heap profile written on demand ([`heap`](src/heap.rs)), in a build whose allocator is jemalloc.
+tikv-jemalloc-ctl = { version = "0.6", optional = true }
+
+[features]
+jemalloc = ["dep:tikv-jemalloc-ctl"]
+
+[[bench]]
+name = "record"
+harness = false

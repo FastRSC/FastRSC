@@ -36,6 +36,8 @@ pub fn move_(
     to: Option<Point>,
     then: impl Fn(&Cx, Written) -> Result<()> + 'static,
 ) -> Result<()> {
+    // What it hands the engine for later holds content's callbacks, and what they hold.
+    crate::regions::escaped();
     handles::player_id(staff)?;
     let Some(e) = engine(cx, |w| Ok(w.staff_index.by_id(i64::from(player_id)).map(|e| (e.username.clone(), e.id))))?
     else {

@@ -97,7 +97,8 @@ tasks.register<JavaExec>("extractDrops") {
 }
 
 // Each realm's world image as text (ImageDump), which the Rust port's loaders are held to: rust/world/tests/golden.rs
-// compares its own dump with these, by the hashes it has committed.
+// compares its own dump with these, by the hashes it has committed. The dumps are a function of the classpath and the
+// two inputs, so the build cache keeps them: the folder is named relative to the task's working folder, the project's.
 tasks.register<JavaExec>("dumpImage") {
     description = "Each realm's world image as text, in build/world-golden, for the Rust port's golden test."
     classpath = sourceSets.test.get().runtimeClasspath
@@ -105,9 +106,9 @@ tasks.register<JavaExec>("dumpImage") {
     maxHeapSize = "1g"
     TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
     TestInputs.declare(this, "world.upstreamServer") { withPathSensitivity(PathSensitivity.RELATIVE) }
-    val out = layout.buildDirectory.dir("world-golden")
-    outputs.dir(out).withPropertyName("dumps")
-    argumentProviders.add(CommandLineArgumentProvider { listOf(out.get().asFile.absolutePath) })
+    outputs.dir(layout.buildDirectory.dir("world-golden")).withPropertyName("dumps")
+    outputs.cacheIf { true }
+    args("build/world-golden")
 }
 
 // Rewrites the vectors the Rust port's readers are held to (Vectors): what org.json, commons-compress's bzip2 and

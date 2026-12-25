@@ -74,7 +74,7 @@ export interface WalkCrossings {
     meals: number[];
 }
 
-const MAGIC = "RSCWALK9";
+const MAGIC = "RSCWALKA";
 /** The reach planes, a mask and a loc mask: per tile, a byte each, after the steps'. */
 const PLANES = 1 + 3 + 1 + 1;
 /** A danger square's side, and its bytes per tile: base u8, ceiling and exposure u16. */
@@ -178,7 +178,7 @@ function engage(r: Reader, name: string): WalkTransport["engage"] {
     return {target, action, stand, awaits, sequenced, dialog};
 }
 
-/** The crossings' parts of the walker file `bytes`; throws on one that is not RSCWALK9 or that does not parse whole. */
+/** The crossings' parts of the walker file `bytes`; throws on one that is not RSCWALKA or that does not parse whole. */
 export function readWalkCrossings(bytes: Uint8Array): WalkCrossings {
     const r = new Reader(bytes);
     const magic = new TextDecoder("latin1").decode(bytes.subarray(0, MAGIC.length));
@@ -231,12 +231,11 @@ export function readWalkCrossings(bytes: Uint8Array): WalkCrossings {
     });
     const banks = Array.from({length: r.count()}, (): BankSpec => {
         const [x, z, cx, cz] = r.ints(4);
-        const quick = r.u8() !== 0;
         const staff = Array.from({length: r.u8()}, () => {
             const [index, id] = r.ints(2);
             return {index, id};
         });
-        return {x, z, chest: cx < 0 ? null : [cx, cz], quick, staff};
+        return {x, z, chest: cx < 0 ? null : [cx, cz], staff};
     });
     const refusals = new Map<string, {banned: number[]; noted: number[]}>();
     for (let n = r.count(); n > 0; n--) {

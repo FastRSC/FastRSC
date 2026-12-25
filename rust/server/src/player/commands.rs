@@ -167,8 +167,8 @@ pub fn handle(world: &mut GameWorld, p: PlayerId, s: &str, _cx: &mut Cx<'_>) -> 
         None => (s, Vec::new()),
     };
     // CommandHandler.java:121-124: reported before the command runs, as typed. A staff command the player's rank
-    // reaches is reported with its staff row once it has run, whatever its name and whoever's rank: a deliberate
-    // deviation (design §2, D-staff-audit).
+    // reaches is reported with its staff row once it has run, whatever its name and whoever's rank:
+    // a deliberate deviation (design §2, D-staff-audit).
     let lower = jstr::to_lower_case(cmd);
     let player = world.player(p);
     if player.is_player_mod()

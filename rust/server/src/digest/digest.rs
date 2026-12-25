@@ -2,10 +2,9 @@
 //! its entities of `XXH64(seed = category, canonical bytes)`, so the order the world keeps entities in never shows;
 //! one with no entities hashes to 0. Scenery, the PID order and the counts are single values. Reads only: no draw,
 //! no clock.
-//!
-//! The market's category is the market's: a world has none here, and it hashes to 0, as with no listing.
 
 use super::{Canon, DumpJson, Fields, player_fields};
+use crate::market::listing::Listing;
 use crate::model::npc::HITS;
 use crate::model::{GameWorld, GroundItems, ItemId, Npc, PlayerId};
 use crate::rng::Row;
@@ -124,6 +123,12 @@ pub fn compute_of(world: &GameWorld, players: &[PlayerId], rows: &[Row]) -> [u64
     }
     counts(players.len() as i64, npc_count(world), world.ground.count(), world.scenery.count(), canon.reset());
     h[COUNTS] = canon.hash(COUNTS as u64);
+    if let Some(market) = &world.market {
+        for l in market.auction_items() {
+            listing(l, canon.reset());
+            h[MARKET] = h[MARKET].wrapping_add(canon.hash(MARKET as u64));
+        }
+    }
     h
 }
 
@@ -196,6 +201,15 @@ pub fn dump_of(world: &GameWorld, players: &[PlayerId], rows: &[Row]) -> String 
     j.close();
     j.close();
     j.array(NAMES[MARKET]);
+    if let Some(market) = &world.market {
+        let mut listings: Vec<&Listing> = market.auction_items().iter().collect();
+        listings.sort_by_key(|l| l.auction_id);
+        for l in listings {
+            j.item();
+            listing(l, &mut j);
+            j.close();
+        }
+    }
     j.close();
     j.close();
     j.close();
@@ -207,7 +221,7 @@ fn npc_count(world: &GameWorld) -> i64 {
 }
 
 /// A killed NPC that respawns stays in the list, removed, until it respawns (Npc.java:836-843).
-fn npc(world: &GameWorld, n: &Npc, o: &mut dyn Fields) {
+fn npc(world: &GameWorld, n: &Npc, o: &mut impl Fields) {
     o.num(Some("key"), i64::from(n.index));
     o.num(Some("id"), i64::from(n.id));
     o.num(Some("x"), i64::from(n.mob.x));
@@ -218,7 +232,7 @@ fn npc(world: &GameWorld, n: &Npc, o: &mut dyn Fields) {
     o.num(Some("direction"), i64::from(n.mob.sprite));
 }
 
-fn tile(ground: &GroundItems, x: i32, y: i32, items: &[ItemId], now: i64, private_ms: i64, o: &mut dyn Fields) {
+fn tile(ground: &GroundItems, x: i32, y: i32, items: &[ItemId], now: i64, private_ms: i64, o: &mut impl Fields) {
     o.num(Some("x"), i64::from(x));
     o.num(Some("y"), i64::from(y));
     o.list("items", items.len() as i32);
@@ -235,7 +249,7 @@ fn tile(ground: &GroundItems, x: i32, y: i32, items: &[ItemId], now: i64, privat
     o.close();
 }
 
-fn pid(order: &[i32], o: &mut dyn Fields) {
+fn pid(order: &[i32], o: &mut impl Fields) {
     o.list("order", order.len() as i32);
     for v in order {
         o.num(None, i64::from(*v));
@@ -243,13 +257,23 @@ fn pid(order: &[i32], o: &mut dyn Fields) {
     o.close();
 }
 
-fn stream(row: &Row, o: &mut dyn Fields) {
+fn stream(row: &Row, o: &mut impl Fields) {
     o.str("purpose", row.purpose);
     o.num(Some("owner"), row.owner);
     o.num(Some("counter"), row.counter);
 }
 
-fn counts(players: i64, npcs: i64, ground: i64, scenery: i64, o: &mut dyn Fields) {
+/// A listing in the cache, what a client is sent of it less the hours left, the seller by name (record/replay
+/// §10.6; fastrsc's Digest.java:260-271).
+fn listing(l: &Listing, o: &mut impl Fields) {
+    o.num(Some("key"), i64::from(l.auction_id));
+    o.num(Some("id"), i64::from(l.catalog_id));
+    o.num(Some("amountLeft"), i64::from(l.amount_left));
+    o.num(Some("price"), i64::from(l.price));
+    o.opt_str(Some("seller"), Some(&l.seller_name));
+}
+
+fn counts(players: i64, npcs: i64, ground: i64, scenery: i64, o: &mut impl Fields) {
     o.num(Some("players"), players);
     o.num(Some("npcs"), npcs);
     o.num(Some("ground"), ground);

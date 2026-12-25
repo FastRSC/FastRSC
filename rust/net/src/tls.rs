@@ -181,7 +181,7 @@ fn validity(cert: &[u8]) -> Option<(SystemTime, SystemTime)> {
 
 /// A UTCTime (`YYMMDDHHMMSSZ`, 50 to 99 in the 1900s) or a GeneralizedTime (`YYYYMMDDHHMMSSZ`).
 fn time(tag: u8, b: &[u8]) -> Option<SystemTime> {
-    let s = std::str::from_utf8(b).ok()?;
+    let s = std::str::from_utf8(b).ok().filter(|s| s.is_ascii())?;
     let (year, rest) = match tag {
         0x17 if s.len() == 13 => {
             let y: i64 = s[..2].parse().ok()?;
@@ -203,4 +203,14 @@ fn time(tag: u8, b: &[u8]) -> Option<SystemTime> {
     let days = era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
     let seconds = days * 86400 + hour * 3600 + minute * 60 + second;
     u64::try_from(seconds).ok().map(|s| UNIX_EPOCH + Duration::from_secs(s))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_validity_time_of_other_than_ascii_is_no_time() {
+        assert!(super::time(0x17, "€101000000Z".as_bytes()).is_none());
+        assert!(super::time(0x18, "20€101000000Z".as_bytes()).is_none());
+        assert!(super::time(0x17, b"260101000000Z").is_some());
+    }
 }

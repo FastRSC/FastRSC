@@ -59,9 +59,7 @@ pub fn apply(world: &mut GameWorld, p: PlayerId, o: &CharacterEdit, cx: &mut Cx<
         return Ok(Err(no));
     }
     let scope = world.audit.scope.replace(std::borrow::Cow::Borrowed(crate::audit::audit_log::STAFF));
-    let made = made(world, p, e, cx);
-    world.audit.scope = scope;
-    made
+    crate::restore::restoring(world, |w| made(w, p, e, cx), |w| w.audit.scope = scope)
 }
 
 /// [`apply`]'s edit, allowed.

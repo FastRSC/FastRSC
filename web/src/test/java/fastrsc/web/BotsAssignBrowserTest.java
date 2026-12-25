@@ -45,7 +45,7 @@ class BotsAssignBrowserTest {
             + "   return answer(200, {...bots.bots.find(b => b.character === 'Wren'), entry, world}); }"
             + "  return real(input, init); }; })()";
     private static final String POP = "document.querySelector('.pd-pop')";
-    private static final String HEAD_ASSIGN = "[...document.querySelectorAll('.bt-bot-acts > button')]"
+    private static final String HEAD_ASSIGN = "[...document.querySelectorAll('.bt-bot .page-acts > button')]"
             + ".find(b => b.textContent.trim() === 'Assign')";
     private static final String ROW_ASSIGN = "document.querySelector(\"button[aria-label='Assign Wren']\")";
 
@@ -142,7 +142,22 @@ class BotsAssignBrowserTest {
         clickOn(HEAD_ASSIGN);
         browser.waitFor(POP + " != null");
         browser.waitFor("(r => r.left >= 0 && r.right <= innerWidth && r.width > 300)(" + POP + ".getBoundingClientRect())");
+        assertOpaque();
         browser.screenshot(SHOTS.resolve("phone-bot-open.png"));
+
+        browser.navigate(site + "/bots/radium");
+        browser.eval(NET);
+        browser.waitFor(ROW_ASSIGN + " != null");
+        clickOn(ROW_ASSIGN);
+        browser.waitFor(POP + " != null");
+        assertOpaque();
+        browser.screenshot(SHOTS.resolve("phone-list-open.png"));
+    }
+
+    /** The open panel's background is solid: the page's text under it does not show through. */
+    private void assertOpaque() throws Exception {
+        String bg = browser.eval("getComputedStyle(" + POP + ").backgroundColor").asString();
+        assertTrue(bg.startsWith("rgb("), "an opaque panel, not " + bg);
     }
 
     private double top(String selector) throws Exception {

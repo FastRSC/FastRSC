@@ -12,6 +12,7 @@ pub mod frame;
 pub mod gate;
 pub mod memory;
 pub mod proxy;
+pub mod seats;
 pub mod shard;
 pub mod socket;
 pub mod tls;

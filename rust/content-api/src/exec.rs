@@ -170,8 +170,10 @@ enum Args {
 }
 
 /// The trigger interface's simple name, as the plugin census lists it.
-fn interface(kind: TriggerKind) -> String {
-    format!("{}Trigger", kind.name())
+fn interface(kind: TriggerKind) -> &'static str {
+    static NAMES: std::sync::LazyLock<Vec<(TriggerKind, String)>> =
+        std::sync::LazyLock::new(|| KINDS.iter().map(|&k| (k, format!("{}Trigger", k.name()))).collect());
+    &NAMES.iter().find(|(k, _)| *k == kind).expect("every kind in KINDS").1
 }
 
 /// The trigger's `Action` default entity (states/Action.java:5-46), which the script context takes from the second
@@ -392,6 +394,20 @@ struct ScriptEvent {
 #[derive(Default)]
 struct Running(RefCell<Vec<Cx>>);
 
+impl Running {
+    /// `cx` innermost until the guard goes, as its script's run returns or unwinds.
+    fn push(&self, cx: Cx) -> impl Drop + '_ {
+        struct Popped<'a>(&'a Running);
+        impl Drop for Popped<'_> {
+            fn drop(&mut self) {
+                self.0.0.borrow_mut().pop();
+            }
+        }
+        self.0.borrow_mut().push(cx);
+        Popped(self)
+    }
+}
+
 impl Task for ScriptEvent {
     /// A plugin first runs in its owner's event pass, after the rest of the tick's packets and the plugins queued
     /// before it, and its owner is busy only from that run, so an item of the trigger's may be gone by then. Here a
@@ -410,17 +426,24 @@ impl Task for ScriptEvent {
             return Ok(true);
         }
         let cx = self.script.cx().clone();
-        self.running.0.borrow_mut().push(cx.clone());
-        // The audit log names a movement the script makes after it (World.java:44-47, Script.java:198-204).
-        let outer = world.audit.movements().then(|| {
-            let name = std::borrow::Cow::Owned(self.script.name().to_string());
-            world.audit.running.replace(name)
-        });
-        let done = cx.lend(world, || self.script.tick());
-        if let Some(outer) = outer {
-            world.audit.running = outer;
-        }
-        self.running.0.borrow_mut().pop();
+        let done = {
+            let _running = self.running.push(cx.clone());
+            // The audit log names a movement the script makes after it (World.java:44-47, Script.java:198-204).
+            let outer = world.audit.movements().then(|| {
+                let name = std::borrow::Cow::Owned(self.script.name().to_string());
+                world.audit.running.replace(name)
+            });
+            let script = &mut self.script;
+            fastrsc_server::restore::restoring(
+                world,
+                |w| cx.lend(w, || script.tick()),
+                |w| {
+                    if let Some(outer) = outer {
+                        w.audit.running = outer;
+                    }
+                },
+            )
+        };
         if let Some(failure) = self.script.failure().filter(|_| done) {
             let failure = failure.clone();
             let who = not_built::who(world, Some(MobRef::Player(self.owner)));
@@ -606,7 +629,7 @@ impl Registry {
         let mut handled = Vec::new();
         if default_handler.plugin.is_some() {
             for kind in KINDS {
-                if order.get(&interface(kind)).is_none_or(|entries| entries.iter().all(|e| e.present())) {
+                if order.get(interface(kind)).is_none_or(|entries| entries.iter().all(|e| e.present())) {
                     handled.push(kind);
                 }
             }
@@ -652,12 +675,12 @@ impl Registry {
             if self.default_handler.plugin.is_none() {
                 waits.push(DEFAULT.to_string());
             }
-            for e in self.order.get(&interface(kind)).into_iter().flatten() {
+            for e in self.order.get(interface(kind)).into_iter().flatten() {
                 if !e.present() {
                     waits.push(e.name.clone());
                 }
             }
-            out.push((interface(kind), waits));
+            out.push((interface(kind).to_string(), waits));
         }
         out.sort();
         out
@@ -1034,8 +1057,8 @@ impl Registry {
             _ => None,
         };
         let mut audits: Vec<Audit> = Vec::new();
-        let entries = self.order.get(&trigger).cloned().unwrap_or_default();
-        for e in &entries {
+        let entries = self.order.get(trigger).map_or(&[][..], Vec::as_slice);
+        for e in entries {
             if let Some(native) = &e.native {
                 if native.block(world, t)? {
                     blocked = true;
@@ -1073,7 +1096,7 @@ impl Registry {
                     }
                     // Logged, and not blocking (PluginHandler.java:214-216): an Error too, which Method.invoke
                     // hands over as an InvocationTargetException (:209).
-                    self.failures.block(world, &trigger, &e.name, &ex);
+                    self.failures.block(world, trigger, &e.name, &ex);
                     false
                 }
             };
@@ -1087,10 +1110,10 @@ impl Registry {
                         world.log(&format!("staff command ::{command} of {name}: off"));
                         silenced = true;
                     }
-                    // A staff command the deployment turns off, a deliberate deviation (design §2,
-                    // D-staff-commands): its plugin's task is queued as for a command the plugin has no branch for,
-                    // which runs `onCommand` through a chain that matches nothing and sends nothing
-                    // (CommandHandler.java:126-130), so the player is answered as for an unknown command.
+                    // A staff command the deployment turns off, a deliberate deviation (design §2, D-staff-commands):
+                    // its plugin's task is queued as for a command the plugin has no branch for, which runs `onCommand`
+                    // through a chain that matches nothing and sends nothing (CommandHandler.java:126-130), so the
+                    // player is answered as for an unknown command.
                     let queued = self
                         .invoke(world, e, t, initial, walk_to, carried.clone(), |_| Box::pin(async { Ok(()) }))
                         .is_some();
@@ -1184,6 +1207,8 @@ fn strings(a: Vec<String>) -> Arr<Option<String>> {
 
 impl Content for Registry {
     fn dispatch(&self, world: &mut GameWorld, t: &Trigger<'_>) -> std::result::Result<bool, EngineFault> {
+        // The trigger's arguments, its blocks and the scripts it starts share a region.
+        let _region = crate::regions::enter_outermost();
         if !self.handled.contains(&t.kind) {
             return self.core.dispatch(world, t);
         }
@@ -1199,6 +1224,12 @@ impl Content for Registry {
                 world.npc_mut(n).mob.busy = false;
             }
         }
+    }
+
+    /// The facade player's fields kept beside the player (`suspicious`, `sleepwords`), forgotten with it.
+    fn taken_back(&self, player: PlayerId) {
+        self.content.suspicious.borrow_mut().remove(&player);
+        self.content.sleepwords.borrow_mut().remove(&player);
     }
 
     /// `Player.sendQuestComplete` on the running plugin's task (`ContentModule`'s `questComplete`), whose wait is
@@ -1236,10 +1267,11 @@ impl Content for Registry {
     }
 
     /// `Registry.resumeCrossing` (Registry.java:395-407): the crossing the player's cache records it was saved
-    /// part-way through, run on from the recorded step as the plugin's event. A record that names no crossing a
-    /// plugin here resumes is logged and cleared, as is one whose crossing fails to start. A deliberate deviation
-    /// (design §2, D-resumable-crossings).
+    /// part-way through, run on from the recorded step as the plugin's event. A record that names no crossing a plugin
+    /// here resumes is logged and cleared, as is one whose crossing fails to start.
+    /// A deliberate deviation (design §2, D-resumable-crossings).
     fn crossing_at_login(&self, world: &mut GameWorld, owner: PlayerId) -> std::result::Result<(), EngineFault> {
+        let _region = crate::regions::enter_outermost();
         let Some(record) = resumable_crossings::record(world, owner) else { return Ok(()) };
         let text = cache_text(&record);
         if let Err(ex) = self.start_crossing(world, owner, &record, &text) {
@@ -1307,4 +1339,24 @@ pub fn install(
     ));
     world.content = registry.clone();
     Ok(registry)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A script's run that panics is no longer the innermost: what reaches the running script after it finds the
+    /// one that was before.
+    #[test]
+    fn a_run_that_panics_leaves_the_running_scripts() {
+        let running = Running::default();
+        let _outer = running.push(Cx::new(Rc::default()));
+        let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _inner = running.push(Cx::new(Rc::default()));
+            assert_eq!(running.0.borrow().len(), 2);
+            panic!("a bug in the script");
+        }));
+        assert!(unwound.is_err());
+        assert_eq!(running.0.borrow().len(), 1, "the outer script is the innermost again");
+    }
 }

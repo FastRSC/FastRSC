@@ -1,0 +1,29 @@
+//! `openrsc.nav.transports.spec`: what a registry constant declares, before a world is consulted.
+
+pub mod any_obstacle;
+pub mod any_placement;
+pub mod any_wall_placement;
+pub mod bespoke;
+pub mod by_world;
+pub mod climb_scenery;
+pub mod cut_boundary;
+pub mod cut_scenery;
+pub mod door;
+pub mod every_placement;
+pub mod item_rub;
+pub mod item_use;
+pub mod menu_door;
+pub mod npc_talk;
+pub mod object_teleport;
+pub mod only_in;
+pub mod operate_item;
+pub mod rows;
+pub mod scenery_crossing;
+pub mod scenery_obstacle;
+pub mod scripted_climb;
+pub mod spell_teleport;
+pub mod transport_def;
+pub mod transport_spec;
+pub mod wall_crossing;
+pub mod wall_teleport;
+pub mod world_gate;

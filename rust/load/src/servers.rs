@@ -88,7 +88,7 @@ pub fn postgres(opts: &HashMap<String, String>, dir: &Path, cpus: Option<&str>) 
     }
     settings.extend([
         ("shared_buffers", get("pg-shared-buffers", "512MB")),
-        ("max_connections", "120".into()),
+        ("max_connections", "200".into()),
         ("work_mem", "4MB".into()),
         ("max_wal_size", "4GB".into()),
         ("checkpoint_timeout", "15min".into()),
@@ -190,6 +190,13 @@ pub fn jvm(opts: &HashMap<String, String>, jfr: &Path, heap: &str, cpus: Option<
     cmd
 }
 
+/// Where the Rust daemon's flight recorder writes (`FASTRSC_FREC`), under the bench's directory.
+pub const FREC: &str = "frec";
+
+/// Each world's ticks, `<world name>.tsv`, as `fastrsc-frec ticks` writes them from the recording, under the bench's
+/// directory: its tick rows in the report, as a JVM's `fastrsc.Tick` events are.
+pub const TICKS: &str = "ticks";
+
 /// One world of a deployment file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct World {
@@ -202,9 +209,19 @@ pub struct World {
 
 /// `cmd` started in `dir`, its output and errors both into `out`.
 pub fn start(cmd: &[String], dir: &Path, out: &Path) -> Res<Child> {
+    start_with(cmd, dir, out, &[])
+}
+
+/// [`start`] with these variables in its environment.
+pub fn start_with(cmd: &[String], dir: &Path, out: &Path, env: &[(&str, &Path)]) -> Res<Child> {
     let log = std::fs::File::create(out)?;
     let err = log.try_clone()?;
-    Ok(Command::new(&cmd[0]).args(&cmd[1..]).current_dir(dir).stdin(Stdio::null()).stdout(log).stderr(err).spawn()?)
+    let mut c = Command::new(&cmd[0]);
+    c.args(&cmd[1..]).current_dir(dir).stdin(Stdio::null()).stdout(log).stderr(err);
+    for (k, v) in env {
+        c.env(k, v);
+    }
+    Ok(c.spawn()?)
 }
 
 fn absolute(p: &str) -> Res<PathBuf> {
@@ -250,11 +267,17 @@ pub fn deployment(
             format!("{at}log_dir = {}", out.join(format!("logs-{}", w.name)).display()),
         ]);
     }
+    // --deployment-extra: a file of further deployment lines (the hosted engine's `hosted.*`), appended as they are.
+    if let Some(extra) = opts.get("deployment-extra") {
+        lines.extend(std::fs::read_to_string(extra)?.lines().map(str::to_string));
+    }
     lines.push(String::new());
     let props = out.join(format!("{name}.properties"));
     std::fs::write(&props, lines.join("\n") + "\n")?;
     let jar = absolute(opts.get("jar").map_or("", String::as_str))?;
     let mut cmd: Vec<String>;
+    let mut env: Vec<(&str, &Path)> = Vec::new();
+    let frec = out.join(FREC);
     if jar.extension().is_some_and(|e| e == "jar") {
         cmd = jvm(opts, &out.join(format!("{name}.jfr")), heap, cpus);
         cmd.extend([
@@ -269,9 +292,10 @@ pub fn deployment(
             cmd.extend(["taskset".into(), "-c".into(), cpus.to_string()]);
         }
         cmd.extend([jar.display().to_string(), props.display().to_string()]);
+        env.push(("FASTRSC_FREC", &frec));
     }
     bench::log(&format!("starting {}", cmd.join(" ")));
-    let p = start(&cmd, root, &out.join(format!("{name}.out")))?;
+    let p = start_with(&cmd, root, &out.join(format!("{name}.out")), &env)?;
     Ok(Launched { name: name.to_string(), process: p })
 }
 

@@ -698,6 +698,12 @@ public final class MarketVectors {
                     r.run();
                 }
             }
+            case "digest" -> {
+                fastrsc.server.digest.Digest d = new fastrsc.server.digest.Digest();
+                out.println("digest market " + Long.toHexString(d.compute(world, List.of(), List.of(), market)[fastrsc.server.digest.Digest.MARKET]));
+                String dump = d.dump(world, List.of(), List.of(), market);
+                out.println("digest dump " + dump.substring(dump.indexOf("\"market\"")));
+            }
             case "ticks" -> {
                 for (int i = 0; i < n(a[1]); i++) {
                     world.advanceTick();

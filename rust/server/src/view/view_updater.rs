@@ -159,6 +159,10 @@ struct Passes {
     /// the appearance id the entry knew before, to put back if it is not sent.
     appearance_slot: Vec<Option<usize>>,
     appearance_was: Vec<i64>,
+    /// The generator's view of those lists, kept empty between viewers so that a viewer's are made in their room
+    /// (`relend`).
+    shown: Vec<PlayerInView<'static>>,
+    updates: PlayerUpdates<'static>,
 
     scenery_plan: SceneryPlan,
     /// In a [`SceneryPlan::Since`] plan: whether any object was removed, and where each visible region's new objects
@@ -213,6 +217,8 @@ impl ViewUpdater {
                 hp_updates: Vec::new(),
                 appearance_slot: Vec::new(),
                 appearance_was: Vec::new(),
+                shown: Vec::new(),
+                updates: PlayerUpdates::new(),
                 scenery_plan: SceneryPlan::Settled,
                 scenery_removals: false,
                 scenery_from: [0; 4],
@@ -1282,21 +1288,21 @@ impl Passes {
         // Each list's players as the generator reads them, one after another in the lists' order.
         let lists =
             [&self.bubbles, &self.chats, &self.damages, &self.appearances, &self.first_appearances, &self.hp_updates];
-        let shown: Vec<PlayerInView<'_>> =
-            lists.iter().flat_map(|l| l.iter()).map(|&id| PlayerInView { world, id }).collect();
+        let mut shown = relend_shown(std::mem::take(&mut self.shown));
+        shown.extend(lists.iter().flat_map(|l| l.iter()).map(|&id| PlayerInView { world, id }));
+        let mut u = relend_updates(std::mem::take(&mut self.updates));
         let mut from = 0;
-        let mut list = |n: usize| -> Vec<&dyn ViewPlayer> {
-            let out = shown[from..from + n].iter().map(|s| s as &dyn ViewPlayer).collect();
+        for (n, to) in [
+            (self.bubbles.len(), &mut u.bubbles),
+            (self.chats.len(), &mut u.chats),
+            (self.damages.len(), &mut u.damages),
+            (self.appearances.len(), &mut u.appearances),
+            (self.first_appearances.len(), &mut u.first_appearances),
+            (self.hp_updates.len(), &mut u.hp_updates),
+        ] {
+            to.extend(shown[from..from + n].iter().map(|s| s as &dyn ViewPlayer));
             from += n;
-            out
-        };
-        let mut u = PlayerUpdates::new();
-        u.bubbles = list(self.bubbles.len());
-        u.chats = list(self.chats.len());
-        u.damages = list(self.damages.len());
-        u.appearances = list(self.appearances.len());
-        u.first_appearances = list(self.first_appearances.len());
-        u.hp_updates = list(self.hp_updates.len());
+        }
         u.projectiles.extend_from_slice(&self.projectiles);
         g.player_updates(o, &PlayerInView { world, id: me.id }, &mut u, world.view_epoch)?;
         if !u.deferred.is_empty() {
@@ -1322,6 +1328,8 @@ impl Passes {
                 return Err(Fault::illegal_state("deferred appearances out of the update's order"));
             }
         }
+        self.updates = relend_updates(u);
+        self.shown = relend_shown(shown);
         Ok(())
     }
 
@@ -2156,4 +2164,52 @@ impl Passes {
 /// The players a view holds, for the tests of its order.
 pub fn local_players(v: &PlayerView) -> &LocalPlayers {
     &v.players
+}
+
+/// `v` emptied, its room kept, for borrows of another lifetime: an in-place collect of no elements reuses the buffer.
+/// The `filter_map` is what changes the element's lifetime; a `filter` keeps it.
+#[allow(clippy::unnecessary_filter_map)]
+fn relend_shown<'b>(v: Vec<PlayerInView<'_>>) -> Vec<PlayerInView<'b>> {
+    v.into_iter().filter_map(|_| None).collect()
+}
+
+#[allow(clippy::unnecessary_filter_map)]
+fn relend_players<'b>(v: Vec<&dyn ViewPlayer>) -> Vec<&'b dyn ViewPlayer> {
+    v.into_iter().filter_map(|_| None).collect()
+}
+
+/// [`relend_shown`] of each of the updates' lists.
+fn relend_updates<'b>(u: PlayerUpdates<'_>) -> PlayerUpdates<'b> {
+    let mut projectiles = u.projectiles;
+    projectiles.clear();
+    PlayerUpdates {
+        bubbles: relend_players(u.bubbles),
+        chats: relend_players(u.chats),
+        damages: relend_players(u.damages),
+        projectiles,
+        appearances: relend_players(u.appearances),
+        first_appearances: relend_players(u.first_appearances),
+        hp_updates: relend_players(u.hp_updates),
+        deferred: relend_players(u.deferred),
+    }
+}
+
+#[cfg(test)]
+mod relend_tests {
+    use super::*;
+
+    #[test]
+    fn a_relent_list_keeps_its_room() {
+        let shown: Vec<PlayerInView<'static>> = Vec::with_capacity(64);
+        let at = shown.as_ptr() as usize;
+        let back = relend_shown(relend_shown(shown));
+        assert_eq!((back.len(), back.capacity(), back.as_ptr() as usize), (0, 64, at));
+        let mut u = PlayerUpdates::new();
+        u.appearances.reserve(32);
+        u.projectiles.reserve(8);
+        let (a, p) = (u.appearances.as_ptr() as usize, u.projectiles.as_ptr() as usize);
+        let u = relend_updates(u);
+        assert_eq!((u.appearances.capacity(), u.appearances.as_ptr() as usize), (32, a));
+        assert_eq!((u.projectiles.capacity(), u.projectiles.as_ptr() as usize), (8, p));
+    }
 }

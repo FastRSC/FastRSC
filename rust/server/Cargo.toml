@@ -13,7 +13,9 @@ path = "src/lib.rs"
 default = ["host"]
 # The host's side: the boot from a data root on disk and the world's thread, for the daemon (../daemon). The engine
 # without it reads no file and no clock, and builds for a target that has neither.
-host = ["dep:fastrsc-net", "dep:fastrsc-bot-transport", "dep:fastrsc-map", "dep:rustix", "dep:rustls", "dep:rustls-native-certs", "dep:serde_json", "dep:tokio", "dep:zstd"]
+host = ["dep:fastrsc-frec", "dep:fastrsc-net", "dep:fastrsc-bot-transport", "dep:fastrsc-map", "dep:rustix", "dep:rustls", "dep:rustls-native-certs", "dep:serde_json", "dep:tokio", "dep:zstd"]
+# The map hub's worlds step their mobs' walks (`FeedWorld::walking`), as the realms' cards draw them (../realm-http).
+walks = ["host", "fastrsc-map/walks"]
 
 [dependencies]
 fastrsc-java = { path = "../java" }
@@ -23,6 +25,7 @@ num-bigint = "0.4"
 fastrsc-addresses = { path = "../addresses" }
 fastrsc-engine-link = { path = "../engine-link" }
 fastrsc-net = { path = "../net", optional = true }
+fastrsc-frec = { path = "../frec", optional = true }
 fastrsc-bot-transport = { path = "../bot-transport", optional = true }
 fastrsc-map = { path = "../map", optional = true }
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

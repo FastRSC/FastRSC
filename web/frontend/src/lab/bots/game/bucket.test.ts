@@ -6,7 +6,7 @@
 // sits out until its bucket holds a whole tick's, a route it bought still bought; stopped again in that tick its script
 // stops; an honest walk arrives; and each bot's bucket is its own.
 import assert from "node:assert/strict";
-import {BUDGET, CALL_NODE, EARN, HOST_COSTS, ROUTE_PLAN, STEP} from "../lang/costs.ts";
+import {BUDGET, CALL_NODE, EARN, HOST_COSTS, ROUTE_PLAN, STEP, TICK_FEE} from "../lang/costs.ts";
 import {lineCosts} from "../lang/code.ts";
 import {CARRY, cpuText, KINDS, spentIn, summary, TICK_LIMIT, type TickUse} from "./cpu.ts";
 import {nodeWorldSource, worldTest} from "./nodeWorld.ts";
@@ -166,10 +166,12 @@ void worldTest("a script asking a far route a tick pays 500,000 CPU for a new pl
     assert.ok(plans < uses.length / 2, "the goals it cannot pay for wait");
     assert.equal(summary(uses).skipped, 0, "a plan waits for its price: no tick is skipped for it");
     assert.ok(!uses.some((u) => u.out), "nor stopped");
-    // A new bot's bucket is full: its first tick's plan. The call that bought it costs the price and no more.
+    // A new bot's bucket is full: its first tick's plan. The call that bought it costs the price and, the tick's
+    // first, the tick's fee, and no more.
     const [first, second] = uses;
     assert.equal(first.plan, BOUGHT, "the first tick's new plan");
-    assert.ok(spentIn(first) > PRICE && spentIn(first) < PRICE + 100 * STEP, cpuText(spentIn(first)));
+    const priced = PRICE + TICK_FEE;
+    assert.ok(spentIn(first) > priced && spentIn(first) < priced + 100 * STEP, cpuText(spentIn(first)));
     assert.equal(second.plan, BOUGHT, "and its second's: 1,000,000 CPU, less two ticks' script");
     t.diagnostic(told(uses));
     s.close();
@@ -264,11 +266,13 @@ export function onTick(): Action {
     const [first] = b.uses;
     assert.ok(first.out && first.plan === BOUGHT && first.saved === 0);
     assert.equal(b.state["Dear.ts#n"], "0");
-    // The line that asked has the route's price, 500,000 CPU, in the stopped tick's costs too.
+    // The line that asked has the route's price, 500,000 CPU, and the tick's fee, as the tick's first call, in the
+    // stopped tick's costs too.
     const src = dear.split("\n");
     const line = lineCosts(dear, b.run ?? assert.fail("no run"), 0).find((c) => src[c.line].includes("bot.route("));
-    assert.ok(line && line.units >= PRICE && line.units < PRICE + 30 * STEP, cpuText(line?.units ?? 0));
-    assert.match(cpuText(line.units), /^500,\d{3} CPU$/);
+    const priced = PRICE + TICK_FEE;
+    assert.ok(line && line.units >= priced && line.units < priced + 30 * STEP, cpuText(line?.units ?? 0));
+    assert.match(cpuText(line.units - TICK_FEE), /^500,\d{3} CPU$/);
     await ticks(s, 8);
     const again = b.uses.at(-1);
     assert.ok(again && !again.out && !again.skipped && again.plan === 0, "run again: no new plan");

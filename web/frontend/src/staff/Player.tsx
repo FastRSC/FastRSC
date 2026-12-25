@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
-import {Tooltip} from "@rsc-map-renderer/world3d";
+import {Tooltip} from "@rsc-map-renderer/world3d/ui/Tooltip.tsx";
 import {ago, lasted, sortClick, type Sort} from "../home/logic";
 import {PhoneSort, SortHead} from "../home/SortHead";
 import {num} from "../home/numbers";
@@ -50,6 +50,9 @@ import {
     type ActionSort,
     type SessionSort,
 } from "./logic";
+import {Empty} from "../ui/Empty";
+import {Select} from "../ui/Select";
+import {ConfirmButton} from "../ui/ConfirmButton";
 
 /**
  * What the viewer may do to the user: ban, mute, lift a ban, kick their characters online, ban those related, view the
@@ -103,38 +106,24 @@ function ViewAs({p}: {p: PlayerData}) {
     );
 }
 
-/** Delete, for a test login: clicked, it turns into Confirm in its place; confirmed, the logins' list. */
+/** Delete, for a test login: asked twice; deleted, the logins' list. */
 function Delete({p}: {p: PlayerData}) {
-    const [state, setState] = useState<{asked: boolean; busy: boolean; error: unknown}>({
-        asked: false,
-        busy: false,
-        error: null,
-    });
+    const [state, setState] = useState<{busy: boolean; error: unknown}>({busy: false, error: null});
     return (
         <>
             <Problem error={state.error} />
-            <button
-                type="button"
-                className={state.asked ? "btn sm danger" : "btn sm"}
+            <ConfirmButton
+                className="sm"
+                label="Delete"
                 disabled={state.busy}
-                onBlur={() => setState((s) => (s.busy ? s : {...s, asked: false}))}
-                onKeyDown={(e) => {
-                    if (e.key === "Escape") setState((s) => ({...s, asked: false}));
-                }}
-                onClick={() => {
-                    if (!state.asked) {
-                        setState({asked: true, busy: false, error: null});
-                        return;
-                    }
-                    setState({asked: true, busy: true, error: null});
+                onConfirm={() => {
+                    setState({busy: true, error: null});
                     deleteLogin(p.handle).then(
                         () => navigate("/staff/logins"),
-                        (err: unknown) => setState({asked: false, busy: false, error: err}),
+                        (err: unknown) => setState({busy: false, error: err}),
                     );
                 }}
-            >
-                {state.asked ? "Confirm" : "Delete"}
-            </button>
+            />
         </>
     );
 }
@@ -346,28 +335,26 @@ function Sanction({p, viewer, powers, onSet}: {p: PlayerData; viewer: number; po
     );
     return (
         <div className="st-sanction">
-            <label className="field select-field st-rank-field">
-                <select
-                    aria-label="Length"
-                    value={length}
-                    onChange={(e) => {
-                        setLength(e.target.value);
-                        changed();
-                    }}
-                >
-                    <option value="" disabled>
-                        Length
+            <Select
+                sm
+                label="Length"
+                value={length}
+                onChange={(v) => {
+                    setLength(v);
+                    changed();
+                }}
+            >
+                <option value="" disabled>
+                    Length
+                </option>
+                {choices.map((d) => (
+                    <option key={d.minutes} value={d.minutes}>
+                        {d.label}
                     </option>
-                    {choices.map((d) => (
-                        <option key={d.minutes} value={d.minutes}>
-                            {d.label}
-                        </option>
-                    ))}
-                    {isMod(viewer) && <option value={CUSTOM}>Custom</option>}
-                    {related && <option value="0">Lift</option>}
-                </select>
-                <Icon name="chev" size={14} />
-            </label>
+                ))}
+                {isMod(viewer) && <option value={CUSTOM}>Custom</option>}
+                {related && <option value="0">Lift</option>}
+            </Select>
             {length === CUSTOM && (
                 <label className="field st-minutes">
                     <input
@@ -459,16 +446,13 @@ function Rank({p, viewer, onSet}: {p: PlayerData; viewer: number | null; onSet: 
                 );
             }}
         >
-            <label className="field select-field st-rank-field">
-                <select aria-label="Rank" value={chosen} onChange={(e) => setChosen(Number(e.target.value))}>
-                    {groups.map((g) => (
-                        <option key={g.id} value={g.id}>
-                            {g.name}
-                        </option>
-                    ))}
-                </select>
-                <Icon name="chev" size={14} />
-            </label>
+            <Select sm label="Rank" value={chosen} onChange={(v) => setChosen(Number(v))}>
+                {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                        {g.name}
+                    </option>
+                ))}
+            </Select>
             <button type="submit" className="btn sm primary" disabled={state.busy || chosen === p.rank}>
                 Set
             </button>
@@ -610,7 +594,7 @@ function Accounts({
                     {ips && <span className="num muted r st-ip">{c?.lastIp ?? "—"}</span>}
                 </div>
             ))}
-            {accounts != null && rows.length === 0 && <div className="st-empty muted">—</div>}
+            {accounts != null && rows.length === 0 && <Empty />}
         </section>
     );
 }

@@ -3453,6 +3453,23 @@ public final class GameServer implements AutoCloseable {
         }, 60_000);
     }
 
+    /** A lab's read of the world as it stands, its content's triggers and a player of it (null for none). */
+    public interface LabRead<T> {
+        T read(GameWorld world, fastrsc.server.action.Triggers triggers, Player player);
+    }
+
+    /**
+     * {@code read} made at this tick boundary on the game thread, with the player {@code username} plays: the lab's look
+     * at what its world's content holds (Sandbox.labOpeners). It reads; it changes nothing.
+     */
+    public <T> T labRead(String username, LabRead<T> read) throws TimeoutException {
+        requireTestCapability();
+        return call(() -> {
+            Player p = byHash.get(Logins.usernameToHash(username));
+            return read.read(world, playerTick.packets().triggers(), p);
+        }, 60_000);
+    }
+
     private Npc labNpc(int index) {
         Npc n = index >= 0 && index < world.npcCount ? world.npcs[index] : null;
         return n != null && n.index == index ? n : null;

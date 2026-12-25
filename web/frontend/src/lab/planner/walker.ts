@@ -413,12 +413,14 @@ export function holds(f: GateFact, a: Account, sets: ItemSets): boolean {
         case "NOT_CARRYING_TOMB_BANNED":
             // What is worn off the pack the tomb lets in (GlarialTombAccess.carriesBannedGear).
             return ![...a.packed].some((id) => setOf(sets.banned[f.kind]).has(id));
-        // The player cache's values the client is not sent: a key not tracked passes (EligibilityInputs's
-        // CacheValues).
+        // The player cache, which the client is not sent: read as one that never held the key (a boolean off; every
+        // int fact failing, as the gates' int facts name a value the key holds), so no route leans on what it may
+        // not have unlocked.
         case "CACHE_BOOL":
+            return f.threshold === 0;
         case "CACHE_INT_AT_LEAST":
         case "CACHE_INT_EQUALS":
-            return true;
+            return false;
         case "OWNED_AT_LEAST":
             // Carried or banked, noted or not: only a fare's condition reads it.
             return count(f.item) + (a.notes.get(f.item) ?? 0) + (a.banked.get(f.item) ?? 0) >= f.threshold;

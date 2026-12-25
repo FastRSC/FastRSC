@@ -13,12 +13,7 @@ use fastrsc_server::player::word_filter::{self, Kind, WordFilter};
 
 /// The world's lists, lent to `f`, which may log.
 fn lists<R>(cx: &Cx, f: impl FnOnce(&mut WordFilter, &GameWorld) -> R) -> R {
-    world(cx, |w| {
-        let mut filter = std::mem::take(&mut w.social.word_filter);
-        let r = f(&mut filter, w);
-        w.social.word_filter = filter;
-        r
-    })
+    world(cx, |w| fastrsc_server::restore::taken(w, |w| &mut w.social.word_filter, |filter, w| f(filter, w)))
 }
 
 /// MessageFilter.java:27-102: good, alert and bad words read again; their counts in that order.

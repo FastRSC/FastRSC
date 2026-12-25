@@ -16,8 +16,8 @@
 //!   next tick boundary.
 //! - Clans are every clan world's (`SharedClans`): a world whose conf has clans follows them, and its players'
 //!   presence says so, so a member online there shows online to its clan everywhere.
-//! - A name online in two realms has a session, and a presence, in each, its epoch that realm's: a deliberate
-//!   deviation (design §2, D-session-per-realm). `online` gives the one a friend's status shows: this world's player,
+//! - A name online in two realms has a session, and a presence, in each, its epoch that realm's:
+//!   a deliberate deviation (design §2, D-session-per-realm). `online` gives the one a friend's status shows: this world's player,
 //!   else the one in this world's realm, else another realm's (D-pm-every-realm). A notice about the player from
 //!   another world applies here only while its session is that one, and a logout only where it was, so a status
 //!   moves from one realm's world to the other's and never reads offline between. A private message or a friend
@@ -276,9 +276,8 @@ impl SharedBackbone {
     }
 
     fn sweep(&mut self, local: &dyn LocalPlayers) -> Result<(), Fault> {
-        let players = local.players();
         if !self.marked {
-            return self.sweep_all(&players);
+            return self.sweep_all(&local.players());
         }
         let moved: Vec<i64> =
             self.epochs_moved.lock().unwrap_or_else(std::sync::PoisonError::into_inner).drain(..).collect();
@@ -297,11 +296,12 @@ impl SharedBackbone {
         }
         // Each player's presence is sent at its login and retired at its logout; any more than the players here are
         // presences of players gone, retired as the full sweep retires them.
-        if self.sent.len() > players.len() {
-            self.sweep_all(&players)?;
+        // Nothing here changes the world's players: each read of them finds the same.
+        if self.sent.len() > local.count() {
+            self.sweep_all(&local.players())?;
         }
         if self.check_marks {
-            for p in &players {
+            for p in &local.players() {
                 if self.stale(p) {
                     return Err(Fault::illegal_state(format!(
                         "the presence of {} changed unmarked: a comparison of every player would send it again",

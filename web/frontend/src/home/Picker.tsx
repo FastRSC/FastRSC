@@ -1,8 +1,9 @@
 import type {ReactNode} from "react";
 import {Combobox} from "@base-ui/react/combobox";
 import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
-import "./popup.css";
+import "../ui/popup.css";
 import "./picker.css";
+import {Empty} from "../ui/Empty";
 
 /** A heading's items in a picker's list. */
 export interface PickGroup<T> {
@@ -68,7 +69,7 @@ export function Picker<T>({
                             <Combobox.Input placeholder={search} aria-label={search} spellCheck={false} />
                         </label>
                         <Combobox.Empty>
-                            <div className="pk-none muted">—</div>
+                            <Empty />
                         </Combobox.Empty>
                         <Combobox.List className="pk-list">
                             {(g: PickGroup<T>) => (

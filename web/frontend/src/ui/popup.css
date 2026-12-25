@@ -1,0 +1,20 @@
+/* A panel over the page under its button (Picker.tsx's list, Popdown.tsx's Popdown and PopAt), as the staff's menus. */
+.pop-at {
+    z-index: 30;
+}
+.ov .pop {
+    max-width: var(--available-width);
+    max-height: var(--available-height);
+    outline: none;
+}
+.ov .pd-pop {
+    width: min(520px, var(--available-width));
+    padding: 12px;
+    overflow: auto;
+}
+/* Over a page's text, not the map: solid, so none of what it covers shows through. */
+.ov .pop.pd-pop {
+    background: var(--ov-surface-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}

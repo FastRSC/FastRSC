@@ -91,6 +91,11 @@ impl SqlLane {
         self
     }
 
+    /// Live: the game thread no longer waits for the store where it asks ([`crate::game_server::GameServer::go_live`]).
+    pub fn go_live(&mut self) {
+        self.waits = false;
+    }
+
     /// The store the host attached after the boot.
     pub fn store_at(&mut self, store: Arc<dyn CharacterStore>) {
         self.store = Some(store);

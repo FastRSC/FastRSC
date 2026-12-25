@@ -93,7 +93,7 @@ fn a_page_is_sent_its_logins_bots_at_once_and_at_each_change_of_them_alone() {
     make("Ash");
     db.tx(|c| {
         Ok(c.update(
-            "INSERT INTO hosted_bots (character_id, user_id, realm, world, entry, files, ir, ir_sha256, interests, desired, api, sources) SELECT c.id, a.user_id, c.realm, 1, 'main.ts', '{\"main.ts\": 1}'::jsonb, 'the ir', sha256('the ir'::bytea), 0, 'running', 10, '{\"main.ts\": \"main\"}'::jsonb FROM characters c JOIN accounts a ON a.id = c.account_id WHERE c.id = ?",
+            &format!("INSERT INTO hosted_bots (character_id, user_id, realm, world, entry, files, ir, ir_sha256, interests, desired, api, sources) SELECT c.id, a.user_id, c.realm, 1, 'main.ts', '{{\"main.ts\": 1}}'::jsonb, 'the ir', sha256('the ir'::bytea), 0, 'running', {}, '{{\"main.ts\": \"main\"}}'::jsonb FROM characters c JOIN accounts a ON a.id = c.account_id WHERE c.id = ?", hosted_bots::API),
             &[P::Long(wren.id)],
         )?)
     })
@@ -142,7 +142,7 @@ fn a_page_is_sent_its_logins_bots_at_once_and_at_each_change_of_them_alone() {
 
     db.tx(|c| {
         Ok(c.update(
-            "INSERT INTO script_files (user_id, path, text, version, api) VALUES (?, 'main.ts', 'main changed', 2, 10)",
+            &format!("INSERT INTO script_files (user_id, path, text, version, api) VALUES (?, 'main.ts', 'main changed', 2, {})", hosted_bots::API),
             &[P::Long(user)],
         )?)
     })

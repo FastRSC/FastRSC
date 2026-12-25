@@ -232,8 +232,8 @@ pub struct Player {
     pub sleep_picture: Option<Rc<crate::protocol::outbox::SharedPending>>,
     /// The character's other sessions on this world beside its first (docs/hosted-engine.md §11), in the order they
     /// attached: each sent every event as the first is, in its own protocol, and its own view. Empty for a player of
-    /// one session, as every player is where `sessions_per_character` is 1. A deliberate deviation (design §2,
-    /// D-attach).
+    /// one session, as every player is where `sessions_per_character` is 1.
+    /// A deliberate deviation (design §2, D-attach).
     pub attached: Vec<Attached>,
     /// A hosted seat of the player to close at the end of its turn, the CLOSED code its engine is told
     /// (`PlayerTick.dropHosted`); 0 for none. D-hosted-engine.
@@ -403,6 +403,9 @@ pub struct Player {
     pub departing: bool,
     /// The save pass (`GameWorld.savePass`) of the player's last save the store has written; -1 before any.
     pub committed_pass: i64,
+    /// The save pass of the last item to leave the player for the ground ([`crate::model::GameWorld::left`]); -1
+    /// before any. Greater than [`Player::committed_pass`] while one has left since the last save the store wrote.
+    pub left_pass: i64,
     /// `Player.joint`: the joint its next save commits in ([`crate::login::joint`]), none for a save alone.
     pub joint: Option<crate::login::joint::JointId>,
     /// `Player.handovers`: what it took from others since its last save was taken, each a row the store keeps with
@@ -719,6 +722,7 @@ impl Player {
             announced: false,
             departing: false,
             committed_pass: -1,
+            left_pass: -1,
             joint: None,
             handovers: Vec::new(),
             auction: None,

@@ -11,7 +11,12 @@ pub fn length(s: &str) -> usize {
 /// `String.compareTo`: the difference of the first UTF-16 units that differ, else of the lengths. A
 /// code point outside the BMP sorts by its surrogates, under U+E000 to U+FFFF.
 pub fn compare_to(a: &str, b: &str) -> i32 {
-    let (mut x, mut y) = (a.encode_utf16(), b.encode_utf16());
+    // The bytes both share, back to a character boundary, are the same UTF-16 units: the comparison starts after them.
+    let mut same = a.bytes().zip(b.bytes()).take_while(|(c, d)| c == d).count();
+    while !a.is_char_boundary(same) {
+        same -= 1;
+    }
+    let (mut x, mut y) = (a[same..].encode_utf16(), b[same..].encode_utf16());
     loop {
         match (x.next(), y.next()) {
             (Some(c), Some(d)) if c == d => {}
@@ -217,6 +222,15 @@ pub fn compare_utf16_ignore_case(a: &[u16], b: &[u16]) -> i32 {
 
 /// `String.compareToIgnoreCase`.
 pub fn compare_to_ignore_case(a: &str, b: &str) -> i32 {
+    if a.is_ascii() && b.is_ascii() {
+        for (c, d) in a.bytes().zip(b.bytes()) {
+            let (c, d) = (c.to_ascii_lowercase(), d.to_ascii_lowercase());
+            if c != d {
+                return i32::from(c) - i32::from(d);
+            }
+        }
+        return a.len() as i32 - b.len() as i32;
+    }
     let (a, b): (Vec<u16>, Vec<u16>) = (a.encode_utf16().collect(), b.encode_utf16().collect());
     compare_utf16_ignore_case(&a, &b)
 }
@@ -224,8 +238,8 @@ pub fn compare_to_ignore_case(a: &str, b: &str) -> i32 {
 /// `String.equalsIgnoreCase`: equal lengths in UTF-16 units and no pair that differs after
 /// `Character.toUpperCase` and then `Character.toLowerCase`. `ß` does not equal `SS`.
 pub fn equals_ignore_case(a: &str, b: &str) -> bool {
-    if a.len() == b.len() && a.is_ascii() && b.is_ascii() {
-        return a.eq_ignore_ascii_case(b);
+    if a.is_ascii() && b.is_ascii() {
+        return a.len() == b.len() && a.eq_ignore_ascii_case(b);
     }
     let (a, b): (Vec<u16>, Vec<u16>) = (a.encode_utf16().collect(), b.encode_utf16().collect());
     a.len() == b.len() && compare_utf16_ignore_case(&a, &b) == 0

@@ -29,8 +29,8 @@ import tools.jackson.databind.json.JsonMapper;
  * at most so many at once and one a user (a compile past them is refused as {@link HostedRefused#COMPILER}, a user's
  * second as 429 {@code rate_limited}), each killed past its seconds and held to its heap ({@code --memory-mib}, which
  * the compiler counts and past which it exits {@link #EXIT_MEMORY}) and its CPU seconds ({@code --cpu-seconds}), its
- * request at most {@link #REQUEST_MOST} bytes and its answer read up to {@link #ANSWER_MOST}. A compile past its time or
- * memory is the script's error (422 {@code compile}). A file of an earlier bot API is migrated first, by the compiler
+ * request at most {@link #REQUEST_MOST} bytes, its answer read up to {@link #ANSWER_MOST} and its IR at most {@link
+ * #IR_MOST} bytes (413 {@code too_big}). A compile past its time or memory is the script's error (422 {@code compile}). A file of an earlier bot API is migrated first, by the compiler
  * (docs/hosted-engine.md §12.4): one a migration cannot rewrite is the script's error too. A compiler of another bot
  * API than {@link HostedBots#API}, which the engine of this build runs, is refused as {@link HostedRefused#COMPILER}.
  * A deliberate deviation (design §2, D-hosted-engine).
@@ -41,6 +41,8 @@ final class BotCompiler {
     static final int ANSWER_MOST = 64 << 20;
     /** The most bytes of a request, as the compiler reads them. */
     static final int REQUEST_MOST = 8 << 20;
+    /** The most bytes of a script's IR: a world's link to its engine carries a program in one frame of 16 MiB at most. */
+    static final int IR_MOST = 4 << 20;
     /** The compiler's exit past its memory. */
     static final int EXIT_MEMORY = 3;
     /** The exit of a process the kernel ended past its CPU time: 128 and SIGXCPU, or SIGKILL past the hard limit. */
@@ -249,7 +251,15 @@ final class BotCompiler {
         if (files.isEmpty()) {
             files.add(entry);
         }
-        return new Compiled(a.get("ir").asString(), a.get("interests").asInt(), files, migrated(a));
+        return new Compiled(irWithin(a.get("ir").asString()), a.get("interests").asInt(), files, migrated(a));
+    }
+
+    /** {@code ir}, refused as 413 {@code too_big} past {@link #IR_MOST} bytes. */
+    static String irWithin(String ir) {
+        if (ir.length() > IR_MOST / 3 && ir.getBytes(StandardCharsets.UTF_8).length > IR_MOST) {
+            throw new HostedRefused(413, HostedRefused.TOO_BIG, "the script compiles to more than " + IR_MOST + " bytes");
+        }
+        return ir;
     }
 
     private HostedRefused tooLong(String entry) {

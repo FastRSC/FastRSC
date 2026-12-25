@@ -21,7 +21,7 @@ val bundle = tasks.register<PnpmTask>("bundle") {
     description = "The live map page's production bundle, which session-proxy-core serves as its static/ resources."
     usesService(nodeSlots())
     group = "build"
-    dependsOn(PNPM_INSTALL, checkViewer, checkPage)
+    dependsOn(PNPM_INSTALL)
     workingDir = projectDir
     args = listOf("exec", "vite", "build")
     environment.putAll(npmQuiet)

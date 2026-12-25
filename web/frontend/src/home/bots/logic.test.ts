@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import type {Account, CharacterDetail} from "../api";
-import type {HostedBot, MemNode, ScriptFile} from "./api";
+import type {BotState, HostedBot, MemNode, ScriptFile} from "./api";
 import {
     BOTS_FIRST,
     addEdit,
@@ -11,6 +11,7 @@ import {
     followAddress,
     lineCol,
     liveDetail,
+    mapOpensAt,
     memoryHref,
     nodesById,
     parseStoreParam,
@@ -76,7 +77,7 @@ void test("every character a row, its bot found by realm and name in any case", 
     assert.deepEqual(stateCounts(rows), {faulted: 1, running: 1, starting: 0, stopped: 0, none: 1});
 });
 
-void test("the list filtered by search, realm, world and state, and sorted with faults first", () => {
+void test("the list filtered by search, realm, world and state, and sorted with faults first when asked", () => {
     const rows = botRows(
         [account("Wren", "radium", "kimchi"), account("Mossy", "radium"), account("Pebble", "radium")],
         [
@@ -87,7 +88,12 @@ void test("the list filtered by search, realm, world and state, and sorted with 
     );
     const names = (f: Partial<Parameters<typeof filterBots>[1]>, sort = BOTS_FIRST) =>
         filterBots(rows, {q: "", realm: "", world: null, state: "", ...f}, sort).map((r) => `${r.name}/${r.realm}`);
-    assert.deepEqual(names({}), ["Mossy/radium", "Wren/kimchi", "Pebble/radium", "Wren/radium"]);
+    assert.deepEqual(names({}, {by: "state", desc: false}), [
+        "Mossy/radium",
+        "Wren/kimchi",
+        "Pebble/radium",
+        "Wren/radium",
+    ]);
     assert.deepEqual(names({realm: "radium"}), ["Mossy/radium", "Pebble/radium", "Wren/radium"]);
     assert.deepEqual(names({world: 2}), ["Mossy/radium"]);
     assert.deepEqual(names({state: "none"}), ["Wren/radium"]);
@@ -103,6 +109,22 @@ void test("the list filtered by search, realm, world and state, and sorted with 
     assert.deepEqual(names({}, {by: "world", desc: false}).at(-1), "Wren/radium");
     assert.deepEqual(botWorlds(rows, ""), [1, 2, 1001]);
     assert.deepEqual(botWorlds(rows, "radium"), [1, 2]);
+});
+
+void test("the list's first order keeps a row in its place as its bot stops or faults", () => {
+    const accounts = [account("Alder", "radium"), account("Birch", "radium"), account("Cedar", "radium")];
+    const order = (states: readonly BotState[]) =>
+        filterBots(
+            botRows(
+                accounts,
+                ["Alder", "Birch", "Cedar"].map((n, i) => bot("radium", n, states[i], 1)),
+            ),
+            {q: "", realm: "", world: null, state: ""},
+            BOTS_FIRST,
+        ).map((r) => r.name);
+    const before = order(["running", "running", "running"]);
+    assert.deepEqual(order(["running", "stopped", "running"]), before, "Birch stopped stays put");
+    assert.deepEqual(order(["running", "starting", "faulted"]), before);
 });
 
 void test("why a bot is in its state shown unless it runs; the scripts to pick, the user's first", () => {
@@ -271,4 +293,26 @@ void test("a bot's map follows it, marked; its panels the world's where its foll
     assert.deepEqual(d.skillCur, [5]);
     assert.deepEqual(d.worn, [{id: 1, amount: 1, noted: false, worn: true}]);
     assert.deepEqual(d.bank, []);
+
+    // A tick that moved the bot alone: its panels' parts the same, so they are not drawn again.
+    const inventory = [{item: 1, amount: 1, worn: true}];
+    const skills = [{current: 5, max: 7, experience: 300}];
+    const a = liveDetail(saved, {x: 100, y: 500, inventory, skills, equipment: null});
+    const b = liveDetail(saved, {x: 101, y: 500, inventory, skills, equipment: null});
+    assert.notEqual(a, b);
+    assert.equal(a.inventory, b.inventory);
+    assert.equal(a.worn, b.worn);
+    assert.equal(a.skillCur, b.skillCur);
+    const c = liveDetail(saved, {x: 101, y: 500, inventory: [{item: 2, amount: 1}], skills, equipment: null});
+    assert.notEqual(c.inventory, b.inventory, "a new inventory record, a new part");
+});
+
+void test("the bot's map opens where its world shows it, waiting for that while it runs, else where it was saved", () => {
+    const saved = {x: 216, y: 744};
+    assert.deepEqual(mapOpensAt(saved, {x: 246, y: 574, floor: 0}, true), {x: 246, z: 574});
+    assert.deepEqual(mapOpensAt(saved, {x: 246, y: 630, floor: 1}, false), {x: 246, z: 944 + 630}, "a floor's rows");
+    assert.equal(mapOpensAt(saved, null, true), null, "its live place is still to come: not the saved place first");
+    assert.equal(mapOpensAt(saved, {inventory: null}, true), null, "records with no place yet");
+    assert.deepEqual(mapOpensAt(saved, null, false), {x: 216, z: 744}, "stopped: where it was saved");
+    assert.equal(mapOpensAt(null, null, false), null);
 });

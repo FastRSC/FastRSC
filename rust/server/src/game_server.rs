@@ -117,6 +117,8 @@ pub struct GameServer {
     stamp: Box<dyn Fn(i64) -> String>,
     /// Where each tick's timings go; none reads no clock for them.
     pub tick_sink: Option<Box<dyn TickSink>>,
+    /// Bytes handed to the players' connections so far, for the tick's timings.
+    flushed: i64,
     /// The transport's wakes, held while a tick's bytes are handed to one connection after another.
     pub wakes: Option<Box<dyn Wakes>>,
     pub logins: Logins,
@@ -165,6 +167,36 @@ pub struct GameServer {
     fenced_by: Option<(Fenced, Box<dyn Fn() + Send>)>,
     /// Whether the world was found fenced: it ticks no more.
     fenced: bool,
+    /// What a live world's host does with a panic in one player's turn ([`GameServer::catch_player_panics`]); none
+    /// for a world whose every panic stops it.
+    player_panics: Option<Box<dyn PlayerPanics>>,
+    /// What the world failed fast for ([`GameServer::fail_fast`]); none while it has not.
+    fatal: Option<String>,
+    /// What the world's host does once it fails fast ([`GameServer::fails_fast_by`]); none for a world on its own.
+    fails_fast: Option<Box<dyn FailsFast>>,
+    /// Whether each tick's end checks the membership (`checkMembership`, GameServer.java:2902): on every world but one
+    /// a test turns it off for.
+    pub check_membership: bool,
+    /// What the membership checks found, for a test to look at (`membershipFailures`).
+    pub membership_failures: Vec<String>,
+    /// The changed containers already alerted, live.
+    alerted_changed: std::collections::HashSet<String>,
+}
+
+/// What a world's host does once the world fails fast (`GameServer.failFast`, GameServer.java:3745-3754): the crash
+/// report of `why`, `thrown` what the bug threw and `involved` the players its report holds, then the world's stop
+/// with the saves on a thread of its own and the process's exit with its fatal status.
+pub trait FailsFast {
+    fn failed(&self, server: &GameServer, why: &str, thrown: Option<&Fault>, involved: &[PlayerId]);
+}
+
+/// What a live world's host does with a panic that unwinds out of one player's turn: its packets, the plugins and
+/// scripts run for it and its own events ([`GameServer::catch_player_panics`]).
+pub trait PlayerPanics {
+    /// The panic `panic` unwound out of `p`'s turn, the server as the unwind left it: true once its report is
+    /// written and its alert raised, the world to play on without `p`; false for the world to stop as it does for
+    /// any other panic, nothing reported here.
+    fn caught(&self, server: &GameServer, p: PlayerId, panic: &(dyn std::any::Any + Send)) -> bool;
 }
 
 /// `WorldHost.fenced`: whether the world may no longer write.
@@ -292,6 +324,8 @@ impl GameServer {
         logins.password_logins = settings.password_logins;
         logins.token_joins_per_tick = settings.token_joins_per_tick;
         logins.sessions_per_character = settings.sessions_per_character;
+        // `logins.unbuildable` (GameServer.java:416): the world's fail-fast, which under the test capability throws.
+        logins.fails_fast = !settings.test_capability;
         logins.account_recovery = settings.account_recovery;
         // The socials: this world's own (design §8), its accounts the store's.
         match logins.store().accounts().join() {
@@ -360,6 +394,7 @@ impl GameServer {
             countdown,
             stamp: host.stamp,
             tick_sink: None,
+            flushed: 0,
             wakes: None,
             logins,
             joins: Vec::new(),
@@ -382,6 +417,12 @@ impl GameServer {
             kicks_before_join: HashMap::new(),
             fenced_by: None,
             fenced: false,
+            player_panics: None,
+            fatal: None,
+            fails_fast: None,
+            check_membership: true,
+            membership_failures: Vec::new(),
+            alerted_changed: std::collections::HashSet::new(),
         };
         server.compute_digest();
         Ok(server)
@@ -467,6 +508,25 @@ impl GameServer {
         Ok(())
     }
 
+    /// The live handoff (GameServer.java:266-274): off lockstep and test mode the store's answers and the logins' CPU
+    /// work (bcrypt, RSA) come back through the world's inbox, run by `workers`, and the game thread never waits for
+    /// them. The host gives it right after the boot, before anything takes a copy of the handoff.
+    pub fn go_live(&mut self, inbox: crate::handoff::Queue<GameServer>, workers: crate::handoff::Workers) {
+        self.logins.handoff_to(Handoff::Queued { inbox, workers });
+        self.world.sql.go_live();
+    }
+
+    /// From now on a panic that unwinds out of one player's turn is handed to `panics`, and the world plays on
+    /// without that player where it says so: the player logged out unsaved, as one whose session another world holds
+    /// is ([`GameServer::session_lost`]), so nothing the panic left half changed is written. Only a live world's
+    /// ([`GameServer::go_live`]); lockstep and the test capability keep every panic a stop.
+    /// A deliberate deviation (design §2, D-fail-fast).
+    pub fn catch_player_panics(&mut self, panics: Box<dyn PlayerPanics>) {
+        if matches!(self.logins.handoff(), Handoff::Queued { .. }) {
+            self.player_panics = Some(panics);
+        }
+    }
+
     /// The game thread's part of a stop ([`stop_world`]): each player's logout confirm written to its connection,
     /// which closes behind it. What the stop still runs into that is not built ends it there, as an exception on
     /// the Java game thread ends its stop: the line says what.
@@ -475,7 +535,8 @@ impl GameServer {
         let pre_login = &mut self.pre_login;
         let restarting = self.countdown.restarting();
         let (world, logins) = (&mut self.world, &mut self.logins);
-        let stopped = stop_world(world, logins, &players, save, false, restarting, &ServerRows, &mut |world, p| {
+        let fatal = self.fatal.is_some();
+        let stopped = stop_world(world, logins, &players, save, fatal, restarting, &ServerRows, &mut |world, p| {
             if let Some(&ordinal) = pre_login.session_of.get(&p)
                 && let Some(s) = pre_login.session_mut(ordinal)
             {
@@ -495,6 +556,20 @@ impl GameServer {
         if let Err(e) = stopped {
             self.world.log(&format!("the stop ended early: {e}"));
         }
+    }
+
+    /// The game thread's part of the stop of a world a panic stopped (D-fail-fast): failed fast for `why`, so it
+    /// starts no auction house operation, then stopped with the saves as a world failing fast is
+    /// (GameServer.java:3747-3752), its audit log closed with its line of a clean stop (GameServer.java:4160-4164)
+    /// and what its stores keep open closed.
+    pub fn stop_failed(&mut self, why: &str) {
+        if self.fatal.is_none() {
+            self.fatal = Some(why.to_string());
+        }
+        self.logins.stopped = true;
+        self.stop(true);
+        self.world.audit.close();
+        self.close_stores();
     }
 
     /// What a stop closes once the game thread has run its part and the ports are closed (GameServer.java:3323):
@@ -524,6 +599,56 @@ impl GameServer {
     /// without saving anyone then its process's exit with `FENCED_STATUS`, on a thread of its own.
     pub fn fenced_by(&mut self, fenced: Fenced, stop: Box<dyn Fn() + Send>) {
         self.fenced_by = Some((fenced, stop));
+    }
+
+    /// What the world's host does once the world fails fast ([`GameServer::fail_fast`]), for a host to give right
+    /// after the boot (`GameServer.exit`, GameServer.java:3951).
+    pub fn fails_fast_by(&mut self, host: Box<dyn FailsFast>) {
+        self.fails_fast = Some(host);
+    }
+
+    /// Whether the world failed fast.
+    pub fn failed_fast(&self) -> bool {
+        self.fatal.is_some()
+    }
+
+    /// `GameServer.failFast` (GameServer.java:3735-3755): a programming bug found in memory (a save row that cannot
+    /// be built, the world's structures disagreeing on who is in it). Under the test capability the tick stops at
+    /// once; live, the world fails fast with a controlled stop. It ticks no more and takes no more packets or
+    /// logins; every player is written but the ones the logins hold unwritable and those whose saves go with
+    /// theirs, so nothing passed between them is written on one side alone; an alert names the bug; and the process
+    /// exits with its fatal status for its supervisor to start the realm again,
+    /// a deliberate deviation (design §2, D-fail-fast).
+    pub fn fail_fast(&mut self, why: String, thrown: Option<Fault>, involved: &[PlayerId]) -> Result<(), Fault> {
+        if self.settings.test_capability {
+            return Err(Fault::illegal_state(why));
+        }
+        if self.fatal.is_some() {
+            return Ok(());
+        }
+        self.logins.stopped = true;
+        let line = match &thrown {
+            Some(e) => format!("ALERT stopping the world for a programming bug: {why}: {e}"),
+            None => format!("ALERT stopping the world for a programming bug: {why}"),
+        };
+        self.world.log_line(&line);
+        self.fatal = Some(why.clone());
+        if let Some(host) = self.fails_fast.take() {
+            host.failed(self, &why, thrown.as_ref(), involved);
+            self.fails_fast = Some(host);
+        }
+        Ok(())
+    }
+
+    /// The world fails fast on each player whose save row the logins could not build (`logins.unbuildable`,
+    /// GameServer.java:416), its report holding it and everyone whose saves go with its.
+    fn unbuildable_rows(&mut self) -> Result<(), Fault> {
+        for (p, e) in self.logins.take_unbuildable() {
+            let why = format!("the save row of {} cannot be built", self.world.player(p).username);
+            let involved = self.logins.goes_with(&self.world, p);
+            self.fail_fast(why, Some(e), &involved)?;
+        }
+        Ok(())
     }
 
     /// `WorldHost.playersPerIp` (GameServer.java:528-530), for a host to give right after the boot: the count
@@ -610,6 +735,7 @@ impl GameServer {
     ) -> Result<(), Fault> {
         let mut cx = Cx { world: &mut self.world, pre: &mut self.pre_login, countdown: &self.countdown };
         let out = f(&mut self.logins, &mut cx);
+        self.unbuildable_rows()?;
         self.yield_to_logins()?;
         self.sessions_lost()?;
         out
@@ -629,12 +755,17 @@ impl GameServer {
     /// once, forced, and leaving without the logout's save, so it runs no tick more here, where whatever it did would
     /// be lost or held twice. One that is no longer in the world, or let go already, is left as it is.
     fn session_lost(&mut self, p: PlayerId) -> Result<(), Fault> {
+        self.leave_unsaved(p, End::SessionLost)
+    }
+
+    /// [`GameServer::session_lost`]'s logout, its session ending as `end`.
+    fn leave_unsaved(&mut self, p: PlayerId, end: End) -> Result<(), Fault> {
         let player = self.world.player_mut(p);
         if !player.membership.in_world() || player.session_lost {
             return Ok(());
         }
         player.session_lost = true;
-        player.unregister_forced(Some(crate::persist::login_history::End::SessionLost));
+        player.unregister_forced(Some(end));
         if player.logout_queued {
             return Ok(());
         }
@@ -693,6 +824,9 @@ impl GameServer {
     /// One tick, in the reference's phase order (Server.java:939-1036 at the reference; upstream
     /// Server.java:704-758).
     pub fn tick(&mut self) -> Result<(), Fault> {
+        if self.fatal.is_some() {
+            return Ok(());
+        }
         // A fenced world may write nothing more (design §8): it stops, saving nobody.
         if let Some((fenced, stop)) = &self.fenced_by
             && fenced()
@@ -709,7 +843,10 @@ impl GameServer {
             }
             return Ok(());
         }
-        let mut timing = self.tick_sink.as_ref().map(|s| Timing::start(s.nanos()));
+        let mut timing = self.tick_sink.as_mut().map(|s| {
+            s.begin();
+            Timing::start(s.nanos())
+        });
         self.custom_walk_polls()?;
         self.sql_between_ticks()?;
         self.backbone_tick_boundary()?;
@@ -742,7 +879,7 @@ impl GameServer {
         self.player_ticks()?;
         self.split(&mut timing, |e| &mut e.player_ticks);
         self.pidless_catching()?;
-        self.shop_cycle();
+        self.shop_cycle()?;
         self.global_messages()?;
         self.split(&mut timing, |e| &mut e.global);
         self.logouts()?;
@@ -756,6 +893,7 @@ impl GameServer {
         if let Some(w) = &self.wakes {
             w.hold();
         }
+        let flushed_before = self.flushed;
         let updated = self.updates();
         if let Some(w) = &self.wakes {
             w.wake_held();
@@ -765,6 +903,11 @@ impl GameServer {
         }
         updated?;
         self.split(&mut timing, |e| &mut e.updates);
+        let scenery = self.view.borrow_mut().scenery_counts();
+        if let Some(t) = timing.as_mut() {
+            t.event.flushed = self.flushed - flushed_before;
+            [t.event.scenery_settled, t.event.scenery_cell, t.event.scenery_regions, t.event.scenery_objects] = scenery;
+        }
         self.engine_feed();
         self.feed_sample();
         self.cleanup_flags();
@@ -778,11 +921,13 @@ impl GameServer {
         self.engine_tick_end()?;
         self.fence(true);
         self.inbound_tick_end();
-        self.check_membership();
+        self.unbuildable_rows()?;
+        self.check_membership()?;
         self.compute_digest();
         if let (Some(mut t), Some(sink)) = (timing, self.tick_sink.as_mut()) {
             t.event.cleanup = t.split(sink.nanos());
             t.event.tick = self.world.tick();
+            t.event.players = self.world.roster.players().len() as i32;
             t.event.npcs = self.world.npc_count as i32;
             sink.tick(&t.event);
         }
@@ -1238,9 +1383,9 @@ impl GameServer {
     /// `GameServer.accountChanges` (GameServer.java:2431-2437): the play's account state compared with what this
     /// world last knew stored, at each tick boundary: what a command, the engine or a setting changed in play (a
     /// group, a mute key) is an account change, written at once and told to every other world, where upstream
-    /// writes it at the player's next save (PlayerService.java:82-108, docs/account-changes.md §4.2): a deliberate
-    /// deviation (design §2, D-account-state-at-once). The play already holds it, as upstream's does; the store's
-    /// answer changes nothing it sees. Then the renames and the staff edits that waited.
+    /// writes it at the player's next save (PlayerService.java:82-108, docs/account-changes.md §4.2):
+    /// a deliberate deviation (design §2, D-account-state-at-once). The play already holds it, as upstream's does; the
+    /// store's answer changes nothing it sees. Then the renames and the staff edits that waited.
     fn account_changes(&mut self) -> Result<(), Fault> {
         for p in self.world.roster.players().to_vec() {
             crate::account_play::change(self, p);
@@ -1397,8 +1542,8 @@ impl GameServer {
     /// logout request, as the client's logout sends (LogoutRequest.java:12-23), which logs the player out at the next
     /// logout phase if it may log out (Player.java:818-835); then, two ticks on, every session of the character
     /// closed, as a client going away closes it, whose unregister waits out any fight or duel
-    /// (RSCConnectionHandler.java:137-151, UnregisterRequest.java:50-69). Between ticks. A deliberate deviation
-    /// (design §2, D-self-service-logout).
+    /// (RSCConnectionHandler.java:137-151, UnregisterRequest.java:50-69). Between ticks.
+    /// A deliberate deviation (design §2, D-self-service-logout).
     pub fn log_out_then_close(&mut self, p: PlayerId) -> Result<(), Fault> {
         let player = self.world.player(p);
         if !player.logged_in || player.unregistering {
@@ -1575,11 +1720,8 @@ impl GameServer {
         self.world.inbound_player(p);
         let image = self.world.image.clone();
         let wall = self.world.wall_time();
-        let local = if self.world.public_clients_only && !fastrsc_addresses::client_addresses::is_public(host) {
-            " operator-local"
-        } else {
-            ""
-        };
+        let operator_local = self.world.public_clients_only && !fastrsc_addresses::client_addresses::is_public(host);
+        let local = if operator_local { " operator-local" } else { "" };
         let s = self.pre_login.session_mut(j.session).ok_or_else(Fault::null_pointer)?;
         let bot = s.connection.bot_channel();
         let player = self.world.player_mut(p);
@@ -1662,14 +1804,19 @@ impl GameServer {
         // the client's IP (World.java:678, PlayerOnlineFlagQuery.java:16-21).
         player.login_stamp = wall / 1000;
         player.login_ip = Some(host.to_string());
+        // Past the logins' test an address not public under public_clients_only is an operator-local account's: its
+        // address is written on the account nowhere, so no match, sanction or webclient-only test sees it
+        // (GameServer.java:2278-2281), a deliberate deviation (design §2, D-public-clients).
+        player.operator_local = operator_local;
         player.linked = bot;
         let hash = player.username_hash;
         if let Some(b) = &self.world.bot_transport {
-            // A takeover's map controls control the session that follows: a deliberate deviation (design §2,
-            // D-map-control).
+            // A takeover's map controls control the session that follows:
+            // a deliberate deviation (design §2, D-map-control).
             b.joined(hash);
         }
-        self.logins.stamp_login(&mut self.world, p)?;
+        let mut cx = Cx { world: &mut self.world, pre: &mut self.pre_login, countdown: &self.countdown };
+        self.logins.stamp_login(&mut cx, p)?;
         self.world.regions.moved_player(&mut self.world.players, p);
         self.world.player_mut(p).announced = true;
         presence::logged_in(&mut self.world, p)?;
@@ -1958,8 +2105,14 @@ impl GameServer {
     /// each interval whether or not anyone is in it (reference Server.java:957-969).
     fn player_ticks(&mut self) -> Result<(), Fault> {
         if self.world.shuffle_pid_order {
-            for p in self.world.roster.in_pid_order(self.world.pid.order()) {
-                self.player_tick(p)?;
+            // GameServer.java:1539-1544, `for (int pid : world.pid.order())`, reads each slot of the order and of the
+            // roster as the pass reaches it: a shuffle in a player's turn orders the rest of the pass, which can reach
+            // a player again or not at all.
+            for i in 0..self.world.pid.order().len() {
+                let pid = self.world.pid.order()[i];
+                if let Some(p) = self.world.roster.slot(pid) {
+                    self.player_tick(p)?;
+                }
             }
             let interval = i64::from(self.world.shuffle_pid_order_interval);
             if interval == 0 {
@@ -1976,10 +2129,46 @@ impl GameServer {
         Ok(())
     }
 
+    /// `PlayerTick.process`: the player's turn. On a world that catches them
+    /// ([`GameServer::catch_player_panics`]), a panic that unwinds out of it is the player's alone where nothing of
+    /// it is mid-way into another player's hands ([`hands_over`]).
+    fn player_tick(&mut self, p: PlayerId) -> Result<(), Fault> {
+        let started = crate::recorded::start();
+        let player = if started == 0 { 0 } else { self.world.player(p).database_id() };
+        let turn = if self.player_panics.is_none() {
+            self.player_turn(p)
+        } else {
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.player_turn(p))) {
+                Ok(turn) => turn,
+                Err(panic) => self.player_panicked(p, panic),
+            }
+        };
+        crate::recorded::player_turn(self.world.config.game.world_number, player, started);
+        turn
+    }
+
+    /// A panic out of `p`'s turn: the world plays on without `p`, logged out unsaved, where the host says so, else
+    /// the panic unwinds on to stop the world. A panic in a hand-over always does: the other side may hold what `p`
+    /// gave, and `p`'s last save still holds it too.
+    fn player_panicked(&mut self, p: PlayerId, panic: Box<dyn std::any::Any + Send>) -> Result<(), Fault> {
+        if hands_over(&self.world, p) {
+            std::panic::resume_unwind(panic);
+        }
+        let panics = self.player_panics.take().expect("caught only with a host's");
+        let plays_on = panics.caught(self, p, &*panic);
+        self.player_panics = Some(panics);
+        if !plays_on {
+            std::panic::resume_unwind(panic);
+        }
+        // A save its turn asked for before the panic would write what the panic left half changed.
+        self.world.saves.retain(|s| s.player != p);
+        self.leave_unsaved(p, End::Error)
+    }
+
     /// `PlayerTick.process`: the player's turn, and what it throws counted against the player as a failed tick, the
     /// rest of the tick going on with the next player; the third failed tick in a row also drops the connection,
     /// a deliberate deviation (design §2, U8).
-    fn player_tick(&mut self, p: PlayerId) -> Result<(), Fault> {
+    fn player_turn(&mut self, p: PlayerId) -> Result<(), Fault> {
         let ticked = {
             let mut seams = Entry {
                 view: &self.view,
@@ -2043,7 +2232,11 @@ impl GameServer {
                 self.world.engine_exception(&line);
                 if failed >= 3 {
                     let player = self.world.player_mut(p);
-                    player.unregister(crate::model::player::player::Force::WaitUntilCombatEnds);
+                    player.unregister_with(
+                        crate::model::player::player::Force::WaitUntilCombatEnds,
+                        Some(crate::persist::login_history::End::Error),
+                        Some("three failed ticks".to_string()),
+                    );
                     if !player.connection_closed {
                         player.connection_closed = true;
                         // Every session of the character (D-attach).
@@ -2076,8 +2269,17 @@ impl GameServer {
         Ok(())
     }
 
-    /// The shops' restock cycle (U243). The shops are content's, registered by its plugins: none is registered.
-    fn shop_cycle(&mut self) {}
+    /// Phase 5b, Jagex's shop cycle after every player's actions, a deliberate deviation (design §2, U243). A runtime
+    /// exception in it is logged and the tick goes on.
+    fn shop_cycle(&mut self) -> Result<(), Fault> {
+        match self.world.shop_cycle() {
+            Err(e) if e.is_runtime() => {
+                self.world.log(&format!("Exception in the shop cycle: {e}"));
+                Ok(())
+            }
+            r => r,
+        }
+    }
 
     /// `World.processGlobalMessageQueue`: the global chat lines queued, to every player in world-list order.
     fn global_messages(&mut self) -> Result<(), Fault> {
@@ -2235,33 +2437,43 @@ impl GameServer {
     fn flush(&mut self, p: PlayerId) -> Result<(), Fault> {
         let first = self.pre_login.session_of.get(&p).copied();
         let player = self.world.player_mut(p);
-        if let Some(bytes) = Self::flushed(&mut player.out, self.settings.lockstep)?
+        if let Some((bytes, sent)) = Self::flushed(&mut player.out, self.settings.lockstep)?
             && let Some(s) = first.and_then(|o| self.pre_login.session_mut(o))
         {
-            s.connection.write(bytes);
+            let length = bytes.len();
+            self.flushed += length as i64;
+            s.connection.write_lent(bytes, length, sent);
         }
         // Each session attached beside the first, its own outbox to its own connection (D-attach).
         for i in 0..self.world.player(p).attached.len() {
             let a = &mut self.world.player_mut(p).attached[i];
             let session = a.session;
-            if let Some(bytes) = Self::flushed(&mut a.out, self.settings.lockstep)?
+            if let Some((bytes, sent)) = Self::flushed(&mut a.out, self.settings.lockstep)?
                 && let Some(s) = self.pre_login.session_mut(session)
             {
-                s.connection.write(bytes);
+                let length = bytes.len();
+                self.flushed += length as i64;
+                s.connection.write_lent(bytes, length, sent);
             }
         }
         Ok(())
     }
 
-    /// One outbox's bytes for the tick, none where it is empty.
-    fn flushed(out: &mut crate::protocol::outbox::Outbox, lockstep: bool) -> Result<Option<Vec<u8>>, Fault> {
+    /// One outbox's bytes for the tick, none where it is empty: its buffer lent, and where it goes back once written
+    /// (`Outbox.lend`, GameServer.java:2068-2078).
+    #[allow(clippy::type_complexity)]
+    fn flushed(
+        out: &mut crate::protocol::outbox::Outbox,
+        lockstep: bool,
+    ) -> Result<Option<(Vec<u8>, Box<dyn FnOnce(Vec<u8>) + Send>)>, Fault> {
         if out.is_empty() {
             return Ok(None);
         }
         if out.sent_view_update() && lockstep {
             out.send(&crate::protocol::outbound::Outbound::TickEnd(crate::protocol::outbound::TickEnd {}))?;
         }
-        Ok(Some(out.take()))
+        let back = out.give_back();
+        Ok(Some((out.lend(), Box::new(back))))
     }
 
     /// With a hosted engine's link served, the world feed's samples are written for it too
@@ -2608,8 +2820,116 @@ impl GameServer {
             | (if self.config.custom.want_equipment_tab { EQUIPMENT_TAB } else { 0 })
     }
 
-    /// The world's membership on the backbone. Not built.
-    fn check_membership(&mut self) {}
+    /// `GameServer.checkMembership` (GameServer.java:2867-2895): at each tick's end, whether every structure of the
+    /// world agrees on who is in it. Where they disagree the world fails fast, its report holding every player its
+    /// fence holds out of the world. A departing player's containers changed since its final row are a write lost,
+    /// alerted once each, which under the test capability fails the tick as well.
+    fn check_membership(&mut self) -> Result<(), Fault> {
+        if !self.check_membership {
+            return Ok(());
+        }
+        let mut changed = Vec::new();
+        let mut wrong = self.membership_disagreements_into(&mut changed);
+        if !changed.is_empty() {
+            if self.settings.test_capability {
+                wrong.append(&mut changed);
+            } else {
+                for c in changed {
+                    if self.alerted_changed.insert(c.clone()) {
+                        self.world.log_line(&format!("ALERT {c}: the write is lost"));
+                        self.membership_failures.push(c);
+                    }
+                }
+            }
+        }
+        if wrong.is_empty() {
+            return Ok(());
+        }
+        self.membership_failures.extend(wrong.iter().cloned());
+        let named: Vec<PlayerId> = self
+            .logins
+            .fence
+            .entries()
+            .filter(|e| e.hold != crate::login::fence::Hold::InWorld)
+            .map(|e| e.player)
+            .collect();
+        let why = format!("the world's structures disagree on who is in it: [{}]", wrong.join(", "));
+        self.fail_fast(why, None, &named)
+    }
+
+    /// What every structure of the world says of who is in it, where they disagree: empty when they agree
+    /// (`GameServer.membershipDisagreements`, GameServer.java:2905-2911).
+    pub fn membership_disagreements(&self) -> Vec<String> {
+        let mut changed = Vec::new();
+        let mut wrong = self.membership_disagreements_into(&mut changed);
+        wrong.append(&mut changed);
+        wrong
+    }
+
+    /// [`GameServer::membership_disagreements`], a departing player's containers changed since its final row in
+    /// `changed` (GameServer.java:2914-2961). The roster keeps no connection or peer of a player: the logins and the
+    /// socials do, so its own tables are what it checks.
+    fn membership_disagreements_into(&self, changed: &mut Vec<String>) -> Vec<String> {
+        use crate::login::fence::Hold;
+        let world = &self.world;
+        let mut wrong = world.roster.disagreements(&world.players);
+        wrong.extend(self.logins.orphaned_finals(world));
+        let players = world.roster.players();
+        let index = &world.social.friend_index;
+        if index.count() as usize != players.len() {
+            wrong.push(format!("{} in the friend index, {} in the world list", index.count(), players.len()));
+        }
+        for &p in players {
+            if !index.holds_at(p, world.player(p).index) {
+                wrong.push(format!("{} not in the friend index at its index", world.player(p).username));
+            }
+        }
+        for e in self.logins.fence.entries() {
+            let p = e.player;
+            let player = world.player(p);
+            let name = &player.username;
+            let state = player.membership.state().name();
+            let listed = world.roster.has(&world.players, p);
+            match e.hold {
+                Hold::Loaded => {
+                    if listed || player.membership.state() != crate::model::player::membership::State::Loaded {
+                        let also = if listed { ", in the world list" } else { "" };
+                        wrong.push(format!("{name} fenced as loaded, {state}{also}"));
+                    }
+                }
+                Hold::InWorld => {
+                    if !listed || !player.membership.in_world() {
+                        let also = if listed { "" } else { ", not in the world list" };
+                        wrong.push(format!("{name} fenced in the world, {state}{also}"));
+                    }
+                }
+                Hold::Departing => {
+                    if listed || player.membership.live() || !player.mob.removed || player.region >= 0 {
+                        let also = if listed { ", in the world list" } else { "" };
+                        let region = if player.region >= 0 { ", in a region" } else { "" };
+                        wrong.push(format!("{name} departing, {state}{also}{region}"));
+                    }
+                    if let Some(row) = &e.row
+                        && !Logins::holds_as_row(world, p, row)
+                    {
+                        changed.push(format!("{name} departing, its containers changed since its final row"));
+                    }
+                    if world.events.player_events(p).into_iter().any(|id| world.events.running(id)) {
+                        wrong.push(format!("{name} departing, with an event running"));
+                    }
+                    if player.trade.active || player.duel.active {
+                        wrong.push(format!("{name} departing, in a trade or a duel"));
+                    }
+                }
+            }
+        }
+        for &p in players {
+            if self.logins.fence.of(p).is_none() {
+                wrong.push(format!("{} in the world, its account not fenced", world.player(p).username));
+            }
+        }
+        wrong
+    }
 
     fn compute_digest(&mut self) {
         if !self.settings.digest {
@@ -2630,6 +2950,8 @@ impl GameServer {
     /// The logins' tick end: the per-tick login cap starts over.
     fn logins_tick_done(&mut self) {
         self.logins.tick_done();
+        let taken = std::mem::take(&mut self.world.taken_back);
+        self.pre_login.players_taken_back(&taken);
     }
 
     fn require_digest(&self) -> Result<(), String> {
@@ -3000,8 +3322,8 @@ impl GameServer {
 }
 
 /// `GameServer.heldOnline` (GameServer.java:2296-2304): the players online whose address a lifted IP mute of `hold`,
-/// its key, held: an IPv6 one's whole /56, each player counted by its /64, a deliberate deviation (design §2,
-/// D-ipv6-sanction-prefix).
+/// its key, held: an IPv6 one's whole /56, each player counted by its /64,
+/// a deliberate deviation (design §2, D-ipv6-sanction-prefix).
 pub fn held_online(world: &GameWorld, hold: &str, players: &[PlayerId]) -> Vec<PlayerId> {
     players
         .iter()
@@ -3043,9 +3365,10 @@ fn renamed_at_logout(
 
 /// `GameServer.renamedHere` (GameServer.java:2583-2600): what this world does once a rename parked with it is made:
 /// `UsernameChange.doChangeUsername`'s socials of its players and its staff index (UsernameChange.java:46-73), which
-/// no notification does on the world that made it, and its line to the staff member who asked (:79-81), on
-/// whichever world holds them now, upstream's world telling its own command user: a deliberate deviation (design §2,
-/// D-account-target-elsewhere). A rename not made is logged; one parked again is the new holder's to make.
+/// no notification does on the world that made it, and its line to the staff member who asked (:79-81), on whichever
+/// world holds them now, upstream's world telling its own command user:
+/// a deliberate deviation (design §2, D-account-target-elsewhere). A rename not made is logged; one parked again is the
+/// new holder's to make.
 fn renamed_here(world: &mut GameWorld, r: &Rename, o: Renamed, issuer: &str) -> Result<(), Fault> {
     match o {
         Renamed::Made => {
@@ -3188,6 +3511,18 @@ fn world_itself(world: &mut GameWorld) -> &mut GameWorld {
 
 fn server_world(server: &mut GameServer) -> &mut GameWorld {
     &mut server.world
+}
+
+/// Whether something of `p`'s may be mid-way into another player's hands: a trade or a duel open, a joint save of a
+/// hand-over not yet committed (D-handovers-saved-together), an auction in flight, or an item that left it for the
+/// ground since its last save the store wrote, which another player may take and be saved with once `p` is gone.
+fn hands_over(world: &GameWorld, p: PlayerId) -> bool {
+    let player = world.player(p);
+    player.trade.active
+        || player.duel.active
+        || player.joint.is_some()
+        || player.auction.is_some()
+        || player.left_pass > player.committed_pass
 }
 
 fn server_itself(server: &mut GameServer) -> &mut GameServer {
@@ -3400,7 +3735,7 @@ struct Entry<'a> {
     stamp: &'a dyn Fn(i64) -> String,
 }
 
-/// What the packet handlers reach of the server; the staff index refuses as not built.
+/// What the packet handlers reach of the server.
 impl packets::Seams for Entry<'_> {
     fn as_entry(&mut self) -> &mut dyn Seams {
         self

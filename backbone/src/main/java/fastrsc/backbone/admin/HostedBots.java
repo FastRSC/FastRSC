@@ -28,9 +28,9 @@ public final class HostedBots {
 
     /**
      * The bot API version this build's engine runs: bot-lang-rs/compile/src/migrate.rs's {@code API_VERSION}, which the
-     * compiler's every answer names.
+     * compiler's every answer names (bot-lang-rs/compile/tests/migrate.rs holds them equal).
      */
-    public static final int API = 10;
+    public static final int API = 12;
 
     /**
      * A script compiled for {@link #API}: its IR, the IR's SHA-256, what its bot cares about, the version of each file

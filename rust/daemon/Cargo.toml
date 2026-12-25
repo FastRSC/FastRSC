@@ -32,6 +32,11 @@ path = "src/bin/inbound-tool.rs"
 name = "fastrsc-deployment"
 path = "src/deployment_main.rs"
 
+# The game process as a test of the website gives it: its fake worlds' map endpoints and its routes (map_endpoints).
+[[bin]]
+name = "fastrsc-map-endpoint"
+path = "src/map_endpoint_main.rs"
+
 # A world's login RSA pair (RsaKeyTool).
 [[bin]]
 name = "rsa-key-tool"
@@ -42,6 +47,16 @@ path = "src/bin/rsa-key-tool.rs"
 name = "data-root-tool"
 path = "src/bin/data-root-tool.rs"
 
+# Each realm's NPC spawns as its worlds place them, for the map bake (NpcSpawnsTool).
+[[bin]]
+name = "npc-spawns-tool"
+path = "src/bin/npc-spawns-tool.rs"
+
+# Prerendered sleep words baked, and a set's dictionary for the bots (SleepwordBake).
+[[bin]]
+name = "sleepword-bake"
+path = "src/bin/sleepword-bake.rs"
+
 # What points each client family at a deployment's worlds (ClientPointerTool).
 [[bin]]
 name = "fastrsc-client-pointers"
@@ -49,6 +64,7 @@ path = "src/client_pointer_main.rs"
 
 [dependencies]
 fastrsc-server = { path = "../server" }
+fastrsc-frec = { path = "../frec" }
 fastrsc-backbone = { path = "../backbone", features = ["host"] }
 fastrsc-content = { path = "../content" }
 fastrsc-content-api = { path = "../content-api" }
@@ -61,6 +77,20 @@ fastrsc-prelogin = { path = "../prelogin" }
 fastrsc-bot-transport = { path = "../bot-transport" }
 num-bigint = "0.4"
 base64 = "0.22"
+# The process's own HTTP: the world list, the realms' cards, the website's memory asks.
+fastrsc-realm-http = { path = "../realm-http" }
+fastrsc-http = { path = "../http" }
+fastrsc-map = { path = "../map" }
+# The allocator ([`allocator`](src/allocator.rs)): the system's unless a feature names another.
+tikv-jemallocator = { version = "0.6", optional = true, features = ["profiling"] }
+tikv-jemalloc-ctl = { version = "0.6", optional = true, features = ["stats"] }
+mimalloc = { version = "0.1", optional = true, default-features = false }
+
+[features]
+# jemalloc as the global allocator, its heap profiling built in (switched on by its malloc_conf), and each thread's
+# bytes allocated read for the tick trace.
+jemalloc = ["dep:tikv-jemallocator", "dep:tikv-jemalloc-ctl", "fastrsc-frec/jemalloc"]
+mimalloc = ["dep:mimalloc"]
 
 [dev-dependencies]
 # The fuzz targets' seeds (tests/fuzz_seeds.rs, ../server/fuzz).

@@ -20,14 +20,27 @@ pub const DAILY_REBOOT_STATUS: i32 = 3;
 /// Work for a world's game thread, between its ticks.
 pub type Work = Box<dyn FnOnce(&mut GameServer) + Send>;
 
-/// Every world's countdown in a process, as upstream's `serversList` is every server of its process.
+/// Every world's countdown in a process, as upstream's `serversList` is every server of its process, and the last
+/// panic in a player's turn one of its worlds played on past ([`crate::game_server::PlayerPanics`]).
 #[derive(Default)]
 pub struct Process {
     worlds: Mutex<Vec<Arc<Shared>>>,
     daily_reboot: AtomicBool,
+    caught: Mutex<Option<std::time::Instant>>,
 }
 
 impl Process {
+    /// Whether a world may play on past a panic in a player's turn, caught `now`: not where one of the process's
+    /// worlds did within `window` before it, which is a stop. One let through starts the window again.
+    pub fn catch_panic(&self, now: std::time::Instant, window: std::time::Duration) -> bool {
+        let mut last = self.caught.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if last.is_some_and(|at| now.saturating_duration_since(at) < window) {
+            return false;
+        }
+        *last = Some(now);
+        true
+    }
+
     /// The status a process whose worlds have all stopped exits with: 0, or [`DAILY_REBOOT_STATUS`] after the daily
     /// shutdown.
     pub fn exit_status(&self) -> i32 {

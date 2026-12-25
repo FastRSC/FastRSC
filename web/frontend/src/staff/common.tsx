@@ -6,6 +6,7 @@ import {SortHead} from "../home/SortHead";
 import type {ActionPage, StaffRow} from "./api";
 import {ACTION_COLUMNS, detailText, playerHref, type ActionSort} from "./logic";
 import {ACTION_COLS, RowsToCome} from "./toCome";
+import {Empty} from "../ui/Empty";
 
 /** A time as the staff pages write it: the viewer's short date and time. */
 export function when(ms: number): string {
@@ -20,11 +21,7 @@ export function Failed({error}: {error: unknown}) {
                 ? "Database unavailable"
                 : error.message
             : "Unavailable";
-    return (
-        <div className="st-empty st-error" role="alert">
-            {text}
-        </div>
-    );
+    return <Empty bad>{text}</Empty>;
 }
 
 /** A player's page by an account's name, showing `realm`'s characters where one is named. */
@@ -167,7 +164,7 @@ export const firstToCome = (pages: {rows: unknown[]; error: unknown; loading: bo
 
 /** A list's foot: "More" while there is more, "—" for an empty list; none while its first page is still to come. */
 export function More({count, done, loading, more}: {count: number; done: boolean; loading: boolean; more: () => void}) {
-    if (count === 0 && done) return <div className="st-empty muted">—</div>;
+    if (count === 0 && done) return <Empty />;
     if (done || (count === 0 && loading)) return null;
     return (
         <div className="st-foot">

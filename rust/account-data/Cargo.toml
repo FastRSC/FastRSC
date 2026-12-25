@@ -1,0 +1,15 @@
+[package]
+name = "fastrsc-account-data"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# rsc-map-renderer's `account-data` (`openrsc.bot.api`): an account's containers, stats, quests and cache values, and the facts routing reads of them.
+[lib]
+name = "fastrsc_account_data"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-game-data = { path = "../game-data" }
+fastrsc-java = { path = "../java" }

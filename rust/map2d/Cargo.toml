@@ -1,0 +1,21 @@
+[package]
+name = "fastrsc-map2d"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# rsc-map-renderer's `map2d` (`openrsc.map.render`): a floor's 2D map, its terrain and walls as images and its features as GeoJSON.
+[lib]
+name = "fastrsc_map2d"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-game-data = { path = "../game-data" }
+fastrsc-imageio = { path = "../imageio" }
+fastrsc-map = { path = "../map" }
+fastrsc-nav = { path = "../nav" }
+
+[dev-dependencies]
+fastrsc-java = { path = "../java" }
+sha2 = "0.10"

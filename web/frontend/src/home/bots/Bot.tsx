@@ -1,7 +1,6 @@
-import {lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
-import {Tooltip} from "@rsc-map-renderer/world3d";
+import {lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
+import {Tooltip} from "@rsc-map-renderer/world3d/ui/Tooltip.tsx";
 import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
-import {PanelTabIcon} from "@rsc-map-renderer/livemap/PanelTabIcon.tsx";
 import {setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
 import {ALL_TRAITS} from "../../character/traits";
 import {useItemFacts} from "../../itemFacts";
@@ -9,10 +8,11 @@ import {watchBotOnSite} from "../../live/mapLink";
 import {isViewAsTab} from "../../viewAs";
 import {fetchCharacter, type CharacterDetail, type Me, type Realm} from "../api";
 import {useSite} from "../boot";
-import {Panes, TABS, type Tab} from "../CharacterDetail";
+import {Panes, type Tab} from "../CharacterDetail";
+import {PanelTabs} from "../../character/Panels";
 import {PageIcon} from "../icons";
 import {num} from "../numbers";
-import {Popdown} from "../Popdown";
+import {Popdown} from "../../ui/Popdown";
 import {follow} from "../router";
 import {SkFill} from "../Skeleton";
 import {useOnce} from "../useData";
@@ -28,6 +28,7 @@ import {
     followAddress,
     labHref,
     liveDetail,
+    mapOpensAt,
     memoryHref,
     varName,
     watchEvent,
@@ -37,6 +38,8 @@ import {
 } from "./logic";
 import {useHosted, useHostedLive} from "./useHosted";
 import "./bots.css";
+import {Empty} from "../../ui/Empty";
+import {BackLink, PageHead} from "../../ui/PageHead";
 
 /** The world map, a chunk of its own. */
 const EmbeddedMap = lazy(() => import("../../world/Embedded"));
@@ -120,7 +123,7 @@ function ChatLog({lines}: {lines: readonly BotLine[]}) {
                 stuckRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8;
             }}
         >
-            {lines.length === 0 && <div className="bt-none muted">—</div>}
+            {lines.length === 0 && <Empty />}
             {lines.map((l, i) => (
                 <div key={i} className={`bt-line ${l.kind}`}>
                     {KIND_TAG[l.kind] !== "" && <span className="bt-line-tag">{KIND_TAG[l.kind]}</span>}
@@ -167,7 +170,7 @@ function Variables({vars, ask, running}: {vars: Record<string, unknown> | null; 
         <section className="card bt-vars" ref={setEl} aria-label="Variables">
             <h2 className="card-title">Variables</h2>
             {rows.length === 0 ? (
-                <div className="bt-none muted">—</div>
+                <Empty />
             ) : (
                 <div className="bt-var-rows">
                     {rows.map((r) => (
@@ -192,7 +195,17 @@ const TURN_LABEL = {ran: "Ran", satOut: "Sat out", late: "Late"} as const;
  * state, CPU, script and actions; its panels (the world's records while it is shown, else its save's), its chat and its
  * variables.
  */
-export function BotPage({me, realms, realm, name}: {me: Me; realms: readonly Realm[]; realm: string; name: string}) {
+export const BotPage = memo(function BotPage({
+    me,
+    realms,
+    realm,
+    name,
+}: {
+    me: Me;
+    realms: readonly Realm[];
+    realm: string;
+    name: string;
+}) {
     const hosted = useHosted();
     useHostedLive(hosted, realm);
     const readOnly = isViewAsTab();
@@ -221,6 +234,12 @@ export function BotPage({me, realms, realm, name}: {me: Me; realms: readonly Rea
     const world = live?.world ?? watched.world ?? row?.online ?? bot?.world ?? shownRealm?.worlds.at(0) ?? null;
     const file = bot ? fileOf(hosted.scripts?.files, bot.entry) : null;
     const state = watched.state ?? (bot?.state === "starting" ? null : (bot?.state ?? null));
+    // A bot in its world, or logging in, is soon shown by its follow: its map opens there, not where it was saved.
+    const opensAt = mapOpensAt(
+        saved.data,
+        live,
+        watched.denied == null && (bot?.state === "running" || bot?.state === "starting"),
+    );
     const reason = state === "running" ? "" : watched.state != null ? watched.why : (bot?.reason ?? "");
     // A bot stopped, faulted or not yet in its world takes no turn.
     const cpu = state === "running" ? watched.cpu : null;
@@ -232,78 +251,81 @@ export function BotPage({me, realms, realm, name}: {me: Me; realms: readonly Rea
     if (hosted.bots != null && row == null) {
         return (
             <main className="st-page bt-page">
-                <div className="page-head bt-head">
-                    <BackLink realm={realm} />
+                <div className="page-head">
+                    <BackLink href={botsHref(realm)} label="Bots" />
                 </div>
-                <p className="st-empty muted">
+                <Empty>
                     No character {name} in {shownRealm?.name ?? realm}
-                </p>
+                </Empty>
             </main>
         );
     }
     return (
         <main className="st-page bt-page bt-bot">
-            <div className="page-head bt-head">
-                <BackLink realm={realm} />
-                <h1 className="bt-title">{shownName}</h1>
-                <span className={`realm-tag ${realm}`}>{shownRealm?.name ?? realm}</span>
-                {row && <StatePill row={{bot: bot && state ? {...bot, state} : bot}} />}
-                {world != null && (live != null || row?.online != null) && (
-                    <span className="online">
-                        <span className="dot" />
-                        <span className="num">W{world}</span>
-                    </span>
+            <PageHead
+                back={{href: botsHref(realm), label: "Bots"}}
+                title={shownName}
+                titleClass="bt-title"
+                of={
+                    <>
+                        <span className={`realm-tag ${realm}`}>{shownRealm?.name ?? realm}</span>
+                        {row && <StatePill row={{bot: bot && state ? {...bot, state} : bot}} />}
+                        {world != null && (live != null || row?.online != null) && (
+                            <span className="online">
+                                <span className="dot" />
+                                <span className="num">W{world}</span>
+                            </span>
+                        )}
+                    </>
+                }
+            >
+                {!readOnly && row && (
+                    <Popdown
+                        open={assigning && shownRealm != null}
+                        onOpen={setAssigning}
+                        label="Assign"
+                        className={bot ? "" : "primary"}
+                        trigger={
+                            <>
+                                <PageIcon name="code" size={14} />
+                                Assign
+                            </>
+                        }
+                    >
+                        {shownRealm && (
+                            <AssignForm
+                                realm={shownRealm}
+                                name={shownName}
+                                files={hosted.scripts?.files ?? null}
+                                initialEntry={bot?.entry ?? null}
+                                initialWorld={bot?.world ?? row.online}
+                                onDone={(b) => {
+                                    hosted.patch(b.realm, b.character, b);
+                                    setAssigning(false);
+                                }}
+                            />
+                        )}
+                    </Popdown>
                 )}
-                <span className="spacer" />
-                <div className="bt-bot-acts">
-                    {!readOnly && row && (
-                        <Popdown
-                            open={assigning && shownRealm != null}
-                            onOpen={setAssigning}
-                            label="Assign"
-                            className={bot ? "" : "primary"}
-                            trigger={
-                                <>
-                                    <PageIcon name="code" size={14} />
-                                    Assign
-                                </>
-                            }
-                        >
-                            {shownRealm && (
-                                <AssignForm
-                                    realm={shownRealm}
-                                    name={shownName}
-                                    files={hosted.scripts?.files ?? null}
-                                    initialEntry={bot?.entry ?? null}
-                                    initialWorld={bot?.world ?? row.online}
-                                    onDone={(b) => {
-                                        hosted.patch(b.realm, b.character, b);
-                                        setAssigning(false);
-                                    }}
-                                />
-                            )}
-                        </Popdown>
-                    )}
-                    {!readOnly && bot && (
-                        <RunButtons
-                            bot={bot}
-                            compact={false}
-                            onBot={(b) => hosted.patch(b.realm, b.character, b)}
-                            onRemoved={() => hosted.patch(realm, shownName, null)}
-                        />
-                    )}
-                    <a className="btn" href={memoryHref(realm, {kind: "bot", character: shownName})} onClick={follow}>
-                        <PageIcon name="layers" size={14} />
-                        Memory
+                {!readOnly && bot && (
+                    <RunButtons
+                        bot={bot}
+                        compact={false}
+                        onBot={(b) => hosted.patch(b.realm, b.character, b)}
+                        onRemoved={() => hosted.patch(realm, shownName, null)}
+                    />
+                )}
+                <a className="btn" href={memoryHref(realm, {kind: "bot", character: shownName})} onClick={follow}>
+                    <PageIcon name="layers" size={14} />
+                    Memory
+                </a>
+                {bot && (
+                    <a className="btn" href={labHref(bot.entry)}>
+                        <PageIcon name="external" size={14} />
+                        Open in lab
                     </a>
-                    {bot && (
-                        <a className="btn" href={labHref(bot.entry)}>
-                            <PageIcon name="external" size={14} />
-                            Open in lab
-                        </a>
-                    )}
-                </div>
-            </div>
+                )}
+            </PageHead>
             {reason !== "" && (
                 <div className={"bt-fault" + (state === "faulted" ? "" : " warn")} role="status">
                     <Icon name="alert" />
@@ -328,14 +350,14 @@ export function BotPage({me, realms, realm, name}: {me: Me; realms: readonly Rea
             <div className="bt-grid">
                 <div className="bt-main">
                     <section className="card bt-map cd-map">
-                        {shownRealm && world != null && detail ? (
+                        {shownRealm && world != null && opensAt ? (
                             <BotMap
                                 key={`${realm}\n${shownName}\n${world}`}
                                 realms={realms}
                                 realm={shownRealm}
                                 world={world}
                                 name={shownName}
-                                at={{x: detail.x, z: detail.y}}
+                                at={opensAt}
                             />
                         ) : (
                             <SkFill />
@@ -355,7 +377,7 @@ export function BotPage({me, realms, realm, name}: {me: Me; realms: readonly Rea
                                     )}
                                     {file?.stuck && (
                                         <Tooltip content={file.stuck}>
-                                            <span className="bt-tag warn">Stuck</span>
+                                            <span className="tag warn">Stuck</span>
                                         </Tooltip>
                                     )}
                                 </dd>
@@ -399,21 +421,7 @@ export function BotPage({me, realms, realm, name}: {me: Me; realms: readonly Rea
                 </div>
                 <div className="bt-side">
                     <section className="card bt-panels cd">
-                        <div className="cd-tabs" role="tablist" aria-label="Panels">
-                            {TABS.map((t) => (
-                                <button
-                                    type="button"
-                                    key={t.key}
-                                    role="tab"
-                                    aria-selected={tab === t.key}
-                                    className={"cd-tab" + (tab === t.key ? " on" : "")}
-                                    onClick={() => setTab(t.key)}
-                                >
-                                    <PanelTabIcon kind={t.key} box={18} />
-                                    {t.label}
-                                </button>
-                            ))}
-                        </div>
+                        <PanelTabs tab={tab} onPick={setTab} />
                         <div className="cd-panes">
                             <Panes
                                 d={detail && facts ? detail : null}
@@ -433,17 +441,9 @@ export function BotPage({me, realms, realm, name}: {me: Me; realms: readonly Rea
             </div>
         </main>
     );
-}
+});
 
-function BackLink({realm}: {realm: string}) {
-    return (
-        <a className="btn ghost icon" href={botsHref(realm)} onClick={follow} aria-label="Bots">
-            <Icon name="back" />
-        </a>
-    );
-}
-
-/** The world's map following the bot, its tag marked, over where it was saved until its world shows it. */
+/** The world's map following the bot, its tag marked, opened over `at` until its world shows it. */
 function BotMap({
     realms,
     realm,

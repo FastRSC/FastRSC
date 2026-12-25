@@ -68,9 +68,10 @@ tasks.test {
     TestInputs.within(this, "fastrsc.docs", rootProject.file("docs"))
     inputs.file(template)
     inputs.files(rootProject.fileTree(rootProject.projectDir) {
-        include("**/src/main/java/**/*.java", "**/src/test/java/**/*.java")
-        // Build outputs, the website's among them (web/frontend/target: Node.js and the renderer's copied sources).
-        exclude("**/build/**", "**/target/**", "**/node_modules/**", ".worktrees/**", "tools/deviations/**")
+        include("**/src/main/java/**/*.java", "**/src/test/java/**/*.java", "rust/**/*.rs")
+        // Build outputs, the website's among them (web/frontend/target: Node.js and the renderer's copied sources), and
+        // the Rust port's vendored crates.
+        exclude("**/build/**", "**/target/**", "**/node_modules/**", ".worktrees/**", "tools/deviations/**", "rust/vendor/**")
     })
     val classes: FileCollection = scanned
     inputs.files(classes).withPropertyName("checkResultClasses")

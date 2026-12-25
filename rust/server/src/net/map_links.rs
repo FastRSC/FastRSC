@@ -36,6 +36,8 @@ pub const MAX_LINKS: i32 = 8_192;
 pub const TOKEN_SECONDS: i64 = map_token::LIFETIME_S;
 /// The shortest wait before a key id not found is looked up again.
 const KEY_RETRY_NANOS: i64 = 1_000_000_000;
+/// How long a key's read is waited for (MapLinks.java:328).
+const KEY_WAIT: Duration = Duration::from_secs(10);
 /// How long a session's news ([`MapLinks::session`]) is kept to refuse its tokens by: past the website's longest
 /// belief in an answer (30 s) and a token's lifetime and skew, every token it would refuse has lapsed.
 pub const NEWS_KEPT_MS: i64 = 5 * 60_000;
@@ -231,7 +233,8 @@ impl MapLinks {
         *self.memory.write().unwrap_or_else(PoisonError::into_inner) = m;
     }
 
-    pub(crate) fn memory_now(&self) -> Arc<dyn Memory> {
+    /// What answers the website's memory asks now.
+    pub fn memory_now(&self) -> Arc<dyn Memory> {
         self.memory.read().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
@@ -296,8 +299,7 @@ impl MapLinks {
     pub fn take_link(&self, pending: PendingLink, host: String, secure: bool) -> Arc<MapLink> {
         let l = MapLink::new(&self.me(), pending, host);
         if !self.place(&l) {
-            l.start();
-            l.fail(wire::TOO_MANY, "too many map links");
+            l.refuse_unread(wire::TOO_MANY, "too many map links");
             return l;
         }
         l.set_placed();
@@ -417,7 +419,7 @@ impl MapLinks {
 
     /// `token` read for this realm, its key looked up in the store the first time an id is named, again no sooner
     /// than a second after one was not found. Blocks: a link's reader alone asks.
-    pub(crate) fn verify(&self, token: &str) -> Result<MapToken, TokenError> {
+    pub fn verify(&self, token: &str) -> Result<MapToken, TokenError> {
         MapToken::verify(token, &self.realm, epoch_ms().div_euclid(1000), &|id| self.key(id))
     }
 
@@ -438,14 +440,7 @@ impl MapLinks {
                 let _ = tx.send(k);
             }),
         );
-        // As `CompletableFuture.get(10, SECONDS)` throws (MapLinks.java:293-299): the store's failure as an
-        // ExecutionException's cause, no answer as a TimeoutException, which a hook that let its answer go also is.
-        let failed = match rx.recv_timeout(Duration::from_secs(10)) {
-            Ok(Ok(k)) => Ok(k),
-            Ok(Err(e)) => Err(format!("java.util.concurrent.ExecutionException: {e}")),
-            Err(_) => Err("java.util.concurrent.TimeoutException".to_string()),
-        };
-        let k = match failed {
+        let k = match await_key(&rx, KEY_WAIT) {
             Ok(k) => k,
             Err(e) => {
                 t.log()(&format!("map links: reading map token key {id} failed: {e}"));
@@ -500,6 +495,25 @@ fn down(counts: &mut HashMap<String, i32>, key: &str) {
     }
 }
 
+/// The key's answer as `CompletableFuture.get(wait)` gives it (MapLinks.java:328): the store's failure as an
+/// ExecutionException's cause, no answer within `wait` as a TimeoutException, which a hook that let its answer go
+/// also is once `wait` has passed, as the future it never completes is.
+fn await_key(
+    rx: &std::sync::mpsc::Receiver<Result<Option<Vec<u8>>, String>>,
+    wait: Duration,
+) -> Result<Option<Vec<u8>>, String> {
+    let asked = std::time::Instant::now();
+    match rx.recv_timeout(wait) {
+        Ok(Ok(k)) => Ok(k),
+        Ok(Err(e)) => Err(format!("java.util.concurrent.ExecutionException: {e}")),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Err("java.util.concurrent.TimeoutException".to_string()),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+            std::thread::sleep(wait.saturating_sub(asked.elapsed()));
+            Err("java.util.concurrent.TimeoutException".to_string())
+        }
+    }
+}
+
 impl fastrsc_bot_transport::map::MapLinks for MapLinks {
     fn take(&self, link: PendingLink, host: String, secure: bool) {
         self.take_link(link, host, secure);
@@ -511,5 +525,31 @@ impl fastrsc_bot_transport::map::MapLinks for MapLinks {
             l.fail(wire::STOPPING, "the server is stopping");
         }
         self.owners_now().close();
+    }
+}
+
+#[cfg(test)]
+mod key_tests {
+    use super::await_key;
+    use std::time::{Duration, Instant};
+
+    /// A hook that lets its answer go is waited out as one that never answers.
+    #[test]
+    fn an_answer_let_go_is_waited_for_as_none() {
+        let wait = Duration::from_millis(200);
+        let (tx, rx) = std::sync::mpsc::channel();
+        drop(tx);
+        let asked = Instant::now();
+        assert_eq!(await_key(&rx, wait), Err("java.util.concurrent.TimeoutException".to_string()));
+        assert!(asked.elapsed() >= wait, "{:?}", asked.elapsed());
+        let (tx, rx) = std::sync::mpsc::channel();
+        tx.send(Err("java.lang.IllegalStateException: down".to_string())).unwrap();
+        assert_eq!(
+            await_key(&rx, wait),
+            Err("java.util.concurrent.ExecutionException: java.lang.IllegalStateException: down".to_string())
+        );
+        let (tx, rx) = std::sync::mpsc::channel();
+        tx.send(Ok(Some(vec![1]))).unwrap();
+        assert_eq!(await_key(&rx, wait), Ok(Some(vec![1])));
     }
 }

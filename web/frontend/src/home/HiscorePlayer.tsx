@@ -1,4 +1,4 @@
-import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
+import {memo} from "react";
 import {ApiError, fetchHiscoreCharacter, type HiscoreStanding, type HiscoreTable, type Realm} from "./api";
 import {useSite} from "./boot";
 import {ALL_NPCS, hiscoresHref, NPC_CHOICES, playerHref, TableIcon} from "./Hiscores";
@@ -8,6 +8,8 @@ import {RealmSwitch} from "./RealmSwitch";
 import {follow} from "./router";
 import {nameWidth, Sk, skRows} from "./Skeleton";
 import {useOnce} from "./useData";
+import {PageHead} from "../ui/PageHead";
+import {Empty} from "../ui/Empty";
 
 /**
  * A character on a realm's hiscores, as rsc.vet's player page shows one: its name, its iron man mode's tag, and for
@@ -16,7 +18,15 @@ import {useOnce} from "./useData";
  * name leads to that table narrowed to the character's name. A character the hiscores do not list has no page: "No
  * such character.", as for a name of none.
  */
-export function HiscorePlayer({realms, realm, name}: {realms: Realm[]; realm: string; name: string}) {
+export const HiscorePlayer = memo(function HiscorePlayer({
+    realms,
+    realm,
+    name,
+}: {
+    realms: Realm[];
+    realm: string;
+    name: string;
+}) {
     const known = realms.some((r) => r.key === realm);
     const data = useOnce(() => fetchHiscoreCharacter(realm, name), known ? `${realm}|${name}` : null);
     const site = useSite();
@@ -38,26 +48,24 @@ export function HiscorePlayer({realms, realm, name}: {realms: Realm[]; realm: st
     const npcTables = c == null ? [ALL_NPCS] : NPC_CHOICES.filter((t) => standing(t.key) != null);
     return (
         <main className="hs-page hp-page">
-            <div className="page-head hs-head">
-                <a
-                    className="btn ghost icon"
-                    href={hiscoresHref(realm, {table: "overall", mode: 0, page: 1, name: null})}
-                    onClick={follow}
-                    aria-label="Hiscores"
-                >
-                    <Icon name="back" />
-                </a>
-                {realms.length > 1 && (
-                    <RealmSwitch realms={realms} shown={realm} href={(r) => playerHref(r, c?.account ?? name)} />
-                )}
-                <h1>
-                    {c?.account ?? (missing ? name : <Sk w={nameWidth(2)} />)}
-                    {c != null && c.iron > 0 && <span className="hs-iron">{IRON_MODES[c.iron]?.tag ?? ""}</span>}
-                </h1>
-            </div>
+            <PageHead
+                className="hs-head"
+                back={{href: hiscoresHref(realm, {table: "overall", mode: 0, page: 1, name: null}), label: "Hiscores"}}
+                title={
+                    <>
+                        {c?.account ?? (missing ? name : <Sk w={nameWidth(2)} />)}
+                        {c != null && c.iron > 0 && <span className="tag">{IRON_MODES[c.iron]?.tag ?? ""}</span>}
+                    </>
+                }
+                of={
+                    realms.length > 1 && (
+                        <RealmSwitch realms={realms} shown={realm} href={(r) => playerHref(r, c?.account ?? name)} />
+                    )
+                }
+            />
             {missing ? (
-                <section className="card pl-card">
-                    <p className="muted">{known ? "No such character." : "No such realm."}</p>
+                <section className="card">
+                    <Empty>{known ? "No such character." : "No such realm."}</Empty>
                 </section>
             ) : (
                 <section className="card hp-table" aria-busy={c == null || undefined}>
@@ -99,7 +107,7 @@ export function HiscorePlayer({realms, realm, name}: {realms: Realm[]; realm: st
             )}
         </main>
     );
-}
+});
 
 /**
  * A table's row: its name, a link to the table narrowed to `name`, then the character's rank, level (`level`) and value,

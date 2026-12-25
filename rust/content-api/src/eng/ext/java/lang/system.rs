@@ -41,7 +41,7 @@ pub fn arraycopy(_cx: &Cx, src: Obj, src_pos: i32, dest: Obj, dest_pos: i32, len
     Err(Fault::not_built("System.arraycopy of these arrays' element types"))
 }
 
-fn copy<S: Clone, D: Clone>(
+fn copy<S: Clone + 'static, D: Clone + 'static>(
     src: &Arr<S>,
     src_pos: i32,
     dest: &Arr<D>,

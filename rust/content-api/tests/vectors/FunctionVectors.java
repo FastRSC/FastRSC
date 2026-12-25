@@ -1669,6 +1669,13 @@ public final class FunctionVectors {
                     call("Functions.incStat5", of(() -> Functions.incStat(q, skill, xp[0], xp[1], false)), q, skill, xp[0], xp[1], false);
                 }
             }
+            // A frozen player is told what it passed on, the world's rates applied (Player.java:1674-1684).
+            call("Cache.store", of(() -> q.getCache().store("freezexp", true)), q, "freezexp", true);
+            for (int skill : new int[] {0, 7, 10}) {
+                call("Functions.incStat5", of(() -> Functions.incStat(q, skill, 100, 4, true)), q, skill, 100, 4, true);
+                call("Functions.incStat", of(() -> Functions.incStat(q, skill, 4000, 100)), q, skill, 4000, 100);
+            }
+            call("Cache.store", of(() -> q.getCache().store("freezexp", false)), q, "freezexp", false);
             for (int quest : new int[] {-1, 0, 1, 17, 49, 50, 200}) {
                 call("Functions.getQuestStage", () -> Functions.getQuestStage(q, quest), q, quest);
                 for (int stage : new int[] {0, 1, 5, -1, -2}) {

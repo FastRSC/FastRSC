@@ -11,7 +11,6 @@ import openrsc.bot.api.container.InventorySlot;
 import openrsc.bot.api.container.NoteForm;
 import openrsc.bot.api.packets.AtObjectPacket;
 import openrsc.bot.api.packets.BankClosePacket;
-import openrsc.bot.api.packets.CommandPacket;
 import openrsc.bot.api.packets.DepositPacket;
 import openrsc.bot.api.packets.DialogueReplyPacket;
 import openrsc.bot.api.packets.TalkToNpcPacket;
@@ -198,7 +197,7 @@ final class BankVisit {
         return out;
     }
 
-    // The bank's chest (a staffed one asks its keeper first), its quick-bank command, or its nearest banker in view.
+    // The bank's chest (a staffed one asks its keeper first), or its nearest banker in view.
     // https://gitlab.com/openrsc/openrsc/-/blob/df86308af/server/plugins/com/openrsc/server/plugins/authentic/npcs/alkharid/ShantayPassNpcs.java#L463
     private @Nullable Packet open(GameState s) {
         if (bank == null) {
@@ -207,9 +206,6 @@ final class BankVisit {
         Point chest = bank.chest();
         if (chest != null) {
             return new AtObjectPacket(chest.x(), chest.y());
-        }
-        if (bank.quickBankOnly()) {
-            return new CommandPacket(CommandPacket.QUICK_BANK);
         }
         Npc banker = s.nearestStaff(bank);
         return banker == null ? null : new TalkToNpcPacket(banker.serverIndex());

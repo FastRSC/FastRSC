@@ -285,7 +285,8 @@ jobs:
         id: tree
         run: |
           tools/checks/shard-setup wait tree inputs
-          python3 -I tools/checks/checks.py args "$RUNNER_TEMP/args.json" "$RUNNER_TEMP/gradle-args" "$RUNNER_TEMP/fetch-paths"
+          python3 -I tools/checks/checks.py args "$RUNNER_TEMP/args.json" "$RUNNER_TEMP/gradle-args" "$RUNNER_TEMP/fetch-paths" \
+            "$RUNNER_TEMP/deploy-paths"
           # Rust when a task the arguments name can run cargo: the toolchain of the tree's rust-toolchain.toml.
           if python3 -I tools/checks/checks.py cargo "$TREE" "$RUNNER_TEMP/gradle-args"; then
             channel=$(sed -n 's/^ *channel *= *"\([^"]*\)".*/\1/p' "$TREE/rust-toolchain.toml")
@@ -424,6 +425,24 @@ jobs:
           [ -f "$RUNNER_TEMP/reports.tar" ] || tar -cf "$RUNNER_TEMP/reports.tar" -T /dev/null
           tar -rf "$RUNNER_TEMP/reports.tar" -C "$RESULTS" .
           zstd -q -T0 -c "$RUNNER_TEMP/reports.tar" | age -r "$AGE_RECIPIENT" > "$OUT/shard-$CHECK_SHARD.tar.zst.age"
+      # The files a deployment takes from the run (a main check's: the lab's ops/deploy/prebuild.args), those of them this
+      # shard has, with its task records (tasks.tsv), which say whether the tasks that made them succeeded: apart from
+      # the results, so that a fetch of the run's results does not download them. Encrypted as the results are.
+      - name: Deployment's files
+        if: always()
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/deploy-out"
+          [ -s "$RUNNER_TEMP/deploy-paths" ] && [ -d "$TREE" ] || exit 0
+          cd "$TREE"
+          tar -cf "$RUNNER_TEMP/deploy.tar" -T /dev/null
+          [ ! -f "$RESULTS/tasks.tsv" ] || tar -rf "$RUNNER_TEMP/deploy.tar" -C "$RESULTS" tasks.tsv
+          while IFS= read -r -d '' p; do
+            [ -e "$p" ] && tar -rf "$RUNNER_TEMP/deploy.tar" --transform 's,^,fetched/,' "$p"
+          done < "$RUNNER_TEMP/deploy-paths"
+          zstd -q -T0 -c "$RUNNER_TEMP/deploy.tar" | age -r "$AGE_RECIPIENT" > "$RUNNER_TEMP/deploy-out/deploy-$CHECK_SHARD.tar.zst.age"
       - name: Encrypted results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -432,6 +451,15 @@ jobs:
           path: ${{ runner.temp }}/out/
           if-no-files-found: ignore
           retention-days: 7
+          compression-level: 0
+      - name: Encrypted deployment's files
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks-deploy-${{ matrix.shard }}
+          path: ${{ runner.temp }}/deploy-out/
+          if-no-files-found: ignore
+          retention-days: 3
           compression-level: 0
       - name: Counts
         if: always()

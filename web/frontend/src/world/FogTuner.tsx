@@ -1,6 +1,7 @@
 import {useEffect} from "react";
 import {flashAt, FOG_DEFAULTS, FOG_MAX_LAYERS, type FogLook, Icon, setFogLook} from "@rsc-map-renderer/world3d";
 import {useFogLook} from "@rsc-map-renderer/livemap";
+import {readStored, writeStored} from "../stored.ts";
 
 const STORE_KEY = "fog-tune";
 
@@ -12,22 +13,15 @@ export function fogTunerWanted(staff: boolean): boolean {
 }
 
 function stored(): Partial<FogLook> | null {
+    const raw = readStored(STORE_KEY);
     try {
-        const raw = localStorage.getItem(STORE_KEY);
         return raw ? (JSON.parse(raw) as Partial<FogLook>) : null;
     } catch {
         return null;
     }
 }
 
-function store(look: FogLook | null): void {
-    try {
-        if (look) localStorage.setItem(STORE_KEY, JSON.stringify(look));
-        else localStorage.removeItem(STORE_KEY);
-    } catch {
-        // Kept for this page alone.
-    }
-}
+const store = (look: FogLook | null): void => writeStored(STORE_KEY, look ? JSON.stringify(look) : null);
 
 /** The look as `fog.ts`'s {@code FOG_DEFAULTS}, to paste over them. */
 function asConstants(look: FogLook): string {

@@ -200,23 +200,56 @@ tasks.assemble {
 
 // Each realm's NPC spawns as its worlds place them (NpcSpawnsTool), for web's mapBake: the realms
 // -Pfastrsc.mapBake.realms=<key>:<conf>,… names, over the deployment's data root (deploy.dataRoot, buildSrc's TestInputs),
-// into build/npc-spawns/<key>.json.
-tasks.register<JavaExec>("npcSpawns") {
-    description = "Each realm's NPC spawns as its worlds place them, for the map bake (-Pfastrsc.mapBake.realms)."
-    group = "application"
-    classpath = sourceSets.main.get().runtimeClasspath
-    mainClass = "fastrsc.server.NpcSpawnsTool"
-    maxHeapSize = "1g"
-    TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+// into build/npc-spawns/<key>.json. With -Pfastrsc.mapBake.tool=rust (as web's mapBake takes it), rust/daemon's
+// npc-spawns-tool, built released by cargo, writes the same files on the same arguments.
+val spawnsTool = providers.gradleProperty("fastrsc.mapBake.tool").getOrElse("java")
+val npcSpawnsArgs = run {
     val dataRoot = TestInputs.path(project, "deploy.dataRoot")
     val realms = providers.gradleProperty("fastrsc.mapBake.realms").getOrElse("")
     val out = layout.buildDirectory.dir("npc-spawns")
+    Triple(dataRoot, realms, out)
+}
+val rustNpcSpawnsTool = rootProject.file(providers.environmentVariable("CARGO_TARGET_DIR").getOrElse("target"))
+    .resolve("release/npc-spawns-tool")
+val rustNpcSpawnsBuild = tasks.register<Exec>("rustNpcSpawnsTool") {
+    description = "rust/daemon's npc-spawns-tool built released by cargo, for -Pfastrsc.mapBake.tool=rust"
+    dependsOn(":launcher-rs:rustToolchain")
+    workingDir = rootDir
+    commandLine("cargo", "build", "--locked", "--release", "-p", "fastrsc-daemon", "--bin", "npc-spawns-tool")
+    outputs.file(rustNpcSpawnsTool).withPropertyName("tool")
+    outputs.upToDateWhen { false }
+}
+val npcSpawns = if (spawnsTool == "rust") {
+    tasks.register<Exec>("npcSpawns") {
+        dependsOn(rustNpcSpawnsBuild)
+        executable = rustNpcSpawnsTool.absolutePath
+        inputs.file(rustNpcSpawnsTool).withPropertyName("tool").withPathSensitivity(PathSensitivity.NONE)
+        inputs.files(listOfNotNull(npcSpawnsArgs.first)).withPropertyName("deploy.dataRoot")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+} else {
+    tasks.register<JavaExec>("npcSpawns") {
+        classpath = sourceSets.main.get().runtimeClasspath
+        mainClass = "fastrsc.server.NpcSpawnsTool"
+        maxHeapSize = "1g"
+        TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+    }
+}
+npcSpawns.configure {
+    description = "Each realm's NPC spawns as its worlds place them, for the map bake (-Pfastrsc.mapBake.realms)."
+    group = "application"
+    val (dataRoot, realms, out) = npcSpawnsArgs
     inputs.property("realms", realms)
+    inputs.property("tool", spawnsTool)
     outputs.dir(out).withPropertyName("spawns")
-    argumentProviders.add(CommandLineArgumentProvider {
+    val args = CommandLineArgumentProvider {
         listOf("--data-root", dataRoot?.absolutePath ?: "", "--out", out.get().asFile.absolutePath) +
             realms.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { it.replaceFirst(':', '=') }
-    })
+    }
+    when (this) {
+        is JavaExec -> argumentProviders.add(args)
+        is Exec -> argumentProviders.add(args)
+    }
     doFirst {
         check(realms.isNotBlank()) { "no realms: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
         check(dataRoot != null && dataRoot.isDirectory) { "no deployment data root: -Pdeploy.dataRoot=<dir>" }

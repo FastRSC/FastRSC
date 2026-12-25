@@ -269,3 +269,30 @@ fn the_repos_scripts_and_library_are_at_the_latest_version() {
     }
     assert!(checked > 1, "the scripts");
 }
+
+/// The engine the backbone hosts runs the compiler's API (`HostedBots.API`): a migration raises both, or the website
+/// refuses every compile as `compiler_unavailable`.
+#[test]
+fn the_hosted_engines_api_is_the_compilers() {
+    let path =
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../../backbone/src/main/java/fastrsc/backbone/admin/HostedBots.java");
+    let java = std::fs::read_to_string(path).expect("HostedBots.java");
+    let api = java
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("public static final int API = ")?.strip_suffix(';'))
+        .expect("HostedBots.API");
+    assert_eq!(api.parse::<u32>(), Ok(API_VERSION), "HostedBots.API is migrate.rs's API_VERSION");
+}
+
+/// The Rust backbone's `hosted_bots::API`, which the Rust deployment's sweep, website and admin API read, is the
+/// compiler's API too.
+#[test]
+fn the_rust_backbones_api_is_the_compilers() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rust/backbone/src/hosted_bots.rs");
+    let rust = std::fs::read_to_string(path).expect("hosted_bots.rs");
+    let api = rust
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("pub const API: i32 = ")?.strip_suffix(';'))
+        .expect("hosted_bots::API");
+    assert_eq!(api.parse::<u32>(), Ok(API_VERSION), "rust/backbone's hosted_bots::API is migrate.rs's API_VERSION");
+}

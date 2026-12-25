@@ -1,0 +1,55 @@
+# The website as rust/web's fastrsc-web (docs/deploy.md, The website): the same website, settings and files as
+# fastrsc-web.service's JVM, which it replaces; the two take the same port, so one runs at a time.
+#   install -d /opt/fastrsc/fastrsc-web
+#   cp -a web/build/rust-web/. /opt/fastrsc/fastrsc-web/      # :web:rustWeb: the binary and resources/ beside it
+#   install -m 644 fastrsc-web-rs.service /etc/systemd/system/
+#   systemctl disable --now fastrsc-web
+#   systemctl enable --now fastrsc-web-rs
+# The binary reads the website's pages, icons and the Play page's frame from resources/ beside its own file (symbolic
+# links followed); /etc/fastrsc/web.properties is its settings file, and each realm's bake is made ahead of time
+# (docs/deploy.md, Baking the map) and copied into /var/lib/fastrsc-map before it starts.
+
+[Unit]
+Description=fastrsc website
+After=network-online.target postgresql.service fastrsc@radium.service fastrsc@kimchi.service
+Wants=network-online.target postgresql.service
+Conflicts=fastrsc-web.service
+
+[Service]
+Type=simple
+User=fastrsc
+Group=fastrsc
+# The realms' first worlds' data root, which shapes an import and the name rules.
+WorkingDirectory=/srv/fastrsc/server
+Environment=MALLOC_ARENA_MAX=2
+ExecStart=/opt/fastrsc/fastrsc-web/fastrsc-web /etc/fastrsc/web.properties
+MemoryMax=1536M
+SyslogIdentifier=fastrsc-web
+# The feeds and the database may come up after it: it asks them again until they answer, and serves the map meanwhile.
+# Exit 2 is settings, a bake, its resources or a deployment it refused: restarting would refuse them again. A stop
+# (SIGTERM) exits 0.
+Restart=on-failure
+RestartSec=10
+RestartPreventExitStatus=2
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+# Each realm's bake and the data root, which it only reads.
+ReadOnlyPaths=/var/lib/fastrsc-map /opt/fastrsc-map/client /srv/fastrsc/server
+# An export's database while it is read (admin.scratch).
+ReadWritePaths=/var/lib/fastrsc
+# map.public_ids_file: the logins' public ids, left as it stops for the next start.
+StateDirectory=fastrsc-web
+StateDirectoryMode=0700
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# No code is made at run time, as a JVM's compiler makes it.
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

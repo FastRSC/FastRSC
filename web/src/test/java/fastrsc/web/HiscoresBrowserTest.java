@@ -174,10 +174,10 @@ class HiscoresBrowserTest {
 
         // No page for a character the hiscores leave out, as for a name of none; no link to it either.
         browser.navigate(site + "/hiscores/radium?name=Hidden");
-        browser.waitFor("document.querySelector('.hs-empty') != null");
+        browser.waitFor("document.querySelector('.empty') != null");
         for (String name : List.of("Hidden", "Nobody")) {
             browser.navigate(site + "/hiscores/radium/" + name);
-            browser.waitFor("document.querySelector('.hp-page .card p')?.innerText === 'No such character.'");
+            browser.waitFor("document.querySelector('.hp-page .card .empty')?.innerText === 'No such character.'");
             assertEquals(404, browser.eval("fetch('/api/hiscores/radium/" + name + "').then(r => r.status)").asInt(), name);
         }
         browser.screenshot(SHOTS.resolve("player-none.png"));

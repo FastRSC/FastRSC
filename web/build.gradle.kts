@@ -167,6 +167,45 @@ tasks.processTestResources {
     from(rootDir.resolve("server/src/test/resources")) { include("fastrsc/server/feed/*golden.*") }
 }
 
+// rust/web's fastrsc-web, released, for -Pfastrsc.web.rustSite=cargo: the checks' runners get no path from outside the
+// checkout. With it its example fastrsc-web-probe, the website with the tests' Probe route, and rust/daemon's
+// fastrsc-map-endpoint, the game process the Rust site reads (RustWorlds). In cargo's target folder
+// (CARGO_TARGET_DIR, else the workspace's target/); cargo decides what it rebuilds, as the binaries are built of crates
+// well past rust/web.
+val cargoRelease = providers.environmentVariable("CARGO_TARGET_DIR").map { rootDir.resolve(it) }
+    .getOrElse(rootDir.resolve("target")).resolve("release")
+val rustSiteBuild = tasks.register<Exec>("rustSite") {
+    description = "rust/web's fastrsc-web and fastrsc-web-probe, and rust/daemon's fastrsc-map-endpoint, built released by " +
+        "cargo, for -Pfastrsc.web.rustSite=cargo"
+    dependsOn(":launcher-rs:rustToolchain")
+    workingDir = rootDir
+    commandLine("cargo", "build", "--locked", "--release", "-p", "fastrsc-web", "--bin", "fastrsc-web",
+        "--example", "fastrsc-web-probe", "-p", "fastrsc-daemon", "--bin", "fastrsc-map-endpoint")
+    outputs.file(cargoRelease.resolve("fastrsc-web")).withPropertyName("binary")
+    outputs.file(cargoRelease.resolve("examples/fastrsc-web-probe")).withPropertyName("probe")
+    outputs.file(cargoRelease.resolve("fastrsc-map-endpoint")).withPropertyName("mapEndpoint")
+    outputs.upToDateWhen { false }
+}
+
+// The website as a deployment runs rust/web's fastrsc-web (deploy/fastrsc-web-rs.service), in build/rust-web: the binary
+// released by cargo, and beside it resources/, the jar's resources (fastrsc/web/…: the pages, the icons, the Play page's
+// frame), which it reads from there as RustSite lays them out. The folder is the one the unit runs.
+val rustWebBinary = tasks.register<Exec>("rustWebBinary") {
+    description = "rust/web's fastrsc-web built released by cargo, for rustWeb"
+    dependsOn(":launcher-rs:rustToolchain")
+    workingDir = rootDir
+    commandLine("cargo", "build", "--locked", "--release", "-p", "fastrsc-web", "--bin", "fastrsc-web")
+    outputs.file(cargoRelease.resolve("fastrsc-web")).withPropertyName("binary")
+    outputs.upToDateWhen { false }
+}
+tasks.register<Sync>("rustWeb") {
+    description = "The website as rust/web's fastrsc-web, in build/rust-web: the binary and its resources/ beside it."
+    group = "build"
+    from(rustWebBinary)
+    from(tasks.processResources) { into("resources") }
+    into(layout.buildDirectory.dir("rust-web"))
+}
+
 tasks.withType<Test>().configureEach {
     maxHeapSize = providers.gradleProperty("fastrsc.testHeap").getOrElse("512m")
     jvmArgs("--enable-native-access=ALL-UNNAMED")
@@ -175,6 +214,44 @@ tasks.withType<Test>().configureEach {
     })
     jvmArgumentProviders.add(objects.newInstance<ClientCache>().apply {
         dir = rootDir.resolve("clients/openrsc/Client_Base/Cache")
+    })
+    // WebFixture's sites, both opt-in: -Pfastrsc.web.rustSite=<rust/web's fastrsc-web binary> starts the Rust site in
+    // place of Java's (RustSite, laid out in build/rust-site), with -Pfastrsc.web.rustSiteProbe=<its fastrsc-web-probe>
+    // for the tests that add Probe and -Pfastrsc.web.rustMapEndpoint=<rust/daemon's fastrsc-map-endpoint> for the game
+    // process it reads (RustWorlds), =cargo the ones rustSite builds; and -Pfastrsc.web.pairs=<dir> writes every exchange
+    // of the tests with the site there (WirePairs), the tests then run again however up to date.
+    val root = rootDir
+    val release = cargoRelease
+    val rustSiteGiven = providers.gradleProperty("fastrsc.web.rustSite")
+    val cargo = rustSiteGiven.orNull == "cargo"
+    val rustSite = rustSiteGiven.map { if (cargo) release.resolve("fastrsc-web").absolutePath else root.resolve(it).absolutePath }
+    val probe = if (cargo) rustSiteGiven.map { release.resolve("examples/fastrsc-web-probe").absolutePath }
+        else providers.gradleProperty("fastrsc.web.rustSiteProbe").map { root.resolve(it).absolutePath }
+    val mapEndpoint = if (cargo) rustSiteGiven.map { release.resolve("fastrsc-map-endpoint").absolutePath }
+        else providers.gradleProperty("fastrsc.web.rustMapEndpoint").map { root.resolve(it).absolutePath }
+    val pairs = providers.gradleProperty("fastrsc.web.pairs").map { root.resolve(it).absolutePath }
+    val rustSiteDir = layout.buildDirectory.dir("rust-site")
+    if (cargo) {
+        dependsOn(rustSiteBuild)
+    }
+    if (rustSite.isPresent) {
+        inputs.file(rustSite).withPropertyName("rustSite").withPathSensitivity(PathSensitivity.NONE)
+    }
+    if (probe.isPresent) {
+        inputs.file(probe).withPropertyName("rustSiteProbe").withPathSensitivity(PathSensitivity.NONE)
+    }
+    if (mapEndpoint.isPresent) {
+        inputs.file(mapEndpoint).withPropertyName("rustMapEndpoint").withPathSensitivity(PathSensitivity.NONE)
+    }
+    val recording = pairs.isPresent
+    inputs.property("pairs", recording)
+    outputs.upToDateWhen { !recording }
+    outputs.cacheIf { !recording }
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        rustSite.map { listOf("-Dfastrsc.web.rustSite=$it", "-Dfastrsc.web.rustSiteDir=" + rustSiteDir.get().asFile.absolutePath) }
+            .getOrElse(listOf()) + probe.map { listOf("-Dfastrsc.web.rustSiteProbe=$it") }.getOrElse(listOf()) +
+            mapEndpoint.map { listOf("-Dfastrsc.web.rustMapEndpoint=$it") }.getOrElse(listOf()) +
+            pairs.map { listOf("-Dfastrsc.web.pairs=$it") }.getOrElse(listOf())
     })
 }
 
@@ -273,10 +350,6 @@ val walkerToolsFiles = configurations.resolvable("walkerToolsFiles") { extendsFr
 dependencies {
     "walkerTools"(project(":bot-lang-rs", "walkerTools"))
 }
-fun walkerToolsArg(): List<String> {
-    val tools = walkerToolsFiles.get().singleFile
-    return if (tools.resolve("table").isFile) listOf("--walker-tools", tools.absolutePath) else listOf()
-}
 val worldBundles = bakeRealms.associate { (key, conf) ->
     val bundleDir = layout.buildDirectory.dir("world-bundles/$key")
     key to tasks.register<JavaExec>("worldBundle-$key") {
@@ -303,32 +376,81 @@ val worldBundles = bakeRealms.associate { (key, conf) ->
         }
     }
 }
+// -Pfastrsc.mapBake.tool=rust: map3d, plannerInputs and mapBake run rust/map-bake's world3d-bake and rust/realm-bake's
+// planner-inputs and realm-bake, built released by cargo (rustBakeTools), in place of the JVM's World3dBake,
+// PlannerInputs and RealmBake, on the same arguments, inputs and folders; java, the default, runs the JVM's.
+val bakeTool = providers.gradleProperty("fastrsc.mapBake.tool").getOrElse("java")
+require(bakeTool == "java" || bakeTool == "rust") { "-Pfastrsc.mapBake.tool is java or rust, not $bakeTool" }
+val rustBakeTools = tasks.register<Exec>("rustBakeTools") {
+    description = "rust/realm-bake's realm-bake and planner-inputs and rust/map-bake's world3d-bake built released by " +
+        "cargo, for -Pfastrsc.mapBake.tool=rust"
+    dependsOn(":launcher-rs:rustToolchain")
+    workingDir = rootDir
+    commandLine("cargo", "build", "--locked", "--release", "-p", "fastrsc-realm-bake", "--bin", "realm-bake",
+        "--bin", "planner-inputs", "-p", "fastrsc-map-bake", "--bin", "world3d-bake")
+    outputs.file(cargoRelease.resolve("realm-bake")).withPropertyName("realmBake")
+    outputs.file(cargoRelease.resolve("planner-inputs")).withPropertyName("plannerInputs")
+    outputs.file(cargoRelease.resolve("world3d-bake")).withPropertyName("world3dBake")
+    outputs.upToDateWhen { false }
+}
+/**
+ * The bake task [name]: [mainClass] on :realm-bake's classpath in a JVM of [heap], or, with -Pfastrsc.mapBake.tool=rust,
+ * cargo's released [binary]; on the arguments [args] gives, with the deployment's data root among its inputs.
+ */
+fun bakeTask(name: String, mainClass: String, binary: String, heap: String, args: () -> List<String>):
+    TaskProvider<out Task> {
+    if (bakeTool == "rust") {
+        val dataRoot = TestInputs.path(project, "deploy.dataRoot")
+        val tool = cargoRelease.resolve(binary)
+        return tasks.register<Exec>(name) {
+            dependsOn(rustBakeTools)
+            executable = tool.absolutePath
+            inputs.file(tool).withPropertyName("tool").withPathSensitivity(PathSensitivity.NONE)
+            inputs.files(listOfNotNull(dataRoot)).withPropertyName("deploy.dataRoot")
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+            argumentProviders.add(CommandLineArgumentProvider { args() })
+        }
+    }
+    return tasks.register<JavaExec>(name) {
+        classpath = realmBakeClasspath.get()
+        this.mainClass = mainClass
+        maxHeapSize = heap
+        TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
+        argumentProviders.add(CommandLineArgumentProvider { args() })
+    }
+}
 // Every realm's 3D world (World3dBake, map-bake's bake3d), which mapBake takes in place of exporting it again: it reads the
 // client's cache, the data root and the realm's conf, never the NPC spawns or the server, so the build cache keeps it
 // across the deployments that change those.
 val map3dDir = layout.buildDirectory.dir("map-3d")
-val map3d = tasks.register<JavaExec>("map3d") {
-    description = "The realms' 3D worlds (-Pfastrsc.mapBake.realms), in build/map-3d/<key>, for mapBake."
-    group = "build"
-    classpath = realmBakeClasspath.get()
-    mainClass = "fastrsc.tools.realmbake.World3dBake"
-    maxHeapSize = "1g"
-    TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
-    val dataRoot = TestInputs.path(project, "deploy.dataRoot")
-    val cache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
-    inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.property("realms", bakeRealms.joinToString(",") { (key, conf) -> "$key:$conf" })
-    outputs.dir(map3dDir).withPropertyName("worlds")
-    outputs.cacheIf { true }
-    argumentProviders.add(CommandLineArgumentProvider {
-        bakeRealms.flatMapIndexed { i, (key, conf) ->
+val map3dDataRoot = TestInputs.path(project, "deploy.dataRoot")
+val clientCache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
+// The arguments and checks of map3d and mapBake hold locals alone, never the script's own values, in what the
+// configuration cache keeps.
+val map3d = run {
+    val realms = bakeRealms
+    val out = map3dDir
+    val dataRoot = map3dDataRoot
+    val cache = clientCache
+    bakeTask("map3d", "fastrsc.tools.realmbake.World3dBake", "world3d-bake", "1g") {
+        realms.flatMapIndexed { i, (key, conf) ->
             (if (i > 0) listOf("--and") else listOf()) + listOf(
-                "--out", map3dDir.get().dir(key).asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "",
+                "--out", out.get().dir(key).asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "",
                 "--conf", conf, "--client-cache", cache.absolutePath, "--key", key)
         }
-    })
+    }
+}
+map3d.configure {
+    description = "The realms' 3D worlds (-Pfastrsc.mapBake.realms), in build/map-3d/<key>, for mapBake."
+    group = "build"
+    val realms = bakeRealms
+    val dataRoot = map3dDataRoot
+    inputs.dir(clientCache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property("realms", realms.joinToString(",") { (key, conf) -> "$key:$conf" })
+    outputs.dir(map3dDir).withPropertyName("worlds")
+    outputs.cacheIf { true }
     doFirst {
-        check(bakeRealms.isNotEmpty()) { "no realms: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
+        check(realms.isNotEmpty()) { "no realms: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
         check(dataRoot != null && dataRoot.isDirectory) { "no deployment data root: -Pdeploy.dataRoot=<dir>" }
     }
 }
@@ -354,50 +476,144 @@ val labMap3d = tasks.register<JavaExec>("labMap3d") {
     })
     doFirst { check(dataRoot != null && dataRoot.isDirectory) { "no test data root: -Pfastrsc.dataRoot=<dir>" } }
 }
-// Every realm's bake at once (RealmBake's --and), each in a JVM of its own: Gradle runs one task of a project at a time.
-val mapBake = tasks.register<JavaExec>("mapBake") {
+val mapBakeSpawns = bakeRealms.associate { (key, _) ->
+    key to (givenSpawns?.resolve("$key.json") ?: rootDir.resolve("server/build/npc-spawns/$key.json"))
+}
+// The hosted planner's files of the realms' walker files, which mapBake takes (RealmBake's --planner-files) in place of
+// making them: plannerInputs writes what they are made of (PlannerInputs: the walker file, the overlay and the sites), and
+// plannerFiles makes them of those with the walker's tools, a task of those files and the tools alone, which the build
+// cache keeps across the deployments that change the server's code but not the walks. Neither runs in a build without the
+// walker.
+val plannerInputsDir = layout.buildDirectory.dir("planner-inputs")
+val plannerInputs = run {
+    val realms = bakeRealms
+    val out = plannerInputsDir
+    val dataRoot = map3dDataRoot
+    val spawns = mapBakeSpawns
+    bakeTask("plannerInputs", "fastrsc.tools.realmbake.PlannerInputs", "planner-inputs", "1g") {
+        realms.flatMapIndexed { i, (key, conf) ->
+            (if (i > 0) listOf("--and") else listOf()) + listOf(
+                "--out", out.get().asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "",
+                "--conf", conf, "--key", key, "--npc-spawns", spawns.getValue(key).absolutePath)
+        }
+    }
+}
+plannerInputs.configure {
+    description = "What the realms' hosted planner files are made of (-Pfastrsc.mapBake.realms), in build/planner-inputs."
+    val realms = bakeRealms
+    val dataRoot = map3dDataRoot
+    val out = plannerInputsDir
+    val tools: FileCollection = files(walkerToolsFiles)
+    inputs.property("realms", realms.joinToString(",") { (key, conf) -> "$key:$conf" })
+    if (givenSpawns == null && realms.isNotEmpty()) {
+        dependsOn(":server:npcSpawns")
+    }
+    for ((key, _) in realms) {
+        inputs.file(mapBakeSpawns.getValue(key)).withPropertyName("npcSpawns.$key").withPathSensitivity(PathSensitivity.NONE)
+    }
+    outputs.dir(out).withPropertyName("inputs")
+    outputs.cacheIf { true }
+    // After the tools, whose folder says whether the build has them; they are none of these files' inputs.
+    dependsOn(tools)
+    onlyIf("the build has the walker's tools") { tools.singleFile.resolve("table").isFile }
+    doFirst {
+        check(realms.isNotEmpty()) { "no realms: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
+        check(dataRoot != null && dataRoot.isDirectory) { "no deployment data root: -Pdeploy.dataRoot=<dir>" }
+        out.get().asFile.deleteRecursively()
+    }
+}
+val plannerFilesDir = layout.buildDirectory.dir("planner-files")
+val plannerFiles = tasks.register<Exec>("plannerFiles") {
+    description = "The realms' hosted planner files (-Pfastrsc.mapBake.realms), in build/planner-files, for mapBake."
+    val tools: FileCollection = files(walkerToolsFiles)
+    val given: FileCollection = files(plannerInputs)
+    inputs.files(tools).withPropertyName("walkerTools").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(given).withPropertyName("plannerInputs").withPathSensitivity(PathSensitivity.RELATIVE)
+    val keys = bakeRealms.map { it.first }
+    val inDir = plannerInputsDir
+    val out = plannerFilesDir
+    outputs.dir(out).withPropertyName("files")
+    outputs.cacheIf { true }
+    onlyIf("the build has the walker's tools") { tools.singleFile.resolve("table").isFile }
+    // Each realm's `table labfiles <walk> <overlay> <sites> <out>` at once, what it prints in <key>.log; the realm's
+    // inputs beside its files, which the bake holds to its own.
+    commandLine("bash", "-c", """
+        set -euo pipefail
+        tools=${'$'}1 in=${'$'}2 out=${'$'}3
+        shift 3
+        rm -rf "${'$'}out"
+        mkdir -p "${'$'}out"
+        pids=()
+        for k in "${'$'}@"; do
+            cp "${'$'}in/${'$'}k".in-* "${'$'}out/"
+            "${'$'}tools/table" labfiles "${'$'}in/${'$'}k.in-walk" "${'$'}in/${'$'}k.in-overlay" "${'$'}in/${'$'}k.in-sites" \
+                "${'$'}out/${'$'}k" > "${'$'}out/${'$'}k.log" 2>&1 &
+            pids+=(${'$'}!)
+        done
+        failed=0
+        for p in "${'$'}{pids[@]}"; do wait "${'$'}p" || failed=1; done
+        if [ ${'$'}failed != 0 ]; then tail -n 8 "${'$'}out"/*.log >&2; exit 1; fi
+    """.trimIndent(), "bash")
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf(tools.singleFile.absolutePath, inDir.get().asFile.absolutePath, out.get().asFile.absolutePath) + keys
+    })
+}
+// Every realm's bake at once (RealmBake's --and), each in a process of its own: Gradle runs one task of a project at a
+// time.
+val mapBakesDir = layout.buildDirectory.dir("map-bakes")
+val mapBake = run {
+    val realms = bakeRealms
+    val out = mapBakesDir
+    val world3d = map3dDir
+    val dataRoot = map3dDataRoot
+    val cache = clientCache
+    val spawns = mapBakeSpawns
+    val nav = navWeb
+    val build = layout.buildDirectory
+    val walkerTools: FileCollection = walkerToolsFiles.get()
+    val planner = plannerFilesDir
+    bakeTask("mapBake", "fastrsc.tools.realmbake.RealmBake", "realm-bake", "1g") {
+        val tools = walkerTools.singleFile
+        val walker = if (tools.resolve("table").isFile) {
+            listOf("--walker-tools", tools.absolutePath, "--planner-files", planner.get().asFile.absolutePath)
+        } else {
+            listOf()
+        }
+        realms.flatMapIndexed { i, (key, conf) ->
+            (if (i > 0) listOf("--and") else listOf()) + listOf(
+                "--out", out.get().dir(key).asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "",
+                "--conf", conf, "--client-cache", cache.absolutePath, "--key", key,
+                "--npc-spawns", spawns.getValue(key).absolutePath, "--nav-web", nav.absolutePath,
+                "--world-bundle", build.dir("world-bundles/$key").get().asFile.absolutePath,
+                "--world-module", build.dir("world-module").get().asFile.absolutePath,
+                "--world3d", world3d.get().dir(key).asFile.absolutePath) + walker
+        }
+    }
+}
+mapBake.configure {
     description = "The realms' map bakes for a deployment (-Pfastrsc.mapBake.realms), in build/map-bakes/<key>."
     group = "build"
     dependsOn(":nav-web:assemble")
-    classpath = realmBakeClasspath.get()
-    mainClass = "fastrsc.tools.realmbake.RealmBake"
-    maxHeapSize = "1g"
-    TestInputs.declare(this, "deploy.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
-    val dataRoot = TestInputs.path(project, "deploy.dataRoot")
-    val cache = rootDir.resolve("clients/openrsc/Client_Base/Cache")
-    val out = layout.buildDirectory.dir("map-bakes")
-    inputs.dir(cache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
+    val realms = bakeRealms
+    val dataRoot = map3dDataRoot
+    inputs.dir(clientCache).withPropertyName("clientCache").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(navWeb).withPropertyName("navWeb").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(worldModule).withPropertyName("worldModule").withPathSensitivity(PathSensitivity.NONE)
     inputs.files(map3d).withPropertyName("world3d").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("realms", bakeRealms.joinToString(",") { (key, conf) -> "$key:$conf" })
-    val spawns = bakeRealms.associate { (key, _) ->
-        key to (givenSpawns?.resolve("$key.json") ?: rootDir.resolve("server/build/npc-spawns/$key.json"))
-    }
     if (givenSpawns == null && bakeRealms.isNotEmpty()) {
         dependsOn(":server:npcSpawns")
     }
     for ((key, _) in bakeRealms) {
-        inputs.file(spawns.getValue(key)).withPropertyName("npcSpawns.$key").withPathSensitivity(PathSensitivity.NONE)
+        inputs.file(mapBakeSpawns.getValue(key)).withPropertyName("npcSpawns.$key").withPathSensitivity(PathSensitivity.NONE)
         inputs.files(worldBundles.getValue(key)).withPropertyName("worldBundle.$key").withPathSensitivity(PathSensitivity.NONE)
     }
     inputs.files(walkerToolsFiles).withPropertyName("walkerTools").withPathSensitivity(PathSensitivity.RELATIVE)
-    outputs.dir(out).withPropertyName("bakes")
-    argumentProviders.add(CommandLineArgumentProvider {
-        bakeRealms.flatMapIndexed { i, (key, conf) ->
-            (if (i > 0) listOf("--and") else listOf()) + listOf(
-                "--out", out.get().dir(key).asFile.absolutePath, "--data-root", dataRoot?.absolutePath ?: "",
-                "--conf", conf, "--client-cache", cache.absolutePath, "--key", key,
-                "--npc-spawns", spawns.getValue(key).absolutePath, "--nav-web", navWeb.absolutePath,
-                "--world-bundle", layout.buildDirectory.dir("world-bundles/$key").get().asFile.absolutePath,
-                "--world-module", layout.buildDirectory.dir("world-module").get().asFile.absolutePath,
-                "--world3d", map3dDir.get().dir(key).asFile.absolutePath) +
-                walkerToolsArg()
-        }
-    })
+    inputs.files(plannerFiles).withPropertyName("plannerFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(mapBakesDir).withPropertyName("bakes")
     doFirst {
-        check(bakeRealms.isNotEmpty()) { "no realms: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
-        bakeRealms.forEach { (key, conf) ->
+        check(realms.isNotEmpty()) { "no realms: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
+        realms.forEach { (key, conf) ->
             check(conf.isNotEmpty()) { "the realm $key names no conf: -Pfastrsc.mapBake.realms=<key>:<conf>,…" }
         }
         check(dataRoot != null && dataRoot.isDirectory) { "no deployment data root: -Pdeploy.dataRoot=<dir>" }

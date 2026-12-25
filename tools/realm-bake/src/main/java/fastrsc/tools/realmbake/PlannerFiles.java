@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -142,6 +143,42 @@ public final class PlannerFiles {
                 throw new IOException("the walker's tools wrote no " + f.getFileName());
             }
         }
+        return files;
+    }
+
+    /**
+     * What a folder of planner files made beforehand holds beside the realm {@code <key>}'s files ({@code <key>.cut} and
+     * the rest of {@link #HOSTED}), by what follows {@code <key>.}: the walker file, the overlay and the sites they were
+     * made of ({@link PlannerInputs} writes them).
+     */
+    public static final List<String> INPUTS = List.of("in-walk", "in-overlay", "in-sites");
+
+    /**
+     * The hosted files of the realm {@code key} in {@code dir}, a folder of them made beforehand by the walker's tools
+     * the bake is given (web's plannerFiles), when they were made of this walker file {@code walk}, {@code overlay} and
+     * {@code sites}; else null.
+     */
+    public static Map<String, Path> given(Path dir, String key, Path walk, byte[] overlay, byte[] sites)
+            throws IOException {
+        Map<String, Path> files = new LinkedHashMap<>();
+        for (String part : HOSTED) {
+            files.put(part, dir.resolve(key + "." + part));
+        }
+        for (String part : INPUTS) {
+            files.put(part, dir.resolve(key + "." + part));
+        }
+        for (Path f : files.values()) {
+            if (!Files.isRegularFile(f)) {
+                return null;
+            }
+        }
+        boolean same = Files.mismatch(files.get("in-walk"), walk) == -1
+                && Arrays.equals(Files.readAllBytes(files.get("in-overlay")), overlay)
+                && Arrays.equals(Files.readAllBytes(files.get("in-sites")), sites);
+        if (!same) {
+            return null;
+        }
+        INPUTS.forEach(files::remove);
         return files;
     }
 

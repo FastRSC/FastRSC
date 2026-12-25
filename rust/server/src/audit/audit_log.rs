@@ -1,8 +1,8 @@
 //! `fastrsc.server.audit.AuditLog`, the game thread's half: a world's audit log (docs/item-integrity.md §14.6): what
 //! passed between characters, what each save covered and how the store answered it, and, where the world asks for
 //! it, every change of an inventory, a bank or what is worn. A file per world and hour,
-//! `<dir>/<world's name>-<yyyyMMdd>-<HH>.audit` (UTC), appended to and gzipped once its hour is over: a deliberate
-//! deviation (design §2, D-audit-log).
+//! `<dir>/<world's name>-<yyyyMMdd>-<HH>.audit` (UTC), appended to and gzipped once its hour is over:
+//! a deliberate deviation (design §2, D-audit-log).
 //!
 //! The game thread appends records, and [`AuditLog::flush`] formats them and hands the bytes to the log's file
 //! ([`AuditFile`], the host's writer thread: `host::audit_writer`), which writes each flush in order, so the game

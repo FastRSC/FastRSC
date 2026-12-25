@@ -1,0 +1,19 @@
+# The Dwarven ring, a ring whose appearance is no morph's, wielded from the inventory on a world without the equipment
+# tab, between a wielded helmet and a wielded body: leaving the morph puts back each wielded item of a shown slot in the
+# inventory's order and skips the ring's own slot, a deliberate deviation (design §2, U253), so the wield's plugin
+# finishes and sends the equipment stats. Then the helmet taken off.
+world uranium.conf 0
+content
+player 0 120 648 10009
+inv 0 104 1 0 1
+inv 0 1320 1 0 0
+inv 0 117 1 0 1
+worn 0 5 70
+worn 0 1 28
+watch 120 648
+dump
+tick 1
+in 0 Equip ITEM_EQUIP_FROM_INVENTORY 1
+tick 2
+in 0 Equip ITEM_UNEQUIP_FROM_INVENTORY 0
+tick 2

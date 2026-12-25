@@ -70,6 +70,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     static final int ACCOUNT_PERM_DISABLED = 12;
     static final int WORLD_IS_FULL = 14;
     static final int NEED_MEMBERS_ACCOUNT = 15;
+    static final int LOGINSERVER_OFFLINE = 16;
     static final int WORLD_DOES_NOT_ACCEPT_NEW_PLAYERS = 24;
     static final int RECONNECT_SUCCESSFUL = 1;
     static final int USER = 10;
@@ -2764,8 +2765,15 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     static final int INAPPROPRIATE = 1;
     static final int RELEASED = 3;
 
-    /** A login's read of its account and, for an account found, its password checked against it off the game thread. */
-    private record Read(Optional<CharacterStore.ForLogin> account, boolean matches) {}
+    /**
+     * A login's read of its account and, for an account found, its password checked against it off the game thread, or,
+     * {@code heldBack}, left unchecked for the guesses that refused it.
+     */
+    private record Read(Optional<CharacterStore.ForLogin> account, boolean matches, boolean heldBack) {
+        Read(Optional<CharacterStore.ForLogin> account, boolean matches) {
+            this(account, matches, false);
+        }
+    }
 
     /**
      * The account and its login data in one store call, and the password checked right after them off the game thread,
@@ -2823,12 +2831,16 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         if (mapLogin(r)) {
             return store.loadForLogin(username, null).thenApply(read -> new Read(read, read.isPresent()));
         }
+        // The guesses as the read is asked, which the read's thread may hold the password check back for (D-guesses-first).
+        fastrsc.server.net.PacketFilter.Guesses guesses = filter.guesses(r.session().connection.hostAddress(), usernameToHash(username));
         // A hosted seat's token is a hosted bot's, which nothing else opens: a deliberate deviation (design §2, D-hosted-engine).
         return store.loadForLogin(username, tokenOnly(r) ? SessionTokens.lookup(r.password()) : null,
                 r.session().connection.hosted()).thenCompose(read -> read.isEmpty()
                 ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, false))
                 : read.get().token() ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, true))
                 : noPassword(r) ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, false))
+                : guesses.refuse(adminGroup(read.get().row()), read.get().row().lastIp())
+                ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, false, true))
                 : Hashing.run(() -> VerifiedPasswords.PROCESS.check(r.password(), read.get().data().salt(), read.get().data().password()))
                         .thenApply(matches -> new Read(read, matches)));
     }
@@ -2882,6 +2894,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         Optional<CharacterRow> found = got == null ? Optional.empty() : got.account().map(CharacterStore.ForLogin::row);
         if (e != null) {
             unsuccessful(r, e, done);
+        } else if (found.isPresent() && got.heldBack()) {
+            heldBack(r, username, found, got.account().map(CharacterStore.ForLogin::data), asked, done);
         } else if (found.isPresent()) {
             checked(r, username, found, got.account().map(CharacterStore.ForLogin::data), NOT_RENAMED, got.matches(), asked, done);
         } else {
@@ -2959,6 +2973,10 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     /** The password of the account found, checked off the game thread live, against the login data read with it. */
     private void withPassword(LoginRequest r, String username, Optional<CharacterRow> found, Optional<CharacterStore.LoginData> data,
             int changeType, long asked, Runnable done) {
+        if (!noPassword(r) && guessesRefuse(r, username, found)) {
+            validate(r, username, found, data, changeType, false, asked, done);
+            return;
+        }
         var check = noPassword(r) ? java.util.concurrent.CompletableFuture.completedFuture(false)
                 : Hashing.run(() -> VerifiedPasswords.PROCESS.check(r.password(), salt(data), password(found.get(), data)));
         handoff.then(check, (matches, e2) -> {
@@ -2986,6 +3004,10 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     /** {@code getPlayerLoginDataByFormerName("$" + username)} and its password (LoginRequest.java:189-198). */
     private void released(LoginRequest r, String username, Optional<CharacterRow> found, Optional<CharacterStore.LoginData> data,
             long asked, Runnable done) {
+        if (guessesRefuse(r, username, found)) {
+            validate(r, username, found, data, NOT_RENAMED, false, asked, done);
+            return;
+        }
         handoff.then(store.loginDataByFormerName("$" + username), (former, e) -> {
             if (e != null) {
                 unsuccessful(r, e, done);
@@ -3011,6 +3033,35 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 });
             }
         });
+    }
+
+    /**
+     * A login read with its password left unchecked, the guesses refusing it as it was read: refused as {@link #validate}
+     * refuses it while they still do, else read and checked again as a login asked now.
+     */
+    private void heldBack(LoginRequest r, String username, Optional<CharacterRow> found, Optional<CharacterStore.LoginData> data,
+            long asked, Runnable done) {
+        if (guessesRefuse(r, username, found)) {
+            validate(r, username, found, data, NOT_RENAMED, false, asked, done);
+        } else {
+            process(r, null, done);
+        }
+    }
+
+    /**
+     * Whether the guesses refuse {@code r}, a password login of {@code found} by {@code username} or of no account:
+     * {@link #validate}'s first test. A password login they refuse has no password checked, neither its account's nor a
+     * former name's, which the account a former name leads to, an admin's, would pass.
+     * A deliberate deviation (design §2, D-guesses-first).
+     */
+    private boolean guessesRefuse(LoginRequest r, String username, Optional<CharacterRow> found) {
+        long account = found.isPresent() ? usernameToHash(username) : fastrsc.server.net.PacketFilter.NO_ACCOUNT;
+        return !tokenOnly(r) && filter.guesses(r.session().connection.hostAddress(), account)
+                .refuse(found.isPresent() && adminGroup(found.get()), found.map(CharacterRow::lastIp).orElse(null));
+    }
+
+    private static boolean adminGroup(CharacterRow row) {
+        return row.groupId() == OWNER || row.groupId() == ADMIN;
     }
 
     private static String salt(Optional<CharacterStore.LoginData> data) {
@@ -3047,7 +3098,8 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         boolean admin = filter.isHostAdmin(ip) || group == OWNER || group == ADMIN;
         int refusal = 0;
         // A host's password guesses hold its password logins alone: a deliberate deviation (design §2, D-bot-logins).
-        if (!tokenOnly(r) && filter.guessesExceeded(ip, admin)) {
+        // An account's hold them too (D-account-guesses).
+        if (guessesRefuse(r, username, found)) {
             refusal = LOGIN_ATTEMPTS_EXCEEDED;
         } else if (filter.isHostIpBanned(ip) && !admin) {
             refusal = ACCOUNT_TEMP_DISABLED;
@@ -3126,6 +3178,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         if (!matches) {
             if (!tokenOnly(r)) {
                 filter.addPasswordAttempt(ip);
+                filter.addAccountGuess(usernameToHash(username));
             }
             answer(r, INVALID_CREDENTIALS, row, NOT_RENAMED);
             done.run();
@@ -3332,6 +3385,11 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
 
     /** {@code validateLogin}'s database failure: {@code LOGIN_UNSUCCESSFUL}, 0 (LoginRequest.java:281-284). */
     private void unsuccessful(LoginRequest r, Throwable e, Runnable done) {
+        if (cause(e) instanceof Hashing.Busy) {
+            answer(r, LOGINSERVER_OFFLINE, null, NOT_RENAMED);
+            done.run();
+            return;
+        }
         log.accept("Database Exception during validateLogin: " + cause(e));
         answer(r, 0, null, NOT_RENAMED);
         done.run();
@@ -4015,9 +4073,18 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         }
         String compatible = compatible(plain, salt);
         if (!isBcrypt(stored)) {
-            return compatible.equals(stored);
+            return sameText(compatible, stored);
         }
         return BCrypt.checkpw(compatible, stored);
+    }
+
+    /** {@code a.equals(b)} in time that depends on the texts' lengths alone, not on where they first differ. */
+    static boolean sameText(String a, String b) {
+        int diff = a.length() ^ b.length();
+        for (int i = 0, n = Math.max(a.length(), b.length()); i < n; i++) {
+            diff |= (i < a.length() ? a.charAt(i) : 0) ^ (i < b.length() ? b.charAt(i) : 0);
+        }
+        return diff == 0;
     }
 
     /** {@code bcryptTest} (DataConversions.java:41-42): whether a stored password is a bcrypt hash. */

@@ -58,7 +58,7 @@ class WebMainTest {
         assertEquals("public, max-age=31536000, immutable", js.headers().firstValue("Cache-Control").orElse(""));
         JsonNode realms = WebFixture.MAPPER.readTree(f.get("/api/realms").body());
         assertEquals("radium", realms.get(0).path("key").asString(), realms.toString());
-        assertNull(Objects.requireNonNull(f.web).http(), "no admin API unless asked for");
+        assertNull(f.admin(), "no admin API unless asked for");
     }
 
     @Test
@@ -415,10 +415,10 @@ class WebMainTest {
         Files.writeString(dir.resolve("admin-secret"), "s".repeat(40) + "\n");
         f = new WebFixture(dir, "admin.bind = 127.0.0.1", "admin.port = 0", "admin.secret_file = admin-secret");
         f.start();
-        var api = Objects.requireNonNull(f.web).http();
+        var api = f.admin();
         assertNotNull(api, "asked for: served");
         HttpResponse<String> health = f.http.send(
-                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + api.address().getPort() + "/v1/accounts/Kestrel"))
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + api.getPort() + "/v1/accounts/Kestrel"))
                         .header("Authorization", "Bearer " + "s".repeat(40))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());

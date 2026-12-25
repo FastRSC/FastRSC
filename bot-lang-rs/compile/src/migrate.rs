@@ -140,6 +140,18 @@ pub const MIGRATIONS: &[Migration] = &[
         rescales: false,
         edits: bot_memory_gone,
     },
+    Migration {
+        note: "buyOne(items, keeper, x, y) → buyOne(items, shop): a shop of the library's Shop, or one's own",
+        covers: &["library.buyOne"],
+        rescales: false,
+        edits: library_buy_one,
+    },
+    Migration {
+        note: "a bank's rectangles are its areas: Bank.NAME.x0 → Bank.NAME.areas[0].x0, the one its tile is in",
+        covers: &["Bank.x0", "Bank.x1", "Bank.y0", "Bank.y1"],
+        rescales: false,
+        edits: bank_areas,
+    },
 ];
 
 /// The bot API's version: the migrations' count.
@@ -545,6 +557,90 @@ fn bot_memory_gone(program: &Program, edits: &mut Edits) {
     bot_members(program, edits, &["botMemory"], |edits, m| {
         edits.stuck(m.at, m.end, "bot.botMemory is gone: share through bot.worldMemory".to_owned())
     });
+}
+
+/// 11: the library's `buyOne` takes a shop, its keepers, tile and the camp whose coins pay for it, where it took a keeper
+/// and a tile and fought any goblin in view for its coins: a call of the four arguments is stuck, as no shop's camp keeps
+/// what it did.
+fn library_buy_one(program: &Program, edits: &mut Edits) {
+    let mut names: Vec<&str> = Vec::new();
+    for s in &program.body {
+        let Statement::ImportDeclaration(d) = s else { continue };
+        if d.source.value != crate::modules::LIBRARY {
+            continue;
+        }
+        for sp in d.specifiers.iter().flatten() {
+            let ImportDeclarationSpecifier::ImportSpecifier(sp) = sp else { continue };
+            if sp.imported.name() == "buyOne" {
+                names.push(sp.local.name.as_str());
+            }
+        }
+    }
+    if !names.is_empty() {
+        BuyOneCalls { names: &names, edits }.visit_program(program);
+    }
+}
+
+/// The calls of `buyOne` with a keeper and a tile, by the names it is imported as.
+struct BuyOneCalls<'n, 'e> {
+    names: &'n [&'n str],
+    edits: &'e mut Edits,
+}
+
+impl<'a> Visit<'a> for BuyOneCalls<'_, '_> {
+    fn visit_call_expression(&mut self, c: &CallExpression<'a>) {
+        if let Expression::Identifier(id) = &c.callee
+            && self.names.contains(&id.name.as_str())
+            && c.arguments.len() == 4
+        {
+            let why = "buyOne takes a shop: buyOne(items, Shop.GERRANT)".to_owned();
+            return self.edits.stuck(c.span.start, c.span.end, why);
+        }
+        walk::walk_call_expression(self, c);
+    }
+}
+
+/// 12: a bank holds each of the server's rectangles of it (`areas`, the one its tile is in first), where it held that
+/// one alone (`x0`, `y0`, `x1`, `y1`): a read of one of a bank the library's `Bank` names (`Bank.ZANARIS.x0`) reads its
+/// first area's. A bank read otherwise (a variable of type `Bank`) is not known for one here; it no longer compiles.
+fn bank_areas(program: &Program, edits: &mut Edits) {
+    let mut names: Vec<&str> = Vec::new();
+    for s in &program.body {
+        let Statement::ImportDeclaration(d) = s else { continue };
+        if d.source.value != crate::modules::LIBRARY {
+            continue;
+        }
+        for sp in d.specifiers.iter().flatten() {
+            let ImportDeclarationSpecifier::ImportSpecifier(sp) = sp else { continue };
+            if sp.imported.name() == "Bank" {
+                names.push(sp.local.name.as_str());
+            }
+        }
+    }
+    if !names.is_empty() {
+        BankCorners { names: &names, edits }.visit_program(program);
+    }
+}
+
+/// The reads of a corner of a bank the library's `Bank` names, by the names `Bank` is imported as.
+struct BankCorners<'n, 'e> {
+    names: &'n [&'n str],
+    edits: &'e mut Edits,
+}
+
+impl<'a> Visit<'a> for BankCorners<'_, '_> {
+    fn visit_static_member_expression(&mut self, s: &StaticMemberExpression<'a>) {
+        if ["x0", "y0", "x1", "y1"].contains(&s.property.name.as_str())
+            && let Expression::StaticMemberExpression(bank) = &s.object
+            && let Expression::Identifier(id) = &bank.object
+            && self.names.contains(&id.name.as_str())
+        {
+            let at = s.property.span.start;
+            self.edits.place([(at, at, "areas[0].".to_owned())]);
+            return;
+        }
+        walk::walk_static_member_expression(self, s);
+    }
 }
 
 /// The calls of `packed` and `openBank`, by the names they are imported as, and the reads of `arrives`.

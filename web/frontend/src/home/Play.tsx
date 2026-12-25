@@ -1,14 +1,15 @@
 import {useState, type MouseEvent, type ReactNode} from "react";
-import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {type Me, type Realm, type World} from "./api";
 import {FULL, PLAY} from "./content";
 import {RealmSwitch} from "./RealmSwitch";
 import {PageIcon} from "./icons";
 import {SYSTEMS, busiestUnknown, defaultWorld, detectOs, launcherFor, type Os} from "./logic";
 import {num} from "./numbers";
-import {follow, plainClick} from "./router";
+import {plainClick} from "./router";
 import {Sk} from "./Skeleton";
 import {WorldList} from "./WorldList";
+import {PageHead} from "../ui/PageHead";
+import {Empty} from "../ui/Empty";
 
 /**
  * A realm's play page: its worlds to pick from, the busiest picked first, and three big cards for the world picked:
@@ -55,28 +56,30 @@ export function Play({
     if (realm == null || world == null) {
         return (
             <main className="pl-page">
-                <section className="card pl-card">
-                    <p className="muted">{asked != null ? `No world ${asked}.` : "No such realm."}</p>
+                <section className="card">
+                    <Empty>{asked != null ? `No world ${asked}.` : "No such realm."}</Empty>
                 </section>
             </main>
         );
     }
     return (
         <main className="pl-page">
-            <div className="page-head pl-head">
-                <a className="btn ghost icon" href="/" onClick={follow} aria-label="Home">
-                    <Icon name="back" />
-                </a>
-                <RealmSwitch
-                    realms={realms}
-                    shown={realm.key}
-                    href={(r) =>
-                        `/worlds/${encodeURIComponent(r)}` +
-                        (character != null ? `?c=${encodeURIComponent(character)}` : "")
-                    }
-                />
-                <h1 className="num">World {world}</h1>
-                <span className="spacer" />
+            <PageHead
+                className="pl-head"
+                back={{href: "/", label: "Home"}}
+                title={`World ${world}`}
+                titleClass="num"
+                of={
+                    <RealmSwitch
+                        realms={realms}
+                        shown={realm.key}
+                        href={(r) =>
+                            `/worlds/${encodeURIComponent(r)}` +
+                            (character != null ? `?c=${encodeURIComponent(character)}` : "")
+                        }
+                    />
+                }
+            >
                 {countToCome && (
                     <span className="chip" aria-hidden>
                         <Sk w={36} />
@@ -88,7 +91,7 @@ export function Play({
                         <b className="num">{w.full ? FULL : num(w.players)}</b>
                     </span>
                 )}
-            </div>
+            </PageHead>
             <div className={"pl-split" + (newAccount != null ? " with-new" : "")}>
                 <section className="card pl-worlds" aria-label="Worlds">
                     <WorldList realm={realm} worlds={worlds} selected={world} />

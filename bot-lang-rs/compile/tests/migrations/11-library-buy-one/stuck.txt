@@ -1,0 +1,1 @@
+buyOne(ItemId.BRONZE_PICKAXE, NpcId.BOB, 124, 669): buyOne takes a shop: buyOne(items, Shop.GERRANT)

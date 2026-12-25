@@ -186,7 +186,7 @@ public final class BobMapCampGenerator {
         NavPolicy policy = clickOnly(pf, facts);
 
         List<Location> banks = Location.BANKS.stream()
-                .filter(l -> l.chest() == null && !l.quickBankOnly() && l.existsIn(env))
+                .filter(l -> l.chest() == null && l.existsIn(env))
                 .toList();
         int[][] goals = new int[banks.size()][];
         for (int i = 0; i < goals.length; i++) {

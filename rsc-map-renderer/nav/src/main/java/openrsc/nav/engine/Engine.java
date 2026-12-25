@@ -1568,8 +1568,43 @@ public final class Engine implements Planner {
     private GoalLabels goalLabels(Point goal, Klass k) {
         GoalKey key = new GoalKey((long) goal.y() * CollisionMap.WIDTH + goal.x(), k.key);
         Kept held = goalLabels.getIfPresent(key);
-        return (GoalLabels) (held != null ? held : goalLabels.get(key, _ -> computeGoalLabels(goal, k)));
+        if (held != null) {
+            return (GoalLabels) held;
+        }
+        GoalMemo memo = goalMemoTl.get();
+        if (!memo.open) {
+            return (GoalLabels) goalLabels.get(key, _ -> computeGoalLabels(goal, k));
+        }
+        for (int i = 0; i < memo.keys.length; i++) {
+            if (key.equals(memo.keys[i])) {
+                return memo.labels[i];
+            }
+        }
+        GoalLabels g = (GoalLabels) goalLabels.get(key, _ -> computeGoalLabels(goal, k));
+        memo.keys[memo.next] = key;
+        memo.labels[memo.next] = g;
+        memo.next = (memo.next + 1) % memo.keys.length;
+        return g;
     }
+
+    /**
+     * The goal labels one plan has asked for, held until it returns: its candidates ask for the same few again and
+     * again, which a store that keeps nothing would build each time.
+     */
+    private static final class GoalMemo {
+        final GoalKey[] keys = new GoalKey[4];
+        final GoalLabels[] labels = new GoalLabels[4];
+        int next;
+        boolean open;
+
+        void clear() {
+            Arrays.fill(keys, null);
+            Arrays.fill(labels, null);
+            next = 0;
+        }
+    }
+
+    private final ThreadLocal<GoalMemo> goalMemoTl = ThreadLocal.withInitial(GoalMemo::new);
 
     private GoalLabels computeGoalLabels(Point goal, Klass k) {
         {
@@ -3400,6 +3435,28 @@ public final class Engine implements Planner {
         return byName.getOrDefault(transport, List.of(transport));
     }
 
+    private volatile Map<String, Set<String>> policyKeysByName;
+
+    @Override
+    public @Nullable Set<String> policyKeysOf(String transport) {
+        Map<String, Set<String>> byName = policyKeysByName;
+        if (byName == null) {
+            Map<String, Set<String>> building = new HashMap<>(names.length);
+            for (int i = 0; i < names.length; i++) {
+                Set<String> keys = building.computeIfAbsent(names[i], _ -> new HashSet<>());
+                for (String[] tier : policyKeys[i]) {
+                    keys.addAll(Arrays.asList(tier));
+                }
+            }
+            byName = new HashMap<>(building.size());
+            for (Map.Entry<String, Set<String>> e : building.entrySet()) {
+                byName.put(e.getKey(), Set.copyOf(e.getValue()));
+            }
+            policyKeysByName = byName;
+        }
+        return byName.get(transport);
+    }
+
     @Override
     public @Nullable Prereq gateOf(String transport) {
         Map<String, Prereq> byName = gatesByName;
@@ -3415,8 +3472,16 @@ public final class Engine implements Planner {
 
     @Override
     public PlanResult plan(PlanRequest request) {
+        GoalMemo memo = goalMemoTl.get();
+        boolean outermost = !memo.open;
+        memo.open = true;
         try (ScratchPool.Lease<Scratch> lease = scratch.open()) {
             return planLeased(request);
+        } finally {
+            if (outermost) {
+                memo.open = false;
+                memo.clear();
+            }
         }
     }
 

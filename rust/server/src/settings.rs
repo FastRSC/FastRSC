@@ -66,12 +66,12 @@ pub struct Settings {
     /// `auction_max_listings_per_item`: the most listings of one item id, noted or not, a seller may have at once,
     /// 0 for any number, as upstream, unless set (D-auction-bounds).
     pub auction_max_listings_per_item: i32,
-    /// `token_joins_per_tick`: the token logins a tick admits, in hosted seats' joins, a deliberate deviation
-    /// (design §2, D-bot-logins).
+    /// `token_joins_per_tick`: the token logins a tick admits, in hosted seats' joins,
+    /// a deliberate deviation (design §2, D-bot-logins).
     pub token_joins_per_tick: i32,
     /// `sessions_per_character`: how many sessions one character may have on a world at once, a login of a
-    /// character in the world here attaching while it has fewer; 1, upstream's one session, unless set. A deliberate
-    /// deviation (design §2, D-attach).
+    /// character in the world here attaching while it has fewer; 1, upstream's one session, unless set.
+    /// A deliberate deviation (design §2, D-attach).
     pub sessions_per_character: i32,
 }
 

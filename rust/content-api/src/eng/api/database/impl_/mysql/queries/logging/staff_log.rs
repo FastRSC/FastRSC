@@ -10,9 +10,8 @@ use crate::fault::Result;
 use fastrsc_server::model::{GameWorld, PlayerId};
 use fastrsc_server::persist::game_log_row::{GameLogRow, Table, Value};
 
-/// A player's address as a row records it: its current one, and 0.0.0.0, which names no host, for an
-/// operator-local session's, as every other row of its address has it, a deliberate deviation (design §2,
-/// D-public-clients).
+/// A player's address as a row records it: its current one, and 0.0.0.0, which names no host, for an operator-local
+/// session's, as every other row of its address has it, a deliberate deviation (design §2, D-public-clients).
 fn recorded_ip(w: &GameWorld, p: PlayerId) -> std::result::Result<String, fastrsc_server::fault::Fault> {
     let player = w.player(p);
     if player.operator_local {

@@ -37,6 +37,9 @@ pub fn drop_table_new(cx: &Cx) -> Result<DropTable> {
 
 fn push(cx: &Cx, this: DropTable, drop: Drop, weight: i32) -> Result<()> {
     let t = table(cx, this)?;
+    if matches!(drop, Drop::Table { .. }) {
+        crate::regions::escaped();
+    }
     t.drops.borrow_mut().push(drop);
     t.total_weight.set(t.total_weight.get().wrapping_add(weight));
     Ok(())

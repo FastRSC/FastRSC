@@ -45,6 +45,3 @@
 .ov .pk-row[data-selected] {
     background: var(--ov-selected);
 }
-.ov .pk-none {
-    padding: 8px 14px;
-}

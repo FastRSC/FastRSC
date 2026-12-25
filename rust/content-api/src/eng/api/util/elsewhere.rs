@@ -53,6 +53,8 @@ pub(crate) fn on(
     w: &mut GameWorld,
     run: impl FnOnce(&Cx) -> Result<()>,
 ) -> std::result::Result<(), fastrsc_server::Fault> {
+    // What it hands the engine for later holds content's callbacks, and what they hold.
+    crate::regions::escaped();
     at.lend(w, || run(at)).map_err(|f| f.to_engine())
 }
 
@@ -69,6 +71,8 @@ pub fn change(
     change: CharacterStoreAccountChange,
     then: impl Fn(&Cx, CharacterStoreChangeOutcome) -> Result<()> + 'static,
 ) -> Result<()> {
+    // What it hands the engine for later holds content's callbacks, and what they hold.
+    crate::regions::escaped();
     let asked = records::account_change_of(cx, change)?.as_ref().clone();
     let at = answering(cx);
     let reminder = out_of_reach(at.clone(), staff);
@@ -97,6 +101,8 @@ pub fn command(
     held_only: bool,
     lines: List<String>,
 ) -> Result<CharacterStoreAccountChange> {
+    // What it hands the engine for later holds content's callbacks, and what they hold.
+    crate::regions::escaped();
     let issuer = staff.get_username(cx)?;
     let mut flags = Vec::new();
     for k in keys.to_vec() {
@@ -126,6 +132,8 @@ pub fn rename(
     lines: List<String>,
     then: impl Fn(&Cx, CharacterStoreRenamed) -> Result<()> + 'static,
 ) -> Result<()> {
+    // What it hands the engine for later holds content's callbacks, and what they hold.
+    crate::regions::escaped();
     let rename = records::rename_of(cx, r)?.as_ref().clone();
     let how = Renaming::park(lines.to_vec(), staff.get_username(cx)?);
     let at = answering(cx);
@@ -137,6 +145,8 @@ pub fn rename(
 /// `tellOtherCharacters` (Elsewhere.java:69-75): a mute's `lines` for the account `name`'s user's other characters,
 /// wherever a world holds them: the mute is the user's, a deliberate deviation (design §2, D-user-state).
 pub fn tell_other_characters(cx: &Cx, staff: Player, name: &str, lines: List<String>) -> Result<()> {
+    // What it hands the engine for later holds content's callbacks, and what they hold.
+    crate::regions::escaped();
     if lines.is_empty() {
         return Ok(());
     }
@@ -158,6 +168,8 @@ pub fn ban(
     minutes: i64,
     reply: impl Fn(&Cx, String) -> Result<()> + 'static,
 ) -> Result<()> {
+    // What it hands the engine for later holds content's callbacks, and what they hold.
+    crate::regions::escaped();
     crate::eng::api::database::game_database::ban_elsewhere(cx, name, staff, minutes, std::rc::Rc::new(reply))
 }
 

@@ -12,25 +12,39 @@ members = [
     "bot-lang-rs/compile",
     "launcher-rs",
     "launcher-gui-rs",
+    "rust/account-data",
     "rust/addresses",
     "rust/admin",
     "rust/backbone",
     "rust/bot-transport",
     "rust/botlink",
+    "rust/client-render",
     "rust/content",
     "rust/content-api",
     "rust/content/crates/*",
     "rust/daemon",
     "rust/engine-link",
+    "rust/frec",
+    "rust/game-data",
+    "rust/http",
+    "rust/imageio",
     "rust/importer",
     "rust/java",
+    "rust/live-map",
     "rust/load",
     "rust/map",
+    "rust/map-bake",
+    "rust/map2d",
+    "rust/nav",
     "rust/net",
     "rust/prelogin",
+    "rust/realm-bake",
+    "rust/realm-http",
     "rust/replay-control",
     "rust/server",
+    "rust/web",
     "rust/world",
+    "rust/world3d-bake",
 ]
 exclude = ["bot-lang-rs/fuzz", "launcher-rs/fuzz", "rust/vendor/tokio-postgres"]
 
@@ -64,12 +78,13 @@ debug = 0
 strip = true
 
 # The deployment's binaries as the box runs them (rust/build.gradle.kts, deploymentBinaries): whole-program optimised,
-# for the box's CPU (-Pfastrsc.deploy.cpu), with line tables for a crash's backtrace.
+# for the box's CPU (-Pfastrsc.deploy.cpu), with the inlined frames a crash's backtrace, a sampling profiler and
+# eu-stack show.
 [profile.deploy]
 inherits = "release"
 lto = "fat"
 codegen-units = 1
-debug = "line-tables-only"
+debug = 1
 
 # The modules the lab's pages load (bot-lang-rs/build.gradle.kts): the bot language's compiler, small, with the runtime
 # in it fast; the walker fast. With WebAssembly's SIMD (.cargo/config.toml), which every browser runs.
@@ -102,6 +117,40 @@ opt-level = 2
 
 [profile.dev.package.fastrsc-server]
 opt-level = 2
+
+# The map's bake reads a whole world and draws and deflates every floor at full size, tile pyramids and all: its
+# crates optimised, as the world's loaders are.
+[profile.dev.package.fastrsc-game-data]
+opt-level = 2
+
+[profile.dev.package.fastrsc-account-data]
+opt-level = 2
+
+[profile.dev.package.fastrsc-map2d]
+opt-level = 2
+
+[profile.dev.package.fastrsc-map-bake]
+opt-level = 2
+
+[profile.dev.package.fastrsc-nav]
+opt-level = 2
+
+[profile.dev.package.fastrsc-imageio]
+opt-level = 2
+
+# The client's renderer and the 3D bake over it are translated from Java with its int arithmetic written with the plain
+# operators: built with the checks off in every profile, and optimised, as each bake draws thousands of frames. Their
+# tests/wrap.rs fails where the checks are on.
+[profile.dev.package.fastrsc-client-render]
+opt-level = 2
+overflow-checks = false
+[profile.release.package.fastrsc-client-render]
+overflow-checks = false
+[profile.dev.package.fastrsc-world3d-bake]
+opt-level = 2
+overflow-checks = false
+[profile.release.package.fastrsc-world3d-bake]
+overflow-checks = false
 
 # The bot language's tests read a large corpus: its parser optimised.
 [profile.dev.package.serde_json]

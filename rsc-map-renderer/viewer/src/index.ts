@@ -12,7 +12,7 @@ export {OVERLAY_BAND, boxPerimeter, drapeGate, overlay} from "./World3DOverlays"
 export {fetchFloorComponents} from "./World3DComponents";
 export type {FloorComponents} from "./World3DComponents";
 export type {OverlayContext, ViewerOverlay} from "./World3DOverlays";
-export {pathOverlay, predictedOverlay} from "./World3DPaths";
+export {dashed, pathOverlay, predictedOverlay, screenFloor} from "./World3DPaths";
 export {transportsOverlay} from "./World3DTransports";
 export type {TransportMarks} from "./World3DTransports";
 export {
@@ -99,7 +99,7 @@ export type {PlannerSessionBot} from "./planner/usePlannerSession";
 export {useDefaultPolicy} from "./planner/useDefaultPolicy";
 export {stateFromAccount} from "./planner/accountState";
 export type {PlannerAccountView} from "./planner/accountState";
-export {fetchPlannerInputs, httpPlannerHost, planRoute} from "./planner/httpPlannerHost";
+export {fetchPlannerInputs, httpPlannerHost, planRoute, previewRoute} from "./planner/httpPlannerHost";
 export {usePlannerUrlSync} from "./planner/plannerUrl";
 export {routeEndsOverlay} from "./planner/routeEndsOverlay";
 export {ItemIcon, ITEM_GAME_SCALE, getItemAtlas, preloadItemAtlas} from "./ItemIcon";

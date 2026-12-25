@@ -2807,6 +2807,12 @@ final class RustEmit {
             count("comparison with null of what is never null: constant");
             return String.valueOf(!eq);
         }
+        if ((freshPoint(l) && plainPoint(r)) || (freshPoint(r) && plainPoint(l))) {
+            // A mob's getLocation makes a new Point each call (content-api Player.java:98-100, Npc.java:53-55), so
+            // no other reference is it; the Rust Point is its tile, so == there would compare the tiles.
+            count("a point compared by reference with a mob's new location: never the same");
+            return String.valueOf(!eq);
+        }
         Ty lt = ty(l);
         Ty rt = ty(r);
         String op = eq ? " == " : " != ";
@@ -2836,6 +2842,27 @@ final class RustEmit {
             lv = "Some(" + lv + ")";
         }
         return lv + op + rv;
+    }
+
+    private static final String POINT = "fastrsc.content.api.model.Point";
+    private static final java.util.Set<String> MOBS = java.util.Set.of("fastrsc.content.api.model.entity.Mob",
+            "fastrsc.content.api.model.entity.player.Player", "fastrsc.content.api.model.entity.npc.Npc");
+
+    /** A mob's {@code getLocation()}: a Point made by the call, never null. */
+    private boolean freshPoint(Expression e) {
+        if (e instanceof EnclosedExpr p) {
+            return freshPoint(p.getInner());
+        }
+        return e instanceof MethodCallExpr c && c.getNameAsString().equals("getLocation") && c.getArguments().isEmpty()
+                && c.getScope().isPresent() && MOBS.contains(m.typeOf(c.getScope().get()).describe());
+    }
+
+    /** A Point read with no effect to keep: a name, a field, or a mob's location. */
+    private boolean plainPoint(Expression e) {
+        if (e instanceof EnclosedExpr p) {
+            return plainPoint(p.getInner());
+        }
+        return (e instanceof NameExpr || e instanceof FieldAccessExpr || freshPoint(e)) && m.typeOf(e).describe().equals(POINT);
     }
 
     // ---- calls

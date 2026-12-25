@@ -2,20 +2,29 @@
 // CHECK_SHARDS shards, CHECK_SHARD its number, over the same tree and arguments, so each works out the same deal.
 //
 // The work of the task graph is dealt out in units: a test task, or, when it weighs over a sixth of a shard's share,
-// each of its test classes (a top-level class with its nested ones); and each project's other tasks that no test task
-// needs, together. A unit costs a shard its own weight and the run times of the tasks it needs that the shard does not
-// run yet, shared by its processors; a shard ends no sooner than its test tasks of one project, which Gradle runs one
-// after another. The units go out dearest first, each to the shard where it would end soonest, the tasks it needs that
-// the shard lacks counted twice, so units that need the same costly tasks (the website's pages, for :web:test's
-// classes) go to the same shard. The test tasks that read the rscplus archives go together, whole, so one runner
-// fetches them.
+// each of its test classes its filter selects (a top-level class with its nested ones); and each project's other tasks that no test task
+// needs, together, but each that takes OWN_UNIT seconds or more, a unit of its own (a lifecycle task, check or build,
+// does not take another unit's task along). A unit costs a shard its own weight and the run times of the tasks it needs
+// that the shard does not run yet, shared by its processors; and a shard ends no sooner than the latest end of a task
+// it runs, each starting once those it needs have ended, nor than any of its lanes, the tasks that run one after
+// another whatever its processors: one project's (Gradle runs one task of a project at a time; a test task for about
+// its classes' seconds over the classes it runs at once, or its longest class), one cargo build directory's (a target
+// directory's profile folder, which cargo locks while it builds), and one build service's with a bound on its users
+// (the bot's forked JVMs, TeaVM's compiles). The units go out dearest first, each to the shard where it would end
+// soonest, the tasks it needs that the shard lacks counted twice, so units that need the same costly tasks (the
+// website's pages, for :web:test's classes) go to the same shard. The test tasks that read the rscplus archives go
+// together, whole, so one runner fetches them.
 //
 // Weights are seconds of a shard's wall time, from tools/checks/test-times.tsv of the tree (-Pchecks.times another):
 //   <task path> <class> <seconds> [<longest>]
 //                                   a test class's seconds in its JVMs (with its nested classes, the longest of which
 //                                   takes <longest>), of which a shard runs about PARALLEL at once; a class not there
-//                                   weighs its task's median, one not named like a test nothing
-//   <task path> + <seconds>         another task's own run time; one not there weighs nothing
+//                                   weighs its task's median, one not named like a test nothing. A CPU-bound test
+//                                   task's (checks.cpuBound, the bot's integration tests) hold every processor of the
+//                                   shard while its run there lasts: a class costs what it adds to that run
+//                                   (shard.gradle)
+//   <task path> + <seconds>         another task's own run time; one not there weighs UNWEIGHED when it starts a
+//                                   process (an Exec, a JavaExec: a cargo build, a bake), else nothing
 //
 // A shard runs what it was dealt and what that needs; every other task of the graph is disabled. A task split by class
 // runs on each shard dealt a class of it, the class files of the others' classes excluded; a class file of no known
@@ -27,7 +36,8 @@
 // inputs match one a trusted run saved (the lab's cache, docs/checks.md §5), unless the build says never (the soaks, the
 // browser tests) or CHECK_FRESH (-Pchecks.fresh, gh-check full --no-cache) is set: then every test runs.
 //
-// CHECK_PLAN names a directory for plan.txt, the deal, and deal.tsv, every unit's shard, weight and cost alone;
+// CHECK_PLAN names a directory for plan.txt, the deal (each shard's end by the times and what bounds it, this shard's
+// lanes of OWN_UNIT seconds or more and its unweighed tasks), and deal.tsv, every unit's shard, weight and cost alone;
 // inputs.txt, the paths under the home directory that this shard's test tasks and other forked JVMs (a JavaExec's -D
 // paths) read; split.txt, the test tasks split by class; projects.tsv,
 // each project's directory and path; and tasks.tsv, each task's start and end (epoch milliseconds) and how it ended. With

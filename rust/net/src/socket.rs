@@ -19,8 +19,9 @@
 
 use crate::conn::{self, Conn, Sent};
 use crate::event::{Connection, NetEvent, Sink, Transport};
-use crate::frame::FrameDecoder;
+use crate::frame::{Frame, FrameDecoder};
 use crate::proxy::{self, Header};
+use crate::seats::{Seat, Seats};
 use crate::shard::{self, Shard};
 use crate::trusted::{self, ProxyProtocol, Resolved, TrustedPeers};
 use crate::ws::handshake::{self, Answer, Head};
@@ -46,6 +47,21 @@ use tokio::task::AbortHandle;
 
 /// SslHandler's handshake timeout ([`ws::HANDSHAKE_TIMEOUT`]): a trusted peer's PROXY header or upgrade.
 pub const PREAMBLE: Duration = Duration::from_millis(10_000);
+
+/// The connections every transport of the process holds at once, from their accept to their end: past them one is
+/// closed as it is accepted, and the world never sees it. A deliberate deviation (design §2, D-connection-cap).
+pub const MOST_CONNECTIONS: usize = 32_768;
+
+/// How long a connection has from its accept to its first packet that may be a login's.
+pub const LOGIN_WITHIN: Duration = Duration::from_millis(30_000);
+
+static PROCESS_SEATS: std::sync::LazyLock<Arc<Seats>> =
+    std::sync::LazyLock::new(|| Seats::new(MOST_CONNECTIONS, usize::MAX));
+
+/// Whether `f`, before a login, may be one: a packet of more than 10 bytes, or a forgotten password's of any length.
+fn may_log_in(f: &Frame) -> bool {
+    f.length > 10 || f.opcode == 4
+}
 
 /// The TLS context for a connection that opens with a TLS record, read as each connection arrives; none where the
 /// port serves no TLS, and such a connection closes.
@@ -247,6 +263,10 @@ impl HttpConn for std::net::TcpStream {
         std::net::TcpStream::set_read_timeout(self, timeout)
     }
 
+    fn set_write_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()> {
+        std::net::TcpStream::set_write_timeout(self, timeout)
+    }
+
     fn shutdown_write(&mut self) -> io::Result<()> {
         self.shutdown(std::net::Shutdown::Write)
     }
@@ -265,31 +285,38 @@ struct BlockingTls {
     stream: Box<tokio_rustls::server::TlsStream<Prefixed>>,
     shard: tokio::runtime::Handle,
     timeout: Option<Duration>,
+    write_timeout: Option<Duration>,
     local: Option<SocketAddr>,
     peer: Option<SocketAddr>,
 }
 
+/// `f` on `shard`, failing with `TimedOut` past `timeout`.
+fn within<T>(
+    shard: &tokio::runtime::Handle,
+    timeout: Option<Duration>,
+    f: impl Future<Output = io::Result<T>>,
+) -> io::Result<T> {
+    shard.block_on(async move {
+        match timeout {
+            Some(t) => tokio::time::timeout(t, f).await.unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into())),
+            None => f.await,
+        }
+    })
+}
+
 impl io::Read for BlockingTls {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let (stream, timeout) = (&mut self.stream, self.timeout);
-        self.shard.block_on(async move {
-            match timeout {
-                Some(t) => tokio::time::timeout(t, stream.read(buf))
-                    .await
-                    .unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into())),
-                None => stream.read(buf).await,
-            }
-        })
+        within(&self.shard, self.timeout, self.stream.read(buf))
     }
 }
 
 impl io::Write for BlockingTls {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        self.shard.block_on(self.stream.write(buf))
+        within(&self.shard, self.write_timeout, self.stream.write(buf))
     }
 
     fn flush(&mut self) -> io::Result<()> {
-        self.shard.block_on(self.stream.flush())
+        within(&self.shard, self.write_timeout, self.stream.flush())
     }
 }
 
@@ -299,8 +326,13 @@ impl HttpConn for BlockingTls {
         Ok(())
     }
 
+    fn set_write_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()> {
+        self.write_timeout = timeout;
+        Ok(())
+    }
+
     fn shutdown_write(&mut self) -> io::Result<()> {
-        self.shard.block_on(self.stream.shutdown())
+        within(&self.shard, self.write_timeout, self.stream.shutdown())
     }
 
     fn local_addr(&self) -> Option<SocketAddr> {
@@ -312,9 +344,14 @@ impl HttpConn for BlockingTls {
     }
 }
 
-/// Hands a plain request's connection to its service, on a thread of its own: the socket itself where it is in the
-/// clear, else its TLS read and written through the shard it was accepted on.
-fn hand_http(stream: Stream, head: Vec<u8>, service: Arc<dyn HttpService>, log: &Log) {
+/// The plain HTTP connections a WebSocket port serves at once, each on a thread of its own: in all, and from one host
+/// that is not a trusted peer.
+pub const HTTP_MOST: usize = 1024;
+pub const HTTP_PER_HOST: usize = 16;
+
+/// Hands a plain request's connection to its service, on a thread of its own that holds `seat` while it serves: the
+/// socket itself where it is in the clear, else its TLS read and written through the shard it was accepted on.
+fn hand_http(stream: Stream, head: Vec<u8>, service: Arc<dyn HttpService>, seat: Seat, log: &Log) {
     let conn: Box<dyn HttpConn> = match stream {
         Stream::Plain(tcp) => {
             let Ok(tcp) = tcp.into_std() else { return };
@@ -326,10 +363,21 @@ fn hand_http(stream: Stream, head: Vec<u8>, service: Arc<dyn HttpService>, log: 
         Stream::Tls(tls) => {
             let socket = &tls.get_ref().0.inner;
             let (local, peer) = (socket.local_addr().ok(), socket.peer_addr().ok());
-            Box::new(BlockingTls { stream: tls, shard: tokio::runtime::Handle::current(), timeout: None, local, peer })
+            Box::new(BlockingTls {
+                stream: tls,
+                shard: tokio::runtime::Handle::current(),
+                timeout: None,
+                write_timeout: None,
+                local,
+                peer,
+            })
         }
     };
-    if let Err(e) = std::thread::Builder::new().name("http".into()).spawn(move || service.serve(conn, head)) {
+    let serve = move || {
+        let _seat = seat;
+        service.serve(conn, head);
+    };
+    if let Err(e) = std::thread::Builder::new().name("http".into()).spawn(serve) {
         log(&format!("no thread for an HTTP connection: {e}"));
     }
 }
@@ -412,6 +460,10 @@ struct Inner {
     /// Whose word on a connection's client is taken; upstream's, none, unless set.
     addresses: Mutex<Arc<dyn TrustedPeers>>,
     preamble: Mutex<Duration>,
+    /// The connections held at once, the process's unless a test set its own.
+    seats: Mutex<Arc<Seats>>,
+    /// [`LOGIN_WITHIN`]; none for a test host, whose world's time is not the wall's.
+    login_within: Mutex<Option<Duration>>,
     /// The address every port binds from now on; none, the default, for every interface, as upstream binds.
     bind_address: Mutex<Option<IpAddr>>,
     bot_links: Mutex<Option<Arc<dyn BotLinks>>>,
@@ -433,6 +485,8 @@ struct Inner {
     closing: AtomicBool,
     /// Whether this transport holds the shards, from its first port to its close.
     holds_shards: Mutex<bool>,
+    /// The plain HTTP connections its WebSocket ports hand to their services.
+    http: Arc<Seats>,
 }
 
 /// Told once a port's accepting task has ended and its socket is closed.
@@ -467,6 +521,9 @@ struct Live {
     joined: AtomicBool,
     closed: AtomicBool,
     ended: AtomicBool,
+    /// Its place in the connections held, given back as it is aborted.
+    seat: Mutex<Option<Seat>>,
+    login_seen: AtomicBool,
 }
 
 impl Live {
@@ -483,6 +540,9 @@ impl Live {
     fn read(&self, bytes: &[u8]) -> bool {
         let joined = self.joined.load(Ordering::SeqCst);
         self.decoder.feed(bytes, joined, &mut |f| {
+            if may_log_in(&f) {
+                self.login_seen.store(true, Ordering::SeqCst);
+            }
             let wire = f.wire_bytes as u64;
             self.sink(NetEvent::Read(self.me(), f));
             self.handled.fetch_add(wire, Ordering::SeqCst);
@@ -495,6 +555,7 @@ impl Live {
     fn abort(&self) {
         self.conn.abort();
         self.inner.open.locked().remove(&self.conn.ordinal);
+        drop(self.seat.locked().take());
     }
 
     /// The read side's end, once: the world told, then the connection closed.
@@ -622,6 +683,8 @@ struct Taken {
     web_socket: bool,
     note: Option<Arc<dyn Any + Send + Sync>>,
     at: Instant,
+    /// Its place in the connections held, from its accept.
+    seat: Seat,
 }
 
 impl Inner {
@@ -636,6 +699,7 @@ impl Inner {
     /// The connection, with the next accept ordinal, and the world told of it.
     fn accepted(self: &Arc<Inner>, t: Taken) -> Arc<Live> {
         let host = t.host.unwrap_or_else(|| trusted::host(trusted::of_peer(t.peer.ip())));
+        let shard = t.shard.clone();
         let ordinal = self.next_ordinal.fetch_add(1, Ordering::SeqCst);
         let live = Arc::new_cyclic(|me| Live {
             me: me.clone(),
@@ -651,14 +715,37 @@ impl Inner {
             joined: AtomicBool::new(false),
             closed: AtomicBool::new(false),
             ended: AtomicBool::new(false),
+            seat: Mutex::new(Some(t.seat)),
+            login_seen: AtomicBool::new(false),
         });
         self.open.locked().insert(ordinal, live.clone());
+        self.login_deadline(&shard, &live, t.at);
         live.sink(NetEvent::Accepted(live.clone()));
         if self.host_gate {
             self.by_client_port.locked().insert((live.listen_port, live.conn.client_port), live.clone());
             self.moved.notify_all();
         }
         live
+    }
+
+    /// Ends `live` once the login deadline from its accept `at` has gone by with no packet that may be a login's,
+    /// the world seeing it closed. A deliberate deviation (design §2, D-login-deadline).
+    fn login_deadline(&self, shard: &Arc<Shard>, live: &Arc<Live>, at: Instant) {
+        let Some(within) = *self.login_within.locked() else { return };
+        let live = Arc::downgrade(live);
+        shard.spawn(async move {
+            tokio::time::sleep(within.saturating_sub(at.elapsed())).await;
+            if let Some(l) = live.upgrade()
+                && !l.login_seen.load(Ordering::SeqCst)
+            {
+                l.abort();
+            }
+        });
+    }
+
+    /// A seat for a connection just accepted; none past the connections held at once.
+    fn seat(&self) -> Option<Seat> {
+        self.seats.locked().clone().take(None)
     }
 
     /// Runs `task` on `shard` as a connection the world has not seen yet, which closing the transport ends.
@@ -697,9 +784,10 @@ impl Inner {
                 }
             };
             let at = Instant::now();
+            let Some(seat) = self.seat() else { continue };
             let (Ok(shard), Ok(stream)) = (shard::next(), stream.into_std()) else { continue };
             let taken =
-                Taken { shard: shard.clone(), peer, listen_port, host: None, web_socket: false, note: None, at };
+                Taken { shard: shard.clone(), peer, listen_port, host: None, web_socket: false, note: None, at, seat };
             if let Some(opener) = opener.clone() {
                 self.preamble(&shard, |p| p.opened(stream, opener, taken));
                 continue;
@@ -740,9 +828,11 @@ impl Inner {
                 }
             };
             let at = Instant::now();
+            let Some(seat) = self.seat() else { continue };
             let (Ok(shard), Ok(stream)) = (shard::next(), stream.into_std()) else { continue };
             let _ = stream.set_nodelay(true);
-            let taken = Taken { shard: shard.clone(), peer, listen_port, host: None, web_socket: true, note: None, at };
+            let taken =
+                Taken { shard: shard.clone(), peer, listen_port, host: None, web_socket: true, note: None, at, seat };
             let wire = wire.clone();
             if self.addresses().trusts(trusted::of_peer(peer.ip()))
                 || self.bot_links.locked().is_some()
@@ -753,12 +843,15 @@ impl Inner {
             }
             let live = self.accepted(taken);
             let ends = Ends(live.clone());
+            let preamble = *self.preamble.locked();
             shard.spawn(async move {
                 let l = &ends.0;
                 let Ok(stream) = TcpStream::from_std(stream) else { return };
-                // A close before the wire has opened ends it at once: nothing has gone out.
-                let Some(Ok(Request::Link(stream, up, first))) = unless_ended(open(stream, &wire), &l.conn).await
-                else {
+                // A close before the wire has opened ends it at once: nothing has gone out. The upgrade, TLS
+                // handshake and head both, is done within the preamble's deadline or the connection closes, a
+                // deliberate deviation (design §2, D-ws-upgrade-deadline).
+                let opened = tokio::time::timeout(preamble, open(stream, &wire));
+                let Some(Ok(Ok(Request::Link(stream, up, first)))) = unless_ended(opened, &l.conn).await else {
                     return;
                 };
                 let _ = l.handshake.set(Arc::new(up.said));
@@ -889,7 +982,14 @@ impl Preamble {
         }
         let (stream, up, first) = match opened {
             Request::Link(stream, up, first) => (stream, up, first),
-            Request::Http(stream, head, service) => return hand_http(stream, head, service, &self.inner.log),
+            Request::Http(stream, head, service) => {
+                // A trusted peer speaks for many clients: it is counted in all alone.
+                let from = (!self.inner.addresses().trusts(peer)).then_some(peer);
+                if let Some(seat) = self.inner.http.take(from) {
+                    hand_http(stream, head, service, seat, &self.inner.log);
+                }
+                return;
+            }
         };
         let said = Arc::new(up.said);
         match self.inner.addresses().resolve(peer, &|name| said.headers.get(name).cloned()) {
@@ -948,6 +1048,8 @@ impl SocketTransport {
                 log,
                 addresses: Mutex::new(Arc::new(trusted::NoPeers)),
                 preamble: Mutex::new(PREAMBLE),
+                seats: Mutex::new(PROCESS_SEATS.clone()),
+                login_within: Mutex::new((!host_gate).then_some(LOGIN_WITHIN)),
                 bind_address: Mutex::new(None),
                 bot_links: Mutex::new(None),
                 by_client_port: Mutex::new(HashMap::new()),
@@ -961,6 +1063,7 @@ impl SocketTransport {
                 next_ordinal: AtomicU32::new(0),
                 closing: AtomicBool::new(false),
                 holds_shards: Mutex::new(false),
+                http: Seats::new(HTTP_MOST, HTTP_PER_HOST),
             }),
         }
     }
@@ -990,6 +1093,16 @@ impl SocketTransport {
     /// How long a trusted peer has to say who its client is; for a test.
     pub fn preamble(&self, within: Duration) {
         *self.inner.preamble.locked() = within;
+    }
+
+    /// At most `most` connections of this transport's at once, apart from the process's; for a test.
+    pub fn most_connections(&self, most: usize) {
+        *self.inner.seats.locked() = Seats::new(most, usize::MAX);
+    }
+
+    /// How long a connection has to send a packet that may be a login's; for a test.
+    pub fn login_within(&self, within: Duration) {
+        *self.inner.login_within.locked() = Some(within);
     }
 
     /// [`Transport::start`], each connection to the port opened by `opener` before the host is told of it.

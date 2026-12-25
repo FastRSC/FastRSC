@@ -1,6 +1,8 @@
 // The stock GUI's size (docs/2026-12-09-map-client.md §13.2), and the PC client's F10, F11 and F12 on it
 // (Client_Base orsc/mudclient.java:11530-11578, PC_Client orsc/ScaledWindow.java:134-160).
 
+import {readStored, writeStored} from "../../stored.ts";
+
 /**
  * The GUI's size: Auto, or device pixels a client pixel per CSS pixel's worth: the picker's 1×, 2×, 3×, and the steps
  * F11 and F12 take, whole from 1 to 6, or by halves from 1 to 4 while the client interpolates.
@@ -16,23 +18,21 @@ export type StockScaling = "integer" | "bilinear" | "bicubic";
 
 /** The GUI's size as last chosen on this browser. */
 export function readStockScale(): StockScale {
-    const v = Number(localStorage.getItem(SCALE_KEY));
+    const v = Number(readStored(SCALE_KEY));
     return v >= 1 && v <= 6 && Number.isInteger(v * 2) ? v : "auto";
 }
 
 export function writeStockScale(scale: StockScale): void {
-    if (scale === "auto") localStorage.removeItem(SCALE_KEY);
-    else localStorage.setItem(SCALE_KEY, String(scale));
+    writeStored(SCALE_KEY, scale === "auto" ? null : String(scale));
 }
 
 export function readStockScaling(): StockScaling {
-    const v = localStorage.getItem(SCALING_KEY);
+    const v = readStored(SCALING_KEY);
     return v === "bilinear" || v === "bicubic" ? v : "integer";
 }
 
 export function writeStockScaling(scaling: StockScaling): void {
-    if (scaling === "integer") localStorage.removeItem(SCALING_KEY);
-    else localStorage.setItem(SCALING_KEY, scaling);
+    writeStored(SCALING_KEY, scaling === "integer" ? null : scaling);
 }
 
 /**

@@ -1,7 +1,7 @@
 //! `HostedEncoder`: a custom client's packet, as the custom parser read it, into the hosted command that
-//! [`hosted_decoder`] reads into the same record in the same parse state (docs/hosted-engine.md §4): what a replay
-//! that plays a recorded custom connection as a seat sends in its place. A deliberate deviation (design §2,
-//! D-hosted-engine).
+//! [`hosted_decoder`] reads into the same record in the same parse state (docs/hosted-engine.md §4): what a replay that
+//! plays a recorded custom connection as a seat sends in its place.
+//! A deliberate deviation (design §2, D-hosted-engine).
 
 use crate::fault::Fault;
 use crate::net::Frame;

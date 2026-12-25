@@ -21,9 +21,16 @@ def planDir = setting('plan', 'CHECK_PLAN')
 def home = System.getProperty('user.home')
 def scriptDir = buildscript.sourceFile.parentFile
 // A shard's wall time, fitted to the full checks' shards: a quarter of its other tasks' run times (measured beside
-// each other, on its 4 processors) and a sixth of its test classes' seconds (up to 16 test JVMs, mostly waiting).
+// each other, on its 4 processors) and a sixth of its test classes' seconds (up to 16 test JVMs, mostly waiting). A
+// CPU-bound test task (its extra property checks.cpuBound: the bot's integration tests, whose bots and game servers
+// keep every processor busy) instead holds the shard's processors for as long as it runs there.
 double PROCESSORS = 4.0d
 double PARALLEL = 6.0d
+// The seconds a process task (an Exec, a JavaExec) with no row in the times weighs: a new cargo build or bake is never free.
+double UNWEIGHED = 60.0d
+// A task of its project's others whose own seconds are at least this is a unit of its own, so that two long ones of a
+// project (:rust's tests and cargoClippy) can go to two shards.
+double OWN_UNIT = 60.0d
 // The test processes' memory (below): its unit, and what of the runner's memory and swap it leaves to the rest.
 long SLOT = 256L
 long RESERVE = 2048L
@@ -144,12 +151,21 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
     def tests = all.findAll { it instanceof Test }
     // A task's dependencies in this build's graph (an included build's tasks are scheduled by that build).
     def deps = all.collectEntries { t -> [t, graph.getDependencies(t).findAll { it in inGraph }] }
-    def dur = all.collectEntries { t -> [t, t instanceof Test ? 0.0d : (times[t.path + '\t+'] ?: 0.0d) as double] }
+    // A task's own seconds: its row, else, for a process the build starts (an Exec, a JavaExec: a cargo build, a bake, a
+    // lint), UNWEIGHED until a full check's times measure it; any other task without a row nothing.
+    def process = { t -> t instanceof org.gradle.process.ProcessForkOptions }
+    def unweighed = all.findAll { t -> !(t instanceof Test) && !times.containsKey(t.path + '\t+') && process(t) }
+    def dur = all.collectEntries { t ->
+        [t, t instanceof Test ? 0.0d : (times[t.path + '\t+'] ?: (process(t) ? UNWEIGHED : 0.0d)) as double]
+    }
 
+    // What a task needs, short of stopAt, and, from a task with no action of its own (check, build), short of aside: the
+    // other units' own tasks, which a lifecycle task gathers but no action of it reads.
     def closure
-    closure = { t, Set seen, Set stopAt ->
+    closure = { t, Set seen, Set stopAt, Set aside = [] as Set ->
         if (!seen.add(t)) return
-        deps[t].each { d -> if (!(d in stopAt)) closure(d, seen, stopAt) }
+        boolean lifecycle = t.actions.isEmpty()
+        deps[t].each { d -> if (!(d in stopAt) && !(lifecycle && d in aside)) closure(d, seen, stopAt, aside) }
     }
     def testWork = new HashSet()
     tests.each { closure(it, testWork, [] as Set) }
@@ -186,28 +202,94 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         paths.findAll { p -> inputRoots.any { r -> p == r || p.startsWith(r + '/') } }.unique()
     }
 
+    // The classes a test task's filter selects (-Dtest, -Dit.test, --tests), by Gradle's patterns: a last part that
+    // starts lower case is a method; a class part with no package and no wildcard is a simple name; `*` any run of
+    // characters. Null when it selects them all.
+    def selects = { Test t ->
+        def f = t.filter
+        def patterns = (f.includePatterns ?: []) + (f.hasProperty('commandLineIncludePatterns') ? (f.commandLineIncludePatterns ?: []) : [])
+        if (!patterns) return null
+        def matchers = patterns.collect { String p ->
+            int dot = p.lastIndexOf('.')
+            if (dot > 0 && dot + 1 < p.length() && Character.isLowerCase(p.charAt(dot + 1))) p = p.substring(0, dot)
+            if (!p.contains('.') && !p.contains('*')) return { String c -> c.substring(c.lastIndexOf('.') + 1) == p }
+            def rx = java.util.regex.Pattern.compile(p.split('\\*', -1).collect { java.util.regex.Pattern.quote(it) }.join('.*'))
+            return { String c -> rx.matcher(c).matches() }
+        }
+        return { String c -> def name = c.replace('/', '.'); matchers.any { it(name) } }
+    }
+
     def info = [:]
     tests.each { Test t ->
-        def classes = classesOf(t)
+        def picked = selects(t)
+        def classes = classesOf(t).findAll { picked == null || picked(it) }
         def known = classes.collectEntries { c -> [c, times[t.path + '\t' + c]] }.findAll { it.value != null }
         def elsewhere = times.keySet().findAll { k -> k.startsWith(t.project.path + ':') && !k.startsWith(t.path + '\t') }
             .collect { it.substring(it.indexOf('\t') + 1) } as Set
         def sorted = known.values().sort()
         def median = sorted ? sorted[sorted.size().intdiv(2)] : 5.0d
-        def weights = classes.collectEntries { c ->
-            [c, (known.containsKey(c) ? known[c] : (c in elsewhere || !testName(c) ? 0.0d : median)) / PARALLEL]
+        def seconds = classes.collectEntries { c ->
+            [c, (known.containsKey(c) ? known[c] : (c in elsewhere || !testName(c) ? 0.0d : median)) as double]
         }
         def reads = readsUnder(t)
         // The longest JVM's seconds a class takes: itself, or its longest nested class.
-        def spans = classes.collectEntries { c -> def k = t.path + '\t' + c; [c, longest.containsKey(k) ? longest[k] : weights[c] * PARALLEL] }
-        info[t] = [classes: classes, weights: weights, spans: spans, weight: (weights.values().sum() ?: 0.0d) as double, reads: reads,
-                   archives: archives != null && reads.any { it == archives || it.startsWith(archives + '/') }]
+        def spans = classes.collectEntries { c -> def k = t.path + '\t' + c; [c, longest.containsKey(k) ? longest[k] : seconds[c]] }
+        // The classes one JVM runs at once: JUnit's fixed parallelism when the task sets it (the bot's integration
+        // tests, 10), its processors' when its classes run concurrently, else one.
+        def props = t.systemProperties
+        def fixed = props['junit.jupiter.execution.parallel.config.fixed.parallelism']?.toString()
+        int perJvm = fixed?.isInteger() ? Integer.parseInt(fixed)
+            : (props['junit.jupiter.execution.parallel.enabled']?.toString() == 'true' &&
+               props['junit.jupiter.execution.parallel.mode.classes.default']?.toString() == 'concurrent' ? (int) PROCESSORS : 1)
+        int lanes = Math.max(1, t.maxParallelForks * Math.max(1, perJvm))
+        def extra = t.extensions.extraProperties
+        boolean cpu = extra.has('checks.cpuBound') && extra.get('checks.cpuBound') as boolean
+        // A unit's weight: a sixth of its seconds, or a CPU-bound class's run on a shard of its own (its seconds, measured
+        // beside the task's other classes, over the classes the JVM runs at once, or its longest nested class's).
+        def weights = classes.collectEntries { c ->
+            [c, cpu ? Math.max(seconds[c] / lanes, spans[c] as double) : seconds[c] / PARALLEL]
+        }
+        double sum = (seconds.values().sum() ?: 0.0d) as double
+        double weight = cpu ? Math.max(sum / lanes, (spans.values().max() ?: 0.0d) as double) : sum / PARALLEL
+        info[t] = [classes: classes, seconds: seconds, weights: weights, spans: spans, weight: weight, sum: sum, cpu: cpu,
+                   reads: reads, archives: archives != null && reads.any { it == archives || it.startsWith(archives + '/') },
+                   lanes: lanes]
     }
 
-    // Each project's other tasks: those no test task needs.
+    // Each project's other tasks: those no test task needs. One of OWN_UNIT seconds or more is a unit of its own.
     def others = all.findAll { !(it in testWork) && !(it instanceof Test) }.groupBy { it.project.path }
 
-    double total = (info.values().collect { it.weight }.sum() ?: 0.0d) + (all.collect { dur[it] }.sum() ?: 0.0d) / PROCESSORS
+    // A cargo command's build directory: a target directory's profile folder, which cargo locks while it builds there.
+    def cargoLock = { t ->
+        if (!(t instanceof Exec)) return null
+        List<String> w = t.commandLine.collect { it.toString() }
+        if (w.size() < 2 || !(w[0] == 'cargo' || w[0].endsWith('/cargo'))) return null
+        if (!(w[1] in ['build', 'test', 'check', 'clippy', 'run', 'bench', 'doc', 'rustc', 'nextest'])) return null
+        String target = null
+        String profile = w[1] == 'bench' ? 'release' : 'debug'
+        for (int i = 2; i < w.size() && w[i] != '--'; i++) {
+            def a = w[i]
+            if (a == '--target-dir' && i + 1 < w.size()) target = w[i + 1]
+            else if (a.startsWith('--target-dir=')) target = a.substring('--target-dir='.length())
+            else if (a == '--release') profile = 'release'
+            else if (a == '--profile' && i + 1 < w.size()) profile = w[i + 1]
+            else if (a.startsWith('--profile=')) profile = a.substring('--profile='.length())
+        }
+        profile = [dev: 'debug', test: 'debug', bench: 'release'][profile] ?: profile
+        target = target ?: t.environment['CARGO_TARGET_DIR']?.toString()
+        if (target == null) {
+            def d = t.workingDir
+            while (d != null && !(new File(d, 'Cargo.toml').isFile() && new File(d, 'Cargo.toml').text =~ /(?m)^\[workspace\]/)) d = d.parentFile
+            target = new File(d ?: t.workingDir, 'target').path
+        } else if (!new File(target).absolute) {
+            target = new File(t.workingDir, target).path
+        }
+        'cargo ' + new File(target).canonicalPath + '/' + profile
+    }
+    // The processors a task keeps busy: a cargo command all of them (a compile job each), any other one.
+    def locks = all.collectEntries { t -> [t, cargoLock(t)] }
+    def cpus = all.collectEntries { t -> [t, locks[t] ? PROCESSORS : 1.0d] }
+    double total = (info.values().collect { it.weight }.sum() ?: 0.0d) + (all.collect { dur[it] * cpus[it] }.sum() ?: 0.0d) / PROCESSORS
     double share = total / shards
 
     // The units: [id, weight, tasks | task and cls | others].
@@ -226,8 +308,14 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
             units << [id: t.path, weight: i.weight, tasks: [t]]
         }
     }
-    others.each { p, ts -> units << [id: p + ' -', weight: 0.0d, others: ts] }
+    others.each { p, ts ->
+        def own = ts.findAll { dur[it] >= OWN_UNIT }
+        own.each { t -> units << [id: t.path, weight: 0.0d, others: [t]] }
+        def rest = ts.findAll { !(it in own) }
+        if (rest) units << [id: p + ' -', weight: 0.0d, others: rest]
+    }
 
+    def ownRoots = units.findAll { it.others && it.id == it.others[0].path }.collect { it.others[0] } as Set
     // What a unit needs, its own tasks among it: the same set for each class of a split task.
     def needsOf = [:]
     units.each { u ->
@@ -236,72 +324,158 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         if (!needsOf.containsKey(key)) {
             def set = new HashSet()
             def stopAt = tests.findAll { !(it in roots) } as Set
-            roots.each { closure(it, set, stopAt) }
+            roots.each { closure(it, set, stopAt, ownRoots.findAll { !(it in roots) } as Set) }
             needsOf[key] = new LinkedHashSet(set.sort { it.path })
         }
         u.needs = needsOf[key]
     }
-    // The processors' share of a set of tasks' run times.
+    // The processors' share of a set of tasks' run times, each by the processors it keeps busy.
     def work = { Collection s ->
         double sum = 0.0d
-        for (t in s) sum += dur[t]
+        for (t in s) sum += dur[t] * cpus[t]
         sum / PROCESSORS
     }
     def alone = new IdentityHashMap()
     units.each { u -> if (!alone.containsKey(u.needs)) alone[u.needs] = work(u.needs) }
-    units.sort { a, b -> (b.weight + alone[b.needs]) <=> (a.weight + alone[a.needs]) ?: a.id <=> b.id }
 
-    // Gradle runs one task of a project at a time: a shard's test tasks of one project run one after another, each for
-    // about its classes' seconds over its JVMs (its maxParallelForks: :web:browserTest one), or its longest class.
-    def chains = (0..<shards).collect { [:] }
-    def ran = { u -> u.cls ? [(u.task): [u.weight * PARALLEL, info[u.task].spans[u.cls] as double]]
-        : (u.tasks ?: []).collectEntries { t -> [t, [info[t].weight * PARALLEL, (info[t].spans.values().max() ?: 0.0d) as double]] } }
-    def chainEnd = { int s, Map adds ->
-        double worst = 0.0d
-        adds.keySet().collect { it.project.path }.unique().each { p ->
-            def mine = chains[s].findAll { it.key.project.path == p }
-            double sum = 0.0d
-            ((mine.keySet() as List) + adds.keySet().findAll { it.project.path == p }).unique().sort { it.path }.each { t ->
-                def was = mine[t] ?: [0.0d, 0.0d]
-                def add = adds[t] ?: [0.0d, 0.0d]
-                sum += Math.max((was[0] + add[0]) / t.maxParallelForks, Math.max(was[1], add[1]))
+    // What runs one after another on a shard, whatever its processors: Gradle runs one task of a project at a time, and
+    // cargo builds into one profile folder of a target directory at a time (its lock on the build directory), whichever
+    // projects' tasks run it. A shard ends no sooner than any of these lanes, from the first moment one of its tasks
+    // could start.
+    // A build service with a bound on its users (the bot's and the map renderer's forked JVMs, one at a time; TeaVM's
+    // compiles; Error Prone's, two): its users run that many at once.
+    def laneCap = [:]
+    def serviceLanes = all.collectEntries { [it, []] }
+    gradle.sharedServices.registrations.sort { it.name }.each { r ->
+        Integer n = r.maxParallelUsages.getOrNull()
+        if (n == null || n < 1) return
+        all.each { t ->
+            if (t.requiredServices.isServiceRequired(r.service)) {
+                serviceLanes[t] << 'service ' + r.name
+                laneCap['service ' + r.name] = n as double
             }
-            worst = Math.max(worst, sum)
         }
-        worst
+    }
+    def lanesOf = all.collectEntries { t -> [t, ['project ' + t.project.path] + (locks[t] ? [locks[t]] : []) + serviceLanes[t]] }
+    // Each task's earliest start and end with every processor free, by its run time (a test task's: its classes'
+    // seconds over the JVMs and classes it runs at once, or its longest class).
+    def span = { t -> t instanceof Test ? Math.max(info[t].sum / info[t].lanes, (info[t].spans.values().max() ?: 0.0d) as double) : dur[t] }
+    def startAt = [:]
+    def endAt = [:]
+    def endOf
+    endOf = { t ->
+        Double e = endAt[t]
+        if (e != null) return e
+        double s0 = 0.0d
+        // A test task it needs is a unit of its own, run elsewhere or beside it (the lifecycle tasks: check, build).
+        for (d in deps[t]) if (!(d instanceof Test)) s0 = Math.max(s0, endOf(d))
+        startAt[t] = s0
+        e = s0 + span(t)
+        endAt[t] = e
+        e
+    }
+    all.each { endOf(it) }
+    def critical = new IdentityHashMap()
+    units.each { u ->
+        if (!critical.containsKey(u.needs)) critical[u.needs] = (u.needs.findAll { !(it instanceof Test) }.collect { endAt[it] }.max() ?: 0.0d) as double
+    }
+    units.sort { a, b ->
+        Math.max(b.weight + alone[b.needs], critical[b.needs]) <=> Math.max(a.weight + alone[a.needs], critical[a.needs]) ?: a.id <=> b.id
+    }
+
+    // A shard's test tasks of one project run one after another, each for about its classes' seconds over the JVMs and
+    // classes it runs at once (its maxParallelForks times its JUnit parallelism: :web:browserTest one, the bot's
+    // integration tests ten), or its longest class: their part of the project's lane.
+    def chains = (0..<shards).collect { [:] }
+    def ran = { u -> u.cls ? [(u.task): [info[u.task].seconds[u.cls] as double, info[u.task].spans[u.cls] as double]]
+        : (u.tasks ?: []).collectEntries { t -> [t, [info[t].sum, (info[t].spans.values().max() ?: 0.0d) as double]] } }
+    def chainOf = { Test t, List a -> Math.max(a[0] / info[t].lanes, a[1]) }
+    def lanes = (0..<shards).collect { [:] }       // lane -> its other tasks' seconds on the shard
+    def laneStart = (0..<shards).collect { [:] }   // lane -> the earliest start of its tasks on the shard
+    // A shard's end once a unit's tasks are added: its lanes', and the latest end of a task among them.
+    def endWith = { int s, Collection adding, Map adds ->
+        def sums = [:]
+        def starts = [:]
+        double latest = 0.0d
+        adding.each { t ->
+            if (t instanceof Test) return
+            latest = Math.max(latest, endAt[t])
+            lanesOf[t].each { l ->
+                sums[l] = (sums[l] ?: (lanes[s][l] ?: 0.0d)) + dur[t]
+                starts[l] = Math.min(starts[l] != null ? starts[l] : (laneStart[s][l] != null ? laneStart[s][l] : Double.MAX_VALUE), startAt[t])
+            }
+        }
+        adds.each { Test t, a ->
+            def was = chains[s][t] ?: [0.0d, 0.0d]
+            double grow = chainOf(t, [was[0] + a[0], Math.max(was[1], a[1])]) - (chains[s].containsKey(t) ? chainOf(t, was) : 0.0d)
+            lanesOf[t].each { l ->
+                sums[l] = (sums[l] ?: (lanes[s][l] ?: 0.0d)) + grow
+                starts[l] = Math.min(starts[l] != null ? starts[l] : (laneStart[s][l] != null ? laneStart[s][l] : Double.MAX_VALUE), startAt[t])
+            }
+        }
+        double end = latest
+        String by = latest > 0 ? 'its tasks\' dependencies' : null
+        sums.each { l, v ->
+            double e = starts[l] + v / (laneCap[l] ?: 1.0d)
+            if (e > end) { end = e; by = l }
+        }
+        [end: end, sums: sums, starts: starts, by: by]
     }
     def have = (0..<shards).collect { new HashSet() }
     double[] load = new double[shards]
     double[] finish = new double[shards]
+    def why = new String[shards]
     // A unit's cost on each shard, by what the shard had when it was worked out.
     def cost = new IdentityHashMap()
+    // A CPU-bound test task holds the shard's processors for as long as it runs there: a unit of its costs the shard's
+    // processors what it adds to the task's run on the shard, its part of the unit's weight aside.
+    def cpuPart = { u -> u.cls ? (info[u.task].cpu ? u.weight : 0.0d) : ((u.tasks ?: []).findAll { info[it].cpu }.collect { info[it].weight }.sum() ?: 0.0d) as double }
+    def cpuGrowth = { int s, Map adds ->
+        double g = 0.0d
+        adds.each { Test t, a ->
+            if (!info[t].cpu) return
+            def was = chains[s][t]
+            g += chainOf(t, [(was ? was[0] : 0.0d) + a[0], Math.max(was ? was[1] : 0.0d, a[1])]) - (was ? chainOf(t, was) : 0.0d)
+        }
+        g
+    }
     units.each { u ->
         def costs = cost.computeIfAbsent(u.needs) { [:] }
         def adds = ran(u)
+        double own = u.weight - cpuPart(u)
         int best = -1
         double bestScore = 0.0d, bestLoad = 0.0d, bestEnd = 0.0d
+        def bestWith = null
         for (int s = 0; s < shards; s++) {
             def key = s + ' ' + have[s].size()
-            Double c = costs[key]
+            def c = costs[key]
             if (c == null) {
-                c = work(u.needs.findAll { !have[s].contains(it) })
+                def lacking = u.needs.findAll { !have[s].contains(it) }
+                c = [work: work(lacking), lacking: lacking]
                 costs[key] = c
             }
-            double next = load[s] + u.weight + c
-            double end = Math.max(Math.max(next, finish[s]), adds ? alone[u.needs] + chainEnd(s, adds) : 0.0d)
+            double next = load[s] + own + cpuGrowth(s, adds) + c.work
+            def with = endWith(s, c.lacking, adds)
+            double end = Math.max(Math.max(next, finish[s]), with.end)
             // What it needs and the shard lacks counts twice: every shard that builds a task again is that much less
             // free for the rest.
-            double score = end + c
-            if (best < 0 || score < bestScore - 1e-6 || (Math.abs(score - bestScore) <= 1e-6 && load[s] < load[best])) {
+            double score = end + c.work
+            if (best < 0 || score < bestScore - 1e-6 || (Math.abs(score - bestScore) <= 1e-6 && load[best] > load[s])) {
                 best = s
                 bestScore = score
                 bestLoad = next
                 bestEnd = end
+                bestWith = with
             }
         }
         u.shard = best
+        if (bestEnd > finish[best] + 1e-6) {
+            why[best] = bestEnd <= bestLoad + 1e-6 ? 'its processors' : bestEnd <= bestWith.end + 1e-6 ? bestWith.by : why[best]
+        }
         load[best] = bestLoad
         finish[best] = bestEnd
+        bestWith.sums.each { l, v -> lanes[best][l] = v }
+        bestWith.starts.each { l, v -> laneStart[best][l] = v }
         adds.each { t, a ->
             def was = chains[best][t] ?: [0.0d, 0.0d]
             chains[best][t] = [was[0] + a[0], Math.max(was[1], a[1])]
@@ -331,7 +505,7 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
     mine.findAll { it.others }.each { roots.addAll(it.others) }
     def keep = new HashSet()
     def notMine = tests.findAll { !(it in running) } as Set
-    roots.each { closure(it, keep, notMine) }
+    roots.each { closure(it, keep, notMine, ownRoots.findAll { !(it in roots) } as Set) }
     all.each { t -> t.enabled = t in keep }
 
     // The test processes' memory: each test task this shard runs holds, for as long as it runs, its JVMs' heaps
@@ -415,11 +589,18 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
         dir.mkdirs()
         def plan = new StringBuilder()
         plan << "shard ${shard} of ${shards}: ${String.format('%.0f', finish[shard])} s by the times, of ${String.format('%.0f', total)} s of work\n"
-        (0..<shards).each { s -> plan << "  shard ${s}: ${String.format('%.0f', finish[s])} s\n" }
+        (0..<shards).each { s -> plan << "  shard ${s}: ${String.format('%.0f', finish[s])} s, by ${why[s]}\n" }
         split.each { t -> plan << "split\t${t.path}\t${owner[t].values().count { it == shard }} of ${info[t].classes.size()} classes\n" }
         running.findAll { !(it in split) }.each { t -> plan << "whole\t${t.path}\n" }
+        running.findAll { info[it].cpu && chains[shard][it] }.each { t ->
+            plan << "processors\t${t.path}\t${String.format('%.0f', chainOf(t, chains[shard][t]))} s, all of them\n"
+        }
         mine.findAll { it.others }.each { u -> plan << "others\t${u.id}\t${u.others.size()} task(s)\n" }
         plan << "tasks\t${keep.size()} of ${all.size()} run here\n"
+        lanes[shard].findAll { l, v -> v >= OWN_UNIT }.sort { -it.value }.each { l, v ->
+            plan << "lane\t${l}\t${String.format('%.0f', laneStart[shard][l])} s + ${String.format('%.0f', v)} s\n"
+        }
+        unweighed.findAll { it in keep }.each { t -> plan << "unweighed\t${t.path}\t${String.format('%.0f', UNWEIGHED)} s\n" }
         slotPlan.each { plan << it << '\n' }
         new File(dir, 'plan.txt').text = plan.toString()
         new File(dir, 'deal.tsv').text = units.collect { u ->

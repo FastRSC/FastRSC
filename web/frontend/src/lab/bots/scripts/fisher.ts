@@ -1,6 +1,6 @@
 // Nets shrimps and anchovies and banks them, after FisherV2.
 
-import {buyOne, fish, sleep} from "@fastrsc/library";
+import {buyOne, fish, retreat, Shop, sleep} from "@fastrsc/library";
 
 export const scriptConfig: ScriptConfig = {
     lab: {
@@ -32,7 +32,7 @@ const loadout: Loadout = {
 export function onTick(): Action {
     return (
         getTackle() ??
-        retreat() ??
+        retreat(spotX, spotY) ??
         bot.ensureLoadout(loadout) ??
         toSpot() ??
         sleep() ??
@@ -53,16 +53,9 @@ function toSpot(): Action {
         : done();
 }
 
-/** Attacked, it walks back to the spot as soon as the game lets it. */
-function retreat(): Action {
-    return (bot.opponent ?? bot.playerOpponent)
-        ? bot.walkTo(spotX, spotY)
-        : done();
-}
-
-/** The tackle: the bank's, else bought at the general store. */
+/** The net: the bank's, else bought at Gerrant's in Port Sarim. */
 function getTackle(): Action {
     return bot.count(tackle) == 0 && bot.banked(tackle) == 0
-        ? buyOne(tackle, NpcId.SHOPKEEPER_LUMBRIDGE, 134, 643)
+        ? buyOne(tackle, Shop.GERRANT)
         : done();
 }

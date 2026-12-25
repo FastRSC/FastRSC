@@ -641,8 +641,8 @@ fn exchange(mut stream: impl Read + Write, request: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
-/// The system's trusted certificates, read once.
-fn tls_config() -> Result<Arc<rustls::ClientConfig>, String> {
+/// The system's trusted certificates, read once; the website's outbound HTTPS shares them.
+pub fn tls_config() -> Result<Arc<rustls::ClientConfig>, String> {
     static CONFIG: OnceLock<Result<Arc<rustls::ClientConfig>, String>> = OnceLock::new();
     CONFIG
         .get_or_init(|| {

@@ -544,6 +544,38 @@ impl EventStore {
     }
 }
 
+/// An event's body out of the store while it runs: put back as the run returns or unwinds, where the event is still
+/// there.
+struct Running<'a> {
+    world: &'a mut GameWorld,
+    id: EventId,
+    body: Option<Box<dyn super::Body>>,
+}
+
+impl Running<'_> {
+    /// The body back in its event; the body itself where the run took the event out of the store.
+    fn put_back(mut self) -> Option<Box<dyn super::Body>> {
+        let body = self.body.take()?;
+        match self.world.events.get_mut(self.id) {
+            Some(e) => {
+                e.body = Some(body);
+                None
+            }
+            None => Some(body),
+        }
+    }
+}
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        if let Some(body) = self.body.take()
+            && let Some(e) = self.world.events.get_mut(self.id)
+        {
+            e.body = Some(body);
+        }
+    }
+}
+
 impl GameWorld {
     /// [`EventStore::make`], [`EventStore::add`] and [`EventStore::release`] in one, for an event nothing keeps:
     /// whether the store took it.
@@ -601,13 +633,13 @@ impl GameWorld {
         if !(e.running && left <= 0) {
             return Ok(());
         }
-        let mut body = e.body.take().expect("an event runs once at a time");
+        let body = e.body.take().expect("an event runs once at a time");
         let name = e.name.clone();
         let owner = e.owner;
-        let result = body.run(id, self);
-        if let Some(e) = self.events.get_mut(id) {
-            e.body = Some(body);
-        }
+        let mut running = Running { world: self, id, body: Some(body) };
+        let result = running.body.as_mut().expect("put in above").run(id, running.world);
+        // A body whose event its run took out of the store is dropped as this returns.
+        let _gone = running.put_back();
         match result {
             Ok(()) => {
                 if let Some(e) = self.events.get_mut(id) {
@@ -646,10 +678,15 @@ impl GameWorld {
         if scoped && let Some(e) = self.events.get_mut(id) {
             self.audit.scope = Some(std::borrow::Cow::Owned(e.name.clone()));
         }
-        let result = self.do_run(id);
-        if scoped {
-            self.audit.scope = None;
-        }
+        let result = crate::restore::restoring(
+            self,
+            |w| w.do_run(id),
+            |w| {
+                if scoped {
+                    w.audit.scope = None;
+                }
+            },
+        );
         // Its run stopped it; the stop has told the store already, and the cleanup takes it once.
         if running && !self.events.running(id) {
             self.events.told_stopped(id);

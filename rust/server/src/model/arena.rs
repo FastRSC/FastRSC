@@ -131,12 +131,18 @@ impl<T> Arena<T> {
 
     /// The tick's end: every object nothing holds is taken back, its slot free for another under a new generation.
     pub fn sweep(&mut self) {
+        self.sweep_with(|_| {});
+    }
+
+    /// [`Arena::sweep`], each object taken back named to `taken` by the handle it had.
+    pub fn sweep_with(&mut self, mut taken: impl FnMut(Slot)) {
         for index in std::mem::take(&mut self.unheld) {
             let e = &mut self.entries[index as usize];
             if e.holds == 0 && e.value.is_some() {
                 e.value = None;
                 self.free.push(index);
                 self.live -= 1;
+                taken(Slot { index, generation: e.generation });
             }
         }
     }

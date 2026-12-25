@@ -1,9 +1,9 @@
 //! `fastrsc.backbone.store.IpSanctions`: the deployment's IP bans and IP mutes: what every world holds
 //! (`ip_sanctions`), for good or until a time, and the hosts kept for good (`ip_sanction_list`), every world's where
-//! upstream keeps one world's in its memory and two files (RSCPacketFilter.java:94-140, :198-323), a deliberate
-//! deviation (design §2, D-ip-sanctions-shared). A world reads them as it boots and writes them one change at a
-//! time, in the order its bans and mutes ask, on a thread of its own. An end is wall time, so every world reads one
-//! end for a ban for a while.
+//! upstream keeps one world's in its memory and two files (RSCPacketFilter.java:94-140, :198-323),
+//! a deliberate deviation (design §2, D-ip-sanctions-shared). A world reads them as it boots and writes them one change
+//! at a time, in the order its bans and mutes ask, on a thread of its own. An end is wall time, so every world reads
+//! one end for a ban for a while.
 //!
 //! Every change of a kind (a host's ban or mute, a clear, a reload, a host a data root's file brings) locks the
 //! kind's row of `ip_sanction_versions` and bumps its version, so the kind's changes are ordered by their commits,

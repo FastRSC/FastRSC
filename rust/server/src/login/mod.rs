@@ -9,6 +9,7 @@ pub mod bcrypt;
 pub mod executor_request;
 pub mod fence;
 pub mod generic_request;
+pub mod hashing;
 pub mod joint;
 pub mod laned;
 pub mod login_request;

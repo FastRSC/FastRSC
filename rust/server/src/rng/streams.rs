@@ -83,8 +83,9 @@ impl Streams {
         s
     }
 
-    /// Streams under 16 bytes of the host's entropy, never logged, sent or stored; the little-endian reading of
-    /// the bytes, as [`super::sip_hash`] reads a key.
+    /// Streams under 16 bytes of the host's entropy, never sent to a client; a live host keeps them on its own disk
+    /// beside the world's log, for an incident's draws to be worked out again. The little-endian reading of the
+    /// bytes, as [`super::sip_hash`] reads a key.
     pub fn secret(key: [u8; 16]) -> Streams {
         let mut s = Streams::empty();
         s.restart(super::sip_hash::le64(&key, 0), super::sip_hash::le64(&key, 8));

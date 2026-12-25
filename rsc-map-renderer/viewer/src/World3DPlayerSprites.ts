@@ -2,6 +2,7 @@ import * as THREE from "three";
 import {freezeTransform} from "./staticTransform";
 import {uploadPrefix, uploadQuads} from "./bufferUpload";
 import {classOfSlot, cropIndex, loadPlayerLayerAtlas, palClamp, type PlayerLayerAtlas} from "./playerLayerAtlas";
+import {playerLayerTexture} from "./playerLayerTexture";
 import {need} from "./need";
 import {anchorDepth, combatShift, DEPTH_FROM_ANCHOR, marksFigure} from "./spriteDepth";
 import {SPRITE_RECT, SPRITE_SAMPLE_GLSL, writeSpriteRect} from "./spriteFilter";
@@ -214,7 +215,7 @@ export class PlayerSpriteLayer {
             }
         }
         const shared = {
-            map: {value: atlas.tex},
+            map: {value: playerLayerTexture(atlas)},
             hairPal: {value: paletteVectors(atlas.palettes.hair)},
             clothPal: {value: paletteVectors(atlas.palettes.clothing)},
             skinPal: {value: paletteVectors(atlas.palettes.skin)},
@@ -480,7 +481,7 @@ export class PlayerSpriteLayer {
         window.__playerSprites = {drawn: q, phantoms: pq, fed: players.length};
     }
 
-    // The atlas texture stays: loadPlayerLayerAtlas keeps it for the life of the page.
+    // The atlas texture stays: playerLayerTexture keeps it for as long as loadPlayerLayerAtlas keeps the atlas.
     dispose() {
         for (const m of [this.solid, this.ghost, this.glow, this.phantom, this.phantomXray]) {
             if (!m) continue;

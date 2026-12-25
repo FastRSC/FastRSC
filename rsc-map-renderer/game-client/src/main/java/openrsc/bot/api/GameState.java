@@ -10,6 +10,29 @@ import openrsc.bot.api.container.Bank;
 import openrsc.bot.api.container.Holdings;
 import openrsc.bot.api.container.Inventory;
 import openrsc.bot.api.eligibility.AccountFacts;
+import openrsc.bot.api.packets.AtObject2Packet;
+import openrsc.bot.api.packets.AtObjectPacket;
+import openrsc.bot.api.packets.AtWallObject2Packet;
+import openrsc.bot.api.packets.AtWallObjectPacket;
+import openrsc.bot.api.packets.AttackNpcPacket;
+import openrsc.bot.api.packets.AttackPlayerPacket;
+import openrsc.bot.api.packets.AuctionCollectPacket;
+import openrsc.bot.api.packets.AuctionOpenPacket;
+import openrsc.bot.api.packets.CastOnGroundItemPacket;
+import openrsc.bot.api.packets.CastOnNpcPacket;
+import openrsc.bot.api.packets.CastOnPlayerPacket;
+import openrsc.bot.api.packets.NpcCommand1Packet;
+import openrsc.bot.api.packets.NpcCommand2Packet;
+import openrsc.bot.api.packets.PickupGroundItemPacket;
+import openrsc.bot.api.packets.PlayerDuelPacket;
+import openrsc.bot.api.packets.QuickTradePacket;
+import openrsc.bot.api.packets.TalkToNpcPacket;
+import openrsc.bot.api.packets.UseItemOnBoundaryPacket;
+import openrsc.bot.api.packets.UseItemOnGroundItemPacket;
+import openrsc.bot.api.packets.UseItemOnNpcPacket;
+import openrsc.bot.api.packets.UseItemOnObjectPacket;
+import openrsc.bot.api.packets.UseItemOnPlayerPacket;
+import openrsc.bot.api.packets.UseWornItemOnBoundaryPacket;
 import openrsc.bot.api.quest.Quests;
 import openrsc.bot.api.stats.Stats;
 import openrsc.gamedata.ServerData;
@@ -80,6 +103,7 @@ public class GameState implements World, Overlays, AccountFacts {
             ChunkBox liveBox,
             @Nullable Planner nav,
             long engageSentTick,
+            @Nullable Packet engageSent,
             long deaths,
             @Nullable Point deathTile,
             int hitsThisFight,
@@ -363,6 +387,48 @@ public class GameState implements World, Overlays, AccountFacts {
 
     public long engageSentTick() {
         return f.engageSentTick();
+    }
+
+    /**
+     * The target in view of the last walk-to action sent, a walk or a drop since cancelling none; {@code null} when there
+     * is none or its target is gone.
+     */
+    public @Nullable Targetable walkToTarget() {
+        Packet sent = f.engageSent();
+        if (sent == null) {
+            return null;
+        }
+        return switch (sent) {
+            case AttackNpcPacket p -> npcByServerIndex(p.npcServerIndex());
+            case AuctionCollectPacket p -> npcByServerIndex(p.npcServerIndex());
+            case AuctionOpenPacket p -> npcByServerIndex(p.npcServerIndex());
+            case CastOnNpcPacket p -> npcByServerIndex(p.npcServerIndex());
+            case NpcCommand1Packet p -> npcByServerIndex(p.npcServerIndex());
+            case NpcCommand2Packet p -> npcByServerIndex(p.npcServerIndex());
+            case QuickTradePacket p -> npcByServerIndex(p.npcServerIndex());
+            case TalkToNpcPacket p -> npcByServerIndex(p.npcServerIndex());
+            case UseItemOnNpcPacket p -> npcByServerIndex(p.npcServerIndex());
+            case AttackPlayerPacket p -> playerTarget(p.playerServerIndex());
+            case CastOnPlayerPacket p -> playerTarget(p.playerServerIndex());
+            case PlayerDuelPacket p -> playerTarget(p.playerServerIndex());
+            case UseItemOnPlayerPacket p -> playerTarget(p.playerServerIndex());
+            case CastOnGroundItemPacket p -> groundItems().at(Point.of(p.x(), p.y()), p.itemId());
+            case PickupGroundItemPacket p -> groundItems().at(Point.of(p.x(), p.y()), p.itemId());
+            case UseItemOnGroundItemPacket p -> groundItems().at(Point.of(p.x(), p.y()), p.groundItemId());
+            case AtObjectPacket p -> scenery().at(p.x(), p.y());
+            case AtObject2Packet p -> scenery().at(p.x(), p.y());
+            case UseItemOnObjectPacket p -> scenery().at(p.x(), p.y());
+            case AtWallObjectPacket p -> walls().at(p.x(), p.y(), p.direction());
+            case AtWallObject2Packet p -> walls().at(p.x(), p.y(), p.direction());
+            case UseItemOnBoundaryPacket p -> walls().at(p.x(), p.y(), p.direction());
+            case UseWornItemOnBoundaryPacket p -> walls().at(p.x(), p.y(), p.direction());
+            default -> throw new IllegalStateException("no target known for the walk-to action of " + sent);
+        };
+    }
+
+    private @Nullable Targetable playerTarget(int serverIndex) {
+        Player p = playerByServerIndex(serverIndex);
+        return p == null ? null : new PlayerUseTarget(p);
     }
 
     public long deaths() {

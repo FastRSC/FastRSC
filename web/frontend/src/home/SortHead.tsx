@@ -1,6 +1,7 @@
 import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import type {Sort, SortColumn} from "./logic";
 import "./sorthead.css";
+import {Select} from "../ui/Select";
 
 /**
  * A table's head whose headings sort it: a click sorts by the column, another the other way round; the column sorted by
@@ -62,23 +63,20 @@ export function PhoneSort<K extends string>({
 }) {
     return (
         <div className="cf-sort">
-            <label className="field">
-                <select
-                    value={sort.by}
-                    aria-label="Sort"
-                    onChange={(e) => {
-                        const c = columns.find((x) => x.key === e.target.value);
-                        if (c) onSort({by: c.key, desc: c.desc ?? false});
-                    }}
-                >
-                    {columns.map((c) => (
-                        <option key={c.key} value={c.key}>
-                            {c.label}
-                        </option>
-                    ))}
-                </select>
-                <Icon name="chev" />
-            </label>
+            <Select
+                label="Sort"
+                value={sort.by}
+                onChange={(v) => {
+                    const c = columns.find((x) => x.key === v);
+                    if (c) onSort({by: c.key, desc: c.desc ?? false});
+                }}
+            >
+                {columns.map((c) => (
+                    <option key={c.key} value={c.key}>
+                        {c.label}
+                    </option>
+                ))}
+            </Select>
             <button
                 type="button"
                 className="btn icon cf-way"

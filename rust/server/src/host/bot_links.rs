@@ -1,8 +1,8 @@
 //! A world's bot transport as its host starts it (`GameServer.botTransport`, GameServer.java:912-1003, and
 //! `openSockets`, GameServer.java:697-752): the transport, the world attached with what it asks of the world
 //! ([`WorldHooks`]), its links on the JVM's WebSocket endpoint and on `bot_transport_port`, and the map links on it,
-//! whose controls the world tells of its players' comings and goings ([`Told`]). A deliberate deviation (design §2,
-//! D-bot-transport).
+//! whose controls the world tells of its players' comings and goings ([`Told`]).
+//! A deliberate deviation (design §2, D-bot-transport).
 
 use super::host_settings::HostSettings;
 use super::inbox::Inbox;

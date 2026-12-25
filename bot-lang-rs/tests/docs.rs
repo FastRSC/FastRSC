@@ -18,7 +18,7 @@ fn cpu(units: u32) -> String {
     let digits = units.to_string();
     let mut grouped = String::new();
     for (i, d) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             grouped.push(',');
         }
         grouped.push(d);
@@ -204,12 +204,14 @@ fn budget() -> String {
     format!(
         "The CPU this tick may spend. A CPU is about a third of a nanosecond of the reference machine's work, \
          whatever machine runs the bot. A bot earns {} a tick it runs, into a bucket that holds {}, a new \
-         character's full; a tick spends what the bucket holds, {} at most, its routes too. A tick that would spend more is \
+         character's full; a tick spends what the bucket holds, {} at most, its routes too. The first question a tick \
+         asks of the game costs {} more, once a tick: the bot's state read cold. A tick that would spend more is \
          stopped and undone, and the bot sits out until its bucket holds {}; stopped again then, the script stops. \
          Neither method wakes the script, but `remaining` when its answer changes.",
         cpu(EARN),
         cpu(BUCKET),
         cpu(BUDGET),
+        cpu(TICK_FEE),
         cpu(BUCKET),
     )
 }
@@ -253,7 +255,7 @@ fn known(ty: &str, name: &str) -> bool {
 }
 
 /// The types of bot.d.ts that only TypeScript reads: a script names none of their members.
-const TS_ONLY: &[&str] = &["Skills", "Command", "DoneType", "SeenByOptions", "PlayerFilters", "Bank", "Loadout"];
+const TS_ONLY: &[&str] = &["Skills", "Command", "DoneType", "SeenByOptions", "PlayerFilters", "Bank", "BankArea", "Loadout"];
 
 /// The cost line of `name`, a member of `ty` declared as `decl` ("" for a function); None for `bot.cpu`, whose doc is
 /// the budget, and the members of `TS_ONLY`'s types.
@@ -266,6 +268,16 @@ fn cost(ty: &str, name: &str, decl: &str) -> Option<String> {
             "route" => route(),
             "setStatus" => format!("{}, +{} per value", cpu(NODE + NOTE), cpu(NOTE_HOLE)),
             "log" => format!("{}, +{} per value", cpu(NODE + NOTE + LOG_ENTRY), cpu(NOTE_HOLE)),
+            "heardAt" => format!(
+                "{}, +{} per line looked through and +{} per {} bytes of them, the lines heard since the text was \
+                 last asked; for a text not among the last {} asked, every line and +{}",
+                cpu(fact(name)),
+                cpu(HEARD_LINE),
+                cpu(HEARD_SCAN),
+                1 << TEXT_SHIFT,
+                HEARD_TEXTS,
+                cpu(HEARD_FRESH)
+            ),
             "seenBy" if decl.contains("tiles:") => {
                 format!("{}, +{} per tile, {}", cpu(fact("seenBy")), cpu(3 * ARG_ITEM + ANSWER_ITEM), sight())
             }
@@ -1076,7 +1088,7 @@ fn a_unit_reads_as_a_cpu_whole_its_thousands_grouped() {
     assert_eq!(cpu(ROUTE_PLAN + 1), "500,001 CPU");
     assert_eq!(cpu(EARN), "125,000 CPU");
     assert_eq!(cpu(1_234_567), "1,234,567 CPU");
-    assert_eq!(about(NEAREST_FLOOD_WORK), "126,500 CPU");
+    assert_eq!(about(NEAREST_FLOOD_WORK), "189,800 CPU");
 }
 
 #[test]

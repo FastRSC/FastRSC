@@ -175,8 +175,7 @@ onAssetsChange(() => {
 
 function pixelsOf(atlas: Awaited<ReturnType<typeof loadPlayerLayerAtlas>>): Promise<ImageData | null> {
     layerPixels ??= Promise.resolve().then(() => {
-        const bmp = atlas.tex.image as ImageBitmap | HTMLImageElement | undefined;
-        if (!bmp) return null;
+        const bmp = atlas.image;
         const c = canvasOf(atlas.atlasW, atlas.atlasH);
         const g = c.getContext("2d", READ_BACK);
         if (!g) return null;

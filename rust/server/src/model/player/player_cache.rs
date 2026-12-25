@@ -1,8 +1,5 @@
 //! A player's cache.
 
-use std::cmp::Ordering;
-use std::collections::BTreeMap;
-
 /// The key of the record a resumable crossing keeps while it runs (content-api's `ResumableCrossings`, the
 /// register's D-resumable-crossings): fastrsc's alone, which upstream's cache never holds and no packet carries.
 pub const RESUMABLE_CROSSING: &str = "resumable_crossing";
@@ -19,28 +16,13 @@ pub enum CacheValue {
     Other(String),
 }
 
-/// A key in `String.compareTo`'s order, which a `TreeMap<String, _>` keeps: by UTF-16 unit, not by code point.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Key(String);
-
-impl Ord for Key {
-    fn cmp(&self, other: &Key) -> Ordering {
-        fastrsc_java::string::compare_to(&self.0, &other.0).cmp(&0)
-    }
-}
-
-impl PartialOrd for Key {
-    fn partial_cmp(&self, other: &Key) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-/// A player's cache, its keys sorted, counting its writes: the world feed reads its flags again only when the count
-/// has moved. Every mutator of the map counts, whether or not it changed anything; the reads hand out nothing that
-/// writes.
+/// A player's cache, its keys in `String.compareTo`'s order, as a `TreeMap<String, _>` keeps them (by UTF-16 unit,
+/// not by code point), counting its writes: the world feed reads its flags again only when the count has moved. Every
+/// mutator of the map counts, whether or not it changed anything; the reads hand out nothing that writes. A sorted
+/// list, searched by halves: a cache holds tens of keys, and a lookup by `&str` makes no key.
 #[derive(Clone, Debug, Default)]
 pub struct PlayerCache {
-    map: BTreeMap<Key, CacheValue>,
+    entries: Vec<(String, CacheValue)>,
     writes: i64,
 }
 
@@ -49,30 +31,46 @@ impl PlayerCache {
         PlayerCache::default()
     }
 
+    /// Where the key is, or where it would go.
+    fn find(&self, key: &str) -> Result<usize, usize> {
+        self.entries.binary_search_by(|(k, _)| fastrsc_java::string::compare_to(k, key).cmp(&0))
+    }
+
+    /// `TreeMap.put`: the value replaced, if any.
+    fn insert(&mut self, key: String, value: CacheValue) -> Option<CacheValue> {
+        match self.find(&key) {
+            Ok(at) => Some(std::mem::replace(&mut self.entries[at].1, value)),
+            Err(at) => {
+                self.entries.insert(at, (key, value));
+                None
+            }
+        }
+    }
+
     /// How many writes the map has taken; never negative.
     pub fn writes(&self) -> i64 {
         self.writes
     }
 
     pub fn get(&self, key: &str) -> Option<&CacheValue> {
-        self.map.get(&Key(key.to_string()))
+        self.find(key).ok().map(|at| &self.entries[at].1)
     }
 
     pub fn contains_key(&self, key: &str) -> bool {
-        self.map.contains_key(&Key(key.to_string()))
+        self.find(key).is_ok()
     }
 
     pub fn len(&self) -> usize {
-        self.map.len()
+        self.entries.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.map.is_empty()
+        self.entries.is_empty()
     }
 
     pub fn put(&mut self, key: impl Into<String>, value: CacheValue) -> Option<CacheValue> {
         self.writes += 1;
-        self.map.insert(Key(key.into()), value)
+        self.insert(key.into(), value)
     }
 
     /// `putAll` of a map that is not sorted: one write, then each entry put, which counts its own.
@@ -86,10 +84,10 @@ impl PlayerCache {
     /// `putAll` of a `SortedMap` in the keys' natural order, `entries` in that order: `TreeMap.putAll` builds an
     /// empty map from it without a put, so that is one write; into a map that holds a key it is [`Self::put_all`].
     pub fn put_all_sorted(&mut self, entries: Vec<(String, CacheValue)>) {
-        if self.map.is_empty() && !entries.is_empty() {
+        if self.entries.is_empty() && !entries.is_empty() {
             self.writes += 1;
             for (k, v) in entries {
-                self.map.insert(Key(k), v);
+                self.insert(k, v);
             }
         } else {
             self.put_all(entries);
@@ -99,37 +97,37 @@ impl PlayerCache {
     /// `putIfAbsent`: put where the key is absent or holds null; what it held before.
     pub fn put_if_absent(&mut self, key: impl Into<String>, value: CacheValue) -> Option<CacheValue> {
         self.writes += 1;
-        let key = Key(key.into());
-        match self.map.get(&key) {
+        let key = key.into();
+        match self.get(&key) {
             Some(v) if *v != CacheValue::Null => Some(v.clone()),
-            _ => self.map.insert(key, value),
+            _ => self.insert(key, value),
         }
     }
 
     pub fn remove(&mut self, key: &str) -> Option<CacheValue> {
         self.writes += 1;
-        self.map.remove(&Key(key.to_string()))
+        self.find(key).ok().map(|at| self.entries.remove(at).1)
     }
 
     /// `replace(key, value)`: only where the key is present.
     pub fn replace(&mut self, key: &str, value: CacheValue) -> Option<CacheValue> {
         self.writes += 1;
-        self.map.get_mut(&Key(key.to_string())).map(|v| std::mem::replace(v, value))
+        self.find(key).ok().map(|at| std::mem::replace(&mut self.entries[at].1, value))
     }
 
     pub fn clear(&mut self) {
         self.writes += 1;
-        self.map.clear();
+        self.entries.clear();
     }
 
     /// `keySet()`: the keys in `String.compareTo`'s order.
     pub fn keys(&self) -> impl Iterator<Item = &str> {
-        self.map.keys().map(|k| k.0.as_str())
+        self.entries.iter().map(|(k, _)| k.as_str())
     }
 
     /// `entrySet()`, in key order.
     pub fn iter(&self) -> impl Iterator<Item = (&str, &CacheValue)> {
-        self.map.iter().map(|(k, v)| (k.0.as_str(), v))
+        self.entries.iter().map(|(k, v)| (k.as_str(), v))
     }
 
     /// `cache.get(key) instanceof Integer i ? i : otherwise`.

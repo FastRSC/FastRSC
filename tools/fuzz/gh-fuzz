@@ -16,7 +16,8 @@
 #       $FASTRSC_DATA/gh-fuzz/<run>, the newest 30 kept): <target>/logs/ (fuzz.log, libFuzzer's whole output; build.log,
 #       cmin.log, meta) and <target>/findings/. Each crash or leak is then minimised (`cargo fuzz tmin`'s libFuzzer
 #       -minimize_crash, in this checkout's crate of the target, launcher-rs/fuzz, bot-lang-rs/fuzz, rust/server/fuzz or
-#       rust/daemon/fuzz, whose world's target reads the data root as the tests do, on the workflow's nightly Rust) into <target>/minimised/, and run again to print its panic and its frames in
+#       rust/daemon/fuzz, whose world's target reads FASTRSC_DATA_ROOT, else the tests' default data root, on the
+#       workflow's nightly Rust) into <target>/minimised/, and run again to print its panic and its frames in
 #       fastrsc's code; a timeout or an out-of-memory is run again as it is. --no-tmin only prints what the run found. A
 #       checkout whose launcher-rs, bot-lang-rs or rust differs from the run's is said so: its build is the one that
 #       minimises. Prints each target's counts and findings; exits 1 when a target found anything, or the run failed
@@ -68,6 +69,15 @@ files_digest() {
     if [ ! -d "$f" ]; then printf '%s\0' "$f"
     elif [ "$3" = 1 ]; then git -C "$f" ls-files -co --exclude-standard -z | sed -z "s|^|$f/|"; fi
   done | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+}
+
+# data_root <top>: the data root a world's target plays on, FASTRSC_DATA_ROOT, else the tests' default (fastrsc.dataRoot
+# of ops/test-inputs.properties, under the home directory); fails when it is not a directory.
+data_root() {
+  local path=${FASTRSC_DATA_ROOT:-}
+  [ -n "$path" ] || path=$HOME/$(sed -n 's/^fastrsc\.dataRoot=//p' "$1/ops/test-inputs.properties" 2>/dev/null)
+  [ "$path" != "$HOME/" ] && [ -d "$path" ] || return 1
+  echo "$path"
 }
 
 # crate_of <top> <target>: the crate whose Cargo.toml names the target, as a path under <top>; none when none does.
@@ -208,6 +218,11 @@ fetch() {
       continue
     fi
     fuzz=$top/$crate
+    if [[ " ${WORLD_CRATES[*]} " == *" $crate "* ]]; then
+      FASTRSC_DATA_ROOT=$(data_root "$top") ||
+        { echo "  not minimised: no data root (FASTRSC_DATA_ROOT, else ops/test-inputs.properties' fastrsc.dataRoot)"; continue; }
+      export FASTRSC_DATA_ROOT
+    fi
     local project want have
     project=${crate%%/*}
     want=$(sed -n "s/^files $project //p" "$d/logs/meta" 2>/dev/null || true)

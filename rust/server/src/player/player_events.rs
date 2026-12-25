@@ -3,13 +3,14 @@
 //! LoginRequest.java:139-140), so they run from the join tick on; the logout save's success stops them all
 //! (reference PlayerSaveRequest.java:63-65).
 
+use super::items;
 use super::player_stat_restore::PlayerStatRestore;
 use super::walking;
 use crate::content::{Trigger, TriggerKind};
 use crate::event::{Body, Dedup, EventId, GameEvent};
 use crate::fault::{Fault, Kind};
-use crate::model::player::CacheValue;
 use crate::model::player::player::Force;
+use crate::model::player::{CacheValue, ItemRef};
 use crate::model::{GameWorld, MobRef, Player, PlayerId};
 use crate::protocol::outbound::{Outbound, ServerMessage};
 use fastrsc_java::number;
@@ -263,18 +264,171 @@ struct DesertHeat {
     counter: i32,
 }
 
+/// `ItemId`: the water skins from full to empty, the water containers and the desert clothes.
+const WATER_SKINS: [i32; 5] = [1016, 1082, 1083, 1084, 1085];
+const JUG_OF_WATER: i32 = 141;
+const JUG: i32 = 140;
+const BOWL_OF_WATER: i32 = 342;
+const BOWL: i32 = 341;
+const BUCKET_OF_WATER: i32 = 50;
+const BUCKET: i32 = 21;
+const DESERT_SHIRT: i32 = 1020;
+const DESERT_ROBE: i32 = 1019;
+const DESERT_BOOTS: i32 = 990;
+/// `Equipment.EquipmentSlot`.
+const LARGE_HELMET: usize = 0;
+const PLATE_BODY: usize = 1;
+const PLATE_LEGS: usize = 2;
+const MEDIUM_HELMET: usize = 5;
+const CHAIN_BODY: usize = 6;
+const SKIRT: usize = 7;
+const GLOVES: usize = 8;
+const BOOTS: usize = 9;
+
 impl Body for DesertHeat {
     /// `doDesertHeat` (DesertHeatEvent.java:35-52).
     fn run(&mut self, _id: EventId, world: &mut GameWorld) -> Result<(), Fault> {
-        if in_desert(world.player(self.player)) {
-            return Err(Fault::not_built("DesertHeatEvent in the desert: the items and combat are not built"));
-        }
-        if self.counter != i32::MIN {
+        let p = self.player;
+        if in_desert(world.player(p)) {
+            if self.counter == i32::MIN {
+                self.counter = heat_delay(world, p)?;
+                evaporate(world, p)?;
+            }
+            self.counter = self.counter.wrapping_sub(1);
+            if self.counter <= 0 {
+                self.heat_stroke(world, p)?;
+                self.counter = heat_delay(world, p)?;
+            }
+        } else if self.counter != i32::MIN {
             self.counter = i32::MIN;
             self.messaged = false;
         }
         Ok(())
     }
+}
+
+impl DesertHeat {
+    /// `doHeatStroke` (DesertHeatEvent.java:133-159): a water skin drunk a mouthful, or thirst.
+    fn heat_stroke(&mut self, world: &mut GameWorld, p: PlayerId) -> Result<(), Fault> {
+        for i in (0..WATER_SKINS.len() - 1).rev() {
+            if items::carried_remove(world, p, WATER_SKINS[i], 1, false, true)? {
+                let _ = items::inventory_add(world, p, WATER_SKINS[i + 1], 1, false, true)?;
+                self.messaged = false;
+                return Ok(());
+            }
+        }
+        if !self.messaged {
+            items::message(world, p, "You start dying of thirst while you're in the desert.")?;
+            self.messaged = true;
+        }
+        let s = world.streams.stream("desert-heat", world.player(p).username_hash);
+        let damage = world.streams.next_int_below(s, 10)?;
+        crate::combat::damage_player(world, p, damage.wrapping_add(1))
+    }
+}
+
+/// `calculateHeatDelay` (DesertHeatEvent.java:84-130): 140 ticks, more for the desert clothes, less for any other
+/// armour on the chest, legs, feet, hands and head.
+fn heat_delay(world: &GameWorld, p: PlayerId) -> Result<i32, Fault> {
+    let mut delay = 140;
+    if let Some(item) = worn(world, p, PLATE_BODY, CHAIN_BODY)? {
+        if item.id() == DESERT_SHIRT {
+            delay += 20;
+        } else if armour(world, &item)? {
+            delay -= 40;
+        }
+    }
+    if let Some(item) = worn(world, p, PLATE_LEGS, SKIRT)? {
+        if item.id() == DESERT_ROBE {
+            delay += 20;
+        } else if armour(world, &item)? {
+            delay -= 30;
+        }
+    }
+    if let Some(item) = worn(world, p, BOOTS, BOOTS)? {
+        if item.id() == DESERT_BOOTS {
+            delay += 10;
+        } else if armour(world, &item)? {
+            delay -= 10;
+        }
+    }
+    if let Some(item) = worn(world, p, GLOVES, GLOVES)?
+        && armour(world, &item)?
+    {
+        delay -= 10;
+    }
+    if let Some(item) = worn(world, p, LARGE_HELMET, MEDIUM_HELMET)?
+        && armour(world, &item)?
+    {
+        delay -= 10;
+    }
+    Ok(delay)
+}
+
+fn armour(world: &GameWorld, item: &ItemRef) -> Result<bool, Fault> {
+    Ok(items::def_of(world, item.id())?.armour_bonus > 0)
+}
+
+/// `Player.getEquippedChest` and the rest (Player.java:4283-4392): on a tab world the first slot, else the second;
+/// without the tab, the first wielded wearable item worn in either.
+fn worn(world: &GameWorld, p: PlayerId, first: usize, second: usize) -> Result<Option<ItemRef>, Fault> {
+    let player = world.player(p);
+    if world.config.custom.want_equipment_tab {
+        return Ok(player.equipment[first].clone().or_else(|| player.equipment[second].clone()));
+    }
+    for i in player.inventory.iter() {
+        if i.wielded() {
+            let d = items::def_of(world, i.id())?;
+            let at = d.worn_item_index;
+            if d.is_wearable && (at == first as i32 || at == second as i32) {
+                return Ok(Some(i.clone()));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// `doEvaporate` (DesertHeatEvent.java:161-199): every jug, bowl and bucket of water emptied.
+fn evaporate(world: &mut GameWorld, p: PlayerId) -> Result<(), Fault> {
+    let jugs = empty(world, p, JUG_OF_WATER, JUG)?;
+    let bowls = empty(world, p, BOWL_OF_WATER, BOWL)?;
+    let buckets = empty(world, p, BUCKET_OF_WATER, BUCKET)?;
+    for (n, many, one) in [
+        (
+            jugs,
+            "The water in your jugs evaporates in the desert heat.",
+            "The water in your jug evaporates in the desert heat.",
+        ),
+        (
+            bowls,
+            "The water in your bowls evaporates in the desert heat.",
+            "The water in your bowl evaporates in the desert heat.",
+        ),
+        (
+            buckets,
+            "The water in your buckets evaporates in the desert heat.",
+            "The water in your bucket evaporates in the desert heat.",
+        ),
+    ] {
+        if n > 1 {
+            items::message(world, p, many)?;
+        } else if n > 0 {
+            items::message(world, p, one)?;
+        }
+    }
+    if jugs > 0 || bowls > 0 || buckets > 0 {
+        crate::login::world_entry::send_inventory(world, p)?;
+    }
+    Ok(())
+}
+
+fn empty(world: &mut GameWorld, p: PlayerId, full: i32, emptied: i32) -> Result<i32, Fault> {
+    let mut n = 0;
+    while items::carried_remove(world, p, full, 1, false, false)? {
+        n += 1;
+        let _ = items::inventory_add(world, p, emptied, 1, false, false)?;
+    }
+    Ok(n)
 }
 
 /// `inDesert` (DesertHeatEvent.java:54-82): the desert's box, less the pass, the dunes and the camps.
@@ -330,10 +484,12 @@ pub fn update_timeouts(
         world.dispatch(&Trigger { kind: TriggerKind::TimedEvent, player: p, data: &[] })?;
         world.player_mut(p).last_timed_event = now;
     }
-    // The login history's end of each request (CLIENT_TIMEOUT, IDLE), which nothing the game reads carries, is the
-    // history's to take.
     if now - world.player(p).last_client_activity >= CLIENT_TIMEOUT_MS {
-        world.player_mut(p).unregister(Force::WaitUntilCombatEnds);
+        world.player_mut(p).unregister_with(
+            Force::WaitUntilCombatEnds,
+            Some(crate::persist::login_history::End::ClientTimeout),
+            None,
+        );
     }
     let timeout_limit = game.idle_timer;
     // On a world at Jagex's tick and limit (640 ms, 5 minutes) the movement timer is Jagex's, a
@@ -361,7 +517,7 @@ pub fn update_timeouts(
             && !player.has_elevated_privileges()
             && !(player.mob.in_combat() && player.duel.active)
         {
-            player.unregister(Force::Forced);
+            player.unregister_with(Force::Forced, Some(crate::persist::login_history::End::Idle), None);
         } else if player.mob.has_moved {
             player.warned_to_move = false;
         }

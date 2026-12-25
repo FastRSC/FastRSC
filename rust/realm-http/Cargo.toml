@@ -1,0 +1,39 @@
+[package]
+name = "fastrsc-realm-http"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# The game process's own HTTP: what pages read of the worlds live (the world list, the realms' card shots, their 3D
+# cards) and the website's memory asks, served from the worlds the process runs, on its port beside its WebSockets.
+[lib]
+name = "fastrsc_realm_http"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-http = { path = "../http" }
+fastrsc-java = { path = "../java" }
+fastrsc-map = { path = "../map", features = ["walks"] }
+fastrsc-game-data = { path = "../game-data" }
+fastrsc-world = { path = "../world" }
+fastrsc-server = { path = "../server", default-features = false, features = ["host", "walks"] }
+fastrsc-live-map = { path = "../live-map" }
+# A realm's land, read from its bake.
+fastrsc-map-bake = { path = "../map-bake" }
+# The realms' 3D cards: the client's renderer, the realm's scene, ImageIO's JPEG and PNG writers, and a PNG reader.
+fastrsc-client-render = { path = "../client-render" }
+fastrsc-world3d-bake = { path = "../world3d-bake" }
+fastrsc-imageio = { path = "../imageio" }
+png = "0.18"
+# The cards' threads' niceness.
+rustix = { version = "1", default-features = false, features = ["std", "process", "thread", "time"] }
+
+# `CardTool`: the realm cards by hand.
+[[bin]]
+name = "fastrsc-card-tool"
+path = "src/bin/card_tool.rs"
+
+[dev-dependencies]
+# The golden cards' digests.
+sha2 = { version = "0.10", default-features = false }

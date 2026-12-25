@@ -298,6 +298,8 @@ pub fn is_general_meat(cx: &Cx, item: Item) -> Result<bool> {
         .contains(&id))
 }
 
+/// Formulae.java:602-604, failing stopping at level 35: Jagex's lights never fail from about there,
+/// a deliberate deviation (design §2, U211).
 pub fn light_logs(cx: &Cx, firemaking_lvl: i32) -> Result<bool> {
     calc_production_successful_legacy(cx, 1, firemaking_lvl, true, 35)
 }

@@ -11,6 +11,7 @@ use fastrsc_prelogin::isaac::Isaac;
 use fastrsc_prelogin::rsa::RsaKeys;
 use fastrsc_prelogin::usernames::username_to_hash;
 use fastrsc_server::countdown::{Countdown, Process};
+use fastrsc_server::digest;
 use fastrsc_server::fault::Fault;
 use fastrsc_server::game_server::GameServer;
 use fastrsc_server::handoff::Handoff;
@@ -798,6 +799,14 @@ impl Run {
                 for answers in held {
                     answers();
                 }
+            }
+            "digest" => {
+                put(
+                    &self.lines,
+                    format!("digest market {:x}", digest::compute_of(&self.world, &[], &[])[digest::MARKET]),
+                );
+                let dump = digest::dump_of(&self.world, &[], &[]);
+                put(&self.lines, format!("digest dump {}", &dump[dump.find("\"market\"").expect("the market")..]));
             }
             "ticks" => {
                 for _ in 0..int(a[1]) {

@@ -14,7 +14,6 @@ import fastrsc.server.player.Items;
 import fastrsc.server.player.Shops;
 import fastrsc.server.protocol.ClientProfile;
 import fastrsc.server.protocol.Outbound;
-import fastrsc.server.net.MapEndpoint;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -96,7 +95,7 @@ class StockGuiBrowserTest {
     @Test
     void theBarFollowsThePointerAndTheScreensTheCharactersPackets() throws Exception {
         worlds = new FakeWorlds(() -> f);
-        game = new Game(worlds.endpoint("radium-1", "radium"));
+        game = new Game(worlds, "radium-1", "radium");
         f = WebFixture.gameData(dir, "map.link_origin = " + worlds.origin());
         f.query("INSERT INTO worlds (number, realm, name, instance, up, heartbeat, booted_at, link) SELECT 1, id, '1', 1, true,"
                 + " now() + interval '1 hour', now(), 'radium-1' FROM realms WHERE name = 'radium' ON CONFLICT (number) DO UPDATE"
@@ -386,16 +385,20 @@ class StockGuiBrowserTest {
         final Shop shop = new Shop(true, 3000, 130, 40, 2, new Shop.Stock(LOGS, 10), new Shop.Stock(IRON_AXE, 2),
                 new Shop.Stock(ARROWS, 300));
         final AtomicReference<@Nullable Throwable> failed = new AtomicReference<>();
-        private final MapEndpoint endpoint;
-        private final FeedWorld feed;
+        private final FakeWorlds worlds;
+        private final String link;
+        private final String realm;
         private final AtomicReference<Set<Long>> asked = new AtomicReference<>(Set.of());
         private Set<Long> answered = Set.of();
         private long tick = System.currentTimeMillis() / TICK_MS;
         private final ScheduledExecutorService thread = Executors.newSingleThreadScheduledExecutor(
                 r -> Thread.ofPlatform().daemon().name("stock gui world").unstarted(r));
 
-        Game(MapEndpoint endpoint) throws Exception {
-            this.endpoint = endpoint;
+        /** The world on {@code worlds}' endpoint {@code link} of {@code realm}. */
+        Game(FakeWorlds worlds, String link, String realm) throws Exception {
+            this.worlds = worlds;
+            this.link = link;
+            this.realm = realm;
             w = new TapWorld("uranium.conf");
             self = w.join(NAME, INDEX, X, Y, CUSTOM);
             // The limits a custom client's login sends, past which an item is shown as a placeholder.
@@ -408,10 +411,10 @@ class StockGuiBrowserTest {
             self.bank.add(new Item(LOGS, 20, false, false));
             self.bank.add(new Item(ARROWS, 40_000, false, false));
             self.bank.add(new Item(LOBSTER, 85, false, false));
-            endpoint.tap(w.taps);
-            feed = endpoint.world(1);
-            feed.askWith(asked::set);
-            endpoint.publish(feed, frame("hello", Map.of("world", 1, "realm", "radium", "name", "1", "interval", 1,
+            worlds.tap(link, realm, w.taps);
+            worlds.world(link, realm, 1);
+            worlds.askWith(link, realm, 1, asked::set);
+            publish(frame("hello", Map.of("world", 1, "realm", "radium", "name", "1", "interval", 1,
                     "tickMs", TICK_MS, "columns", FeedWorld.COLUMNS)));
             Map<String, Object> full = new LinkedHashMap<>();
             full.put("tick", tick);
@@ -419,8 +422,17 @@ class StockGuiBrowserTest {
             for (String cls : FeedWorld.CLASSES) {
                 full.put(cls, Map.of("u", cls.equals("players") ? List.of(row()) : List.of()));
             }
-            endpoint.publish(feed, frame("tick", full));
+            publish(frame("tick", full));
             thread.scheduleAtFixedRate(this::tick, TICK_MS, TICK_MS, TimeUnit.MILLISECONDS);
+        }
+
+        /** {@code frame} applied to world 1 and sent to its viewers. */
+        private void publish(JsonNode frame) {
+            try {
+                worlds.publish(link, realm, 1, frame);
+            } catch (Exception e) {
+                throw new IllegalStateException("world 1's frame", e);
+            }
         }
 
         /** The character's feed row, by the feed's columns. */
@@ -453,7 +465,7 @@ class StockGuiBrowserTest {
             try {
                 w.tick();
                 tick++;
-                endpoint.publish(feed, frame("tick", Map.of("tick", tick)));
+                publish(frame("tick", Map.of("tick", tick)));
                 Set<Long> want = asked.get();
                 if (!want.equals(answered)) {
                     answered = want;
@@ -462,7 +474,7 @@ class StockGuiBrowserTest {
                                 "inv", List.of(List.of(COINS, 1_000, 0), List.of(IRON_AXE, 1, 0), List.of(LOBSTER, 1, 0)),
                                 "bank", List.of(List.of(COINS, 250_000, 0), List.of(LOBSTER, 85, 0), List.of(LOGS, 20, 0),
                                         List.of(ARROWS, 40_000, 0), List.of(IRON_AXE, 2, 0)));
-                        endpoint.publish(feed, frame("details", Map.of("tick", tick, "players", List.of(d))));
+                        publish(frame("details", Map.of("tick", tick, "players", List.of(d))));
                     }
                 }
             } catch (Throwable t) {

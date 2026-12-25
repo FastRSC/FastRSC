@@ -32,12 +32,13 @@ import openrsc.mapbake.BakedTree;
  * --accounts} accounts with a character in each realm, some online, each with a session in the login history; and a few
  * other players for the hiscores. The user has script files and hosted bots on many of those characters, in each state
  * and realm, one of them {@code Bystander}, whom the fake worlds show; each realm's endpoint watches its bots and answers the
- * website's memory asks ({@link FakeBots}). Runs until stopped.
+ * website's memory asks ({@link FakeBots}); {@code --staff <group>} puts that player in a staff group, for the staff pages.
+ * Runs until stopped.
  *
  * <pre>
  * java --enable-native-access=ALL-UNNAMED -cp "$(cat web/build/e2e/classpath.txt)" fastrsc.web.HomeDemoHost --dir &lt;dir&gt;
  *     --realm radium=&lt;bake dir&gt;=1:48381,2:48382 --realm kimchi=&lt;bake dir&gt;=1001:48391 [--accounts 75] [--listen 48371]
- *     [--conf kimchi=&lt;a realm's conf&gt;] [--site "site.realm.kimchi.label = Custom content"]
+ *     [--conf kimchi=&lt;a realm's conf&gt;] [--site "site.realm.kimchi.label = Custom content"] [--staff Admin]
  * </pre>
  */
 final class HomeDemoHost {
@@ -68,6 +69,7 @@ final class HomeDemoHost {
         List<RealmArg> realms = new ArrayList<>();
         Map<String, Path> confs = new LinkedHashMap<>();
         List<String> siteLines = new ArrayList<>();
+        String staffGroup = null;
         for (int i = 0; i + 1 < args.length; i += 2) {
             switch (args[i]) {
                 case "--dir" -> dir = Files.createDirectories(Path.of(args[i + 1]).toAbsolutePath());
@@ -87,6 +89,7 @@ final class HomeDemoHost {
                     confs.put(p[0], Path.of(p[1]).toAbsolutePath());
                 }
                 case "--site" -> siteLines.add(args[i + 1]);
+                case "--staff" -> staffGroup = args[i + 1];
                 default -> throw new IllegalArgumentException("unknown argument " + args[i]);
             }
         }
@@ -138,6 +141,9 @@ final class HomeDemoHost {
         Accounts accounts = operator.accounts();
         Users users = accounts.users();
         accounts.create(E2eHost.PLAYER, WebFixture.PASSWORD, "0.0.0.0");
+        if (staffGroup != null) {
+            accounts.setGroup(E2eHost.PLAYER, staffGroup, false);
+        }
         long user;
         try (Connection c = operator.deployment().db().connection()) {
             user = one(c, "SELECT user_id FROM accounts WHERE username = '" + E2eHost.PLAYER + "'");

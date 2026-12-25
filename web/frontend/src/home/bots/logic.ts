@@ -60,7 +60,8 @@ export function statusShown(
     }
 }
 
-export const BOTS_FIRST: Sort<BotSort> = {by: "state", desc: false};
+/** The list's first order: by name, so a row stays where it is while its bot starts, stops or faults. */
+export const BOTS_FIRST: Sort<BotSort> = {by: "name", desc: false};
 
 /** A state filter: a bot's state, or a character with no bot. */
 export type StateFilter = BotState | "none" | "";
@@ -498,6 +499,19 @@ export const fullness = (kept: number, cap: number): number =>
 /** The zoom the bot's map follows it at: close, as the staff character page's. */
 export const FOLLOW_ZOOM = 40;
 
+/**
+ * Where the bot's map opens: where its world shows the character now, once its follow's records say; else, unless that
+ * is still to come (`awaitingLive`), where it was saved; null until one is known.
+ */
+export function mapOpensAt(
+    saved: {x: number; y: number} | null,
+    live: LiveRecords | null,
+    awaitingLive: boolean,
+): {x: number; z: number} | null {
+    if (live?.x != null && live.y != null) return {x: live.x, z: live.y + (live.floor ?? 0) * 944};
+    return awaitingLive || saved == null ? null : {x: saved.x, z: saved.y};
+}
+
 /** The map's address following character `name` on `world`, its tag marked, over `at` while it is not yet shown. */
 export function followAddress(world: number, name: string, at: {x: number; z: number} | null): URLSearchParams {
     const p = new URLSearchParams({world: String(world), player: name, follow: "1", mark: "1"});
@@ -531,28 +545,66 @@ export interface LiveRecords {
     combat?: number;
 }
 
+/**
+ * Each part a record's, made once for each version of it: the follow replaces a record only when it changes, so a
+ * panel whose record is the same keeps the same part, and is not drawn again on each tick.
+ */
+function once<K extends object, V>(cache: WeakMap<K, V>, key: K, make: () => V): V {
+    let v = cache.get(key);
+    if (v === undefined) {
+        v = make();
+        cache.set(key, v);
+    }
+    return v;
+}
+type Stack = CharacterDetail["inventory"][number];
+const STACKS = new WeakMap<readonly LiveStack[], Stack[]>();
+const SKILLS = new WeakMap<object, {cur: number[]; max: number[]; xp: number[]}>();
+const WORN = new WeakMap<object, WeakMap<readonly Stack[], Stack[]>>();
+const stacksOf = (list: readonly LiveStack[]) =>
+    once(STACKS, list, () =>
+        list.map((s) => ({id: s.item, amount: s.amount, noted: s.noted === true, worn: s.worn === true})),
+    );
+const wornOf = (inventory: readonly Stack[]): Stack[] => inventory.filter((s) => s.worn);
+
 /** A save's panels as its world shows them now: each record the follow holds in place of the save's. */
 export function liveDetail(saved: CharacterDetail, live: LiveRecords | null): CharacterDetail {
     if (!live) return saved;
-    const stack = (s: LiveStack) => ({id: s.item, amount: s.amount, noted: s.noted === true, worn: s.worn === true});
-    const inventory = live.inventory ? live.inventory.map(stack) : saved.inventory;
-    const worn = live.equipment
-        ? [
-              ...live.equipment.map((e) => ({id: e.item, amount: e.amount, noted: e.noted, worn: true})),
-              ...inventory.filter((s) => s.worn),
-          ]
+    const inventory = live.inventory ? stacksOf(live.inventory) : saved.inventory;
+    const equipment = live.equipment;
+    const worn = equipment
+        ? once(
+              once(WORN, equipment, () => new WeakMap()),
+              inventory,
+              () => [
+                  ...equipment.map((e) => ({id: e.item, amount: e.amount, noted: e.noted, worn: true})),
+                  ...wornOf(inventory),
+              ],
+          )
         : live.inventory
-          ? inventory.filter((s) => s.worn)
+          ? once(
+                once(WORN, live.inventory, () => new WeakMap()),
+                inventory,
+                () => wornOf(inventory),
+            )
           : saved.worn;
+    const skills = live.skills;
+    const levels = skills
+        ? once(SKILLS, skills, () => ({
+              cur: skills.map((s) => s.current),
+              max: skills.map((s) => s.max),
+              xp: skills.map((s) => s.experience),
+          }))
+        : null;
     return {
         ...saved,
-        skillCur: live.skills ? live.skills.map((s) => s.current) : saved.skillCur,
-        skillMax: live.skills ? live.skills.map((s) => s.max) : saved.skillMax,
-        skillXp: live.skills ? live.skills.map((s) => s.experience) : saved.skillXp,
+        skillCur: levels?.cur ?? saved.skillCur,
+        skillMax: levels?.max ?? saved.skillMax,
+        skillXp: levels?.xp ?? saved.skillXp,
         combatLevel: live.combat ?? saved.combatLevel,
         fatigue: live.fatigue ?? saved.fatigue,
         inventory,
-        bank: live.bank ? live.bank.map(stack) : saved.bank,
+        bank: live.bank ? stacksOf(live.bank) : saved.bank,
         worn,
         x: live.x ?? saved.x,
         y: live.y != null ? live.y + (live.floor ?? 0) * 944 : saved.y,

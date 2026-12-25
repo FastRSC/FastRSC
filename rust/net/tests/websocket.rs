@@ -561,8 +561,8 @@ fn a_message_that_inflates_one_byte_past_the_bound_closes_the_connection() {
     h.t.close();
 }
 
-/// 32 MiB of zeros in a frame of some 32 KiB, which the frame's own length check lets through. A deliberate
-/// deviation (design §2, U6).
+/// 32 MiB of zeros in a frame of some 32 KiB, which the frame's own length check lets through.
+/// A deliberate deviation (design §2, U6).
 #[test]
 fn a_small_frame_of_compressed_zeros_closes_the_connection() {
     let _alone = alone();

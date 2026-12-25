@@ -275,3 +275,54 @@ fn the_fuzzed_stop_overrides_run_as_on_the_java_store() {
         true,
     );
 }
+
+/// An audit file that keeps nothing.
+struct NoAudit;
+
+impl fastrsc_server::audit::audit_log::AuditFile for NoAudit {
+    fn now(&self) -> i64 {
+        0
+    }
+    fn hand(&self, _bytes: Vec<u8>, _lines: i32, _at: i64) -> i64 {
+        0
+    }
+    fn handed(&self) -> i64 {
+        0
+    }
+    fn end(&self) {}
+}
+
+/// An event's body that panics on its first run, and counts its runs.
+struct Panics(Rc<std::cell::Cell<u32>>);
+
+impl Body for Panics {
+    fn run(&mut self, _id: EventId, _world: &mut GameWorld) -> Result<(), Fault> {
+        self.0.set(self.0.get() + 1);
+        if self.0.get() == 1 {
+            panic!("a bug in the event");
+        }
+        Ok(())
+    }
+}
+
+/// A panic that unwinds out of an event's run leaves the event as a run that returns does: its body back in it, so
+/// it runs again at the next pass, and the audit log's scope let go.
+#[test]
+fn an_event_whose_run_panics_keeps_its_body_and_the_audit_scope_is_let_go() {
+    let out = Out::default();
+    let Some(mut world) = support::world("uranium.conf", &out) else { return };
+    world.audit = fastrsc_server::audit::audit_log::AuditLog::open(Box::new(NoAudit), 1, true);
+    let p = world.make_player(Player::new("player0".to_string(), 1000, 18, 14));
+    world.hold_player(p);
+    let runs = Rc::new(std::cell::Cell::new(0));
+    let event =
+        GameEvent::new(Some(MobRef::Player(p)), "Panics", Dedup::AllowMultiple, 0, Box::new(Panics(runs.clone())))
+            .of_player(world.player(p).username_hash);
+    let e = world.events.make(event);
+    assert!(world.add_made_event(e));
+    let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| world.run_player_events(p)));
+    assert!(unwound.is_err());
+    assert!(world.audit.scope.is_none(), "the scope is let go as the panic unwinds");
+    world.run_player_events(p).expect("the event runs again");
+    assert_eq!(runs.get(), 2);
+}

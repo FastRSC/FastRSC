@@ -1,0 +1,128 @@
+case post
+send POST /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nContent-Length: 0\r\nConnection: close\r\n\r\n
+read
+case options
+send OPTIONS /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nConnection: close\r\n\r\n
+read
+case no-upgrade
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nConnection: close\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+case upgrade-to-h2c
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: h2c\r\nConnection: close\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+case connection-keep-alive
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: keep-alive\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+case connection-UPGRADE
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: UPGRADE\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+case version-8
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 8\r\n\r\n
+read
+case no-version
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n
+read
+case no-key
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+case bad-key
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: abc\r\nSec-WebSocket-Version: 13\r\nAccept: application/json\r\n\r\n
+read
+case other-origin
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nOrigin: http://evil.example.com\r\n\r\n
+read
+case same-origin
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nOrigin: http://localhost:8080\r\n\r\n
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case keep-alive-upgrade
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case echo
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x81\x85\x01\x02\x03\x04igohn
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case fragmented-in
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x01\x83\x01\x02\x03\x04igo\x80\x82\x01\x02\x03\x04mm
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case big-out
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x81\x83\x01\x02\x03\x04ckd
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case unicode-out
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x81\x83\x01\x02\x03\x04tlj
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case text-too-big
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x81\xFE \x01\x01\x02\x03\x04`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case text-at-limit
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x81\xFE \x00\x01\x02\x03\x04`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe`cbe
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case binary
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x82\x82\x01\x02\x03\x04\x01\x03
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case ping
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x89\x81\x01\x02\x03\x04q
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case server-close
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x81\x85\x01\x02\x03\x04bnlwd
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case empty-close
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x88\x80\x01\x02\x03\x04
+read
+case unmasked
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+send \x81\x02hi
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read
+case eof
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n
+read
+shut
+read
+case pipelined
+send GET /api/ws HTTP/1.1\r\nHost: localhost:8080\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n\x81\x85\x01\x02\x03\x04igohn
+read
+send \x88\x85\x01\x02\x03\x04\x02\xEAa}d
+read

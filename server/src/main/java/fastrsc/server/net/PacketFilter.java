@@ -36,6 +36,8 @@ public final class PacketFilter {
     private final Map<String, ArrayDeque<Long>> connectionAttempts = new HashMap<>();
     private final Map<String, ArrayDeque<Long>> loginAttempts = new HashMap<>();
     private final Map<String, ArrayDeque<Long>> passwordAttempts = new HashMap<>();
+    /** Each account's last wrong passwords, by its username hash, oldest first: at most {@link #ACCOUNT_GUESSES}. */
+    private final Map<Long, ArrayDeque<Long>> accountGuesses = new HashMap<>();
     private final Map<Connection, Times> packets = new HashMap<>();
     private final Map<String, Integer> connectionCounts = new HashMap<>();
     /** {@code connections}: each host's connections as they registered, which only the idle clean reads and changes. */
@@ -332,6 +334,10 @@ public final class PacketFilter {
             times.removeIf(at -> t - at >= FIVE_MINUTES);
             return times.isEmpty();
         });
+        accountGuesses.values().removeIf(times -> {
+            times.removeIf(at -> t - at >= FIVE_MINUTES);
+            return times.isEmpty();
+        });
         loginReads.values().removeIf(times -> {
             times.removeIf(at -> t - at >= SECOND);
             return times.isEmpty();
@@ -347,6 +353,11 @@ public final class PacketFilter {
         hosts.addAll(loginReads.keySet());
         hosts.addAll(loggedIn.keySet());
         return hosts.size();
+    }
+
+    /** The accounts whose wrong passwords are held, for a test. */
+    int accountsHeld() {
+        return accountGuesses.size();
     }
 
     /** The connections whose packet times are held, for a test. */
@@ -426,6 +437,52 @@ public final class PacketFilter {
         return adminHosts.contains(host);
     }
 
+    /** No account's username hash, which {@link #guesses} is asked with for a login of no account. */
+    public static final long NO_ACCOUNT = -1;
+    /** The wrong passwords an account takes in five minutes before each next guess at it waits {@link #ACCOUNT_SPACING}. */
+    static final int ACCOUNT_GUESSES = 10;
+    static final long ACCOUNT_SPACING = 30 * SECOND;
+
+    /**
+     * A wrong password for the account of username hash {@code account}. Past {@link #ACCOUNT_GUESSES} of them in five
+     * minutes, from any hosts, a password login of the account waits {@link #ACCOUNT_SPACING} from the last before it is
+     * checked, refused with {@code LOGIN_ATTEMPTS_EXCEEDED} until then; a login from the host it last logged in from, from
+     * 127.0.0.1 or from an admin's host never waits. A guesser that stops leaves the account open again 30 s on.
+     * A deliberate deviation (design §2, D-account-guesses).
+     */
+    public void addAccountGuess(long account) {
+        ArrayDeque<Long> times = accountGuesses.computeIfAbsent(account, k -> new ArrayDeque<>());
+        times.add(gameTime.getAsLong());
+        if (times.size() > ACCOUNT_GUESSES) {
+            times.poll();
+        }
+    }
+
+    /** What the guesses say of a password login from {@code host} of the account of username hash {@code account} now. */
+    public Guesses guesses(String host, long account) {
+        boolean exempt = host.equals(LOCALHOST) || isHostAdmin(host);
+        boolean hostOver = !exempt && passwordAttempts(host) >= config.game().maxPasswordGuessesPerFiveMinutes();
+        return new Guesses(host, hostOver, !exempt && accountWaits(account));
+    }
+
+    private boolean accountWaits(long account) {
+        ArrayDeque<Long> times = accountGuesses.get(account);
+        return times != null && recent(times, FIVE_MINUTES) >= ACCOUNT_GUESSES
+                && gameTime.getAsLong() - times.peekLast() < ACCOUNT_SPACING;
+    }
+
+    /**
+     * A password login's guesses as they stood, which hold no state of the filter's and so are read on any thread:
+     * {@code hostOver} its host's guesses past {@code max_password_guesses_per_five_minutes}, which an admin's account
+     * passes, and {@code accountWaits} its account's, which a login from the host the account last logged in from passes.
+     */
+    public record Guesses(String host, boolean hostOver, boolean accountWaits) {
+        /** Whether they refuse the login of an account of an admin's group or not, last logged in from {@code home}. */
+        public boolean refuse(boolean adminAccount, String home) {
+            return hostOver && !adminAccount || accountWaits && !host.equals(home);
+        }
+    }
+
     /** {@code addAdminHost}: an admin logged in from the host with the right password (LoginRequest.java:276-278). */
     public void addAdminHost(String host) {
         adminHosts.add(host);
@@ -479,7 +536,9 @@ public final class PacketFilter {
      * :413; RSCConnectionHandler.java:131), {@link #ipBanHost}'s: in a deployment every world's, as a staff command's is.
      */
     private void floodBan(String host, String reason) {
-        ipBanHost(host, wallTime.getAsLong() + floodBanMs(), reason);
+        if (!floodBanned(host)) {
+            ipBanHost(host, wallTime.getAsLong() + floodBanMs(), reason);
+        }
     }
 
     /** {@code ipMuteHost} (RSCPacketFilter.java:261-323): {@link #ipBanHost}'s rules over {@code ipmutes.txt}. */
@@ -901,5 +960,14 @@ public final class PacketFilter {
         long t = gameTime.getAsLong();
         times.removeIf(at -> t - at >= window);
         return times.size();
+    }
+
+    /**
+     * Whether a flood's ban would add nothing: its host is banned already, for a while or for good, so its ban is
+     * neither written again nor handed on to every world, nor a ban for good cut short.
+     * A deliberate deviation (design §2, D-flood-ban-once).
+     */
+    private boolean floodBanned(String host) {
+        return isHostIpBanned(host);
     }
 }

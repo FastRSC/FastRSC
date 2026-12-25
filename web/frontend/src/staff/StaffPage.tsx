@@ -24,7 +24,7 @@ function StaffNav({route, capabilities}: {route: StaffRoute; capabilities: reado
     ];
     if (capabilities.includes("ip_sanctions")) links.push({href: "/staff/ips", label: "IPs", on: route.view === "ips"});
     return (
-        <nav className="seg st-nav" aria-label="Staff">
+        <nav className="seg links st-nav" aria-label="Staff">
             {links.map((l) => (
                 <a key={l.href} href={l.href} aria-current={l.on ? "page" : undefined} onClick={follow}>
                     {l.label}

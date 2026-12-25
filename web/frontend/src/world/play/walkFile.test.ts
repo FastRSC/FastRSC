@@ -81,15 +81,11 @@ void worldTest("each bank stop says what opens it", async () => {
         };
         const draynor = at(220, 635);
         assert.equal(draynor.chest, null);
-        assert.ok(!draynor.quick);
         assert.equal(draynor.staff.length, 3);
         assert.deepEqual(at(59, 731).chest, [58, 731]);
         assert.ok(!banks.some((b) => b.x === 555 && b.z === 455), "no stop at McGrubor's chest");
-        // Falador west's bank, which only ::b opens, where ::b is on: Kimchi's.
-        assert.equal(
-            banks.some((b) => b.quick),
-            realm === "kimchi",
-        );
+        // Falador west's bank, its bankers' on both realms.
+        assert.equal(at(332, 553).staff.length, 5);
     }
 });
 
@@ -97,6 +93,6 @@ void test("a file of another version is refused, naming its header, and a cut on
     const bytes = new Uint8Array(16);
     bytes.set(new TextEncoder().encode("RSCWALK8"));
     assert.throws(() => readWalkCrossings(bytes), /headed "RSCWALK8"/);
-    bytes.set(new TextEncoder().encode("RSCWALK9"));
+    bytes.set(new TextEncoder().encode("RSCWALKA"));
     assert.throws(() => readWalkCrossings(bytes), /truncated/);
 });

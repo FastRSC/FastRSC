@@ -26,6 +26,22 @@ pub struct ScriptState {
     running: Cell<bool>,
 }
 
+/// A script's future under a poll: [`ScriptState::running`] until the poll returns or unwinds.
+struct Polled<'a>(&'a ScriptState);
+
+impl<'a> Polled<'a> {
+    fn start(state: &'a ScriptState) -> Polled<'a> {
+        state.running.set(true);
+        Polled(state)
+    }
+}
+
+impl Drop for Polled<'_> {
+    fn drop(&mut self) {
+        self.0.running.set(false);
+    }
+}
+
 /// `PluginTask.pause`: gives the tick back for `ticks` ticks (PluginTask.java:89-100).
 pub fn pause(cx: &Cx, ticks: i32) -> Pause {
     Pause { state: cx.script_state().cloned(), detached: cx.is_detached(), ticks, waited: false }
@@ -110,6 +126,8 @@ pub struct Script {
     ended: bool,
     finished: bool,
     failure: Option<Fault>,
+    /// The objects the script and what it started made, which go once none of them runs: after the body.
+    region: Rc<crate::regions::Region>,
 }
 
 impl Script {
@@ -134,7 +152,11 @@ impl Script {
     ) -> Script {
         let state = Rc::new(ScriptState::default());
         let cx = Cx::of_script(content, state.clone(), context);
-        let body = Some(body(cx.clone()));
+        let region = crate::regions::adopt();
+        let body = {
+            let _in = crate::regions::enter(&region);
+            Some(body(cx.clone()))
+        };
         Script {
             name: name.into(),
             cx,
@@ -145,6 +167,7 @@ impl Script {
             ended: false,
             finished: false,
             failure: None,
+            region,
         }
     }
 
@@ -163,6 +186,7 @@ impl Script {
         if self.ended {
             return true;
         }
+        let _in = crate::regions::enter(&self.region);
         let left = self.state.ticks_before_run.get() - 1;
         self.state.ticks_before_run.set(left);
         if left <= 0 {
@@ -172,17 +196,18 @@ impl Script {
                 self.hooks.start(&self.cx);
             }
             let Some(body) = self.body.as_mut() else { return true };
-            self.state.running.set(true);
-            // A recursion that spends the stack is the plugin's `StackOverflowError`, caught as any other it throws
-            // (Script.java:108): its frames unwind, and the plugin is over.
-            let polled = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                body.as_mut().poll(&mut Context::from_waker(Waker::noop()))
-            }))
-            .unwrap_or_else(|panic| match panic.downcast::<fastrsc_server::stack::Exhausted>() {
-                Ok(_) => Poll::Ready(Err(Fault::new(Throwable::StackOverflowError))),
-                Err(other) => std::panic::resume_unwind(other),
-            });
-            self.state.running.set(false);
+            let polled = {
+                let _running = Polled::start(&self.state);
+                // A recursion that spends the stack is the plugin's `StackOverflowError`, caught as any other it
+                // throws (Script.java:108): its frames unwind, and the plugin is over.
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    body.as_mut().poll(&mut Context::from_waker(Waker::noop()))
+                }))
+                .unwrap_or_else(|panic| match panic.downcast::<fastrsc_server::stack::Exhausted>() {
+                    Ok(_) => Poll::Ready(Err(Fault::new(Throwable::StackOverflowError))),
+                    Err(other) => std::panic::resume_unwind(other),
+                })
+            };
             if let Poll::Ready(r) = polled {
                 match r {
                     // An ended plugin returns from its action as a finished one does (PluginHandler.java:256-275).
@@ -218,6 +243,7 @@ impl Script {
 
     /// `PluginTask.stop`: never resumed again, its context ended (PluginTask.java:111-124).
     pub fn stop(&mut self) {
+        let _in = crate::regions::enter(&self.region);
         self.end();
     }
 
@@ -488,5 +514,37 @@ mod tests {
         s.stop();
         s.stop();
         assert_eq!(log.lines(), ["0:hook start", "0:body", "0:hook end"]);
+    }
+
+    /// A panic out of a poll leaves the script's state as the poll's end does: a pause from anywhere else is still
+    /// refused.
+    #[test]
+    fn a_poll_that_panics_leaves_the_script_not_running() {
+        let log = Rc::new(Log::default());
+        let mut s = script(|_, _| async move { panic!("a bug") }, &log);
+        let state = s.state.clone();
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| s.tick())).is_err());
+        assert!(!state.running.get(), "the poll's flag is let go as the panic unwinds");
+    }
+
+    /// An `Rng.scope` a panic leaves open is closed as the panic unwinds out of the lend it was opened in; one open
+    /// across a lend that returns stays open, as the translated `try` closes it itself.
+    #[test]
+    fn a_panic_closes_the_rng_scopes_its_lend_left_open() {
+        let content: Rc<WorldContent> = Rc::default();
+        let cx = Cx::new(content.clone());
+        let mut streams = fastrsc_server::rng::Streams::seeded(1);
+        let (outer, inner) = (streams.stream("outer", 1), streams.stream("inner", 1));
+        content.scoped.set(Some(outer));
+        let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            cx.lend(&mut (), || {
+                content.scoped.set(Some(inner));
+                panic!("a bug")
+            })
+        }));
+        assert!(unwound.is_err());
+        assert_eq!(content.scoped.get(), Some(outer), "the scope the lend found");
+        cx.lend(&mut (), || content.scoped.set(Some(inner)));
+        assert_eq!(content.scoped.get(), Some(inner), "a lend that returns leaves its scope as it is");
     }
 }

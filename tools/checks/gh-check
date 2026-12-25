@@ -10,10 +10,11 @@
 #       is a deadline: each shard's Gradle starts no task after its own job's start and the budget, less MARGIN for the
 #       results' way back, and stops the processes it started (shard.init.gradle); GitHub stops a shard a minute after
 #       the budget; and a check over it fails. Its `wait` bounds the whole, the sending and the queue included: the run
-#       is cancelled past it. Prints both times. Otherwise as `full`.
+#       is cancelled past it. Prints both times. It fails, too, on what `drift` finds, which it prints first.
+#       Otherwise as `full`.
 #   gh-check full [--shards N] [--fetch PATH]... [--commit [REF]] [--auto | --failed RUN | --main | --save]
-#                 [--no-cache] [--coverage] [--conclusion tests] [--installer [SYSTEMS]] [--no-inputs]
-#                 [--no-watch] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
+#                 [--all-its | --its-since REF] [--no-cache] [--coverage] [--conclusion tests]
+#                 [--installer [SYSTEMS]] [--no-inputs] [--no-watch] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
 #       A run with no budget: the full check (with no GRADLE ARGS), or what GRADLE ARGS name (a bench, a deployment's
 #       bakes, files to fetch). Sends the checkout as it is (uncommitted changes and untracked files that are not ignored included; with
 #       --commit, the commit REF, default HEAD, instead) age-encrypted to src/<id> of the private scratch repository,
@@ -28,15 +29,26 @@
 #                    without a failed test.
 #       (none)       the full check:
 #                    --continue build :content-api:cabbageTest :server:differentialTest :world:differentialTest
+#                    The full check and --auto run the bot's ITs (:integration-tests:integrationTest) they reach in
+#                    tiers (checks.py its): the fast list (FastIntegrationTestList), the ITs the change's own files are,
+#                    those that name a class it changes, and the sweeps its paths call for (tools/checks/it-sweeps.tsv),
+#                    each class after --tests; why each beyond the fast list runs goes to stderr. Naming the task (or
+#                    its project's build) in GRADLE ARGS runs every IT, unless --tests follows it.
+#       --all-its    every IT, as the day's fresh main check runs them, beside the full check or --auto.
+#       --its-since REF  the ITs of the full check (--main's) by the change since REF, not since the merge base with
+#                    origin/main (tools/replays/follow-main: the commit its last main check checked).
 #       --main       a check of the lab's main that saves the lab's cache (tools/replays/follow-main): the full check of the
-#                    commit (--commit), which must be on origin/main, named `main`, on at most 6 shards.
+#                    commit (--commit), which must be on origin/main, named `main`, on at most 6 shards. With the
+#                    deployment's builds too, when the tree has them (ops/deploy/prebuild.args: its tasks and
+#                    properties, and its --fetch paths, which come back apart from the results, for `deploy-files`).
 #       --save       a deployment's run (ops/deploy/) that saves the lab's cache too, named `deploy`: of a
 #                    commit of origin/main (--commit), or of a checkout at one whose only change is files it adds under
 #                    .deploy-* (the deployment's NPC spawns).
 #       --no-cache   every test runs: none comes from the lab's build cache (other tasks still do).
 #       --no-inputs  takes enc/inputs as it is, without publishing the private inputs (a machine that lacks them).
-#       --shards     runners to deal the work out to (shard.init.gradle), 1 to 19: default 1 with --tests, else as many
-#                    as end the work the arguments ask for, by tools/checks/test-times.tsv, in about 4 minutes each.
+#       --shards     runners to deal the work out to (shard.init.gradle), 1 to 19: default as many as end the work the
+#                    arguments ask for, by tools/checks/test-times.tsv, in about 4 minutes each (a task with --tests
+#                    counts the classes they select; one with no times, one shard).
 #       --fetch      a file of the tree to bring back, built (backbone/build/libs/fastrsc-deployment.jar), into the
 #                    checkout at its path: of the shards' copies the newest, so a shard that skipped the task, which
 #                    sends the tree's old copy, never overwrites the built one.
@@ -71,7 +83,21 @@
 #       A CI run of a snapshot on main (ci.yml's Checks) is fetched by its id the same way.
 #   gh-check suggest [--commit [REF]]
 #       The tasks the checkout's change (or the commit's) reaches since its merge base with origin/main, what --auto
-#       runs, and the shards it takes; on stderr, what each changed path reaches.
+#       runs, and the shards it takes; and the bot's ITs among them, which only the full check and --auto run (the
+#       quick check leaves them to it); on stderr, what each changed path reaches and why each IT beyond the fast
+#       list runs.
+#   gh-check drift [--commit [REF]]
+#       The Java trees the Rust port mirrors (tools/checks/rust-twins.tsv) that the checkout's change (or the commit's)
+#       since its merge base with origin/main changes the .java files of, with no change to their Rust trees
+#       (checks.py drift); exits 1 on any. A commit message of the change with a `Rust-port:` line, saying why Rust
+#       needs nothing, clears it.
+#   gh-check deploy-files COMMIT DIR [TASK...]
+#       The files the newest main check of COMMIT (--main) built for a deployment, into DIR/tree at their paths in the
+#       tree (each one's newest copy, as `fetch` places them), the shards' task records in DIR/shard-<n>/tasks.tsv.
+#       Exits 1, saying why, when there is no such run whose machinery succeeded, it kept no such files (GitHub's copy
+#       of the workflow keeps them since it has `checks-deploy-`), a TASK did not succeed on one of its shards, or
+#       the private inputs here differ from those the run read (enc/inputs, as `inputs --check` compares them, and
+#       published before the run started): a deployment then builds its own.
 #   gh-check list [N]
 #       The workflow's last runs.
 #   gh-check inputs [--check]
@@ -82,7 +108,8 @@
 #   gh-check times [RUN|DIR]
 #       Rewrites tools/checks/test-times.tsv, the class weights shard.init.gradle deals by, and
 #       gradle/long-test-classes.txt, the classes each test task starts first, from a fetched full run: the classes
-#       origin/main has, of the test tasks it ran; another test task's lines stay.
+#       origin/main has, of the test tasks it ran, and every other task a shard ran; the lines of what it did not
+#       measure stay (a test task it has no report of, a task that came from the cache), so no task weighs nothing.
 #   gh-check clean
 #       Deletes the scratch repository's src/ and sel/ branches older than a day, and the recordings repository's ref/
 #       branches older than 7 days.
@@ -178,6 +205,71 @@ suggest_args() {
   printf '%s\n' "$paths" | python3 -I "$here/checks.py" affected "$top" | tr ' ' '\n' | grep -v '^$' || true
 }
 
+# IT_TASK: the bot's ITs, which the full check and --auto run in tiers (checks.py its).
+IT_TASK=:integration-tests:integrationTest
+
+# its_args [REF] [SINCE]: the Gradle arguments that run the ITs a full check of the change REF (else the checkout as it
+# is) runs, since its merge base with origin/main, or since the commit SINCE; one a line. Why each runs goes to stderr.
+its_args() {
+  local paths top
+  top=$(git rev-parse --show-toplevel)
+  if [ -n "${2:-}" ]; then
+    git rev-parse -q --verify "$2^{commit}" > /dev/null || die "--its-since: no commit $2 here"
+    paths=$(git diff --name-only "$2" "${1:-HEAD}")
+  else
+    paths=$(changed "${1:-}") || die "no merge base with origin/main: name the tasks"
+  fi
+  printf '%s\n' "$paths" | python3 -I "$here/checks.py" its "$top" | tr ' ' '\n' | grep -v '^$'
+}
+
+# without_its: the Gradle arguments (the array gradle) less the ITs' tier, the task and the --tests after it.
+without_its() {
+  local out=() i=0 n=${#gradle[@]}
+  while [ "$i" -lt "$n" ]; do
+    if [ "${gradle[$i]}" = "$IT_TASK" ]; then
+      i=$((i + 1))
+      while [ "$i" -lt "$n" ] && [ "${gradle[$i]}" = --tests ]; do i=$((i + 2)); done
+      continue
+    fi
+    out+=("${gradle[$i]}")
+    i=$((i + 1))
+  done
+  gradle=(${out[@]+"${out[@]}"})
+}
+
+# drift_check [REF]: checks.py drift over what the change REF, else the checkout as it is, makes since its merge base
+# with origin/main, and its commits' messages. Prints what it finds; 1 on any.
+drift_check() {
+  local top base messages rc=0
+  top=$(git rev-parse --show-toplevel)
+  base=$(git merge-base origin/main "${1:-HEAD}") || return 0
+  messages=$(mktemp)
+  git log --format=%B "$base..${1:-HEAD}" > "$messages"
+  changed "${1:-}" | python3 -I "$here/checks.py" drift "$top" "$messages" || rc=$?
+  rm -f "$messages"
+  return $rc
+}
+
+drift() {
+  local commit='' found
+  case ${1:-} in
+    --commit) commit=${2:-HEAD} ;;
+    '') ;;
+    *) usage ;;
+  esac
+  if found=$(drift_check "$commit"); then
+    echo "Rust mirrors the change's Java (tools/checks/rust-twins.tsv)"
+  else
+    drift_found "$found"
+    return 1
+  fi
+}
+
+drift_found() {
+  printf '%s\n' "$1" | sed "s/^/$TOOL: Rust left behind: /"
+  echo "$TOOL: port each to Rust, with a test, or say why Rust needs nothing in a commit message's \`Rust-port:\` line"
+}
+
 suggest() {
   local commit='' a
   case ${1:-} in
@@ -185,14 +277,31 @@ suggest() {
     '') ;;
     *) usage ;;
   esac
-  mapfile -t a < <(suggest_args "$commit")
-  if [ ${#a[@]} -eq 0 ]; then
+  local gradle its=()
+  mapfile -t gradle < <(suggest_args "$commit")
+  if [ ${#gradle[@]} -gt 0 ] && [ "${gradle[0]}" = FULL ]; then
+    mapfile -t its < <(its_args "$commit")
+  elif [[ " ${gradle[*]} " == *" $IT_TASK "* ]]; then
+    its=("${gradle[@]}")
+    without_its
+    its=("${its[@]:${#gradle[@]}}")
+  fi
+  if [ ${#gradle[@]} -eq 0 ]; then
     echo "the change reaches no task: nothing to run"
-  elif [ "${a[0]}" = FULL ]; then
+  elif [ "${gradle[0]}" = FULL ]; then
     echo "the change is to the build itself: gh-check full"
   else
-    echo "gh-check quick (${a[*]})"
-    echo "($(python3 -I "$here/checks.py" estimate "$(git rev-parse --show-toplevel)" "${a[@]}" | awk '{ print $1 " shard(s), about " int($2 / 60) " min of work" }'))"
+    # Less what the quick check leaves to the full check (quick.tsv).
+    local leaves=() l
+    while read -r l; do leaves+=(-x "$l"); done < <(quick_setting leave)
+    echo "gh-check quick (${gradle[*]})"
+    echo "($(python3 -I "$here/checks.py" estimate "$(git rev-parse --show-toplevel)" "${gradle[@]}" "${leaves[@]}" | awk '{ print $1 " shard(s), about " int($2 / 60) " min of work" }'))"
+  fi
+  if [ ${#its[@]} -gt 0 ]; then
+    local classes=() i
+    for ((i = 2; i < ${#its[@]}; i += 2)); do classes+=("${its[$i]##*.}"); done
+    echo "the bot's ITs it reaches, the full check's (gh-check full --auto): ${#classes[@]} classes," \
+      "$(python3 -I "$here/checks.py" estimate "$(git rev-parse --show-toplevel)" "${its[@]}" | awk '{ print "about " int($2 / 60) " min on a runner" }')"
   fi
 }
 
@@ -390,10 +499,12 @@ changed() {
 run() {
   local shards='' fetchp=() installer='' systems='' commit='' watch=1 out=() coverage='' conclusion=machinery gradle=()
   local publish=1 full='' auto='' failed='' fresh='' save='' main='' deploy='' budget='' cancel_at='' share='' most=''
-  local leave=()
+  local leave=() all_its='' its_since=''
   while [ $# -gt 0 ]; do
     case $1 in
       --shards) shards=$2; shift 2 ;;
+      --all-its) all_its=1; shift ;;
+      --its-since) its_since=$2; shift 2 ;;
       --budget) budget=$2; shift 2 ;;
       --share) share=$2; shift 2 ;;
       --most) most=$2; shift 2 ;;
@@ -464,6 +575,14 @@ run() {
       echo "$TOOL: --auto runs ${gradle[*]}" >&2
     fi
   fi
+  [ -z "$all_its" ] || [ -z "$its_since" ] || die "one of --all-its and --its-since"
+  if [ -n "$all_its$its_since" ] && { [ -n "$failed" ] || [ -n "$installer" ] || { [ ${#gradle[@]} -gt 0 ] && [ -z "$auto" ]; }; }; then
+    die "--all-its and --its-since choose the full check's or --auto's ITs: not beside named tasks, --failed or --installer"
+  fi
+  [ -z "$its_since" ] || [ -z "$auto" ] || die "--its-since is the full check's: --auto's ITs are its change's"
+  # The ITs' tier (its_args), or with --all-its every IT (their task, as build runs it); none when the quick check
+  # leaves them to the full check.
+  if [ -n "$all_its" ] || [[ " ${leave[*]} " == *" $IT_TASK "* ]]; then without_its; fi
   if [ -n "$failed" ]; then
     local dir=$failed
     [ -d "$dir" ] || dir=$(out_dir "$failed")
@@ -475,6 +594,31 @@ run() {
   fi
   if [ ${#gradle[@]} -eq 0 ] && [ -z "$installer" ]; then
     gradle=("${FULL[@]}")
+    if [ -z "$all_its" ] && [[ " ${leave[*]} " != *" $IT_TASK "* ]]; then
+      local its
+      mapfile -t its < <(its_args "$commit" "$its_since")
+      [ ${#its[@]} -gt 0 ] || die "no ITs to run: checks.py its said none"
+      gradle+=("${its[@]}")
+    fi
+  fi
+  # The deployment's builds, in the main check: a deployment of a checked commit takes their files from it.
+  local deployp=()
+  if [ -n "$main" ]; then
+    local pre w=()
+    pre=$(git rev-parse --show-toplevel)/ops/deploy/prebuild.args
+    if [ -f "$pre" ]; then
+      mapfile -t w < <(grep -v -e '^#' -e '^$' "$pre")
+      while [ ${#w[@]} -gt 0 ]; do
+        if [ "${w[0]}" = --fetch ]; then
+          [ ${#w[@]} -gt 1 ] || die "$pre: --fetch takes a path"
+          deployp+=("${w[1]}")
+          w=("${w[@]:2}")
+        else
+          case ${w[0]} in :* | -P?*) gradle+=("${w[0]}") ;; *) die "$pre: ${w[0]} is no task, -P property or --fetch" ;; esac
+          w=("${w[@]:1}")
+        fi
+      done
+    fi
   fi
   [ -z "$fresh" ] || gradle+=(-Pchecks.fresh=true)
   [ -z "$budget" ] || gradle+=("-Pchecks.budget=$budget" "-Pchecks.margin=$MARGIN")
@@ -512,8 +656,14 @@ run() {
   fi
   local source args
   if [ -n "$commit" ]; then source=$(send_branch "$commit"); else source=$(send_worktree); fi
-  args=$(python3 -I -c 'import json, sys; n = int(sys.argv[1]); print(json.dumps({"gradle": sys.argv[2:2 + n], "fetch": sys.argv[2 + n:]}))' \
-    "${#gradle[@]}" "${gradle[@]}" "${fetchp[@]}" | encrypt_text)
+  args=$(python3 -I -c '
+import json, sys
+n, m = int(sys.argv[1]), int(sys.argv[2])
+a = {"gradle": sys.argv[3:3 + n], "fetch": sys.argv[3 + n:3 + n + m]}
+if sys.argv[3 + n + m:]:
+    a["deploy"] = sys.argv[3 + n + m:]
+print(json.dumps(a))' "${#gradle[@]}" "${#fetchp[@]}" "${gradle[@]}" ${fetchp[@]+"${fetchp[@]}"} ${deployp[@]+"${deployp[@]}"} |
+    encrypt_text)
   local tag title run
   tag=$(new_tag)
   local name sha
@@ -573,7 +723,7 @@ quick_setting() {
 }
 
 quick() {
-  local start budget most share wait out='' a passed=() named=0 failed='' rc=0
+  local start budget most share wait out='' a passed=() named=0 failed='' rc=0 commit='' drifted=''
   start=$(date +%s)
   budget=$(quick_setting budget)
   most=$(quick_setting shards)
@@ -589,7 +739,11 @@ quick() {
       --failed) failed=1; passed+=("$1" "$2"); shift 2 ;;
       --fetch) passed+=("$1" "$2"); shift 2 ;;
       --commit)
-        if [ $# -gt 1 ] && [[ $2 != -* ]]; then passed+=("$1" "$2"); shift 2; else passed+=("$1"); shift; fi ;;
+        if [ $# -gt 1 ] && [[ $2 != -* ]]; then
+          commit=$2; passed+=("$1" "$2"); shift 2
+        else
+          commit=HEAD; passed+=("$1"); shift
+        fi ;;
       --no-checkout | --no-inputs) passed+=("$1"); shift ;;
       --) passed+=("$@"); named=1; break ;;
       -x | --exclude-task | --tests) passed+=("$1" "$2"); shift 2 ;;
@@ -603,6 +757,9 @@ quick() {
   while read -r a; do leaves+=(--leave "$a"); done < <(quick_setting leave)
   passed=("${leaves[@]}" "${passed[@]}")
   echo "$TOOL: the quick check: up to $most shard(s), a budget of ${budget}s from each runner's start" >&2
+  if ! drifted=$(drift_check "$commit"); then
+    drift_found "$drifted"
+  fi
   local before after
   before=$(cat "$(last_file)" 2> /dev/null || true)
   # Not `run ... || rc=$?`: that turns errexit off all through run, which then dispatches a run whose tree never went.
@@ -614,6 +771,10 @@ quick() {
   rc=$?
   set -e
   local took=$(($(date +%s) - start)) dir since
+  if [ -n "$drifted" ]; then
+    drift_found "$drifted"
+    rc=1
+  fi
   after=$(cat "$(last_file)" 2> /dev/null || true)
   [ "$after" != "$before" ] || return $rc
   dir=${out:-$(out_dir "$after")}
@@ -642,6 +803,55 @@ quick() {
   return $rc
 }
 
+# deploy_files <commit> <dir> [task...]: `gh-check deploy-files` (its help).
+deploy_files() {
+  [ $# -ge 2 ] || usage
+  local commit=$1 dir=$2 run created enc f n since
+  shift 2
+  [[ $commit =~ ^[0-9a-f]{7,40}$ ]] || die "deploy-files: $commit is no commit id"
+  [ -f "$KEY" ] || die "no age key at $KEY"
+  read -r run created < <(gh run list -R "$REPO" --workflow "$WF" -L 200 --json databaseId,displayTitle,status,conclusion,createdAt \
+    --jq "[.[] | select(.status == \"completed\" and .conclusion == \"success\"
+      and (.displayTitle | startswith(\"Checks · main · ${commit:0:7} · \")))] | sort_by(.createdAt) | last
+      | select(. != null) | \"\(.databaseId) \(.createdAt | fromdate)\"") || true
+  [ -n "${run:-}" ] || { echo "$TOOL: no main check of ${commit:0:7} that ended"; return 1; }
+  inputs --check > /dev/null || { echo "$TOOL: the private inputs here are not those of enc/inputs, which run $run read"; return 1; }
+  since=$(private_date enc/inputs)
+  [ -n "$since" ] && [ "$since" -lt "$created" ] ||
+    { echo "$TOOL: enc/inputs was published after run $run started: it may have read others"; return 1; }
+  rm -rf -- "$dir"
+  mkdir -p "$dir"
+  enc=$(mktemp -d -p "$SCRATCH")
+  gh run download "$run" -R "$REPO" -p 'checks-deploy-*' -D "$enc" > /dev/null 2>&1 || true
+  compgen -G "$enc/checks-deploy-*/deploy-*.tar.zst.age" > /dev/null ||
+    { echo "$TOOL: run $run kept no deployment's files"; return 1; }
+  for f in "$enc"/checks-deploy-*/deploy-*.tar.zst.age; do
+    n=$(basename "$f" .tar.zst.age)
+    mkdir -p "$dir/shard-${n#deploy-}"
+    age -d -i "$KEY" "$f" | zstd -q -d | tar -xf - -C "$dir/shard-${n#deploy-}" ||
+      die "$(basename "$f") does not decrypt and unpack"
+  done
+  rm -rf -- "$enc"
+  if [ $# -gt 0 ] && ! python3 -I "$here/checks.py" built "$dir" "$@" | sed "s/^/$TOOL: run $run: /"; then
+    return 1
+  fi
+  mkdir -p "$dir/tree"
+  python3 -I "$here/checks.py" place "$dir" "$dir/tree" > /dev/null
+  echo "run $run: the deployment's files of ${commit:0:7}, $(find "$dir/tree" -type f | wc -l) files, in $dir/tree"
+}
+
+# private_date <branch>: the commit time of the private repository's branch, in seconds; nothing when there is none.
+private_date() {
+  local tmp
+  tmp=$(mktemp -d -p "$SCRATCH")
+  git init -q --bare "$tmp/git"
+  if git --git-dir "$tmp/git" fetch -q --depth 1 --filter=blob:none "$(repo_of "$1")" "+refs/heads/$1:refs/x" 2>/dev/null
+  then
+    git --git-dir "$tmp/git" log -1 --format=%ct refs/x
+  fi
+  rm -rf -- "$tmp"
+}
+
 # log_run <run> <shards> <gradle args>...: a line of runs.tsv beside the fetched runs, to tell later who ran what.
 log_run() {
   local f
@@ -665,10 +875,8 @@ times() {
   top=$(git rev-parse --show-toplevel)
   tmp=$(mktemp -d -p "$SCRATCH")
   git -C "$top" ls-tree -r --name-only origin/main > "$tmp/paths"
-  python3 -I "$here/checks.py" times "$dir" "$top" "$tmp/paths" > "$tmp/times.tsv"
-  # A test task the run had no report of (:web:browserTest, which the full check leaves out) keeps its classes' lines.
-  awk -F'\t' 'NR == FNR { if ($0 !~ /^#/) ran[$1] = 1; next } $0 !~ /^#/ && $2 != "+" && !($1 in ran)' \
-    "$tmp/times.tsv" "$here/test-times.tsv" >> "$tmp/times.tsv"
+  # What the run did not measure keeps its lines: a test task it had no report of (:web:browserTest), a task no shard ran.
+  python3 -I "$here/checks.py" times "$dir" "$top" "$tmp/paths" "$here/test-times.tsv" > "$tmp/times.tsv"
   python3 -I "$here/checks.py" long "$dir" "$top" "$tmp/paths" > "$tmp/long.txt"
   mv "$tmp/times.tsv" "$here/test-times.tsv"
   mv "$tmp/long.txt" "$top/gradle/long-test-classes.txt"
@@ -687,8 +895,10 @@ case $cmd in
   fetch) fetch "$@" ;;
   list) gh run list -R "$REPO" --workflow "$WF" -L "${1:-10}" ;;
   suggest) suggest "$@" ;;
+  drift) drift "$@" ;;
   inputs) inputs "$@" ;;
   times) times "$@" ;;
+  deploy-files) deploy_files "$@" ;;
   clean) clean ;;
   snapshot-files)
     [ $# -eq 2 ] && [[ $1 =~ ^[0-9a-f]{40}$ ]] && [ -f "$2" ] || usage

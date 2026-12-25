@@ -57,8 +57,9 @@ public final class EngineLinks implements AutoCloseable {
 
         /**
          * A bot's state as its owner reads why it is so: none while it runs; a refused login as {@code Login refused:} and
-         * the world's answer in words; a close as the world's reason; a fault as the script's error, its runaway as out of
-         * CPU and the engine's own as an engine error, without the engine's tick.
+         * the world's answer in words; a close as the world's reason; a detach as its logout refused, its character left in
+         * the world; a fault as the script's error, its runaway as out of CPU and the engine's own as an engine error,
+         * without the engine's tick.
          */
         public static String reason(int state, int end, int code, String why) {
             if (state == EngineFrames.STATE_RUNNING) {
@@ -70,7 +71,8 @@ public final class EngineLinks implements AutoCloseable {
             return switch (end) {
                 case EngineFrames.END_REFUSED -> "Login refused: " + refusal(code);
                 case EngineFrames.END_CLOSED -> closed(code);
-                case EngineFrames.END_DETACHED -> "Engine stopped";
+                // Let go of where its leaving's logout was refused (a fight) or unanswered: the character stays a while.
+                case EngineFrames.END_DETACHED -> "Logout refused: stays until it can log out";
                 default -> why;
             };
         }

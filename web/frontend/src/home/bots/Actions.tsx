@@ -1,5 +1,5 @@
 import {useEffect, useId, useState} from "react";
-import {Tooltip} from "@rsc-map-renderer/world3d";
+import {Tooltip} from "@rsc-map-renderer/world3d/ui/Tooltip.tsx";
 import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {ApiError, json, type Realm} from "../api";
 import {PageIcon} from "../icons";
@@ -16,6 +16,7 @@ import {
 } from "./api";
 import {EXAMPLE_PATHS, exampleText, isExamplePath} from "./examples";
 import {labHref, lineCol, scriptChoices, type ScriptChoice} from "./logic";
+import {ConfirmButton} from "../../ui/ConfirmButton";
 
 /** An action's refusal in the website's words; the online limit's with its numbers. */
 export function refusal(e: unknown): string {
@@ -130,7 +131,7 @@ export function AssignForm({
                     row={(c) => (
                         <>
                             <span className="grow bt-path">{c.path}</span>
-                            {c.stuck !== "" && <span className="bt-tag warn">Stuck</span>}
+                            {c.stuck !== "" && <span className="tag warn">Stuck</span>}
                         </>
                     )}
                     trigger={
@@ -161,7 +162,7 @@ export function AssignForm({
                     <Icon name="chev" />
                 </label>
                 <button type="submit" className="btn primary" disabled={busy || shownEntry === ""}>
-                    {busy ? <span className="bt-spin" aria-hidden /> : <Icon name="check" />}
+                    {busy ? <span className="spin" aria-hidden /> : <Icon name="check" />}
                     Assign
                 </button>
             </div>
@@ -206,12 +207,6 @@ export function RunButtons({
     onRemoved?: () => void;
 }) {
     const [doing, setDoing] = useState<Doing>(null);
-    const [asking, setAsking] = useState(false);
-    useEffect(() => {
-        if (!asking) return;
-        const t = setTimeout(() => setAsking(false), 4000);
-        return () => clearTimeout(t);
-    }, [asking]);
     const run = (what: "start" | "stop" | "remove") => {
         setDoing({what});
         const done = (e: unknown) => setDoing({what: "refused", why: refusal(e)});
@@ -253,7 +248,7 @@ export function RunButtons({
                 onClick={() => run(wanted ? "stop" : "start")}
             >
                 {busy && doing.what !== "remove" ? (
-                    <span className="bt-spin" aria-hidden />
+                    <span className="spin" aria-hidden />
                 ) : wanted ? (
                     <span className="bt-stop-i" aria-hidden />
                 ) : (
@@ -262,18 +257,13 @@ export function RunButtons({
                 {!compact && label}
             </button>
             {!compact && (
-                <button
-                    type="button"
-                    className={"btn" + (asking ? " danger" : " ghost")}
+                <ConfirmButton
+                    ghost
+                    label="Remove"
+                    icon={busy && doing.what === "remove" ? <span className="spin" aria-hidden /> : <Icon name="x" />}
                     disabled={busy}
-                    onClick={() => {
-                        if (asking) run("remove");
-                        else setAsking(true);
-                    }}
-                >
-                    {busy && doing.what === "remove" ? <span className="bt-spin" aria-hidden /> : <Icon name="x" />}
-                    {asking ? "Remove?" : "Remove"}
-                </button>
+                    onConfirm={() => run("remove")}
+                />
             )}
         </span>
     );
@@ -326,7 +316,7 @@ export function UpdateButton({bot, onBot, compact}: {bot: HostedBot; onBot: (b: 
                     </span>
                 ))}
             <button type="button" className={"btn" + (compact ? " sm" : "")} disabled={busy} onClick={update}>
-                {busy ? <span className="bt-spin" aria-hidden /> : <PageIcon name="restart" size={14} />}
+                {busy ? <span className="spin" aria-hidden /> : <PageIcon name="restart" size={14} />}
                 Update
             </button>
         </span>

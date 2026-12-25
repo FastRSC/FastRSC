@@ -46,15 +46,16 @@ class BanksGoldenTest {
 
     @Test
     void eachWorldHasTheBanksItsLocsHave() {
-        List<Point> coleslawOnly = List.of(Point.of(332, 553), Point.of(604, 505), Point.of(345, 609));
+        List<Point> coleslawOnly = List.of(Point.of(604, 505), Point.of(345, 609));
         List<Point> uranium = Banks.tiles(RealDefs.serverData());
         assertEquals(
                 Banks.ALL.size() - coleslawOnly.size(),
                 uranium.size(),
-                "Uranium: every bank but the guild chests and Falador west");
+                "Uranium: every bank but the guild chests");
         coleslawOnly.forEach(g -> assertEquals(false, uranium.contains(g), "Uranium has no bank at " + g));
+        assertEquals(true, uranium.contains(Point.of(332, 553)), "Uranium's Falador west bankers open it");
         List<Point> coleslaw = Banks.tiles(RealDefs.serverData(RealDefs.COLESLAW));
-        assertEquals(Banks.ALL.size(), coleslaw.size(), "Coleslaw: every bank, the guild chests and Falador west");
+        assertEquals(Banks.ALL.size(), coleslaw.size(), "Coleslaw: every bank, the guild chests too");
         assertEquals(
                 true,
                 Location.BANK_WOODCUTTING_GUILD.existsIn(RealDefs.serverData(RealDefs.COLESLAW)),

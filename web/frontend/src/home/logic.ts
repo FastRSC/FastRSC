@@ -1,4 +1,5 @@
 import type {Account, AuctionListing, CardMapView, Character, Floors, World} from "./api";
+import {readStored, writeStored} from "../stored.ts";
 
 /** The home page's rules, apart from its components: sorting, filtering, health, availability and placing. */
 
@@ -273,22 +274,13 @@ const SEEN_REALM = "fastrsc.realm";
 
 /** The realm whose play page this browser showed last, when it is still one of `realms`; else the first of them. */
 export function playRealm(realms: readonly {key: string}[]): string | null {
-    let seen: string | null = null;
-    try {
-        seen = localStorage.getItem(SEEN_REALM);
-    } catch {
-        seen = null;
-    }
+    const seen = readStored(SEEN_REALM);
     return realms.find((r) => r.key === seen)?.key ?? realms.at(0)?.key ?? null;
 }
 
 /** Notes `realm` as the one whose play page this browser showed last. */
 export function sawRealm(realm: string): void {
-    try {
-        localStorage.setItem(SEEN_REALM, realm);
-    } catch {
-        // Without storage Play opens the first realm's page.
-    }
+    writeStored(SEEN_REALM, realm);
 }
 
 /**

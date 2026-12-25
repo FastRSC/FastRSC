@@ -2,7 +2,7 @@
 
 mod common;
 use common::*;
-use fastrsc_java::{Lcg, Random, shuffle};
+use fastrsc_java::{Lcg, Random, SplittableRandom, shuffle};
 
 /// `Vectors.Mix`: a source that overrides `next(bits)` alone.
 struct Mix(u64);
@@ -78,4 +78,17 @@ fn every_derived_method_draws_as_java_does() {
         cases += 1;
     }
     assert!(cases > 2000, "{cases} cases");
+}
+
+/// `new SplittableRandom(7)`'s draws as JDK 27's jshell printed them.
+#[test]
+fn splittable_random_draws_as_the_jdk_does() {
+    let mut r = SplittableRandom::new(7);
+    let bounded: Vec<i32> = (0..4).map(|_| r.next_int_bound(1008)).collect();
+    assert_eq!(vec![760, 897, 781, 969], bounded);
+    let ranged: Vec<i32> = (0..4).map(|_| r.next_int_range(-2, 3)).collect();
+    assert_eq!(vec![-2, 0, -1, 2], ranged);
+    assert_eq!(40, r.next_int_bound(64));
+    assert_eq!(713471689, r.next_int());
+    assert_eq!(1910343844960271083, r.next_long());
 }

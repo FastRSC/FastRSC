@@ -75,8 +75,8 @@ class WalkFileTest {
                                 List.of(new String[] {"yes", "ok"}, new String[] {"go"})),
                         new int[] {5, 6})),
                 List.of(
-                        new WalkFile.Bank(Point.of(3, 4), Point.of(5, 6), true, List.of(new WalkFile.Banker(70, 95))),
-                        new WalkFile.Bank(Point.of(7, 8), null, false, List.of())),
+                        new WalkFile.Bank(Point.of(3, 4), Point.of(5, 6), List.of(new WalkFile.Banker(70, 95))),
+                        new WalkFile.Bank(Point.of(7, 8), null, List.of())),
                 List.of(new WalkFile.Refusal("WEAR", new int[] {10, 11}, new int[] {12})),
                 new WalkFile.Items(13, new int[] {14}, new int[] {15, 16}),
                 new int[] {21},
@@ -85,7 +85,7 @@ class WalkFileTest {
         // The documented layout, field by field.
         ByteArrayOutputStream want = new ByteArrayOutputStream();
         DataOutputStream b = new DataOutputStream(want);
-        b.writeBytes("RSCWALK9");
+        b.writeBytes("RSCWALKA");
         ints(b, 16, 16, 8, 1);
         b.write(steps);
         b.write(reach);
@@ -131,9 +131,9 @@ class WalkFileTest {
         b.writeByte(1);
         ints(b, 5, 6);
         ints(b, 2, 3, 4, 5, 6);
-        b.write(new byte[] {1, 1});
+        b.writeByte(1);
         ints(b, 70, 95, 7, 8, -1, -1);
-        b.write(new byte[] {0, 0});
+        b.writeByte(0);
         ints(b, 1);
         str(b, "WEAR");
         ints(b, 2, 10, 11, 1, 12);
@@ -180,7 +180,7 @@ class WalkFileTest {
                         List.of(),
                         null,
                         new int[0])),
-                List.of(new WalkFile.Bank(Point.of(2, 3), null, false, List.of())),
+                List.of(new WalkFile.Bank(Point.of(2, 3), null, List.of())),
                 List.of(),
                 new WalkFile.Items(1, new int[0], new int[0]),
                 new int[0],
@@ -195,7 +195,7 @@ class WalkFileTest {
         assertEquals(0, in.get(), "taken by its own code");
         assertEquals(0, in.get(), "no items worn apart");
         assertEquals(List.of(1, 2, 3, -1, -1), ints(in, 5));
-        assertEquals(List.of(0, 0), List.of((int) in.get(), (int) in.get()));
+        assertEquals(0, in.get(), "no bankers");
         assertEquals(List.of(0, 1, 0, 0, 0, 0), ints(in, 6));
         assertEquals(0, in.remaining());
     }
@@ -241,7 +241,7 @@ class WalkFileTest {
         assertTrue(
                 file.banks().stream()
                         .allMatch(b ->
-                                b.quick() || b.chest() != null || !b.staff().isEmpty()),
+                                b.chest() != null || !b.staff().isEmpty()),
                 "every bank stop opens");
         assertFalse(file.refusals().isEmpty(), "a gate refuses carried gear");
         for (int i = 0; i < pf.transports().size(); i++) {

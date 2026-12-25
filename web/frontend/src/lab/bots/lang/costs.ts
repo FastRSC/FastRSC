@@ -11,6 +11,7 @@ interface Table {
     budget: number;
     routePlan: number;
     routeStep: number;
+    tickFee: number;
     callNode: number;
     routesKept: number;
     commandCosts: Record<string, number>;
@@ -52,6 +53,8 @@ export const ROUTE_PLAN = table.routePlan;
  * followed and a kept "no route" cost `HOST_COSTS.route` alone; a new plan costs `ROUTE_PLAN`, all the call costs.
  */
 export const ROUTE_STEP = table.routeStep;
+/** What a tick's first host call costs beside its own price, once a tick: the bot's state read cold (api.rs `TICK_FEE`). */
+export const TICK_FEE = table.tickFee;
 /** The node a host call is, as the runtime counts each step: with the fact's `HOST_COSTS`, a call's own cost. */
 export const CALL_NODE = table.callNode;
 /** The tiles a bot's host keeps a navigator for, each with its plan, for `bot.route`. */

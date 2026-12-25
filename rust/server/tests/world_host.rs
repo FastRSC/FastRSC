@@ -234,3 +234,18 @@ fn a_sync_the_store_failed_is_logged_and_put_back_from_the_worlds_copy() {
         "the failure logged: {lines:?}"
     );
 }
+
+/// The session the server keeps for a player goes with the player: the tick's end that takes the player back
+/// forgets it.
+#[test]
+fn a_players_session_goes_with_the_player() {
+    let Some((mut server, _)) = boot() else { return };
+    let kept = server.world.make_player(fastrsc_server::model::Player::new("kept".to_string(), 1000, 18, 14));
+    server.world.hold_player(kept);
+    let gone = server.world.make_player(fastrsc_server::model::Player::new("gone".to_string(), 1001, 18, 14));
+    server.pre_login.session_of.insert(kept, 8);
+    server.pre_login.session_of.insert(gone, 9);
+    assert!(server.live_tick().is_none());
+    assert_eq!(server.pre_login.session_of.get(&kept), Some(&8));
+    assert!(!server.pre_login.session_of.contains_key(&gone));
+}

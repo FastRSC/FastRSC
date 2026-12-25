@@ -171,6 +171,31 @@ impl Kept {
     }
 }
 
+/// The outbox with a frame begun ([`Outbox::begun`]).
+pub struct Begun<'a>(&'a mut Outbox);
+
+impl std::ops::Deref for Begun<'_> {
+    type Target = Outbox;
+
+    fn deref(&self) -> &Outbox {
+        self.0
+    }
+}
+
+impl std::ops::DerefMut for Begun<'_> {
+    fn deref_mut(&mut self) -> &mut Outbox {
+        self.0
+    }
+}
+
+impl Drop for Begun<'_> {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            self.0.drop_frame();
+        }
+    }
+}
+
 impl Outbox {
     pub fn new() -> Outbox {
         Outbox {
@@ -243,19 +268,19 @@ impl Outbox {
         }
         let writer = g.message_writer();
         let payload = kept.payload(writer, message);
-        self.begin(opcode);
+        let mut o = self.begun(opcode);
         if let Some(payload) = payload {
-            self.write(&payload);
-            self.end();
+            o.write(&payload);
+            o.end();
             return Ok(());
         }
-        let from = self.buf.len();
-        if !g.write(p, self)? {
-            self.cancel();
+        let from = o.buf.len();
+        if !g.write(p, &mut o)? {
+            o.cancel();
             return Ok(());
         }
-        kept.keep(writer, message, &self.buf[from..]);
-        self.end();
+        kept.keep(writer, message, &o.buf[from..]);
+        o.end();
         Ok(())
     }
 
@@ -302,6 +327,12 @@ impl Outbox {
         }
         out.extend_from_slice(&self.buf[from..]);
         self.buf = out;
+    }
+
+    /// [`Outbox::begin`], the frame dropped with what was written into it where a panic unwinds before it ends.
+    pub fn begun(&mut self, opcode: i32) -> Begun<'_> {
+        self.begin(opcode);
+        Begun(self)
     }
 
     /// Starts a frame of `opcode`; its payload follows.
@@ -616,5 +647,30 @@ impl Outbox {
             self.pending_bits = 0;
         }
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A panic that unwinds out of a frame's writing drops the frame and what was written into it, so the bytes
+    /// after it frame as they would have without it; a frame ended stays.
+    #[test]
+    fn a_frame_a_panic_leaves_unended_is_dropped() {
+        let mut o = Outbox::new();
+        let mut ended = o.begun(5);
+        ended.write(&[1, 2]);
+        ended.end();
+        drop(ended);
+        let before = o.position();
+        let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut o = o.begun(9);
+            o.write(&[3, 4, 5]);
+            panic!("a bug in a writer");
+        }));
+        assert!(unwound.is_err());
+        assert_eq!(o.position(), before, "the frame begun is dropped");
+        assert!(o.mark().is_ok(), "no frame is left begun");
     }
 }

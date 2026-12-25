@@ -1,5 +1,5 @@
-//! The bot transport's switches, an OPEN's login packet and each family's channel framing. A deliberate deviation
-//! (design §2, D-bot-transport).
+//! The bot transport's switches, an OPEN's login packet and each family's channel framing.
+//! A deliberate deviation (design §2, D-bot-transport).
 
 use fastrsc_bot_transport::family::{self, Family};
 use fastrsc_bot_transport::{BotSettings, BotTransport};

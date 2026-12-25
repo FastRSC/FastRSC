@@ -342,7 +342,7 @@ pub(crate) fn count<P: Clone>(prog: &Program, heap: &Heap<P>, o: &Obj<P>) {
         Data::List(items) => items.iter().map(|x| item_bytes(prog, heap, x)).sum(),
         Data::Coll(c) => c.bytes() + c.keys.iter().chain(&c.vals).map(|x| extra(prog, heap, x)).sum::<u64>(),
     };
-    o.bytes.set(bytes);
+    o.bytes.set(crate::api::OBJ_BYTES as u64 + bytes);
 }
 
 /// The objects a read made, by their number, and those still open, innermost last.

@@ -45,9 +45,8 @@ class MemoryEndpointsTest {
 
     private void start() throws Exception {
         worlds = new FakeWorlds(() -> f);
-        var endpoint = worlds.endpoint("radium-1", "radium");
-        endpoint.world(1);
-        endpoint.memory((JsonNode msg, Consumer<String> answer) -> {
+        worlds.world("radium-1", "radium", 1);
+        worlds.memory("radium-1", "radium", (JsonNode msg, Consumer<String> answer) -> {
             asked.add(msg);
             ObjectNode a = WebFixture.MAPPER.createObjectNode();
             a.put("id", msg.path("id").asLong()).put("outcome", outcome).put("why", outcome.equals("refused") ? "past MAX_SHARED" : "");

@@ -13,6 +13,12 @@ path = "src/lib.rs"
 fastrsc-java = { path = "../java" }
 num-bigint = "0.4"
 base64 = "0.22"
+# The private operation: RustCrypto's, constant-time arithmetic with the base, the exponent and the CRT moduli blinded.
+rsa = { version = "0.10", default-features = false, features = ["hazmat"] }
+
+# The blinding factors, the OS's: a WebAssembly build, which holds no live key, blinds none.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+getrandom = { version = "0.4", features = ["sys_rng"] }
 
 [dev-dependencies]
 # The parity vectors' reader.

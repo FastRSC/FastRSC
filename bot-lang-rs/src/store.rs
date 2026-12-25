@@ -523,7 +523,7 @@ fn list_edit<P: Clone>(
 /// An empty root of store `id`.
 fn new_root<P: Clone>(id: u32, serial: u32) -> Rc<Obj<P>> {
     let data = CollData::new_obj();
-    let bytes = data.bytes();
+    let bytes = crate::api::OBJ_BYTES as u64 + data.bytes();
     let root = Obj::new(serial, Data::Coll(data), bytes);
     root.fresh.set(false);
     root.home.set(id);

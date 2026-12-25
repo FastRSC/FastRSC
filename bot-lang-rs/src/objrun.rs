@@ -36,7 +36,11 @@ impl<H: Host, const T: bool> Run<'_, H, T> {
         let bytes = CollData::<H::Packet>::new_obj().bytes();
         self.make(bytes, self.xspan(e))?;
         let room = (len as usize).min(MAX_SHAPED);
-        let o = Obj::new(self.m.heap.next_serial(), Data::Coll(CollData::new_obj_for(room)), bytes);
+        let o = Obj::new(
+            self.m.heap.next_serial(),
+            Data::Coll(CollData::new_obj_for(room)),
+            crate::api::OBJ_BYTES as u64 + bytes,
+        );
         self.m.heap.born.push(o.clone());
         for k in start..start + len {
             match self.p.props[k as usize] {

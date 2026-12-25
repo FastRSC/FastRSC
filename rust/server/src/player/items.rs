@@ -1222,6 +1222,8 @@ pub fn morph_appearance(id: i32) -> bool {
 /// `Player.exitMorph` (Player.java:4061-4087): the base sprites back in the shown slots, then what is worn there,
 /// from the equipment tab in slot order or the inventory's wielded items in order.
 fn exit_morph(world: &mut GameWorld, p: PlayerId) -> Result<(), Fault> {
+    // A recursion that would spend the stack fails the plugin here, before a pass has changed anything.
+    crate::stack::check();
     for i in 0..12 {
         let sprite = sprite(world.player(p), i);
         update_worn_items(world, p, i, sprite, 0, false)?;
@@ -1234,7 +1236,9 @@ fn exit_morph(world: &mut GameWorld, p: PlayerId) -> Result<(), Fault> {
     for item in worn {
         let d = def_of(world, item.id())?;
         let (pos, appearance, wearable) = (d.worn_item_index, d.appearance_id, d.wearable_id);
-        if !tab(world) || pos < 12 {
+        // The ring's own slot is skipped in the inventory's pass as in the tab's, so a wielded ring whose appearance
+        // is no morph's leaves the morph once, a deliberate deviation (design §2, U253).
+        if pos < 12 {
             update_worn_items(world, p, pos, appearance, wearable, true)?;
         }
     }

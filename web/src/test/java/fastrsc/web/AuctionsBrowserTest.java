@@ -107,18 +107,18 @@ class AuctionsBrowserTest {
             String pickaxe = "[..." + ROWS + "].find(r => r.querySelector('.ah-name').textContent === 'Bronze Pickaxe')";
             JsonNode before = rect(pickaxe + ".querySelector('.ah-act')");
             clickOn(pickaxe + ".querySelector('button.ah-act')");
-            browser.waitFor(pickaxe + ".querySelector('button.ah-act')?.textContent === 'Confirm'");
-            assertTrue(browser.eval("document.activeElement?.textContent === 'Confirm'").asBoolean(), "the confirmation focused");
+            browser.waitFor(pickaxe + ".querySelector('button.ah-act')?.innerText === 'Confirm'");
+            assertTrue(browser.eval("document.activeElement?.innerText === 'Confirm'").asBoolean(), "the confirmation focused");
             assertEquals(before, rect(pickaxe + ".querySelector('.ah-act')"), "Confirm where Delete was, its size");
             browser.screenshot(SHOTS.resolve("auctions-confirm.png"));
 
             // Escape takes the confirmation back; nothing was asked.
             key("Escape", 27);
-            browser.waitFor(pickaxe + ".querySelector('button.ah-act')?.textContent === 'Delete'");
+            browser.waitFor(pickaxe + ".querySelector('button.ah-act')?.innerText === 'Delete'");
             assertEquals(List.of("0"), f.query("SELECT count(*) FROM staff_auction_ops"));
 
             clickOn(pickaxe + ".querySelector('button.ah-act')");
-            browser.waitFor(pickaxe + ".querySelector('button.ah-act')?.textContent === 'Confirm'");
+            browser.waitFor(pickaxe + ".querySelector('button.ah-act')?.innerText === 'Confirm'");
             clickOn(pickaxe + ".querySelector('button.ah-act')");
             browser.waitFor("document.querySelector('.ah-note')?.textContent.endsWith('Returned to collections for: Wren')");
             browser.waitFor(pickaxe + "?.querySelector('button.ah-act')?.textContent === 'Removed'");

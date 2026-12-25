@@ -299,7 +299,9 @@ class AffectedTest(unittest.TestCase):
     def test_the_rust_server_is_reached_by_its_crates_and_the_java_that_writes_its_vectors(self):
         _, projects, tasks, _ = self.reach('rust/world/tests/golden.rs')
         self.assertEqual([':rust'], projects)
-        self.assertEqual([':rust:build'], tasks)
+        self.assertEqual([':rust:cargoTestWorld', ':rust:cargoClippyWorld', ':rust:cargoFmtCheck'], tasks)
+        # The Rust server's build file reaches all of it.
+        self.assertIn(':rust:build', self.reach('rust/build.gradle.kts')[2])
         for java in ('prelogin/src/test/java/fastrsc/server/login/ServerVectorsTest.java',
                      'net/src/test/java/fastrsc/server/net/WireVectorsTest.java',
                      'harness/src/test/java/fastrsc/harness/replay/ControlTranscriptTest.java',
@@ -311,6 +313,43 @@ class AffectedTest(unittest.TestCase):
         self.assertIn(':rust', self.reach('world/src/main/java/fastrsc/world/WorldImage.java')[1])
         # Another Java test reaches no cargo test.
         self.assertNotIn(':rust', self.reach('net/src/test/java/fastrsc/server/net/X.java')[1])
+
+    def test_a_crate_reaches_the_crates_that_build_on_it_or_include_it(self):
+        _, projects, tasks, _ = self.reach('rust/realm-bake/src/lib.rs')
+        self.assertEqual([':rust'], projects)
+        self.assertEqual([':rust:cargoTestRealmBake', ':rust:cargoClippyRealmBake', ':rust:cargoFmtCheck'], tasks)
+        # A plugin crate reaches the content crate that registers it and the daemon that runs it.
+        tasks = self.reach('rust/content/crates/authentic-skills/src/lib.rs')[2]
+        for crate in ('ContentAuthenticSkills', 'Content', 'Daemon'):
+            self.assertIn(f':rust:cargoTest{crate}', tasks)
+        self.assertNotIn(':rust:cargoTestServer', tasks)
+        self.assertNotIn(':rust:wasmCheck', tasks)
+        # The server's library reaches its users and the engine's WebAssembly build.
+        tasks = self.reach('rust/server/src/lib.rs')[2]
+        for crate in ('Server', 'Daemon', 'Web', 'ContentApi'):
+            self.assertIn(f':rust:cargoTest{crate}', tasks)
+        self.assertIn(':rust:wasmCheck', tasks)
+        self.assertNotIn(':rust:cargoTestWorld', tasks)
+        # A crate's test file reaches the crates whose tests include it (#[path]), not the crates that build on it.
+        tasks = self.reach('rust/backbone/tests/common/mod.rs')[2]
+        for crate in ('Backbone', 'Daemon', 'Web', 'Admin', 'Load', 'Importer'):
+            self.assertIn(f':rust:cargoTest{crate}', tasks)
+        self.assertNotIn(':rust:cargoTestContent', tasks)
+        # The deployment's hosted process builds on the daemon, but no check builds it: nothing of the bot's is reached.
+        self.assertNotIn(':bot-lang-rs', self.reach('rust/daemon/src/main.rs')[1])
+
+    def test_the_walker_reaches_its_binding_and_the_bots_tests(self):
+        projects = self.reach('bot-lang-rs/walk/src/lib.rs')[1]
+        for p in (':bot-lang-rs', ':nav-rust', ':integration-tests'):
+            self.assertIn(p, projects)
+        self.assertNotIn(':nav-rust', self.reach('bot-lang-rs/walk/tests/x.rs')[1])
+        # The bot language's build names the whole of rust/: a crate of the server's does not reach it for that.
+        self.assertNotIn(':bot-lang-rs', self.reach('rust/world/src/lib.rs')[1])
+
+    def test_naming_the_toolchain_tasks_builds_on_nothing(self):
+        projects = self.reach('launcher-rs/src/main.rs')[1]
+        self.assertNotIn(':rust', projects)
+        self.assertNotIn(':server', projects)
 
     def test_a_crate_the_launcher_shares_reaches_the_launcher(self):
         self.assertIn(':launcher-rs', self.reach('rust/net/src/lib.rs')[1])
@@ -327,6 +366,165 @@ class AffectedTest(unittest.TestCase):
         web = sum(s for t, s in others.items() if t.rpartition(':')[0] == ':web') / 4
         self.assertAlmostEqual(tests[':web:browserTest'] + web, checks.estimate(TREE, [':web:browserTest'])[0])
         self.assertAlmostEqual(tests[':web:test'] / 6 + web, checks.estimate(TREE, [':web:build'])[0])
+
+
+class ItTierTest(unittest.TestCase):
+    """The bot's integration tests a check runs (checks.py its), over this tree: the fast list, the change's own ITs,
+    those naming a class it changes, and the sweeps its paths call for; and how the deal's estimate weighs them."""
+    SCRIPT_CLASS = 'hbj/core/src/main/java/openrsc/bot/scripts/swarm/RuniteCycler.java'
+
+    def pick(self, *paths):
+        with contextlib.redirect_stderr(io.StringIO()):
+            return checks.it_selection(TREE, list(paths))
+
+    def test_the_fast_list_is_every_class_it_selects_and_each_is_an_it(self):
+        its = checks.integration_tests(TREE)
+        fast = checks.fast_list(TREE, its)
+        with open(os.path.join(TREE, checks.IT_FAST_LIST), encoding='utf-8') as f:
+            listed = f.read().split('@SelectClasses({', 1)[1].split('})', 1)[0].count('.class')
+        self.assertEqual(listed, len(fast))
+        self.assertEqual(len(fast), len(set(fast)))
+        self.assertGreater(len(fast), 50)
+        for c in fast:
+            self.assertTrue(os.path.isfile(os.path.join(TREE, its[c])), c)
+        self.assertIn('openrsc.bot.scripts.swarm.fleet.CasketFishingIT', fast)
+
+    def test_the_sweeps_name_its_of_the_tree(self):
+        its = checks.integration_tests(TREE)
+        sweeps = checks.it_sweeps(TREE, its)
+        self.assertTrue(sweeps)
+        for prefix, names in sweeps:
+            self.assertTrue(os.path.exists(os.path.join(TREE, prefix)), prefix)
+            self.assertTrue(names)
+
+    def test_every_it_runs_when_none_is_named(self):
+        # The night's check and --all-its name no class: the task's own include runs every *IT of the tree.
+        with open(os.path.join(TREE, 'hbj/integration-tests/build.gradle.kts'), encoding='utf-8') as f:
+            build = f.read()
+        self.assertIn('include("**/*IT.class")', build)
+        self.assertGreater(len(checks.integration_tests(TREE)), 300)
+
+    def test_a_change_to_no_bot_class_runs_the_fast_list(self):
+        fast = checks.fast_list(TREE, checks.integration_tests(TREE))
+        self.assertEqual((fast, {}), self.pick('docs/checks.md', 'hbj/core/src/main/resources/x.json'))
+
+    def test_an_it_the_change_edits_runs(self):
+        classes, why = self.pick('hbj/integration-tests/src/test/java/openrsc/it/RuniteCyclerIT.java')
+        self.assertIn('openrsc.it.RuniteCyclerIT', classes)
+        self.assertEqual('its own file', why['openrsc.it.RuniteCyclerIT'])
+        # One of the fast list's runs once.
+        classes, why = self.pick('hbj/integration-tests/src/test/java/openrsc/it/SleepIT.java')
+        self.assertEqual(1, classes.count('openrsc.it.SleepIT'))
+        self.assertNotIn('openrsc.it.SleepIT', why)
+
+    def test_the_its_that_name_a_changed_script_run(self):
+        classes, why = self.pick(self.SCRIPT_CLASS)
+        self.assertIn('openrsc.it.RuniteCyclerIT', classes)
+        self.assertEqual('names RuniteCycler', why['openrsc.it.RuniteCyclerIT'])
+        self.assertNotIn('openrsc.it.TransportEntryIT', classes)
+
+    def test_a_class_too_many_its_name_is_a_primitive(self):
+        p = 'hbj/core/src/main/java/openrsc/bot/api/BotState.java'
+        classes, why = self.pick(p)
+        self.assertEqual(checks.fast_list(TREE, checks.integration_tests(TREE)), classes)
+        self.assertIn('a primitive', why[p])
+
+    def test_the_walker_and_the_verbs_run_their_sweeps(self):
+        for p in ('rsc-map-renderer/nav/src/main/java/openrsc/nav/Pathfinder.java', 'bot-lang-rs/walk/src/lib.rs'):
+            classes, why = self.pick(p)
+            self.assertIn('openrsc.it.TransportEntryIT', classes, p)
+            self.assertIn('openrsc.it.ColeslawTransportEntryIT', classes, p)
+            self.assertNotIn('openrsc.it.CombatCampSweepIT', classes, p)
+        classes, _ = self.pick('hbj/core/src/main/java/openrsc/bot/api/behavior/EngageOps.java')
+        for c in ('TransportEntryIT', 'ColeslawTransportEntryIT', 'CombatCampSweepIT', 'ColeslawCombatCampSweepIT'):
+            self.assertIn('openrsc.it.' + c, classes)
+
+    def test_affected_names_the_tier_after_the_task_when_the_its_are_reached(self):
+        run = lambda p: subprocess.run([sys.executable, '-I', SCRIPT, 'affected', TREE], input=p + '\n',
+                                       capture_output=True, text=True, check=True)
+        out = run(self.SCRIPT_CLASS)
+        args = out.stdout.split()
+        self.assertIn(':integration-tests:build', args)
+        at = args.index(checks.IT_TASK)
+        self.assertEqual('--tests', args[at + 1])
+        self.assertIn('openrsc.it.RuniteCyclerIT', args[at:])
+        self.assertTrue(all(a == '--tests' for a in args[at + 1::2]))
+        self.assertIn('# IT openrsc.it.RuniteCyclerIT: names RuniteCycler', out.stderr)
+        # A change the ITs do not build on names none of them.
+        self.assertNotIn(checks.IT_TASK, run('net/src/main/java/fastrsc/net/X.java').stdout)
+
+    def test_the_quick_check_and_all_its_drop_the_tier(self):
+        with open(GH_CHECK, encoding='utf-8') as f:
+            text = f.read()
+        body = text[text.index('without_its() {'):]
+        body = body[:body.index('\n}\n') + 3]
+        out = subprocess.run(['bash', '-c', 'IT_TASK=:integration-tests:integrationTest\n' + body +
+                              'gradle=(--continue :core:build :integration-tests:integrationTest --tests a.AIT --tests '
+                              'a.BIT -Pchecks.fresh=true)\nwithout_its\nprintf "%s\\n" "${gradle[@]}"'],
+                             capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(['--continue', ':core:build', '-Pchecks.fresh=true'], out)
+
+    def test_the_its_are_cpu_bound_and_their_estimate_is_their_run(self):
+        with open(os.path.join(TREE, 'hbj/integration-tests/build.gradle.kts'), encoding='utf-8') as f:
+            build = f.read()
+        self.assertIn('extensions.extraProperties["checks.cpuBound"] = true', build)
+        self.assertIn(f'itProp("parallelism", "{int(checks.IT_PARALLEL)}")', build)
+        times = checks.class_times(os.path.join(TREE, 'tools/checks/test-times.tsv'))[checks.IT_TASK]
+        a, b = 'openrsc.it.RuniteCyclerIT', 'openrsc.it.SleepIT'
+        _, others = checks.weights(os.path.join(TREE, 'tools/checks/test-times.tsv'))
+        own = sum(s for t, s in others.items() if t.rpartition(':')[0] == ':integration-tests') / 4
+        work = checks.estimate(TREE, [checks.IT_TASK, '--tests', a, '--tests', b])[0]
+        self.assertAlmostEqual(max((times[a][0] + times[b][0]) / checks.IT_PARALLEL, times[a][1], times[b][1]) + own,
+                               work, places=3)
+        # The whole task: its classes' seconds over the ten it runs at once, not over six.
+        whole = checks.estimate(TREE, [checks.IT_TASK])[0] - own
+        self.assertAlmostEqual(sum(s for s, _ in times.values()) / checks.IT_PARALLEL, whole, delta=1.0)
+        # Left to another check, it weighs nothing.
+        self.assertAlmostEqual(own, checks.estimate(TREE, [checks.IT_TASK, '--tests', a, '-x', checks.IT_TASK])[0],
+                               places=3)
+
+    def test_a_filter_selects_by_gradles_patterns(self):
+        picks = checks.test_filter(['*LoginTest', 'a.b.FooIT', 'BarIT', 'a.c.BazIT.someMethod'])
+        self.assertTrue(picks('x.y.LoginTest'))
+        self.assertTrue(picks('a.b.FooIT'))
+        self.assertFalse(picks('a.b.FooITs'))
+        self.assertTrue(picks('q.BarIT'))
+        self.assertTrue(picks('a.c.BazIT'))
+        self.assertFalse(picks('a.c.Baz'))
+
+
+class DriftTest(unittest.TestCase):
+    """checks.py drift over this tree's rust-twins.tsv: a Java change to a tree the Rust port mirrors needs a change to
+    one of its Rust trees, or a `Rust-port:` line."""
+
+    def test_java_alone_is_flagged_with_its_files_and_rust_trees(self):
+        found = checks.drift(TREE, ['backbone/src/main/java/fastrsc/backbone/admin/HostedBots.java'], 'API 12\n')
+        self.assertEqual([('backbone', ['backbone/src/main/java/fastrsc/backbone/admin/HostedBots.java'])],
+                         [(j, c) for j, c, _ in found])
+        self.assertIn('rust/backbone', found[0][2])
+
+    def test_a_change_to_one_of_its_rust_trees_mirrors_it(self):
+        self.assertEqual([], checks.drift(TREE, ['rsc-map-renderer/nav/src/main/java/openrsc/nav/walkfile/WalkFile.java',
+                                                 'rust/nav/src/walkfile/walk_file.rs'], ''))
+
+    def test_another_rust_tree_does_not(self):
+        found = checks.drift(TREE, ['rsc-map-renderer/nav/src/main/java/openrsc/nav/walkfile/WalkFile.java',
+                                    'rust/web/src/lib.rs'], '')
+        self.assertEqual(['rsc-map-renderer/nav'], [j for j, _, _ in found])
+
+    def test_a_rust_port_line_says_rust_needs_nothing(self):
+        paths = ['server/src/main/java/fastrsc/server/GameServer.java']
+        self.assertEqual(1, len(checks.drift(TREE, paths, 'Lab reads\n')))
+        self.assertEqual([], checks.drift(TREE, paths, 'Lab reads\n\nRust-port: the lab sandbox only\n'))
+        self.assertEqual(1, len(checks.drift(TREE, paths, 'Rust-port:\n')), 'a line that says why')
+
+    def test_resources_browser_tests_and_trees_not_ported_are_not_flagged(self):
+        self.assertEqual([], checks.drift(TREE, [
+            'server/src/main/resources/fastrsc/server/model/jagex-ground-item-respawns.tsv',
+            'web/src/test/java/fastrsc/web/BotsAssignBrowserTest.java',
+            'rsc-map-renderer/game-client/src/main/java/openrsc/bot/api/MutableGameState.java',
+            'serverless/X.java',
+        ], ''))
 
 
 class TimesTest(unittest.TestCase):
@@ -353,6 +551,53 @@ class TimesTest(unittest.TestCase):
                 checks.times(d, TREE, paths)
             rows = [line for line in out.getvalue().splitlines() if not line.startswith('#')]
             self.assertEqual(sorted(f'{task}\t{cls}\t12.5' for _, task, cls in reports), rows)
+
+
+    def test_what_the_run_did_not_measure_keeps_its_old_weight(self):
+        with tempfile.TemporaryDirectory() as d:
+            shard = os.path.join(d, 'shard-0')
+            os.makedirs(shard)
+            with open(os.path.join(shard, 'tasks.tsv'), 'w') as f:
+                f.write('jvm\t0\t0\tstart\n'
+                        ':rust:cargoTest\t1000\t901000\tran\n'
+                        ':bot-lang-rs:hostedEngine\t1000\t1000\tcache\n'
+                        ':web:frontend:lint\t1000\t1400\tran\n'
+                        ':server:compileJava\t1000\t61000\tfailed\n')
+            paths = os.path.join(d, 'paths')
+            open(paths, 'w').close()
+            old = os.path.join(d, 'old.tsv')
+            with open(old, 'w') as f:
+                f.write('# header\n:rust:cargoTest\t+\t85.6\n:bot-lang-rs:hostedEngine\t+\t899.0\n'
+                        ':web:browserTest\tfastrsc.web.ABrowserTest\t40.0\n:web:frontend:lint\t+\t51.5\n')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                checks.times(d, TREE, paths, old)
+            rows = [line for line in out.getvalue().splitlines() if not line.startswith('#')]
+            # Measured: the run's own seconds, a short one and a failed one too; came from the cache, or had no
+            # report: the old line.
+            self.assertEqual([':bot-lang-rs:hostedEngine\t+\t899.0', ':rust:cargoTest\t+\t900.0',
+                              ':server:compileJava\t+\t60.0', ':web:browserTest\tfastrsc.web.ABrowserTest\t40.0',
+                              ':web:frontend:lint\t+\t0.4'], rows)
+
+    def test_a_class_a_lost_shard_held_keeps_its_old_weight_while_it_is_in_the_tree(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'shard-0', 'server', 'build', 'test-results', 'test', 'TEST-fastrsc.server.LoginTest.xml')
+            os.makedirs(os.path.dirname(p))
+            with open(p, 'w') as f:
+                f.write('<testsuite name="fastrsc.server.LoginTest" tests="1" failures="0" errors="0" skipped="0" time="12.5">'
+                        '</testsuite>')
+            paths = os.path.join(d, 'paths')
+            with open(paths, 'w') as f:
+                f.write('server/src/test/java/fastrsc/server/LoginTest.java\nserver/src/test/java/fastrsc/server/BankTest.java\n')
+            old = os.path.join(d, 'old.tsv')
+            with open(old, 'w') as f:
+                f.write(':server:test\tfastrsc.server.LoginTest\t3.0\n:server:test\tfastrsc.server.BankTest\t70.0\n'
+                        ':server:test\tfastrsc.server.GoneTest\t50.0\n')
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                checks.times(d, TREE, paths, old)
+            rows = [line for line in out.getvalue().splitlines() if not line.startswith('#')]
+            self.assertEqual([':server:test\tfastrsc.server.BankTest\t70.0', ':server:test\tfastrsc.server.LoginTest\t12.5'], rows)
 
 
 class FailedTest(unittest.TestCase):
@@ -385,6 +630,43 @@ class FailedTest(unittest.TestCase):
             with open(os.path.join(shard, 'gradle.log'), 'w') as f:
                 f.write("Execution failed for task ':web:frontend:worldTest'.\\n")
             self.assertEqual([':web:frontend:worldTest'], checks.failed(d))
+
+
+class ArgsTest(unittest.TestCase):
+    def test_the_deployments_paths_go_apart_from_the_fetched_ones(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = lambda n: os.path.join(d, n)
+            with open(p('args.json'), 'w') as f:
+                f.write('{"gradle": [":web:mapBake", "-Px=1"], "fetch": ["a/b.jar"], "deploy": ["web/build/map-bakes"]}')
+            checks.args(p('args.json'), p('gradle'), p('fetch'), p('deploy'))
+            read = lambda n: open(p(n), encoding='utf-8').read()
+            self.assertEqual(':web:mapBake\0-Px=1\0', read('gradle'))
+            self.assertEqual('a/b.jar\0', read('fetch'))
+            self.assertEqual('web/build/map-bakes\0', read('deploy'))
+            with open(p('args.json'), 'w') as f:
+                f.write('{"gradle": [], "deploy": ["../out"]}')
+            with self.assertRaises(SystemExit):
+                checks.args(p('args.json'), p('gradle'), p('fetch'), p('deploy'))
+
+    def test_a_run_with_none_has_an_empty_list(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = lambda n: os.path.join(d, n)
+            with open(p('args.json'), 'w') as f:
+                f.write('{"gradle": ["build"], "fetch": []}')
+            checks.args(p('args.json'), p('gradle'), p('fetch'), p('deploy'))
+            self.assertEqual('', open(p('deploy'), encoding='utf-8').read())
+
+
+class BuiltTest(unittest.TestCase):
+    def test_a_task_counts_once_a_shard_built_it_and_none_failed_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n, rows in (('0', [':a:x\t1\t2\tran', ':a:y\t1\t2\tfailed', ':a:w\t1\t2\tskipped']),
+                            ('1', [':a:z\t1\t2\tcache', ':a:y\t1\t2\tran', ':a:v\t1\t2\tup-to-date'])):
+                os.makedirs(os.path.join(d, 'shard-' + n))
+                with open(os.path.join(d, 'shard-' + n, 'tasks.tsv'), 'w') as f:
+                    f.write('jvm\t0\t1\tstart\n' + ''.join(r + '\n' for r in rows))
+            self.assertEqual([], checks.built(d, [':a:x', ':a:z', ':a:v']))
+            self.assertEqual([':a:y: failed', ':a:w: not run', ':a:u: not run'], checks.built(d, [':a:y', ':a:w', ':a:u']))
 
 
 class CargoKeepTest(unittest.TestCase):

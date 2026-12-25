@@ -6,10 +6,10 @@
 //! upstream's one login thread takes them (LoginExecutor.java:84), and the store and the hashing run off the game
 //! thread meanwhile.
 //!
-//! Not built, each refusing where it is reached: an authentic client's registration, and the saves of players linked by
-//! a hand-over (joints), an auction house operation or a staff edit. A login's read is asked at its turn, never ahead
-//! of it.
+//! Not built, each refusing where it is reached: the saves of players linked by a hand-over (joints), an auction house
+//! operation or a staff edit. A login's read is asked at its turn, never ahead of it.
 
+use super::authentic_register_request::AuthenticRegisterRequest;
 use super::fence::Fence;
 use super::generic_request::{GenericRequest, Kind as GenericKind};
 use super::login_request::LoginRequest;
@@ -28,6 +28,7 @@ use crate::model::player::player::{BANK_PRESETS, EQUIPMENT_SLOTS, INVENTORY_SIZE
 use crate::model::player::player_cache::CacheValue;
 use crate::model::{GameWorld, PlayerId};
 use crate::net::Frame;
+use crate::net::packet_filter::NO_ACCOUNT;
 use crate::persist::character_row::{CharacterRow, RowRef, Slot};
 use crate::persist::character_store::{CharacterStore, ForLogin, LoginData};
 use crate::persist::completion::Completion;
@@ -54,6 +55,7 @@ pub const LOGIN_ATTEMPTS_EXCEEDED: i32 = 7;
 pub const ACCOUNT_TEMP_DISABLED: i32 = 11;
 pub const ACCOUNT_PERM_DISABLED: i32 = 12;
 pub const WORLD_IS_FULL: i32 = 14;
+pub const LOGINSERVER_OFFLINE: i32 = 16;
 pub const WORLD_DOES_NOT_ACCEPT_NEW_PLAYERS: i32 = 24;
 pub const RECONNECT_SUCCESSFUL: i32 = 1;
 const USER: i32 = 10;
@@ -172,6 +174,8 @@ struct Yield {
 pub enum Executor {
     Login(Box<Login>),
     Register(Box<RegisterRequest>, String),
+    /// An authentic client's registration, and its connection's host.
+    AuthenticRegister(Box<AuthenticRegisterRequest>, String),
     /// A generic request, which joins the lane alone ([`Logins::run_between_ticks`]).
     Generic(GenericRequest),
 }
@@ -181,6 +185,7 @@ impl Executor {
         match self {
             Executor::Login(l) => l.r.order_key(),
             Executor::Register(r, _) => r.order_key().to_string(),
+            Executor::AuthenticRegister(r, _) => r.order_key().to_string(),
             Executor::Generic(g) => g.order_key().to_string(),
         }
     }
@@ -189,6 +194,7 @@ impl Executor {
         match self {
             Executor::Login(l) => l.r.arrival,
             Executor::Register(r, _) => r.arrival,
+            Executor::AuthenticRegister(r, _) => r.arrival,
             Executor::Generic(g) => g.arrival,
         }
     }
@@ -197,6 +203,7 @@ impl Executor {
         match self {
             Executor::Login(l) => l.r.session,
             Executor::Register(r, _) => r.session,
+            Executor::AuthenticRegister(r, _) => r.session,
             // A generic request never waits past a pass's cap, where this is read.
             Executor::Generic(g) => match g.kind {
                 GenericKind::RecoveryAttempt { session, .. } => session,
@@ -218,11 +225,16 @@ pub struct Save {
     pub linked: bool,
 }
 
-/// A login's read of its account and, for an account found, its password checked against it off the game thread.
+/// A login's read of its account and, for an account found, its password checked against it off the game thread,
+/// or, `held_back`, left unchecked for the guesses that refused it.
 struct Read {
     account: Option<ForLogin>,
     matches: bool,
+    held_back: bool,
 }
+
+/// A test's fault at a named step of a player's lifecycle ([`Logins::lifecycle_fault`]).
+pub type LifecycleFault = Box<dyn FnMut(&str) -> Result<(), Fault>>;
 
 pub struct Logins {
     pub(super) store: Arc<dyn CharacterStore>,
@@ -240,9 +252,9 @@ pub struct Logins {
     /// a bot channel (D-bot-transport), and anything else is answered as a wrong password,
     /// a deliberate deviation (design §2, D-password-logins). On unless set, as upstream.
     pub password_logins: bool,
-    /// `account_recovery`: whether accounts keep recovery questions and contact details. Off, none is kept, a
-    /// deliberate deviation (design §2, D-security-details-unkept), and no password is recovered, a deliberate
-    /// deviation (design §2, D-no-recovery). On unless set, as upstream.
+    /// `account_recovery`: whether accounts keep recovery questions and contact details. Off, none is kept,
+    /// a deliberate deviation (design §2, D-security-details-unkept), and no password is recovered,
+    /// a deliberate deviation (design §2, D-no-recovery). On unless set, as upstream.
     pub account_recovery: bool,
     queued: Vec<Executor>,
     /// The generic requests asked for since the last pass (LoginExecutor.java:51-52).
@@ -295,6 +307,18 @@ pub struct Logins {
     pub(super) retry_failed_at: i64,
     /// The players whose save row could not be built, a programming bug: none of them is written again.
     pub(super) unwritable: Vec<PlayerId>,
+    /// Whether a save row that cannot be built fails the world fast (`Logins.unbuildable`, GameServer.java:416): each
+    /// such player kept for the server ([`Logins::take_unbuildable`]). Off, under the test capability, the pass
+    /// throws it at once, as the world's fail-fast does there (GameServer.java:3736-3738).
+    pub fails_fast: bool,
+    /// The players whose save row could not be built since the server last took them, each with why.
+    pub(super) unbuildable: Vec<(PlayerId, Fault)>,
+    /// Whether the world has failed fast (`Logins.stopped`, GameServer.java:415): no more requests are run, no login
+    /// answered.
+    pub stopped: bool,
+    /// A test's fault at a step of a player's lifecycle (`Logins.lifecycleFault`): a save's row (`save:row <name>`),
+    /// a final row (`depart:snapshot <name>`), a stop's row (`save:stop <name>`).
+    pub lifecycle_fault: LifecycleFault,
     /// The deployment's accounts' former names by lower-cased name, for a world on its own: what its own saves and
     /// registrations told it.
     former_names: HashMap<String, String>,
@@ -372,6 +396,10 @@ impl Logins {
             failing: Vec::new(),
             retry_failed_at: 0,
             unwritable: Vec::new(),
+            fails_fast: false,
+            unbuildable: Vec::new(),
+            stopped: false,
+            lifecycle_fault: Box::new(|_| Ok(())),
             former_names: HashMap::new(),
         }
     }
@@ -384,6 +412,11 @@ impl Logins {
     /// How the store's answers come back to the game thread.
     pub(crate) fn handoff(&self) -> &Handoff<GameServer> {
         &self.handoff
+    }
+
+    /// The live handoff in place of the boot's waiting one ([`GameServer::go_live`]).
+    pub(crate) fn handoff_to(&mut self, handoff: Handoff<GameServer>) {
+        self.handoff = handoff;
     }
 
     pub fn store(&self) -> &Arc<dyn CharacterStore> {
@@ -447,6 +480,25 @@ impl Logins {
                 Ok(())
             }
         }
+    }
+
+    /// [`Self::compute`] for a bcrypt check or hash, held to [`super::hashing::PROCESS`]: refused at once with
+    /// [`super::hashing::busy`] while it is full.
+    pub(super) fn hash<T: Send + 'static>(
+        &mut self,
+        cx: &mut Cx<'_>,
+        work: impl FnOnce() -> Result<T, Fault> + Send + 'static,
+        k: impl FnOnce(&mut Logins, &mut Cx<'_>, Result<T, Fault>) -> Result<(), Fault> + Send + 'static,
+    ) -> Result<(), Fault> {
+        let Some(held) = super::hashing::PROCESS.take() else { return k(self, cx, Err(super::hashing::busy())) };
+        self.compute(
+            cx,
+            move || {
+                let _held = held;
+                work()
+            },
+            k,
+        )
     }
 
     pub(super) fn write(cx: &mut Cx<'_>, session: u32, bytes: Vec<u8>) {
@@ -669,7 +721,7 @@ impl Logins {
             return match f.opcode {
                 FORGOT_PASSWORD => self.authentic_forgot_password(cx, session, &f.payload),
                 RECOVERY_ATTEMPT => self.authentic_recovery_attempt(cx, session, f.payload, arrival),
-                REGISTER_ACCOUNT => Err(Fault::not_built("Logins: an authentic client's registration is not built")),
+                REGISTER_ACCOUNT => self.authentic_registration(cx, session, f, arrival, host, session_id),
                 _ => Ok(()),
             };
         }
@@ -720,6 +772,63 @@ impl Logins {
                                 map: false,
                                 retrying: None,
                             })));
+                        }
+                    }
+                }
+                Ok(())
+            },
+        )
+    }
+
+    /// An authentic client's registration (LoginPacketHandler.java:578-728, Logins.java:427-450), read off the game
+    /// thread as its login is. Once the packet is read the handler writes its layout's first bytes; the request joins
+    /// the executor's queue while the IP's login rate allows and no password block failed. One not queued is answered
+    /// UNSUCCESSFUL and closed in the RSA layouts (:668-671, :722-725) and left as it is in the packets of 80 and 32
+    /// bytes (:600-603, :614-617). A read that throws closes the connection unanswered (RSCConnectionHandler.java:
+    /// 202-221).
+    fn authentic_registration(
+        &mut self,
+        cx: &mut Cx<'_>,
+        session: u32,
+        f: Frame,
+        arrival: i64,
+        host: String,
+        session_id: i32,
+    ) -> Result<(), Fault> {
+        cx.world.log_line(&format!("Registration attempt from: {host}"));
+        let keys = self.keys.clone();
+        self.compute(
+            cx,
+            move || {
+                AuthenticRegisterRequest::parse(
+                    session,
+                    &f.payload,
+                    f.length,
+                    &|b| keys.decrypt(b),
+                    session_id,
+                    arrival,
+                )
+                .map_err(super::recovery::read_failure)
+            },
+            move |logins, cx, read| {
+                match read {
+                    Err(e) => {
+                        cx.world.log_line(&format!("Exception caught in RSCConnectionHandler Network I/O: {e}"));
+                        Self::close(cx, session);
+                    }
+                    Ok(None) => {
+                        // A version from 178 to 203: `00`, UNSUCCESSFUL and the close, as an RSA layout not queued
+                        // is, under either setting of want_packet_register,
+                        // a deliberate deviation (design §2, U65).
+                        Self::write(cx, session, vec![0]);
+                        Self::register_answer(cx, session, REGISTER_UNSUCCESSFUL, true);
+                    }
+                    Ok(Some(read)) => {
+                        Self::write(cx, session, read.before.to_vec());
+                        if cx.pre.filter().should_allow_login(&*cx.world, &host, true) && !read.errored {
+                            logins.queued.push(Executor::AuthenticRegister(Box::new(read.request), host));
+                        } else if read.blocks {
+                            Self::register_answer(cx, session, REGISTER_UNSUCCESSFUL, true);
                         }
                     }
                 }
@@ -818,6 +927,12 @@ impl Logins {
         std::mem::take(&mut self.lost)
     }
 
+    /// The players whose save row could not be built since the last call, each with why, in the order found, for
+    /// the server to fail fast on (`Logins.unbuildable`, GameServer.java:416).
+    pub fn take_unbuildable(&mut self) -> Vec<(PlayerId, Fault)> {
+        std::mem::take(&mut self.unbuildable)
+    }
+
     /// Whether `l`, a direct login, takes its character over from `holder`: a map control's player, the login's
     /// credentials matching and its account not banned (Logins.java:767-775). A map login never takes anything over.
     fn beats_map(cx: &Cx<'_>, l: &Login, holder: PlayerId, matches: bool, data: Option<&LoginData>) -> bool {
@@ -877,7 +992,7 @@ impl Logins {
                 let (cost, hosted) = match &r {
                     Executor::Login(l) if l.bot_channel => (Self::token_join_cost(l), l.hosted),
                     Executor::Login(l) => (0, l.hosted),
-                    Executor::Register(..) | Executor::Generic(_) => (0, false),
+                    Executor::Register(..) | Executor::AuthenticRegister(..) | Executor::Generic(_) => (0, false),
                 };
                 let token = cost > 0;
                 let admitted = if token {
@@ -918,7 +1033,7 @@ impl Logins {
 
     /// Starts the lane's requests one at a time: the next once the one before has been answered.
     fn drain_lane(&mut self, cx: &mut Cx<'_>) -> Result<(), Fault> {
-        if self.draining {
+        if self.draining || self.stopped {
             return Ok(());
         }
         self.draining = true;
@@ -937,6 +1052,13 @@ impl Logins {
                         self.touch(writes);
                     }
                     self.register(cx, *r, host, writes)
+                }
+                Executor::AuthenticRegister(r, host) => {
+                    let writes = username_to_hash(&sanitize(&r.username));
+                    if writes != 0 {
+                        self.touch(writes);
+                    }
+                    self.register_authentic(cx, *r, host, writes)
                 }
                 Executor::Generic(g) => {
                     // A generic request may write the account it names.
@@ -1121,14 +1243,16 @@ impl Logins {
                 Err(e) => logins.unsuccessful(cx, l, e.into()),
                 Ok(read) => {
                     let matches = read.is_some();
-                    logins.taken(cx, l, username, Read { account: read, matches }, asked)
+                    logins.taken(cx, l, username, Read { account: read, matches, held_back: false }, asked)
                 }
             });
         }
         let no_password = self.no_password(cx, &l);
+        // The guesses as the read is asked, which hold the password check back (D-guesses-first).
+        let guesses = cx.pre.filter().guesses(&*cx.world, &l.host, username_to_hash(&username));
         let token = if Self::token_only(cx, &l) { super::session_tokens::lookup(&l.r.password) } else { None };
-        // A hosted seat's token is a hosted bot's, which nothing else opens: a deliberate deviation (design §2,
-        // D-hosted-engine).
+        // A hosted seat's token is a hosted bot's, which nothing else opens:
+        // a deliberate deviation (design §2, D-hosted-engine).
         let work = self.store.load_for_login_hosted(&username, token.as_ref().map(|t| &t[..]), l.hosted);
         self.then(cx, work, move |logins, cx, read| {
             let read = match read {
@@ -1136,22 +1260,45 @@ impl Logins {
                 Ok(read) => read,
             };
             let Some(account) = read else {
-                return logins.taken(cx, l, username, Read { account: None, matches: false }, asked);
+                return logins.taken(cx, l, username, Read { account: None, matches: false, held_back: false }, asked);
             };
             if account.token {
-                return logins.taken(cx, l, username, Read { account: Some(account), matches: true }, asked);
+                return logins.taken(
+                    cx,
+                    l,
+                    username,
+                    Read { account: Some(account), matches: true, held_back: false },
+                    asked,
+                );
             }
             if no_password {
-                return logins.taken(cx, l, username, Read { account: Some(account), matches: false }, asked);
+                return logins.taken(
+                    cx,
+                    l,
+                    username,
+                    Read { account: Some(account), matches: false, held_back: false },
+                    asked,
+                );
+            }
+            if guesses.refuse(admin_group(&account.row), Some(&account.row.last_ip)) {
+                return logins.taken(
+                    cx,
+                    l,
+                    username,
+                    Read { account: Some(account), matches: false, held_back: true },
+                    asked,
+                );
             }
             let plain = l.r.password.clone();
             let (salt, stored) = (account.data.salt.clone(), account.data.password.clone());
-            logins.compute(
+            logins.hash(
                 cx,
                 move || passwords::check_password(Some(&plain), Some(&salt), Some(&stored)),
                 move |logins, cx, matches| match matches {
                     Err(e) => logins.unsuccessful(cx, l, e),
-                    Ok(matches) => logins.taken(cx, l, username, Read { account: Some(account), matches }, asked),
+                    Ok(matches) => {
+                        logins.taken(cx, l, username, Read { account: Some(account), matches, held_back: false }, asked)
+                    }
                 },
             )
         })
@@ -1160,6 +1307,9 @@ impl Logins {
     /// The login's read in hand, asked as store call `asked`.
     fn taken(&mut self, cx: &mut Cx<'_>, l: Login, username: String, got: Read, asked: i64) -> Result<(), Fault> {
         if let Some(account) = got.account {
+            if got.held_back {
+                return self.held_back(cx, l, username, account.row, account.data, asked);
+            }
             return self.checked(
                 cx,
                 l,
@@ -1312,10 +1462,13 @@ impl Logins {
             if logins.no_password(cx, &l) {
                 return logins.checked(cx, l, username, Some(row), data, change_type, false, asked);
             }
+            if logins.guesses_refuse(cx, &l, &username, Some(&row)) {
+                return logins.validate(cx, l, username, Some(row), data, change_type, false, asked);
+            }
             let plain = l.r.password.clone();
             let salt = data.as_ref().map_or(String::new(), |d| d.salt.clone());
             let stored = data.as_ref().map_or_else(|| row.password.clone(), |d| d.password.clone());
-            logins.compute(
+            logins.hash(
                 cx,
                 move || passwords::check_password(Some(&plain), Some(&salt), Some(&stored)),
                 move |logins, cx, matches| match matches {
@@ -1357,6 +1510,9 @@ impl Logins {
         data: Option<LoginData>,
         asked: i64,
     ) -> Result<(), Fault> {
+        if self.guesses_refuse(cx, &l, &username, found.as_ref()) {
+            return self.validate(cx, l, username, found, data, NOT_RENAMED, false, asked);
+        }
         let work = self.store.login_data_by_former_name(&format!("${username}"));
         self.then(cx, work, move |logins, cx, former| {
             let former = match former {
@@ -1366,7 +1522,7 @@ impl Logins {
             };
             let plain = l.r.password.clone();
             let d = former.data.clone();
-            logins.compute(
+            logins.hash(
                 cx,
                 move || passwords::check_password(Some(&plain), Some(&d.salt), Some(&d.password)),
                 move |logins, cx, matches| match matches {
@@ -1383,6 +1539,38 @@ impl Logins {
                 },
             )
         })
+    }
+
+    /// A login read with its password left unchecked, the guesses refusing it as it was read: refused as
+    /// [`Self::validate`] refuses it while they still do, else read and checked again as a login asked now.
+    fn held_back(
+        &mut self,
+        cx: &mut Cx<'_>,
+        l: Login,
+        username: String,
+        row: RowRef,
+        data: LoginData,
+        asked: i64,
+    ) -> Result<(), Fault> {
+        if self.guesses_refuse(cx, &l, &username, Some(&row)) {
+            self.validate(cx, l, username, Some(row), Some(data), NOT_RENAMED, false, asked)
+        } else {
+            self.process(cx, l)
+        }
+    }
+
+    /// Whether the guesses refuse `l`, a password login of `found` by `username` or of no account: `validate`'s
+    /// first test. A password login they refuse has no password checked, neither its account's nor a former
+    /// name's, which the account a former name leads to, an admin's, would pass.
+    /// A deliberate deviation (design §2, D-guesses-first).
+    fn guesses_refuse(&mut self, cx: &mut Cx<'_>, l: &Login, username: &str, found: Option<&RowRef>) -> bool {
+        let account = if found.is_some() { username_to_hash(username) } else { NO_ACCOUNT };
+        !Self::token_only(cx, l)
+            && cx
+                .pre
+                .filter()
+                .guesses(&*cx.world, &l.host, account)
+                .refuse(found.is_some_and(|r| admin_group(r)), found.map(|r| r.last_ip.as_str()))
     }
 
     /// `LoginRequest.validateLogin` (LoginRequest.java:172-316): the tests in its order, the account's ban (12 for
@@ -1423,7 +1611,8 @@ impl Logins {
         let online = cx.world.roster.players().len() as i32;
         let mut refusal = 0;
         // A host's password guesses hold its password logins alone: a deliberate deviation (design §2, D-bot-logins).
-        if !token_only && cx.pre.filter().guesses_exceeded(&*cx.world, &ip, admin) {
+        // An account's hold them too (D-account-guesses).
+        if self.guesses_refuse(cx, &l, &username, found.as_ref()) {
             refusal = LOGIN_ATTEMPTS_EXCEEDED;
         } else if cx.pre.filter().is_host_ip_banned(&*cx.world, &ip) && !admin {
             refusal = ACCOUNT_TEMP_DISABLED;
@@ -1463,6 +1652,7 @@ impl Logins {
         {
             // A bot channel's player is held to the transport's cap of bot players a host, not to
             // max_players_per_ip, and is not counted in it: a deliberate deviation (design §2, D-bot-per-ip).
+            // A browser channel's is a player's, as a socket's is: a deliberate deviation (design §2, D-browser-link).
             let using = self.players_on_ip(cx, &ip);
             cx.world.log_line(&format!(
                 "{ip} is using {using} out of {} allowed sessions, rejecting additional connection.",
@@ -1511,6 +1701,7 @@ impl Logins {
         if !matches {
             if !token_only {
                 cx.pre.filter().add_password_attempt(&*cx.world, &ip);
+                cx.pre.filter().add_account_guess(&*cx.world, hash);
             }
             self.answer(cx, &l, INVALID_CREDENTIALS, Some(row), NOT_RENAMED)?;
             self.done(cx, 0)
@@ -1668,9 +1859,9 @@ impl Logins {
         self.then(cx, work, move |logins, cx, claimed| {
             logins.touch(hash);
             match claimed {
-                // Another world holds the character for a map login: a map login is answered as already logged in,
-                // a direct one takes it over once that world has logged it out. A deliberate deviation (design §2,
-                // D-map-control).
+                // Another world holds the character for a map login: a map login is answered as already logged in, a
+                // direct one takes it over once that world has logged it out.
+                // A deliberate deviation (design §2, D-map-control).
                 Err(StoreError::HeldByMap { .. }) if map => {
                     logins.answer(cx, &l, ACCOUNT_LOGGEDIN, None, NOT_RENAMED)?;
                 }
@@ -1723,6 +1914,10 @@ impl Logins {
 
     /// `validateLogin`'s database failure: `LOGIN_UNSUCCESSFUL`, 0 (LoginRequest.java:281-284).
     fn unsuccessful(&mut self, cx: &mut Cx<'_>, l: Login, e: Fault) -> Result<(), Fault> {
+        if super::hashing::is_busy(&e) {
+            self.answer(cx, &l, LOGINSERVER_OFFLINE, None, NOT_RENAMED)?;
+            return self.done(cx, 0);
+        }
         if e.kind == Kind::Unsupported {
             cx.world.contain(e.clone(), "the world", "work off the game thread")?;
         }
@@ -1768,6 +1963,19 @@ impl Logins {
             // validation would refuse it now, its claim the other's.
             cx.world.log_line(&format!("ALERT {} answered while its account is held here: refused", held.username));
             response = 4;
+            row = None;
+            code = translate(response);
+            loads = loads_on(code);
+        }
+        if loads
+            && self.stopped
+            && let Some(held) = &row
+        {
+            // The world failed fast while this login was claimed: let go, as a world stopping takes no player
+            // (Logins.java:3454-3462).
+            cx.pre.filter().remove_logged_in_player(&l.host, username_to_hash(&held.username));
+            drop(self.store.release(held.id));
+            response = WORLD_DOES_NOT_ACCEPT_NEW_PLAYERS;
             row = None;
             code = translate(response);
             loads = loads_on(code);
@@ -2094,9 +2302,9 @@ impl Logins {
         ) || super::admin_only_names::holds(&username)
             || self.addresses.is_operator_local(&username)
         {
-            // A name only an Admin gives is answered as one not allowed, a deliberate deviation (design §2,
-            // D-admin-only-names); so is one of operator_local_accounts, a deliberate deviation (design §2,
-            // D-public-clients).
+            // A name only an Admin gives is answered as one not allowed,
+            // a deliberate deviation (design §2, D-admin-only-names); so is one of operator_local_accounts,
+            // a deliberate deviation (design §2, D-public-clients).
             refusal = 8;
         } else if !(4..=20).contains(&password_chars) {
             refusal = 8;
@@ -2149,51 +2357,205 @@ impl Logins {
                 }
                 Ok(None) => {}
             }
-            let stream = cx.world.streams.stream(purpose::BCRYPT_SALT, username_to_hash(&r.username));
-            let salt = super::bcrypt::gensalt(BCRYPT_WORK_FACTOR, &mut cx.world.streams, stream)?;
-            let password = r.password.clone();
-            logins.compute(
-                cx,
-                move || super::bcrypt::hashpw(&password, &salt),
-                move |logins, cx, hash| {
-                    let hash = match hash {
-                        Err(e) => return logins.registration_failed(cx, &r, e, writes),
-                        Ok(hash) => hash,
-                    };
-                    // The players table's defaults: group 10 at (216, 451), never logged in (core.sqlite:234-275).
-                    let made = logins.recorded(&ip);
-                    let creation_ip = made.clone();
-                    let work = logins.store.create(NewCharacter {
-                        username: r.username.clone(),
-                        password: hash,
-                        creation_ip: made,
-                        last_ip: "0.0.0.0".to_string(),
-                        group_id: 10,
-                        x: 216,
-                        y: 451,
-                        created_at: cx.world.wall_time() / 1000,
-                        last_login: 0,
-                        level: logins.skills.min_levels.clone(),
-                        xp: logins.skills.new_xp(),
-                    });
-                    logins.then(cx, work, move |logins, cx, row| match row {
-                        Err(e) => logins.registration_failed(cx, &r, e.into(), writes),
-                        Ok(row) => {
-                            logins.account_written(&r.username, "");
-                            let made = crate::persist::character_store::Account {
-                                username: r.username.clone(),
-                                former_name: String::new(),
-                                group_id: 10,
-                            };
-                            cx.world.social.backbone.put(made);
-                            logins.character_made(cx.world, &row, &creation_ip);
-                            Self::register_answer(cx, r.session, 0, false);
-                            logins.done(cx, writes)
-                        }
-                    })
-                },
-            )
+            let (username, password) = (r.username.clone(), r.password.clone());
+            logins.make_account(cx, username, password, ip, move |logins, cx, made| match made {
+                Err(e) => logins.registration_failed(cx, &r, e, writes),
+                Ok(()) => {
+                    Self::register_answer(cx, r.session, 0, false);
+                    logins.done(cx, writes)
+                }
+            })
         })
+    }
+
+    /// `createPlayer` with the password hashed (CharacterCreateRequest.java:201-203, :295-297; Logins.java:4155-4173):
+    /// bcrypt with a salt four draws on (bcrypt-salt, the name's hash), the hashing off the game thread live; the
+    /// account index and the staff index told before `then` runs, or `then` with the failure and nothing told.
+    fn make_account(
+        &mut self,
+        cx: &mut Cx<'_>,
+        username: String,
+        password: String,
+        ip: String,
+        then: impl FnOnce(&mut Logins, &mut Cx<'_>, Result<(), Fault>) -> Result<(), Fault> + Send + 'static,
+    ) -> Result<(), Fault> {
+        let stream = cx.world.streams.stream(purpose::BCRYPT_SALT, username_to_hash(&username));
+        let salt = super::bcrypt::gensalt(BCRYPT_WORK_FACTOR, &mut cx.world.streams, stream)?;
+        self.hash(
+            cx,
+            move || super::bcrypt::hashpw(&password, &salt),
+            move |logins, cx, hash| {
+                let hash = match hash {
+                    Err(e) => return then(logins, cx, Err(e)),
+                    Ok(hash) => hash,
+                };
+                // The players table's defaults: group 10 at (216, 451), never logged in (core.sqlite:234-275).
+                let made = logins.recorded(&ip);
+                let creation_ip = made.clone();
+                let work = logins.store.create(NewCharacter {
+                    username: username.clone(),
+                    password: hash,
+                    creation_ip: made,
+                    last_ip: "0.0.0.0".to_string(),
+                    group_id: 10,
+                    x: 216,
+                    y: 451,
+                    created_at: cx.world.wall_time() / 1000,
+                    last_login: 0,
+                    level: logins.skills.min_levels.clone(),
+                    xp: logins.skills.new_xp(),
+                });
+                logins.then(cx, work, move |logins, cx, row| match row {
+                    Err(e) => then(logins, cx, Err(e.into())),
+                    Ok(row) => {
+                        logins.account_written(&username, "");
+                        let made = crate::persist::character_store::Account {
+                            username: username.clone(),
+                            former_name: String::new(),
+                            group_id: 10,
+                        };
+                        cx.world.social.backbone.put(made);
+                        logins.character_made(cx.world, &row, &creation_ip);
+                        then(logins, cx, Ok(()))
+                    }
+                })
+            },
+        )
+    }
+
+    /// `CharacterCreateRequest.processInternal` for an authentic client (CharacterCreateRequest.java:133-149,
+    /// Logins.java:4186-4256): refused UNSUCCESSFUL while `want_packet_register` is off, else `validateRegister`
+    /// (:222-315), its tests in its order after the account's read, whose failure is UNSUCCESSFUL as any later
+    /// database failure is (:306-309): the host's password guesses, its ban, a client to update, a full world, a name
+    /// taken, a player of the name in the world, the host's players against the world's limit as
+    /// `::setmaxplayersperip` leaves it (:264), a name not allowed, the registrations from the host in the last hour,
+    /// then the account. The account's own ban (:268-276) is never met, a name with an account being taken already
+    /// (:255).
+    fn register_authentic(
+        &mut self,
+        cx: &mut Cx<'_>,
+        r: AuthenticRegisterRequest,
+        ip: String,
+        writes: i64,
+    ) -> Result<(), Fault> {
+        if !cx.world.config.custom.want_packet_register {
+            Self::register_answer(cx, r.session, REGISTER_UNSUCCESSFUL, true);
+            return self.done(cx, writes);
+        }
+        if r.username.is_empty() || r.password.is_empty() {
+            // A name whose hash is 0 and a blank password are refused UNSUCCESSFUL before any test,
+            // a deliberate deviation (design §2, U163).
+            Self::authentic_register_answer(cx, &r, REGISTER_UNSUCCESSFUL);
+            return self.done(cx, writes);
+        }
+        if self.making_refused(cx, &ip, &r.username, "registration") {
+            // The code a restricted localhost is answered (below).
+            Self::authentic_register_answer(cx, &r, IP_IN_USE);
+            return self.done(cx, writes);
+        }
+        let admin = cx.pre.filter().is_host_admin(&ip);
+        let localhost = ip == "127.0.0.1";
+        let work = self.store.load(&r.username);
+        self.then(cx, work, move |logins, cx, found| {
+            let found = match found {
+                Err(e) => return logins.authentic_registration_failed(cx, &r, e.into(), writes),
+                Ok(found) => found,
+            };
+            let config = cx.world.config.clone();
+            let username = r.username.clone();
+            let mut refusal = -1;
+            if cx.pre.filter().guesses_exceeded(&*cx.world, &ip, admin) {
+                refusal = LOGIN_ATTEMPTS_EXCEEDED;
+            } else if cx.pre.filter().is_host_ip_banned(&*cx.world, &ip) && !admin {
+                refusal = ACCOUNT_TEMP_DISABLED;
+            } else if r.version != config.game.client_version
+                && !admin
+                && (if r.version > 10000 {
+                    config.game.enforce_custom_client_version
+                } else {
+                    config.custom.want_custom_sprites
+                })
+            {
+                refusal = CLIENT_UPDATED;
+            } else if cx.world.roster.players().len() as i32 >= config.game.max_players && !admin {
+                refusal = WORLD_IS_FULL;
+            } else if found.is_some() {
+                refusal = INVALID_CREDENTIALS;
+            } else if cx.world.online_player(username_to_hash(&username)).is_some() {
+                refusal = ACCOUNT_LOGGEDIN;
+            } else if config.game.is_localhost_restricted && localhost
+                || !localhost && logins.players_on_ip(cx, &ip) >= cx.world.max_players_per_ip && !admin
+            {
+                refusal = IP_IN_USE;
+            } else if register_request::disallowed(
+                &username,
+                config.client.char_name_can_contain_mod,
+                config.client.char_name_can_equal_global,
+            ) || super::admin_only_names::holds(&username)
+                || logins.addresses.is_operator_local(&username)
+            {
+                // As the custom client's registration, a deliberate deviation (design §2, D-admin-only-names), and
+                // a deliberate deviation (design §2, D-public-clients) for a name of operator_local_accounts.
+                refusal = USERNAME_TAKEN_DISALLOWED;
+            } else if config.game.want_registration_limit && config.game.is_localhost_restricted && localhost {
+                refusal = LOGIN_ATTEMPTS_EXCEEDED;
+            }
+            if refusal >= 0 {
+                Self::authentic_register_answer(cx, &r, refusal);
+                return logins.done(cx, writes);
+            }
+            if config.game.want_registration_limit && !localhost {
+                let work = logins.store.registered_since(&ip, cx.world.wall_time() / 1000 - REGISTRATION_WINDOW_SEC);
+                return logins.then(cx, work, move |logins, cx, count| match count {
+                    Err(e) => logins.authentic_registration_failed(cx, &r, e.into(), writes),
+                    Ok(count) if count >= cx.world.config.game.registration_limit_count => {
+                        // The closest code these clients know (CharacterCreateRequest.java:288).
+                        Self::authentic_register_answer(cx, &r, LOGIN_ATTEMPTS_EXCEEDED);
+                        logins.done(cx, writes)
+                    }
+                    Ok(_) => logins.create_authentic(cx, r, ip, writes),
+                });
+            }
+            logins.create_authentic(cx, r, ip, writes)
+        })
+    }
+
+    fn create_authentic(
+        &mut self,
+        cx: &mut Cx<'_>,
+        r: AuthenticRegisterRequest,
+        ip: String,
+        writes: i64,
+    ) -> Result<(), Fault> {
+        let (username, password) = (r.username.clone(), r.password.clone());
+        self.make_account(cx, username, password, ip, move |logins, cx, made| match made {
+            Err(e) => logins.authentic_registration_failed(cx, &r, e, writes),
+            Ok(()) => {
+                Self::authentic_register_answer(cx, &r, REGISTER_SUCCESSFUL);
+                logins.done(cx, writes)
+            }
+        })
+    }
+
+    /// `validateRegister`'s catch (CharacterCreateRequest.java:306-309).
+    fn authentic_registration_failed(
+        &mut self,
+        cx: &mut Cx<'_>,
+        r: &AuthenticRegisterRequest,
+        e: Fault,
+        writes: i64,
+    ) -> Result<(), Fault> {
+        cx.world.log_line(&format!("Database Exception during validateRegister: {e}"));
+        Self::authentic_register_answer(cx, r, REGISTER_UNSUCCESSFUL);
+        self.done(cx, writes)
+    }
+
+    /// `validateRegister`'s code as the client is sent it (CharacterCreateRequest.java:142-148): past 204 as it is,
+    /// else what `translateNewToOld` makes of it when registering; the connection closed unless the byte sent is
+    /// REGISTER_SUCCESSFUL, so a client below 93, whose success is sent as 0, is closed on it too.
+    fn authentic_register_answer(cx: &mut Cx<'_>, r: &AuthenticRegisterRequest, response: i32) {
+        let code = register_code(response, r.version);
+        Self::register_answer(cx, r.session, code, code != REGISTER_SUCCESSFUL);
     }
 
     /// `CharacterCreateRequest.processInternal`'s catch: 5, and the connection closed
@@ -2216,6 +2578,20 @@ impl Logins {
             Self::close(cx, session);
         }
     }
+}
+
+/// `translateNewToOld(response, version, true)` for a version of 204 or below (RegisterLoginResponse.java:29-119,
+/// Logins.java:4290-4298), the response itself past it: from 93 a success stays 2 (:37-39) and a name not allowed,
+/// which the switch does not name, is 100; below 93 a success is 0, a taken name 3, a player of the name or the
+/// host's players 4, a full world 2.
+pub fn register_code(response: i32, version: i32) -> i32 {
+    if version > 204 {
+        return response;
+    }
+    if version < 93 {
+        return codes::retro(response);
+    }
+    if response == REGISTER_SUCCESSFUL { REGISTER_SUCCESSFUL } else { codes::legacy(response) }
 }
 
 /// A username lower-cased, in `String.compareTo`'s order.
@@ -2246,6 +2622,10 @@ pub(super) fn user_flags(f: &crate::persist::character_store::UserFlags) -> User
 
 /// The refusal of a ban, 0 for none in force (LoginRequest.java:254-263): upstream's wall clock is the wall time
 /// here, as the reference reads `getServer().now()` (LoginRequest.java:259).
+fn admin_group(row: &CharacterRow) -> bool {
+    row.group_id == OWNER || row.group_id == ADMIN
+}
+
 fn banned(world: &GameWorld, until: i64) -> i32 {
     if until == -1 {
         return ACCOUNT_PERM_DISABLED;
@@ -2381,7 +2761,7 @@ impl Logins {
             return Err(Fault::illegal_state("not a bank PIN check"));
         };
         let pin = pin.clone();
-        self.compute(
+        self.hash(
             cx,
             move || passwords::check_password(Some(&pin), Some(&legacy), Some(&stored)),
             move |logins, cx, matches| {
@@ -2454,7 +2834,7 @@ impl Logins {
             let Some(old_pin) = old_pin else { return logins.set_bank_pin(cx, r, legacy, writes) };
             let stored = stored_bank_pin(cx.world, p);
             let check = legacy.clone();
-            logins.compute(
+            logins.hash(
                 cx,
                 move || passwords::check_password(Some(&old_pin), Some(&check), Some(&stored)),
                 move |logins, cx, matches| match matches {
@@ -2485,7 +2865,7 @@ impl Logins {
         let hash = cx.world.player(p).username_hash;
         let stream = cx.world.streams.stream(purpose::BCRYPT_SALT, hash);
         let salt = super::bcrypt::gensalt(BCRYPT_WORK_FACTOR, &mut cx.world.streams, stream)?;
-        self.compute(
+        self.hash(
             cx,
             move || passwords::hash_password(Some(&new_pin), Some(&legacy), &salt),
             move |logins, cx, hash| {

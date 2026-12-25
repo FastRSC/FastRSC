@@ -39,6 +39,8 @@ export interface WorldExports {
     labRespawns(): Promise<string>;
     /** Each player's look as the world feed shows it, as JSON: `[{index, look, worn}]`, the renderer's tokens. */
     labLooks(): Promise<string>;
+    /** What opens a shop or the bank, as the content says to the character a player plays, as JSON: Openers (lab.ts). */
+    labOpeners(username: string): Promise<string>;
     /** The quests a character's stages are of, as JSON. */
     labQuests(): string;
     /** A link to the world as the hosted engine's, in memory (docs/hosted-engine.md): its number. */

@@ -18,8 +18,21 @@ use std::fmt;
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
 
-/// Larger than any export: what a zip entry or the signed data may hold before it is refused.
-const LIMIT: usize = 256 << 20;
+/// What a zip entry or the signed data may hold before it is refused: about ninety times the largest export entry seen
+/// (360 KiB). A deliberate deviation (design §2, D-export-bounds).
+const LIMIT: usize = 32 << 20;
+/// The entries a zip may hold, directories counted: an export's outer zip holds four, its inner zip three.
+const MAX_ENTRIES: usize = 32;
+/// What a zip's entries may hold in all.
+const MAX_IN_ALL: usize = 64 << 20;
+/// What a zip's entries may hold in all for each byte of the zip, past `RATIO_FLOOR`; an export's are about 11.
+const RATIO: usize = 100;
+const RATIO_FLOOR: usize = 1 << 20;
+
+/// What the entries of a zip of `length` bytes may hold in all.
+pub fn in_all(length: usize) -> usize {
+    MAX_IN_ALL.min(RATIO_FLOOR.max(RATIO.saturating_mul(length)))
+}
 
 /// The website's signing key as it publishes it (rsc.vet/openrsc-gpg-public-key-2023-02-16.key).
 const WEBSITE_KEY: &[u8] =
@@ -201,12 +214,18 @@ fn zip_error(e: ZipError) -> ExportError {
     match e {
         ZipError::Zip(m) | ZipError::Io(m) => ExportError::Io(m),
         ZipError::TooLarge(name) => ExportError::Refused(format!("{name} is larger than {LIMIT} bytes")),
+        ZipError::TooMany => ExportError::Refused(format!("the zip holds more than {MAX_ENTRIES} entries")),
+        ZipError::TooMuch(in_all) => {
+            ExportError::Refused(format!("the zip's entries hold more than {in_all} bytes in all"))
+        }
     }
 }
 
-/// A zip's entries by name, each read whole up to the limit.
+/// A zip's entries but its directories by name, each read whole up to the limit, at most `MAX_ENTRIES` of them, and
+/// all of them, directories included, together at most [`in_all`] bytes.
+/// A deliberate deviation (design §2, D-export-bounds).
 fn entries(zip: &[u8]) -> Result<Vec<(String, Vec<u8>)>, ZipError> {
-    zip_input::entries(zip, LIMIT)
+    zip_input::entries(zip, zip_input::Bounds { entry: LIMIT, entries: MAX_ENTRIES, in_all: in_all(zip.len()) })
 }
 
 struct Verified {

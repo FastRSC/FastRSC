@@ -22,10 +22,11 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * The deviation register ({@code docs/deviations.tsv}) against the code: every marker names a row, every row's code
- * carries its marker, every marked test is among its row's tests and every test a row names exists, no line says
- * "deliberate deviation" outside the marker's form, {@code docs/deviations.md} is the register rendered, and the plugin
- * sites of {@code docs/content-port.md} §5.6 are the register's.
+ * The deviation register ({@code docs/deviations.tsv}) against the code, the Java modules' and the Rust port's
+ * ({@link Markers}): every marker names a row, every row's code carries its marker, every marked test is among its
+ * row's tests and every test a row names exists, no line says "deliberate deviation" outside the marker's form,
+ * {@code docs/deviations.md} is the register rendered, and the plugin sites of {@code docs/content-port.md} §5.6 are
+ * the register's.
  */
 class DeviationsTest {
 
@@ -113,6 +114,11 @@ class DeviationsTest {
         assertEquals(listed, marked, "each row's code (expected) against the markers in the main sources (actual), by id and file");
     }
 
+    /**
+     * A row's test is a Java test, its class's simple name or its name after a package suffix with an optional
+     * {@code #method}, or a Rust test, its file's path under {@code rust/} with an optional {@code #fn}: the file holds
+     * that {@code fn}.
+     */
     @Test
     void everyMarkedTestIsItsRowsAndEveryTestExists() throws IOException {
         List<String> tests;
@@ -125,7 +131,19 @@ class DeviationsTest {
         rows().forEach(r -> byId.put(r.id(), r));
         for (Register.Row r : rows()) {
             for (String t : r.testList()) {
-                String cls = t.contains("#") ? t.substring(0, t.indexOf('#')) : t;
+                if (Register.Row.rust(t)) {
+                    String file = Register.Row.testFile(t);
+                    assertTrue(file.endsWith(".rs") && Files.isRegularFile(repo.resolve(file)) && Markers.test(file),
+                        r.id() + ": test " + t + " names no Rust test file");
+                    if (t.contains("#")) {
+                        String fn = t.substring(t.indexOf('#') + 1);
+                        String source = Files.readString(repo.resolve(file), StandardCharsets.UTF_8);
+                        assertTrue(Pattern.compile("\\bfn " + Pattern.quote(fn) + "\\b").matcher(source).find(),
+                            r.id() + ": no fn " + fn + " in " + file);
+                    }
+                    continue;
+                }
+                String cls = Register.Row.testFile(t);
                 String suffix = "/" + cls.replace('.', '/') + ".java";
                 List<String> found = tests.stream().filter(p -> p.endsWith(suffix)).toList();
                 assertEquals(1, found.size(), r.id() + ": test " + t + " names " + found.size() + " test files: " + found);
@@ -144,8 +162,9 @@ class DeviationsTest {
             }
             Register.Row r = byId.get(m.id());
             boolean listed = r != null && r.testList().stream()
-                .map(t -> "/" + (t.contains("#") ? t.substring(0, t.indexOf('#')) : t).replace('.', '/') + ".java")
-                .anyMatch(m.file()::endsWith);
+                .anyMatch(t -> Register.Row.rust(t)
+                    ? m.file().equals(Register.Row.testFile(t))
+                    : m.file().endsWith("/" + Register.Row.testFile(t).replace('.', '/') + ".java"));
             if (!listed) {
                 unlisted.add(m.file() + ":" + m.line() + " " + m.id());
             }

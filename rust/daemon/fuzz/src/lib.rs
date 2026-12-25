@@ -105,6 +105,10 @@ const PLACES: [(i32, i32); 4] = [(220, 440), (120, 648), (130, 504), (215, 300)]
 
 /// Boots every conf and installs its world, and sets up the forks: what the fuzzer calls before the first input.
 pub fn init() {
+    // The room a plugin's recursion has, as the game thread's (fastrsc_server::stack): one that would spend it fails
+    // the plugin with a StackOverflowError, as on the game thread, and only a recursion outside any plugin's facade
+    // call runs out of the stack. This thread's is Linux's default, 8 MB.
+    fastrsc_server::stack::sized(8 << 20, 2 << 20);
     for conf in 0..CONFS.len() {
         let out: support::Out = Rc::default();
         let r = run(conf, &out);
@@ -297,9 +301,39 @@ mod snapshot {
         SHARED.get().is_some()
     }
 
+    static ALT_STACK: std::sync::Once = std::sync::Once::new();
+
+    /// The fuzzer's handler of SIGSEGV run on a stack of its own: on the one a stack overflow spent there is no room
+    /// for it, and the kernel kills the process (a fork's core then holds the wait past the timeout) with no report
+    /// and no input written. libFuzzer installs it without one after the target's init, so this runs at the first
+    /// input; a fork inherits both.
+    fn alt_stack() {
+        const SIZE: usize = 1 << 20;
+        // SAFETY: a fresh anonymous mapping, never unmapped, made this thread's alternate signal stack; the handler
+        // set again is the one installed, with SA_ONSTACK added.
+        unsafe {
+            let at = libc::mmap(
+                std::ptr::null_mut(),
+                SIZE,
+                libc::PROT_READ | libc::PROT_WRITE,
+                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
+                -1,
+                0,
+            );
+            assert!(at != libc::MAP_FAILED, "the signal stack: {}", Error::last_os_error());
+            let stack = libc::stack_t { ss_sp: at, ss_flags: 0, ss_size: SIZE };
+            assert!(libc::sigaltstack(&stack, std::ptr::null_mut()) == 0, "sigaltstack: {}", Error::last_os_error());
+            let mut action: libc::sigaction = std::mem::zeroed();
+            assert!(libc::sigaction(libc::SIGSEGV, std::ptr::null(), &mut action) == 0, "sigaction");
+            action.sa_flags |= libc::SA_ONSTACK;
+            assert!(libc::sigaction(libc::SIGSEGV, &action, std::ptr::null_mut()) == 0, "sigaction");
+        }
+    }
+
     /// Runs `play` in a fork, which then ends; whether it ended as it should, its coverage added to the process's.
     /// A fork the process outlives is killed: one still running when the fuzzer stops the process for a timeout.
     pub fn in_fork(play: impl FnOnce()) -> bool {
+        ALT_STACK.call_once(alt_stack);
         let shared = *SHARED.get().expect("init") as *mut u8;
         let (start, len) = counters();
         // SAFETY: the fork runs this thread alone; the fuzzer's other thread, which samples the memory used, holds

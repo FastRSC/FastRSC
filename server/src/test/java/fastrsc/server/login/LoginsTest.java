@@ -21,6 +21,22 @@ class LoginsTest {
         org.junit.jupiter.api.Assertions.assertFalse(Logins.checkPassword("secret", "S@lt`x", ""));
     }
 
+    /** A stored password from before bcrypt is compared with every character read, whatever the first difference. */
+    @Test
+    void a_legacy_password_is_compared_as_text_in_full() {
+        String compat = Logins.compatible("secret", "S@lt`x");
+        for (String other : new String[] {compat.substring(1), compat + "0", "x" + compat.substring(1),
+                compat.substring(0, compat.length() - 1) + "x", ""}) {
+            org.junit.jupiter.api.Assertions.assertFalse(Logins.sameText(other, compat), other);
+            org.junit.jupiter.api.Assertions.assertFalse(Logins.sameText(compat, other), other);
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(Logins.sameText(compat, new String(compat.toCharArray())));
+        org.junit.jupiter.api.Assertions.assertTrue(Logins.sameText("", ""));
+        org.junit.jupiter.api.Assertions.assertFalse(Logins.sameText("\uD800", "\uDC00"), "lone surrogates are not alike");
+        org.junit.jupiter.api.Assertions.assertTrue(Logins.checkPassword("plain", "", "plain"), "stored as its text");
+        org.junit.jupiter.api.Assertions.assertFalse(Logins.checkPassword("plain", "", "plaim"));
+    }
+
     @Test
     void username_hashes_are_base_37_over_the_first_twelve_characters() {
         assertEquals(1, Logins.usernameToHash("a"));

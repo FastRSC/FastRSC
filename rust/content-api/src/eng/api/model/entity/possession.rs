@@ -24,8 +24,8 @@ struct Possession {
 }
 
 /// `Mob.setPossessing` (Mob.java:52-104): what is possessed set, and a new possession event of this moderator's every
-/// tick from the next. The one before runs out the tick it is superseded in, and then stops, a deliberate deviation
-/// (design §2, U117).
+/// tick from the next. The one before runs out the tick it is superseded in, and then stops,
+/// a deliberate deviation (design §2, U117).
 pub(crate) fn set_possessing(cx: &Cx, this: Player, target: Option<Mob>) -> Result<()> {
     let p = handles::player_id(this)?;
     let target = handles::mob_ref(target.ok_or_else(Fault::null)?)?;

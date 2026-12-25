@@ -311,6 +311,38 @@ def experience(conf, seed, *overrides):
     return s
 
 
+def quest_experience(conf, seed, *overrides):
+    s = Script(seed)
+    for case in range(12):
+        extra = []
+        if case % 3 == 1:
+            extra += ["want_fatigue=" + s.r.choice(["true", "false"])]
+        if case % 4 == 2:
+            extra += ["skilling_exp_rate=" + s.r.choice(["1.5", "5.0"]), "combat_exp_rate=" + s.r.choice(["2.0", "5.0"])]
+        s.world(conf, *overrides, *extra)
+        count = s.r.randint(1, 3)
+        for k in range(count):
+            wild = s.r.random() < 0.3
+            s.player(k, 120 + s.r.randint(0, 25), (300 if wild else 650) + s.r.randint(0, 25), s.r.choice([1, 30, 98]))
+            if s.r.random() < 0.5:
+                s.add("cache", f"p{k}", "freezexp", 1)
+            if s.r.random() < 0.3:
+                s.add("cache", f"p{k}", "onexp_mode", 1)
+            if s.r.random() < 0.2:
+                s.add("fatigue", f"p{k}", s.r.choice([149000, 150000]))
+        if case % 5 == 0 and count > 1:
+            s.add("skull", "p0", "p1")
+        for _ in range(8):
+            k = s.r.randrange(count)
+            skill = s.r.choice([0, 3, 5, 7, 10, 12, 13, 15, 16, 17])
+            s.add("xpq", f"p{k}", skill, s.r.choice([0, 1, 3, 7, 25, 450, 7500, 130000, 2000000000, -40]),
+                  s.r.randint(0, 1))
+            s.add("rng")
+        s.add("state")
+        s.add("events")
+    return s
+
+
 def deaths(conf, seed, last, *overrides):
     s = Script(seed)
     cabbage = conf == CABBAGE
@@ -488,6 +520,8 @@ def main(directory):
     projectiles(CABBAGE, 14).write(directory, "combat-projectiles-cabbage")
     experience(URANIUM, 15).write(directory, "combat-experience-uranium")
     experience(CABBAGE, 16).write(directory, "combat-experience-cabbage")
+    quest_experience(URANIUM, 23).write(directory, "combat-quest-experience-uranium")
+    quest_experience(CABBAGE, 24).write(directory, "combat-quest-experience-cabbage")
     deaths(URANIUM, 17, 793).write(directory, "combat-deaths-uranium")
     deaths(CABBAGE, 18, 835).write(directory, "combat-deaths-cabbage")
 

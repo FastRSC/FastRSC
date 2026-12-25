@@ -31,6 +31,8 @@ pub(crate) struct States {
     descriptor: String,
     /// A refusal of the port its cleanup state met in a stop, for the stop's caller.
     pub(crate) refused: RefCell<Option<Fault>>,
+    /// The region the event was made in, whose objects its states may hold ([`crate::regions`]).
+    region: u64,
 }
 
 /// A `StateEventContext`'s fields.
@@ -61,6 +63,7 @@ pub fn game_state_event_new_with(
         owner: Some(owner),
         descriptor: descriptor.to_string(),
         refused: RefCell::default(),
+        region: crate::regions::current(),
     });
     let this: GameStateEvent = event::make(
         cx,
@@ -178,6 +181,7 @@ pub fn game_state_event_add_state<R0: Into<Option<StateEventContext>>>(
         world(cx, |w| w.log(&format!("Invalid addState({state}) for Event \"{}\"", s.descriptor)));
         return Ok(());
     }
+    crate::regions::written(s.region);
     s.tasks.borrow_mut().insert(state, Rc::new(move |cx: &Cx| block(cx).map(Into::into)));
     Ok(())
 }

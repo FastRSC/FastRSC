@@ -523,12 +523,18 @@ pub const BUCKET: u32 = 8 * EARN;
 /// The most work one tick may take, in units: a full bucket.
 pub const BUDGET: u32 = 8 * EARN;
 
+/// What the first host call a bot's tick makes costs beside its own price, once a tick: the bot's state and the tables
+/// its first answers read, found cold in the caches after the other bots' turns, some 4 us of the reference machine's
+/// core past what the calls cost warm (a light tick's first answers in the ruler's fleet of 2,000 bots, at the median).
+/// A tick that asks the game nothing pays none.
+pub const TICK_FEE: u32 = 300 * STEP;
+
 /// The fault of a tick past `BUDGET`, as the lab's page words it: its 8 shares are 8 ticks' earnings.
 pub const RUNAWAY: &str = "More than 8 shares of work in one tick: a loop that never ends?";
 
 /// A new route's flat price, in units: 500,000 CPU, whatever it plans (the walker's `step::PLAN_PRICE` in its own units,
 /// `NEAREST_WORK_NUM` over `NEAREST_WORK_DEN` a unit, as the ruler's tests check).
-pub const ROUTE_PLAN: u32 = 12_000 * NEAREST_WORK_NUM / NEAREST_WORK_DEN;
+pub const ROUTE_PLAN: u32 = 8_000 * NEAREST_WORK_NUM / NEAREST_WORK_DEN;
 
 /// Text written, compared or measured: a `STEP` per this many UTF-16 units of it (a shift).
 pub const TEXT_SHIFT: u32 = 5;
@@ -788,6 +794,11 @@ pub const UNIT_BYTES: u32 = 3;
 /// What a command counts as made, its text aside.
 pub const COMMAND_BYTES: u32 = 128;
 
+/// What a list, Set or Map kept counts beside its items, for its own record: so that what `MAX_KEPT` and a store's
+/// bound count is within four times what the bot holds, however small its objects (an empty one's record is some
+/// 256 bytes).
+pub const OBJ_BYTES: u32 = 64;
+
 /// An answer of the host's beyond its node and what this names: asking it and the host's looking up of the bot's own
 /// state, a thing's or a def's. Every fact, of the bot, a thing or a def, alone or compared with a number, and a def
 /// looked up, costs it. A tick of the bot's facts, flags and numbers, ran 1.05 of its charge at its worst at
@@ -812,7 +823,8 @@ pub fn host_cost(name: Name) -> u32 {
         Name::FreeTileBeside => FREE_TILE,
         Name::Scenery | Name::Walls | Name::Npcs | Name::Players | Name::GroundItems => VIEW_LIST,
         Name::SceneryAt | Name::WallsAt | Name::NpcsAt | Name::PlayersAt | Name::GroundItemsAt => VIEW_AT,
-        Name::HeardAt | Name::Messages | Name::PrivateMessages => 20 * STEP,
+        Name::HeardAt => HEARD_AT,
+        Name::Messages | Name::PrivateMessages => 20 * STEP,
         // The quest's name found among the client's, sorted: some 70 ns at most of 64 quests, whatever is sought.
         Name::QuestStage => 8 * STEP,
         Name::Count
@@ -965,8 +977,20 @@ pub fn ask_cost(name: Name, member: bool) -> u32 {
 }
 
 /// A `nearest*` not asked again in the tick, beside its `host_cost`, which the host charges (`Cx::charge`, value.ts's
-/// `Meter`): its own work beside the cells and things it reads and the walker's search.
-pub const NEAREST_FRESH: u32 = 9 * STEP;
+/// `Meter`): its own work beside the cells and things it reads and the walker's search, and the tables it reads found
+/// cold, as a bot's first search of a kind in its tick finds them: up to 6 us past the search's work on the reference
+/// machine (the ruler's first answers of each kind, `probes/first.py`), the work charged its cold time.
+pub const NEAREST_FRESH: u32 = 260 * STEP;
+
+/// `bot.heardAt`, its ask beside what the host charges (`Cx::charge`): `HEARD_FRESH` for a text not among the last
+/// `HEARD_TEXTS` asked of the seat's lines, lowercased and its search made then; and `HEARD_LINE` for each of the
+/// lines it looks through, those heard since the text was last asked, all of them for a new one, `HEARD_SCAN` for each
+/// `1 << TEXT_SHIFT` bytes of them (the engine's heard.rs).
+pub const HEARD_AT: u32 = 6 * STEP;
+pub const HEARD_FRESH: u32 = 14 * STEP;
+pub const HEARD_LINE: u32 = STEP / 8;
+pub const HEARD_SCAN: u32 = STEP / 2;
+pub const HEARD_TEXTS: usize = 16;
 
 /// `bot.seenBy`'s groups (`[{npcIds, npcs, range}, …]`), the most a call takes: each group's options are three of
 /// its arguments.
@@ -1070,9 +1094,10 @@ pub const NEAREST_STEPS: u32 = 40;
 /// `NEAREST_WORK_DEN`, rounded up, which the host charges (`Cx::charge`, value.ts's `Meter`) beside the fact's `host_cost`: a
 /// `nearest*`'s, `reachable`'s and `bot.route`'s near walk. A `nearest*` that shows nothing to search for searches
 /// nothing. The walker's allowance and a new plan's price (`step::PLAN_PRICE`) are in its units too: a host allows it
-/// `walker_allowance` of what the tick has left.
+/// `walker_allowance` of what the tick has left. A unit is its work's time cold, its memory not in the caches: about
+/// 21 ns of the reference machine's core, half again its time warm (the ruler's first answers, `probes/first.py`).
 pub const NEAREST_WORK_NUM: u32 = 125;
-pub const NEAREST_WORK_DEN: u32 = 3;
+pub const NEAREST_WORK_DEN: u32 = 2;
 
 /// `nearestScenery`'s and `nearestWall`'s search, read off their sites' baked distances, in the walker's units
 /// (`NEAREST_WORK_NUM`), as the engine's tests check: each scenery or wall in view of the defs asked of (the walker's
@@ -1113,6 +1138,7 @@ pub fn costs_json() -> String {
         "budget": BUDGET,
         "routePlan": ROUTE_PLAN,
         "routeStep": ROUTE_STEP,
+        "tickFee": TICK_FEE,
         "callNode": CALL_NODE,
         "routesKept": ROUTES_KEPT,
         "commandCosts": commands,

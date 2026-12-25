@@ -36,8 +36,18 @@ import org.bouncycastle.openpgp.operator.bc.BcPGPContentVerifierBuilderProvider;
  */
 public final class WebsiteExport {
 
-    /** Larger than any export: what a zip entry or the signed data may hold before it is refused. */
-    private static final int LIMIT = 256 << 20;
+    /**
+     * What a zip entry or the signed data may hold before it is refused: about ninety times the largest export entry
+     * seen (360 KiB). A deliberate deviation (design §2, D-export-bounds).
+     */
+    private static final int LIMIT = 32 << 20;
+    /** The entries a zip may hold, directories counted: an export's outer zip holds four, its inner zip three. */
+    private static final int MAX_ENTRIES = 32;
+    /** What a zip's entries may hold in all. */
+    private static final long MAX_IN_ALL = 64 << 20;
+    /** What a zip's entries may hold in all for each byte of the zip, past {@link #RATIO_FLOOR}; an export's are about 11. */
+    private static final long RATIO = 100;
+    private static final long RATIO_FLOOR = 1 << 20;
     /** The website's signing key as it publishes it (rsc.vet/openrsc-gpg-public-key-2023-02-16.key). */
     private static final String WEBSITE_KEY = "export-signing-key-2023-02-16.gpg";
 
@@ -191,26 +201,45 @@ public final class WebsiteExport {
         }
     }
 
-    /** A zip's entries by name, each read whole up to the limit. */
+    /**
+     * A zip's entries but its directories by name, each read whole up to the limit, at most {@link #MAX_ENTRIES} of
+     * them, and all of them, directories included, together at most {@link #inAll} bytes.
+     * A deliberate deviation (design §2, D-export-bounds).
+     */
     private static Map<String, byte[]> entries(byte[] zip) throws IOException, Refused {
+        long inAll = inAll(zip.length);
         Map<String, byte[]> out = new LinkedHashMap<>();
+        int count = 0;
+        long held = 0;
         try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(zip))) {
             for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
-                if (e.isDirectory()) {
-                    continue;
+                if (++count > MAX_ENTRIES) {
+                    throw new Refused("the zip holds more than " + MAX_ENTRIES + " entries");
                 }
+                // The entry, a directory's bytes too, is refused by the lower of its two bounds, wherever the reads fall.
+                boolean ownBound = LIMIT <= inAll - held;
+                long bound = ownBound ? LIMIT : inAll - held;
                 ByteArrayOutputStream b = new ByteArrayOutputStream();
                 byte[] buf = new byte[64 * 1024];
                 for (int n; (n = in.read(buf)) >= 0; ) {
-                    if (b.size() + n > LIMIT) {
-                        throw new Refused(e.getName() + " is larger than " + LIMIT + " bytes");
+                    if (b.size() + n > bound) {
+                        throw new Refused(ownBound ? e.getName() + " is larger than " + LIMIT + " bytes"
+                                : "the zip's entries hold more than " + inAll + " bytes in all");
                     }
                     b.write(buf, 0, n);
                 }
-                out.put(e.getName(), b.toByteArray());
+                held += b.size();
+                if (!e.isDirectory()) {
+                    out.put(e.getName(), b.toByteArray());
+                }
             }
         }
         return out;
+    }
+
+    /** What the entries of a zip of {@code length} bytes may hold in all. */
+    static long inAll(long length) {
+        return Math.min(MAX_IN_ALL, Math.max(RATIO_FLOOR, RATIO * length));
     }
 
     /**

@@ -1,0 +1,25 @@
+[package]
+name = "fastrsc-http"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# The website's and the live map's HTTP: Tomcat's HTTP/1.1 connector and Spring MVC's dispatch as Spring Boot runs
+# them, and Spring's WebSocket handshake over Tomcat's upgrade.
+[lib]
+name = "fastrsc_http"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-java = { path = "../java" }
+# The connections a listener hands over (`ws::HttpConn`, `ws::HttpService`).
+fastrsc-net = { path = "../net" }
+# `bind`: request bodies read as Jackson reads them.
+fastrsc-map = { path = "../map" }
+# Spring's `{name:regex}` path captures.
+regex = "1"
+# `websocket`: frames read with tungstenite's codec, the handshake's accept key.
+tungstenite = { version = "0.28", default-features = false }
+sha1 = "0.10"
+base64 = "0.22"

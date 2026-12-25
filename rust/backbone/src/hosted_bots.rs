@@ -10,7 +10,7 @@ use tokio_postgres::Row;
 
 /// The bot API version this build's engine runs: bot-lang-rs/compile/src/migrate.rs's `API_VERSION`, which the
 /// compiler's every answer names.
-pub const API: i32 = 10;
+pub const API: i32 = 12;
 
 /// `HostedBots.Bot`: a bot as its owner sees it: its character's realm and name, its world, its script's entry and the
 /// versions of the files it was compiled from, whether it is wanted running, its generation, its state as its JVM last
@@ -37,8 +37,8 @@ pub struct Bot {
     pub last_status: Option<String>,
 }
 
-/// `HostedBots.SELECT`: a bot's row, read by [`bot`]; its `h.api < 10` is [`API`], as Java writes it into the text.
-pub const SELECT: &str = "SELECT r.name, a.username, h.world, h.entry, ARRAY(SELECT f.key FROM jsonb_each_text(h.files) f ORDER BY f.key COLLATE \"C\"), ARRAY(SELECT f.value::bigint FROM jsonb_each_text(h.files) f ORDER BY f.key COLLATE \"C\"), h.ir_sha256, h.desired, h.generation, h.state, h.reason, (extract(epoch FROM h.state_at) * 1000)::bigint, h.api, h.api < 10 OR EXISTS (SELECT 1 FROM jsonb_each_text(h.sources) s JOIN script_files f ON f.user_id = h.user_id AND f.path = s.key WHERE f.text <> s.value), h.last_status FROM hosted_bots h JOIN characters ch ON ch.id = h.character_id JOIN accounts a ON a.id = ch.account_id JOIN realms r ON r.id = h.realm";
+/// `HostedBots.SELECT`: a bot's row, read by [`bot`]; its `h.api < 12` is [`API`], as Java writes it into the text.
+pub const SELECT: &str = "SELECT r.name, a.username, h.world, h.entry, ARRAY(SELECT f.key FROM jsonb_each_text(h.files) f ORDER BY f.key COLLATE \"C\"), ARRAY(SELECT f.value::bigint FROM jsonb_each_text(h.files) f ORDER BY f.key COLLATE \"C\"), h.ir_sha256, h.desired, h.generation, h.state, h.reason, (extract(epoch FROM h.state_at) * 1000)::bigint, h.api, h.api < 12 OR EXISTS (SELECT 1 FROM jsonb_each_text(h.sources) s JOIN script_files f ON f.user_id = h.user_id AND f.path = s.key WHERE f.text <> s.value), h.last_status FROM hosted_bots h JOIN characters ch ON ch.id = h.character_id JOIN accounts a ON a.id = ch.account_id JOIN realms r ON r.id = h.realm";
 
 /// `HostedBots.list(Connection, …)`: the user's bots of realm `realm` whose characters' names, lowercased, are in
 /// `names`, by name, as their realm's JVM sends them to the user's pages.

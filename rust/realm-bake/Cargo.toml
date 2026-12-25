@@ -1,0 +1,25 @@
+[package]
+name = "fastrsc-realm-bake"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# `tools/realm-bake` (`fastrsc.tools.realmbake`): a realm's bake as a deployment makes it, the map's bake with the route
+# planner's files and the bot lab's beside it.
+[lib]
+name = "fastrsc_realm_bake"
+path = "src/lib.rs"
+
+[dependencies]
+fastrsc-game-data = { path = "../game-data" }
+fastrsc-java = { path = "../java" }
+fastrsc-map-bake = { path = "../map-bake" }
+fastrsc-nav = { path = "../nav" }
+fastrsc-server = { path = "../server" }
+fastrsc-world = { path = "../world" }
+fastrsc-world3d-bake = { path = "../world3d-bake" }
+
+[dev-dependencies]
+fastrsc-client-render = { path = "../client-render" }
+fastrsc-map = { path = "../map" }

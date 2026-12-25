@@ -124,52 +124,80 @@ pub fn shuffle<T, R: Random + ?Sized>(list: &mut [T], rnd: &mut R) {
     }
 }
 
-/// `java.util.SplittableRandom`: a seed advanced by the golden gamma, each draw mixed from it. The bounded draws are
-/// `RandomSupport`'s over `nextInt()` and `nextLong()`, which this generator does not override.
+/// `SplittableRandom`'s golden gamma.
+const GOLDEN_GAMMA: i64 = 0x9e37_79b9_7f4a_7c15_u64 as i64;
+
+/// `java.util.SplittableRandom`: its seed stepped by its gamma, each value a mix of the seed; `nextInt(bound)` and
+/// `nextInt(origin, bound)` as `RandomSupport.boundedNextInt` draws them over `nextInt()`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SplittableRandom {
     seed: i64,
+    gamma: i64,
 }
 
-const GOLDEN_GAMMA: i64 = 0x9e37_79b9_7f4a_7c15_u64 as i64;
+/// `SplittableRandom.defaultGen`, seeded as `RandomSupport.initialSeed` seeds it without `java.util.secureRandomSeed`.
+static DEFAULT_GEN: std::sync::LazyLock<std::sync::atomic::AtomicI64> = std::sync::LazyLock::new(|| {
+    let millis = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+    let nanos = NANO_ORIGIN.elapsed().as_nanos() as i64;
+    std::sync::atomic::AtomicI64::new(mix64(millis) ^ mix64(nanos))
+});
+
+/// `System.nanoTime`'s stand-in: its origin is arbitrary, as the JDK's is.
+static NANO_ORIGIN: std::sync::LazyLock<std::time::Instant> = std::sync::LazyLock::new(std::time::Instant::now);
+
+/// `SplittableRandom.mix64`, also `RandomSupport.mixStafford13`.
+fn mix64(z: i64) -> i64 {
+    let z = z as u64;
+    let z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    let z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    (z ^ (z >> 31)) as i64
+}
+
+fn mix32(z: i64) -> i32 {
+    let z = z as u64;
+    let z = (z ^ (z >> 33)).wrapping_mul(0x62a9_d9ed_7997_05f5);
+    ((z ^ (z >> 28)).wrapping_mul(0xcb24_d0a5_c88c_35b3) >> 32) as i32
+}
+
+fn mix_gamma(z: i64) -> i64 {
+    let z = z as u64;
+    let z = (z ^ (z >> 33)).wrapping_mul(0xff51_afd7_ed55_8ccd);
+    let z = (z ^ (z >> 33)).wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+    let z = (z ^ (z >> 33)) | 1;
+    let n = (z ^ (z >> 1)).count_ones();
+    (if n < 24 { z ^ 0xaaaa_aaaa_aaaa_aaaa } else { z }) as i64
+}
 
 impl SplittableRandom {
     /// `new SplittableRandom(seed)`.
     pub fn new(seed: i64) -> SplittableRandom {
-        SplittableRandom { seed }
+        SplittableRandom { seed, gamma: GOLDEN_GAMMA }
+    }
+
+    /// `new SplittableRandom()`: a split of the process's default generator.
+    pub fn new_default() -> SplittableRandom {
+        let s = DEFAULT_GEN.fetch_add(GOLDEN_GAMMA.wrapping_mul(2), std::sync::atomic::Ordering::SeqCst);
+        SplittableRandom { seed: mix64(s), gamma: mix_gamma(s.wrapping_add(GOLDEN_GAMMA)) }
     }
 
     fn next_seed(&mut self) -> i64 {
-        self.seed = self.seed.wrapping_add(GOLDEN_GAMMA);
+        self.seed = self.seed.wrapping_add(self.gamma);
         self.seed
     }
 
-    fn mix64(z: i64) -> i64 {
-        let mut z = z as u64;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        (z ^ (z >> 31)) as i64
-    }
-
-    fn mix32(z: i64) -> i32 {
-        let mut z = z as u64;
-        z = (z ^ (z >> 33)).wrapping_mul(0x62a9_d9ed_7997_05f5);
-        ((z ^ (z >> 28)).wrapping_mul(0xcb24_d0a5_c88c_35b3) >> 32) as i32
-    }
-
     pub fn next_int(&mut self) -> i32 {
-        Self::mix32(self.next_seed())
+        mix32(self.next_seed())
     }
 
     pub fn next_long(&mut self) -> i64 {
-        Self::mix64(self.next_seed())
+        mix64(self.next_seed())
     }
 
     /// `nextInt(bound)`: `RandomSupport.boundedNextInt(rng, bound)`.
     pub fn next_int_bound(&mut self, bound: i32) -> i32 {
         assert!(bound > 0, "bound must be positive");
-        let mut r = self.next_int();
         let m = bound - 1;
+        let mut r = self.next_int();
         if bound & m == 0 {
             return r & m;
         }
