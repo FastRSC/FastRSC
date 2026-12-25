@@ -123,8 +123,9 @@ impl HeldPort {
 pub struct Postgres {
     pub port: HeldPort,
     pub log: PathBuf,
+    bin: PathBuf,
     data: PathBuf,
-    server: Child,
+    server: Option<Child>,
 }
 
 impl Postgres {
@@ -141,9 +142,16 @@ impl Postgres {
             .expect("initdb runs");
         assert!(made.status.success(), "initdb failed: {}", String::from_utf8_lossy(&made.stderr));
         let log = data.join("statements.log");
-        let out = File::create(&log).expect("the server's log");
-        let mut command = Command::new(bin.join("postgres"));
-        command.arg("-D").arg(&data).arg("-p").arg(port.number.to_string());
+        let mut started = Postgres { port, log, bin: bin.to_path_buf(), data, server: None };
+        started.run();
+        started
+    }
+
+    /// The server started on its data and port, answering.
+    fn run(&mut self) {
+        let out = File::options().create(true).append(true).open(&self.log).expect("the server's log");
+        let mut command = Command::new(self.bin.join("postgres"));
+        command.arg("-D").arg(&self.data).arg("-p").arg(self.port.number.to_string());
         for setting in [
             "listen_addresses=127.0.0.1",
             "unix_socket_directories=",
@@ -164,20 +172,29 @@ impl Postgres {
         ] {
             command.arg("-c").arg(setting);
         }
-        let server = command.stdout(Stdio::null()).stderr(out).spawn().expect("postgres starts");
-        let started = Postgres { port, log, data, server };
+        self.server = Some(command.stdout(Stdio::null()).stderr(out).spawn().expect("postgres starts"));
         let until = Instant::now() + Duration::from_secs(60);
         loop {
-            if Conn::connect(&started.target("postgres", "fastrsc test start")).is_ok() {
-                return started;
+            if Conn::connect(&self.target("postgres", "fastrsc test start")).is_ok() {
+                return;
             }
-            assert!(
-                Instant::now() < until,
-                "the Postgres on port {} did not answer within a minute",
-                started.port.number
-            );
+            assert!(Instant::now() < until, "the Postgres on port {} did not answer within a minute", self.port.number);
             std::thread::sleep(Duration::from_millis(100));
         }
+    }
+
+    /// An outage: the server stopped as `pg_ctl stop -m fast` stops it, every session ended, its port refusing.
+    pub fn stop(&mut self) {
+        let Some(mut server) = self.server.take() else { return };
+        let stopped = Command::new("kill").arg("-INT").arg(server.id().to_string()).status().expect("kill runs");
+        assert!(stopped.success(), "the Postgres on port {} took no SIGINT", self.port.number);
+        server.wait().expect("the Postgres stops");
+    }
+
+    /// Back from [`Postgres::stop`]: started again on the same data and port.
+    pub fn restart(&mut self) {
+        assert!(self.server.is_none(), "the Postgres on port {} runs", self.port.number);
+        self.run();
     }
 
     pub fn host(&self) -> String {
@@ -204,8 +221,10 @@ impl Postgres {
 
 impl Drop for Postgres {
     fn drop(&mut self) {
-        let _ = self.server.kill();
-        let _ = self.server.wait();
+        if let Some(server) = &mut self.server {
+            let _ = server.kill();
+            let _ = server.wait();
+        }
         let _ = std::fs::remove_dir_all(&self.data);
     }
 }

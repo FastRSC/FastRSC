@@ -1,5 +1,5 @@
 #!/bin/bash
-# gh-fuzz: the fuzz targets of fastrsc-cli and the bot language on GitHub's runners (.github/workflows/fuzz.yml): runs started, findings fetched
+# gh-fuzz: the fuzz targets of fastrsc-cli, the bot language, the Rust server and its world on GitHub's runners (.github/workflows/fuzz.yml): runs started, findings fetched
 # and minimised here, and a notice of each run's findings (docs/fuzzing.md).
 #
 #   gh-fuzz run [--lab] [--commit [REF]] [--minutes N] [--no-watch] [TARGET...]
@@ -15,11 +15,12 @@
 #       started from this checkout, else the latest finished one) and decrypts them into DIR (default
 #       $FASTRSC_DATA/gh-fuzz/<run>, the newest 30 kept): <target>/logs/ (fuzz.log, libFuzzer's whole output; build.log,
 #       cmin.log, meta) and <target>/findings/. Each crash or leak is then minimised (`cargo fuzz tmin`'s libFuzzer
-#       -minimize_crash, in this checkout's crate of the target, launcher-rs/fuzz or bot-lang-rs/fuzz, on the workflow's
-#       nightly Rust) into <target>/minimised/, and run again to print its panic and its frames in fastrsc's code; a
-#       timeout or an out-of-memory is run again as it is. --no-tmin only prints what the run found. A checkout whose
-#       launcher-rs or bot-lang-rs differs from the run's is said so: its build is the one that minimises. Prints each target's counts and
-#       findings; exits 1 when a target found anything, or the run failed outside the fuzzing.
+#       -minimize_crash, in this checkout's crate of the target, launcher-rs/fuzz, bot-lang-rs/fuzz, rust/server/fuzz or
+#       rust/daemon/fuzz, whose world's target reads the data root as the tests do, on the workflow's nightly Rust) into <target>/minimised/, and run again to print its panic and its frames in
+#       fastrsc's code; a timeout or an out-of-memory is run again as it is. --no-tmin only prints what the run found. A
+#       checkout whose launcher-rs, bot-lang-rs or rust differs from the run's is said so: its build is the one that
+#       minimises. Prints each target's counts and findings; exits 1 when a target found anything, or the run failed
+#       outside the fuzzing.
 #   gh-fuzz list [N]
 #       The workflow's last runs.
 #   gh-fuzz notify [--run RUN]
@@ -42,7 +43,9 @@ WEBHOOK=${FASTRSC_FUZZ_WEBHOOK:-${FASTRSC_REPLAYS_WEBHOOK:-$HOME/.config/fastrsc
 TMIN_RUNS=${TMIN_RUNS:-20000}
 TRIPLE=x86_64-unknown-linux-gnu
 # The cargo-fuzz crates, as the workflow's FUZZ_CRATES.
-FUZZ_CRATES=(launcher-rs/fuzz bot-lang-rs/fuzz)
+FUZZ_CRATES=(launcher-rs/fuzz bot-lang-rs/fuzz rust/server/fuzz rust/daemon/fuzz)
+# The crates whose targets play on a world of the data root, built as the workflow's WORLD_BUILD builds them.
+WORLD_CRATES=(rust/daemon/fuzz)
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
@@ -55,7 +58,7 @@ nightly() {
 }
 
 # files_digest <top> <project> <lab>: the digest of a project's files (launcher-rs with the crates of rust/ it builds,
-# bot-lang-rs) the workflow records (its step `The tree`): the tracked ones and the untracked ones that are not ignored.
+# bot-lang-rs, rust) the workflow records (its step `The tree`): the tracked ones and the untracked ones that are not ignored.
 # A submodule, which git lists as one path, is its own such files in a lab run's tree (lab=1, as send_tree sends them)
 # and no file of GitHub's main, which has no private submodule.
 files_digest() {
@@ -213,7 +216,9 @@ fetch() {
     if [[ " ${built[*]} " != *" $target "* ]]; then
       rustup toolchain list | grep -q "^$(nightly)" || rustup toolchain install "$(nightly)" --profile minimal > /dev/null 2>&1 ||
         die "rustup did not install $(nightly)"
-      (cd "$fuzz" && cargo "+$(nightly)" fuzz build --target "$TRIPLE" "$target" > "$d/tmin-build.log" 2>&1) ||
+      local build=()
+      [[ " ${WORLD_CRATES[*]} " != *" $crate "* ]] || build=(-s none)
+      (cd "$fuzz" && cargo "+$(nightly)" fuzz build "${build[@]}" --target "$TRIPLE" "$target" > "$d/tmin-build.log" 2>&1) ||
         { echo "  $target did not build here: $d/tmin-build.log"; continue; }
       built+=("$target")
     fi

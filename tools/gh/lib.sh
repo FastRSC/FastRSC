@@ -244,7 +244,7 @@ src_commit() { local id=${1#src/}; echo "${id:0:7}"; }
 
 # The folders send_tree packs as tars of their own: each file GitHub takes is at most 100 MB, and the whole tree packs
 # to more. open-recordings unpacks every tar it is sent into the one tree.
-SEND_PARTS=(hbj)
+SEND_PARTS=(hbj rust)
 
 # pack <out> [git archive args...]: the archive, compressed: zstd (out ending .zst; its long window, which
 # open-recordings unpacks with) when SEND_ZSTD is set, else xz.

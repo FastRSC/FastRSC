@@ -387,6 +387,55 @@ fn a_stop_writes_the_count_of_lines_dropped_at_the_end() {
     assert!(lines[2].ends_with(" WARN the server log dropped 2 lines while the disk held its writes"), "{}", lines[2]);
 }
 
+/// A disk that refuses every write as full until it is given room.
+struct Full {
+    room: Arc<std::sync::atomic::AtomicBool>,
+    written: Arc<Mutex<Vec<u8>>>,
+}
+
+impl Write for Full {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if !self.room.load(Ordering::SeqCst) {
+            return Err(std::io::Error::from_raw_os_error(28));
+        }
+        self.written.lock().unwrap().extend_from_slice(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// As Java's `PrintStream` swallows its `IOException`s: a full disk loses the lines written meanwhile, holds up no
+/// caller and no stop, and the lines after it has room again are written.
+#[test]
+fn a_full_disk_loses_its_lines_and_holds_up_nothing() {
+    let room = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let written: Arc<Mutex<Vec<u8>>> = Arc::default();
+    let sink = Full { room: room.clone(), written: written.clone() };
+    let stamp = Box::new(|| server_log::instant(1_797_638_400, 0));
+    let log = ServerLog::to(PathBuf::from("Full.log"), Box::new(sink), "Full", 1 << 16, stamp, false).unwrap();
+    let start = Instant::now();
+    for i in 0..20_000 {
+        log.line(&format!("lost {i}"));
+    }
+    log.drain();
+    assert!(start.elapsed() < Duration::from_secs(5), "the calls took {:?} with the disk full", start.elapsed());
+    room.store(true, Ordering::SeqCst);
+    for i in 0..20_000 {
+        log.line(&format!("kept {i}"));
+    }
+    log.close();
+    let text = String::from_utf8(written.lock().unwrap().clone()).unwrap();
+    assert!(
+        text.ends_with(" INFO kept 19999\n"),
+        "the lines after the disk has room again: {}",
+        &text[text.len() - 80..]
+    );
+    assert!(text.contains(" INFO kept 0\n"));
+}
+
 // ---- MainTest: a live boot's overrides: files read as confs, then key=value arguments, the last to name a key
 // winning.
 

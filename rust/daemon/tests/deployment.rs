@@ -37,6 +37,58 @@ fn worlds_table(db: &Database) -> Vec<String> {
         .collect()
 }
 
+/// A deployment's properties on the test's Postgres, in a fresh `dir`: each world `(number, name)` a live Uranium
+/// world of the radium realm listening on a port of its own, its log in `dir`/logs; `extra` lines after.
+fn properties(
+    dir: &Path,
+    root: &Path,
+    host: &str,
+    database: &str,
+    worlds: &[(i32, &str)],
+    extra: &[&str],
+) -> Vec<String> {
+    let _ = std::fs::remove_dir_all(dir);
+    std::fs::create_dir_all(dir).unwrap();
+    // A live world's every sleep word is a picture on disk (as tests/live.rs keeps one): one word, kept once.
+    let kept = dir.join("sleep");
+    std::fs::create_dir_all(kept.join("cache").join("colourful")).unwrap();
+    std::fs::write(kept.join("words"), "asleep\n").unwrap();
+    let picture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../server/tests/vectors/sleep-pictures/binary.png");
+    std::fs::copy(picture, kept.join("cache").join("colourful").join("sleep_asleep_0.png")).unwrap();
+    let sleep = format!(
+        "sleepword_words={}, sleepword_cache={}, sleepword_cache_variants=1",
+        kept.join("words").display(),
+        kept.join("cache").display()
+    );
+    let mut props = vec![
+        format!("database.url=jdbc:postgresql://{host}/{database}"),
+        "database.user=postgres".to_string(),
+        "database.pool=6".to_string(),
+        "bus=postgres".to_string(),
+        "heartbeat_seconds=1".to_string(),
+        "realms=radium, kimchi".to_string(),
+    ];
+    for (n, name) in worlds {
+        props.push(format!("world.{n}.name={name}"));
+        props.push(format!("world.{n}.realm=radium"));
+        props.push(format!("world.{n}.data_root={}", root.display()));
+        props.push(format!("world.{n}.conf=uranium.conf"));
+        props.push(format!("world.{n}.overrides=server_port=0, session_id_sender_timer=0, {sleep}"));
+        props.push(format!("world.{n}.store_lanes=2"));
+        props.push(format!("world.{n}.log_dir={}", dir.join("logs").display()));
+    }
+    props.extend(extra.iter().map(|l| l.to_string()));
+    props
+}
+
+/// A connection to `port` handed its session id, as the world's pre-login hands one to any connection.
+fn session_id(port: u16) {
+    let mut c = TcpStream::connect(("127.0.0.1", port)).expect("the world listens");
+    c.set_read_timeout(Some(Duration::from_secs(15))).unwrap();
+    let mut id = [0u8; 4];
+    c.read_exact(&mut id).expect("a session id");
+}
+
 fn wait_for(what: &str, mut holds: impl FnMut() -> bool) {
     let until = Instant::now() + Duration::from_secs(30);
     while !holds() {
@@ -54,36 +106,7 @@ fn two_worlds_boot_listen_beat_and_stop_marked_down() {
         database::scratch(&Config::of(&pg.host(), "postgres", "postgres", None, "fastrsc deployment"), "rdeploy")
             .expect("a scratch database");
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("deployment-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    // A live world's every sleep word is a picture on disk (as tests/live.rs keeps one): one word, kept once.
-    let kept = dir.join("sleep");
-    std::fs::create_dir_all(kept.join("cache").join("colourful")).unwrap();
-    std::fs::write(kept.join("words"), "asleep\n").unwrap();
-    let picture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../server/tests/vectors/sleep-pictures/binary.png");
-    std::fs::copy(picture, kept.join("cache").join("colourful").join("sleep_asleep_0.png")).unwrap();
-    let sleep = format!(
-        "sleepword_words={}, sleepword_cache={}, sleepword_cache_variants=1",
-        kept.join("words").display(),
-        kept.join("cache").display()
-    );
-    let mut props = vec![
-        format!("database.url=jdbc:postgresql://{}/{}", pg.host(), made.database),
-        "database.user=postgres".to_string(),
-        "database.pool=6".to_string(),
-        "bus=postgres".to_string(),
-        "heartbeat_seconds=1".to_string(),
-        "realms=radium, kimchi".to_string(),
-    ];
-    for (n, name) in [(1, "One"), (2, "Two")] {
-        props.push(format!("world.{n}.name={name}"));
-        props.push(format!("world.{n}.realm=radium"));
-        props.push(format!("world.{n}.data_root={}", root.display()));
-        props.push(format!("world.{n}.conf=uranium.conf"));
-        props.push(format!("world.{n}.overrides=server_port=0, session_id_sender_timer=0, {sleep}"));
-        props.push(format!("world.{n}.store_lanes=2"));
-        props.push(format!("world.{n}.log_dir={}", dir.join("logs").display()));
-    }
+    let props = properties(&dir, &root, &pg.host(), &made.database, &[(1, "One"), (2, "Two")], &[]);
     let file = dir.join("deployment.properties");
     std::fs::write(&file, props.join("\n") + "\n").unwrap();
     let config = DeploymentConfig::read(&file).expect("the deployment's config");
@@ -97,10 +120,7 @@ fn two_worlds_boot_listen_beat_and_stop_marked_down() {
     assert_eq!(vec!["1 One 1 true", "2 Two 2 true"], worlds_table(&db), "each world a new instance, up");
 
     for w in worlds.worlds() {
-        let mut c = TcpStream::connect(("127.0.0.1", w.server.port())).expect("the world listens");
-        c.set_read_timeout(Some(Duration::from_secs(15))).unwrap();
-        let mut id = [0u8; 4];
-        c.read_exact(&mut id).expect("a session id");
+        session_id(w.server.port());
     }
     let beat = |n: i32| {
         let rows = db
@@ -129,6 +149,73 @@ fn two_worlds_boot_listen_beat_and_stop_marked_down() {
     assert_eq!(vec!["1 One 1 false", "2 Two 2 false"], worlds_table(&db), "every instance marked down");
     assert!(exits.lock().unwrap().is_empty(), "no world failed fast");
     db.close();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Postgres stopped for three expiries under a live world and started again (docs/backbone.md, Outages): the world
+/// ticks on and takes connections through it, nothing fails fast, its heartbeat beats again once the database is
+/// back, it is not fenced, and its log says the outage ended.
+#[test]
+fn a_world_rides_out_its_database_stopped_and_started() {
+    let Some(root) = world_common::data_root() else { return };
+    let Some(bin) = common::pg_bin() else { return };
+    let mut pg = Postgres::start(&bin);
+    let made =
+        database::scratch(&Config::of(&pg.host(), "postgres", "postgres", None, "fastrsc deployment"), "routage")
+            .expect("a scratch database");
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("outage-{}", std::process::id()));
+    let props = properties(&dir, &root, &pg.host(), &made.database, &[(1, "One")], &["expiry_seconds=4"]);
+    let file = dir.join("deployment.properties");
+    std::fs::write(&file, props.join("\n") + "\n").unwrap();
+    let config = DeploymentConfig::read(&file).expect("the deployment's config");
+    let exits = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let exited = exits.clone();
+    let worlds = Arc::new(
+        Worlds::boot(config, Arc::new(move |status| exited.lock().unwrap().push(status))).expect("the worlds boot"),
+    );
+    let watcher = {
+        let worlds = worlds.clone();
+        std::thread::spawn(move || worlds.watch())
+    };
+    let one = worlds.worlds().into_iter().next().unwrap();
+    let tick = || one.server.call(|s| Ok(s.world.tick())).expect("the world's tick");
+    session_id(one.server.port());
+
+    pg.stop();
+    let before = tick();
+    let stopped = Instant::now();
+    while stopped.elapsed() < Duration::from_secs(12) {
+        session_id(one.server.port());
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    assert!(tick() > before + 10, "the world ticks through the outage: {before} to {}", tick());
+    assert!(exits.lock().unwrap().is_empty(), "no world failed fast in the outage");
+    assert_eq!(1, worlds.worlds().len(), "the world still runs");
+    pg.restart();
+
+    let db = Database::reader(made.clone());
+    let stale = || {
+        let rows =
+            db.tx(|c| {
+                Ok(c.query("SELECT extract(epoch FROM now() - heartbeat)::text FROM worlds WHERE number = 1", &[])?)
+            })
+            .expect("the heartbeat");
+        get::string(&rows[0], 1).unwrap().parse::<f64>().unwrap()
+    };
+    wait_for("the world beats again", || stale() < 2.0);
+    // Past an expiry after its beats came back: up, not fenced, not reaped.
+    std::thread::sleep(Duration::from_secs(6));
+    assert_eq!(vec!["1 One 1 true"], worlds_table(&db), "the world's instance up");
+    assert!(!one.node.fenced(), "the world fenced");
+    session_id(one.server.port());
+    assert!(exits.lock().unwrap().is_empty(), "no world failed fast");
+
+    worlds.close();
+    watcher.join().unwrap();
+    db.close();
+    let log = std::fs::read_to_string(dir.join("logs").join("one.log")).expect("the world's log");
+    assert!(!log.contains("fenced"), "{log}");
+    assert!(log.contains("beat again after") || log.contains("reached again"), "{log}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

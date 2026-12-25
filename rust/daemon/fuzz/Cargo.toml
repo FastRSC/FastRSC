@@ -1,0 +1,41 @@
+[package]
+name = "fastrsc-world-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+
+[package.metadata]
+cargo-fuzz = true
+
+[lib]
+name = "fastrsc_world_fuzz"
+path = "src/lib.rs"
+
+[dependencies]
+libc = "0.2"
+libfuzzer-sys = "0.4"
+fastrsc-content = { path = "../../content" }
+fastrsc-content-api = { path = "../../content-api" }
+fastrsc-prelogin = { path = "../../prelogin" }
+fastrsc-server = { path = "../../server" }
+fastrsc-world = { path = "../../world" }
+num-bigint = "0.4"
+
+# Not a member of the repository's workspace.
+[workspace]
+members = ["."]
+
+# cargo-fuzz builds with `--cfg fuzzing`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fuzzing)"] }
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "world_packets"
+path = "fuzz_targets/world_packets.rs"
+test = false
+doc = false
+bench = false

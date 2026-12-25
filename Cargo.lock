@@ -2195,10 +2195,12 @@ name = "fastrsc-daemon"
 version = "0.0.0"
 dependencies = [
  "base64 0.22.1",
+ "fastrsc-admin",
  "fastrsc-backbone",
  "fastrsc-bot-transport",
  "fastrsc-content",
  "fastrsc-content-api",
+ "fastrsc-importer",
  "fastrsc-java",
  "fastrsc-map",
  "fastrsc-net",
@@ -2206,8 +2208,10 @@ dependencies = [
  "fastrsc-replay-control",
  "fastrsc-server",
  "fastrsc-world",
+ "flate2",
  "num-bigint 0.4.8",
  "rustix 1.1.6",
+ "rustls",
  "signal-hook",
 ]
 

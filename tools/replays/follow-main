@@ -6,10 +6,10 @@
 #
 # Fetches origin. When origin/main is the commit last replayed, it does nothing (--force replays it again). Otherwise
 # it makes a detached worktree of that commit (.worktrees/replays-main of this repository), runs that commit's
-# `gh-replays run --branch --strict --rust --shards 7` there (the full set and the authentic tests, and beside them the
-# Rust target: the commit's Rust daemon over the recordings its tools/replays/rust-expected.txt names; gh-replays
-# fetches the run; 7 shards finish in about 45 minutes and leave the other runners to checks; REPLAYS_SHARDS for another
-# count), and removes the worktree. Beside the replay, the same commit's main check (`gh-check full --main`, docs/checks.md §2): the
+# `gh-replays run --branch --strict --rust --rust-shards 4 --shards 7` there (the full set and the authentic tests, and
+# beside them the Rust target: the commit's Rust daemon over the recordings its tools/replays/rust-expected.txt names;
+# gh-replays fetches the run; 7 shards finish in about 45 minutes and leave the other runners to checks, and the Rust's
+# 4 within them; REPLAYS_SHARDS and RUST_SHARDS for other counts), and removes the worktree. Beside the replay, the same commit's main check (`gh-check full --main`, docs/checks.md §2): the
 # full check, its tasks whose inputs a saved run had already served from the lab's build cache, which it then saves for
 # every other check. Once a day, the first main check from 03:00 (this machine's time) on runs with `--no-cache`, every
 # test fresh, so a result the cache served wrongly shows within a day; its verdict says `main check (fresh)`. It still
@@ -104,7 +104,7 @@ if git -C "$repo" worktree add -q --force --detach "$wt" "$sha" > "$dir/log" 2>&
   if [ "$(date +%H)" -ge 3 ] && [ "$(cat "$base/fresh" 2> /dev/null || true)" != "$(date +%F)" ]; then fresh=(--no-cache); fi
   (cd "$wt" && tools/checks/gh-check full --main --commit HEAD --no-inputs --no-checkout "${fresh[@]}") > "$dir/main-check.log" 2>&1 &
   check=$!
-  (cd "$wt" && tools/replays/gh-replays run --branch HEAD --strict --rust --shards "${REPLAYS_SHARDS:-7}") > "$dir/log" 2>&1 ||
+  (cd "$wt" && tools/replays/gh-replays run --branch HEAD --strict --rust --rust-shards "${RUST_SHARDS:-4}" --shards "${REPLAYS_SHARDS:-7}") > "$dir/log" 2>&1 ||
     rc=$?
 else
   rc=1

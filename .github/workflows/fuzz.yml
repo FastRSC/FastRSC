@@ -1,8 +1,8 @@
-# The fuzz targets of fastrsc-cli (launcher-rs/fuzz) and of the bot language (bot-lang-rs/fuzz) on GitHub's runners: each
-# night all of them, each for 5.5 hours, and on a dispatch the targets and minutes asked for. Started and read with
-# tools/fuzz/gh-fuzz.
+# The fuzz targets of fastrsc-cli (launcher-rs/fuzz), of the bot language (bot-lang-rs/fuzz), of the Rust server's
+# decoders (rust/server/fuzz) and of a world's packet handlers (rust/daemon/fuzz) on GitHub's runners: each night all of
+# them, each for 5.5 hours, and on a dispatch the targets and minutes asked for. Started and read with tools/fuzz/gh-fuzz.
 #
-# One job a target, all at once (9 of the organisation's 20 runners, in the morning's quiet hours: a full replay due
+# One job a target, all at once (12 of the organisation's 20 runners, in the morning's quiet hours: a full replay due
 # meanwhile waits for them). Each job takes the corpus its target's last run of this workflow on main left (its artifact
 # `corpus-<target>`, kept 30 days), minimises it (`cargo fuzz cmin`), fuzzes from it and the target's seeds with
 # libFuzzer on all the runner's cores (-fork), and leaves the corpus as its own artifact, also when it is cancelled or
@@ -13,6 +13,12 @@
 # else. The findings, libFuzzer's whole log and the build's are in the artifact `fuzz-<target>`, age-encrypted to
 # AGE_RECIPIENT, as Checks' results are: libFuzzer prints each finding's input and stack, so no line of its output goes
 # into the public log. A job's public log has its corpus's counts and its coverage.
+#
+# A world's target (WORLD_CRATES) plays on a world of the data root, a private test input: its job runs in the `replays`
+# environment, takes the data root from enc/inputs of the private recordings repository (tools/checks/shard-setup's
+# inputs, with RECORDINGS_DEPLOY_KEY and RECORDINGS_AGE_KEY), and keeps its corpus age-encrypted, to AGE_RECIPIENT and
+# the workflow's own key. Its fuzzing processes live as long as the run (-jobs), each booting its worlds once. Where
+# those secrets are not, a fork's copy of this workflow, the job says so and fuzzes nothing.
 #
 # With `source`, a lab branch's tree (src/<id> of the private scratch repository, gh-fuzz run --lab) is fuzzed in place
 # of this one: it is cloned with SCRATCH_DEPLOY_KEY and decrypted with RECORDINGS_AGE_KEY in the `replays` environment,
@@ -62,9 +68,16 @@ env:
   # cargo-fuzz's release binary is a musl one, which builds for its own target unless told: the sanitizer needs glibc.
   TRIPLE: x86_64-unknown-linux-gnu
   # The cargo-fuzz crates, each a directory whose Cargo.toml names its targets; a target's name is unique among them.
-  FUZZ_CRATES: launcher-rs/fuzz bot-lang-rs/fuzz
+  FUZZ_CRATES: launcher-rs/fuzz bot-lang-rs/fuzz rust/server/fuzz rust/daemon/fuzz
+  # The crates whose targets play on a world of the data root.
+  WORLD_CRATES: rust/daemon/fuzz
   # libFuzzer's limits, as launcher-rs/fuzz/README.md runs it.
   FUZZ_FLAGS: -rss_limit_mb=1024 -max_len=70000 -timeout=10
+  # A world's target's, after them: its process holds each conf's world.
+  WORLD_FLAGS: -rss_limit_mb=2048
+  # A world's target builds without the address sanitizer: its forks of a process the sanitizer makes 5 times the size
+  # run 4 times slower, and its code is the server's safe Rust, whose decoders the other targets fuzz under it.
+  WORLD_BUILD: -s none
 
 jobs:
   plan:
@@ -81,6 +94,8 @@ jobs:
           sparse-checkout: |
             launcher-rs/fuzz/Cargo.toml
             bot-lang-rs/fuzz/Cargo.toml
+            rust/server/fuzz/Cargo.toml
+            rust/daemon/fuzz/Cargo.toml
           sparse-checkout-cone-mode: false
       - name: Plan
         id: plan
@@ -111,8 +126,11 @@ jobs:
             [ "$(wc -w <<< "$crate")" = 1 ] || { echo "targets: $t is not the target of one crate" >&2; exit 1; }
             lines+=("$t $crate")
           done
-          json=$(printf '%s\n' "${lines[@]}" | sort -u | python3 -I -c \
-            'import json, sys; print(json.dumps({"include": [dict(zip(("target", "crate"), l.split())) for l in sys.stdin.read().splitlines()]}))')
+          json=$(printf '%s\n' "${lines[@]}" | sort -u | python3 -I -c '
+          import json, os, sys
+          world = os.environ["WORLD_CRATES"].split()
+          rows = [l.split() for l in sys.stdin.read().splitlines()]
+          print(json.dumps({"include": [{"target": t, "crate": c, "world": c in world} for t, c in rows]}))')
           echo "matrix=$json" >> "$GITHUB_OUTPUT"
           echo "seconds=$((MINUTES * 60))" >> "$GITHUB_OUTPUT"
           echo "targets $json, $MINUTES minutes each"
@@ -123,16 +141,17 @@ jobs:
     runs-on: ubuntu-latest
     # 330 minutes of fuzzing, the build, the corpus's minimising and the results: under the 6 hours a job may take.
     timeout-minutes: 358
-    environment: ${{ inputs.source && 'replays' || '' }}
+    environment: ${{ (inputs.source || matrix.world) && 'replays' || '' }}
     strategy:
       fail-fast: false
-      max-parallel: 9
+      max-parallel: 12
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       TARGET: ${{ matrix.target }}
       CRATE: ${{ matrix.crate }}
       FUZZ_SECONDS: ${{ needs.plan.outputs.seconds }}
       SOURCE: ${{ inputs.source }}
+      WORLD: ${{ matrix.world }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -163,8 +182,37 @@ jobs:
           tools/replays/clone-recordings.sh "$scratch" "$SOURCE" "$RUNNER_TEMP/source"
           tools/replays/open-recordings "$RUNNER_TEMP/source" --identity "$identity" > /dev/null
           [ -f "$TREE/$CRATE/Cargo.toml" ] || { echo "$SOURCE holds no $CRATE" >&2; exit 1; }
+      # A world's target: the data root, the private input `dataroot` of enc/inputs alone, decrypted at
+      # RUNNER_TEMP/dataroot, and the recipient of the workflow's key, which its corpus is encrypted to too.
+      - name: Private inputs
+        if: ${{ matrix.world }}
+        env:
+          DEPLOY_KEY: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+          AGE_KEY: ${{ secrets.RECORDINGS_AGE_KEY }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ] || [ -z "$AGE_KEY" ]; then
+            echo "target $TARGET: no private inputs here (a world's target needs the data root): not fuzzed" |
+              tee -a "$GITHUB_STEP_SUMMARY"
+            echo "SKIP=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          key=$RUNNER_TEMP/deploy-key
+          identity=$RUNNER_TEMP/recordings-key
+          trap 'rm -f "$key" "$identity"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key" && printf '%s\n' "$AGE_KEY" > "$identity")
+          inputs=$RUNNER_TEMP/inputs
+          tools/replays/clone-recordings.sh "$key" enc/inputs "$inputs"
+          [ -f "$inputs/dataroot.tar.age" ] || { echo "enc/inputs holds no dataroot" >&2; exit 1; }
+          find "$inputs" -name '*.age' ! -path "$inputs/dataroot.tar.age" -delete
+          tools/replays/open-recordings "$inputs" --identity "$identity" > /dev/null
+          mapfile -t roots < <(find "$inputs" -name fastrsc-data-root.manifest -printf '%h\n')
+          [ ${#roots[@]} = 1 ] || { echo "dataroot holds ${#roots[@]} data roots, not one" >&2; exit 1; }
+          mv "${roots[0]}" "$RUNNER_TEMP/dataroot"
+          rm -rf "$inputs"
+          age-keygen -y "$identity" > "$RUNNER_TEMP/corpus-recipient"
+          echo "FASTRSC_DATA_ROOT=$RUNNER_TEMP/dataroot" >> "$GITHUB_ENV"
       # What the results say of the tree: its commit (a published one's lab commit too) or the lab branch's id, and the
-      # digest of the files of the crate's project (launcher-rs with rust/, bot-lang-rs), which gh-fuzz fetch compares with the
+      # digest of the files of the crate's project (launcher-rs with rust/, bot-lang-rs, rust), which gh-fuzz fetch compares with the
       # checkout it minimises the findings in.
       - name: The tree
         working-directory: ${{ env.TREE }}
@@ -188,9 +236,11 @@ jobs:
           } > "$LOGS/meta"
       # The newest corpus a finished run of this workflow on main left for the target, else none: the seeds alone.
       - name: Corpus
+        if: ${{ env.SKIP != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          AGE_KEY: ${{ matrix.world && secrets.RECORDINGS_AGE_KEY || '' }}
         run: |
           corpus=$TREE/$CRATE/corpus/$TARGET
           mkdir -p "$corpus"
@@ -205,49 +255,82 @@ jobs:
           done
           if [ -n "$from" ]; then
             gh api "repos/$REPO/actions/artifacts/$id/zip" > "$RUNNER_TEMP/corpus.zip"
-            unzip -q -p "$RUNNER_TEMP/corpus.zip" corpus.tar.zst | zstd -q -d |
-              tar -xf - -C "$corpus" --no-same-owner --no-same-permissions --no-overwrite-dir
+            if [ "$WORLD" = true ]; then
+              identity=$RUNNER_TEMP/recordings-key
+              trap 'rm -f "$identity"' EXIT
+              (umask 077 && printf '%s\n' "$AGE_KEY" > "$identity")
+              unzip -q -p "$RUNNER_TEMP/corpus.zip" corpus.tar.zst.age | age -d -i "$identity" | zstd -q -d |
+                tar -xf - -C "$corpus" --no-same-owner --no-same-permissions --no-overwrite-dir
+              rm -f "$identity"
+            else
+              unzip -q -p "$RUNNER_TEMP/corpus.zip" corpus.tar.zst | zstd -q -d |
+                tar -xf - -C "$corpus" --no-same-owner --no-same-permissions --no-overwrite-dir
+            fi
             echo "corpus of run $from: $(find "$corpus" -type f | wc -l) inputs"
           else
             echo "no corpus kept: the seeds alone"
           fi
       - name: Build
+        if: ${{ env.SKIP != 'true' }}
         working-directory: ${{ env.TREE }}/${{ matrix.crate }}
         run: |
           start=$(date +%s)
-          cargo "+$NIGHTLY" fuzz build --target "$TRIPLE" "$TARGET" > "$LOGS/build.log" 2>&1 ||
+          build=(); [ "$WORLD" != true ] || read -ra build <<< "$WORLD_BUILD"
+          cargo "+$NIGHTLY" fuzz build "${build[@]}" --target "$TRIPLE" "$TARGET" > "$LOGS/build.log" 2>&1 ||
             { echo "target $TARGET: the build failed (its log is in the encrypted results)" >&2; exit 1; }
           echo "built in $(($(date +%s) - start)) s"
       # The inputs that add no coverage dropped; one that crashes now is dropped too, and the fuzzing finds it again.
       - name: Minimise the corpus
+        if: ${{ env.SKIP != 'true' }}
         working-directory: ${{ env.TREE }}/${{ matrix.crate }}
         run: |
           corpus=corpus/$TARGET
           before=$(find "$corpus" -type f | wc -l)
           echo "$before" > "$LOGS/corpus-before"
           [ "$before" -gt 0 ] || exit 0
+          build=() flags=$FUZZ_FLAGS
+          if [ "$WORLD" = true ]; then read -ra build <<< "$WORLD_BUILD"; flags+=" $WORLD_FLAGS"; fi
           # shellcheck disable=SC2086
-          if cargo "+$NIGHTLY" fuzz cmin --target "$TRIPLE" "$TARGET" "$corpus" -- $FUZZ_FLAGS > "$LOGS/cmin.log" 2>&1; then
+          if cargo "+$NIGHTLY" fuzz cmin "${build[@]}" --target "$TRIPLE" "$TARGET" "$corpus" -- $flags > "$LOGS/cmin.log" 2>&1; then
             echo "corpus minimised: $before -> $(find "$corpus" -type f | wc -l) inputs"
           else
             echo "corpus not minimised (cmin's log is in the encrypted results): $(find "$corpus" -type f | wc -l) inputs"
           fi
       # The binary cargo fuzz built, run as `cargo fuzz run` runs it, so that a signal reaches libFuzzer itself. A
       # finding stops the fuzzing: its input is in artifacts/<target>/, which only the encrypted results carry. A
-      # cancelled run's SIGINT stops it too; the corpus keeps what it found until then.
+      # cancelled run's SIGINT stops it too; the corpus keeps what it found until then. A world's target runs one
+      # process a core for the whole time (-jobs): a finding stops its process, and libFuzzer exits 1 when any ended
+      # otherwise than 0, a cancel's 72 too, so the jobs' own exits are what it came to.
       - name: Fuzz
         id: fuzz
+        if: ${{ env.SKIP != 'true' }}
         working-directory: ${{ env.TREE }}/${{ matrix.crate }}
         run: |
           found=artifacts/$TARGET
           mkdir -p "$found"
           start=$(date +%s)
           rc=0
-          # shellcheck disable=SC2086
+          if [ "$WORLD" = true ]; then
+            # shellcheck disable=SC2206
+            processes=(-jobs="$(nproc)" -workers="$(nproc)" $FUZZ_FLAGS $WORLD_FLAGS)
+          else
+            # shellcheck disable=SC2206
+            processes=(-fork="$(nproc)" -ignore_crashes=0 -ignore_timeouts=0 -ignore_ooms=0 $FUZZ_FLAGS)
+          fi
           timeout -s INT -k 120 $((FUZZ_SECONDS + 600)) "target/$TRIPLE/release/$TARGET" \
-            -artifact_prefix="$PWD/$found/" -fork="$(nproc)" -max_total_time="$FUZZ_SECONDS" $FUZZ_FLAGS \
-            -ignore_crashes=0 -ignore_timeouts=0 -ignore_ooms=0 -print_final_stats=1 \
-            "corpus/$TARGET" "seeds/$TARGET" > "$LOGS/fuzz.log" 2>&1 || rc=$?
+            -artifact_prefix="$PWD/$found/" "${processes[@]}" -max_total_time="$FUZZ_SECONDS" \
+            -print_final_stats=1 "corpus/$TARGET" "seeds/$TARGET" > "$LOGS/fuzz.log" 2>&1 || rc=$?
+          if [ "$WORLD" = true ]; then
+            # The jobs' logs libFuzzer has not copied into its own: those of a run it was interrupted in.
+            for f in fuzz-*.log; do
+              [ -f "$f" ] || continue
+              n=${f#fuzz-}; n=${n%.log}
+              grep -q "^=* Job $n exited" "$LOGS/fuzz.log" || { echo "== $f"; cat "$f"; } >> "$LOGS/fuzz.log"
+              rm -f "$f"
+            done
+            codes=$(sed -n 's/^=* Job [0-9]* exited with exit code \(-\{0,1\}[0-9]*\) =*$/\1/p' "$LOGS/fuzz.log" | sort -u)
+            if [ "$rc" = 1 ] && [ -n "$codes" ] && ! grep -qvxE '0|72' <<< "$codes"; then rc=72; fi
+          fi
           echo "$rc" > "$LOGS/fuzz.rc"
           echo "$(($(date +%s) - start))" > "$LOGS/fuzz.seconds"
           if [ -n "$(find "$found" -type f \( -name 'crash-*' -o -name 'timeout-*' -o -name 'oom-*' -o -name 'leak-*' \) -print -quit)" ]; then
@@ -261,7 +344,7 @@ jobs:
             *) echo "target $TARGET: the fuzzer exited $rc without a finding (its log is in the encrypted results)" >&2; exit 1 ;;
           esac
       - name: Counts
-        if: always()
+        if: ${{ always() && env.SKIP != 'true' }}
         working-directory: ${{ env.TREE }}/${{ matrix.crate }}
         run: |
           cov=$(grep -oE 'cov: [0-9]+ ft: [0-9]+' "$LOGS/fuzz.log" 2>/dev/null | tail -1 || true)
@@ -271,7 +354,7 @@ jobs:
           echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
       # The findings and every log, as one tar, encrypted.
       - name: Results
-        if: always()
+        if: ${{ always() && env.SKIP != 'true' }}
         env:
           AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
         run: |
@@ -295,19 +378,28 @@ jobs:
       # The corpus for the target's next run; a lab branch's is not kept.
       - name: Corpus, packed
         id: pack
-        if: ${{ always() && !inputs.source }}
+        if: ${{ always() && !inputs.source && env.SKIP != 'true' }}
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
         run: |
+          set -o pipefail
           corpus=$TREE/$CRATE/corpus/$TARGET
           [ -n "$(find "$corpus" -type f -print -quit 2>/dev/null)" ] || exit 0
           mkdir -p "$RUNNER_TEMP/corpus"
-          tar -cf - -C "$corpus" . | zstd -q -T0 -10 > "$RUNNER_TEMP/corpus/corpus.tar.zst"
+          if [ "$WORLD" = true ]; then
+            [ -n "$AGE_RECIPIENT" ] && [ -s "$RUNNER_TEMP/corpus-recipient" ] || { echo "no recipients for the corpus" >&2; exit 1; }
+            tar -cf - -C "$corpus" . | zstd -q -T0 -10 | age -r "$AGE_RECIPIENT" -R "$RUNNER_TEMP/corpus-recipient" \
+              > "$RUNNER_TEMP/corpus/corpus.tar.zst.age"
+          else
+            tar -cf - -C "$corpus" . | zstd -q -T0 -10 > "$RUNNER_TEMP/corpus/corpus.tar.zst"
+          fi
           echo "packed=true" >> "$GITHUB_OUTPUT"
       - name: Corpus, kept
         if: ${{ always() && steps.pack.outputs.packed == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: corpus-${{ matrix.target }}
-          path: ${{ runner.temp }}/corpus/corpus.tar.zst
+          path: ${{ runner.temp }}/corpus/corpus.tar.zst*
           retention-days: 30
           compression-level: 0
       - name: Crash found

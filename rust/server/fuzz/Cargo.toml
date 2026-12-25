@@ -1,0 +1,54 @@
+[package]
+name = "fastrsc-server-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+
+[package.metadata]
+cargo-fuzz = true
+
+[lib]
+name = "fastrsc_server_fuzz"
+path = "src/lib.rs"
+
+[dependencies]
+libfuzzer-sys = "0.4"
+fastrsc-admin = { path = "../../admin" }
+fastrsc-backbone = { path = "../../backbone" }
+fastrsc-bot-transport = { path = "../../bot-transport" }
+fastrsc-importer = { path = "../../importer" }
+fastrsc-java = { path = "../../java" }
+fastrsc-map = { path = "../../map" }
+fastrsc-net = { path = "../../net" }
+fastrsc-prelogin = { path = "../../prelogin" }
+fastrsc-server = { path = "../../server" }
+fastrsc-world = { path = "../../world" }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+num-bigint = "0.4"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+# Not a member of the repository's workspace.
+[workspace]
+members = ["."]
+
+# tokio-postgres with a portal bound and read on the client (../vendor/README.md), as the workspace has it.
+[patch.crates-io]
+tokio-postgres = { path = "../../vendor/tokio-postgres" }
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "server_public"
+path = "fuzz_targets/server_public.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "server_internal"
+path = "fuzz_targets/server_internal.rs"
+test = false
+doc = false
+bench = false

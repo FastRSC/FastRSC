@@ -63,6 +63,11 @@ num-bigint = "0.4"
 base64 = "0.22"
 
 [dev-dependencies]
+# The fuzz targets' seeds (tests/fuzz_seeds.rs, ../server/fuzz).
+fastrsc-admin = { path = "../admin" }
+fastrsc-importer = { path = "../importer" }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 fastrsc-world = { path = "../world" }
 fastrsc-bot-transport = { path = "../bot-transport" }
 fastrsc-map = { path = "../map" }

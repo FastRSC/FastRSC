@@ -1,0 +1,4 @@
+server_name: Fuzz
+world_number: 1
+max_players: 20
+server_port: 43594
