@@ -444,8 +444,9 @@ impl Play<'_> {
             Kind::Crowd => {
                 let mask = u16::from_be_bytes([params[1], params[2]]);
                 let slots: Vec<usize> = (0..SLOTS).filter(|s| mask & (1 << s) != 0).collect();
+                // Its low two bits 3: the slots join; else they leave as its high bits say.
                 for s in slots {
-                    if usize::from(b) % 3 == 2 {
+                    if b & 3 == 3 {
                         self.join(s);
                     } else if let Some(p) = self.players[s] {
                         self.leave(p, usize::from(b >> 2));
@@ -780,9 +781,17 @@ pub fn scenario(seed: i64) -> Vec<u8> {
         }
     }
     wait(&mut out, 120 + r.next_int_bound(200));
+    // They join again, all in one tick or one by one, while their last sessions may still depart.
     if r.next_int_bound(3) == 0 {
-        for s in 0..players {
-            step(&mut out, Kind::Join, s, &[]);
+        if r.next_int_bound(2) == 0 {
+            let mask = ((1u32 << players) - 1) as u16;
+            out.push(Kind::ALL.iter().position(|k| *k == Kind::Crowd).expect("a kind") as u8);
+            out.push(3);
+            out.extend_from_slice(&mask.to_be_bytes());
+        } else {
+            for s in 0..players {
+                step(&mut out, Kind::Join, s, &[]);
+            }
         }
         wait(&mut out, 4);
         if r.next_int_bound(2) == 0 {

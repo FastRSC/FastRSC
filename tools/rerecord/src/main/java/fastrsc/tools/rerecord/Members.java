@@ -33,7 +33,7 @@ public final class Members {
     /**
      * The limits a Coleslaw bot's custom client sends: {@link Hostile}'s, with the runecraft and harvesting skills.
      */
-    static final String COLESLAW_LIMITS = "022f00000638000003430000050f000d002f13000500360018000000d50100060000002a000000090000"
+    static final String COLESLAW_LIMITS = "022e00000638000003430000050f000d002f13000500360018000000d50100060000002a000000090000"
             + "000e00630000002504147fffffff36330a00";
 
     public static void main(String[] args) throws Exception {

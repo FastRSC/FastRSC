@@ -38,7 +38,9 @@ package fastrsc.server.protocol;
  * @param maxNpcId the highest NPC id the client has; one past it is not added to the view (design §2, U260)
  * @param maxSceneryId the highest scenery id the client has; one past it is not sent (design §2, U260)
  * @param maxBoundaryId the highest boundary id the client has; one past it is not sent (design §2, U260)
- * @param maxAnimationId the highest worn sprite the client has; one past it is sent as 0 (design §2, U260)
+ * @param maxAnimationId the highest sprite index the client has, its sprites less one; a worn sprite goes out as its
+ *     index plus one, 0 for none, and one past the last is sent as 0 (design §2, U260). 38's is its sprites' count,
+ *     but 38 is sent its own conversion of them
  * @param maxFriends the most friends the client's list holds, its arrays' length; a name past it crashes the client
  * @param maxIgnore the most ignores the client's list holds, its arrays' length; a name past it crashes the client
  * @param friendListWhole the friend list is one packet the client takes in place of its own; otherwise it is sent one
@@ -365,9 +367,9 @@ public record ClientProfile(Family family, int version, boolean webSocket, boole
         return id <= maxItemId || !knownLimits;
     }
 
-    /** The worn sprite {@code id} as the client is sent it: 0 past its sprites (design §2, U260). */
+    /** The worn sprite {@code id}, its index plus one, as the client is sent it: 0 past its sprites (design §2, U260). */
     public int worn(int id) {
-        return id <= maxAnimationId || !knownLimits ? id : 0;
+        return id - 1 <= maxAnimationId || !knownLimits ? id : 0;
     }
 
     /** Whether the client's stat arrays hold {@code skill} (design §2, U260). */

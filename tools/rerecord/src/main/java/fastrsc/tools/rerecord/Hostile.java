@@ -51,7 +51,7 @@ public final class Hostile {
      * The custom client's limits block after the login's uid, as the 10010 client sends it (LoginPacketHandler.java:509-535),
      * its map hash and Android flag: a Uranium bot's login, so the reference takes the same client limitations.
      */
-    private static final String LIMITS = "022f00000638000003430000050f000d002f11000500360018000000d50100060000002a000000090000"
+    private static final String LIMITS = "022e00000638000003430000050f000d002f11000500360018000000d50100060000002a000000090000"
             + "000e00630000002504147fffffff36330a00";
 
     private Hostile() {}

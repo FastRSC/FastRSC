@@ -95,7 +95,10 @@ public record LoginCapabilities(
                 Integer.MAX_VALUE);
     }
 
-    /** The highest sprite an item puts on its wearer: the appearance id the server sends and compares with the limit. */
+    /**
+     * The highest sprite index an item puts on its wearer, as Client_Base declares its sprites less one: an appearance id
+     * is the sprite's index plus one, 0 for none.
+     */
     private static int highestWornSprite(ItemDefs items) {
         int highest = 0;
         for (int id = 0; id < items.size(); id++) {
@@ -104,7 +107,7 @@ public record LoginCapabilities(
                 highest = Math.max(highest, d.appearanceId());
             }
         }
-        return highest;
+        return highest - 1;
     }
 
     /** The block, then the map hash and a desktop client's Android flag. */

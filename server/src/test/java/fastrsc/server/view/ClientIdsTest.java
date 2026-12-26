@@ -35,6 +35,8 @@ class ClientIdsTest {
     private static final int ALTAR = 1190;
     private static final int CUSTOM_ITEM = 1300;
     private static final int CUSTOM_SPRITE = 230;
+    /** The Scythe's worn sprite, the last the 177 to 235 clients hold. */
+    private static final int SCYTHE = 229;
     /** A boundary past 140's 112 and within 177's 213. */
     private static final int BOUNDARY = 150;
     /** Skill 18, runecraft on a world of twenty skills. */
@@ -208,6 +210,22 @@ class ClientIdsTest {
             b.hairColour = 9;
             b.skinColour = NpcAppearance.nearestSkin(20, 4);
         }, ClientIdsTest::authentic);
+    }
+
+    /**
+     * The Scythe's sprite, 229, its index 228 the last of the 229 sprites the 177 to 235 clients hold, is sent to them
+     * and to a custom client whose login declares Client_Base's 228 (its sprites less one); 230 is sent to neither.
+     */
+    @Test
+    void theLastSpriteAFamilyHoldsIsSent() throws Exception {
+        List<ClientProfile.Family> fewer = List.of(ClientProfile.Family.R69, ClientProfile.Family.R115, ClientProfile.Family.R140);
+        compare(c -> bubbler(c).wornItems[4] = SCYTHE, c -> bubbler(c).wornItems[4] = 0,
+                p -> fewer.contains(p.family()), p -> p.family() != ClientProfile.Family.R38);
+        compare(c -> bubbler(c).wornItems[4] = SCYTHE + 1, c -> bubbler(c).wornItems[4] = 0, ClientIdsTest::authentic,
+                p -> p.family() != ClientProfile.Family.R38);
+        ClientProfile base = ClientProfile.of(10010, new ClientProfile.LoginLimits(1289, 793, 1188, 213, 228, 4, false), false);
+        assertEquals(SCYTHE, base.worn(SCYTHE), "Client_Base's limits hold the Scythe");
+        assertEquals(0, base.worn(SCYTHE + 1), "Client_Base's limits hold no sprite past it");
     }
 
     @Test

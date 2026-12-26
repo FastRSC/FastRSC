@@ -178,6 +178,9 @@ pub struct ClientProfile {
     pub max_npc_id: i32,
     pub max_scenery_id: i32,
     pub max_boundary_id: i32,
+    /// The highest sprite index the client has, its sprites less one; a worn sprite goes out as its index plus one, 0
+    /// for none, and one past the last is sent as 0 (design §2, U260). 38's is its sprites' count, but 38 is sent its
+    /// own conversion of them.
     pub max_animation_id: i32,
     pub max_skin_color: i32,
     /// The most friends the client's list holds, its arrays' length; a name past it crashes the client.
@@ -568,9 +571,9 @@ impl ClientProfile {
         id <= self.max_item_id || !self.known_limits
     }
 
-    /// The worn sprite `id` as the client is sent it: 0 past its sprites (design §2, U260).
+    /// The worn sprite `id`, its index plus one, as the client is sent it: 0 past its sprites (design §2, U260).
     pub fn worn(&self, id: i32) -> i32 {
-        if id <= self.max_animation_id || !self.known_limits { id } else { 0 }
+        if id - 1 <= self.max_animation_id || !self.known_limits { id } else { 0 }
     }
 
     /// Whether the client's stat arrays hold `skill` (design §2, U260).

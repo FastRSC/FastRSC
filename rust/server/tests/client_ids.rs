@@ -24,6 +24,8 @@ const CUSTOM_NPC: i32 = 794;
 const ALTAR: i32 = 1190;
 const CUSTOM_ITEM: i32 = 1300;
 const CUSTOM_SPRITE: i32 = 230;
+/// The Scythe's worn sprite, the last the 177 to 235 clients hold.
+const SCYTHE: i32 = 229;
 /// A boundary past 140's 112 and within 177's 213.
 const BOUNDARY: i32 = 150;
 /// Skill 18, runecraft on a world of twenty skills.
@@ -291,6 +293,33 @@ fn worn_sprites_and_colours_past_the_familys_are_sent_as_its_own() {
         authentic,
         |_| true,
     );
+}
+
+/// The Scythe's sprite, 229, its index 228 the last of the 229 sprites the 177 to 235 clients hold, is sent to them and
+/// to a custom client whose login declares Client_Base's 228 (its sprites less one); 230 is sent to neither.
+#[test]
+fn the_last_sprite_a_family_holds_is_sent() {
+    let wear = |id: i32| {
+        move |c: &mut Scene| {
+            let b = c.shown();
+            c.world.player_mut(b).worn_items[4] = id;
+        }
+    };
+    let fewer = [Family::R69, Family::R115, Family::R140];
+    compare(wear(SCYTHE), wear(0), |p| fewer.contains(&p.family), |p| p.family != Family::R38);
+    compare(wear(SCYTHE + 1), wear(0), authentic, |p| p.family != Family::R38);
+    let limits = LoginLimits {
+        max_item_id: 1289,
+        max_npc_id: 793,
+        max_scenery_id: 1188,
+        max_boundary_id: 213,
+        max_animation_id: 228,
+        max_skin_color: 4,
+        android_client: false,
+    };
+    let base = ClientProfile::of(10010, limits, false).expect("custom");
+    assert_eq!(base.worn(SCYTHE), SCYTHE, "Client_Base's limits hold the Scythe");
+    assert_eq!(base.worn(SCYTHE + 1), 0, "Client_Base's limits hold no sprite past it");
 }
 
 #[test]
