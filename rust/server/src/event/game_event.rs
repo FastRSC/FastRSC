@@ -55,6 +55,16 @@ pub trait Body: Any {
 /// apart from the [`Body`], which is out of the store while it runs: what the two share, they share between them.
 pub trait Stopper {
     fn stopped(&mut self, world: &mut GameWorld);
+
+    /// The event let go by its maker before it stopped, nothing of the maker's reaching it any longer, as Java's
+    /// collector takes such an event: what it holds is let go with it. Its `stop()` is not run.
+    fn dropped(&mut self, _world: &mut GameWorld) {}
+}
+
+/// What the maker of an event hears of its place in the store: in it from an accepted add, out of it as it leaves.
+/// The maker keeps what the event's run reads for as long as the store keeps the event.
+pub trait Listing {
+    fn listed(&self, in_store: bool);
 }
 
 /// A tick event, upstream's `GameTickEvent` (event/rsc/GameTickEvent.java): run when its countdown reaches zero,
@@ -96,6 +106,8 @@ pub struct GameEvent {
     pub(super) made_for: Option<PlayerId>,
     /// Whether the store holds `made_for`'s object for it.
     pub(super) holds_made_for: bool,
+    /// Told of the event's place in the store.
+    pub(super) listing: Option<std::rc::Rc<dyn Listing>>,
 }
 
 impl GameEvent {
@@ -145,6 +157,7 @@ impl GameEvent {
             requeue: -1,
             made_for: None,
             holds_made_for: false,
+            listing: None,
         }
     }
 
@@ -158,6 +171,12 @@ impl GameEvent {
     /// An event made for `player` (`GameTickEvent.madeFor`).
     pub fn made_for(mut self, player: Option<PlayerId>) -> GameEvent {
         self.made_for = player;
+        self
+    }
+
+    /// The event with what its maker hears of its place in the store.
+    pub fn on_listed(mut self, listing: std::rc::Rc<dyn Listing>) -> GameEvent {
+        self.listing = Some(listing);
         self
     }
 

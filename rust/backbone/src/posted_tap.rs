@@ -78,6 +78,24 @@ impl Endpoint for PostedTap {
         self.inner.post(m);
     }
 
+    fn hold(&self, m: Message) {
+        self.keep(m.clone());
+        self.inner.hold(m);
+    }
+
+    fn post_ahead_of_held(&self, m: Message) {
+        self.keep(m.clone());
+        self.inner.post_ahead_of_held(m);
+    }
+
+    fn release(&self) {
+        self.inner.release();
+    }
+
+    fn backlog(&self) -> usize {
+        self.inner.backlog()
+    }
+
     fn post_within(&self, c: &mut Conn, m: &Message) -> Result<bool, SqlError> {
         let written = self.inner.post_within(c, m)?;
         if written {

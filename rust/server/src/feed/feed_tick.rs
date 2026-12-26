@@ -28,6 +28,16 @@ pub const MOVED: i32 = 512;
 pub const SHARES_LOOT: i32 = 1024;
 /// A player not logged in, which no view shows.
 pub const LOGGED_OUT: i32 = 2048;
+/// A player's hits sent this tick to those who see it, apart from a hit's damage: a party member's restore
+/// (`Player::hp_update`). An event of its tick, in [`PlayerRow::bits`] alone.
+pub const HITS_SHOWN: i32 = 4096;
+/// A player whose appearance id moved since its last sample (`Player::appearance_id`): the viewers that hold it are
+/// sent its appearance. An event of its tick, in [`PlayerRow::bits`] alone.
+pub const LOOK_SENT: i32 = 8192;
+/// A player with an action bubble this tick (`Player::action_bubble`). An event of its tick, in [`PlayerRow::bits`] alone.
+pub const BUBBLED: i32 = 16384;
+/// A player with a projectile this tick (`Mob::projectile`). An event of its tick, in [`PlayerRow::bits`] alone.
+pub const SHOT: i32 = 32768;
 
 /// A chat line's bits ([`PlayerRow::line`], [`NpcRow::line`]): a line this tick.
 pub const LINE: i32 = 1;

@@ -1683,6 +1683,7 @@ public final class GameServer implements AutoCloseable {
             timing.npcs = world.npcCount;
             timing.finish();
         }
+        backbone.tickEnd();
         // After the tick, before it advances (Server.java:765-770).
         countdown.afterTick();
         world.advanceTick();

@@ -5,8 +5,10 @@ use crate::fault::{Fault, Kind};
 use crate::model::{GameWorld, MobRef, NpcId, PlayerId};
 use crate::not_built;
 use std::any::TypeId;
+use std::cell::RefCell;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap, HashMap};
+use std::rc::Rc;
 
 /// Whose event it is, under its strategy: a player is the same mob across logins (`new UUID(0, usernameHash)`,
 /// Player.java:452); an NPC is its object.
@@ -160,6 +162,9 @@ pub struct EventStore {
     /// The players whose objects events held while in the store, out of it since the last sweep: let go at it
     /// ([`EventStore::let_go`]).
     let_go: Vec<PlayerId>,
+    /// The events whose makers have let go of them, nothing of theirs reaching the event any longer: each let go
+    /// at the world's sweep ([`GameWorld::makers_gone`]) unless it is in the store.
+    makers_gone: Rc<RefCell<Vec<EventId>>>,
     next_order: u64,
     check_stops: bool,
 }
@@ -188,6 +193,7 @@ impl Default for EventStore {
             stopped: Vec::new(),
             unheld: Vec::new(),
             let_go: Vec::new(),
+            makers_gone: Rc::default(),
             next_order: 0,
             check_stops: false,
         }
@@ -416,6 +422,9 @@ impl EventStore {
         if !running {
             self.stopped.push(id);
         }
+        if let Some(l) = self.get(id).and_then(|e| e.listing.clone()) {
+            l.listed(true);
+        }
         true
     }
 
@@ -460,6 +469,7 @@ impl EventStore {
         let e = slot.event.as_mut().expect("in the arena");
         let held = std::mem::take(&mut e.holds_made_for).then(|| e.made_for.expect("held"));
         let owner = e.owner;
+        let listing = e.listing.clone();
         self.let_go.extend(held);
         self.order.remove(&seq);
         match owner {
@@ -485,6 +495,28 @@ impl EventStore {
             }
         }
         self.unheld.push(id);
+        if let Some(l) = listing {
+            l.listed(false);
+        }
+    }
+
+    /// An event an add was asked of that has not been taken: its maker hears it is out of the store.
+    pub fn not_taken(&mut self, id: EventId) {
+        if !self.has(id)
+            && let Some(l) = self.get(id).and_then(|e| e.listing.clone())
+        {
+            l.listed(false);
+        }
+    }
+
+    /// Where a maker says it has let go of its event ([`EventStore::makers_gone`]).
+    pub fn maker_gone_queue(&self) -> Rc<RefCell<Vec<EventId>>> {
+        self.makers_gone.clone()
+    }
+
+    /// Whether the event's maker still holds it.
+    pub fn held(&self, id: EventId) -> bool {
+        self.slot(id).is_some_and(|s| s.held)
     }
 
     /// `contains`: whether an event with this event's key is in the store, this one or another.
@@ -534,6 +566,16 @@ impl EventStore {
     /// them at its sweep, after every run of the tick.
     pub fn let_go(&mut self) -> Vec<PlayerId> {
         std::mem::take(&mut self.let_go)
+    }
+
+    /// How many events the arena has: those in the store, and those out of it that are still held.
+    pub fn live(&self) -> usize {
+        self.slots.iter().filter(|s| s.event.is_some()).count()
+    }
+
+    /// How many events are in the store.
+    pub fn listed(&self) -> usize {
+        self.order.len()
     }
 
     /// `getTrackedEvents`: every event in the store, in insertion order (GameTickEventStore.java:155-159).
@@ -597,6 +639,25 @@ impl GameWorld {
         let added = self.add_made_event(id);
         self.events.release(id);
         added
+    }
+
+    /// The events whose makers let go of them since the last sweep, out of the store: what each holds let go
+    /// (`Stopper::dropped`), and the event with it.
+    pub fn makers_gone(&mut self) {
+        let gone = std::mem::take(&mut *self.events.makers_gone.borrow_mut());
+        for id in gone {
+            if !self.events.held(id) || self.events.has(id) {
+                continue;
+            }
+            let stopper = self.events.get_mut(id).and_then(|e| e.stopper.take());
+            if let Some(mut stopper) = stopper {
+                stopper.dropped(self);
+                if let Some(e) = self.events.get_mut(id) {
+                    e.stopper = Some(stopper);
+                }
+            }
+            self.events.release(id);
+        }
     }
 
     /// [`EventStore::add`] of an event its maker holds. An event made for a player holds the player's object while

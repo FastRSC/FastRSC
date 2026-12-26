@@ -937,6 +937,7 @@ impl GameServer {
             t.event.npcs = self.world.npc_count as i32;
             sink.tick(&t.event);
         }
+        self.world.social.backbone.tick_end();
         self.countdown_after_tick();
         self.world.advance_tick();
         self.logins_tick_done();

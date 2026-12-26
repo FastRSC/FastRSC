@@ -522,16 +522,18 @@ impl Conn {
 
     /// `addBatch` for each of `rows`, then `executeBatch`, of an `INSERT … VALUES (…)` the driver's
     /// `reWriteBatchedInserts` rewrites: the rows go as multi-row inserts, each of a power of two of them, the
-    /// largest first, the row's `(…)` repeated with the parameters numbered on.
+    /// largest first, the row's `(…)` repeated with the parameters numbered on. An insert takes at most
+    /// [`REWRITE_ROWS`] rows, and [`REWRITE_PARAMETERS`] parameters, as pgjdbc's does: one of more could not be sent.
     pub fn insert_batch(&mut self, sql: &str, rows: &[Vec<P>]) -> Result<(), SqlError> {
         if rows.is_empty() {
             return Ok(());
         }
         self.begin()?;
         let per_row = rows[0].len();
+        let most = REWRITE_ROWS.min(REWRITE_PARAMETERS / per_row.max(1)).max(1);
         let mut done = 0;
         while done < rows.len() {
-            let left = rows.len() - done;
+            let left = (rows.len() - done).min(most);
             let take = 1usize << (usize::BITS - 1 - left.leading_zeros());
             let chunk = &rows[done..done + take];
             done += take;
@@ -579,6 +581,10 @@ fn block<T>(
         }
     }
 }
+
+/// The most rows, and parameters, one rewritten insert of [`Conn::insert_batch`] takes.
+pub const REWRITE_ROWS: usize = 128;
+pub const REWRITE_PARAMETERS: usize = 32_767;
 
 /// An insert of one row of `per_row` parameters as pgjdbc rewrites a batch of `rows` of them: after the first
 /// `VALUES (…)` each further row's `,(…)`, the row's own text with its parameters numbered on, then whatever

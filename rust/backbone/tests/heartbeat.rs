@@ -136,3 +136,43 @@ fn a_panic_on_a_store_lane_fails_the_world_fast_and_the_lane_goes_on() {
     store.close();
     node.close();
 }
+
+/// A live beat waits for nothing that follows it: while the work after a beat waits, on a lock or a slow database,
+/// the beats go on, and the work runs again once it is free, for the beats since.
+#[test]
+fn a_live_heartbeat_beats_on_while_the_work_after_a_beat_waits() {
+    let Some(pg) = fixtures::server() else { return };
+    let fresh = fixtures::fresh(&pg);
+    let db = fresh.open("heartbeat follow-up test");
+    let deployment = fixtures::pg(db.clone(), Mode::Live);
+    let node = deployment.register(42, "Follow", fixtures::KIMCHI, false).expect("the world registers");
+    node.set_log(Arc::new(|_| {}));
+    let (release, gate) = channel::<()>();
+    let gate = Mutex::new(gate);
+    let (called, calls) = channel::<()>();
+    let stop = node.after_each_beat(Arc::new(move || {
+        let _ = called.send(());
+        let _ = gate.lock().unwrap().recv_timeout(Duration::from_secs(30));
+    }));
+    let stamp = || {
+        db.tx(|c| {
+            let rows =
+                c.query("SELECT (extract(epoch FROM heartbeat) * 1000)::bigint FROM worlds WHERE number = 42", &[])?;
+            Ok(fastrsc_backbone::sql::get::long(&rows[0], 1)?)
+        })
+        .expect("the heartbeat read")
+    };
+    node.start_heartbeat(Duration::from_millis(100));
+    calls.recv_timeout(Duration::from_secs(10)).expect("the work after the first beat runs");
+    let first = stamp();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while stamp() < first + 500 {
+        assert!(Instant::now() < deadline, "the beats go on while the work after one waits");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    release.send(()).expect("the work released");
+    calls.recv_timeout(Duration::from_secs(10)).expect("the work runs again for the beats since");
+    stop();
+    drop(release);
+    node.close();
+}

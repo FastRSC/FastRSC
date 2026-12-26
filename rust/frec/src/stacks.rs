@@ -134,6 +134,38 @@ pub unsafe fn walk(ip: u64, mut fp: u64, lo: u64, hi: u64, out: &mut [u64]) -> u
     n
 }
 
+unsafe extern "C" {
+    fn _Unwind_Backtrace(
+        trace: extern "C" fn(ctx: *mut libc::c_void, arg: *mut libc::c_void) -> libc::c_int,
+        arg: *mut libc::c_void,
+    ) -> libc::c_int;
+    fn _Unwind_GetIP(ctx: *mut libc::c_void) -> usize;
+}
+
+/// `_URC_NO_REASON` and `_URC_END_OF_STACK`.
+const UNWIND_ON: libc::c_int = 0;
+const UNWIND_DONE: libc::c_int = 5;
+
+extern "C" fn unwound(ctx: *mut libc::c_void, arg: *mut libc::c_void) -> libc::c_int {
+    // SAFETY: `arg` is the `Vec` [`here`] handed over, alive for the walk, and `ctx` the unwinder's own.
+    let (out, ip) = unsafe { (&mut *arg.cast::<Vec<u64>>(), _Unwind_GetIP(ctx)) };
+    if ip == 0 || out.len() == DEPTH {
+        return UNWIND_DONE;
+    }
+    out.push(ip as u64);
+    UNWIND_ON
+}
+
+/// The calling thread's stack, innermost first, at most [`DEPTH`] frames: unwound by the binary's unwind tables, so
+/// it needs no frame pointers, and named later by a [`crate::symbols::Symbolizer`] of the asking thread's, which goes
+/// with what it read.
+pub fn here() -> Vec<u64> {
+    let mut out: Vec<u64> = Vec::with_capacity(DEPTH);
+    // SAFETY: the callback only pushes into `out`, which outlives the call.
+    unsafe { _Unwind_Backtrace(unwound, (&raw mut out).cast()) };
+    out
+}
+
 extern "C" fn handler(sig: libc::c_int, _info: *mut libc::siginfo_t, ctx: *mut libc::c_void) {
     // SAFETY: gettid has no preconditions.
     let tid = unsafe { libc::gettid() };

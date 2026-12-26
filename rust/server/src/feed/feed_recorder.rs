@@ -289,6 +289,8 @@ pub struct FeedRecorder {
     p_cache_writes: Vec<i64>,
     p_cache_bits: Vec<i32>,
     p_look_pending: Vec<bool>,
+    /// Per index: its `Player::appearance_id` at the last sample it was copied in.
+    p_appearance: Vec<i32>,
     /// Per index: what it wore at the last sample it was copied in.
     p_equip: Vec<i32>,
     equip: [i32; 2 * EQUIP_SLOTS],
@@ -395,6 +397,7 @@ impl FeedRecorder {
             p_cache_writes: vec![0; 2048],
             p_cache_bits: vec![0; 2048],
             p_look_pending: vec![false; 2048],
+            p_appearance: vec![0; 2048],
             p_equip: vec![0; 2048 * 2 * EQUIP_SLOTS],
             equip: [0; 2 * EQUIP_SLOTS],
             p_high: 0,
@@ -692,7 +695,9 @@ impl FeedRecorder {
             || p.mob.chat.is_some()
             || self.p_move[i] != p.mob.last_move
             || last[b + 8] != p.iron_man
-            || last[b + 9] != party;
+            || last[b + 9] != party
+            || p.hp_update >= 0
+            || p.mob.projectile.is_some();
         last[b + 7] = self.sample;
         self.projectile(world, &p.mob, p.index, false);
         if !changed {
@@ -701,6 +706,11 @@ impl FeedRecorder {
         let last = &mut self.p_last;
         self.p_who[i] = Some(id);
         self.p_look_pending[i] = false;
+        let events = (if p.hp_update >= 0 { ft::HITS_SHOWN } else { 0 })
+            | (if !fresh && self.p_appearance[i] != p.appearance_id { ft::LOOK_SENT } else { 0 })
+            | (if p.action_bubble >= 0 { ft::BUBBLED } else { 0 })
+            | (if p.mob.projectile.is_some() { ft::SHOT } else { 0 });
+        self.p_appearance[i] = p.appearance_id;
         last[b] = p.mob.x;
         last[b + 1] = p.mob.y;
         last[b + 2] = p.mob.sprite;
@@ -727,7 +737,7 @@ impl FeedRecorder {
             hits,
             max_hits,
             combat: combat_level(world, p),
-            bits: bits | (if fresh { ft::NEW } else { 0 }) | typed(&p.mob),
+            bits: bits | (if fresh { ft::NEW } else { 0 }) | typed(&p.mob) | events,
             group: p.group_id,
             damage: p.mob.damage_update,
             bubble: p.action_bubble,
@@ -1482,6 +1492,7 @@ impl FeedRecorder {
         self.p_cache_writes.resize(to, 0);
         self.p_cache_bits.resize(to, 0);
         self.p_look_pending.resize(to, false);
+        self.p_appearance.resize(to, 0);
         self.p_equip.resize(to * 2 * EQUIP_SLOTS, 0);
     }
 }

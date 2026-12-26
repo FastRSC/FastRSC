@@ -17,14 +17,21 @@ use crate::database::Database;
 use crate::outage::Outage;
 use crate::sql::{Conn, P, SqlError, get};
 use fastrsc_server::persist::{Completion, StoreError};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::mpsc::{Sender, channel};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 pub const CHANNEL: &str = "fastrsc_bus";
 const FETCH: usize = 1000;
+/// The most a live endpoint holds unwritten, in [`size`]'s bytes, before a post waits for the writer: what is
+/// posted is never dropped, and the world that posts faster than the database takes it slows to its pace.
+pub const BACKLOG: usize = 32 << 20;
+/// The most a write's transaction takes, in messages and in [`size`]'s bytes: it holds the sender's row of `worlds`,
+/// which its heartbeat beats on, only as long as one such batch takes.
+pub const WRITE_MESSAGES: usize = 1000;
+pub const WRITE_BYTES: usize = 4 << 20;
 
 /// A reader's batch after its position, with the bus head's prune mark in the same statement: one row with no
 /// message when nothing is there.
@@ -237,6 +244,83 @@ struct Writes {
     batches: i64,
 }
 
+/// A message's share of the backlog: its body and what holds it.
+fn size(m: &Message) -> usize {
+    m.body.len() + std::mem::size_of::<Message>()
+}
+
+/// What was posted and not yet written: the queue the writer takes, in order, and the messages held behind it, each
+/// under its kind, key and scope. `bytes` counts both and the batch the writer took until it is written.
+#[derive(Default)]
+struct Pending {
+    queue: VecDeque<Message>,
+    held: Vec<Message>,
+    held_at: HashMap<(i32, i64, i32), usize>,
+    bytes: usize,
+}
+
+impl Pending {
+    fn post(&mut self, m: Message) {
+        self.release();
+        self.ahead_of_held(m);
+    }
+
+    fn ahead_of_held(&mut self, m: Message) {
+        self.bytes += size(&m);
+        self.queue.push_back(m);
+    }
+
+    /// `m` held: in the place of the one held under its key at its epoch, else after everything held, what was held
+    /// under its key at another epoch queued first.
+    fn hold(&mut self, m: Message) {
+        let k = m.key.expect("a held message is keyed");
+        let at = (m.kind, k.key, k.scope);
+        if let Some(&i) = self.held_at.get(&at) {
+            if self.held[i].key.is_some_and(|h| h.epoch == k.epoch && !h.retire) && !k.retire {
+                self.bytes = self.bytes - size(&self.held[i]) + size(&m);
+                self.held[i] = m;
+                return;
+            }
+            self.release();
+        }
+        self.bytes += size(&m);
+        self.held_at.insert(at, self.held.len());
+        self.held.push(m);
+    }
+
+    /// What is held, queued in its order; whether there was any.
+    fn release(&mut self) -> bool {
+        if self.held.is_empty() {
+            return false;
+        }
+        self.queue.extend(self.held.drain(..));
+        self.held_at.clear();
+        true
+    }
+
+    /// The queue's first [`WRITE_MESSAGES`] messages and [`WRITE_BYTES`] bytes, one at least, for the writer, their
+    /// bytes counted until [`Pending::written`]. A queue taken whole is left a new one, so a spike's capacity goes
+    /// with it.
+    fn take(&mut self) -> Vec<Message> {
+        let (mut n, mut bytes) = (0, 0);
+        for m in &self.queue {
+            if n == WRITE_MESSAGES || n > 0 && bytes + size(m) > WRITE_BYTES {
+                break;
+            }
+            n += 1;
+            bytes += size(m);
+        }
+        if n == self.queue.len() {
+            return Vec::from(std::mem::take(&mut self.queue));
+        }
+        self.queue.drain(..n).collect()
+    }
+
+    fn written(&mut self, batch: &[Message]) {
+        self.bytes -= batch.iter().map(size).sum::<usize>();
+    }
+}
+
 /// The reader's place: the last id read, and after a resync the snapshot's head, up to which keyed messages are in
 /// the snapshot (`fetchLock`).
 struct Place {
@@ -251,7 +335,9 @@ struct Inner {
     nanos: Nanos,
     world: i32,
     instance: i64,
-    pending: Mutex<VecDeque<Message>>,
+    pending: Mutex<Pending>,
+    /// Rung when the writer has written a batch, for a post waiting for room in the backlog.
+    room: Condvar,
     writes: Mutex<Writes>,
     arrived: Mutex<VecDeque<Delivery>>,
     scheduled: AtomicBool,
@@ -331,7 +417,8 @@ impl PgEndpoint {
             nanos: bus.nanos.clone(),
             world,
             instance,
-            pending: Mutex::new(VecDeque::new()),
+            pending: Mutex::new(Pending::default()),
+            room: Condvar::new(),
             writes: Mutex::new(Writes { unwritten: Vec::new(), unwritten_number: 0, batches: 0 }),
             arrived: Mutex::new(VecDeque::new()),
             scheduled: AtomicBool::new(false),
@@ -348,6 +435,18 @@ impl PgEndpoint {
             read_outage: Outage::stderr(&format!("bus reader of world {world}")),
         });
         PgEndpoint { inner, joined, writer: Worker::start(format!("bus writer {world}")) }
+    }
+
+    /// Live: the writer woken for what was queued, unless it is already due to run.
+    fn schedule(&self) {
+        let i = &self.inner;
+        if i.mode == Mode::Live && !i.scheduled.swap(true, Ordering::SeqCst) {
+            let inner = i.clone();
+            self.writer.execute(Box::new(move || {
+                inner.scheduled.store(false, Ordering::SeqCst);
+                inner.write_live();
+            }));
+        }
     }
 
     fn start_reader(&self) {
@@ -385,7 +484,9 @@ impl Inner {
                         let mut w = lock(&self.writes);
                         self.write_outage
                             .line(&format!("the database refused {}, dropped: {e}", describe(&w.unwritten)));
-                        w.unwritten = Vec::new();
+                        let dropped = std::mem::take(&mut w.unwritten);
+                        drop(w);
+                        self.written(&dropped);
                         continue;
                     }
                     std::thread::sleep(Duration::from_millis(backoff));
@@ -395,15 +496,15 @@ impl Inner {
         }
     }
 
-    /// Writes the failed batch, or else everything pending, in one transaction; false when there was nothing. The
-    /// batch's number goes to the sender's row in the same transaction, under the row lock the reaper takes: asked
-    /// again after a commit whose answer was lost, a batch whose number is there landed, and is not written twice.
+    /// Writes the failed batch, or else the next of what is pending ([`Pending::take`]), in one transaction; false
+    /// when there was nothing. The batch's number goes to the sender's row in the same transaction, under the row lock
+    /// the reaper takes: asked again after a commit whose answer was lost, a batch whose number is there landed, and
+    /// is not written twice.
     fn write_once(&self) -> Result<bool, StoreError> {
         let (batch, number) = {
             let mut w = lock(&self.writes);
             if w.unwritten.is_empty() {
-                let batch: Vec<Message> = lock(&self.pending).drain(..).collect();
-                w.unwritten = batch;
+                w.unwritten = lock(&self.pending).take();
                 if !w.unwritten.is_empty() {
                     w.batches += 1;
                     w.unwritten_number = w.batches;
@@ -434,12 +535,41 @@ impl Inner {
                 None => false,
             })
         })?;
-        lock(&self.writes).unwritten = Vec::new();
+        let written = std::mem::take(&mut lock(&self.writes).unwritten);
         if !up {
             self.fenced.store(true, Ordering::SeqCst);
-            lock(&self.pending).clear();
+            *lock(&self.pending) = Pending::default();
+            self.room.notify_all();
+        } else {
+            self.written(&written);
         }
         Ok(true)
+    }
+
+    /// `batch` is off the backlog: written, or dropped as the database refused it.
+    fn written(&self, batch: &[Message]) {
+        lock(&self.pending).written(batch);
+        self.room.notify_all();
+    }
+
+    /// `queue` run on what is pending, live once the backlog has room; nothing once this endpoint can write no more.
+    /// Whether it queued anything for the writer.
+    fn queue(&self, queue: impl FnOnce(&mut Pending) -> bool) -> bool {
+        let stopped = || self.fenced.load(Ordering::SeqCst) || self.closed.load(Ordering::SeqCst);
+        if stopped() {
+            return false;
+        }
+        let mut p = lock(&self.pending);
+        if self.mode == Mode::Live {
+            while p.bytes >= BACKLOG && !stopped() {
+                p = self
+                    .room
+                    .wait_timeout(p, Duration::from_millis(100))
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .0;
+            }
+        }
+        queue(&mut p)
     }
 
     /// Reads everything after the position, in batches, resyncing first when what it needs was pruned, as the first
@@ -601,18 +731,41 @@ impl Endpoint for PgEndpoint {
     }
 
     fn post(&self, m: Message) {
-        let i = &self.inner;
-        if i.fenced.load(Ordering::SeqCst) || i.closed.load(Ordering::SeqCst) {
-            return;
+        if self.inner.queue(|p| {
+            p.post(m);
+            true
+        }) {
+            self.schedule();
         }
-        lock(&i.pending).push_back(m);
-        if i.mode == Mode::Live && !i.scheduled.swap(true, Ordering::SeqCst) {
-            let inner = i.clone();
-            self.writer.execute(Box::new(move || {
-                inner.scheduled.store(false, Ordering::SeqCst);
-                inner.write_live();
-            }));
+    }
+
+    fn hold(&self, m: Message) {
+        if self.inner.mode == Mode::Stepped {
+            return self.post(m);
         }
+        self.inner.queue(|p| {
+            p.hold(m);
+            false
+        });
+    }
+
+    fn post_ahead_of_held(&self, m: Message) {
+        if self.inner.queue(|p| {
+            p.ahead_of_held(m);
+            true
+        }) {
+            self.schedule();
+        }
+    }
+
+    fn release(&self) {
+        if self.inner.queue(Pending::release) {
+            self.schedule();
+        }
+    }
+
+    fn backlog(&self) -> usize {
+        lock(&self.inner.pending).bytes
     }
 
     fn post_within(&self, c: &mut Conn, m: &Message) -> Result<bool, SqlError> {
@@ -641,10 +794,12 @@ impl Endpoint for PgEndpoint {
             i.boundary_interval.store((now - last).clamp(50_000_000, 2_000_000_000), Ordering::SeqCst);
         }
         i.last_boundary.store(now, Ordering::SeqCst);
-        lock(&i.arrived).drain(..).collect()
+        // Taken whole, so a backlog's capacity goes with it.
+        std::mem::take(&mut *lock(&i.arrived)).into()
     }
 
     fn flush(&self) -> Completion<()> {
+        lock(&self.inner.pending).release();
         let (done, out) = Completion::pair();
         let inner = self.inner.clone();
         let job: Job = Box::new(move || {
@@ -711,6 +866,7 @@ impl Endpoint for PgEndpoint {
 
     fn close(&self) {
         self.inner.closed.store(true, Ordering::SeqCst);
+        self.inner.room.notify_all();
         self.writer.shutdown();
     }
 }

@@ -79,9 +79,17 @@ struct Beat {
     last_beat: Instant,
 }
 
+/// What the live beats have asked of their follow-up thread: the count of the last beat that reached the database.
+struct Follow {
+    due: u64,
+}
+
 struct State {
     log: Mutex<Log>,
     beat: Mutex<Beat>,
+    /// Wakes the follow-up thread at a beat that reached the database, at a fence and at a close.
+    follow: (Mutex<Follow>, Condvar),
+    following: Mutex<Option<std::thread::JoinHandle<()>>>,
     fenced: AtomicBool,
     closed: AtomicBool,
     /// Wakes the heartbeat's sleep at a close.
@@ -139,6 +147,8 @@ impl Node {
         let state = Arc::new(State {
             log: Mutex::new(Arc::new(|line| eprintln!("{line}"))),
             beat: Mutex::new(Beat { line, beats: 0, last_beat: now }),
+            follow: (Mutex::new(Follow { due: 0 }), Condvar::new()),
+            following: Mutex::new(None),
             fenced: AtomicBool::new(false),
             closed: AtomicBool::new(false),
             wake: (Mutex::new(()), Condvar::new()),
@@ -230,10 +240,11 @@ impl Node {
 
     /// One heartbeat: this instance's, then a sweep that reaps every other instance whose heartbeat has gone stale,
     /// and every hundredth beat the bus's pruning. A live heartbeat sweeps only once its world has beaten on time for
-    /// an expiry, and starts a pass of the partitions' upkeep at its first beat, at every hundredth and when the wall
-    /// clock's day has changed. The worlds this beat reaped.
+    /// an expiry, and hands the rest to its follow-up thread ([`Node::follow_up`]), which waits on other connections
+    /// and locks than the beat's. The worlds this beat reaped.
     pub fn heartbeat(&self) -> Result<Vec<i32>, StoreError> {
         let (number, instance) = (self.number, self.instance);
+        let live = lock(&self.state.every).is_some();
         let mut beat = lock(&self.state.beat);
         let up = beat.line.tx(|c| {
             // A beat lost to a crash of the database is a second older, against an expiry of many (docs/schema.md
@@ -249,9 +260,8 @@ impl Node {
             return Ok(Vec::new());
         }
         drop(beat);
-        let after: Vec<_> = lock(&self.state.after_beats).iter().map(|(_, f)| f.clone()).collect();
-        for f in after {
-            f();
+        if !live {
+            self.after_beat();
         }
         let mut beat = lock(&self.state.beat);
         let interval = *lock(&self.state.every);
@@ -273,17 +283,73 @@ impl Node {
         self.state.reaped_total.fetch_add(reaped.len() as u64, Ordering::SeqCst);
         beat.beats += 1;
         let beats = beat.beats;
+        if live {
+            drop(beat);
+            let (m, wake) = &self.state.follow;
+            lock(m).due = beats;
+            wake.notify_all();
+            return Ok(reaped);
+        }
         if beats.is_multiple_of(100) && self.deployment.bus().in_database() {
-            let keep = self.deployment.bus_retention();
-            beat.line.tx(|c| Ok(crate::bus::pg_bus::prune(c, keep)?))?;
-        }
-        if interval.is_some() {
-            self.upkeep(beats % 100 == 1);
-        }
-        if interval.is_some() && self.deployment.bus().in_database() {
-            self.bus_lag(&mut beat)?;
+            self.prune(&mut beat.line)?;
         }
         Ok(reaped)
+    }
+
+    /// What runs after each beat that reached the database ([`Node::after_each_beat`]).
+    fn after_beat(&self) {
+        let after: Vec<_> = lock(&self.state.after_beats).iter().map(|(_, f)| f.clone()).collect();
+        for f in after {
+            f();
+        }
+    }
+
+    fn prune(&self, line: &mut Own) -> Result<(), StoreError> {
+        let keep = self.deployment.bus_retention();
+        line.tx(|c| Ok(crate::bus::pg_bus::prune(c, keep)?)).map(|_| ())
+    }
+
+    /// Live: what the beats after `done` up to `beats` start, on the follow-up thread's own connection: what runs
+    /// after each beat, the bus's pruning if one of them was a hundredth, a pass of the partitions' upkeep if one was
+    /// the first of a hundred or the wall clock's day has changed, and the bus's lag. A beat while this runs is
+    /// followed up after it, with every other beat since.
+    fn follow_up(&self, line: &mut Own, done: u64, beats: u64) -> Result<(), StoreError> {
+        let any = |rem: u64| (done + 1..=beats).any(|b| b % 100 == rem);
+        self.after_beat();
+        let pg = self.deployment.bus().in_database();
+        if pg && any(0) {
+            self.prune(line)?;
+        }
+        self.upkeep(any(1));
+        if pg {
+            self.bus_lag(line)?;
+        }
+        Ok(())
+    }
+
+    /// Live: follows the beats up until the node closes or the world is fenced, an outage left to the beats to log.
+    fn follow_live(&self, line: &mut Own) {
+        let stopped = || self.state.closed.load(Ordering::SeqCst) || self.state.fenced.load(Ordering::SeqCst);
+        let mut done = 0;
+        loop {
+            let beats = {
+                let (m, wake) = &self.state.follow;
+                let mut f = lock(m);
+                while f.due == done && !stopped() {
+                    f = wake.wait(f).unwrap_or_else(std::sync::PoisonError::into_inner);
+                }
+                if stopped() {
+                    return;
+                }
+                f.due
+            };
+            if let Err(e) = self.follow_up(line, done, beats)
+                && !Outage::out_of_reach(&e)
+            {
+                self.state.outage.line(&format!("a beat's follow-up failed: {e}"));
+            }
+            done = beats;
+        }
     }
 
     /// A pass of the partitions' upkeep on a thread of its own, so a closed day's index, which reads the whole day,
@@ -359,13 +425,13 @@ impl Node {
     }
 
     /// The messages for this world past what its bus reader has read: how many, and how long the oldest has waited.
-    fn bus_lag(&self, beat: &mut Beat) -> Result<(), StoreError> {
+    fn bus_lag(&self, line: &mut Own) -> Result<(), StoreError> {
         let through = self.endpoint.read_through();
         if through < 0 {
             return Ok(());
         }
         let number = self.number;
-        let (messages, lag) = beat.line.tx(|c| {
+        let (messages, lag) = line.tx(|c| {
             let rows = c.query(
                 "SELECT count(*), coalesce(extract(epoch FROM now() - min(posted_at)), 0) FROM bus_messages WHERE id > ? AND (to_world = -1 OR (to_world = 0 OR to_world = ?) AND from_world <> ?)",
                 &[P::Long(through), P::Int(number), P::Int(number)],
@@ -413,8 +479,8 @@ impl Node {
         Ok(numbers)
     }
 
-    /// `then` after each beat that reached the database, on the heartbeat's thread, until the returned stop runs:
-    /// for work that waits for the database to answer again, which must not block the beat.
+    /// `then` after each beat that reached the database, until the returned stop runs: for work that waits for the
+    /// database to answer again. A live heartbeat runs it on its follow-up thread, so it never holds up a beat.
     pub fn after_each_beat(&self, then: Arc<dyn Fn() + Send + Sync>) -> impl Fn() + Send + Sync + 'static {
         let number = self.state.after_beat_numbers.fetch_add(1, Ordering::SeqCst);
         lock(&self.state.after_beats).push((number, then));
@@ -442,14 +508,29 @@ impl Node {
             .spawn(move || {
                 node.beat_live(every);
                 lock(&node.state.beat).line.close();
+                let (m, wake) = &node.state.follow;
+                let _guard = lock(m);
+                wake.notify_all();
             })
             .expect("the heartbeat's thread");
         *lock(&self.state.beating) = Some(thread);
+        let node = self.clone();
+        let mut line = self.db().own(&format!("heartbeat follow-up {}", self.number), None);
+        let thread = std::thread::Builder::new()
+            .name(format!("beat follow-up {}", self.number))
+            .spawn(move || {
+                node.follow_live(&mut line);
+                line.close();
+            })
+            .expect("the heartbeat's follow-up thread");
+        *lock(&self.state.following) = Some(thread);
     }
 
-    /// Beats every `every` until the node closes or the world is fenced.
+    /// Beats every `every` until the node closes or the world is fenced, each beat due an interval after the one
+    /// before began, however long that one's sweep and upkeep took.
     fn beat_live(&self, every: Duration) {
         while !self.state.closed.load(Ordering::SeqCst) && !self.state.fenced.load(Ordering::SeqCst) {
+            let began = Instant::now();
             match self.heartbeat() {
                 Ok(_) => {
                     self.state.outage.reached();
@@ -471,7 +552,10 @@ impl Node {
             if self.state.closed.load(Ordering::SeqCst) {
                 return;
             }
-            let _ = wake.wait_timeout(guard, every);
+            let left = every.saturating_sub(began.elapsed());
+            if !left.is_zero() {
+                let _ = wake.wait_timeout(guard, left);
+            }
         }
     }
 
@@ -488,12 +572,19 @@ impl Node {
             let _guard = lock(&self.state.wake.0);
             self.state.wake.1.notify_all();
         }
+        {
+            let _guard = lock(&self.state.follow.0);
+            self.state.follow.1.notify_all();
+        }
         match lock(&self.state.beating).take() {
             // The thread closes its connection as it ends.
             Some(t) => {
                 let _ = t.join();
             }
             None => lock(&self.state.beat).line.close(),
+        }
+        if let Some(t) = lock(&self.state.following).take() {
+            let _ = t.join();
         }
         if !self.fenced() {
             let (number, instance) = (self.number, self.instance);

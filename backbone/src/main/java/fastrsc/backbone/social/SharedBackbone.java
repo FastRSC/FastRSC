@@ -398,10 +398,20 @@ public final class SharedBackbone implements Backbone {
         if (of != null) {
             for (Map.Entry<Integer, RemotePeer> e : of.entrySet()) {
                 if (e.getKey() != realmId) {
-                    deliver(e.getValue(), n);
+                    // The change reaches only the world of the name's session in another realm, which applies it to its
+                    // own player of the name, the one it reads in place of this world's: it reads nothing this world
+                    // holds, and may pass it.
+                    RemotePeer r = e.getValue();
+                    endpoint.postAheadOfHeld(Message.of(r.world().number(), Wire.NOTICE_ONE, Wire.notice(r.usernameHash(), n)));
                 }
             }
         }
+    }
+
+    /** The tick's held presences, to the bus. */
+    @Override
+    public void tickEnd() {
+        endpoint.release();
     }
 
     private void deliver(Peer session, Notice n) {
@@ -432,6 +442,7 @@ public final class SharedBackbone implements Backbone {
             clans.settle();
         }
         sweep();
+        endpoint.release();
     }
 
     /**
@@ -833,7 +844,15 @@ public final class SharedBackbone implements Backbone {
             return;
         }
         sent.put(hash, now);
-        endpoint.post(Message.of(Message.EVERY_WORLD, Wire.PRESENCE, Wire.presence(now)).keyed(hash, realmId, now.epoch(), false));
+        Message m = Message.of(Message.EVERY_WORLD, Wire.PRESENCE, Wire.presence(now)).keyed(hash, realmId, now.epoch(), false);
+        // Sent again within its session, it changes only what every other world keeps of this world's player: two in a
+        // row leave a world with the later, so the bus may write the later alone (Endpoint.hold). The first of a session
+        // goes as it is: it can bring the player online elsewhere.
+        if (was != null && was.epoch() == now.epoch()) {
+            endpoint.hold(m);
+        } else {
+            endpoint.post(m);
+        }
     }
 
     /** A player of another world, as its presence last read. */

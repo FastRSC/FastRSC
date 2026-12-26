@@ -1,6 +1,7 @@
 //! `fastrsc.backbone.bus.Endpoint`: one world's place on the bus, and `Endpoint.Bus`, a bus's transport for every world
 //! it serves. Posts keep their order; deliveries come in the bus's order, which every world sees the same. The game
-//! thread posts and takes what has arrived at its tick boundary; nothing here blocks it.
+//! thread posts and takes what has arrived at its tick boundary; nothing here blocks it, except a post while the
+//! bus is a bounded backlog behind it (`PgBus`), which waits for room.
 //!
 //! Live, writes and reads run in the background, a reader woken by a doorbell or a poll. Stepped (lockstep tests),
 //! nothing moves until the host calls [`Endpoint::flush`] and [`Endpoint::catch_up`], so every world sees the same
@@ -58,8 +59,31 @@ pub trait Endpoint: Send + Sync {
     /// What the bus kept when this endpoint joined, and the id it follows from.
     fn joined(&self) -> &Snapshot;
 
-    /// Queues `m` to be written after everything posted before it. Any thread.
+    /// Queues `m` to be written after everything posted before it, and after what is held. Any thread.
     fn post(&self, m: Message);
+
+    /// Queues `m`, a keyed message that replaces what the bus keeps under its key at the epoch of the one before it
+    /// (a presence sent again within its session), to be written after everything posted before it. Live, it is held
+    /// until the next post or [`Endpoint::release`], and a later hold under the same key and epoch takes its place,
+    /// keeping its turn: a world applying the two with nothing between them is left with the later alone. Stepped,
+    /// it is posted as it is.
+    fn hold(&self, m: Message) {
+        self.post(m);
+    }
+
+    /// Queues `m` after everything posted before it but ahead of what is held: for a message whose receivers read
+    /// nothing what is held changes.
+    fn post_ahead_of_held(&self, m: Message) {
+        self.post(m);
+    }
+
+    /// What is held, queued in the order it was held. The game thread, at the end of its tick.
+    fn release(&self) {}
+
+    /// The bytes posted and held that the bus has yet to write; 0 on a bus that writes at once.
+    fn backlog(&self) -> usize {
+        0
+    }
 
     /// Writes `m` as part of the open transaction on `c`, when the bus lives in that database, so it is on the bus
     /// exactly when the transaction commits. False when it does not: the caller posts it after the commit.

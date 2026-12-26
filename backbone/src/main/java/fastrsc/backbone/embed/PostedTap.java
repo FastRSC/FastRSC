@@ -51,6 +51,32 @@ final class PostedTap implements Endpoint {
     }
 
     @Override
+    public void hold(Message m) {
+        synchronized (posted) {
+            posted.add(m);
+        }
+        inner.hold(m);
+    }
+
+    @Override
+    public void postAheadOfHeld(Message m) {
+        synchronized (posted) {
+            posted.add(m);
+        }
+        inner.postAheadOfHeld(m);
+    }
+
+    @Override
+    public void release() {
+        inner.release();
+    }
+
+    @Override
+    public long backlog() {
+        return inner.backlog();
+    }
+
+    @Override
     public boolean postWithin(Connection c, Message m) throws SQLException {
         boolean written = inner.postWithin(c, m);
         if (written) {

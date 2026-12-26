@@ -464,7 +464,7 @@ public final class PgCharacterStore implements WorldStore {
         final Database.Own line;
         /** The lazy commits on this lane not yet known durable, in commit order. Lane thread only. */
         private final java.util.ArrayDeque<Lazy> unflushed = new java.util.ArrayDeque<>();
-        /** Whether {@link #unflushed} holds any, for the heartbeat's thread; and whether a reading of the log is queued. */
+        /** Whether {@link #unflushed} holds any, for the beats' follow-up; and whether a reading of the log is queued. */
         private volatile boolean anyLazy;
         private final java.util.concurrent.atomic.AtomicBoolean reading = new java.util.concurrent.atomic.AtomicBoolean();
 

@@ -43,9 +43,9 @@ pub struct Thrown {
     pub frames: Option<Frames>,
 }
 
-/// A backtrace's frames, captured and not yet named.
+/// A backtrace's return addresses, captured and not yet named.
 #[derive(Clone)]
-pub struct Frames(Arc<std::backtrace::Backtrace>);
+pub struct Frames(Arc<Vec<u64>>);
 
 impl std::fmt::Debug for Frames {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -74,15 +74,16 @@ impl Thrown {
         Thrown { signature: format!("panic@{at}"), trace: format!("panicked at {at}:\n{message}\n"), frames }
     }
 
-    /// The trace with its frames named: off the game thread.
+    /// The trace with its frames named: off the game thread. The debug information read to name them goes with
+    /// the report, as a stall report's does.
     pub fn text(&self) -> String {
         let mut text = self.trace.clone();
-        if let Some(Frames(b)) = &self.frames {
-            let named = b.to_string();
+        if let Some(Frames(frames)) = &self.frames {
+            let named = fastrsc_frec::symbols::Symbolizer::of_process().stack_lines(frames);
             if !named.is_empty() {
                 text.push_str("stack backtrace:\n");
-                text.push_str(&named);
-                if !named.ends_with('\n') {
+                for line in named {
+                    text.push_str(&line);
                     text.push('\n');
                 }
             }
@@ -98,9 +99,9 @@ thread_local! {
 
 pub use crate::fault::panic_message;
 
-/// From now on each panic keeps where it was raised and its frames for [`Thrown::panic`] on its thread, then goes on
-/// to the hook before, unless `RUST_BACKTRACE` asks that hook to name a backtrace of its own, on the panicking thread:
-/// then the panic's place and message alone go to standard error. Once a process.
+/// From now on each panic keeps where it was raised and its return addresses for [`Thrown::panic`] on its thread, then
+/// goes on to the hook before, unless `RUST_BACKTRACE` asks that hook to name a backtrace of its own, on the
+/// panicking thread: then the panic's place and message alone go to standard error. Once a process.
 pub fn keep_panic_traces() {
     static KEPT: OnceLock<()> = OnceLock::new();
     KEPT.get_or_init(|| {
@@ -108,7 +109,7 @@ pub fn keep_panic_traces() {
         let names_its_own = std::env::var("RUST_BACKTRACE").is_ok_and(|v| v != "0");
         std::panic::set_hook(Box::new(move |info| {
             let at = info.location().map_or_else(|| "?".to_string(), ToString::to_string);
-            let frames = Frames(Arc::new(std::backtrace::Backtrace::force_capture()));
+            let frames = Frames(Arc::new(fastrsc_frec::stacks::here()));
             LAST_PANIC.with(|l| *l.borrow_mut() = Some((at.clone(), Some(frames))));
             if names_its_own {
                 let thread = std::thread::current();

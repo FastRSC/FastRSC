@@ -136,6 +136,20 @@ final class FeedTick {
     static final int SHARES_LOOT = 1024;
     /** A player not logged in ({@code Player.loggedIn} false), which no view shows. */
     static final int LOGGED_OUT = 2048;
+    /**
+     * A player's hits sent this tick to those who see it, apart from a hit's damage: a party member's restore
+     * ({@code Player.hpUpdate}). An event of its tick, in {@link #P_BITS} alone.
+     */
+    static final int HITS_SHOWN = 4096;
+    /**
+     * A player whose appearance id moved since its last sample ({@code Player.appearanceId}): the viewers that hold it are
+     * sent its appearance. An event of its tick, in {@link #P_BITS} alone.
+     */
+    static final int LOOK_SENT = 8192;
+    /** A player with an action bubble this tick ({@code Player.actionBubble}). An event of its tick, in {@link #P_BITS} alone. */
+    static final int BUBBLED = 16384;
+    /** A player with a projectile this tick ({@code Player.projectile}). An event of its tick, in {@link #P_BITS} alone. */
+    static final int SHOT = 32768;
 
     // ---- a chat line's bits ----
     static final int LINE = 1;

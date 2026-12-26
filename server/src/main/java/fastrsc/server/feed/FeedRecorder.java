@@ -136,6 +136,8 @@ public final class FeedRecorder {
     private long[] pCacheWrites = new long[2048];
     private int[] pCacheBits = new int[2048];
     private boolean[] pLookPending = new boolean[2048];
+    /** Per index: its {@code Player.appearanceId} at the last sample it was copied in. */
+    private int[] pAppearance = new int[2048];
     /** Per index: what it wore at the last sample it was copied in, as {@link FeedTick#P_EQUIP} holds it. */
     private int[] pEquip = new int[2048 * 2 * FeedTick.EQUIP_SLOTS];
     private final int[] equip = new int[2 * FeedTick.EQUIP_SLOTS];
@@ -544,7 +546,8 @@ public final class FeedRecorder {
         String line = overhead(p);
         boolean changed = look || gear || last[b] != p.x || last[b + 1] != p.y || last[b + 2] != p.sprite || last[b + 3] != hits
                 || last[b + 4] != maxHits || last[b + 5] != p.groupId || last[b + 6] != bits || p.damageUpdate != Mob.NO_DAMAGE
-                || p.actionBubble >= 0 || p.chat != null || pMove[i] != p.lastMove || last[b + 8] != p.ironMan || last[b + 9] != party;
+                || p.actionBubble >= 0 || p.chat != null || pMove[i] != p.lastMove || last[b + 8] != p.ironMan || last[b + 9] != party
+                || p.hpUpdate >= 0 || p.projectile != null;
         last[b + 7] = sample;
         projectile(p, false);
         if (!changed) {
@@ -552,6 +555,9 @@ public final class FeedRecorder {
         }
         pWho[i] = p;
         pLookPending[i] = false;
+        int events = (p.hpUpdate >= 0 ? FeedTick.HITS_SHOWN : 0) | (!fresh && pAppearance[i] != p.appearanceId ? FeedTick.LOOK_SENT : 0)
+                | (p.actionBubble >= 0 ? FeedTick.BUBBLED : 0) | (p.projectile != null ? FeedTick.SHOT : 0);
+        pAppearance[i] = p.appearanceId;
         last[b] = p.x;
         last[b + 1] = p.y;
         last[b + 2] = p.sprite;
@@ -574,7 +580,7 @@ public final class FeedRecorder {
         r[o + FeedTick.P_HITS] = hits;
         r[o + FeedTick.P_MAX_HITS] = maxHits;
         r[o + FeedTick.P_COMBAT] = combatLevel(p);
-        r[o + FeedTick.P_BITS] = bits | (fresh ? FeedTick.NEW : 0) | typed(p);
+        r[o + FeedTick.P_BITS] = bits | (fresh ? FeedTick.NEW : 0) | typed(p) | events;
         r[o + FeedTick.P_GROUP] = p.groupId;
         r[o + FeedTick.P_DAMAGE] = p.damageUpdate;
         r[o + FeedTick.P_BUBBLE] = p.actionBubble;
@@ -1469,6 +1475,7 @@ public final class FeedRecorder {
         pCacheWrites = java.util.Arrays.copyOf(pCacheWrites, to);
         pCacheBits = java.util.Arrays.copyOf(pCacheBits, to);
         pLookPending = java.util.Arrays.copyOf(pLookPending, to);
+        pAppearance = java.util.Arrays.copyOf(pAppearance, to);
         pEquip = java.util.Arrays.copyOf(pEquip, to * 2 * FeedTick.EQUIP_SLOTS);
     }
 }

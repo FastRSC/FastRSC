@@ -39,6 +39,13 @@ pub const RESPAWNING: i32 = 16;
 pub const MOVED: i32 = 16;
 pub const SHARES_LOOT: i32 = 32;
 pub const LOGGED_OUT: i32 = 64;
+/// A player's events of its tick, among its state flags, which carry them in a tick that has them whether its state
+/// changed or not: its hits sent to those who see it apart from a hit (a party member's restore), its appearance sent to
+/// those who hold it, its action bubble, its projectile: what puts it in its viewers' player updates.
+pub const HITS_SHOWN: i32 = 128;
+pub const LOOK_SENT: i32 = 256;
+pub const BUBBLED: i32 = 512;
+pub const SHOT: i32 = 1024;
 
 /// A chat line's flags: muted, said by a plugin, said to a player or to an NPC (an index follows), from Tutorial
 /// Island.
@@ -296,7 +303,8 @@ impl EngineWire {
         }
         tile(out, f, parts);
         if parts & STATE != 0 {
-            out.u8(f[3] & 0xFF).u8(((f[3] as u32) >> 8) as i32 & 0xFF).u8(((f[3] as u32) >> 16) as i32);
+            out.var(i64::from((f[3] & 0xFF) | player_events(r.bits)));
+            out.u8(((f[3] as u32) >> 8) as i32 & 0xFF).u8(((f[3] as u32) >> 16) as i32);
             out.var(i64::from(f[5] as u32));
         }
         if parts & HITS != 0 {
@@ -375,7 +383,9 @@ impl EngineWire {
             let i = r.index as usize;
             EngineWire::player(r, &mut self.f);
             let r#move = r.last_move;
-            let parts = parts(&m, &self.f, i, r.bits & ft::NEW != 0, r#move) | events(r.line, r.damage);
+            let parts = parts(&m, &self.f, i, r.bits & ft::NEW != 0, r#move)
+                | events(r.line, r.damage)
+                | (if player_events(r.bits) != 0 { STATE } else { 0 });
             if parts != 0 {
                 let written = if parts & NEW != 0 { r#move } else { r#move.wrapping_sub(m.r#move[i]) };
                 EngineWire::write_player(&mut self.rec, &self.f, r, parts, written);
@@ -535,6 +545,14 @@ fn player_flags(bits: i32) -> i32 {
         | (if bits & ft::MOVED != 0 { MOVED } else { 0 })
         | (if bits & ft::SHARES_LOOT != 0 { SHARES_LOOT } else { 0 })
         | (if bits & ft::LOGGED_OUT != 0 { LOGGED_OUT } else { 0 })
+}
+
+/// A player's events among its state flags, of its row's bits.
+fn player_events(bits: i32) -> i32 {
+    (if bits & ft::HITS_SHOWN != 0 { HITS_SHOWN } else { 0 })
+        | (if bits & ft::LOOK_SENT != 0 { LOOK_SENT } else { 0 })
+        | (if bits & ft::BUBBLED != 0 { BUBBLED } else { 0 })
+        | (if bits & ft::SHOT != 0 { SHOT } else { 0 })
 }
 
 /// A chat line's flags as written, of a row's line bits; -1 for no line.

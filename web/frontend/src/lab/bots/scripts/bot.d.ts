@@ -561,9 +561,9 @@ interface PlayerFilters {
     /** In a fight. */
     inCombat?: boolean;
     /**
-     * Its health, as the last hit the bot saw it take since it came into
-     * view showed, at most this percent of its full; one the bot saw take no
-     * hit is not answered.
+     * Its health, as the last hit the bot saw it take, or its party's hits
+     * shown, since it came into view showed, at most this percent of its
+     * full; one the bot was shown no hits of is not answered.
      */
     maxHitsPercent?: number;
     /** Not on the bot's friends list. */

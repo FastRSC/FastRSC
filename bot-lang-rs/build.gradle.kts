@@ -86,6 +86,8 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
             "../server/src/test/resources/fastrsc/server/net/engine-link-vectors.txt",
             // The views of a crowd as the server makes them (engine/src/seen.rs).
             "../server/src/test/resources/fastrsc/server/view/engine-crowd-vectors.txt",
+            // A seat's link beside what its client was shown (engine/src/fleet/tests/shown.rs).
+            "../server/src/test/resources/fastrsc/server/hosted-shown-vectors.txt.gz",
         )
             .withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)

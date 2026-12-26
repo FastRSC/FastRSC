@@ -15,13 +15,13 @@ use crate::eng::rt::detached::{self, Draw};
 use crate::eng::{handles, world};
 use crate::fault::Result;
 use crate::handle::{Handle, HandleType};
-use fastrsc_server::event::{Body, Dedup, EventId, GameEvent, Stopper};
+use fastrsc_server::event::{Body, Dedup, EventId, GameEvent, Listing, Stopper};
 use fastrsc_server::fault::Fault as EngineFault;
 use fastrsc_server::model::{GameWorld, MobRef, PlayerId};
 use fastrsc_server::rng::StreamId;
 use std::any::Any;
-use std::cell::Cell;
-use std::rc::Rc;
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
 
 /// What the event's class overrides.
 pub(crate) enum Run {
@@ -96,8 +96,49 @@ pub(crate) struct Made {
     held: std::cell::RefCell<Vec<MobRef>>,
     /// The fields of a class of the facade's own.
     facade: Option<Rc<dyn Any>>,
-    /// The regions the event was made under, which its body holds while the store keeps it.
-    regions: Vec<std::rc::Weak<crate::regions::Region>>,
+    /// The regions the event was made under, which it holds while the store keeps it.
+    pub(crate) lifetime: Rc<Lifetime>,
+}
+
+/// The regions an event was made under, and so what content made that its run reads: held while the store keeps
+/// the event, or while an add of it waits; else content alone keeps them, and they go once it is done with them, as
+/// Java's collector takes what nothing reaches.
+pub(crate) struct Lifetime {
+    regions: Vec<Weak<crate::regions::Region>>,
+    held: RefCell<Vec<Rc<crate::regions::Region>>>,
+}
+
+impl Lifetime {
+    /// The regions still here, for the event's run or its stop.
+    fn alive(&self) -> Vec<Rc<crate::regions::Region>> {
+        self.regions.iter().filter_map(Weak::upgrade).collect()
+    }
+}
+
+impl Listing for Lifetime {
+    fn listed(&self, in_store: bool) {
+        if !in_store {
+            // Out of the borrow: a region let go here may free objects whose own drops reach this one.
+            let held = std::mem::take(&mut *self.held.borrow_mut());
+            drop(held);
+        } else if self.held.borrow().is_empty() {
+            *self.held.borrow_mut() = self.alive();
+        }
+    }
+}
+
+/// What content keeps of an event it made, an object of the region the event was made in: it goes with the
+/// region, after which nothing of content's reaches the event, and the event's maker lets it go
+/// (`GameWorld::makers_gone`).
+struct Maker {
+    id: EventId,
+    gone: Rc<RefCell<Vec<EventId>>>,
+}
+
+impl Drop for Maker {
+    fn drop(&mut self) {
+        self.gone.borrow_mut().push(self.id);
+    }
 }
 
 impl Made {
@@ -120,7 +161,7 @@ impl Made {
     /// The event's handle for content that found it in the store, which may keep it past the store: its regions
     /// then live for the world's life.
     pub(crate) fn found(&self) -> Handle {
-        for r in self.regions.iter().filter_map(std::rc::Weak::upgrade) {
+        for r in self.lifetime.alive() {
             r.pin();
         }
         self.this()
@@ -139,8 +180,6 @@ struct Content {
     made_for: Option<PlayerId>,
     /// `pluginStream`.
     plugin: Option<StreamId>,
-    /// The regions the event was made under, whose objects it may hold: kept for as long as the engine keeps it.
-    regions: Vec<Rc<crate::regions::Region>>,
 }
 
 impl Content {
@@ -171,7 +210,8 @@ impl Body for Content {
             let _bound = self.content.event.bind(self.made_for, draw, self.plugin);
             let cx = Cx::new(self.content.clone());
             let this = self.made.this();
-            let _in = crate::regions::enter_held(&self.regions);
+            let regions = self.made.lifetime.alive();
+            let _in = crate::regions::enter_held(&regions);
             cx.lend(world, || match &self.run {
                 Run::Delayed(hooks) => hooks.run(&cx, DelayedEvent::of(this)),
                 Run::Single(hooks) => hooks.action(&cx, SingleEvent::of(this)),
@@ -200,8 +240,6 @@ impl Body for Content {
 struct Release {
     made: Rc<Made>,
     content: Rc<WorldContent>,
-    /// The event's regions, which its cleanup runs under.
-    regions: Vec<Rc<crate::regions::Region>>,
 }
 
 impl Stopper for Release {
@@ -211,7 +249,8 @@ impl Stopper for Release {
     fn stopped(&mut self, world: &mut GameWorld) {
         if let Some(states) = &self.made.states {
             let cx = Cx::new(self.content.clone());
-            let _in = crate::regions::enter_held(&self.regions);
+            let regions = self.made.lifetime.alive();
+            let _in = crate::regions::enter_held(&regions);
             if let Err(f) = cx.lend(world, || game_state_event::cleanup(&cx, states)) {
                 states.refused.replace(Some(f));
             }
@@ -220,6 +259,12 @@ impl Stopper for Release {
             world.release_mob(Some(m));
         }
         world.events.release(self.made.id());
+    }
+
+    fn dropped(&mut self, world: &mut GameWorld) {
+        for m in self.made.held.take() {
+            world.release_mob(Some(m));
+        }
     }
 }
 
@@ -262,9 +307,12 @@ pub(crate) fn make<F: HandleType + 'static>(
         Run::Facade(run) => Some(run.clone() as Rc<dyn Any>),
         _ => None,
     };
-    let regions = crate::regions::held();
+    let lifetime = Rc::new(Lifetime {
+        regions: crate::regions::held().iter().map(Rc::downgrade).collect(),
+        held: RefCell::default(),
+    });
     let this: F = cx.content().heap.alloc(Made {
-        regions: regions.iter().map(Rc::downgrade).collect(),
+        lifetime: lifetime.clone(),
         id: Cell::new(None),
         this: Cell::new(None),
         owner,
@@ -283,20 +331,20 @@ pub(crate) fn make<F: HandleType + 'static>(
         descriptor: descriptor.to_string(),
         made_for,
         plugin,
-        regions: regions.clone(),
     };
     let id = world(cx, |w| {
-        let mut event = GameEvent::new(owner, name, dedup, ticks, Box::new(body)).on_stop(Box::new(Release {
-            made: made.clone(),
-            content: cx.content().clone(),
-            regions,
-        }));
+        let mut event = GameEvent::new(owner, name, dedup, ticks, Box::new(body))
+            .on_stop(Box::new(Release { made: made.clone(), content: cx.content().clone() }))
+            .on_listed(lifetime);
         if let Some(MobRef::Player(p)) = owner {
             event = event.of_player(w.player(p).username_hash);
         }
-        w.events.make(event.made_for(made_for))
+        let id = w.events.make(event.made_for(made_for));
+        (id, w.events.maker_gone_queue())
     });
+    let (id, gone) = id;
     made.id.set(Some(id));
+    let _maker: GameTickEvent = cx.content().heap.alloc(Maker { id, gone });
     Ok(this)
 }
 

@@ -50,6 +50,15 @@ public final class EngineWire {
     static final int MOVED = 16;
     static final int SHARES_LOOT = 32;
     static final int LOGGED_OUT = 64;
+    /**
+     * A player's events of its tick, among its state flags, which carry them in a tick that has them whether its state
+     * changed or not: its hits sent to those who see it apart from a hit (a party member's restore), its appearance sent
+     * to those who hold it, its action bubble, its projectile: what puts it in its viewers' player updates.
+     */
+    static final int HITS_SHOWN = 128;
+    static final int LOOK_SENT = 256;
+    static final int BUBBLED = 512;
+    static final int SHOT = 1024;
 
     /** A chat line's flags: muted, said by a plugin, said to a player or to an NPC (an index follows), from Tutorial Island. */
     static final int LINE_MUTED = 1;
@@ -226,6 +235,12 @@ public final class EngineWire {
                 | ((bits & FeedTick.LOGGED_OUT) != 0 ? LOGGED_OUT : 0);
     }
 
+    /** A player's events among its state flags, of {@link FeedTick#P_BITS}'. */
+    private static int playerEvents(int bits) {
+        return ((bits & FeedTick.HITS_SHOWN) != 0 ? HITS_SHOWN : 0) | ((bits & FeedTick.LOOK_SENT) != 0 ? LOOK_SENT : 0)
+                | ((bits & FeedTick.BUBBLED) != 0 ? BUBBLED : 0) | ((bits & FeedTick.SHOT) != 0 ? SHOT : 0);
+    }
+
     /** A chat line's flags as written, of {@link FeedTick#P_LINE}'s; -1 for no line. */
     private static int lineFlags(int bits) {
         if ((bits & FeedTick.LINE) == 0) {
@@ -290,7 +305,8 @@ public final class EngineWire {
         }
         tile(out, parts);
         if ((parts & STATE) != 0) {
-            out.u8(f[3] & 0xFF).u8(f[3] >>> 8 & 0xFF).u8(f[3] >>> 16).var(f[5] & 0xFFFFFFFFL);
+            int events = playerEvents(t.player[k * FeedTick.PLAYER + FeedTick.P_BITS]);
+            out.var((f[3] & 0xFF) | events).u8(f[3] >>> 8 & 0xFF).u8(f[3] >>> 16).var(f[5] & 0xFFFFFFFFL);
         }
         if ((parts & HITS) != 0) {
             out.u8(f[4] & 0xFF).u8(f[4] >>> 8 & 0xFF).u8(f[4] >>> 16);
@@ -401,7 +417,8 @@ public final class EngineWire {
             long move = t.playerLong[k * FeedTick.PLAYER_LONGS + FeedTick.PL_MOVE];
             int o2 = k * FeedTick.PLAYER;
             int parts = parts(players, i, (t.player[o2 + FeedTick.P_BITS] & FeedTick.NEW) != 0, move)
-                    | events(t.player[o2 + FeedTick.P_LINE], t.player[o2 + FeedTick.P_DAMAGE]);
+                    | events(t.player[o2 + FeedTick.P_LINE], t.player[o2 + FeedTick.P_DAMAGE])
+                    | (playerEvents(t.player[o2 + FeedTick.P_BITS]) != 0 ? STATE : 0);
             if (parts != 0) {
                 writePlayer(rec, t, k, i, parts, (parts & NEW) != 0 ? move : move - players.move[i]);
                 keep(players, i, move);

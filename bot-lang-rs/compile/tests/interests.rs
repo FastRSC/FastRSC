@@ -88,7 +88,7 @@ fn an_opponent_only_tested_is_the_bots_own_fight() {
 
 #[test]
 fn facts_and_commands_set_their_kinds() {
-    assert_eq!(on_tick("return bot.players().length > 0 ? idle() : done();"), interest::PLAYERS);
+    assert_eq!(on_tick("return bot.players().length > 0 ? idle() : done();"), interest::PLAYERS | interest::SOCIAL);
     assert_eq!(on_tick("return bot.nearestPlayer ? idle() : done();"), interest::PLAYERS);
     assert_eq!(on_tick("return bot.messages.length > 0 ? idle() : done();"), 0, "the server's lines");
     assert_eq!(on_tick("return bot.heardAt(\"x\") || bot.idleLogoutAt ? idle() : done();"), 0);
@@ -114,5 +114,5 @@ fn only_code_that_can_run_counts() {
     let called = "function look(): Action { return bot.nearestPlayer ? idle() : done(); }\n";
     assert_eq!(script(&format!("{called}export function onTick(): Action {{ return look(); }}")), interest::PLAYERS);
     let top = "const n = bot.players().length;\nexport function onTick(): Action { return n > 0 ? idle() : done(); }";
-    assert_eq!(script(top), interest::PLAYERS, "the top level runs");
+    assert_eq!(script(top), interest::PLAYERS | interest::SOCIAL, "the top level runs");
 }

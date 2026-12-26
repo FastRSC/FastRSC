@@ -12,9 +12,17 @@ use crate::lang::List;
 /// (`SqlLane.added`). A stopped event the arena
 /// has let go is taken as added: Java's store would hold it until its next cleanup.
 pub fn game_event_handler_add(cx: &Cx, _this: GameEventHandler, event: Option<GameTickEvent>) -> Result<bool> {
-    let id = event::made(cx, event.ok_or_else(Fault::null)?.0)?.id();
-    // An event the SQL lane's work adds waits for the work's end (GameEventHandler.java:20-25).
-    Ok(world(cx, |w| w.sql.added(id) || w.events.get(id).is_none() || w.add_made_event(id)))
+    let made = event::made(cx, event.ok_or_else(Fault::null)?.0)?;
+    let id = made.id();
+    // An event the SQL lane's work adds waits for the work's end (GameEventHandler.java:20-25), what its run
+    // reads kept until then.
+    Ok(world(cx, |w| {
+        if w.sql.added(id) {
+            fastrsc_server::event::Listing::listed(&*made.lifetime, true);
+            return true;
+        }
+        w.events.get(id).is_none() || w.add_made_event(id)
+    }))
 }
 
 /// `getEvents` (GameEventHandler.java:91-99): the store's events content made, in insertion order.

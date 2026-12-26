@@ -8,7 +8,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * One world's place on the bus. Posts keep their order; deliveries come in the bus's order, which every world sees the
- * same. The game thread posts and takes what has arrived at its tick boundary; nothing here blocks it.
+ * same. The game thread posts and takes what has arrived at its tick boundary; nothing here blocks it, except a post
+ * while the bus is a bounded backlog behind it ({@code PgBus}), which waits for room.
  *
  * <p>Live, writes and reads run in the background, a reader woken by a doorbell or a poll. Stepped (lockstep tests),
  * nothing moves until the host calls {@link #flush} and {@link #catchUp}, so every world sees the same messages at the
@@ -26,8 +27,34 @@ public interface Endpoint extends AutoCloseable {
     /** What the bus kept when this endpoint joined, and the id it follows from. */
     Snapshot joined();
 
-    /** Queues {@code m} to be written after everything posted before it. Any thread. */
+    /** Queues {@code m} to be written after everything posted before it, and after what is held. Any thread. */
     void post(Message m);
+
+    /**
+     * Queues {@code m}, a keyed message that replaces what the bus keeps under its key at the epoch of the one before it
+     * (a presence sent again within its session), to be written after everything posted before it. Live, it is held until
+     * the next post or {@link #release}, and a later hold under the same key and epoch takes its place, keeping its turn:
+     * a world applying the two with nothing between them is left with the later alone. Stepped, it is posted as it is.
+     */
+    default void hold(Message m) {
+        post(m);
+    }
+
+    /**
+     * Queues {@code m} after everything posted before it but ahead of what is held: for a message whose receivers read
+     * nothing what is held changes.
+     */
+    default void postAheadOfHeld(Message m) {
+        post(m);
+    }
+
+    /** What is held, queued in the order it was held. The game thread, at the end of its tick. */
+    default void release() {}
+
+    /** The bytes posted and held that the bus has yet to write; 0 on a bus that writes at once. */
+    default long backlog() {
+        return 0;
+    }
 
     /**
      * Writes {@code m} as part of the open transaction on {@code c}, when the bus lives in that database, so it is on the

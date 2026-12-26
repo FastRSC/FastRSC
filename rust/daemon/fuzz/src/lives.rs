@@ -3,7 +3,8 @@
 //! real player's client can: walk, light fires, fight, talk, cast, trade, duel, bank and shop, each a packet of the
 //! custom client. Then they leave mid-action as players do: a logout, a dropped connection, a kick, a death, many in
 //! one tick, or the realm stopping under them; and join again. A panic, a world failing fast, or a fault out of the
-//! server's tick (a live world's crash report) is a crash.
+//! server's tick (a live world's crash report) is a crash, and so is a scenario that leaves more events held out of
+//! the store than its scripts could still be using ([`LOOSE`]).
 //!
 //! An input is a scenario (`[conf, seed of 8 bytes, hub]`, then its steps), the choices its steps leave open drawn
 //! from a `SplittableRandom` of its seed, so that the input alone replays it. `FASTRSC_SCENARIO=1` prints each step as
@@ -47,6 +48,9 @@ pub const SLOTS: usize = 16;
 const MAX_TICKS: usize = 1500;
 /// The ticks after its last step, for what its steps started to finish.
 const TAIL: usize = 8;
+/// The most events a scenario may leave out of the store and still held, by scripts and plugin tasks still under
+/// way: more is an event whose maker never lets it go, which a player could repeat without end.
+const LOOSE: usize = 4 * SLOTS;
 
 /// The custom client's version.
 const CUSTOM_CLIENT: i32 = 10010;
@@ -335,6 +339,12 @@ fn play(server: &mut GameServer, data: &[u8]) {
     for _ in 0..TAIL {
         p.tick();
     }
+    let events = &p.server.world.events;
+    let loose = events.live() - events.listed();
+    if p.say {
+        eprintln!("  events: {} in the store, {loose} out of it", events.listed());
+    }
+    assert!(loose <= LOOSE, "{loose} events out of the store are still held once the scenario has ended");
 }
 
 fn shorts(values: &[i32]) -> Vec<u8> {

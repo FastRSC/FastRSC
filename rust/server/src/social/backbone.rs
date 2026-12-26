@@ -189,6 +189,9 @@ pub trait Backbone {
         Ok(())
     }
 
+    /// The tick's end: what the backbone held of the tick's changes to this world's players goes to the bus.
+    fn tick_end(&mut self) {}
+
     /// Lockstep, before the clans' writes: what changed in this world's players this tick sent, and everything
     /// posted written (`SharedBackbone.flush`'s first part).
     fn flush(&mut self, _local: &dyn LocalPlayers) -> Completion<()> {

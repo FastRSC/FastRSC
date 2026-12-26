@@ -46,7 +46,9 @@ pub fn names(i: Interests) -> Vec<&'static str> {
 /// The interest of `bot.<name>`, read or called.
 pub fn interest_of_fact(name: Name) -> Interests {
     match name {
-        Name::Players | Name::PlayersAt | Name::Player | Name::NearestPlayer | Name::PlayerOpponent => PLAYERS,
+        // Its `attackable` filter leaves out the bot's party, as its party window names it.
+        Name::Players => PLAYERS | SOCIAL,
+        Name::PlayersAt | Name::Player | Name::NearestPlayer | Name::PlayerOpponent => PLAYERS,
         // `bot.route` plans around the NPCs that block the way.
         // `bot.freeTileBeside` steps past the NPCs that block a tile.
         Name::Npcs

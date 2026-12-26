@@ -40,6 +40,10 @@ public final class WorldNode implements AutoCloseable {
     private volatile boolean fenced;
     private volatile boolean closed;
     private volatile Thread beating;
+    private volatile Thread following;
+    /** The count of the last live beat that reached the database, for the follow-up thread; under {@link #followLock}. */
+    private long followDue;
+    private final Object followLock = new Object();
     private int beats;
     private final Outage outage;
     /** The live heartbeat's interval; null while the world beats only when its host asks. */
@@ -160,12 +164,13 @@ public final class WorldNode implements AutoCloseable {
     /**
      * One heartbeat: this instance's, then a sweep that reaps every other instance whose heartbeat has gone stale, and
      * every hundredth beat the bus's pruning. A live heartbeat sweeps only once its world has beaten on time for an
-     * expiry (the class's note), and starts a pass of the partitions' upkeep ({@link Partitions}) at its first beat, at
-     * every hundredth and when the wall clock's day has changed.
+     * expiry (the class's note), and hands the rest to its follow-up thread ({@link #followUp}), which waits on other
+     * connections and locks than the beat's.
      *
      * @return the worlds this beat reaped
      */
     public List<Integer> heartbeat() {
+        boolean live = every != null;
         boolean up = beatLine.tx(c -> {
             // A beat lost to a crash of the database is a second older, against an expiry of many (docs/schema.md §5,
             // decision 5): it commits without waiting for the flush.
@@ -183,7 +188,9 @@ public final class WorldNode implements AutoCloseable {
             fenced = true;
             return List.of();
         }
-        afterBeats.forEach(Runnable::run);
+        if (!live) {
+            afterBeats.forEach(Runnable::run);
+        }
         Duration interval = every;
         long now = System.nanoTime();
         if (interval != null && now - lastBeat > interval.toNanos() * 3 / 2) {
@@ -194,16 +201,67 @@ public final class WorldNode implements AutoCloseable {
         lastBeat = now;
         List<Integer> reaped = interval == null || now - reapFrom >= 0 ? reap() : List.of();
         reapedTotal += reaped.size();
-        if (++beats % 100 == 0 && deployment.bus() instanceof PgBus) {
+        ++beats;
+        if (live) {
+            synchronized (followLock) {
+                followDue = beats;
+                followLock.notifyAll();
+            }
+            return reaped;
+        }
+        if (beats % 100 == 0 && deployment.bus() instanceof PgBus) {
             beatLine.tx(c -> PgBus.prune(c, deployment.busRetention()));
         }
-        if (interval != null) {
-            upkeep(beats % 100 == 1);
-        }
-        if (interval != null && deployment.bus() instanceof PgBus) {
-            busLag();
-        }
         return reaped;
+    }
+
+    /**
+     * Live: what the beats after {@code done} up to {@code beats} start, on the follow-up thread's own connection: what
+     * runs after each beat, the bus's pruning if one of them was a hundredth, a pass of the partitions' upkeep
+     * ({@link Partitions}) if one was the first of a hundred or the wall clock's day has changed, and the bus's lag. A
+     * beat while this runs is followed up after it, with every other beat since.
+     */
+    private void followUp(Database.Own line, long done, long beats) {
+        java.util.function.LongPredicate any = rem -> java.util.stream.LongStream.rangeClosed(done + 1, beats)
+                .anyMatch(b -> b % 100 == rem);
+        afterBeats.forEach(Runnable::run);
+        boolean pg = deployment.bus() instanceof PgBus;
+        if (pg && any.test(0)) {
+            line.tx(c -> PgBus.prune(c, deployment.busRetention()));
+        }
+        upkeep(any.test(1));
+        if (pg) {
+            busLag(line);
+        }
+    }
+
+    /** Live: follows the beats up until the node closes or the world is fenced, an outage left to the beats to log. */
+    private void followLive(Database.Own line) {
+        long done = 0;
+        while (true) {
+            long due;
+            synchronized (followLock) {
+                while (followDue == done && !closed && !fenced) {
+                    try {
+                        followLock.wait();
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                }
+                if (closed || fenced) {
+                    return;
+                }
+                due = followDue;
+            }
+            try {
+                followUp(line, done, due);
+            } catch (RuntimeException e) {
+                if (!Outage.outOfReach(e)) {
+                    outage.line("a beat's follow-up failed: " + e);
+                }
+            }
+            done = due;
+        }
     }
 
     /**
@@ -270,12 +328,12 @@ public final class WorldNode implements AutoCloseable {
     }
 
     /** The messages for this world past what its bus reader has read: how many, and how long the oldest has waited. */
-    private void busLag() {
+    private void busLag(Database.Own line) {
         long through = endpoint.readThrough();
         if (through < 0) {
             return;
         }
-        double[] lag = beatLine.tx(c -> {
+        double[] lag = line.tx(c -> {
             try (PreparedStatement p = c.prepareStatement("SELECT count(*), coalesce(extract(epoch FROM now() - min(posted_at)), 0)"
                     + " FROM bus_messages WHERE id > ? AND (to_world = -1 OR (to_world = 0 OR to_world = ?) AND from_world <> ?)")) {
                 p.setLong(1, through);
@@ -341,8 +399,8 @@ public final class WorldNode implements AutoCloseable {
     }
 
     /**
-     * {@code then} after each beat that reached the database, on the heartbeat's thread, until the returned stop runs:
-     * for work that waits for the database to answer again, which must not block the beat.
+     * {@code then} after each beat that reached the database, until the returned stop runs: for work that waits for the
+     * database to answer again. A live heartbeat runs it on its follow-up thread, so it never holds up a beat.
      */
     public Runnable afterEachBeat(Runnable then) {
         afterBeats.add(then);
@@ -363,13 +421,28 @@ public final class WorldNode implements AutoCloseable {
                 beatLive(every);
             } finally {
                 beatLine.close();
+                synchronized (followLock) {
+                    followLock.notifyAll();
+                }
+            }
+        });
+        Database.Own line = deployment.db().own("heartbeat follow-up " + number);
+        following = Thread.ofPlatform().daemon().name("beat follow-up " + number).start(() -> {
+            try {
+                followLive(line);
+            } finally {
+                line.close();
             }
         });
     }
 
-    /** Beats every {@code every} until the thread is interrupted or the world is fenced. */
+    /**
+     * Beats every {@code every} until the thread is interrupted or the world is fenced, each beat due an interval after
+     * the one before began, however long that one's sweep and upkeep took.
+     */
     private void beatLive(Duration every) {
         while (!Thread.currentThread().isInterrupted() && !fenced) {
+            long began = System.nanoTime();
             try {
                 heartbeat();
                 outage.reached();
@@ -384,8 +457,11 @@ public final class WorldNode implements AutoCloseable {
                     reaching = false;
                 }
             }
+            long left = every.toNanos() - (System.nanoTime() - began);
             try {
-                Thread.sleep(every);
+                if (left > 0) {
+                    Thread.sleep(Duration.ofNanos(left));
+                }
             } catch (InterruptedException e) {
                 return;
             }
@@ -409,6 +485,10 @@ public final class WorldNode implements AutoCloseable {
             t.interrupt();
         } else {
             beatLine.close();
+        }
+        Thread f = following;
+        if (f != null) {
+            f.interrupt();
         }
         if (!fenced()) {
             try {

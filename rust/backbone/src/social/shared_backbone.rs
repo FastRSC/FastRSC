@@ -681,7 +681,7 @@ impl SharedBackbone {
             }
             return Ok(());
         };
-        let was = self.sent.get(&hash);
+        let was = self.sent.get(&hash).map(|w| w.epoch);
         // A player still here whose session the store no longer holds is logging out: its final save committed
         // before the answer reached this thread. It keeps the epoch it was sent with, so its logout's retire, at that
         // epoch, takes its presence off every other world, which pass over a presence or a retire at an earlier epoch
@@ -690,11 +690,11 @@ impl SharedBackbone {
         if epoch == 0
             && let Some(was) = was
         {
-            epoch = was.epoch;
+            epoch = was;
         }
         let same_lists =
             was.is_some() && self.listed.get(&hash).is_some_and(|(f, g)| *f == p.friends && *g == p.ignores);
-        let now = match (same_lists, was) {
+        let now = match (same_lists, self.sent.get(&hash)) {
             (true, Some(was)) => self.presence_of(p, epoch, was.friends.clone(), was.ignores.clone()),
             _ => {
                 self.listed.insert(hash, (p.friends.clone(), p.ignores.clone()));
@@ -706,8 +706,17 @@ impl SharedBackbone {
         }
         let body = wire::presence(&now)?;
         let key_epoch = now.epoch;
+        // Sent again within its session, it changes only what every other world keeps of this world's player: two in
+        // a row leave a world with the later, so the bus may write the later alone (`Endpoint::hold`). The first of a
+        // session goes as it is: it can bring the player online elsewhere.
+        let again = was == Some(key_epoch);
         self.sent.insert(hash, now);
-        self.post(Message::of(EVERY_WORLD, wire::PRESENCE, body).keyed(hash, self.realm_id, key_epoch, false));
+        let m = Message::of(EVERY_WORLD, wire::PRESENCE, body).keyed(hash, self.realm_id, key_epoch, false);
+        if again {
+            self.endpoint.hold(m)
+        } else {
+            self.post(m)
+        }
         Ok(())
     }
 
@@ -811,12 +820,23 @@ impl Backbone for SharedBackbone {
             .get(&username_hash)
             .map(|of| of.iter().filter(|(realm, _)| **realm != self.realm_id).map(|(_, r)| r.peer.clone()).collect())
             .unwrap_or_default();
+        // The change reaches only the world of the name's session in another realm, which applies it to its own
+        // player of the name, the one it reads in place of this world's: it reads nothing this world holds, and may
+        // pass it.
         for session in others {
-            if let Err(e) = self.deliver(&session, &n) {
-                self.fail(e);
-                return;
+            match wire::notice(session.username_hash, &n) {
+                Ok(body) => self.endpoint.post_ahead_of_held(Message::of(session.world.number, wire::NOTICE_ONE, body)),
+                Err(e) => {
+                    self.fail(e);
+                    return;
+                }
             }
         }
+    }
+
+    /// The tick's held presences, to the bus.
+    fn tick_end(&mut self) {
+        self.endpoint.release();
     }
 
     /// A global chat line, to every other world, where it applies at that world's next tick boundary.
@@ -878,7 +898,9 @@ impl Backbone for SharedBackbone {
     }
 
     fn boundary_end(&mut self, local: &dyn LocalPlayers) -> Result<(), Fault> {
-        self.sweep(local)
+        self.sweep(local)?;
+        self.endpoint.release();
+        Ok(())
     }
 
     /// Lockstep: sends what changed in this world's players this tick, then writes everything posted. A host that

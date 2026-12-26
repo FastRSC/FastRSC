@@ -74,6 +74,8 @@ final class SteppedWorld implements AutoCloseable {
     final List<Tick> ticks = new ArrayList<>();
     /** The sessions attached and let go of, {@code "attach 3"} or {@code "detach 3"} with the connection's ordinal, oldest first. */
     final List<String> sessions = new ArrayList<>();
+    /** Each step's bytes the link wrote, as they came, whole frames or not. */
+    final List<byte[]> linkBytes = new ArrayList<>();
     /** The controls the link wrote, {@code kind seat code} each, oldest first, until {@link #controls} takes them. */
     private final List<String> controls = new ArrayList<>();
 
@@ -626,9 +628,12 @@ final class SteppedWorld implements AutoCloseable {
             c.segment(f[1]);
         }
         byte[] engine;
+        ByteArrayOutputStream read = new ByteArrayOutputStream();
         while ((engine = server.engineRead(link)) != null && engine.length > 0) {
             fromEngine.write(engine);
+            read.write(engine);
         }
+        linkBytes.add(read.toByteArray());
         seatRecords();
         After after = server.call(() -> {
             byte[] in = server.world().inbound.ringBytes();

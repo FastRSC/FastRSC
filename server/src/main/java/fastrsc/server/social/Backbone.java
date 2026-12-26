@@ -112,6 +112,9 @@ public interface Backbone {
      */
     default void tickBoundary() {}
 
+    /** The tick's end: what the backbone held of the tick's changes to this world's players goes to the bus. */
+    default void tickEnd() {}
+
     /** An account made, or saved with its group, on this world: the account index follows the store. */
     default void put(Account a) {}
 

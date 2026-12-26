@@ -196,6 +196,7 @@ fn run_work(world: &mut GameWorld, mut work: Work, known: Known) -> Result<Optio
     let added = std::mem::take(&mut world.sql.added);
     let mut known = std::mem::take(&mut world.sql.known);
     if let Some(mut waiting) = world.sql.waiting.take() {
+        not_taken(world, &added);
         let mut work = Some(work);
         return Ok(Some(Box::new(move |world| {
             known.push(waiting()?);
@@ -219,16 +220,24 @@ fn run_work(world: &mut GameWorld, mut work: Work, known: Known) -> Result<Optio
         Err(e) => {
             // An `Error` fails the pool's future, which hands it over wrapped: nothing the work added is.
             world.log_line(&format!("the SQL thread: java.util.concurrent.CompletionException: {e}"));
+            not_taken(world, &added);
             return Ok(None);
         }
     }
     for id in added {
         // A stopped event the arena has let go is taken as added, as content's own add takes it.
-        if world.events.get(id).is_some() {
-            world.add_made_event(id);
+        if world.events.get(id).is_some() && !world.add_made_event(id) {
+            world.events.not_taken(id);
         }
     }
     Ok(None)
+}
+
+/// The events a work asked to add that it does not hand over: their makers hear they are out of the store.
+fn not_taken(world: &mut GameWorld, added: &[EventId]) {
+    for &id in added {
+        world.events.not_taken(id);
+    }
 }
 
 /// A read the lane's work makes of the store, where it runs ([`work_read`]).

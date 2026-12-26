@@ -8,8 +8,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
@@ -37,6 +40,17 @@ public final class PgBus implements Endpoint.Bus {
 
     static final String CHANNEL = "fastrsc_bus";
     private static final int FETCH = 1000;
+    /**
+     * The most a live endpoint holds unwritten, in {@link Pending#size}'s bytes, before a post waits for the writer: what
+     * is posted is never dropped, and the world that posts faster than the database takes it slows to its pace.
+     */
+    static final long BACKLOG = 32L << 20;
+    /**
+     * The most a write's transaction takes, in messages and in {@link Pending#size}'s bytes: it holds the sender's row
+     * of {@code worlds}, which its heartbeat beats on, only as long as one such batch takes.
+     */
+    static final int WRITE_MESSAGES = 1000;
+    static final long WRITE_BYTES = 4L << 20;
     /**
      * A reader's batch after its position, with the bus head's prune mark in the same statement: one row with no message
      * when nothing is there.
@@ -244,11 +258,106 @@ public final class PgBus implements Endpoint.Bus {
         return e instanceof PgEndpoint p ? p.lastRead : -1;
     }
 
+    /**
+     * What was posted and not yet written: the queue the writer takes, in order, and the messages held behind it, each
+     * under its kind, key and scope. {@code bytes} counts both and the batch the writer took until it is written. Under
+     * its own lock.
+     */
+    static final class Pending {
+        private ArrayDeque<Message> queue = new ArrayDeque<>();
+        private final List<Message> held = new ArrayList<>();
+        private final Map<HeldKey, Integer> heldAt = new HashMap<>();
+        long bytes;
+
+        private record HeldKey(int kind, long key, int scope) {}
+
+        /** A message's share of the backlog: its body and what holds it. */
+        static long size(Message m) {
+            return m.body().length + 64;
+        }
+
+        void post(Message m) {
+            release();
+            aheadOfHeld(m);
+        }
+
+        void aheadOfHeld(Message m) {
+            bytes += size(m);
+            queue.add(m);
+        }
+
+        /**
+         * {@code m} held: in the place of the one held under its key at its epoch, else after everything held, what was
+         * held under its key at another epoch queued first.
+         */
+        void hold(Message m) {
+            Message.Key k = m.key();
+            HeldKey at = new HeldKey(m.kind(), k.key(), k.scope());
+            Integer i = heldAt.get(at);
+            if (i != null) {
+                Message.Key h = held.get(i).key();
+                if (h.epoch() == k.epoch() && !h.retire() && !k.retire()) {
+                    bytes += size(m) - size(held.get(i));
+                    held.set(i, m);
+                    return;
+                }
+                release();
+            }
+            bytes += size(m);
+            heldAt.put(at, held.size());
+            held.add(m);
+        }
+
+        /** What is held, queued in its order; whether there was any. */
+        boolean release() {
+            if (held.isEmpty()) {
+                return false;
+            }
+            queue.addAll(held);
+            held.clear();
+            heldAt.clear();
+            return true;
+        }
+
+        /**
+         * The queue's first {@link #WRITE_MESSAGES} messages and {@link #WRITE_BYTES} bytes, one at least, for the
+         * writer, their bytes counted until {@link #written}. A queue taken whole is left a new one, so a spike's
+         * capacity goes with it.
+         */
+        List<Message> take() {
+            List<Message> batch = new ArrayList<>();
+            long bytes = 0;
+            for (Message m : queue) {
+                if (batch.size() == WRITE_MESSAGES || !batch.isEmpty() && bytes + size(m) > WRITE_BYTES) {
+                    break;
+                }
+                batch.add(m);
+                bytes += size(m);
+            }
+            if (batch.size() == queue.size()) {
+                queue = new ArrayDeque<>();
+            } else {
+                for (int i = 0; i < batch.size(); i++) {
+                    queue.poll();
+                }
+            }
+            return batch;
+        }
+
+        void written(List<Message> batch) {
+            for (Message m : batch) {
+                bytes -= size(m);
+            }
+        }
+    }
+
     private final class PgEndpoint implements Endpoint {
         private final int world;
         private final long instance;
         private final Snapshot joined;
-        private final ConcurrentLinkedQueue<Message> pending = new ConcurrentLinkedQueue<>();
+        private Pending pending = new Pending();
+        /** {@link #pending}'s lock, which a post waiting for room in the backlog waits on. */
+        private final Object pendingLock = new Object();
         /** A batch that failed to write, written again before anything after it. Writer thread only. */
         private List<Message> unwritten = List.of();
         /** {@link #unwritten}'s number, and the last number given: the writer's batches, from 1. Writer thread only. */
@@ -314,15 +423,86 @@ public final class PgBus implements Endpoint.Bus {
 
         @Override
         public void post(Message m) {
-            if (fenced || closed) {
+            if (queue(p -> {
+                p.post(m);
+                return true;
+            })) {
+                schedule();
+            }
+        }
+
+        @Override
+        public void hold(Message m) {
+            if (mode == Mode.STEPPED) {
+                post(m);
                 return;
             }
-            pending.add(m);
+            queue(p -> {
+                p.hold(m);
+                return false;
+            });
+        }
+
+        @Override
+        public void postAheadOfHeld(Message m) {
+            if (queue(p -> {
+                p.aheadOfHeld(m);
+                return true;
+            })) {
+                schedule();
+            }
+        }
+
+        @Override
+        public void release() {
+            if (queue(Pending::release)) {
+                schedule();
+            }
+        }
+
+        @Override
+        public long backlog() {
+            synchronized (pendingLock) {
+                return pending.bytes;
+            }
+        }
+
+        /**
+         * {@code queue} run on what is pending, live once the backlog has room; nothing once this endpoint can write no
+         * more. Whether it queued anything for the writer.
+         */
+        private boolean queue(java.util.function.Predicate<Pending> queue) {
+            if (fenced || closed) {
+                return false;
+            }
+            synchronized (pendingLock) {
+                while (mode == Mode.LIVE && pending.bytes >= BACKLOG && !fenced && !closed) {
+                    try {
+                        pendingLock.wait(100);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+                return queue.test(pending);
+            }
+        }
+
+        /** Live: the writer woken for what was queued, unless it is already due to run. */
+        private void schedule() {
             if (mode == Mode.LIVE && scheduled.compareAndSet(false, true)) {
                 writer.execute(() -> {
                     scheduled.set(false);
                     writeLive();
                 });
+            }
+        }
+
+        /** {@code batch} is off the backlog: written, or dropped as the database refused it. */
+        private void written(List<Message> batch) {
+            synchronized (pendingLock) {
+                pending.written(batch);
+                pendingLock.notifyAll();
             }
         }
 
@@ -354,6 +534,7 @@ public final class PgBus implements Endpoint.Bus {
                 } catch (RuntimeException e) {
                     if (!writes.waitOut(e)) {
                         writes.line("the database refused " + describe(unwritten) + ", dropped: " + e);
+                        written(unwritten);
                         unwritten = List.of();
                         continue;
                     }
@@ -376,15 +557,16 @@ public final class PgBus implements Endpoint.Bus {
         }
 
         /**
-         * Writes the failed batch, or else everything pending, in one transaction; false when there was nothing. The
-         * batch's number goes to the sender's row in the same transaction, under the row lock the reaper takes: asked again
-         * after a commit whose answer was lost, a batch whose number is there landed, and is not written twice.
+         * Writes the failed batch, or else the next of what is pending ({@link Pending#take}), in one transaction; false
+         * when there was nothing. The batch's number goes to the sender's row in the same transaction, under the row lock
+         * the reaper takes: asked again after a commit whose answer was lost, a batch whose number is there landed, and is
+         * not written twice.
          */
         private boolean writeOnce() {
             if (unwritten.isEmpty()) {
-                List<Message> batch = new ArrayList<>();
-                for (Message m; (m = pending.poll()) != null; ) {
-                    batch.add(m);
+                List<Message> batch;
+                synchronized (pendingLock) {
+                    batch = pending.take();
                 }
                 unwritten = batch;
                 if (!batch.isEmpty()) {
@@ -420,13 +602,21 @@ public final class PgBus implements Endpoint.Bus {
             unwritten = List.of();
             if (!up) {
                 fenced = true;
-                pending.clear();
+                synchronized (pendingLock) {
+                    pending = new Pending();
+                    pendingLock.notifyAll();
+                }
+            } else {
+                written(batch);
             }
             return true;
         }
 
         @Override
         public CompletableFuture<Void> flush() {
+            synchronized (pendingLock) {
+                pending.release();
+            }
             return CompletableFuture.runAsync(() -> {
                 if (mode == Mode.LIVE) {
                     writeLive();
@@ -628,6 +818,9 @@ public final class PgBus implements Endpoint.Bus {
         @Override
         public void close() {
             closed = true;
+            synchronized (pendingLock) {
+                pendingLock.notifyAll();
+            }
             Connection l = listener;
             if (l != null) {
                 try {
