@@ -3,8 +3,9 @@
 //! [`FRESH_NANOS`] by the first caller after, as long as a shared cache keeps them; and the memory asks the website
 //! makes for its users (`/api/realms/{realm}/memory`), with the realm's own map token of the website's (`site`).
 //! Pages read the lists from the game process themselves, at [`GameSite::origin`]; the website reads them for what it
-//! writes into its own pages and answers. A list that cannot be read is empty. A request at the website's origin for a
-//! path the game process serves ([`game_paths::PREFIXES`]) is handed on to it as it came ([`GameSite::forward`]).
+//! writes into its own pages and answers, at its own origin of the game process's (`game_origin_local`). A list that
+//! cannot be read is the one read last, empty where none was. A request at the website's origin for a path the game
+//! process serves ([`game_paths::PREFIXES`]) is handed on to it as it came ([`GameSite::forward`]).
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -69,6 +70,8 @@ pub type SiteToken = dyn Fn(&str) -> Option<String> + Send + Sync;
 
 pub struct GameSite {
     origin: String,
+    /// The origin the website reads, asks and hands requests on at.
+    local: String,
     /// The realms' keys, the settings'.
     realms: Vec<String>,
     /// The realm's map token of the website's, by its key.
@@ -80,14 +83,16 @@ pub struct GameSite {
 }
 
 impl GameSite {
-    /// `origin` the game process's `http://` or `https://` origin, serving `realms`.
+    /// `origin` the game process's `http://` or `https://` origin as pages reach it, `local` as the website does,
+    /// serving `realms`.
     pub fn new(
         origin: String,
+        local: String,
         realms: Vec<String>,
         token: Box<SiteToken>,
         nanos: Box<dyn Fn() -> i64 + Send + Sync>,
     ) -> GameSite {
-        GameSite { origin, realms, token, nanos, read: Mutex::new(None), reading: Mutex::new(()) }
+        GameSite { origin, local, realms, token, nanos, read: Mutex::new(None), reading: Mutex::new(()) }
     }
 
     /// The origin pages read the game process at.
@@ -96,8 +101,8 @@ impl GameSite {
     }
 
     /// The lists, read again where they are older than [`FRESH_NANOS`] from the end of their read; each one the game
-    /// process did not give `[]` and `{}`. One caller reads them at a time: while it does, the others take the lists
-    /// read before, or, where none were, wait for its.
+    /// process did not give the one read before, `[]` and `{}` where none was. One caller reads them at a time: while it
+    /// does, the others take the lists read before, or, where none were, wait for its.
     pub fn lists(&self) -> Arc<Lists> {
         let fresh = || {
             let read = self.read.lock().unwrap_or_else(PoisonError::into_inner);
@@ -111,10 +116,10 @@ impl GameSite {
             Ok(lists) => return lists,
             Err(old) => old,
         };
-        let _reading = match (self.reading.try_lock(), old) {
+        let _reading = match (self.reading.try_lock(), &old) {
             (Ok(r), _) => r,
             (Err(std::sync::TryLockError::Poisoned(e)), _) => e.into_inner(),
-            (Err(std::sync::TryLockError::WouldBlock), Some(old)) => return old,
+            (Err(std::sync::TryLockError::WouldBlock), Some(old)) => return old.clone(),
             (Err(std::sync::TryLockError::WouldBlock), None) => {
                 let r = self.reading.lock().unwrap_or_else(PoisonError::into_inner);
                 if let Ok(lists) = fresh() {
@@ -123,12 +128,16 @@ impl GameSite {
                 r
             }
         };
-        if let Ok(lists) = fresh() {
-            return lists;
-        }
+        let old = match fresh() {
+            Ok(lists) => return lists,
+            Err(read) => read.or(old),
+        };
+        let kept = |list: fn(&Lists) -> &String, none: &str| {
+            old.as_ref().map_or_else(|| none.to_string(), |o| list(o).clone())
+        };
         let lists = Arc::new(Lists {
-            worlds: self.get("/api/worlds").unwrap_or_else(|| "[]".to_string()),
-            realm_players: self.get("/api/realms/players").unwrap_or_else(|| "{}".to_string()),
+            worlds: self.get("/api/worlds").unwrap_or_else(|| kept(|l| &l.worlds, "[]")),
+            realm_players: self.get("/api/realms/players").unwrap_or_else(|| kept(|l| &l.realm_players, "{}")),
         });
         *self.read.lock().unwrap_or_else(PoisonError::into_inner) = Some(((self.nanos)(), lists.clone()));
         lists
@@ -171,7 +180,7 @@ impl GameSite {
         }
         let Some(token) = (self.token)(realm) else { return Asked::Unreachable };
         // A realm's key is lowercase letters, digits and `-` (`MapSettings`): a path segment as it is.
-        let Ok(uri) = Uri::parse(&format!("{}/api/realms/{realm}/memory", self.origin)) else {
+        let Ok(uri) = Uri::parse(&format!("{}/api/realms/{realm}/memory", self.local)) else {
             return Asked::Unreachable;
         };
         let request = Request {
@@ -207,7 +216,7 @@ impl GameSite {
             res.set_status(508);
             return;
         }
-        let mut target = format!("{}{}", self.origin, req.original_uri());
+        let mut target = format!("{}{}", self.local, req.original_uri());
         if let Some(q) = req.query() {
             target.push('?');
             target.push_str(q);
@@ -255,7 +264,7 @@ impl GameSite {
     }
 
     fn get(&self, path: &str) -> Option<String> {
-        let uri = Uri::parse(&format!("{}{path}", self.origin)).ok()?;
+        let uri = Uri::parse(&format!("{}{path}", self.local)).ok()?;
         let request = Request { method: "GET", uri: &uri, headers: Vec::new(), body: None, timeout: READ };
         let a = http_client::send(&request, ANSWER_MOST).ok()?;
         (a.status == 200 && a.body.len() <= ANSWER_MOST).then(|| String::from_utf8_lossy(&a.body).into_owned())

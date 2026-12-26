@@ -13,11 +13,12 @@
 
 use super::revision;
 use crate::fault::Fault;
+use crate::protocol::client_profile::ClientProfile;
 use crate::protocol::encoded::Encoded;
 use crate::protocol::outbox::Outbox;
 use crate::protocol::player_update_frame::PlayerUpdateFrame;
 use crate::protocol::rev203;
-use crate::protocol::view_generator::{PlayerUpdates, ViewNpc, ViewPlayer};
+use crate::protocol::view_generator::{ChatLine, PlayerUpdates, ViewNpc, ViewPlayer, shown_skin};
 use fastrsc_java::string as jstr;
 
 // `AppearanceId` sprites a retro client is shown an invisible or invulnerable player in, before conversion.
@@ -121,7 +122,7 @@ fn appearance(
     if !tails.write_to(o, a.index(), epoch) {
         let from = o.position();
         o.write_short(a.index()).write_short(a.index()).write_long(a.username_hash());
-        tail(o, a, viewer.profile().max_skin_color)?;
+        tail(o, a, viewer.profile())?;
         tails.keep(o, from, a.index(), epoch);
     }
     Ok(())
@@ -129,9 +130,8 @@ fn appearance(
 
 /// A chat entry (GameStateUpdater.java:722-802): muted chat is shown staff with "(Muted) " before it, and is nobody
 /// else's; every line is type 1 to a retro client, a quest line with "@que@" before it (:786-794).
-fn chat(o: &mut Outbox, s: &dyn ViewPlayer, staff: bool) {
+fn chat(o: &mut Outbox, s: &dyn ViewPlayer, line: ChatLine<'_>, staff: bool) {
     let tutorial_player = s.in_bounds(190, 720, 240, 770) && !s.has_elevated_privileges();
-    let line = s.chat();
     let muted = line.muted;
     let recipient = line.recipient;
     let mut r#type = match recipient {
@@ -166,7 +166,7 @@ fn chat(o: &mut Outbox, s: &dyn ViewPlayer, staff: bool) {
 /// player's own client's limit; the PK mode as `getPkMode` reads the cache (Player.java:558-560), the combat level
 /// and the skull. `writeAppearanceByte(b, 38)` lets every byte through, its limit, `AppearanceId.SCORPION`'s 144
 /// (AppearanceId.java:326-329), being above any signed byte (PacketBuilder.java:326-333).
-fn tail(o: &mut Outbox, a: &dyn ViewPlayer, skin_limit: i32) -> Result<(), Fault> {
+fn tail(o: &mut Outbox, a: &dyn ViewPlayer, viewer: &ClientProfile) -> Result<(), Fault> {
     let invisible = a.cache_bool("invisible", false);
     let invulnerable = a.cache_bool("invulnerable", false);
     let worn = a.worn_items();
@@ -212,13 +212,13 @@ fn tail(o: &mut Outbox, a: &dyn ViewPlayer, skin_limit: i32) -> Result<(), Fault
             o.write_byte(retro_appearance(*w));
         }
     }
-    o.write_byte(a.shown_hair_colour())
-        .write_byte(a.shown_top_colour())
-        .write_byte(a.shown_trouser_colour())
-        .write_byte(a.shown_skin_colour(skin_limit));
+    // Colours the client lacks are sent as ones it has, a deliberate deviation (design §2, U260).
+    o.write_byte(ClientProfile::hair_colour(a.shown_hair_colour()))
+        .write_byte(ClientProfile::clothing_colour(a.shown_top_colour()))
+        .write_byte(ClientProfile::clothing_colour(a.shown_trouser_colour()))
+        .write_byte(shown_skin(a, viewer));
     // A pk_mode that is not an Integer, as a staff member's ::setcache stores it (a Long, a Boolean, or a String that is
-    // no number), is sent as 0. Upstream's Cache.getInt throws there (Player.java:558-560, Cache.java:87-103), and every
-    // viewer being sent the appearance is logged out (GameStateUpdater.java:88-91, :998); not built (docs/unbuilt.md B10).
+    // no number), is sent as 0 (docs/unbuilt.md B10).
     o.write_byte(a.cache_int("pk_mode", 0)).write_byte(a.combat_level()?).write_byte(if a.skulled() { 1 } else { 0 });
     Ok(())
 }
@@ -314,11 +314,14 @@ impl crate::protocol::view_generator::ViewGenerator for ViewGenerator {
             }
             let staff = viewer.has_elevated_privileges();
             let chat_cache = if staff { staff_chats } else { chats };
-            for s in &u.chats {
+            for (i, s) in u.chats.iter().enumerate() {
                 f.mark(o);
-                if !chat_cache.write_to(o, s.index(), epoch) {
+                if let Some(line) = u.waited(i) {
+                    // A line that waited for room over the viewer's mobs, not the speaker's now: a deliberate deviation (design §2, U256).
+                    chat(o, *s, line, staff);
+                } else if !chat_cache.write_to(o, s.index(), epoch) {
                     let from = o.position();
-                    chat(o, *s, staff);
+                    chat(o, *s, s.chat(), staff);
                     chat_cache.keep(o, from, s.index(), epoch);
                 }
                 f.entry(o);
@@ -351,11 +354,12 @@ impl crate::protocol::view_generator::ViewGenerator for ViewGenerator {
         o: &mut Outbox,
         viewer: &dyn ViewPlayer,
         chats: &[&dyn ViewNpc],
+        waited: &[Option<ChatLine<'_>>],
         damaged: &[&dyn ViewNpc],
         projectiles: &[&dyn ViewNpc],
         epoch: i32,
     ) -> Result<(), Fault> {
-        self.shared.npc_updates(o, viewer, chats, damaged, projectiles, epoch)
+        self.shared.npc_updates(o, viewer, chats, waited, damaged, projectiles, epoch)
     }
 
     fn scenery_begin(&mut self, o: &mut Outbox) {

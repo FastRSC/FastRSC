@@ -286,6 +286,11 @@ pub trait Content {
     fn natives(&self) -> Vec<(String, Rc<dyn crate::action::Native>)> {
         Vec::new()
     }
+
+    /// The objects content has made that it holds now; none without content.
+    fn objects(&self) -> usize {
+        0
+    }
 }
 
 /// No content, upstream's `Triggers.none`: every trigger logged as needing it, and taken as blocked.

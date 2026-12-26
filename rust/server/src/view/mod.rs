@@ -5,6 +5,7 @@ pub mod in_view;
 pub mod local_npcs;
 pub mod local_players;
 pub mod local_set;
+pub mod overheads;
 pub mod player_view;
 pub mod view_seed;
 pub mod view_updater;

@@ -248,6 +248,7 @@ public final class Friends implements Notice.Receiver {
     private void listFriend(Player p, long hash, String name, String formerName) {
         if (p.friends.put(hash, name) == null) {
             index.added(p, p.index, hash);
+            admit(p, hash);
         }
         world.socialsChanged.accept(p.usernameHash);
         p.friendFormerNames.put(hash, formerName);
@@ -259,6 +260,7 @@ public final class Friends implements Notice.Receiver {
             return;
         }
         unlistFriend(p, hash);
+        dropped(p, hash);
         // The player's own block-all decides, and the other side's names for it (FriendHandler.java:104-112).
         if (affected != null && p.privacySetting(1) != 2 && affected.friendsWith(p.usernameHash)) {
             backbone.send(hash, new Notice.FriendUpdate(p.usernameHash, null, null));
@@ -590,6 +592,7 @@ public final class Friends implements Notice.Receiver {
                     + ", you will be able to send messages to global chat as well.");
         }
         quest(p, "@whi@Type @gre@::globalchat@whi@ or @gre@::gc@whi@ for more information.");
+        admit(p, GLOBAL);
         sendFriendUpdate(p, GLOBAL, "Global$", "");
     }
 
@@ -601,6 +604,7 @@ public final class Friends implements Notice.Receiver {
         p.cache.put("setting_block_global_friend", true);
         quest(p, "@whi@You will no longer see any Global chat.");
         quest(p, "@whi@Add @gre@Global$@whi@ as a friend if this was a mistake.");
+        admit(p, GLOBAL);
         sendFriendUpdate(p, GLOBAL, "Global$", "");
     }
 
@@ -635,12 +639,30 @@ public final class Friends implements Notice.Receiver {
      * left out while blocked; one packet up to 204, an update per friend past it, which is the generator's.
      */
     public void sendFriendList(Player p) {
+        java.util.Set<Long> shown = shownFriends(p);
+        if (p.profile.friendListWhole()) {
+            shown.retainAll(p.friends.keySet());
+        }
+        fill(p, shown);
         p.send(friendList(p));
     }
 
+    /** The lists sent as a client logs in, which holds none before them. */
+    public void sendLoginLists(Player p) {
+        p.shownFriends = null;
+        p.shownIgnores = null;
+        sendFriendList(p);
+        sendIgnoreList(p);
+    }
+
+    /** The friends the client holds, as {@link #sendFriendList} sends them. */
     public Outbound.FriendList friendList(Player p) {
-        List<Outbound.FriendUpdate> list = new java.util.ArrayList<>(p.friends.size());
+        java.util.Set<Long> held = held(p);
+        List<Outbound.FriendUpdate> list = new java.util.ArrayList<>(Math.min(p.friends.size(), held.size()));
         for (Map.Entry<Long, String> e : List.copyOf(p.friends.entrySet())) {
+            if (!held.contains(e.getKey())) {
+                continue;
+            }
             Outbound.FriendUpdate u = friendUpdate(p, e.getKey(), e.getValue(), p.friendFormerNames.getOrDefault(e.getKey(), ""));
             if (u != null) {
                 list.add(u);
@@ -651,13 +673,17 @@ public final class Friends implements Notice.Receiver {
 
     /** {@code sendIgnoreList}: each name and former name from its hash, a former name equal to the name left out. */
     public void sendIgnoreList(Player p) {
+        p.shownIgnores = firstIgnores(p);
         p.send(ignoreList(p));
     }
 
+    /** The ignores the client is sent: as many of the first as it holds. */
     public Outbound.IgnoreList ignoreList(Player p) {
-        List<String> names = new java.util.ArrayList<>(p.ignores.size());
-        List<String> formers = new java.util.ArrayList<>(p.ignores.size());
-        for (long hash : p.ignores) {
+        int shown = Math.min(p.ignores.size(), p.profile.maxIgnore());
+        List<String> names = new java.util.ArrayList<>(shown);
+        List<String> formers = new java.util.ArrayList<>(shown);
+        for (int i = 0; i < shown; i++) {
+            long hash = p.ignores.get(i);
             String name = Logins.hashToUsername(hash);
             String former = Logins.hashToUsername(p.ignoreFormerHashes.get(hash));
             names.add(name);
@@ -676,6 +702,9 @@ public final class Friends implements Notice.Receiver {
      * docs/authentic-replays.md §8).
      */
     void sendFriendUpdate(Player p, long hash, String username, String formerName) {
+        if (!shownFriends(p).contains(hash)) {
+            return;
+        }
         Outbound.FriendUpdate u = friendUpdate(p, hash, username, formerName);
         if (u != null) {
             p.send(u);
@@ -693,6 +722,7 @@ public final class Friends implements Notice.Receiver {
         long newHash = Logins.usernameToHash(newName);
         for (Player other : worldList.get()) {
             if (other.friends.containsKey(oldHash)) {
+                boolean held = shownFriends(other).contains(oldHash);
                 other.friends.remove(oldHash);
                 index.removed(other, other.index, oldHash);
                 other.friendFormerNames.remove(oldHash);
@@ -704,20 +734,30 @@ public final class Friends implements Notice.Receiver {
                 Outbound.FriendUpdate u = friendUpdate(other, newHash, newName, formerName);
                 // sendFriendUpdate's name-change form (ActionSender.java:600-635): the former name tested with its case, the
                 // status's lowest bit set.
-                other.send(new Outbound.FriendUpdate(u.name(), formerName.equals(newName) ? "" : formerName, u.onlineStatus() | 1,
-                        u.worldName(), u.worldNumber()));
+                if (held && renameHeld(other, oldHash, newHash)) {
+                    other.send(new Outbound.FriendUpdate(u.name(), formerName.equals(newName) ? "" : formerName, u.onlineStatus() | 1,
+                            u.worldName(), u.worldNumber()));
+                } else if (held) {
+                    sendFriendList(other);
+                }
                 if (other.clientVersion < 233) {
                     Items.message(other, "@whi@Your friend @red@\"" + formerName + "\"@whi@ was renamed to @cya@\"" + newName + "\"");
                 }
             }
             if (other.ignores.contains(oldHash)) {
+                boolean held = shownIgnores(other).contains(oldHash);
                 other.ignores.remove(Long.valueOf(oldHash));
                 other.ignores.add(newHash);
                 world.socialsChanged.accept(other.usernameHash);
                 other.ignoreFormerHashes.put(newHash, oldHash);
                 String name = Logins.hashToUsername(newHash);
                 String former = Logins.hashToUsername(oldHash);
-                other.send(new Outbound.IgnoreRenamed(name, former, true));
+                if (held) {
+                    if (other.profile.friendRenames() && other.shownIgnores.add(newHash)) {
+                        other.shownIgnores.remove(oldHash);
+                    }
+                    other.send(new Outbound.IgnoreRenamed(name, former, true));
+                }
                 if (other.clientVersion < 233) {
                     Items.message(other, "@red@\"" + former + "\"@whi@ on your ignore list was renamed to @red@\"" + name + "\"");
                 }
@@ -971,5 +1011,120 @@ public final class Friends implements Notice.Receiver {
         boolean blockAll = p.blockPrivate() == 2;
         boolean blockNone = p.blockPrivate() == 0;
         return other.friends.containsKey(p.usernameHash()) && (blockNone || p.friendsWith(other.usernameHash) && !blockAll);
+    }
+
+    // ---- what the client holds ----
+
+    /**
+     * The friends {@code p}'s client holds, by hash, never more than its profile's {@code maxFriends}. Its login's list is
+     * the first in the stored order that fit; a later list keeps those it holds, only those still stored where it takes
+     * the list in place of its own, and fills the room with the first it lacks. A friend stored past them stays stored and
+     * comes back on a client that holds it; no update about it is sent, which the client would add to its list.
+     * A deliberate deviation (design §2, U259).
+     */
+    private static java.util.TreeSet<Long> shownFriends(Player p) {
+        if (p.shownFriends == null) {
+            p.shownFriends = held(p);
+        }
+        return p.shownFriends;
+    }
+
+    /** {@link #shownFriends}, or before the client's first list, the friends it would be sent. */
+    private static java.util.TreeSet<Long> held(Player p) {
+        if (p.shownFriends != null) {
+            return p.shownFriends;
+        }
+        java.util.TreeSet<Long> first = new java.util.TreeSet<>();
+        fill(p, first);
+        return first;
+    }
+
+    /** The stored friends {@code shown} lacks, in the stored order, added while it has room: those added. */
+    private static List<Long> fill(Player p, java.util.Set<Long> shown) {
+        List<Long> added = new java.util.ArrayList<>();
+        for (long hash : p.friends.keySet()) {
+            if (shown.size() >= p.profile.maxFriends()) {
+                break;
+            }
+            if (shown.add(hash)) {
+                added.add(hash);
+            }
+        }
+        return added;
+    }
+
+    /** A friend newly stored, held when the client's list has room. */
+    private static void admit(Player p, long hash) {
+        java.util.Set<Long> shown = shownFriends(p);
+        if (shown.size() < p.profile.maxFriends()) {
+            shown.add(hash);
+        }
+    }
+
+    /**
+     * The client dropped {@code hash} from its list itself, as every client does before it asks for the remove. Its room
+     * goes to the first stored friend it lacks: by the whole list where it takes one in place of its own, else by that
+     * friend's update, which it adds at its list's end.
+     */
+    private void dropped(Player p, long hash) {
+        java.util.Set<Long> shown = shownFriends(p);
+        if (!shown.remove(hash)) {
+            return;
+        }
+        if (p.profile.friendListWhole()) {
+            for (long stored : p.friends.keySet()) {
+                if (!shown.contains(stored)) {
+                    sendFriendList(p);
+                    return;
+                }
+            }
+            return;
+        }
+        for (long added : fill(p, shown)) {
+            sendFriendUpdate(p, added, p.friends.get(added), p.friendFormerNames.getOrDefault(added, ""));
+        }
+    }
+
+    /**
+     * A held friend renamed, the client then holding the new name: whether its rename is sent. A client that applies a
+     * rename itself holds it in the old one's place; another adds it and keeps the old one until its next whole list, so
+     * with no room left it is sent the whole list, the new name in the old one's place, instead of the rename.
+     */
+    private static boolean renameHeld(Player p, long oldHash, long newHash) {
+        java.util.Set<Long> shown = shownFriends(p);
+        if (p.profile.friendRenames()) {
+            if (shown.add(newHash)) {
+                shown.remove(oldHash);
+            }
+            return true;
+        }
+        if (shown.contains(newHash) || shown.size() < p.profile.maxFriends()) {
+            shown.add(newHash);
+            return true;
+        }
+        shown.remove(oldHash);
+        shown.add(newHash);
+        return false;
+    }
+
+    /**
+     * The ignores the client holds, by hash: those of its last list, as many of the first as its profile's
+     * {@code maxIgnore}, with the renames it applied; before its first list, those it would be sent. An ignore stored
+     * past them stays stored and ignored, and its rename is not sent.
+     */
+    private static java.util.TreeSet<Long> shownIgnores(Player p) {
+        if (p.shownIgnores == null) {
+            p.shownIgnores = firstIgnores(p);
+        }
+        return p.shownIgnores;
+    }
+
+    private static java.util.TreeSet<Long> firstIgnores(Player p) {
+        java.util.TreeSet<Long> first = new java.util.TreeSet<>();
+        int shown = Math.min(p.ignores.size(), p.profile.maxIgnore());
+        for (int i = 0; i < shown; i++) {
+            first.add(p.ignores.get(i));
+        }
+        return first;
     }
 }

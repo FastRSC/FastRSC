@@ -201,7 +201,7 @@ tasks.assemble {
 // Each realm's NPC spawns as its worlds place them (NpcSpawnsTool), for web's mapBake: the realms
 // -Pfastrsc.mapBake.realms=<key>:<conf>,… names, over the deployment's data root (deploy.dataRoot, buildSrc's TestInputs),
 // into build/npc-spawns/<key>.json. With -Pfastrsc.mapBake.tool=rust (as web's mapBake takes it), rust/daemon's
-// npc-spawns-tool, built released by cargo, writes the same files on the same arguments.
+// npc-spawns-tool, the deployment's released build, writes the same files on the same arguments.
 val spawnsTool = providers.gradleProperty("fastrsc.mapBake.tool").getOrElse("java")
 val npcSpawnsArgs = run {
     val dataRoot = TestInputs.path(project, "deploy.dataRoot")
@@ -209,23 +209,18 @@ val npcSpawnsArgs = run {
     val out = layout.buildDirectory.dir("npc-spawns")
     Triple(dataRoot, realms, out)
 }
-val rustNpcSpawnsTool = rootProject.file(providers.environmentVariable("CARGO_TARGET_DIR").getOrElse("target"))
-    .resolve("release/npc-spawns-tool")
-val rustNpcSpawnsBuild = tasks.register<Exec>("rustNpcSpawnsTool") {
-    description = "rust/daemon's npc-spawns-tool built released by cargo, for -Pfastrsc.mapBake.tool=rust"
-    dependsOn(":launcher-rs:rustToolchain")
-    workingDir = rootDir
-    commandLine("cargo", "build", "--locked", "--release", "-p", "fastrsc-daemon", "--bin", "npc-spawns-tool")
-    outputs.file(rustNpcSpawnsTool).withPropertyName("tool")
-    outputs.upToDateWhen { false }
-}
+// The deployment's released npc-spawns-tool (rust/build.gradle.kts's deploymentBinaries), which the deploy does not ship.
+val rustNpcSpawnsTool = rootProject.file("rust/build/deployment-released/npc-spawns-tool")
 val npcSpawns = if (spawnsTool == "rust") {
     tasks.register<Exec>("npcSpawns") {
-        dependsOn(rustNpcSpawnsBuild)
+        dependsOn(":rust:deploymentBinaries")
         executable = rustNpcSpawnsTool.absolutePath
         inputs.file(rustNpcSpawnsTool).withPropertyName("tool").withPathSensitivity(PathSensitivity.NONE)
         inputs.files(listOfNotNull(npcSpawnsArgs.first)).withPropertyName("deploy.dataRoot")
             .withPathSensitivity(PathSensitivity.RELATIVE)
+        // A check's shard finds the inputs a program reads in the environment it sets (tools/checks/shard.gradle), not in
+        // its arguments: the data root is named there too, so the shard that runs this task fetches it.
+        npcSpawnsArgs.first?.let { environment("FASTRSC_DEPLOY_DATA_ROOT", it.absolutePath) }
     }
 } else {
     tasks.register<JavaExec>("npcSpawns") {

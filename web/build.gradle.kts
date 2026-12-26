@@ -130,8 +130,15 @@ val pageFiles = configurations.resolvable("pageFiles") { extendsFrom(pages.get()
 dependencies {
     "pages"(project(":web:frontend", "pages"))
 }
+// With them the lab's examples as this build ships them, under fastrsc/web/examples/ (HostedUpdates.Examples): the
+// examples' paths the pages offer (web/frontend/src/home/bots/examples.ts), which hosted bots are compiled from.
 tasks.processResources {
     from(pageFiles) { into("fastrsc/web/pages") }
+    from(rootDir.resolve("web/frontend/src/lab/bots/scripts")) {
+        include("*.ts")
+        exclude("*.d.ts", "library.ts")
+        into("fastrsc/web/examples")
+    }
 }
 tasks.check { dependsOn(":web:frontend:check") }
 
@@ -187,21 +194,18 @@ val rustSiteBuild = tasks.register<Exec>("rustSite") {
     outputs.upToDateWhen { false }
 }
 
+// The deployment's released Rust binaries (rust/build.gradle.kts's deploymentBinaries, one cargo build) the box does
+// not run from its tools' folder: the website's, and with -Pfastrsc.mapBake.tool=rust the bakes' tools.
+val deploymentReleased = rootDir.resolve("rust/build/deployment-released")
+
 // The website as a deployment runs rust/web's fastrsc-web (deploy/fastrsc-web-rs.service), in build/rust-web: the binary
 // released by cargo, and beside it resources/, the jar's resources (fastrsc/web/…: the pages, the icons, the Play page's
 // frame), which it reads from there as RustSite lays them out. The folder is the one the unit runs.
-val rustWebBinary = tasks.register<Exec>("rustWebBinary") {
-    description = "rust/web's fastrsc-web built released by cargo, for rustWeb"
-    dependsOn(":launcher-rs:rustToolchain")
-    workingDir = rootDir
-    commandLine("cargo", "build", "--locked", "--release", "-p", "fastrsc-web", "--bin", "fastrsc-web")
-    outputs.file(cargoRelease.resolve("fastrsc-web")).withPropertyName("binary")
-    outputs.upToDateWhen { false }
-}
 tasks.register<Sync>("rustWeb") {
     description = "The website as rust/web's fastrsc-web, in build/rust-web: the binary and its resources/ beside it."
     group = "build"
-    from(rustWebBinary)
+    dependsOn(":rust:deploymentBinaries")
+    from(deploymentReleased.resolve("fastrsc-web"))
     from(tasks.processResources) { into("resources") }
     into(layout.buildDirectory.dir("rust-web"))
 }
@@ -377,22 +381,10 @@ val worldBundles = bakeRealms.associate { (key, conf) ->
     }
 }
 // -Pfastrsc.mapBake.tool=rust: map3d, plannerInputs and mapBake run rust/map-bake's world3d-bake and rust/realm-bake's
-// planner-inputs and realm-bake, built released by cargo (rustBakeTools), in place of the JVM's World3dBake,
-// PlannerInputs and RealmBake, on the same arguments, inputs and folders; java, the default, runs the JVM's.
+// planner-inputs and realm-bake, the deployment's released builds (:rust:deploymentBinaries), in place of the JVM's
+// World3dBake, PlannerInputs and RealmBake, on the same arguments, inputs and folders; java, the default, runs the JVM's.
 val bakeTool = providers.gradleProperty("fastrsc.mapBake.tool").getOrElse("java")
 require(bakeTool == "java" || bakeTool == "rust") { "-Pfastrsc.mapBake.tool is java or rust, not $bakeTool" }
-val rustBakeTools = tasks.register<Exec>("rustBakeTools") {
-    description = "rust/realm-bake's realm-bake and planner-inputs and rust/map-bake's world3d-bake built released by " +
-        "cargo, for -Pfastrsc.mapBake.tool=rust"
-    dependsOn(":launcher-rs:rustToolchain")
-    workingDir = rootDir
-    commandLine("cargo", "build", "--locked", "--release", "-p", "fastrsc-realm-bake", "--bin", "realm-bake",
-        "--bin", "planner-inputs", "-p", "fastrsc-map-bake", "--bin", "world3d-bake")
-    outputs.file(cargoRelease.resolve("realm-bake")).withPropertyName("realmBake")
-    outputs.file(cargoRelease.resolve("planner-inputs")).withPropertyName("plannerInputs")
-    outputs.file(cargoRelease.resolve("world3d-bake")).withPropertyName("world3dBake")
-    outputs.upToDateWhen { false }
-}
 /**
  * The bake task [name]: [mainClass] on :realm-bake's classpath in a JVM of [heap], or, with -Pfastrsc.mapBake.tool=rust,
  * cargo's released [binary]; on the arguments [args] gives, with the deployment's data root among its inputs.
@@ -401,13 +393,16 @@ fun bakeTask(name: String, mainClass: String, binary: String, heap: String, args
     TaskProvider<out Task> {
     if (bakeTool == "rust") {
         val dataRoot = TestInputs.path(project, "deploy.dataRoot")
-        val tool = cargoRelease.resolve(binary)
+        val tool = deploymentReleased.resolve(binary)
         return tasks.register<Exec>(name) {
-            dependsOn(rustBakeTools)
+            dependsOn(":rust:deploymentBinaries")
             executable = tool.absolutePath
             inputs.file(tool).withPropertyName("tool").withPathSensitivity(PathSensitivity.NONE)
             inputs.files(listOfNotNull(dataRoot)).withPropertyName("deploy.dataRoot")
                 .withPathSensitivity(PathSensitivity.RELATIVE)
+            // A check's shard finds the inputs a program reads in the environment it sets (tools/checks/shard.gradle),
+            // not in its arguments: the data root is named there too, so the shard that runs this task fetches it.
+            dataRoot?.let { environment("FASTRSC_DEPLOY_DATA_ROOT", it.absolutePath) }
             argumentProviders.add(CommandLineArgumentProvider { args() })
         }
     }

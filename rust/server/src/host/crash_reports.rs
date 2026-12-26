@@ -96,18 +96,7 @@ thread_local! {
     static LAST_PANIC: RefCell<Option<(String, Option<Frames>)>> = const { RefCell::new(None) };
 }
 
-/// What a panic's payload says: its message, the stack's end for [`crate::stack::Exhausted`], "a panic" for anything
-/// else.
-pub fn panic_message(panic: &(dyn std::any::Any + Send)) -> String {
-    panic
-        .downcast_ref::<String>()
-        .cloned()
-        .or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()))
-        .or_else(|| {
-            panic.downcast_ref::<crate::stack::Exhausted>().map(|_| crate::stack::Exhausted::MESSAGE.to_string())
-        })
-        .unwrap_or_else(|| "a panic".to_string())
-}
+pub use crate::fault::panic_message;
 
 /// From now on each panic keeps where it was raised and its frames for [`Thrown::panic`] on its thread, then goes on
 /// to the hook before, unless `RUST_BACKTRACE` asks that hook to name a backtrace of its own, on the panicking thread:

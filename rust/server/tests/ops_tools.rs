@@ -217,6 +217,29 @@ fn sequence(log: &mut InboundLog) {
     }
 }
 
+/// Writers of two worlds sharing a directory each prune only their own segments: another world's, and one of a
+/// world whose name starts with this one's, are kept, however old.
+#[test]
+fn writers_sharing_a_directory_prune_only_their_own_segments() {
+    let dir = scratch("inbound-shared");
+    let old = |name: &str| {
+        let p = dir.join(format!("{name}-20200101-000000-000{}", inbound_log_writer::SUFFIX));
+        std::fs::write(&p, vec![0u8; 3 << 20]).unwrap();
+        p
+    };
+    let (theirs, longer, mine) = (old("kimchi-1001"), old("radium-1-2"), old("radium-1"));
+    let header = inbound_records::segment(1, 0, "radium-1", "radium");
+    let writer = InboundLogWriter::new(&dir, 4 << 20, "radium-1", 8, header, Arc::new(|_: &str| {})).unwrap();
+    let mut log = InboundLog::new(2048, Some(writer.clone() as Arc<dyn InboundWriter>));
+    sequence(&mut log);
+    log.close();
+    assert!(!mine.exists(), "its own oldest segment pruned to the cap");
+    assert!(theirs.exists(), "another world's segment kept");
+    assert!(longer.exists(), "the segment of a world whose name starts with this one's kept");
+    assert!(writer.segment_path().is_some_and(|p| p.exists()), "its current segment kept");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// Every record of the segments in `dir`, in order.
 fn records(dir: &Path) -> Vec<Rec> {
     let mut out = Vec::new();

@@ -38,7 +38,8 @@ fn worlds_table(db: &Database) -> Vec<String> {
 }
 
 /// A deployment's properties on the test's Postgres, in a fresh `dir`: each world `(number, name)` a live Uranium
-/// world of the radium realm listening on a port of its own, its log in `dir`/logs; `extra` lines after.
+/// world listening on a port of its own, of the kimchi realm past number 1000 and of the radium realm below, its log
+/// in `dir`/logs; `extra` lines after.
 fn properties(
     dir: &Path,
     root: &Path,
@@ -70,7 +71,7 @@ fn properties(
     ];
     for (n, name) in worlds {
         props.push(format!("world.{n}.name={name}"));
-        props.push(format!("world.{n}.realm=radium"));
+        props.push(format!("world.{n}.realm={}", if *n > 1000 { "kimchi" } else { "radium" }));
         props.push(format!("world.{n}.data_root={}", root.display()));
         props.push(format!("world.{n}.conf=uranium.conf"));
         props.push(format!("world.{n}.overrides=server_port=0, session_id_sender_timer=0, {sleep}"));
@@ -147,7 +148,9 @@ fn two_worlds_boot_listen_beat_and_stop_marked_down() {
     worlds.close();
     watcher.join().unwrap();
     assert_eq!(vec!["1 One 1 false", "2 Two 2 false"], worlds_table(&db), "every instance marked down");
-    assert!(exits.lock().unwrap().is_empty(), "no world failed fast");
+    assert!(exits.lock().unwrap().is_empty(), "the process exited for nothing");
+    assert_eq!(vec![1], worlds.realms().iter().map(|r| r.starts).collect::<Vec<_>>(), "the realm booted once");
+    assert!(worlds.realms().iter().all(|r| r.exits.is_empty()), "no world failed fast: {:?}", worlds.realms());
     db.close();
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -189,7 +192,8 @@ fn a_world_rides_out_its_database_stopped_and_started() {
         std::thread::sleep(Duration::from_millis(500));
     }
     assert!(tick() > before + 10, "the world ticks through the outage: {before} to {}", tick());
-    assert!(exits.lock().unwrap().is_empty(), "no world failed fast in the outage");
+    assert!(exits.lock().unwrap().is_empty(), "the process exited for nothing in the outage");
+    assert!(worlds.realms().iter().all(|r| r.exits.is_empty()), "no world failed fast in the outage");
     assert_eq!(1, worlds.worlds().len(), "the world still runs");
     pg.restart();
 
@@ -208,7 +212,8 @@ fn a_world_rides_out_its_database_stopped_and_started() {
     assert_eq!(vec!["1 One 1 true"], worlds_table(&db), "the world's instance up");
     assert!(!one.node.fenced(), "the world fenced");
     session_id(one.server.port());
-    assert!(exits.lock().unwrap().is_empty(), "no world failed fast");
+    assert!(exits.lock().unwrap().is_empty(), "the process exited for nothing");
+    assert!(worlds.realms().iter().all(|r| r.exits.is_empty() && r.starts == 1), "no world failed fast");
 
     worlds.close();
     watcher.join().unwrap();
@@ -490,4 +495,286 @@ fn the_process_stops_at_once_with_no_one_on_and_its_recorder_and_socket_answer()
     db.close();
     let _ = std::fs::remove_file(&socket);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Two realms' worlds on the test's Postgres, booted with `restarts`: radium's world 1 and kimchi's world 1001, each
+/// with its key file beside its log; the process's exits kept.
+struct TwoRealms {
+    worlds: Arc<Worlds>,
+    exits: Arc<std::sync::Mutex<Vec<i32>>>,
+    watcher: Option<std::thread::JoinHandle<()>>,
+    db: Database,
+    dir: std::path::PathBuf,
+    _pg: Postgres,
+}
+
+fn two_realms(name: &str, restarts: fastrsc_daemon::deployment::Restarts) -> Option<TwoRealms> {
+    let root = world_common::data_root()?;
+    let bin = common::pg_bin()?;
+    let pg = Postgres::start(&bin);
+    let made = database::scratch(&Config::of(&pg.host(), "postgres", "postgres", None, "fastrsc realms"), name)
+        .expect("a scratch database");
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
+    let props = properties(&dir, &root, &pg.host(), &made.database, &[(1, "One"), (1001, "Kimchi")], &[]);
+    let file = dir.join("deployment.properties");
+    std::fs::write(&file, props.join("\n") + "\n").unwrap();
+    let config = DeploymentConfig::read(&file).expect("the deployment's config");
+    let exits = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let exited = exits.clone();
+    let worlds = Arc::new(
+        Worlds::boot_with(config, restarts, Arc::new(move |status| exited.lock().unwrap().push(status)))
+            .expect("the worlds boot"),
+    );
+    let watcher = {
+        let worlds = worlds.clone();
+        Some(std::thread::spawn(move || worlds.watch()))
+    };
+    let db = Database::reader(made.clone());
+    Some(TwoRealms { worlds, exits, watcher, db, dir, _pg: pg })
+}
+
+impl TwoRealms {
+    fn world(&self, number: i32) -> Option<Arc<fastrsc_daemon::deployment::World>> {
+        self.worlds.worlds().into_iter().find(|w| w.config.number == number)
+    }
+
+    fn realm(&self, name: &str) -> fastrsc_daemon::deployment::RealmStatus {
+        self.worlds.realms().into_iter().find(|r| r.name == name).expect("the realm")
+    }
+
+    /// The process stopped, every instance marked down, its files gone.
+    fn close(mut self) {
+        self.worlds.close();
+        if let Some(w) = self.watcher.take() {
+            w.join().unwrap();
+        }
+        self.db.close();
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+fn restarts_after(delay: Duration) -> fastrsc_daemon::deployment::Restarts {
+    fastrsc_daemon::deployment::Restarts { delay, ..Default::default() }
+}
+
+/// A player as a login and its join leave it, in slot `k`: its character made where it is new, read and held for the
+/// world as a login holds it, then in its region and the world list, its timers started as a login's.
+fn admitted(server: &mut fastrsc_server::GameServer, name: &str, k: usize) -> Result<(), String> {
+    use fastrsc_server::persist::new_character::NewCharacter;
+    let hash = fastrsc_server::protocol::names::username_to_hash(name);
+    let skills = server.world.skills.count();
+    let store = server.logins.store().clone();
+    if store.load(name).join().map_err(|e| e.to_string())?.is_none() {
+        store
+            .create(NewCharacter {
+                username: name.to_string(),
+                password: String::new(),
+                creation_ip: "127.0.0.1".to_string(),
+                last_ip: "127.0.0.1".to_string(),
+                group_id: 10,
+                x: 120 + k as i32,
+                y: 648,
+                created_at: 0,
+                last_login: 0,
+                level: vec![10; skills],
+                xp: vec![0; skills],
+            })
+            .join()
+            .map_err(|e| e.to_string())?;
+    }
+    let read = store.load_for_login(name, None).join().map_err(|e| e.to_string())?.ok_or("no character")?;
+    let row = store.claim(&read.row, false).join().map_err(|e| e.to_string())?.ok_or("held elsewhere")?;
+    let prayers = server.world.image.definitions.prayers.len();
+    let mut q = fastrsc_server::model::Player::new(name.to_string(), hash, skills, prayers);
+    q.set_database_id(row.id);
+    let now = server.world.game_time();
+    q.session_start = now;
+    q.last_exchange_time = now;
+    q.last_client_activity = now;
+    q.last_save_time = now;
+    q.last_timed_event = now;
+    q.last_moved = now;
+    q.password = Some(String::new());
+    q.mob.x = row.x;
+    q.mob.y = row.y;
+    q.membership.admitted().map_err(|e| e.to_string())?;
+    q.logged_in = true;
+    q.level.fill(10);
+    q.max_level.fill(10);
+    let p = server.world.make_player(q);
+    server.logins.fence.loaded(&server.world, p).map_err(|e| e.to_string())?;
+    server.world.hold_player(p);
+    server.logins.fence.admitted(&server.world, p).map_err(|e| e.to_string())?;
+    server.world.regions.moved_player(&mut server.world.players, p);
+    server.world.roster.put(&mut server.world.players, p, k).map_err(|e| e.to_string())?;
+    fastrsc_server::player::friends::entered(&mut server.world, p).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn online(w: &fastrsc_daemon::deployment::World, name: &str) -> bool {
+    let hash = fastrsc_server::protocol::names::username_to_hash(name);
+    w.server.call(move |server| Ok(server.world.online_player(hash).is_some())).unwrap_or(false)
+}
+
+/// The world's player `name` as a client's packets keep it: its exchange and activity now, and its fatigue `fatigue`
+/// in memory where given, nothing of it saved.
+fn touched(w: &fastrsc_daemon::deployment::World, name: &str, fatigue: Option<i32>) {
+    let hash = fastrsc_server::protocol::names::username_to_hash(name);
+    w.server
+        .call(move |server| {
+            let p = server.world.online_player(hash).ok_or("not online")?;
+            let now = server.world.game_time();
+            let pl = server.world.player_mut(p);
+            pl.last_exchange_time = now;
+            pl.last_client_activity = now;
+            if let Some(fatigue) = fatigue {
+                pl.fatigue = fatigue;
+            }
+            Ok(())
+        })
+        .expect("the game thread answers");
+}
+
+fn tick(w: &fastrsc_daemon::deployment::World) -> i64 {
+    w.server.call(|s| Ok(s.world.tick())).expect("the world's tick")
+}
+
+/// The keys `name`'s boots kept beside its log, a line a boot.
+fn keys(dir: &Path, name: &str) -> Vec<String> {
+    std::fs::read_to_string(dir.join("logs").join(format!("{name}.keys")))
+        .unwrap_or_default()
+        .lines()
+        .map(|l| l.rsplit("key=").next().unwrap_or_default().to_string())
+        .collect()
+}
+
+/// A world of radium failing fast stops radium alone, as its JVM's exit 70 did: its player saved and let go of, its
+/// instance down, then radium boots again a moment on from the database, as its unit started the JVM again, a new
+/// instance with a new key and content as a fresh boot holds it; the player's character as it was saved, free to log
+/// in. Kimchi's world is the same world all the while, its player in it, its ticks going on.
+#[test]
+fn a_realms_fail_fast_stops_and_boots_it_again_alone_while_the_other_realm_plays_on() {
+    let Some(t) = two_realms("rfailfast", restarts_after(Duration::from_secs(1))) else { return };
+    let (radium, kimchi) = (t.world(1).unwrap(), t.world(1001).unwrap());
+    radium.server.call(|s| admitted(s, "Rad", 0)).expect("Rad in radium");
+    kimchi.server.call(|s| admitted(s, "Kim", 0)).expect("Kim in kimchi");
+    let fresh = radium.server.call(|s| Ok(s.world.content.objects())).unwrap();
+    touched(&radium, "Rad", Some(4321));
+    let before = keys(&t.dir, "One");
+    assert_eq!(1, before.len(), "a key a boot");
+    let kimchi_from = tick(&kimchi);
+    let since = Instant::now();
+
+    (radium.server.fails_fast())("a test's programming bug".to_string());
+    let mut last = (Instant::now(), tick(&kimchi));
+    let mut longest = Duration::ZERO;
+    let until = Instant::now() + Duration::from_secs(60);
+    while t.realm("radium").starts < 2 || t.realm("radium").phase != fastrsc_daemon::deployment::Phase::Up {
+        assert!(Instant::now() < until, "radium not up again within 60 s: {:?}", t.realm("radium"));
+        touched(&kimchi, "Kim", None);
+        let now = tick(&kimchi);
+        if now > last.1 {
+            last = (Instant::now(), now);
+        }
+        longest = longest.max(last.0.elapsed());
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let took = since.elapsed();
+    let ticked = tick(&kimchi) - kimchi_from;
+
+    let again = t.world(1).expect("radium's world again");
+    assert!(!Arc::ptr_eq(&again, &radium), "a new boot of radium's world");
+    assert!(Arc::ptr_eq(&t.world(1001).unwrap(), &kimchi), "kimchi's world the same one");
+    assert!(online(&kimchi, "Kim"), "Kim still in kimchi");
+    assert!(longest < Duration::from_secs(5), "kimchi's ticks stood still for {longest:?}");
+    assert!(ticked * 640 >= took.as_millis() as i64 / 2, "kimchi ticked {ticked} times in {took:?}");
+    // Instances are numbered across the deployment, in boot order: radium's first boot 1, kimchi's 2.
+    assert_eq!(
+        vec!["1 One 3 true", "1001 Kimchi 2 true"],
+        worlds_table(&t.db),
+        "radium a new instance, kimchi its own"
+    );
+    assert_eq!(vec![70], t.realm("radium").exits);
+    assert!(t.realm("kimchi").exits.is_empty() && t.realm("kimchi").starts == 1, "{:?}", t.realm("kimchi"));
+    assert!(t.exits.lock().unwrap().is_empty(), "the process exited for nothing");
+
+    let after = keys(&t.dir, "One");
+    assert_eq!(2, after.len(), "a key a boot: {after:?}");
+    assert_ne!(after[0], after[1], "a new key");
+    assert!(!online(&again, "Rad"), "Rad let go of with the stop");
+    assert_eq!(
+        fresh,
+        again.server.call(|s| Ok(s.world.content.objects())).unwrap(),
+        "content as a fresh boot holds it"
+    );
+    let stored = again.server.call(|s| s.logins.store().load("Rad").join().map_err(|e| e.to_string())).unwrap();
+    assert_eq!(Some(4321), stored.map(|r| r.fatigue), "Rad's character as the stop saved it");
+    again.server.call(|s| admitted(s, "Rad", 0)).expect("Rad free to log into radium again");
+    t.close();
+}
+
+/// `::update` on radium counts radium's worlds down alone, as Admins.java:940's closeProcess counts down its JVM's:
+/// radium stops and stays down, its exit 0 one its unit never started again, while kimchi plays on, and the process
+/// runs on.
+#[test]
+fn an_update_on_one_realm_leaves_it_down_and_the_other_up() {
+    let Some(t) = two_realms("rupdate", restarts_after(Duration::from_secs(1))) else { return };
+    let (radium, kimchi) = (t.world(1).unwrap(), t.world(1001).unwrap());
+    kimchi.server.call(|s| admitted(s, "Kim", 0)).expect("Kim in kimchi");
+    let counting = radium.server.call(|s| {
+        let countdown = s.countdown.clone();
+        let message = fastrsc_server::countdown::update_message(1, None);
+        Ok(countdown.close_process(&mut s.world, 1, Some(&message)))
+    });
+    assert_eq!(Ok(true), counting, "the update's countdown");
+    assert_eq!(
+        Ok(-1),
+        kimchi.server.call(|s| Ok(s.countdown.time_until_shutdown(&s.world))),
+        "kimchi counts nothing down"
+    );
+    wait_for("radium down", || matches!(t.realm("radium").phase, fastrsc_daemon::deployment::Phase::Down { .. }));
+    std::thread::sleep(Duration::from_secs(3));
+    assert!(
+        matches!(t.realm("radium").phase, fastrsc_daemon::deployment::Phase::Down { status: 0, .. }),
+        "{:?}",
+        t.realm("radium")
+    );
+    assert_eq!(1, t.realm("radium").starts, "radium not booted again");
+    assert!(t.world(1).is_none());
+    assert_eq!(fastrsc_daemon::deployment::Phase::Up, t.realm("kimchi").phase);
+    touched(&kimchi, "Kim", None);
+    assert!(online(&kimchi, "Kim"), "Kim plays on");
+    assert_eq!(vec!["1 One 1 false", "1001 Kimchi 2 true"], worlds_table(&t.db));
+    assert!(t.watcher.as_ref().is_some_and(|w| !w.is_finished()), "the process runs on");
+    assert!(t.exits.lock().unwrap().is_empty(), "the process exited for nothing");
+    t.close();
+}
+
+/// A realm failing fast past its start limit stays down with an alert, as systemd leaves a unit past
+/// StartLimitBurst; the other realm and the process run on.
+#[test]
+fn a_realm_past_its_start_limit_stays_down_and_the_process_runs_on() {
+    let restarts = fastrsc_daemon::deployment::Restarts {
+        delay: Duration::from_millis(200),
+        burst: 2,
+        interval: Duration::from_secs(600),
+        ..Default::default()
+    };
+    let Some(t) = two_realms("rlimit", restarts) else { return };
+    let kimchi = t.world(1001).unwrap();
+    for boot in 1..=2 {
+        wait_for("radium up", || t.realm("radium").starts == boot && t.world(1).is_some());
+        (t.world(1).unwrap().server.fails_fast())(format!("a test's programming bug {boot}"));
+    }
+    wait_for("radium down", || matches!(t.realm("radium").phase, fastrsc_daemon::deployment::Phase::Down { .. }));
+    std::thread::sleep(Duration::from_secs(1));
+    let radium = t.realm("radium");
+    assert!(matches!(radium.phase, fastrsc_daemon::deployment::Phase::Down { status: 70, .. }), "{radium:?}");
+    assert_eq!((2, vec![70, 70]), (radium.starts, radium.exits), "two boots, the third refused");
+    assert!(t.world(1).is_none());
+    assert!(Arc::ptr_eq(&t.world(1001).unwrap(), &kimchi), "kimchi's world the same one");
+    assert!(t.watcher.as_ref().is_some_and(|w| !w.is_finished()), "the process runs on");
+    assert!(t.exits.lock().unwrap().is_empty(), "the process exited for nothing");
+    assert_eq!(vec!["1 One 3 false", "1001 Kimchi 2 true"], worlds_table(&t.db));
+    t.close();
 }

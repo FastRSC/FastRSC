@@ -17,6 +17,7 @@ libc = "0.2"
 libfuzzer-sys = "0.4"
 fastrsc-content = { path = "../../content" }
 fastrsc-content-api = { path = "../../content-api" }
+fastrsc-java = { path = "../../java" }
 fastrsc-prelogin = { path = "../../prelogin" }
 fastrsc-server = { path = "../../server" }
 fastrsc-world = { path = "../../world" }
@@ -36,6 +37,13 @@ debug = 1
 [[bin]]
 name = "world_packets"
 path = "fuzz_targets/world_packets.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "world_lives"
+path = "fuzz_targets/world_lives.rs"
 test = false
 doc = false
 bench = false

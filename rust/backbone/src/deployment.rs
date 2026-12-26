@@ -94,6 +94,12 @@ impl Deployment {
             .clone()
     }
 
+    /// What this process keeps of `realm` let go of, its worlds stopped: its players per host, which its next worlds
+    /// count afresh.
+    pub fn forget_realm(&self, realm: &str) {
+        self.shared.players_per_ip.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(realm);
+    }
+
     /// Declares the realm `name`, if it is not yet.
     pub fn define_realm(&self, name: &str) -> Result<(), StoreError> {
         self.db.tx(|c| {

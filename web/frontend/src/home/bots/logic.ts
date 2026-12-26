@@ -131,9 +131,12 @@ export const STATE_LABEL: Record<BotState | "none", string> = {
     none: "No script",
 };
 
-/** Why a bot is in its state, where its owner is told: none while it runs. */
-export const reasonShown = (bot: Pick<HostedBot, "state" | "reason"> | null): string =>
-    bot == null || bot.state === "running" ? "" : bot.reason;
+/**
+ * What a bot's owner is told beside its state: why it is in it, none while it runs; else why their latest version of
+ * its script does not run.
+ */
+export const reasonShown = (bot: Pick<HostedBot, "state" | "reason" | "updateError"> | null): string =>
+    bot == null ? "" : bot.state !== "running" && bot.reason !== "" ? bot.reason : bot.updateError;
 
 /** A script a bot may be assigned: one of the user's files, or one of the lab's examples. */
 export interface ScriptChoice {

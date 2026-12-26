@@ -9,16 +9,17 @@
 use super::in_view::{self, NpcInView, PlayerInView};
 use super::local_players::{self, LocalPlayers};
 use super::local_set::LocalSet;
+use super::overheads::{self, Overheads, Stamps};
 use super::player_view::PlayerView;
 use super::{ASH, BIGGUM_NPC, invisible_to, npc_invisible_to, visible_regions, within_grid, within_range};
 use crate::content::{Trigger, TriggerKind};
 use crate::fault::Fault;
 use crate::model::mob::NO_DAMAGE;
 use crate::model::regions::{self, REMOVALS_KEPT};
-use crate::model::{GameWorld, GroundItem, ItemId, MobRef, NpcId, ObjectId, Player, PlayerId, WorldObject};
+use crate::model::{ChatLine, GameWorld, GroundItem, ItemId, MobRef, NpcId, ObjectId, Player, PlayerId, WorldObject};
 use crate::protocol::client_profile::ClientProfile;
 use crate::protocol::outbox::Outbox;
-use crate::protocol::view_generator::{PlayerUpdates, Shot, ViewGenerator, ViewNpc, ViewPlayer};
+use crate::protocol::view_generator::{ChatLine as ViewLine, PlayerUpdates, Shot, ViewGenerator, ViewNpc, ViewPlayer};
 use crate::protocol::view_generators::ViewGenerators;
 use fastrsc_world::map::world_area;
 use std::collections::HashMap;
@@ -65,6 +66,8 @@ struct Viewer {
     sprite: i32,
     group_id: i32,
     logged_in: bool,
+    /// A hosted bot's view has no client to draw its overheads (U254, U255, U256).
+    hosted: bool,
     profile: Rc<ClientProfile>,
 }
 
@@ -79,6 +82,7 @@ impl Viewer {
             sprite: p.mob.sprite,
             group_id: p.group_id,
             logged_in: p.logged_in,
+            hosted: p.hosted,
             profile: p.profile.clone(),
         }
     }
@@ -123,6 +127,25 @@ struct Passes {
     npc_chats: Vec<NpcId>,
     npc_damages: Vec<NpcId>,
     npc_projectiles: Vec<NpcId>,
+    /// The casters of the projectiles in hand, in their list's order (U261).
+    shooters: Vec<MobRef>,
+    /// The NPC lines of `npc_chats` that waited, by position: each one's place in `npc_delivered` (U256).
+    npc_waited: Vec<Option<usize>>,
+    npc_delivered: Vec<ChatLine>,
+    /// The players' lines of `chats` that waited, by position: each one's place in `delivered` (U256).
+    chat_waited: Vec<Option<usize>>,
+    delivered: Vec<ChatLine>,
+    /// The overheads' scratch (U254, U255, U256): a list's entries kept, its new ones by distance then position, the
+    /// chat lines said now, and by index the speakers shown or still waiting in the update in hand.
+    kept: Vec<bool>,
+    by_distance: Vec<i64>,
+    chats_now: Vec<PlayerId>,
+    npc_chats_now: Vec<NpcId>,
+    shown_players: Stamps,
+    held_players: Stamps,
+    shown_npcs: Stamps,
+    held_npcs: Stamps,
+    stamp: i64,
     regions: [i32; 4],
     region_count: usize,
     /// A retro view's mobs shown this tick, in order, and the indices it drops: at most a view's 255, and one past
@@ -176,6 +199,13 @@ struct Passes {
     removing: Vec<usize>,
 
     items_adding: Vec<ItemId>,
+    objects_adding: Vec<ObjectId>,
+    /// The ranks of a choice's candidates: the known first, in the set's order, then those to add, in theirs; -1 for
+    /// one that goes (`choose`).
+    shown_rank: Vec<i32>,
+    rank_counts: Vec<i32>,
+    /// Whether the last choice took a known one out.
+    evicted: bool,
     /// The regions of a view's last ground items pass, with the items each had had placed in it then.
     last_regions: [i32; 4],
     last_placed: [i64; 4],
@@ -196,6 +226,20 @@ impl ViewUpdater {
                 npc_chats: Vec::new(),
                 npc_damages: Vec::new(),
                 npc_projectiles: Vec::new(),
+                shooters: Vec::new(),
+                npc_waited: Vec::new(),
+                npc_delivered: Vec::new(),
+                chat_waited: Vec::new(),
+                delivered: Vec::new(),
+                kept: Vec::new(),
+                by_distance: Vec::new(),
+                chats_now: Vec::new(),
+                npc_chats_now: Vec::new(),
+                shown_players: Stamps::default(),
+                held_players: Stamps::default(),
+                shown_npcs: Stamps::default(),
+                held_npcs: Stamps::default(),
+                stamp: 0,
                 regions: [0; 4],
                 region_count: 0,
                 retro_players: Vec::new(),
@@ -226,6 +270,10 @@ impl ViewUpdater {
                 removals_to: 0,
                 removing: Vec::new(),
                 items_adding: Vec::new(),
+                objects_adding: Vec::new(),
+                shown_rank: Vec::new(),
+                rank_counts: Vec::new(),
+                evicted: false,
                 last_regions: [0; 4],
                 last_placed: [0; 4],
                 items_tested: 0,
@@ -487,6 +535,7 @@ impl ViewGenerator for NoView {
         _o: &mut Outbox,
         _viewer: &dyn ViewPlayer,
         _chats: &[&dyn ViewNpc],
+        _waited: &[Option<ViewLine<'_>>],
         _damaged: &[&dyn ViewNpc],
         _projectiles: &[&dyn ViewNpc],
         _epoch: i32,
@@ -612,6 +661,11 @@ pub fn chat_shown(viewer: &Player, speaker: &Player, block_all: bool, block_none
     !viewer.ignores.contains(speaker.username_hash)
 }
 
+/// Whether `profile`'s client has the id `w` is sent by, scenery's or a boundary's.
+fn shows(profile: &ClientProfile, w: &WorldObject) -> bool {
+    if w.r#type() == 0 { profile.has_scenery(retro_rock(profile, w)) } else { profile.has_boundary(w.id()) }
+}
+
 /// `retroRockConverter` (GameStateUpdater.java:1110-1122): before 157 a depleted rock shows as the rock it was.
 pub fn retro_rock(profile: &ClientProfile, w: &WorldObject) -> i32 {
     if w.id() == DEPLETED_ROCK && w.perm_id != DEPLETED_ROCK && !profile.depleted_rock_scenery {
@@ -687,7 +741,9 @@ fn send_clear_locations(me: &Viewer, o: &mut Outbox, v: &mut PlayerView, g: &mut
     }
     g.clears_begin(o);
     for t in v.to_clear.as_chunks::<2>().0 {
+        let at = o.position();
         g.clear(o, t[0] - me.x, t[1] - me.y);
+        o.entry(at, me.profile.max_packet_length);
     }
     v.cleared();
     g.clears_end(o);
@@ -722,6 +778,9 @@ struct ItemsPass<'a> {
     known_x: i32,
     known_y: i32,
     known_at: i64,
+    /// The pass is in place for a view that held items back (design §2, U257): an item it takes to be known may be
+    /// one held back.
+    held: bool,
 }
 
 impl ItemsPass<'_> {
@@ -775,7 +834,12 @@ impl ItemsPass<'_> {
             if gi.removed {
                 continue;
             }
-            let visible_from = item_visible_from(self.world, gi, Some(self.player))?;
+            // One the client has no id for is never shown, its owner's too: a deliberate deviation (design §2, U260).
+            let visible_from = if self.player.profile.has_item(gi.id) {
+                item_visible_from(self.world, gi, Some(self.player))?
+            } else {
+                i64::MAX
+            };
             if self.now < visible_from {
                 if visible_from != i64::MAX {
                     until = until.min(visible_from);
@@ -788,7 +852,8 @@ impl ItemsPass<'_> {
                 let known = gi.placed < self.listed_before
                     && within_grid(gi.x, gi.y, self.known_x, self.known_y, self.view_distance)
                     && self.known_at >= visible_from;
-                if self.check_packed && known != self.known.contains(items[i]) {
+                let contained = self.known.contains(items[i]);
+                if self.check_packed && if self.held { !known && contained } else { known != contained } {
                     return Err(Fault::illegal_state(format!(
                         "{}'s view {} the item {} at {},{}, placed {} of {}, from the cell of {},{} at {}, visible from {}",
                         self.player.username,
@@ -936,6 +1001,12 @@ impl Passes {
                     // an authentic client as Jagex's server held it.
                     if v.players.size() as i32 >= me.profile.max_players_in_view {
                         break 'adding;
+                    }
+                    // Deliberate deviations (design §2, U254, U255, U256): one whose held overheads find no room stays out.
+                    if !me.hosted
+                        && !v.overheads.may_add_player(k, fights(world, me.id, MobRef::Player(other)), &me.profile)
+                    {
+                        continue;
                     }
                     g.player_added(o, &PlayerInView { world, id: me.id }, k, ox - me.x, oy - me.y, sprite);
                     v.players.add(other, k, &world.player(other).username)?;
@@ -1111,6 +1182,12 @@ impl Passes {
                         break 'adding;
                     }
                     let k = q.index;
+                    // Deliberate deviations (design §2, U254, U255, U256): one whose held overheads find no room stays out.
+                    if !me.hosted
+                        && !v.overheads.may_add_player(k, fights(world, me.id, MobRef::Player(other)), &me.profile)
+                    {
+                        continue;
+                    }
                     self.retro_players.push(other);
                     v.players.add(other, k, &q.username)?;
                     world.hold_player(other);
@@ -1181,13 +1258,20 @@ impl Passes {
         self.chats.clear();
         self.damages.clear();
         self.projectiles.clear();
+        self.shooters.clear();
         self.appearances.clear();
         self.first_appearances.clear();
         self.hp_updates.clear();
         self.appearance_slot.clear();
         self.appearance_was.clear();
+        self.chat_waited.clear();
+        self.delivered.clear();
+        if !me.hosted {
+            v.overheads.tick_players(&v.players, world.tick());
+        }
         let p = world.player(me.id);
-        if p.action_bubble >= 0 {
+        // A bubble of an item the client lacks is not sent, a deliberate deviation (design §2, U260).
+        if p.action_bubble >= 0 && me.profile.has_item(p.action_bubble) {
             self.bubbles.push(me.id);
         }
         if let Some(shot) = p.mob.projectile
@@ -1195,6 +1279,7 @@ impl Passes {
             && world.mob_index(shot.victim) != -1
         {
             self.projectiles.push(in_view::shot(world, p.index, &p.mob));
+            self.shooters.push(MobRef::Player(me.id));
         }
         // The player's own line, unless muted, and unless its client echoes its own public chat and no plugin said it
         // (GameStateUpdater.java:599-616).
@@ -1204,9 +1289,6 @@ impl Passes {
             let echoed = me.profile.echoes_own_chat && chat.recipient.is_none_or(MobRef::is_player);
             if !echoed || p.mob.plugin_chat {
                 self.chats.push(me.id);
-                if self.keeps_heard(p) {
-                    v.heard_players.push(p.index);
-                }
             }
         }
         if p.mob.damage_update != NO_DAMAGE {
@@ -1240,20 +1322,18 @@ impl Passes {
             let b = self.pack(world, other, local.index_at(i))?;
             if (self.packed[b + 2] & UPDATES) != 0 {
                 let q = world.player(other);
-                if q.action_bubble >= 0 {
+                if q.action_bubble >= 0 && me.profile.has_item(q.action_bubble) {
                     self.bubbles.push(other);
                 }
                 if q.mob.projectile.is_some() {
                     self.projectiles.push(in_view::shot(world, q.index, &q.mob));
+                    self.shooters.push(MobRef::Player(other));
                 }
                 if let Some(chat) = &q.mob.chat
                     && chat_shown(p, q, block_all, block_none)
                     && (!chat.muted || p.has_elevated_privileges())
                 {
                     self.chats.push(other);
-                    if self.keeps_heard(p) {
-                        v.heard_players.push(q.index);
-                    }
                     // The world feed's heard lines (`FeedRecorder.heardPublic`): a socket player's own view's alone.
                     if let Some(feed) = feed
                         && !p.hosted
@@ -1275,6 +1355,40 @@ impl Passes {
                 if was == local_players::UNKNOWN {
                     self.first_appearances.push(other);
                 }
+            }
+        }
+        if !me.hosted {
+            // Deliberate deviations (design §2, U254, U255, U256): each kind stays within the client's overhead slots.
+            let slots = me.profile.overhead_slots;
+            let ov = &mut v.overheads;
+            cap_players(
+                world,
+                me,
+                ov,
+                overheads::BUBBLES,
+                &mut self.bubbles,
+                &mut self.kept,
+                &mut self.by_distance,
+                slots,
+            );
+            cap_players(
+                world,
+                me,
+                ov,
+                overheads::BARS,
+                &mut self.damages,
+                &mut self.kept,
+                &mut self.by_distance,
+                slots,
+            );
+            self.cap_player_chats(world, me, v, slots);
+            // A deliberate deviation (design §2, U261): the projectiles in flight stay within the client's slots for them.
+            cap_shots(world, me, &mut v.overheads, &self.shooters, &mut self.kept, &mut self.by_distance);
+            keep_marked(&mut self.projectiles, &self.kept);
+        }
+        if self.keeps_heard(p) {
+            for &q in &self.chats {
+                v.heard_players.push(world.player(q).index);
             }
         }
         let count = self.bubbles.len()
@@ -1304,6 +1418,10 @@ impl Passes {
             from += n;
         }
         u.projectiles.extend_from_slice(&self.projectiles);
+        if self.chat_waited.iter().any(Option::is_some) {
+            let delivered = &self.delivered;
+            u.chat_lines.extend(self.chat_waited.iter().map(|w| w.map(|j| in_view::line(world, &delivered[j]))));
+        }
         g.player_updates(o, &PlayerInView { world, id: me.id }, &mut u, world.view_epoch)?;
         if !u.deferred.is_empty() {
             // The appearances the generator left out, `u.deferred` in `u.appearances`' order, not sent and kept.
@@ -1400,6 +1518,10 @@ impl Passes {
                     continue;
                 }
                 let n = world.npc(id);
+                // One the client has no id for is never added, a deliberate deviation (design §2, U260).
+                if !me.profile.has_npc(n.id) {
+                    continue;
+                }
                 if n.id == NED_BOAT && !ned_hired {
                     continue;
                 }
@@ -1407,6 +1529,12 @@ impl Passes {
                     continue;
                 } else if v.npcs.size() >= 255 {
                     break 'adding;
+                }
+                // Deliberate deviations (design §2, U254, U256): one whose held overheads find no room stays out.
+                if !me.hosted
+                    && !v.overheads.may_add_npc(id, n.index, fights(world, me.id, MobRef::Npc(id)), &me.profile)
+                {
+                    continue;
                 }
                 g.npc_added(o, me.profile.npc_index(n.index), nx - me.x, ny - me.y, n.mob.sprite, n.id);
                 if !world.config.game.break_npc_location_cache {
@@ -1527,10 +1655,18 @@ impl Passes {
                     || !self.within_authentic_range(n.mob.x, n.mob.y, me)
                     || (n.mob.teleporting && !n.mob.in_combat())
                     || npc_invisible_to(world, id, me.id)
+                    // One the client has no id for is never added, a deliberate deviation (design §2, U260).
+                    || !me.profile.has_npc(n.id)
                 {
                     continue;
                 } else if v.npcs.size() >= 255 {
                     break 'adding;
+                }
+                // Deliberate deviations (design §2, U254, U256): one whose held overheads find no room stays out.
+                if !me.hosted
+                    && !v.overheads.may_add_npc(id, n.index, fights(world, me.id, MobRef::Npc(id)), &me.profile)
+                {
+                    continue;
                 }
                 self.retro_npcs.push(id);
                 if !world.config.game.break_npc_location_cache {
@@ -1564,17 +1700,19 @@ impl Passes {
         self.npc_chats.clear();
         self.npc_damages.clear();
         self.npc_projectiles.clear();
+        self.npc_waited.clear();
+        self.npc_delivered.clear();
         let keeps_heard = self.keeps_heard(world.player(me.id));
         let local = &mut v.npcs;
         local.compact();
+        if !me.hosted {
+            v.overheads.tick_npcs(local, world.tick());
+        }
         for i in 0..local.size() {
             let id = local.get(i).ok_or_else(Fault::null_pointer)?;
             let n = world.npc(id);
             if n.mob.chat.is_some() {
                 self.npc_chats.push(id);
-                if keeps_heard {
-                    v.heard_npcs.push(n.index);
-                }
             }
             if n.mob.damage_update != NO_DAMAGE {
                 self.npc_damages.push(id);
@@ -1585,13 +1723,155 @@ impl Passes {
                 self.npc_projectiles.push(id);
             }
         }
+        if !me.hosted {
+            // Deliberate deviations (design §2, U254, U256): the bars and the lines stay within the client's overhead
+            // slots.
+            let slots = me.profile.overhead_slots;
+            cap_npc_bars(
+                world,
+                me,
+                &mut v.overheads,
+                &mut self.npc_damages,
+                &mut self.kept,
+                &mut self.by_distance,
+                slots,
+            );
+            self.cap_npc_chats(world, me, v, slots);
+            // A deliberate deviation (design §2, U261): only the custom client is shown an NPC's projectile.
+            if me.profile.custom_client() {
+                self.shooters.clear();
+                self.shooters.extend(self.npc_projectiles.iter().map(|&n| MobRef::Npc(n)));
+                cap_shots(world, me, &mut v.overheads, &self.shooters, &mut self.kept, &mut self.by_distance);
+                keep_marked(&mut self.npc_projectiles, &self.kept);
+            }
+        }
+        if keeps_heard {
+            for &id in &self.npc_chats {
+                v.heard_npcs.push(world.npc(id).index);
+            }
+        }
+        let waited: Vec<Option<ViewLine<'_>>> = if self.npc_waited.iter().any(Option::is_some) {
+            let delivered = &self.npc_delivered;
+            self.npc_waited.iter().map(|w| w.map(|j| in_view::line(world, &delivered[j]))).collect()
+        } else {
+            Vec::new()
+        };
         let lists = [&self.npc_chats, &self.npc_damages, &self.npc_projectiles];
         let shown: Vec<NpcInView<'_>> =
             lists.iter().flat_map(|l| l.iter()).map(|&id| NpcInView { world, id }).collect();
         let all: Vec<&dyn ViewNpc> = shown.iter().map(|s| s as &dyn ViewNpc).collect();
         let (chats, rest) = all.split_at(self.npc_chats.len());
         let (damaged, projectiles) = rest.split_at(self.npc_damages.len());
-        g.npc_updates(o, &PlayerInView { world, id: me.id }, chats, damaged, projectiles, world.view_epoch)
+        g.npc_updates(o, &PlayerInView { world, id: me.id }, chats, &waited, damaged, projectiles, world.view_epoch)
+    }
+
+    /// The players' chat lines of the update within the client's slots, a deliberate deviation (design §2, U256): the
+    /// viewer's own; then those that waited and now find room, in their order, each speaker's oldest; then the lines
+    /// said now in the view's order, each that finds its speaker shown already or a slot free, and whose speaker has
+    /// none waiting. Every other line waits in the viewer's queue, in order. A line said to the viewer takes the pinned
+    /// slots.
+    fn cap_player_chats(&mut self, world: &GameWorld, me: &Viewer, v: &mut PlayerView, slots: i32) {
+        let mut now = std::mem::take(&mut self.chats_now);
+        now.clear();
+        now.append(&mut self.chats);
+        self.chat_waited.clear();
+        let mut from = 0;
+        if now.first() == Some(&me.id) {
+            self.chats.push(me.id);
+            self.chat_waited.push(None);
+            from = 1;
+        }
+        self.stamp += 1;
+        let st = self.stamp;
+        let ov = &mut v.overheads;
+        if ov.waiting() > 0 {
+            ov.show_waiting_players(
+                me.id,
+                &v.players,
+                slots,
+                &mut self.chats,
+                &mut self.chat_waited,
+                &mut self.delivered,
+                &mut self.shown_players,
+                &mut self.held_players,
+                st,
+            );
+        }
+        let again = ov.players_again();
+        for &q in &now[from..] {
+            let p = world.player(q);
+            let k = p.index;
+            let Some(line) = p.mob.chat.as_ref() else { continue };
+            if again && self.shown_players.get(k) == st {
+                let at = self.chats.iter().position(|&c| c == q);
+                if at.and_then(|i| self.chat_waited[i]).is_some_and(|j| self.delivered[j] == *line) {
+                    continue;
+                }
+            }
+            let to_viewer = line.recipient == Some(MobRef::Player(me.id));
+            if self.shown_players.get(k) == st
+                || self.held_players.get(k) == st
+                || !ov.show_player(overheads::CHAT, k, to_viewer, slots)
+            {
+                ov.hold(MobRef::Player(q), k, line, slots);
+                self.held_players.set(k, st);
+            } else {
+                self.chats.push(q);
+                self.chat_waited.push(None);
+            }
+        }
+        now.clear();
+        self.chats_now = now;
+    }
+
+    /// [`Passes::cap_player_chats`] of the NPCs' lines, a deliberate deviation (design §2, U256).
+    fn cap_npc_chats(&mut self, world: &GameWorld, me: &Viewer, v: &mut PlayerView, slots: i32) {
+        let mut now = std::mem::take(&mut self.npc_chats_now);
+        now.clear();
+        now.append(&mut self.npc_chats);
+        self.npc_waited.clear();
+        self.stamp += 1;
+        let st = self.stamp;
+        let ov = &mut v.overheads;
+        if ov.waiting() > 0 {
+            ov.show_waiting_npcs(
+                world,
+                me.id,
+                &v.npcs,
+                slots,
+                &mut self.npc_chats,
+                &mut self.npc_waited,
+                &mut self.npc_delivered,
+                &mut self.shown_npcs,
+                &mut self.held_npcs,
+                st,
+            );
+        }
+        let again = ov.npcs_again();
+        for &q in &now {
+            let n = world.npc(q);
+            let k = n.index;
+            let Some(line) = n.mob.chat.as_ref() else { continue };
+            if again && self.shown_npcs.get(k) == st {
+                let at = self.npc_chats.iter().position(|&c| c == q);
+                if at.and_then(|i| self.npc_waited[i]).is_some_and(|j| self.npc_delivered[j] == *line) {
+                    continue;
+                }
+            }
+            let to_viewer = line.recipient == Some(MobRef::Player(me.id));
+            if self.shown_npcs.get(k) == st
+                || self.held_npcs.get(k) == st
+                || !ov.show_npc(overheads::CHAT, q, k, to_viewer, slots)
+            {
+                ov.hold(MobRef::Npc(q), k, line, slots);
+                self.held_npcs.set(k, st);
+            } else {
+                self.npc_chats.push(q);
+                self.npc_waited.push(None);
+            }
+        }
+        now.clear();
+        self.npc_chats_now = now;
     }
 
     // ---- scenery and boundaries (GameStateUpdater.java:1048-1105, :1173-1253) ----
@@ -1663,13 +1943,23 @@ impl Passes {
     /// object the set holds lies, and the set held no removed object after that plan's passes. So the set's removed
     /// objects are the ones removed since that plan that it holds, which the world's log of removals gives without
     /// the walk, while the log still holds them all and they are fewer than the set's entries.
-    fn removals(&mut self, world: &GameWorld, me: &Viewer, known: &LocalSet<ObjectId>) -> Result<(), Fault> {
+    fn removals(
+        &mut self,
+        world: &GameWorld,
+        me: &Viewer,
+        known: &LocalSet<ObjectId>,
+        full: bool,
+    ) -> Result<(), Fault> {
         self.removing.clear();
-        if self.scenery_plan == SceneryPlan::Since && !self.scenery_removals {
+        if !full && self.scenery_plan == SceneryPlan::Since && !self.scenery_removals {
             return Ok(());
         }
         let logged = self.removals_to - self.removals_from;
-        if self.scenery_plan == SceneryPlan::Full || logged > REMOVALS_KEPT as i64 || logged > known.count() as i64 {
+        if full
+            || self.scenery_plan == SceneryPlan::Full
+            || logged > REMOVALS_KEPT as i64
+            || logged > known.count() as i64
+        {
             self.walk_removals(world, me, known);
             return Ok(());
         }
@@ -1729,19 +2019,23 @@ impl Passes {
         }
         let add_radius =
             if me.profile.scenery_grid_range < 0 { self.view_distance } else { me.profile.scenery_grid_range };
-        if self.check_packed && self.scenery_plan == SceneryPlan::Since {
+        let held = v.objects_held;
+        if self.check_packed && self.scenery_plan == SceneryPlan::Since && !held {
             self.check_scenery(world, me, &v.objects, 0, add_radius)?;
         }
         let mut changed = false;
         g.scenery_begin(o);
-        self.removals(world, me, &v.objects)?;
+        self.removals(world, me, &v.objects, held)?;
+        let removed = self.removing.len();
         for j in 0..self.removing.len() {
             let i = self.removing[j];
             let w = world.scenery_changes.get(v.objects.get(i).ok_or_else(Fault::null_pointer)?);
             let ox = w.x() - me.x;
             let oy = w.y() - me.y;
             if ox > -128 && oy > -128 && ox < 128 && oy < 128 {
+                let at = o.position();
                 g.scenery_removed(o, ox, oy, w.direction());
+                o.entry(at, me.profile.max_packet_length);
             } else {
                 v.clear(w.x(), w.y());
             }
@@ -1751,24 +2045,43 @@ impl Passes {
         v.objects.tidy();
         // objectsInView's regions and order, without its list: its grid test is withinGrid's.
         self.load_regions(me.x, me.y);
+        let mut adding = std::mem::take(&mut self.objects_adding);
+        adding.clear();
         for k in 0..self.region_count {
             let listed = world.regions.objects(self.regions[k]);
-            let from = if self.scenery_plan == SceneryPlan::Full { 0 } else { self.scenery_from[k] };
+            let from = if self.scenery_plan == SceneryPlan::Full || held { 0 } else { self.scenery_from[k] };
             for &id in listed.iter().skip(from) {
                 let w = world.scenery_changes.get(id);
+                // Scenery the client has no id for is not sent, a deliberate deviation (design §2, U260).
                 if !self.within_grid(me.x, me.y, w.x(), w.y())
                     || w.removed()
                     || w.r#type() != 0
                     || v.objects.contains(id)
                     || !within_grid(me.x, me.y, w.x(), w.y(), add_radius)
+                    || !me.profile.has_scenery(retro_rock(&me.profile, w))
                 {
                     continue;
                 }
-                g.scenery_added(o, retro_rock(&me.profile, w), w.x() - me.x, w.y() - me.y, w.direction());
-                v.objects.add(id)?;
-                changed = true;
+                adding.push(id);
             }
         }
+        // Past the client's list: a deliberate deviation (design §2, U257).
+        let cap = me.profile.max_scenery as usize;
+        if if held { removed > 0 || !adding.is_empty() } else { v.objects.count() + adding.len() > cap } {
+            v.objects_held = self.hold_objects(world, me, o, &mut v.objects, &mut adding, cap, g, false)?;
+            changed |= self.evicted;
+        }
+        for &id in &adding {
+            let w = world.scenery_changes.get(id);
+            // A list past the client's buffer goes on in another packet, a deliberate deviation (design §2, U258).
+            let at = o.position();
+            g.scenery_added(o, retro_rock(&me.profile, w), w.x() - me.x, w.y() - me.y, w.direction());
+            o.entry(at, me.profile.max_packet_length);
+            v.objects.add(id)?;
+            changed = true;
+        }
+        adding.clear();
+        self.objects_adding = adding;
         g.handler_end(o, changed);
         Ok(())
     }
@@ -1808,6 +2121,7 @@ impl Passes {
                     || w.r#type() != kind
                     || known.contains(id)
                     || !within_grid(me.x, me.y, w.x(), w.y(), add_radius)
+                    || !shows(&me.profile, w)
                 {
                     continue;
                 }
@@ -1838,19 +2152,23 @@ impl Passes {
         if self.scenery_plan == SceneryPlan::Settled {
             return Ok(());
         }
-        if self.check_packed && self.scenery_plan == SceneryPlan::Since {
+        let held = v.walls_held;
+        if self.check_packed && self.scenery_plan == SceneryPlan::Since && !held {
             self.check_scenery(world, me, &v.walls, 1, self.view_distance)?;
         }
         let mut changed = false;
         g.boundaries_begin(o);
-        self.removals(world, me, &v.walls)?;
+        self.removals(world, me, &v.walls, held)?;
+        let removed = self.removing.len();
         for j in 0..self.removing.len() {
             let i = self.removing[j];
             let w = world.scenery_changes.get(v.walls.get(i).ok_or_else(Fault::null_pointer)?);
             let ox = w.x() - me.x;
             let oy = w.y() - me.y;
             if ox > -128 && oy > -128 && ox < 128 && oy < 128 {
+                let at = o.position();
                 changed |= g.boundary_removed(o, ox, oy, w.direction());
+                o.entry(at, me.profile.max_packet_length);
             } else {
                 v.clear(w.x(), w.y());
                 changed = true;
@@ -1859,22 +2177,204 @@ impl Passes {
         }
         v.walls.tidy();
         self.load_regions(me.x, me.y);
+        let mut adding = std::mem::take(&mut self.objects_adding);
+        adding.clear();
         for k in 0..self.region_count {
             let listed = world.regions.objects(self.regions[k]);
-            let from = if self.scenery_plan == SceneryPlan::Full { 0 } else { self.scenery_from[k] };
+            let from = if self.scenery_plan == SceneryPlan::Full || held { 0 } else { self.scenery_from[k] };
             for &id in listed.iter().skip(from) {
                 let w = world.scenery_changes.get(id);
-                if !self.within_grid(me.x, me.y, w.x(), w.y()) || w.removed() || w.r#type() != 1 || v.walls.contains(id)
+                // A boundary the client has no id for is not sent, a deliberate deviation (design §2, U260).
+                if !self.within_grid(me.x, me.y, w.x(), w.y())
+                    || w.removed()
+                    || w.r#type() != 1
+                    || v.walls.contains(id)
+                    || !me.profile.has_boundary(w.id())
                 {
                     continue;
                 }
-                g.boundary_added(o, w.id(), w.x() - me.x, w.y() - me.y, w.direction());
-                v.walls.add(id)?;
-                changed = true;
+                adding.push(id);
             }
         }
+        // Past the client's list: a deliberate deviation (design §2, U257).
+        let cap = me.profile.max_boundaries as usize;
+        if if held { removed > 0 || !adding.is_empty() } else { v.walls.count() + adding.len() > cap } {
+            v.walls_held = self.hold_objects(world, me, o, &mut v.walls, &mut adding, cap, g, true)?;
+            changed |= self.evicted;
+        }
+        for &id in &adding {
+            let w = world.scenery_changes.get(id);
+            let at = o.position();
+            g.boundary_added(o, w.id(), w.x() - me.x, w.y() - me.y, w.direction());
+            o.entry(at, me.profile.max_packet_length);
+            v.walls.add(id)?;
+            changed = true;
+        }
+        adding.clear();
+        self.objects_adding = adding;
         g.handler_end(o, changed);
         Ok(())
+    }
+
+    // ---- what a client has room for, a deliberate deviation (design §2, U257) ----
+
+    /// The ranks a choice orders by: two classes, each by the distance in tiles of a tile in grid range.
+    fn ranks(&self) -> usize {
+        (2 * (8 * self.view_distance + 8)) as usize
+    }
+
+    /// The rank of a candidate at (`x`, `y`) of class 0 or 1: the class first, then the nearer.
+    fn rank(&self, me: &Viewer, x: i32, y: i32, last: bool) -> i32 {
+        let most = 8 * self.view_distance + 7;
+        let d = most.min((x - me.x).abs().max((y - me.y).abs()));
+        (if last { most + 1 } else { 0 }) + d
+    }
+
+    /// Of the candidates, at most `cap` stay: every one of a rank below that at which the count passes it, and of
+    /// that rank the first in the candidates' order. Each that goes is marked rank -1.
+    fn choose(&mut self, cap: usize) {
+        let ranks = self.ranks();
+        self.rank_counts.clear();
+        self.rank_counts.resize(ranks, 0);
+        for &r in &self.shown_rank {
+            self.rank_counts[r as usize] += 1;
+        }
+        let mut at = 0;
+        let mut below = 0;
+        while at < ranks && below + self.rank_counts[at] as usize <= cap {
+            below += self.rank_counts[at] as usize;
+            at += 1;
+        }
+        let mut room = cap - below;
+        for r in self.shown_rank.iter_mut() {
+            let rank = *r as usize;
+            if rank > at {
+                *r = -1;
+            } else if rank == at {
+                if room == 0 {
+                    *r = -1;
+                } else {
+                    room -= 1;
+                }
+            }
+        }
+    }
+
+    /// A scenery or boundary list past the client's: of the objects `known` and those `adding`, at most `cap`, the
+    /// map's before those placed since the boot, each the nearest first. The known ones that go are removed at their
+    /// tiles, and `adding` keeps the rest in its order. Whether any was held back.
+    #[allow(clippy::too_many_arguments)]
+    fn hold_objects(
+        &mut self,
+        world: &GameWorld,
+        me: &Viewer,
+        o: &mut Outbox,
+        known: &mut LocalSet<ObjectId>,
+        adding: &mut Vec<ObjectId>,
+        cap: usize,
+        g: &mut dyn ViewGenerator,
+        boundaries: bool,
+    ) -> Result<bool, Fault> {
+        self.shown_rank.clear();
+        for id in known.iter().chain(adding.iter().copied()) {
+            let w = world.scenery_changes.get(id);
+            let r = self.rank(me, w.x(), w.y(), w.temporary());
+            self.shown_rank.push(r);
+        }
+        let n = self.shown_rank.len();
+        self.choose(cap);
+        self.evicted = false;
+        let mut c = 0;
+        for i in 0..known.size() {
+            let Some(id) = known.get(i) else { continue };
+            let keep = self.shown_rank[c] >= 0;
+            c += 1;
+            if keep {
+                continue;
+            }
+            let w = world.scenery_changes.get(id);
+            // A list past the client's buffer goes on in another packet, a deliberate deviation (design §2, U258).
+            let at = o.position();
+            if boundaries {
+                self.evicted |= g.boundary_removed(o, w.x() - me.x, w.y() - me.y, w.direction());
+            } else {
+                g.scenery_removed(o, w.x() - me.x, w.y() - me.y, w.direction());
+                self.evicted = true;
+            }
+            o.entry(at, me.profile.max_packet_length);
+            known.remove(i)?;
+        }
+        known.tidy();
+        let mut kept = 0;
+        for j in 0..adding.len() {
+            if self.shown_rank[c + j] >= 0 {
+                adding[kept] = adding[j];
+                kept += 1;
+            }
+        }
+        adding.truncate(kept);
+        Ok(n > cap)
+    }
+
+    /// The ground items past the client's room: of those known and those `adding`, at most the profile's
+    /// `max_ground_items`, the viewer's own before the rest, each the nearest first. The known ones that go are
+    /// removed at their tiles, and `adding` keeps the rest in its order. Whether any was held back.
+    fn hold_items(
+        &mut self,
+        world: &mut GameWorld,
+        me: &Viewer,
+        o: &mut Outbox,
+        v: &mut PlayerView,
+        g: &mut dyn ViewGenerator,
+        adding: &mut Vec<ItemId>,
+    ) -> Result<bool, Fault> {
+        self.shown_rank.clear();
+        {
+            let world: &GameWorld = world;
+            let p = world.player(me.id);
+            for id in v.items.iter().chain(adding.iter().copied()) {
+                let gi = world.ground.get(id);
+                let r = self.rank(me, gi.x, gi.y, !(gi.owner != 0 && gi.belongs_to(world, p)));
+                self.shown_rank.push(r);
+            }
+        }
+        let n = self.shown_rank.len();
+        let cap = me.profile.max_ground_items as usize;
+        self.choose(cap);
+        self.evicted = false;
+        let mut c = 0;
+        for i in 0..v.items.size() {
+            let Some(id) = v.items.get(i) else { continue };
+            let keep = self.shown_rank[c] >= 0;
+            c += 1;
+            if keep {
+                continue;
+            }
+            let gi = world.ground.get(id);
+            // A list past the client's buffer goes on in another packet, a deliberate deviation (design §2, U258).
+            let at = o.position();
+            g.item_removed(o, gi.id, gi.x - me.x, gi.y - me.y, gi.noted);
+            o.entry(at, me.profile.max_packet_length);
+            v.items.remove(i)?;
+            world.ground.release(id);
+            self.evicted = true;
+        }
+        v.items.tidy();
+        let mut kept = 0;
+        for j in 0..adding.len() {
+            if self.shown_rank[c + j] >= 0 {
+                adding[kept] = adding[j];
+                kept += 1;
+            }
+        }
+        adding.truncate(kept);
+        Ok(n > cap)
+    }
+
+    /// Whether the regions loaded are those of the view's last ground items pass.
+    fn same_item_regions(&self, v: &PlayerView) -> bool {
+        v.items_region_count == self.region_count
+            && v.items_regions[..self.region_count] == self.regions[..self.region_count]
     }
 
     // ---- ground items (GameStateUpdater.java:1124-1171) ----
@@ -1898,16 +2398,27 @@ impl Passes {
         // time in the item tells, so such a viewer, now or at the last pass, never stands in place.
         let shared_loot = crate::model::ground_item::shares_loot(p);
         let same_profile = v.items_profile.as_ref().is_some_and(|was| Rc::ptr_eq(was, &me.profile));
-        let same_mode = v.items_iron_man == iron_man && same_profile && !shared_loot && !v.items_shared_loot;
+        let mut same_mode = v.items_iron_man == iron_man && same_profile && !shared_loot && !v.items_shared_loot;
+        // A view whose last pass held items back, a deliberate deviation (design §2, U257), knows only the nearest:
+        // its passes take what changed in place, in the cell and regions of the last, and test everything in range
+        // elsewhere.
+        let held = v.items_held;
+        self.load_regions(me.x, me.y);
+        if held && !(v.items_cell == cell && self.same_item_regions(v)) {
+            same_mode = false;
+        }
+        let held_pass = held && same_mode;
         let in_place = v.items_cell == cell && same_mode;
         let removals_now = world.regions.item_removals();
         self.item_removals(world, me, &v.items, same_mode, v.items_cell, v.item_removals, removals_now)?;
+        let removed = self.removing.len();
         for j in 0..self.removing.len() {
             let i = self.removing[j];
             let id = v.items.get(i).ok_or_else(Fault::null_pointer)?;
             let gi = world.ground.get(id);
             let ox = gi.x - me.x;
             let oy = gi.y - me.y;
+            let at = o.position();
             if !self.within_grid(me.x, me.y, gi.x, gi.y) {
                 if ox > -128 && oy > -128 && ox < 128 && oy < 128 {
                     g.item_out_of_range(o, gi.id, ox, oy, gi.noted);
@@ -1917,6 +2428,7 @@ impl Passes {
             } else {
                 g.item_removed(o, gi.id, ox, oy, gi.noted);
             }
+            o.entry(at, me.profile.max_packet_length);
             v.items.remove(i)?;
             world.ground.release(id);
             changed = true;
@@ -1958,6 +2470,7 @@ impl Passes {
                 known_x,
                 known_y,
                 known_at: v.items_at,
+                held: held_pass,
             };
             for k in 0..self.region_count {
                 let region = self.regions[k];
@@ -2021,7 +2534,7 @@ impl Passes {
                 until = pass.items_to_add(listed, cells, from, size, until, &mut adding, false)?;
                 v.items_placed[k] = placed;
             }
-            if self.check_packed && same_mode {
+            if self.check_packed && same_mode && !held {
                 let mut full = Vec::new();
                 pass.listed_before = -1;
                 for k in 0..self.region_count {
@@ -2044,12 +2557,44 @@ impl Passes {
                 }
             }
         }
+        let cap = me.profile.max_ground_items as usize;
+        if if held { removed > 0 || !adding.is_empty() } else { v.items.count() + adding.len() > cap } {
+            if held_pass {
+                // In place the pass found what changed; the choice is from every item in range.
+                adding.clear();
+                until = i64::MAX;
+                let world: &GameWorld = world;
+                let pass = ItemsPass {
+                    world,
+                    player: world.player(me.id),
+                    known: &v.items,
+                    check_packed: self.check_packed,
+                    view_distance,
+                    now,
+                    listed_before: -1,
+                    known_x: 0,
+                    known_y: 0,
+                    known_at: 0,
+                    held: false,
+                };
+                for k in 0..self.region_count {
+                    let listed = world.regions.items(self.regions[k]);
+                    let cells = world.regions.item_cells(self.regions[k]);
+                    self.items_tested += listed.len() as i64;
+                    until = pass.items_to_add(listed, cells, 0, listed.len(), until, &mut adding, false)?;
+                }
+            }
+            v.items_held = self.hold_items(world, me, o, v, g, &mut adding)?;
+            changed |= self.evicted;
+        }
         if !adding.is_empty() {
             v.items.reserve(adding.len());
         }
         for &id in &adding {
             let gi = world.ground.get(id);
+            let at = o.position();
             g.item_added(o, gi.id, gi.x - me.x, gi.y - me.y, gi.noted);
+            o.entry(at, me.profile.max_packet_length);
             v.items.add_tagged(id, (gi.x >> 3) << 16 | (gi.y >> 3))?;
             world.ground.hold(id);
             changed = true;
@@ -2161,9 +2706,155 @@ impl Passes {
     }
 }
 
+/// Whether `m` fights the viewer `me`: its opponent, or the one whose opponent it is.
+fn fights(world: &GameWorld, me: PlayerId, m: MobRef) -> bool {
+    let theirs = match m {
+        MobRef::Player(q) => world.player(q).mob.opponent,
+        MobRef::Npc(n) => world.npc(n).mob.opponent,
+    };
+    world.player(me).mob.opponent == Some(m) || theirs == Some(MobRef::Player(me))
+}
+
+fn distance(me: &Viewer, x: i32, y: i32) -> i64 {
+    i64::from((x - me.x).abs().max((y - me.y).abs()).min(0x7FFF))
+}
+
+/// The entries of `list` kept, by `keep`, in their order.
+fn keep_marked<T>(list: &mut Vec<T>, keep: &[bool]) {
+    let mut i = 0;
+    list.retain(|_| {
+        i += 1;
+        keep[i - 1]
+    });
+}
+
+/// Of `list`'s `kind`, bars or bubbles, those the viewer's client has room for: the viewer's own, those shown
+/// already, then a bar of the viewer's fight, then the rest nearest first, the view's order between those as near, as
+/// far as the slots go. The rest are not sent: deliberate deviations (design §2, U254, U255).
+#[allow(clippy::too_many_arguments)]
+fn cap_players(
+    world: &GameWorld,
+    me: &Viewer,
+    ov: &mut Overheads,
+    kind: usize,
+    list: &mut Vec<PlayerId>,
+    keep: &mut Vec<bool>,
+    by_distance: &mut Vec<i64>,
+    slots: i32,
+) {
+    keep.clear();
+    by_distance.clear();
+    for (i, &q) in list.iter().enumerate() {
+        let p = world.player(q);
+        if q == me.id {
+            keep.push(true);
+        } else if ov.is_live_player(kind, p.index) || kind == overheads::BARS && fights(world, me.id, MobRef::Player(q))
+        {
+            keep.push(ov.show_player(kind, p.index, true, slots));
+        } else {
+            keep.push(false);
+            by_distance.push(distance(me, p.mob.x, p.mob.y) << 16 | i as i64);
+        }
+    }
+    if by_distance.len() as i32 > ov.room(kind, slots) {
+        by_distance.sort_unstable();
+    }
+    for &d in by_distance.iter() {
+        let i = (d & 0xFFFF) as usize;
+        keep[i] = ov.show_player(kind, world.player(list[i]).index, false, slots);
+    }
+    keep_marked(list, keep);
+}
+
+/// Of `casters`, into `keep`, those whose projectile the viewer's client has room for in its scene: the viewer's own;
+/// a caster whose last is in flight still, the new one taking its sprite; then those aimed at the viewer; then the rest
+/// nearest first, the view's order between those as near, as far as the client's projectile slots go. The rest are not
+/// sent, and only what the viewer is shown changes: a deliberate deviation (design §2, U261).
+fn cap_shots(
+    world: &GameWorld,
+    me: &Viewer,
+    ov: &mut Overheads,
+    casters: &[MobRef],
+    keep: &mut Vec<bool>,
+    by_distance: &mut Vec<i64>,
+) {
+    let slots = me.profile.projectile_slots;
+    keep.clear();
+    by_distance.clear();
+    for (i, &c) in casters.iter().enumerate() {
+        let (m, k) = (world.mob(c), world.mob_index(c));
+        if c == MobRef::Player(me.id) {
+            keep.push(true);
+        } else if live_shot(ov, c, k) || m.projectile.is_some_and(|s| s.victim == MobRef::Player(me.id)) {
+            keep.push(show_shot(ov, c, k, true, slots));
+        } else {
+            keep.push(false);
+            by_distance.push(distance(me, m.x, m.y) << 16 | i as i64);
+        }
+    }
+    if by_distance.len() as i32 > ov.room(overheads::PROJECTILES, slots) {
+        by_distance.sort_unstable();
+    }
+    for &d in by_distance.iter() {
+        let i = (d & 0xFFFF) as usize;
+        let c = casters[i];
+        keep[i] = show_shot(ov, c, world.mob_index(c), false, slots);
+    }
+}
+
+fn live_shot(ov: &Overheads, c: MobRef, k: i32) -> bool {
+    match c {
+        MobRef::Player(_) => ov.is_live_player(overheads::PROJECTILES, k),
+        MobRef::Npc(_) => ov.is_live_npc(overheads::PROJECTILES, k),
+    }
+}
+
+fn show_shot(ov: &mut Overheads, c: MobRef, k: i32, pinned: bool, slots: i32) -> bool {
+    match c {
+        MobRef::Player(_) => ov.show_player(overheads::PROJECTILES, k, pinned, slots),
+        MobRef::Npc(n) => ov.show_npc(overheads::PROJECTILES, n, k, pinned, slots),
+    }
+}
+
+/// [`cap_players`] of the NPCs' bars, a deliberate deviation (design §2, U254).
+fn cap_npc_bars(
+    world: &GameWorld,
+    me: &Viewer,
+    ov: &mut Overheads,
+    list: &mut Vec<NpcId>,
+    keep: &mut Vec<bool>,
+    by_distance: &mut Vec<i64>,
+    slots: i32,
+) {
+    keep.clear();
+    by_distance.clear();
+    for (i, &q) in list.iter().enumerate() {
+        let n = world.npc(q);
+        if ov.is_live_npc(overheads::BARS, n.index) || fights(world, me.id, MobRef::Npc(q)) {
+            keep.push(ov.show_npc(overheads::BARS, q, n.index, true, slots));
+        } else {
+            keep.push(false);
+            by_distance.push(distance(me, n.mob.x, n.mob.y) << 16 | i as i64);
+        }
+    }
+    if by_distance.len() as i32 > ov.room(overheads::BARS, slots) {
+        by_distance.sort_unstable();
+    }
+    for &d in by_distance.iter() {
+        let i = (d & 0xFFFF) as usize;
+        keep[i] = ov.show_npc(overheads::BARS, list[i], world.npc(list[i]).index, false, slots);
+    }
+    keep_marked(list, keep);
+}
+
 /// The players a view holds, for the tests of its order.
 pub fn local_players(v: &PlayerView) -> &LocalPlayers {
     &v.players
+}
+
+/// What a view's client draws over its mobs, for the tests of its caps.
+pub fn overheads(v: &PlayerView) -> &Overheads {
+    &v.overheads
 }
 
 /// `v` emptied, its room kept, for borrows of another lifetime: an in-place collect of no elements reuses the buffer.
@@ -2178,6 +2869,11 @@ fn relend_players<'b>(v: Vec<&dyn ViewPlayer>) -> Vec<&'b dyn ViewPlayer> {
     v.into_iter().filter_map(|_| None).collect()
 }
 
+#[allow(clippy::unnecessary_filter_map)]
+fn relend_lines<'b>(v: Vec<Option<ViewLine<'_>>>) -> Vec<Option<ViewLine<'b>>> {
+    v.into_iter().filter_map(|_| None).collect()
+}
+
 /// [`relend_shown`] of each of the updates' lists.
 fn relend_updates<'b>(u: PlayerUpdates<'_>) -> PlayerUpdates<'b> {
     let mut projectiles = u.projectiles;
@@ -2185,6 +2881,7 @@ fn relend_updates<'b>(u: PlayerUpdates<'_>) -> PlayerUpdates<'b> {
     PlayerUpdates {
         bubbles: relend_players(u.bubbles),
         chats: relend_players(u.chats),
+        chat_lines: relend_lines(u.chat_lines),
         damages: relend_players(u.damages),
         projectiles,
         appearances: relend_players(u.appearances),

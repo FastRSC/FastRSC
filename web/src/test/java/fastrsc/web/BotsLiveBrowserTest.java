@@ -20,9 +20,10 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The bots pages kept live by the realm's JVM (docs/hosted-engine.md §13), in a headless Chromium: a staff member's bot
  * whose row changes in the database shows its new state and reason on the open list at once, with no read of the bots
- * again; the list's status column shows its script's status as it changes; its page's strip shows the turn, CPU taken,
- * bucket and tick of each of its ticks as the engine hub posts them, and its Status and Log panels its script's notes,
- * put together from their templates, as they change (§13.1).
+ * again; the list's status column shows its script's status as it changes; a bot whose owner's latest version does not
+ * compile says so on the list and its page, which offer no Update: a bot follows its files of itself (§12.4); its page's
+ * strip shows the turn, CPU taken, bucket and tick of each of its ticks as the engine hub posts them, and its Status and
+ * Log panels its script's notes, put together from their templates, as they change (§13.1).
  * Run by {@code :web:browserTest}, which needs a Chromium ({@link Chromium}).
  * A deliberate deviation (design §2, D-hosted-engine).
  */
@@ -40,6 +41,9 @@ class BotsLiveBrowserTest {
     /** In the page: the strip's values, by their names. */
     private static final String STRIP = "Object.fromEntries([...document.querySelectorAll('.bt-facts > div')]"
             + ".map(d => [d.querySelector('dt').textContent.trim(), d.querySelector('dd').textContent.trim()]))";
+
+    /** In the page: how many buttons say Update. */
+    private static final String UPDATES = "[...document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Update').length";
 
     private static final Path SHOTS =
             Path.of(System.getProperty("fastrsc.browserShots", "build/browser")).resolve("bots");
@@ -110,9 +114,17 @@ class BotsLiveBrowserTest {
                 + " && document.querySelector('.bt-reason')?.innerText === 'Script error: boom'");
         long ms = (System.nanoTime() - t0) / 1_000_000;
         assertEquals(0, browser.eval("window.__asked").asInt(), "no read of the bots again: the change came pushed, in " + ms + " ms");
+        String late = "Your latest version of main.ts does not compile, so it runs the one before: main.ts: nope is not defined";
+        f.query("UPDATE hosted_bots SET state = 'running', reason = '', desired = 'running', update_error = '" + late
+                + "' RETURNING character_id");
+        browser.waitFor("document.querySelector('.bt-reason')?.innerText === " + WebFixture.MAPPER.writeValueAsString(late));
+        assertEquals(0, browser.eval(UPDATES).asInt(), "no Update on the list");
 
         browser.navigate(site + "/bots/radium/Kestrel");
         browser.eval(NET);
+        browser.waitFor("[...document.querySelectorAll('.bt-fault.warn')].some(e => e.innerText.trim() === "
+                + WebFixture.MAPPER.writeValueAsString(late) + ")");
+        assertEquals(0, browser.eval(UPDATES).asInt(), "no Update on its page");
         browser.waitFor("(s => ['Turn', 'Taken', 'Bucket', 'Tick'].every(k => s[k] != null && s[k] !== '—'))(" + STRIP + ")");
         String first = browser.eval("JSON.stringify(" + STRIP + ")").asString();
         browser.waitFor("JSON.stringify(" + STRIP + ") !== " + WebFixture.MAPPER.writeValueAsString(first));

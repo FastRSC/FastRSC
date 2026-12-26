@@ -50,6 +50,11 @@ impl LocalPlayers {
         self.position_of(p, k).is_some()
     }
 
+    /// Whether an entry has index `k`, whoever's.
+    pub fn holds(&self, k: i32) -> bool {
+        k >= 0 && self.at.get(k as usize).is_some_and(|&at| at != 0)
+    }
+
     /// The position of `p`'s entry, whose index is `k`; none for none.
     pub fn position_of(&self, p: PlayerId, k: i32) -> Option<usize> {
         if k < 0 || k as usize >= self.at.len() {

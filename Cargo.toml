@@ -77,9 +77,11 @@ codegen-units = 1
 debug = 0
 strip = true
 
-# The deployment's binaries as the box runs them (rust/build.gradle.kts, deploymentBinaries): whole-program optimised,
-# for the box's CPU (-Pfastrsc.deploy.cpu), with the inlined frames a crash's backtrace, a sampling profiler and
-# eu-stack show.
+# The deployment's process as the box runs it (rust/build.gradle.kts's deploymentProcess, bot-lang-rs/build.gradle.kts's
+# deploymentHosted): whole-program optimised, for the box's CPU (-Pfastrsc.deploy.cpu), with the inlined frames a
+# crash's backtrace, a sampling profiler and eu-stack show. The operator tools beside it are released builds. Fat LTO in
+# one codegen unit: thin LTO in 16 builds the process in two thirds of the time and runs its ticks about 4% slower (6%
+# more instructions, the load bench's ten worlds); 16 units under fat LTO build no faster.
 [profile.deploy]
 inherits = "release"
 lto = "fat"

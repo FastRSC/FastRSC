@@ -14,8 +14,9 @@
 //!
 //! `FASTRSC_FREC` names the repository in place of `frec.dir`, for a process started without a deployment's file.
 
-use crate::deployment::Worlds;
+use crate::deployment::{Beside, Phase, Worlds};
 use fastrsc_frec::control::{self, Handler};
+use fastrsc_server::ops::journal::{self, Level};
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -74,6 +75,7 @@ fn allocator_figures() -> Option<[i64; 5]> {
 
 /// The worlds the control socket's commands reach, once they are up.
 static WORLDS: OnceLock<Arc<Worlds>> = OnceLock::new();
+static BESIDE: OnceLock<Arc<dyn Beside>> = OnceLock::new();
 
 /// The recorder, the fatal-signal report, the signals and the control socket started, as `s` has them; what failed is
 /// logged and the process runs on without it.
@@ -84,17 +86,17 @@ pub fn start(s: &OpsSettings) {
         fastrsc_frec::recorder::allocator_figures(allocator_figures);
         match fastrsc_frec::start(f.clone()) {
             Ok(()) => println!("frec recording to {}", f.dir.display()),
-            Err(e) => eprintln!("ERROR: frec is off: {e}"),
+            Err(e) => journal::eprint(Level::Error, &format!("ERROR: frec is off: {e}")),
         }
         if let Err(e) = fastrsc_frec::fatal::install(&f.dir) {
-            eprintln!("ERROR: no fatal-signal report: {e}");
+            journal::eprint(Level::Error, &format!("ERROR: no fatal-signal report: {e}"));
         }
     }
     signals();
     if let Some(path) = &s.control {
         match control::serve(path, handler()) {
             Ok(p) => println!("control socket on {}", p.display()),
-            Err(e) => eprintln!("ERROR: no control socket: {e}"),
+            Err(e) => journal::eprint(Level::Error, &format!("ERROR: no control socket: {e}")),
         }
     }
 }
@@ -104,10 +106,15 @@ pub fn worlds(worlds: &Arc<Worlds>) {
     let _ = WORLDS.set(worlds.clone());
 }
 
+/// `status` shows what runs beside the worlds ([`Beside::status`]) from now on.
+pub fn beside(b: &Arc<dyn Beside>) {
+    let _ = BESIDE.set(b.clone());
+}
+
 fn signals() {
     use signal_hook::consts::{SIGQUIT, SIGUSR2};
     match signal_hook::iterator::Signals::new([SIGQUIT, SIGUSR2]) {
-        Err(e) => eprintln!("ERROR: no thread dump on SIGQUIT: {e}"),
+        Err(e) => journal::eprint(Level::Error, &format!("ERROR: no thread dump on SIGQUIT: {e}")),
         Ok(mut signals) => {
             let _ = std::thread::Builder::new().name("ops signals".to_string()).spawn(move || {
                 for signal in signals.forever() {
@@ -132,7 +139,7 @@ fn signals() {
 }
 
 const COMMANDS: &str = "\
-status                       each world: number, name, realm, port, players, tick times, countdown
+status                       each world: number, name, realm, port, players, tick times, countdown; each realm; its bots
 players [WORLD]              each player online: world, index, name, character id, position
 update SECONDS [REASON]      every world's update countdown, its players told, then the stop
 restart SECONDS              every world's restart countdown
@@ -220,6 +227,27 @@ fn status(out: &mut dyn Write) -> Result<(), String> {
             t.max_us as f64 / 1000.0
         )
         .map_err(w)?;
+    }
+    writeln!(out, "realm\tstate\tboots\texits").map_err(w)?;
+    for r in reached()?.realms() {
+        let state = match &r.phase {
+            Phase::Up => "up".to_string(),
+            Phase::Restarting { status, at } => format!(
+                "down: status {status}, booting again in {} s",
+                at.saturating_duration_since(std::time::Instant::now()).as_secs()
+            ),
+            Phase::Down { status, why } => format!("down: status {status} ({why}), not booting again"),
+        };
+        let exits: Vec<String> = r.exits.iter().map(i32::to_string).collect();
+        let exits = if exits.is_empty() { "-".to_string() } else { exits.join(",") };
+        writeln!(out, "{}\t{state}\t{}\t{exits}", r.name, r.starts).map_err(w)?;
+    }
+    let beside = BESIDE.get().map(|b| b.status()).unwrap_or_default();
+    if !beside.is_empty() {
+        writeln!(out, "realm\tbots").map_err(w)?;
+    }
+    for (realm, bots) in beside {
+        writeln!(out, "{realm}\t{bots}").map_err(w)?;
     }
     Ok(())
 }

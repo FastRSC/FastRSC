@@ -701,9 +701,26 @@ pub fn inventory_takes(world: &GameWorld, p: PlayerId, id: i32, amount: i32, not
 
 /// `ActionSender.updateBankItem` (ActionSender.java:1996-2011), the whole bank after it on a custom-bank world.
 fn update_bank_item(world: &mut GameWorld, p: PlayerId, slot: usize, item: &ItemRef, amount: i32) -> Result<(), Fault> {
+    let shown = world.player(p).profile.max_bank_shown();
+    if slot as i64 >= i64::from(shown) {
+        return Ok(());
+    }
     send(world, p, outbound::BankUpdate { slot: slot as i32, id: item.id(), amount })?;
+    shown_after_removal(world, p, shown, amount)?;
     if world.config.bank.want_custom_banks && world.player(p).profile.whole_bank_after_update {
         show_bank(world, p)?;
+    }
+    Ok(())
+}
+
+/// A client shown its bank's first `shown` items is told of none past them, and when a removal from among them brings
+/// the first one past them into its slots, it is told of that one, so each slot it shows holds the item the bank
+/// holds there. A deliberate deviation (design §2, U258).
+fn shown_after_removal(world: &mut GameWorld, p: PlayerId, shown: i32, amount: i32) -> Result<(), Fault> {
+    if amount == 0 && world.player(p).bank.len() as i64 >= i64::from(shown) {
+        let at = shown as usize - 1;
+        let next = world.player(p).bank.get(at)?.clone();
+        send(world, p, outbound::BankUpdate { slot: shown - 1, id: next.id(), amount: next.amount() })?;
     }
     Ok(())
 }
@@ -801,11 +818,12 @@ pub fn show_bank_of(world: &mut GameWorld, p: PlayerId, bank: &[ItemRef]) -> Res
     send(world, p, open)
 }
 
-/// [`show_bank_of`]'s packet.
+/// [`show_bank_of`]'s packet: the first of the items the client can be shown (design §2, U258).
 pub fn bank_open(world: &GameWorld, p: PlayerId, bank: &[ItemRef]) -> Result<outbound::BankOpen, Fault> {
     let player = world.player(p);
-    let mut items = Vec::with_capacity(bank.len());
-    for b in bank {
+    let shown = bank.len().min(usize::try_from(player.profile.max_bank_shown()).unwrap_or(usize::MAX));
+    let mut items = Vec::with_capacity(shown);
+    for b in &bank[..shown] {
         items.push(vec![world_entry::safe_item_id(world, player, b.id(), b.noted())?, b.amount()]);
     }
     Ok(outbound::BankOpen { max_bank_size: max_bank_size(&world.config), items })

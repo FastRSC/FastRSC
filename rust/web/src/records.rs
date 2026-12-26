@@ -437,7 +437,7 @@ pub fn bot(b: &Bot) -> Value {
         ("reason", Value::str(b.reason.as_str())),
         ("stateMs", Value::Int(b.state_ms)),
         ("api", Value::Int(b.api.into())),
-        ("behind", Value::Bool(b.behind)),
+        ("updateError", Value::str(b.update_error.as_str())),
         ("lastStatus", opt_str(b.last_status.as_deref())),
     ])
 }

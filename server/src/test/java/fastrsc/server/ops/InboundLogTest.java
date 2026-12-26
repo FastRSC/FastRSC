@@ -108,6 +108,27 @@ class InboundLogTest {
         assertEquals(0, writer.lostPackets(), "every packet of " + sent + " written");
     }
 
+    /**
+     * Writers of two worlds sharing a directory each prune only their own segments: another world's, and one of a world
+     * whose name starts with this one's, are kept, however old.
+     */
+    @Test
+    void writers_sharing_a_directory_prune_only_their_own_segments(@TempDir Path dir) throws Exception {
+        Path theirs = Files.write(dir.resolve("kimchi-1001-20200101-000000-000" + InboundLogWriter.SUFFIX), new byte[3 << 20]);
+        Path longer = Files.write(dir.resolve("radium-1-2-20200101-000000-000" + InboundLogWriter.SUFFIX), new byte[3 << 20]);
+        Path mine = Files.write(dir.resolve("radium-1-20200101-000000-000" + InboundLogWriter.SUFFIX), new byte[3 << 20]);
+        InboundLogWriter writer = new InboundLogWriter(dir, 4L << 20, "radium-1", 8, InboundRecords.segment(1, 0, "radium-1", "radium"),
+                line -> {});
+        InboundLog log = new InboundLog(1 << 16, writer);
+        log.player(0, 0, 1, 42, "bob", 0);
+        log.packet(0, 1_700_000_000_000L, 1, 42, 77, 0, new byte[40], 40);
+        log.tickEnd(0);
+        log.close();
+        assertFalse(Files.exists(mine), "its own oldest segment pruned to the cap");
+        assertTrue(Files.exists(theirs), "another world's segment kept");
+        assertTrue(Files.exists(longer), "the segment of a world whose name starts with this one's kept");
+    }
+
     @Test
     void the_game_thread_never_waits_and_every_packet_is_written_or_counted_lost(@TempDir Path dir) throws Exception {
         InboundLogWriter writer = new InboundLogWriter(dir, 1L << 30, "w", 2, InboundRecords.segment(1, 0, "w", "r"), line -> {});

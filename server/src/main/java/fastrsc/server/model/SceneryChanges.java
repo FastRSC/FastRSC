@@ -40,6 +40,11 @@ public final class SceneryChanges {
     /** The spawns booted, null until {@link #boot}. */
     private List<SceneryLoc> booted;
     /**
+     * The tiles of the spawns booted, by {@link #tile}: an object registered on none is temporary,
+     * a deliberate deviation (design §2, U257).
+     */
+    private final java.util.Set<Long> bootedTiles = new java.util.HashSet<>();
+    /**
      * The objects registered or unregistered since the world feed last took them, in that order, an object once for
      * each; null while the world has no feed ({@code fastrsc.server.feed.FeedRecorder}). Game thread.
      */
@@ -89,9 +94,15 @@ public final class SceneryChanges {
         }
         booted = List.copyOf(spawns);
         for (SceneryLoc o : spawns) {
+            bootedTiles.add(tile(o));
             world.scenery.registered(o);
-            world.regions.add(new WorldObject(o), HOOK);
+            world.regions.add(new WorldObject(o, false), HOOK);
         }
+    }
+
+    /** A spawn's tile and kind, a boundary's with its side. */
+    private static long tile(SceneryLoc o) {
+        return (long) o.x() << 32 | (long) (o.y() & 0xFFFF) << 8 | o.type() << 3 | (o.type() == 1 ? o.direction() & 7 : 0);
     }
 
     /** The spawns the world booted with, in their order; empty for a world not populated. */
@@ -109,7 +120,7 @@ public final class SceneryChanges {
         if (wall != null && loc.type() == 1) {
             unregister(wall);
         }
-        WorldObject o = new WorldObject(loc);
+        WorldObject o = new WorldObject(loc, !bootedTiles.contains(tile(loc)));
         world.regions.add(o, HOOK);
         world.scenery.registered(loc);
         if (journal != null) {

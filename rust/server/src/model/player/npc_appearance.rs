@@ -51,6 +51,15 @@ impl NpcAppearance {
     }
 }
 
+/// Skin colour `index` of a player's own, past a viewer's `limit`, as the nearest within it, an NPC's way; the first
+/// for an index past the table (design §2, U260).
+pub fn nearest_skin(index: i32, limit: i32) -> i32 {
+    match usize::try_from(index).ok().and_then(|i| SKIN.get(i)) {
+        Some(&c) => nearest(c, &SKIN, limit),
+        None => 0,
+    }
+}
+
 /// `distanceBetweenColours` (PlayerAppearance.java:194-207): the channels' differences summed.
 fn distance(a: i32, b: i32) -> i32 {
     (((a & 0xFF0000) >> 16) - ((b & 0xFF0000) >> 16)).abs()

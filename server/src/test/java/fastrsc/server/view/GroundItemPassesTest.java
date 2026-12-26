@@ -48,8 +48,8 @@ class GroundItemPassesTest {
         viewer.y = 650;
         viewer.loggedIn = true;
         // A client's limits: with none, an item over the limit 0 is invisible to it (GroundItem.java:156-157).
-        viewer.profile = fastrsc.server.protocol.ClientProfile.of(10010,
-                new fastrsc.server.protocol.ClientProfile.LoginLimits(1289, 793, 1188, 213, 228, 40, false), false);
+        viewer.profile = ViewProfiles.everyGroundItem(fastrsc.server.protocol.ClientProfile.of(10010,
+                new fastrsc.server.protocol.ClientProfile.LoginLimits(1289, 793, 1188, 213, 228, 40, false), false));
         System.arraycopy(skills.minLevels(), 0, viewer.maxLevel, 0, viewer.maxLevel.length);
         world.regions.moved(viewer);
         Player dropper = new Player("dropper", 2, skills.count(), 0);
@@ -110,8 +110,8 @@ class GroundItemPassesTest {
 
         // ::setversion's new profile: another's bones past its item ids go, nobody's coins stay, and come back with the ids.
         var limits = viewer.profile;
-        viewer.profile = fastrsc.server.protocol.ClientProfile.of(10010,
-                new fastrsc.server.protocol.ClientProfile.LoginLimits(15, 793, 1188, 213, 228, 40, false), false);
+        viewer.profile = ViewProfiles.everyGroundItem(fastrsc.server.protocol.ClientProfile.of(10010,
+                new fastrsc.server.protocol.ClientProfile.LoginLimits(15, 793, 1188, 213, 228, 40, false), false));
         List<GroundItem> bones = List.of(b.get(0), b.get(1), b.get(2), b.get(3));
         assertEquals(entries("-", viewer, bones), update(view, viewer), "past the new profile's ids");
         viewer.profile = limits;
@@ -185,8 +185,8 @@ class GroundItemPassesTest {
         viewer.x = 120;
         viewer.y = 648;
         viewer.loggedIn = true;
-        viewer.profile = fastrsc.server.protocol.ClientProfile.of(10010,
-                new fastrsc.server.protocol.ClientProfile.LoginLimits(1289, 793, 1188, 213, 228, 40, false), false);
+        viewer.profile = ViewProfiles.everyGroundItem(fastrsc.server.protocol.ClientProfile.of(10010,
+                new fastrsc.server.protocol.ClientProfile.LoginLimits(1289, 793, 1188, 213, 228, 40, false), false));
         System.arraycopy(skills.minLevels(), 0, viewer.maxLevel, 0, viewer.maxLevel.length);
         world.regions.moved(viewer);
         Player dropper = new Player("dropper", 2, skills.count(), 0);

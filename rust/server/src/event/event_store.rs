@@ -157,6 +157,9 @@ pub struct EventStore {
     stopped: Vec<EventId>,
     /// Out of the store or released since the last cleanup: each taken back there if it is both by then.
     unheld: Vec<EventId>,
+    /// The players whose objects events held while in the store, out of it since the last sweep: let go at it
+    /// ([`EventStore::let_go`]).
+    let_go: Vec<PlayerId>,
     next_order: u64,
     check_stops: bool,
 }
@@ -184,6 +187,7 @@ impl Default for EventStore {
             visited: 0,
             stopped: Vec::new(),
             unheld: Vec::new(),
+            let_go: Vec::new(),
             next_order: 0,
             check_stops: false,
         }
@@ -453,7 +457,10 @@ impl EventStore {
     fn unlist(&mut self, id: EventId) {
         let slot = self.slot_mut(id).expect("in the store");
         let seq = slot.seq.take().expect("in the store");
-        let owner = slot.event.as_ref().expect("in the arena").owner;
+        let e = slot.event.as_mut().expect("in the arena");
+        let held = std::mem::take(&mut e.holds_made_for).then(|| e.made_for.expect("held"));
+        let owner = e.owner;
+        self.let_go.extend(held);
         self.order.remove(&seq);
         match owner {
             Some(MobRef::Player(p)) => {
@@ -523,6 +530,12 @@ impl EventStore {
         }
     }
 
+    /// The players whose objects events that have left the store held, since the last call: the world lets go of
+    /// them at its sweep, after every run of the tick.
+    pub fn let_go(&mut self) -> Vec<PlayerId> {
+        std::mem::take(&mut self.let_go)
+    }
+
     /// `getTrackedEvents`: every event in the store, in insertion order (GameTickEventStore.java:155-159).
     pub fn tracked(&self) -> Vec<EventId> {
         self.order.values().copied().collect()
@@ -586,13 +599,23 @@ impl GameWorld {
         added
     }
 
-    /// [`EventStore::add`] of an event its maker holds.
+    /// [`EventStore::add`] of an event its maker holds. An event made for a player holds the player's object while
+    /// it is in the store, so that its run finds the player as Java's `madeFor` does, gone from the world or not.
     pub fn add_made_event(&mut self, id: EventId) -> bool {
         let live = match self.events.get(id).and_then(GameEvent::owner) {
             Some(MobRef::Player(p)) => self.membership_live(p),
             _ => true,
         };
-        self.events.add(id, live)
+        let added = self.events.add(id, live);
+        if added
+            && let Some(e) = self.events.get_mut(id)
+            && let Some(p) = e.made_for
+            && !e.holds_made_for
+        {
+            e.holds_made_for = true;
+            self.hold_player(p);
+        }
+        added
     }
 
     /// `GameTickEvent.stop`: the flag cleared, the store told, and what the event's own `stop` does besides, at

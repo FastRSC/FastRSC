@@ -20,14 +20,18 @@ struct Cell<T> {
 /// Work under way or done: its value or its failure, once. A `CompletableFuture`'s part here.
 pub struct Pending<T>(Arc<Cell<T>>);
 
-/// The other end of a [`Pending`]: where the work's value or failure is put.
-pub struct Completer<T>(Arc<Cell<T>>);
+/// The other end of a [`Pending`]: where the work's value or failure is put. Dropped without completing (its work
+/// panicked), it fails the work, so nothing waits for ever.
+pub struct Completer<T: Send + 'static>(Option<Arc<Cell<T>>>);
+
+/// What a work whose completer was dropped unanswered fails with.
+pub const UNANSWERED: &str = "the work off the game thread ended unanswered";
 
 impl<T: Send + 'static> Pending<T> {
     /// Work not yet done, and where its end is put.
     pub fn new() -> (Pending<T>, Completer<T>) {
         let cell = Arc::new(Cell { slot: Mutex::new(Slot::Empty), done: Condvar::new() });
-        (Pending(cell.clone()), Completer(cell))
+        (Pending(cell.clone()), Completer(Some(cell)))
     }
 
     /// Work already done.
@@ -63,17 +67,31 @@ impl<T: Send + 'static> Pending<T> {
 }
 
 impl<T: Send + 'static> Completer<T> {
-    pub fn complete(self, result: Result<T, Fault>) {
-        let mut slot = self.0.slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        match std::mem::replace(&mut *slot, Slot::Taken) {
-            Slot::Waited(then) => {
-                drop(slot);
-                then(result);
-            }
-            _ => {
-                *slot = Slot::Done(result);
-                self.0.done.notify_all();
-            }
+    pub fn complete(mut self, result: Result<T, Fault>) {
+        if let Some(cell) = self.0.take() {
+            finish(&cell, result);
+        }
+    }
+}
+
+impl<T: Send + 'static> Drop for Completer<T> {
+    fn drop(&mut self) {
+        if let Some(cell) = self.0.take() {
+            finish(&cell, Err(Fault::illegal_state(UNANSWERED)));
+        }
+    }
+}
+
+fn finish<T>(cell: &Cell<T>, result: Result<T, Fault>) {
+    let mut slot = cell.slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    match std::mem::replace(&mut *slot, Slot::Taken) {
+        Slot::Waited(then) => {
+            drop(slot);
+            then(result);
+        }
+        _ => {
+            *slot = Slot::Done(result);
+            cell.done.notify_all();
         }
     }
 }
@@ -152,5 +170,38 @@ impl<W: 'static> Handoff<W> {
     /// Whether the game thread waits for its work where it asked (lockstep, test mode).
     pub fn waits(&self) -> bool {
         matches!(self, Handoff::Waiting { .. })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_completer_dropped_unanswered_fails_its_work() {
+        let (pending, completer) = Pending::<i32>::new();
+        let worker = std::thread::spawn(move || {
+            let _held = completer;
+            panic!("a programming bug in the work");
+        });
+        assert!(worker.join().is_err());
+        let failed = pending.join().expect_err("the work failed");
+        assert_eq!(Some(UNANSWERED), failed.message.as_deref());
+    }
+
+    #[test]
+    fn a_completer_dropped_after_its_waiter_hands_it_the_failure() {
+        let (pending, completer) = Pending::<i32>::new();
+        let (to, seen) = std::sync::mpsc::channel();
+        pending.when_complete(move |done| to.send(done.map_err(|e| e.message)).expect("the test waits"));
+        drop(completer);
+        assert_eq!(Ok(Err(Some(UNANSWERED.to_string()))), seen.recv());
+    }
+
+    #[test]
+    fn a_completed_work_keeps_its_value() {
+        let (pending, completer) = Pending::new();
+        completer.complete(Ok(7));
+        assert_eq!(Ok(7), pending.join());
     }
 }

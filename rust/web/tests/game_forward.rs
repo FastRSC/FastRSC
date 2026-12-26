@@ -245,6 +245,7 @@ fn a_slow_read_of_the_lists_holds_up_only_its_reader() {
     let now = Arc::new(AtomicI64::new(0));
     let n = now.clone();
     let site = Arc::new(game_site::GameSite::new(
+        origin.clone(),
         origin,
         Vec::new(),
         Box::new(|_| None),
@@ -281,4 +282,54 @@ fn a_game_origin_that_names_the_website_ends_in_508() {
     assert!(a.starts_with("HTTP/1.1 508 "), "{a}");
     let b = wire(w.port, "GET /api/worlds HTTP/1.1\r\nHost: x\r\nFastrsc-Forwarded: 1\r\nConnection: close\r\n\r\n");
     assert!(b.starts_with("HTTP/1.1 508 "), "{b}");
+}
+
+/// The website reads the lists at its own origin of the game process's, and pages are pointed at theirs.
+#[test]
+fn the_website_reads_the_lists_at_its_local_origin() {
+    let g = game();
+    let site = game_site::GameSite::new(
+        "https://game.example.org".to_string(),
+        g.origin.clone(),
+        Vec::new(),
+        Box::new(|_| None),
+        Box::new(|| 0),
+    );
+    assert_eq!("[1,2]", site.lists().worlds);
+    assert_eq!("https://game.example.org", site.origin());
+}
+
+/// A list that cannot be read again is the one read last, and stays empty where none was read.
+#[test]
+fn a_list_that_cannot_be_read_is_the_one_read_last() {
+    use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bound");
+    let origin = format!("http://{}", listener.local_addr().expect("an address"));
+    let down = Arc::new(AtomicBool::new(true));
+    let d = down.clone();
+    std::thread::spawn(move || {
+        let seen = Mutex::new(Vec::new());
+        for conn in listener.incoming() {
+            let Ok(conn) = conn else { continue };
+            if !d.load(Ordering::SeqCst) {
+                answer(conn, &seen);
+            }
+        }
+    });
+    let now = Arc::new(AtomicI64::new(0));
+    let n = now.clone();
+    let site = game_site::GameSite::new(
+        origin.clone(),
+        origin,
+        Vec::new(),
+        Box::new(|_| None),
+        Box::new(move || n.load(Ordering::SeqCst)),
+    );
+    assert_eq!("[]", site.lists().worlds, "none read yet");
+    down.store(false, Ordering::SeqCst);
+    now.store(2 * game_site::FRESH_NANOS, Ordering::SeqCst);
+    assert_eq!("[1,2]", site.lists().worlds);
+    down.store(true, Ordering::SeqCst);
+    now.store(4 * game_site::FRESH_NANOS, Ordering::SeqCst);
+    assert_eq!("[1,2]", site.lists().worlds, "the list read last");
 }

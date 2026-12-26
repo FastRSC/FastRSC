@@ -1,8 +1,9 @@
 //! `fastrsc.server.ops.InboundLogWriter`: the inbound log's disk half ([`crate::ops::inbound_log`]): the game thread
 //! fills preallocated chunks and hands each full one over; a thread of its own compresses them with zstd into segment
 //! files under `inbound_log_dir`, starting a new segment past [`InboundLogWriter::segment_bytes`] and deleting the
-//! oldest past `inbound_log_mb`, so the directory holds at most that. With no free chunk the game thread drops the
-//! record from the disk, counts it, and writes a `LOST` record once a chunk is free again; it never waits.
+//! oldest of its own past `inbound_log_mb`, so its own segments there take at most that; worlds sharing the directory
+//! each take their own cap. With no free chunk the game thread drops the record from the disk, counts it, and writes a
+//! `LOST` record once a chunk is free again; it never waits.
 //!
 //! A segment is `<server>-<yyyyMMdd-HHmmss-SSS>.ilog.zst`, a zstd stream of records, its first a `SEGMENT` record
 //! naming the world; the game thread then writes a `PLAYER` record for everyone in the world
@@ -402,9 +403,10 @@ impl Disk {
         self.prune(&p)
     }
 
-    /// The oldest segments out until the rest, the current one at its full size, fit the cap.
+    /// The oldest of this writer's own segments out until the rest, the current one at its full size, fit the cap.
+    /// Another writer's segments in the same directory are its own to keep (InboundLogWriter.java:300-316).
     fn prune(&self, keep: &Path) -> std::io::Result<()> {
-        let all = segments(&self.dir)?;
+        let all: Vec<PathBuf> = segments(&self.dir)?.into_iter().filter(|p| own(p, &self.server)).collect();
         // The current segment at its most: past its size by at most the chunk it rotates after.
         let mut total = self.segment_bytes + CHUNK_BYTES as i64;
         for p in &all {
@@ -424,6 +426,18 @@ impl Disk {
         }
         Ok(())
     }
+}
+
+/// Whether `p` is a segment of writer `server`'s: `<server>-<yyyyMMdd-HHmmss-SSS>.ilog.zst`
+/// (InboundLogWriter.java:319-324).
+fn own(p: &Path, server: &str) -> bool {
+    let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let Some(stamp) = name.strip_prefix(server).and_then(|n| n.strip_prefix('-')).and_then(|n| n.strip_suffix(SUFFIX))
+    else {
+        return false;
+    };
+    let b = stamp.as_bytes();
+    b.len() == 19 && b.iter().enumerate().all(|(i, &c)| if i == 8 || i == 15 { c == b'-' } else { c.is_ascii_digit() })
 }
 
 /// The segments in `dir`, oldest first.

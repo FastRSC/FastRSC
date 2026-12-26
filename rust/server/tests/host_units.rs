@@ -495,7 +495,7 @@ fn live_root(name: &str) -> PathBuf {
 }
 
 fn check(root: &Path, overrides: &[(&str, &str)]) -> Result<live_check::Checked, Failure> {
-    live_check::check("world 1 (Live)", root, "live.conf", &map(overrides))
+    live_check::check("world 1 (Live)", root, "live.conf", &map(overrides), true)
 }
 
 fn refused(root: &Path, overrides: &[(&str, &str)]) -> String {
@@ -634,6 +634,74 @@ fn a_data_root_without_a_pair_cannot_be_read() {
 fn a_setting_the_boot_refuses_is_refused_here_too() {
     let root = live_root("lockstep");
     assert!(matches!(check(&root, &[("lockstep", "true")]), Err(Failure::Config(_))));
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// A world on its deployment's store names none of its own (Settings.java:217-219).
+#[test]
+fn a_world_on_its_deployments_store_names_none() {
+    let root = live_root("hostedstore");
+    for o in [&[("store_host", "localhost:5432")][..], &[("store_database", "live")], &[("store_scratch", "true")]] {
+        assert_eq!(
+            Some(Failure::Config(
+                "a world on its deployment's store names no store_host, store_database or store_scratch".to_string()
+            )),
+            check(&root, o).err(),
+            "{o:?}"
+        );
+    }
+    assert!(check(&root, &[("store_host", " "), ("store_scratch", "false")]).is_ok(), "blank and false name none");
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// A sleep word list the boot would refuse is refused before any world boots (LiveCheck.java:50).
+#[test]
+fn a_sleep_word_list_the_boot_refuses_is_refused_here_too() {
+    let root = live_root("sleepwords");
+    match check(&root, &[("sleepword_words", "words.list")]) {
+        Err(Failure::Config(m)) => assert!(m.contains("words.list"), "{m}"),
+        other => panic!("not refused as a setting: {:?}", other.err()),
+    }
+    write(&root, "words.list", "apple\n");
+    assert!(check(&root, &[("sleepword_words", "words.list")]).is_ok());
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// Worlds whose endpoints share a WebSocket port are refused where they differ in what the port is opened with; on
+/// ports of their own, or agreeing, they pass.
+#[test]
+fn worlds_sharing_a_websocket_port_agree_on_how_it_is_opened() {
+    let root = live_root("sharedport");
+    let endpoint = |name: &'static str, port: &'static str, more: &[(&'static str, &'static str)]| {
+        let mut o =
+            vec![("fastrsc_websocket", "true"), ("fastrsc_websocket_port", port), ("fastrsc_websocket_name", name)];
+        o.extend_from_slice(more);
+        check(&root, &o).expect("a world that passes alone")
+    };
+    let radium =
+        || ("world 1 (Radium)".to_string(), endpoint("radium", "43490", &[("ws_origins", "https://a.example")]));
+    let agrees = endpoint("kimchi", "43490", &[("ws_origins", "https://a.example")]);
+    assert_eq!(Ok(()), live_check::shared_ports(&[radium(), ("world 1001 (Kimchi)".to_string(), agrees)]));
+    let elsewhere = endpoint("kimchi", "43491", &[("ws_origins", "https://b.example")]);
+    assert_eq!(Ok(()), live_check::shared_ports(&[radium(), ("world 1001 (Kimchi)".to_string(), elsewhere)]));
+    for (key, value) in
+        [("ws_origins", "https://b.example"), ("trusted_proxies", "10.0.0.0/8"), ("ssl_server_cert_path", "kimchi.pem")]
+    {
+        let more = if key == "ws_origins" {
+            vec![(key, value)]
+        } else {
+            vec![("ws_origins", "https://a.example"), (key, value)]
+        };
+        let differs = endpoint("kimchi", "43490", &more);
+        match live_check::shared_ports(&[radium(), ("world 1001 (Kimchi)".to_string(), differs)]) {
+            Err(Failure::Refused(m)) => assert!(
+                m.starts_with("world 1001 (Kimchi) and world 1 (Radium) share the WebSocket port 43490")
+                    && m.contains(key),
+                "{key}: {m}"
+            ),
+            other => panic!("{key}: not refused: {other:?}"),
+        }
+    }
     std::fs::remove_dir_all(&root).unwrap();
 }
 

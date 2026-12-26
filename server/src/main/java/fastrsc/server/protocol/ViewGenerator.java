@@ -73,9 +73,16 @@ public interface ViewGenerator {
 
     /**
      * SEND_UPDATE_NPC ({@code updateNpcAppearances}, GameStateUpdater.java:460-578) of the known NPCs' chat, damage and
-     * projectiles; nothing when the client is shown none of them.
+     * projectiles; nothing when the client is shown none of them. {@code waited} holds, by position in {@code chats}, a
+     * line that waited for room over the viewer's mobs (U256), as {@link PlayerUpdates#chatLines} does.
      */
-    void npcUpdates(Outbox o, Player viewer, List<Npc> chats, List<Npc> damaged, List<Npc> projectiles);
+    void npcUpdates(Outbox o, Player viewer, List<Npc> chats, List<Mob.ChatLine> waited, List<Npc> damaged, List<Npc> projectiles);
+
+    /** The line of NPC {@code chats}' entry {@code i}: one of {@code waited}, by position, or the NPC's own now. */
+    static Mob.ChatLine line(List<Npc> chats, List<Mob.ChatLine> waited, int i) {
+        Mob.ChatLine w = i < waited.size() ? waited.get(i) : null;
+        return w != null ? w : chats.get(i).chat;
+    }
 
     /** SEND_SCENERY_HANDLER (GameStateUpdater.java:1048-1108). */
     void sceneryBegin(Outbox o);
@@ -121,6 +128,11 @@ public interface ViewGenerator {
     final class PlayerUpdates {
         public final List<Player> bubbles = new ArrayList<>();
         public final List<Player> chats = new ArrayList<>();
+        /**
+         * By position in {@link #chats}: a line its speaker said in an earlier tick, which waited for room over the
+         * viewer's mobs (U256); null, or past the end, for the line the speaker says now.
+         */
+        public final List<Mob.ChatLine> chatLines = new ArrayList<>();
         public final List<Player> damages = new ArrayList<>();
         public final List<Mob> projectiles = new ArrayList<>();
         public final List<Player> appearances = new ArrayList<>();
@@ -138,6 +150,7 @@ public interface ViewGenerator {
         public PlayerUpdates clear() {
             bubbles.clear();
             chats.clear();
+            chatLines.clear();
             damages.clear();
             projectiles.clear();
             appearances.clear();
@@ -145,6 +158,11 @@ public interface ViewGenerator {
             hpUpdates.clear();
             deferred.clear();
             return this;
+        }
+
+        /** The line of {@link #chats}' entry {@code i}, if one that waited; else null. */
+        public Mob.ChatLine waited(int i) {
+            return i < chatLines.size() ? chatLines.get(i) : null;
         }
 
         /** The updates but the party hits. */

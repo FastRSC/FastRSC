@@ -54,6 +54,11 @@ impl WorldContent {
     pub fn owned(&self) -> &crate::eng::context::Owned {
         &self.owned
     }
+
+    /// The objects content has made that the world's heap holds now.
+    pub fn objects(&self) -> usize {
+        self.heap.len()
+    }
 }
 
 /// A class's static fields that are not constants.

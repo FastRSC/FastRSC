@@ -36,11 +36,16 @@ StateDirectory=fastrsc
 # fit in 900 s. A longer countdown needs a longer timeout.
 TimeoutStopSec=900
 SuccessExitStatus=143
-# A crashed world's instance stays up until its heartbeat is older than expiry_seconds (30); booting its number again
-# sooner is refused (WorldRunning). Exit 2 is a config the boot refused, or a CPU the build cannot run on: restarting
-# would refuse it again. Exit 3 is the daily shutdown's (want_auto_server_shutdown, restart_hour), which upstream leaves
-# to a cron to start again: started again here. A fenced world exits 75, after the others' saves. ::shutdown and
-# ::update exit 0, and the deployment stays down until it is started.
+# A crashed process's instances stay up until their heartbeats are older than expiry_seconds (30); booting their numbers
+# again sooner is refused (WorldRunning). A realm stops and boots again inside the process as this unit's settings would
+# start a JVM of it (docs/deploy.md, One process): a world failing fast or fenced, or the realm's daily shutdown, stops
+# that realm's worlds alone, which boot again after realm_restart_seconds (40), at most realm_start_limit_burst (5)
+# boots within realm_start_limit_interval_seconds (1800); ::shutdown and ::update leave the realm down while the other
+# runs. The process exits once every realm is down for good: 0, or the status of a realm past its start limit, started
+# again here. Exit 2 is a config the boot refused, or a CPU the build cannot run on: restarting would refuse it again.
+# Exit 3 is the daily shutdown's (want_auto_server_shutdown, restart_hour), which upstream leaves to a cron to start
+# again. A realm's stop that outlasts realm_stop_timeout_seconds (420) or leaves a game thread running exits the process
+# with the realm's status; an OOM kill, an abort or a fatal signal ends every realm.
 Restart=on-failure
 RestartSec=40
 RestartPreventExitStatus=2

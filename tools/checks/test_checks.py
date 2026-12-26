@@ -335,8 +335,17 @@ class AffectedTest(unittest.TestCase):
         for crate in ('Backbone', 'Daemon', 'Web', 'Admin', 'Load', 'Importer'):
             self.assertIn(f':rust:cargoTest{crate}', tasks)
         self.assertNotIn(':rust:cargoTestContent', tasks)
-        # The deployment's hosted process builds on the daemon, but no check builds it: nothing of the bot's is reached.
-        self.assertNotIn(':bot-lang-rs', self.reach('rust/daemon/src/main.rs')[1])
+        # The deployment's hosted process builds on the daemon: its own test task is reached, not the bot's build.
+        _, projects, tasks, _ = self.reach('rust/daemon/src/main.rs')
+        self.assertNotIn(':bot-lang-rs', projects)
+        self.assertIn(':bot-lang-rs:deploymentHostedTest', tasks)
+        self.assertNotIn(':bot-lang-rs:build', tasks)
+        _, projects, tasks, _ = self.reach('bot-lang-rs/engine/deploy/src/lib.rs')
+        self.assertEqual([':bot-lang-rs:deploymentHostedTest'], [t for t in tasks if t.startswith(':bot-lang-rs')])
+        # The engine's library reaches the bot's build, which runs that task too.
+        tasks = self.reach('bot-lang-rs/engine/src/serve/mod.rs')[2]
+        self.assertIn(':bot-lang-rs:build', tasks)
+        self.assertNotIn(':bot-lang-rs:deploymentHostedTest', tasks)
 
     def test_the_walker_reaches_its_binding_and_the_bots_tests(self):
         projects = self.reach('bot-lang-rs/walk/src/lib.rs')[1]

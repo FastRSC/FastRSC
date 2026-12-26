@@ -1,8 +1,9 @@
 # The fuzz targets of fastrsc-cli (launcher-rs/fuzz), of the bot language (bot-lang-rs/fuzz), of the Rust server's
-# decoders (rust/server/fuzz) and of a world's packet handlers (rust/daemon/fuzz) on GitHub's runners: each night all of
-# them, each for 5.5 hours, and on a dispatch the targets and minutes asked for. Started and read with tools/fuzz/gh-fuzz.
+# decoders (rust/server/fuzz) and of a world's packet handlers and its players' lives (rust/daemon/fuzz) on GitHub's
+# runners: each night all of them, each for 5.5 hours, and on a dispatch the targets and minutes asked for. Started and
+# read with tools/fuzz/gh-fuzz.
 #
-# One job a target, all at once (12 of the organisation's 20 runners, in the morning's quiet hours: a full replay due
+# One job a target, all at once (13 of the organisation's 20 runners, in the morning's quiet hours: a full replay due
 # meanwhile waits for them). Each job takes the corpus its target's last run of this workflow on main left (its artifact
 # `corpus-<target>`, kept 30 days), minimises it (`cargo fuzz cmin`), fuzzes from it and the target's seeds with
 # libFuzzer on all the runner's cores (-fork), and leaves the corpus as its own artifact, also when it is cancelled or
@@ -144,7 +145,7 @@ jobs:
     environment: ${{ (inputs.source || matrix.world) && 'replays' || '' }}
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 13
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       TARGET: ${{ matrix.target }}

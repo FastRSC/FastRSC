@@ -13,7 +13,8 @@
 //! beat after the server ended it: each world's first beat back then comes within a beat of the database answering
 //! again, which the grace relies on.
 //!
-//! The metrics endpoint is not built: [`Node::metrics`] gives what it would show.
+//! While its heartbeat beats live, the world's place in the deployment is on the process's metrics endpoint
+//! ([`Node::metrics`], WorldNode.java:294-306).
 
 use crate::bus::endpoint::{Endpoint, Log};
 use crate::database::{Database, Own};
@@ -21,9 +22,11 @@ use crate::deployment::{Deployment, seconds};
 use crate::outage::Outage;
 use crate::partitions::{self, DAY};
 use crate::sql::{P, get};
+use fastrsc_server::ops::exposition::Exposition;
+use fastrsc_server::ops::metrics::Source;
 use fastrsc_server::persist::StoreError;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 use std::time::{Duration, Instant};
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -48,6 +51,8 @@ pub struct Metrics {
 
 /// What runs after each beat.
 type AfterBeat = Arc<dyn Fn() + Send + Sync>;
+
+pub use crate::bus::endpoint::Bug;
 
 /// The partitions' upkeep's state, under its lock: whether a pass runs, whether another was asked for while it ran,
 /// and the wall clock's day the last pass began in: [`NO_DAY`] for none or for a pass without the clock, and again
@@ -99,6 +104,10 @@ struct State {
     game_log_retention: Mutex<Option<i32>>,
     login_history_retention: Mutex<Option<i32>>,
     upkeep: Mutex<Upkeep>,
+    /// The world's fail-fast, once its host gives it; the alert alone until then.
+    bug: Mutex<Option<Bug>>,
+    /// The node on the metrics endpoint while its heartbeat beats live.
+    source: Mutex<Option<Arc<dyn Source>>>,
 }
 
 /// One booted world's place in its deployment. Each copy is the same node.
@@ -148,6 +157,8 @@ impl Node {
             game_log_retention: Mutex::new(None),
             login_history_retention: Mutex::new(None),
             upkeep: Mutex::new(Upkeep { upkeeping: false, again: false, day: NO_DAY }),
+            bug: Mutex::new(None),
+            source: Mutex::new(None),
         });
         Node {
             deployment,
@@ -199,6 +210,22 @@ impl Node {
     /// Whether this instance has been declared down: nothing it writes is accepted any more.
     pub fn fenced(&self) -> bool {
         self.state.fenced.load(Ordering::SeqCst) || self.endpoint.fenced()
+    }
+
+    /// The world's fail-fast, for a programming bug its store's lanes or its bus writer find: a panic there.
+    pub fn fails_fast_by(&self, bug: Bug) {
+        *lock(&self.state.bug) = Some(bug.clone());
+        self.endpoint.fails_fast_by(bug);
+    }
+
+    /// A programming bug off the game thread: the world fails fast, or before its host gave it a fail-fast, the alert
+    /// is logged.
+    pub fn bug(&self, why: String) {
+        let bug = lock(&self.state.bug).clone();
+        match bug {
+            Some(bug) => bug(why),
+            None => self.log_line(&format!("ALERT a programming bug off the game thread: {why}")),
+        }
     }
 
     /// One heartbeat: this instance's, then a sweep that reaps every other instance whose heartbeat has gone stale,
@@ -350,16 +377,9 @@ impl Node {
         Ok(())
     }
 
-    /// What the metrics endpoint would show of this world.
+    /// What the metrics endpoint shows of this world.
     pub fn metrics(&self) -> Metrics {
-        Metrics {
-            database_up: self.state.reaching.load(Ordering::SeqCst),
-            heartbeat_age_seconds: lock(&self.state.last_beat_seen).elapsed().as_secs_f64(),
-            fenced: self.fenced(),
-            worlds_reaped_total: self.state.reaped_total.load(Ordering::SeqCst),
-            bus_lag_messages: self.state.bus_lag_messages.load(Ordering::SeqCst),
-            bus_lag_seconds: *lock(&self.state.bus_lag_seconds),
-        }
+        metrics(&self.state, &*self.endpoint)
     }
 
     /// Whether this world may reap another now: stepped, always; live, once it has beaten on time for an expiry
@@ -408,6 +428,14 @@ impl Node {
         lock(&self.state.beat).last_beat = now;
         *lock(&self.state.reap_from) = now + self.deployment.expiry();
         *lock(&self.state.every) = Some(every);
+        let source: Arc<dyn Source> = Arc::new(NodeSource {
+            number: self.number,
+            realm: self.realm.clone(),
+            state: Arc::downgrade(&self.state),
+            endpoint: Arc::downgrade(&self.endpoint),
+        });
+        fastrsc_server::ops::metrics::add(source.clone());
+        *lock(&self.state.source) = Some(source);
         let node = self.clone();
         let thread = std::thread::Builder::new()
             .name(format!("heartbeat {}", self.number))
@@ -453,6 +481,9 @@ impl Node {
         if self.state.closed.swap(true, Ordering::SeqCst) {
             return;
         }
+        if let Some(source) = lock(&self.state.source).take() {
+            fastrsc_server::ops::metrics::remove(&source);
+        }
         {
             let _guard = lock(&self.state.wake.0);
             self.state.wake.1.notify_all();
@@ -485,6 +516,72 @@ impl Node {
             }
         }
         self.endpoint.close();
+    }
+}
+
+fn metrics(state: &State, endpoint: &dyn Endpoint) -> Metrics {
+    Metrics {
+        database_up: state.reaching.load(Ordering::SeqCst),
+        heartbeat_age_seconds: lock(&state.last_beat_seen).elapsed().as_secs_f64(),
+        fenced: state.fenced.load(Ordering::SeqCst) || endpoint.fenced(),
+        worlds_reaped_total: state.reaped_total.load(Ordering::SeqCst),
+        bus_lag_messages: state.bus_lag_messages.load(Ordering::SeqCst),
+        bus_lag_seconds: *lock(&state.bus_lag_seconds),
+    }
+}
+
+/// A node on the metrics endpoint (`WorldNode.writeMetrics`, WorldNode.java:297-306), labelled with its world and
+/// realm; it holds the node weakly, so the endpoint keeps nothing of a node closed.
+struct NodeSource {
+    number: i32,
+    realm: String,
+    state: Weak<State>,
+    endpoint: Weak<dyn Endpoint>,
+}
+
+impl Source for NodeSource {
+    fn write(&self, out: &mut Exposition) {
+        let (Some(state), Some(endpoint)) = (self.state.upgrade(), self.endpoint.upgrade()) else { return };
+        let m = metrics(&state, &*endpoint);
+        let number = self.number.to_string();
+        let l: &[&str] = &["world", &number, "realm", &self.realm];
+        let flag = |b: bool| if b { 1.0 } else { 0.0 };
+        out.gauge(
+            "fastrsc_database_up",
+            "Whether the world's last heartbeat reached the database.",
+            l,
+            flag(m.database_up),
+        );
+        out.gauge(
+            "fastrsc_heartbeat_age_seconds",
+            "Seconds since the world's last heartbeat went through.",
+            l,
+            m.heartbeat_age_seconds,
+        );
+        out.gauge(
+            "fastrsc_fenced",
+            "Whether the world was declared down and may write nothing more.",
+            l,
+            flag(m.fenced),
+        );
+        out.counter(
+            "fastrsc_worlds_reaped_total",
+            "Other worlds' instances this world's heartbeat declared down.",
+            l,
+            m.worlds_reaped_total as f64,
+        );
+        out.gauge(
+            "fastrsc_bus_lag_messages",
+            "Messages for the world on the bus past what its reader has read, at its last heartbeat.",
+            l,
+            m.bus_lag_messages as f64,
+        );
+        out.gauge(
+            "fastrsc_bus_lag_seconds",
+            "How long the oldest of them had waited, at its last heartbeat.",
+            l,
+            m.bus_lag_seconds,
+        );
     }
 }
 

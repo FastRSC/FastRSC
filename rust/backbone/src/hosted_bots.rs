@@ -15,8 +15,8 @@ pub const API: i32 = 12;
 /// `HostedBots.Bot`: a bot as its owner sees it: its character's realm and name, its world, its script's entry and the
 /// versions of the files it was compiled from, whether it is wanted running, its generation, its state as its JVM last
 /// said it (`starting`, `running`, `faulted`, `stopped`), why, and since when (epoch ms), its program's bot API
-/// version; and whether it is behind its owner's files: compiled from a text one of them no longer holds, or for an
-/// earlier bot API than [`API`], so that an assign again would run what they hold now.
+/// version; and why its owner's latest version of its script does not run, in their words ("" for none: it runs what
+/// its files hold).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Bot {
     pub realm: String,
@@ -31,14 +31,14 @@ pub struct Bot {
     pub reason: String,
     pub state_ms: i64,
     pub api: i32,
-    pub behind: bool,
+    pub update_error: String,
     /// The status its script last set, as it stopped, its JSON (`fastrsc_server::net::bot_notes::status_with`), None
     /// for none or while it runs.
     pub last_status: Option<String>,
 }
 
-/// `HostedBots.SELECT`: a bot's row, read by [`bot`]; its `h.api < 12` is [`API`], as Java writes it into the text.
-pub const SELECT: &str = "SELECT r.name, a.username, h.world, h.entry, ARRAY(SELECT f.key FROM jsonb_each_text(h.files) f ORDER BY f.key COLLATE \"C\"), ARRAY(SELECT f.value::bigint FROM jsonb_each_text(h.files) f ORDER BY f.key COLLATE \"C\"), h.ir_sha256, h.desired, h.generation, h.state, h.reason, (extract(epoch FROM h.state_at) * 1000)::bigint, h.api, h.api < 12 OR EXISTS (SELECT 1 FROM jsonb_each_text(h.sources) s JOIN script_files f ON f.user_id = h.user_id AND f.path = s.key WHERE f.text <> s.value), h.last_status FROM hosted_bots h JOIN characters ch ON ch.id = h.character_id JOIN accounts a ON a.id = ch.account_id JOIN realms r ON r.id = h.realm";
+/// `HostedBots.SELECT`: a bot's row, read by [`bot`].
+pub const SELECT: &str = "SELECT r.name, a.username, h.world, h.entry, ARRAY(SELECT f.key FROM jsonb_each_text(h.files) f ORDER BY f.key COLLATE \"C\"), ARRAY(SELECT f.value::bigint FROM jsonb_each_text(h.files) f ORDER BY f.key COLLATE \"C\"), h.ir_sha256, h.desired, h.generation, h.state, h.reason, (extract(epoch FROM h.state_at) * 1000)::bigint, h.api, h.update_error, h.last_status FROM hosted_bots h JOIN characters ch ON ch.id = h.character_id JOIN accounts a ON a.id = ch.account_id JOIN realms r ON r.id = h.realm";
 
 /// `HostedBots.list(Connection, …)`: the user's bots of realm `realm` whose characters' names, lowercased, are in
 /// `names`, by name, as their realm's JVM sends them to the user's pages.
@@ -87,7 +87,7 @@ pub fn bot(r: &Row) -> Result<Bot, SqlError> {
         reason: get::string(r, 11)?,
         state_ms: get::long(r, 12)?,
         api: get::int(r, 13)?,
-        behind: get::bool(r, 14)?,
+        update_error: get::string(r, 14)?,
         last_status: get::opt_string(r, 15)?,
     })
 }
@@ -100,14 +100,4 @@ pub fn text(s: Option<String>) -> Result<String, SqlError> {
 /// `HexFormat.of().formatHex`: lower case, two digits a byte.
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_select_names_this_builds_api() {
-        assert!(SELECT.contains(&format!(" h.api < {API} OR EXISTS ")));
-    }
 }

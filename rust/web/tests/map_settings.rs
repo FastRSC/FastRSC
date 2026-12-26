@@ -245,3 +245,20 @@ fn a_realms_setting_missing_or_clashing_is_named() {
         assert!(MapSettings::of(&p, &dir).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn the_website_reads_the_game_process_at_game_origin_local_else_at_game_origin() {
+    let dir = dir("game-origin-local");
+    let mut p = minimal();
+    let s = MapSettings::of(&p, &dir).expect("settings");
+    assert_eq!("https://game.example.org", s.game_origin, "the link origin's host on HTTP");
+    assert_eq!(s.game_origin, s.game_origin_local, "unset: the pages' origin");
+    set(&mut p, "game_origin_local", " http://127.0.0.1:43490/ ");
+    let s = MapSettings::of(&p, &dir).expect("settings");
+    assert_eq!("https://game.example.org", s.game_origin, "the pages' origin is its own");
+    assert_eq!("http://127.0.0.1:43490", s.game_origin_local);
+    for bad in ["ws://127.0.0.1:43490", "http://127.0.0.1:43490/api", "127.0.0.1:43490"] {
+        set(&mut p, "game_origin_local", bad);
+        assert!(refused(&p, &dir).starts_with("game_origin_local is http://"), "{bad}");
+    }
+}

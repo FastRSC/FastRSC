@@ -20,8 +20,13 @@ public final class WorldObject {
     public Object content;
 
     public WorldObject(SceneryLoc loc) {
+        this(loc, false);
+    }
+
+    public WorldObject(SceneryLoc loc, boolean temporary) {
         this.loc = loc;
         this.permId = loc.id();
+        this.temporary = temporary;
     }
 
     /** Whether it has been unregistered ({@link SceneryChanges#unregister}): out of its region, gone from the world. */
@@ -55,4 +60,10 @@ public final class WorldObject {
     public int type() {
         return loc.type();
     }
+
+    /**
+     * Registered after the world's boot on a tile where it booted no object of its kind (a boundary: and side), as a fire
+     * is: a view past its client's list is shown these last, a deliberate deviation (design §2, U257).
+     */
+    public final boolean temporary;
 }

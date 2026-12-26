@@ -1286,6 +1286,10 @@ impl Content for Registry {
         self.core.natives.clone()
     }
 
+    fn objects(&self) -> usize {
+        self.content.objects()
+    }
+
     /// `ContentModule`'s `sceneryMorphWalk`: `Player.doSceneryMorphWalk`, where no script runs.
     fn scenery_morph_walk(
         &self,

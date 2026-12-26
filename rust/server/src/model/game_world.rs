@@ -1172,10 +1172,14 @@ impl GameWorld {
         self.sweep();
     }
 
-    /// [`Arena::sweep`] of the players and the ground items. What the sleep and the content keep of a player taken
+    /// [`Arena::sweep`] of the players and the ground items, once the events out of the store have let go of the
+    /// players they were made for. What the sleep and the content keep of a player taken
     /// back, which Java's player object holds and the collector takes with it, goes with it here; the server forgets
     /// its own from [`GameWorld::taken_back`].
     pub fn sweep(&mut self) {
+        for p in self.events.let_go() {
+            self.release_player(p);
+        }
         let from = self.taken_back.len();
         let taken = &mut self.taken_back;
         self.players.sweep_with(|s| taken.push(PlayerId(s)));

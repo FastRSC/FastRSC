@@ -239,6 +239,8 @@ pub type LifecycleFault = Box<dyn FnMut(&str) -> Result<(), Fault>>;
 pub struct Logins {
     pub(super) store: Arc<dyn CharacterStore>,
     pub(super) handoff: Handoff<GameServer>,
+    /// Where a live world's bcrypt checks and hashes run ([`GameServer::go_live`]); none while the game thread waits.
+    hashing: Option<super::hashing::Hashing>,
     pub(super) skills: SkillTable,
     prayer_count: usize,
     auto_create: bool,
@@ -354,6 +356,7 @@ impl Logins {
         Logins {
             store,
             handoff,
+            hashing: None,
             skills: SkillTable::of(&world.config),
             prayer_count: world.image.definitions.prayers.len(),
             auto_create,
@@ -415,8 +418,9 @@ impl Logins {
     }
 
     /// The live handoff in place of the boot's waiting one ([`GameServer::go_live`]).
-    pub(crate) fn handoff_to(&mut self, handoff: Handoff<GameServer>) {
+    pub(crate) fn handoff_to(&mut self, handoff: Handoff<GameServer>, hashing: Option<super::hashing::Hashing>) {
         self.handoff = handoff;
+        self.hashing = hashing;
     }
 
     pub fn store(&self) -> &Arc<dyn CharacterStore> {
@@ -482,23 +486,32 @@ impl Logins {
         }
     }
 
-    /// [`Self::compute`] for a bcrypt check or hash, held to [`super::hashing::PROCESS`]: refused at once with
-    /// [`super::hashing::busy`] while it is full.
+    /// [`Self::compute`] for a bcrypt check or hash; live, on the realm's bcrypt threads, held to the realm's bound:
+    /// refused at once with [`super::hashing::busy`] while it is full.
     pub(super) fn hash<T: Send + 'static>(
         &mut self,
         cx: &mut Cx<'_>,
         work: impl FnOnce() -> Result<T, Fault> + Send + 'static,
         k: impl FnOnce(&mut Logins, &mut Cx<'_>, Result<T, Fault>) -> Result<(), Fault> + Send + 'static,
     ) -> Result<(), Fault> {
-        let Some(held) = super::hashing::PROCESS.take() else { return k(self, cx, Err(super::hashing::busy())) };
-        self.compute(
-            cx,
-            move || {
-                let _held = held;
-                work()
-            },
-            k,
-        )
+        let (Handoff::Queued { inbox, .. }, Some(hashing)) = (&self.handoff, &self.hashing) else {
+            return self.compute(cx, work, k);
+        };
+        let Some(held) = hashing.bound.take() else { return k(self, cx, Err(super::hashing::busy())) };
+        let inbox = inbox.clone();
+        let (pending, completer) = crate::handoff::Pending::new();
+        (hashing.threads)(Box::new(move || {
+            let _held = held;
+            completer.complete(work());
+        }));
+        pending.when_complete(move |done| {
+            inbox(Box::new(move |server: &mut GameServer| {
+                if let Err(e) = server.logins_continue(|logins, cx| k(logins, cx, done)) {
+                    server.world.log_line(&format!("a login's continuation failed: {e}"));
+                }
+            }));
+        });
+        Ok(())
     }
 
     pub(super) fn write(cx: &mut Cx<'_>, session: u32, bytes: Vec<u8>) {

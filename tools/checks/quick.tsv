@@ -22,6 +22,7 @@ leave	:bot-lang-rs:cargoLongTest
 cargo	:bot-lang-rs:cargoTest
 cargo	:bot-lang-rs:compilerWasm
 cargo	:bot-lang-rs:engineTest
+cargo	:bot-lang-rs:deploymentHostedTest
 cargo	:bot-lang-rs:walkTest
 cargo	:bot-lang-rs:engineWasm
 cargo	:bot-lang-rs:walkerWasm
@@ -33,6 +34,7 @@ cargo	:rust:cargoClippy
 cargo	:rust:wasmCheck
 cargo	:bot-lang-rs:walkerTools
 cargo	:bot-lang-rs:hostedEngine
+cargo	:rust:deploymentBinaries
 cargo	:launcher-rs:cargoBuild
 cargo	:launcher-rs:cargoTest
 cargo	:launcher-gui-rs:cargoTest

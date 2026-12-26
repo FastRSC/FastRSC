@@ -27,9 +27,10 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * The signed-in user's bot script files and hosted bots (docs/hosted-engine.md §12): the files the lab syncs ({@link
  * ScriptFiles}, each change naming the version it was made on), and their characters' bots ({@link HostedBots}), each
- * assigned a script the website compiles from their files ({@link BotCompiler}) and started or stopped. A user's writes
- * of files are held to {@link #FILE_WRITES} a minute and their compiles to {@link #COMPILES}, past which 429 {@code
- * rate_limited}; nothing changes under View as. A deliberate deviation (design §2, D-hosted-engine).
+ * assigned a script the website compiles from their files ({@link BotCompiler}) and started or stopped, and compiled
+ * again as the files change ({@link HostedUpdates}). A user's writes of files are held to {@link #FILE_WRITES} a minute
+ * and their assigns' compiles to {@link #COMPILES}, past which 429 {@code rate_limited}; nothing changes under View as.
+ * A deliberate deviation (design §2, D-hosted-engine).
  */
 @RestController
 class HostedEndpoints {
@@ -45,6 +46,7 @@ class HostedEndpoints {
     private final fastrsc.web.map.MapSettings map;
     private final BotCompiler compiler;
     private final HostedMigrations migrations;
+    private final HostedUpdates updates;
     private final PerUser writes = new PerUser(FILE_WRITES);
     private final PerUser compiles = new PerUser(COMPILES);
 
@@ -54,12 +56,21 @@ class HostedEndpoints {
         this.policy = policy;
         this.map = map;
         this.compiler = new BotCompiler(site.hosted());
-        this.migrations = new HostedMigrations(backend, compiler);
-        migrations.start(site.hosted().compiler() != null);
+        this.updates = new HostedUpdates(backend, compiler, new HostedUpdates.Examples(HostedEndpoints.class.getClassLoader()));
+        this.migrations = new HostedMigrations(backend, compiler, updates);
+        boolean compiles = site.hosted().compiler() != null;
+        if (compiles) {
+            updates.start();
+        }
+        migrations.start(compiles);
     }
 
     HostedMigrations migrations() {
         return migrations;
+    }
+
+    HostedUpdates updates() {
+        return updates;
     }
 
     // ---- script files ----
@@ -99,14 +110,17 @@ class HostedEndpoints {
      * A file written: {@code {"path", "text", "base", "api"}}, {@code base} the version it was made on, 0 for a new
      * file, and {@code api} the bot API version it is written for, the current one unless given; answers the file as
      * {@code /api/me/scripts} lists it, its new version. 409 {@code stale} with the {@code version} it has for a base it
-     * no longer has; 413 {@code too_big} past a cap.
+     * no longer has; 413 {@code too_big} past a cap. Each change of a file brings the user's bots compiled from it up to
+     * date after the answer ({@link HostedUpdates#saved}).
      */
     @PutMapping("/api/me/scripts/file")
     ResponseEntity<ScriptFiles.File> write(@RequestBody Write body, HttpServletRequest request) {
         Accounts.MapSession s = writer(request);
         writes.take(s.userId());
         int api = body.api() == null ? HostedBots.API : body.api();
-        return ok(backend.call(op -> op.accounts().scripts().write(s.userId(), body.path(), body.text(), base(body.base()), api)));
+        ScriptFiles.File f = backend.call(op -> op.accounts().scripts().write(s.userId(), body.path(), body.text(), base(body.base()), api));
+        updates.saved(s.userId());
+        return ok(f);
     }
 
     public record Rename(@Nullable String from, @Nullable String to, @Nullable Long base) {}
@@ -116,7 +130,9 @@ class HostedEndpoints {
     ResponseEntity<ScriptFiles.File> rename(@RequestBody Rename body, HttpServletRequest request) {
         Accounts.MapSession s = writer(request);
         writes.take(s.userId());
-        return ok(backend.call(op -> op.accounts().scripts().rename(s.userId(), body.from(), body.to(), base(body.base()))));
+        ScriptFiles.File f = backend.call(op -> op.accounts().scripts().rename(s.userId(), body.from(), body.to(), base(body.base())));
+        updates.saved(s.userId());
+        return ok(f);
     }
 
     public record Delete(@Nullable String path, @Nullable Long base) {}
@@ -130,6 +146,7 @@ class HostedEndpoints {
             op.accounts().scripts().delete(s.userId(), body.path(), base(body.base()));
             return null;
         });
+        updates.saved(s.userId());
         return ok(Map.of());
     }
 
@@ -156,7 +173,7 @@ class HostedEndpoints {
 
     /**
      * One of the user's bots: {@code {"realm", "character", "world", "entry", "files": {path: version}, "program",
-     * "running", "generation", "state", "reason", "stateMs", "api", "behind"}}; 404 for none.
+     * "running", "generation", "state", "reason", "stateMs", "api", "updateError", "lastStatus"}}; 404 for none.
      */
     @GetMapping("/api/me/hosted/{realm}/{name}")
     ResponseEntity<HostedBots.Bot> bot(@PathVariable String realm, @PathVariable String name, HttpServletRequest request) {
@@ -164,18 +181,18 @@ class HostedEndpoints {
         return ok(backend.call(op -> op.accounts().hosted().get(s.userId(), realm, name)));
     }
 
-    public record Assign(@Nullable String entry, @Nullable Integer world, @Nullable String text) {}
+    public record Assign(@Nullable String entry, @Nullable Integer world) {}
 
     /** The lab's examples' folder: a script there is a shipped one, which the user's files never hold. */
-    static final String EXAMPLES = "examples/";
+    static final String EXAMPLES = HostedUpdates.EXAMPLES;
 
     /**
      * The user's character {@code name} of {@code realm} assigned the script of their file {@code entry}, compiled from
      * their files as they stand, each of an earlier bot API migrated first, to run on world {@code world}: {@code
      * {"entry", "world"}}; answers the bot. An entry in the lab's examples' folder ({@link #EXAMPLES}) is a shipped
-     * script, whose {@code text} the request carries as the lab shows it, compiled beside the user's files. 422 {@code compile} with its {@code errors}, each {@code {"file", "at",
-     * "end", "message"}}, for a script that does not compile or a file a migration cannot rewrite; 503 {@code
-     * compiler_unavailable} while none can be run.
+     * script, compiled as this build ships it beside the user's files. 422 {@code compile} with its {@code errors}, each
+     * {@code {"file", "at", "end", "message"}}, for a script that does not compile or a file a migration cannot rewrite;
+     * 503 {@code compiler_unavailable} while none can be run.
      */
     @PutMapping("/api/me/hosted/{realm}/{name}")
     ResponseEntity<HostedBots.Bot> assign(@PathVariable String realm, @PathVariable String name, @RequestBody Assign body,
@@ -188,12 +205,9 @@ class HostedEndpoints {
             throw new HostedRefused(400, HostedRefused.RULES, "not a file's path: " + body.entry());
         }
         boolean example = body.entry().startsWith(EXAMPLES);
-        if (example != (body.text() != null)) {
-            throw new HostedRefused(400, HostedRefused.RULES, example ? "an example's assign carries its text"
-                    : "only an example's assign carries its text");
-        }
-        if (example && body.text().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > ScriptFiles.FILE_MOST) {
-            throw new HostedRefused(413, HostedRefused.TOO_BIG, "a file is at most " + ScriptFiles.FILE_MOST + " bytes");
+        String shipped = example ? updates.examples().text(body.entry()) : null;
+        if (example && shipped == null) {
+            throw new HostedRefused(404, HostedRefused.NOT_FOUND, "no example " + body.entry());
         }
         backend.call(op -> {
             op.accounts().hosted().check(s.userId(), realm, name, body.world());
@@ -202,8 +216,8 @@ class HostedEndpoints {
         compiles.take(s.userId());
         Map<String, ScriptFiles.Text> all = new LinkedHashMap<>(backend.call(op -> op.accounts().scripts().all(s.userId())));
         all.keySet().removeIf(p -> p.startsWith(EXAMPLES));
-        if (example) {
-            all.put(body.entry(), new ScriptFiles.Text(body.entry(), 0, body.text(), HostedBots.API, "", null, null));
+        if (shipped != null) {
+            all.put(body.entry(), new ScriptFiles.Text(body.entry(), 0, shipped, HostedBots.API, "", null, null));
         }
         if (!all.containsKey(body.entry())) {
             throw new HostedRefused(404, HostedRefused.NOT_FOUND, "no file " + body.entry() + " of yours");

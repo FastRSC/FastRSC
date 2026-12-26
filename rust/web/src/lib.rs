@@ -8,6 +8,7 @@ pub mod cursors;
 pub mod home;
 pub mod hosted_endpoints;
 pub mod hosted_migrations;
+pub mod hosted_updates;
 pub use fastrsc_http as http;
 pub mod http_client;
 pub mod ip_sanction_endpoints;

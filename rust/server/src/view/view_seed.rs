@@ -200,16 +200,17 @@ impl Seed {
             self.u8(a.worn_items.len() as i32);
             for &w in &a.worn_items {
                 self.uv(i64::from(match f {
-                    Family::Custom => w & 0xFFFF,
+                    Family::Custom => viewer.profile.worn(w) & 0xFFFF,
                     Family::R38 => rev38::view_generator::retro_appearance(w),
-                    _ => w & 0xFF,
+                    _ => viewer.profile.worn(w) & 0xFF,
                 }));
             }
         }
-        self.u8(a.shown_hair_colour())
-            .u8(a.shown_top_colour())
-            .u8(a.shown_trouser_colour())
-            .u8(a.shown_skin_colour(viewer.profile.max_skin_color));
+        // The colours and sprites as the client was sent them, a deliberate deviation (design §2, U260).
+        self.u8(ClientProfile::hair_colour(a.shown_hair_colour()))
+            .u8(ClientProfile::clothing_colour(a.shown_top_colour()))
+            .u8(ClientProfile::clothing_colour(a.shown_trouser_colour()))
+            .u8(a.shown_skin_colour_to(&viewer.profile));
     }
 
     fn u8(&mut self, v: i32) -> &mut Seed {

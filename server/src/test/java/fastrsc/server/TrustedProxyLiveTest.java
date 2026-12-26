@@ -74,9 +74,10 @@ class TrustedProxyLiveTest {
             try (Socket s = proxied(server, "203.0.113.9")) {
                 assertEquals(7, login(s.getInputStream(), b -> send(s, b), "a3", PASSWORD, keys), "the guessing client is barred");
             }
+            // An account of its own: a3's wrong passwords hold a3 from any host (D-account-guesses).
             Socket bystander = proxied(server, "203.0.113.10");
             held.add(bystander);
-            assertEquals(0x40, login(bystander.getInputStream(), b -> send(bystander, b), "a3", PASSWORD, keys) & 0x40,
+            assertEquals(0x40, login(bystander.getInputStream(), b -> send(bystander, b), "a5", PASSWORD, keys) & 0x40,
                     "not another client behind the same proxy");
 
             // 127.0.0.2 is not trusted: its CF-Connecting-IP, naming the client a1 plays from, is not read.
@@ -87,7 +88,7 @@ class TrustedProxyLiveTest {
 
             // Each line is the join's, at the tick after the answer.
             for (String line : List.of("login name=a1 ip=198.51.100.7 ", "login name=a2 ip=198.51.100.8 ",
-                    "login name=a3 ip=203.0.113.10 ", "login name=a4 ip=127.0.0.2 ")) {
+                    "login name=a5 ip=203.0.113.10 ", "login name=a4 ip=127.0.0.2 ")) {
                 long end = System.nanoTime() + 10_000_000_000L;
                 while (!Files.readString(Path.of(server.logFile()), StandardCharsets.UTF_8).contains(line)) {
                     assertTrue(System.nanoTime() < end, "the log says " + line);
@@ -165,7 +166,7 @@ class TrustedProxyLiveTest {
         String hash = BCrypt.hashpw(PASSWORD, BCrypt.gensalt(10, Streams.seeded(1).stream("bcrypt-salt", 0)));
         try (OneWorld.Offline offline = OneWorld.offline(database)) {
             var store = offline.store();
-            for (String name : List.of("a1", "a2", "a3", "a4")) {
+            for (String name : List.of("a1", "a2", "a3", "a4", "a5")) {
                 store.create(new NewCharacter(name, hash, "127.0.0.1", "127.0.0.1", 10, 120, 648, 0, 1, skills.minLevels().clone(),
                         skills.newXp())).join();
             }

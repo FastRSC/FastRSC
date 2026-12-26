@@ -13,9 +13,9 @@ import java.util.function.Consumer;
 /**
  * The inbound log's disk half ({@link InboundLog}): the game thread fills preallocated chunks and hands each full one
  * over; a thread of its own compresses them with zstd into segment files under {@code inbound_log_dir}, starting a new
- * segment past {@link #segmentBytes} and deleting the oldest past {@code inbound_log_mb}, so the directory holds at
- * most that. With no free chunk the game thread drops the record from the disk, counts it, and writes a {@code LOST}
- * record once a chunk is free again; it never waits.
+ * segment past {@link #segmentBytes} and deleting its oldest past {@code inbound_log_mb}, so its own segments there
+ * take at most that; worlds sharing the directory each take their own cap. With no free chunk the game thread drops
+ * the record from the disk, counts it, and writes a {@code LOST} record once a chunk is free again; it never waits.
  *
  * <p>A segment is {@code <server>-<yyyyMMdd-HHmmss-SSS>.ilog.zst}, a zstd stream of records, its first a {@code SEGMENT}
  * record naming the world; the game thread then writes a {@code PLAYER} record for everyone in the world
@@ -293,9 +293,12 @@ public final class InboundLogWriter {
         prune(p);
     }
 
-    /** The oldest segments out until the rest, the current one at its full size, fit the cap. */
+    /**
+     * The oldest of this writer's own segments out until the rest, the current one at its full size, fit the cap.
+     * Another writer's segments in the same directory are its own to keep.
+     */
     private void prune(Path keep) throws IOException {
-        List<Path> all = segments(dir);
+        List<Path> all = segments(dir).stream().filter(p -> own(p, server)).toList();
         // The current segment at its most: past its size by at most the chunk it rotates after.
         long total = segmentBytes + CHUNK_BYTES;
         for (Path p : all) {
@@ -310,6 +313,14 @@ public final class InboundLogWriter {
             total -= Files.size(p);
             Files.deleteIfExists(p);
         }
+    }
+
+    /** Whether {@code p} is a segment of writer {@code server}'s: {@code <server>-<yyyyMMdd-HHmmss-SSS>.ilog.zst}. */
+    static boolean own(Path p, String server) {
+        String name = p.getFileName().toString();
+        String head = server + "-";
+        return name.startsWith(head) && name.endsWith(SUFFIX)
+                && name.substring(head.length(), name.length() - SUFFIX.length()).matches("[0-9]{8}-[0-9]{6}-[0-9]{3}");
     }
 
     /** The segments in {@code dir}, oldest first. */

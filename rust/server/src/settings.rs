@@ -113,6 +113,16 @@ impl Settings {
         if auto_create && !test {
             return Err(ConfigException::new("auto_create_accounts needs test_capability"));
         }
+        // The retired key is taken where it agrees with want_experience_cap, so a conf keeping it boots as before on
+        // either server; one that disagrees would boot other than its operator meant (Settings.java:210-216).
+        if let Some(retired) = text(raw, "uncapped_experience")
+            && !retired.eq_ignore_ascii_case(&(!bool(raw, "want_experience_cap")).to_string())
+        {
+            return Err(ConfigException::new(
+                "uncapped_experience is gone: a realm without want_experience_cap holds experience uncapped \
+                 (D-uncapped-experience); take the line out, and set want_experience_cap: false where it was true",
+            ));
+        }
         let not_built = match text(raw, "not_built") {
             Some(v) => match v.to_ascii_lowercase().as_str() {
                 "stop" => Mode::Stop,

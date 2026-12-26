@@ -45,6 +45,8 @@ struct Common {
     resends: i32,
     bank_tries: i32,
     bank_wait: i32,
+    /// Whether this bank visit's withdrawal went.
+    withdrawn: bool,
 }
 
 pub struct Act {
@@ -60,6 +62,8 @@ enum Kind {
     Trade(Box<Trade>),
     Wander(Box<Wander>),
     Idle(Idle),
+    Process(Box<Process>),
+    Spam(Box<Spam>),
 }
 
 fn here(ctx: &Ctx) -> i32 {
@@ -83,6 +87,7 @@ impl Common {
             resends: 0,
             bank_tries: 0,
             bank_wait: 0,
+            withdrawn: false,
         }
     }
 
@@ -171,6 +176,16 @@ impl Common {
     /// menu's first option, "I'd like to access my bank account please"), then everything but the kept items
     /// deposited a stack a tick, then the bank closed. True once done or given up.
     fn bank(&mut self, ctx: &mut Ctx, keep: impl Fn(i32) -> bool) -> io::Result<bool> {
+        self.bank_then(ctx, keep, None)
+    }
+
+    /// [`Common::bank`], with `withdraw`'s item and amount taken out after the deposits, before the bank closes.
+    fn bank_then(
+        &mut self,
+        ctx: &mut Ctx,
+        keep: impl Fn(i32) -> bool,
+        withdraw: Option<(i32, i32)>,
+    ) -> io::Result<bool> {
         if ctx.view.bank_open {
             for i in 0..ctx.view.inv_count as usize {
                 if !ctx.view.inv_wielded[i] && !keep(ctx.view.inv_id[i]) {
@@ -185,8 +200,17 @@ impl Common {
                     return Ok(false);
                 }
             }
+            if let Some((id, amount)) = withdraw
+                && !self.withdrawn
+            {
+                ctx.send(wire::BANK_WITHDRAW, &wire::withdraw(id, amount, false))?;
+                did(ctx, "withdraw");
+                self.withdrawn = true;
+                return Ok(false);
+            }
             ctx.send(wire::BANK_CLOSE, &[])?;
             ctx.view.bank_open = false;
+            self.withdrawn = false;
             self.bank_tries = 0;
             did(ctx, "banked");
             return Ok(true);
@@ -481,8 +505,292 @@ impl Act {
             Kind::Trade(t) => t.act(c, ctx),
             Kind::Wander(w) => w.act(c, ctx),
             Kind::Idle(i) => i.act(c, ctx),
+            Kind::Process(p) => p.act(c, ctx),
+            Kind::Spam(sp) => sp.act(c, ctx),
         }
     }
+
+    /// The stress client's activities: a fixed job's, of its plan's site, as [`Act::of`] makes them, or, with a
+    /// recipe, processing at a station, or, with a stressor, raw packets as many a tick as its knob says.
+    pub fn stress(ctx: &mut Ctx, job: &Job) -> Act {
+        match job {
+            Job::Plan => Act::of(ctx),
+            Job::Idle(radius) => {
+                let start = ctx.plan.site.start;
+                Act::idle(ctx, start, *radius)
+            }
+            Job::Process(recipe) => {
+                let c = Common::new(ctx);
+                let p = Process {
+                    recipe: recipe.clone(),
+                    state: GatherState::Work,
+                    last_changes: 0,
+                    since_click: 100,
+                    since_progress: 100,
+                    menu_step: 0,
+                };
+                Act { c, kind: Kind::Process(Box::new(p)) }
+            }
+            Job::Spam(kind, knob) => {
+                let c = Common::new(ctx);
+                let sp = Spam { kind: *kind, knob: knob.clone(), sent: 0, ignores: Vec::new(), draining: false };
+                Act { c, kind: Kind::Spam(Box::new(sp)) }
+            }
+        }
+    }
+}
+
+/// A stress job's activity beside its plan (see [`Act::stress`]).
+#[derive(Clone)]
+pub enum Job {
+    /// The plan's activity, as [`Act::of`] makes it.
+    Plan,
+    /// Standing about the site's start, within the radius.
+    Idle(i32),
+    Process(Arc<Recipe>),
+    /// A stressor and its live intensity, packets a tick.
+    Spam(Stressor, Arc<std::sync::atomic::AtomicI32>),
+}
+
+/// A station's recipe: the station's scenery tile, the input used on it (`per_pack` withdrawn a bank visit), the items
+/// kept at the bank, and the menu options answered after a use, by turns, each the first option naming it.
+pub struct Recipe {
+    pub station: i32,
+    pub input: i32,
+    pub per_pack: i32,
+    pub keep: Vec<i32>,
+    pub menu: Vec<String>,
+}
+
+/// Processing at a station: the input used on it until none is left, each menu answered, then a bank visit that
+/// deposits the products and withdraws the input again.
+struct Process {
+    recipe: Arc<Recipe>,
+    state: GatherState,
+    last_changes: i32,
+    since_click: i32,
+    since_progress: i32,
+    menu_step: usize,
+}
+
+impl Process {
+    fn act(&mut self, c: &mut Common, ctx: &mut Ctx) -> io::Result<()> {
+        match self.state {
+            GatherState::Work | GatherState::Drop => self.work(c, ctx),
+            GatherState::ToBank => {
+                if c.walk(ctx)? {
+                    self.state = GatherState::Bank;
+                }
+                Ok(())
+            }
+            GatherState::Bank => {
+                let r = self.recipe.clone();
+                if c.bank_then(ctx, |id| r.keep.contains(&id), Some((r.input, r.per_pack)))? {
+                    let back = c.site.from_bank.clone();
+                    c.follow(back.as_ref());
+                    self.state = GatherState::Back;
+                }
+                Ok(())
+            }
+            GatherState::Back => {
+                if c.walk(ctx)? {
+                    self.state = GatherState::Work;
+                    self.since_click = 100;
+                }
+                Ok(())
+            }
+        }
+    }
+
+    fn work(&mut self, c: &mut Common, ctx: &mut Ctx) -> io::Result<()> {
+        if ctx.view.menu_options > 0 {
+            let want = self.recipe.menu.get(self.menu_step).map(|m| to_lower_case(m));
+            let pick = want.and_then(|w| ctx.view.menu.iter().position(|o| to_lower_case(o).contains(&w))).unwrap_or(0);
+            ctx.send(wire::MENU_REPLY, &[pick as u8])?;
+            did(ctx, "menu reply");
+            ctx.view.menu_options = 0;
+            self.menu_step += 1;
+            return Ok(());
+        }
+        if ctx.view.bank_open {
+            ctx.send(wire::BANK_CLOSE, &[])?;
+            ctx.view.bank_open = false;
+            return Ok(());
+        }
+        if ctx.view.inv_changes != self.last_changes {
+            self.last_changes = ctx.view.inv_changes;
+            self.since_progress = 0;
+            did(ctx, "processed");
+        } else {
+            self.since_progress += 1;
+        }
+        self.since_click += 1;
+        let slot = ctx.view.slot_of(self.recipe.input);
+        if slot < 0 {
+            if self.since_progress < 3 {
+                return Ok(());
+            }
+            if c.site.to_bank.is_some() {
+                let to = c.site.to_bank.clone();
+                c.follow(to.as_ref());
+                self.state = GatherState::ToBank;
+            } else if c.cooldown == 0 {
+                did(ctx, "no input");
+                c.cooldown = 30;
+            }
+            return Ok(());
+        }
+        if ctx.view.fighting() || !(self.since_click >= 10 && self.since_progress >= 6) {
+            return Ok(());
+        }
+        let t = self.recipe.station;
+        ctx.send(wire::USE_ITEM_ON_OBJECT, &wire::use_on_object(grid::x(t), grid::y(t), slot))?;
+        did(ctx, "use on station");
+        self.since_click = 0;
+        self.menu_step = 0;
+        Ok(())
+    }
+}
+
+/// The stressors: each a cost the server pays for packets any player may send.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Stressor {
+    /// Delayed ignores added to the list's cap, then all but ten removed, over and over.
+    DelayedIgnore,
+    /// The sleeping bag used, then a sleep word a packet.
+    Sleep,
+    /// The sleeping bag used a packet.
+    SleepBag,
+    /// Feathers sold to the general store and bought back, by turns, its keeper traded with while the shop is shut.
+    Shop,
+    /// Chat lines of the knob's length (`<knob>-len`).
+    Chat,
+    /// `::uniqueonline` a packet.
+    UniqueOnline,
+}
+
+const SHOPKEEPER: i32 = 55;
+const MAX_SHOP_AMOUNT: i32 = 65_535;
+
+struct Spam {
+    kind: Stressor,
+    knob: Arc<std::sync::atomic::AtomicI32>,
+    sent: u64,
+    ignores: Vec<String>,
+    draining: bool,
+}
+
+impl Spam {
+    fn act(&mut self, c: &mut Common, ctx: &mut Ctx) -> io::Result<()> {
+        if ctx.view.menu_options > 0 {
+            ctx.send(wire::MENU_REPLY, &[0])?;
+            ctx.view.menu_options = 0;
+            return Ok(());
+        }
+        let k = self.knob.load(Ordering::Relaxed);
+        for i in 0..k.max(0) {
+            if !self.one(c, ctx, i)? {
+                break;
+            }
+            self.sent += 1;
+        }
+        Ok(())
+    }
+
+    /// The tick's `i`-th packet; false when the stressor sends nothing more this tick.
+    fn one(&mut self, _c: &mut Common, ctx: &mut Ctx, i: i32) -> io::Result<bool> {
+        match self.kind {
+            Stressor::DelayedIgnore => {
+                if !self.draining && self.ignores.len() >= 100 {
+                    self.draining = true;
+                }
+                if self.draining {
+                    if self.ignores.len() > 10 {
+                        let name = self.ignores.pop().expect("a name");
+                        ctx.send(wire::REMOVE_IGNORE, &wire::line(&name))?;
+                        return Ok(true);
+                    }
+                    self.draining = false;
+                }
+                let name = format!("zq{}", radix36(self.sent));
+                ctx.send(wire::ADD_DELAYED_IGNORE, &wire::line(&name))?;
+                self.ignores.push(name);
+                did(ctx, "delayed ignore");
+                Ok(true)
+            }
+            Stressor::Sleep | Stressor::SleepBag => {
+                if self.kind == Stressor::SleepBag || (i == 0 && !ctx.view.sleeping) {
+                    let bag = ctx.view.slot_of(kit::SLEEPING_BAG);
+                    if bag < 0 {
+                        return Ok(false);
+                    }
+                    ctx.send(wire::ITEM_COMMAND, &wire::item_command(bag, 0))?;
+                    did(ctx, "sleeping bag");
+                    return Ok(true);
+                }
+                ctx.send(wire::SLEEPWORD, &wire::line("-null-"))?;
+                did(ctx, "sleep word");
+                Ok(true)
+            }
+            Stressor::Shop => {
+                if ctx.view.shop_open {
+                    let stock = ctx.view.shop.iter().find(|s| s.0 == kit::FEATHER).map_or(0, |s| s.1);
+                    let op = if i % 2 == 0 { wire::SHOP_SELL } else { wire::SHOP_BUY };
+                    ctx.send(op, &wire::shop_trade(kit::FEATHER, stock, MAX_SHOP_AMOUNT))?;
+                    did(ctx, "shop trade");
+                    return Ok(true);
+                }
+                if i > 0 || ctx.view.tick % 4 != 0 {
+                    return Ok(false);
+                }
+                let n = nearest_npc(ctx, |id| id == SHOPKEEPER, 15);
+                if n < 0 {
+                    return Ok(false);
+                }
+                ctx.send(wire::NPC_COMMAND1, &wire::short_payload(ctx.view.npc_index[n as usize]))?;
+                did(ctx, "shop open");
+                Ok(false)
+            }
+            Stressor::Chat => {
+                let text = stress_line(self.sent, 80);
+                let chat = fastrsc_server::protocol::chat_cipher::encode(&text).expect("a line the cipher encodes");
+                ctx.send(wire::CHAT, &chat)?;
+                did(ctx, "chat");
+                Ok(true)
+            }
+            Stressor::UniqueOnline => {
+                ctx.send(wire::COMMAND, &wire::line("uniqueonline"))?;
+                did(ctx, "uniqueonline");
+                Ok(true)
+            }
+        }
+    }
+}
+
+fn radix36(mut n: u64) -> String {
+    const D: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    if n == 0 {
+        return "0".into();
+    }
+    let mut b = Vec::new();
+    while n > 0 {
+        b.push(D[(n % 36) as usize]);
+        n /= 36;
+    }
+    b.reverse();
+    String::from_utf8(b).expect("ascii")
+}
+
+/// A line of `length` letters and spaces that differs by `n`, so no filter or cache sees repeats.
+fn stress_line(n: u64, length: usize) -> String {
+    let head = format!("{} ", radix36(n));
+    let mut s = String::with_capacity(length + 16);
+    while s.len() < length {
+        s.push_str(&head);
+        s.push_str("stress line ");
+    }
+    s.truncate(length.max(1));
+    s
 }
 
 // ---- the activities ----

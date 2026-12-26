@@ -641,9 +641,26 @@ public final class Items {
 
     /** {@code ActionSender.updateBankItem} (ActionSender.java:1996-2011), the whole bank after it on a custom-bank world. */
     private void updateBankItem(Player p, int slot, Item item, int amount) {
+        int shown = p.profile.maxBankShown();
+        if (slot >= shown) {
+            return;
+        }
         p.send(new Outbound.BankUpdate(slot, item.id, amount));
+        shownAfterRemoval(p, shown, amount);
         if (config.bank().wantCustomBanks() && p.profile.wholeBankAfterUpdate()) {
             showBank(p);
+        }
+    }
+
+    /**
+     * A client shown its bank's first {@code shown} items is told of none past them, and when a removal from among them
+     * brings the first one past them into its slots, it is told of that one, so each slot it shows holds the item the
+     * bank holds there. A deliberate deviation (design §2, U258).
+     */
+    private static void shownAfterRemoval(Player p, int shown, int amount) {
+        if (amount == 0 && p.bank.size() >= shown) {
+            Item next = p.bank.get(shown - 1);
+            p.send(new Outbound.BankUpdate(shown - 1, next.id, next.amount));
         }
     }
 
@@ -765,10 +782,11 @@ public final class Items {
         p.send(bankOpen(world, p, bank));
     }
 
-    /** {@link #showBank}'s packet. */
+    /** {@link #showBank}'s packet: the first of the items the client can be shown (design §2, U258). */
     public static Outbound.BankOpen bankOpen(GameWorld world, Player p, List<Item> bank) {
-        List<int[]> items = new ArrayList<>(bank.size());
-        for (Item b : bank) {
+        int shown = Math.min(bank.size(), p.profile.maxBankShown());
+        List<int[]> items = new ArrayList<>(shown);
+        for (Item b : bank.subList(0, shown)) {
             items.add(new int[] {fastrsc.server.login.WorldEntry.safeItemId(world, p, b.id, b.noted), b.amount});
         }
         return new Outbound.BankOpen(maxBankSize(world.config), items);

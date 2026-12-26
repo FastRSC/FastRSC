@@ -27,6 +27,7 @@ pub mod props;
 pub mod report;
 pub mod seed;
 pub mod servers;
+pub mod stress;
 pub mod upstream_seed;
 pub mod view;
 pub mod wire;

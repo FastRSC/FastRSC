@@ -542,6 +542,68 @@ impl Outbound {
     }
 }
 
+/// `s` cut to its first `n` characters as Java counts them, UTF-16 units.
+fn first(s: &str, n: usize) -> String {
+    let mut units = 0;
+    let mut end = 0;
+    for (at, c) in s.char_indices() {
+        units += c.len_utf16();
+        if units > n {
+            break;
+        }
+        end = at + c.len_utf8();
+    }
+    s[..end].to_string()
+}
+
+/// `l`'s first `n` entries.
+fn first_of<T: Clone>(l: &[T], n: usize) -> Vec<T> {
+    l[..l.len().min(n)].to_vec()
+}
+
+impl Outbound {
+    /// How far [`Outbound::cut`] cuts it: the characters of its text or the entries of its list; 0 for one it cannot.
+    pub fn extent(&self) -> usize {
+        match self {
+            Outbound::ServerMessage(m) => m.message.encode_utf16().count(),
+            Outbound::ServerMessageFrom(m) => m.message.encode_utf16().count(),
+            Outbound::ServerMessageColoured(m) => m.message.encode_utf16().count(),
+            Outbound::Box(b) => b.message.encode_utf16().count(),
+            Outbound::IgnoreList(l) => l.names.len(),
+            Outbound::FriendList(l) => l.friends.len(),
+            Outbound::PartyInfo(p) => p.rows.len(),
+            Outbound::PartyList(p) => p.parties.len(),
+            Outbound::ClanInfo(c) => c.rows.len(),
+            Outbound::ClanList(c) => c.clans.len(),
+            Outbound::Menu(m) => m.options.len(),
+            _ => 0,
+        }
+    }
+
+    /// It with its text cut to its first `n` characters, or its list to its first `n` entries, for a client whose
+    /// read buffer does not hold it whole; none for one that cannot be cut. A deliberate deviation (design §2, U258).
+    pub fn cut(&self, n: usize) -> Option<Outbound> {
+        Some(match self {
+            Outbound::ServerMessage(m) => ServerMessage { message: first(&m.message, n), ..m.clone() }.into(),
+            Outbound::ServerMessageFrom(m) => ServerMessageFrom { message: first(&m.message, n), ..m.clone() }.into(),
+            Outbound::ServerMessageColoured(m) => {
+                ServerMessageColoured { message: first(&m.message, n), ..m.clone() }.into()
+            }
+            Outbound::Box(b) => Box { message: first(&b.message, n), ..b.clone() }.into(),
+            Outbound::IgnoreList(l) => {
+                IgnoreList { names: first_of(&l.names, n), former_names: first_of(&l.former_names, n) }.into()
+            }
+            Outbound::FriendList(l) => FriendList { friends: first_of(&l.friends, n) }.into(),
+            Outbound::PartyInfo(p) => PartyInfo { rows: first_of(&p.rows, n), ..p.clone() }.into(),
+            Outbound::PartyList(p) => PartyList { parties: first_of(&p.parties, n) }.into(),
+            Outbound::ClanInfo(c) => ClanInfo { rows: first_of(&c.rows, n), ..c.clone() }.into(),
+            Outbound::ClanList(c) => ClanList { clans: first_of(&c.clans, n) }.into(),
+            Outbound::Menu(m) => Menu { options: first_of(&m.options, n) }.into(),
+            _ => return None,
+        })
+    }
+}
+
 impl Stats {
     /// `Skill.PRAYER` and `Skill.MAGIC` of the authentic table.
     pub const PRAYER: usize = 5;

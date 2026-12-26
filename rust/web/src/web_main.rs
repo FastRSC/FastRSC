@@ -205,7 +205,9 @@ pub fn site_routes() -> SiteRoutes {
                 b.auth.clone(),
                 s.map_policy,
                 b.settings.clone(),
+                &b.classpath,
                 logger::console("fastrsc.web.HostedMigrations"),
+                logger::console("fastrsc.web.HostedUpdates"),
                 errors(),
             ))
             .routes(site)?;
@@ -409,6 +411,7 @@ pub fn start_with(
         let t = tokens.clone();
         Arc::new(GameSite::new(
             settings.map.game_origin.clone(),
+            settings.map.game_origin_local.clone(),
             settings.map.realms.iter().map(|r| r.key.clone()).collect(),
             Box::new(move |realm| t.site(realm).ok()),
             Box::new(nano_time),

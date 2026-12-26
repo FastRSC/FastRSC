@@ -497,7 +497,7 @@ fn call(g: &mut dyn ViewGenerator, o: &mut Outbox, mobs: &Mobs, epoch: i32, f: &
             return Ok(Done::Deferred(places));
         }
         "npcUpdates" => {
-            g.npc_updates(o, mobs.player(f[1]), &mobs.npcs(f[2]), &mobs.npcs(f[3]), &mobs.npcs(f[4]), epoch)?
+            g.npc_updates(o, mobs.player(f[1]), &mobs.npcs(f[2]), &[], &mobs.npcs(f[3]), &mobs.npcs(f[4]), epoch)?
         }
         "sceneryBegin" => g.scenery_begin(o),
         "sceneryAdded" => g.scenery_added(o, n(1), n(2), n(3), n(4)),

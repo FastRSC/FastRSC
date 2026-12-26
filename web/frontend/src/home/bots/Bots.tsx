@@ -10,7 +10,7 @@ import {follow, navigate} from "../router";
 import {Sk} from "../Skeleton";
 import {PhoneSort, SortHead} from "../SortHead";
 import {isViewAsTab} from "../../viewAs";
-import {AssignForm, RunButtons, UpdateButton} from "./Actions";
+import {AssignForm, RunButtons} from "./Actions";
 import {
     BOT_COLUMNS,
     BOTS_FIRST,
@@ -44,8 +44,8 @@ const STATES: StateFilter[] = ["running", "faulted", "starting", "stopped", "non
 
 /**
  * The user's characters of a realm with their hosted bots: the realm's switch as the hiscores', a search, filters by
- * world and state, the columns sorting; each row its bot's page, Start or Stop, Update where it runs an older version
- * than its owner saved, and Assign, which opens its form over the page under its button. `realm` the address's, else the first with a
+ * world and state, the columns sorting; each row its bot's page, Start or Stop, and Assign, which opens its form over
+ * the page under its button. `realm` the address's, else the first with a
  * bot.
  */
 export const Bots = memo(function Bots({
@@ -218,13 +218,6 @@ export const Bots = memo(function Bots({
                                         </span>
                                     </a>
                                     <span className="bt-acts">
-                                        {!readOnly && b?.behind && (
-                                            <UpdateButton
-                                                bot={b}
-                                                compact
-                                                onBot={(x) => hosted.patch(x.realm, x.character, x)}
-                                            />
-                                        )}
                                         {!readOnly && (
                                             <Popdown
                                                 open={open && shown != null}

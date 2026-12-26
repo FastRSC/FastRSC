@@ -1069,7 +1069,8 @@ impl World {
                 line(format!("updated {}", self.db.tx(|c| Ok(c.update(statement, &[])?)).expect("the statement runs")))
             }
             "beat" => {
-                self.store.after_beat();
+                // The store's work after the beat runs as the heartbeat hands it on (StoreParity.java:1241-1246).
+                self.node.heartbeat().expect("the beat reaches the database");
                 // The beat queues its reading of the log on the save lane, whose statement would otherwise fall
                 // anywhere among the script's next ones.
                 self.store.lanes_drained();

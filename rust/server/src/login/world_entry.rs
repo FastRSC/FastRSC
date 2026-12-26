@@ -289,6 +289,7 @@ fn send_login(world: &mut GameWorld, p: PlayerId, reattach: bool, seams: &mut dy
     if config.custom.spawn_auction_npcs && !npc_ai::in_wilderness(world.player(p).mob.x, world.player(p).mob.y) {
         seams.collectable_items_notice(world, p)?;
     }
+    crate::player::friends::new_client(world.player_mut(p));
     send_friend_list(world, p, seams)?;
     send_ignore_list(world, p)
 }
@@ -827,14 +828,19 @@ fn bit(b: bool) -> i32 {
 /// `Friends.sendFriendList` (ActionSender.java:510-573): each friend as its update has it, in hash order, the global
 /// friend left out while blocked; one packet up to 204, an update per friend past it, which is the generator's.
 pub fn send_friend_list(world: &mut GameWorld, p: PlayerId, seams: &mut dyn Seams) -> Result<(), Fault> {
+    crate::player::friends::listing(world.player_mut(p));
     let list = friend_list(world, p, seams)?;
     send_to(world, p, list)
 }
 
 pub fn friend_list(world: &GameWorld, p: PlayerId, seams: &mut dyn Seams) -> Result<FriendList, Fault> {
     let player = world.player(p);
-    let mut friends = Vec::with_capacity(player.friends.len());
+    let held = crate::player::friends::held(player);
+    let mut friends = Vec::with_capacity(player.friends.len().min(held.len()));
     for (hash, name) in &player.friends {
+        if !held.contains(hash) {
+            continue;
+        }
         let former = player.friend_former_names.get(hash).map_or("", String::as_str);
         if let Some(u) = friend_update(world, p, *hash, name, former, seams)? {
             friends.push(u);
@@ -845,14 +851,16 @@ pub fn friend_list(world: &GameWorld, p: PlayerId, seams: &mut dyn Seams) -> Res
 
 /// `Friends.sendIgnoreList`: each name and former name from its hash, a former name equal to the name left out.
 pub fn send_ignore_list(world: &mut GameWorld, p: PlayerId) -> Result<(), Fault> {
+    crate::player::friends::ignore_listing(world.player_mut(p));
     let list = ignore_list(world.player(p))?;
     send_to(world, p, list)
 }
 
 pub fn ignore_list(p: &Player) -> Result<IgnoreList, Fault> {
-    let mut names = Vec::with_capacity(p.ignores.len());
-    let mut former_names = Vec::with_capacity(p.ignores.len());
-    for hash in p.ignores.iter() {
+    let shown = crate::player::friends::ignores_sent(p);
+    let mut names = Vec::with_capacity(shown);
+    let mut former_names = Vec::with_capacity(shown);
+    for hash in p.ignores.iter().take(shown) {
         let name = usernames::hash_to_username(*hash);
         let former = usernames::hash_to_username(*p.ignore_former_hashes.get(hash).ok_or_else(Fault::null_pointer)?);
         former_names.push(if jstr::equals_ignore_case(&former, &name) { String::new() } else { former });

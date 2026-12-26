@@ -274,7 +274,7 @@ fn bot(b: &Bot) -> Value {
         ("reason", Value::str(b.reason.clone())),
         ("stateMs", Value::Int(b.state_ms)),
         ("api", Value::Int(i64::from(b.api))),
-        ("behind", Value::Bool(b.behind)),
+        ("updateError", Value::str(b.update_error.clone())),
         ("lastStatus", b.last_status.clone().map_or(Value::Null, Value::str)),
     ])
 }

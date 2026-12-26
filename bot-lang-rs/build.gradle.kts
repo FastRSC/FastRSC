@@ -96,8 +96,35 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
             }
         }
     }
+    // The deployment's process with the engine beside its worlds (engine/deploy): built on the engine, the daemon and
+    // the server, its inputs deploymentHosted's.
+    val deploymentHostedTest = tasks.register<Exec>("deploymentHostedTest") {
+        description = "the tests of the deployment's process with the hosted engine, fastrsc-deployment-hosted, by cargo"
+        group = "verification"
+        dependsOn(rustToolchain)
+        val walker = file("walk/Cargo.toml")
+        workingDir = file("engine/deploy")
+        commandLine("cargo", "test", "--locked", "-p", "fastrsc-deployment-hosted")
+        inputs.files(
+            fileTree("engine") { exclude("target/**", "lab/**") }, fileTree("src"), "build.rs", "Cargo.toml",
+            fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
+            "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/scripts",
+            fileTree("walk") { exclude("target/**") },
+            fileTree("../rust") { exclude("**/target/**", "build/**", "**/tests/**") },
+            "../Cargo.toml", "../Cargo.lock",
+            // Its tests' defs (engine/deploy/src/lib.rs).
+            "../web/frontend/src/lab/bots/gamedata/defs.ts",
+        ).withPropertyName("deployment").withPathSensitivity(PathSensitivity.RELATIVE)
+        fastrsc.gradle.Cargo.workspace(this)
+        fastrsc.gradle.Cargo.cachedTest(this)
+        doFirst {
+            if (!walker.isFile) {
+                throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
+            }
+        }
+    }
     tasks.check {
-        dependsOn(walkTest, engineTest)
+        dependsOn(walkTest, engineTest, deploymentHostedTest)
     }
 }
 
@@ -376,9 +403,9 @@ if (hasWalker) {
 }
 
 // A deployment's process with the hosted engine beside its worlds, fastrsc-deployment-hosted (engine/deploy), built for
-// this machine (-Pfastrsc.deploy.cpu as above) into build/deployment-hosted. A snapshot has no walk/, and no task. The
-// box runs it as its fastrsc-deployment, so it is built as rust/build.gradle.kts's deploymentBinaries builds that: the
-// deploy profile, jemalloc with its configuration baked in, frame pointers.
+// the box's CPU (-Pfastrsc.deploy.cpu, skylake by default, as deploymentEngine) into build/deployment-hosted. A snapshot
+// has no walk/, and no task. The box runs it as its fastrsc-deployment, so it is built as rust/build.gradle.kts's
+// deploymentProcess builds that: the deploy profile, jemalloc with its configuration baked in, frame pointers.
 if (hasWalker) {
     tasks.register<Exec>("deploymentHosted") {
         description = "a deployment's process with the hosted engine beside its worlds, fastrsc-deployment-hosted"
@@ -386,13 +413,12 @@ if (hasWalker) {
         dependsOn(rustToolchain)
         workingDir = projectDir
         val mallocConf = "prof:true,lg_prof_sample:19,background_thread:true"
-        val flags = (if (hostedEngineCpu.isEmpty()) listOf() else listOf("\"-C\", \"target-cpu=$hostedEngineCpu\"")) +
-            listOf("\"-C\", \"force-frame-pointers=yes\"")
+        val cpu = providers.gradleProperty("fastrsc.deploy.cpu").getOrElse("skylake")
         commandLine("cargo", "build", "--locked", "--profile", "deploy", "-p", "fastrsc-deployment-hosted",
-            "--features", "fastrsc-daemon/jemalloc",
-            "--config", "target.x86_64-unknown-linux-gnu.rustflags=[${flags.joinToString(", ")}]")
+            "--features", "fastrsc-daemon/jemalloc", "--config",
+            "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$cpu\", \"-C\", \"force-frame-pointers=yes\"]")
         environment("JEMALLOC_SYS_WITH_MALLOC_CONF", mallocConf)
-        inputs.property("cpu", hostedEngineCpu)
+        inputs.property("cpu", cpu)
         inputs.property("mallocConf", mallocConf)
         inputs.files(
             fileTree("engine") { exclude("target/**", "lab/**") }, fileTree("src"), "build.rs", "Cargo.toml",

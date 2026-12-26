@@ -2426,16 +2426,21 @@ name = "fastrsc-load"
 version = "0.0.0"
 dependencies = [
  "fastrsc-backbone",
+ "fastrsc-botlink",
  "fastrsc-daemon",
  "fastrsc-frec",
  "fastrsc-java",
  "fastrsc-prelogin",
  "fastrsc-server",
  "fastrsc-world",
+ "futures-util",
  "mysql",
  "num-bigint 0.4.8",
  "rustix 1.1.6",
  "socket2",
+ "tokio",
+ "tokio-tungstenite",
+ "zstd",
 ]
 
 [[package]]

@@ -52,6 +52,19 @@ public final class PlayerView {
     int[] deferredIndex;
     int deferredCount;
 
+    /**
+     * What its client draws over the mobs in its lists, and the chat lines waiting for room; null until the first.
+     * Deliberate deviations (design §2, U254, U255, U256).
+     */
+    Overheads overheads;
+
+    Overheads overheads() {
+        if (overheads == null) {
+            overheads = new Overheads();
+        }
+        return overheads;
+    }
+
     /** {@code p}, whose entry's index is {@code k}, waits for the next player update. */
     void defer(Player p, int k) {
         if (deferred == null) {
@@ -98,6 +111,14 @@ public final class PlayerView {
     long itemRemovals;
 
     /**
+     * Whether the last pass of each list held back what its client has no room for: such a view knows only the nearest,
+     * and its next pass chooses again from everything in range, a deliberate deviation (design §2, U257).
+     */
+    boolean itemsHeld;
+    boolean objectsHeld;
+    boolean wallsHeld;
+
+    /**
      * The client knows nothing around it, as a player that has just joined: every entity in range goes as new at the
      * next update, the region with them, and the player's own appearance. A bot channel's reattach (docs/bot-transport.md
      * §3.10), a deliberate deviation (design §2, D-bot-reattach).
@@ -105,6 +126,7 @@ public final class PlayerView {
     public void reset() {
         npcs = new LocalNpcs();
         midpoint = null;
+        overheads = null;
         keepNpcsOnly();
     }
 
@@ -139,6 +161,9 @@ public final class PlayerView {
         itemsAt = 0;
         itemsUntil = 0;
         itemRemovals = 0;
+        itemsHeld = false;
+        objectsHeld = false;
+        wallsHeld = false;
     }
 
     public boolean sees(Npc n) {

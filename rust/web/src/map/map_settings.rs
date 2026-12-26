@@ -36,8 +36,11 @@ pub struct MapSettings {
     /// The `ws://` or `wss://` origin the worlds' JVM endpoints are reached at.
     pub link_origin: Uri,
     /// The `http://` or `https://` origin the game process serves the worlds live at (fastrsc-realm-http), which
-    /// pages and the website read: `game_origin`, else `link_origin`'s host on HTTP.
+    /// pages read: `game_origin`, else `link_origin`'s host on HTTP.
     pub game_origin: String,
+    /// The origin the website itself reads and asks the game process at, a loopback one where the pages' goes through
+    /// a proxy in front of both: `game_origin_local`, else [`MapSettings::game_origin`].
+    pub game_origin_local: String,
     pub session_cookie: SessionCookie,
 }
 
@@ -160,6 +163,10 @@ impl MapSettings {
         let play = play(p, base)?;
         let link_origin = link_origin(p)?;
         let game_origin = game_origin(p, &link_origin)?;
+        let game_origin_local = match string::trim(p.get_or("game_origin_local", "")) {
+            "" => game_origin.clone(),
+            v => http_origin(v, "game_origin_local")?,
+        };
         let former = string::split(p.get_or("session_cookie_former", ""), ',')
             .into_iter()
             .map(string::trim)
@@ -175,6 +182,7 @@ impl MapSettings {
             play,
             link_origin,
             game_origin,
+            game_origin_local,
             session_cookie,
         })
     }
@@ -332,7 +340,12 @@ pub fn game_origin(p: &Properties, link: &Uri) -> Result<String, Invalid> {
         let scheme = if link.scheme() == Some("wss") { "https" } else { "http" };
         return Ok(format!("{scheme}://{}", link.raw_authority().unwrap_or("")));
     }
-    let refused = || Invalid(format!("game_origin is http://host[:port] or https://host[:port], not {v}"));
+    http_origin(v, "game_origin")
+}
+
+/// Setting `key`'s value `v`: an `http://` or `https://` origin, a host and maybe a port, no path.
+fn http_origin(v: &str, key: &str) -> Result<String, Invalid> {
+    let refused = || Invalid(format!("{key} is http://host[:port] or https://host[:port], not {v}"));
     let u = Uri::parse(v).map_err(|_| refused())?;
     let path = u.raw_path();
     if !matches!(u.scheme(), Some("http" | "https"))

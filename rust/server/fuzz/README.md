@@ -39,6 +39,14 @@ plays on a world of a conf with the plugins installed: two players of any client
 through the players' ticks as the game thread runs them, with items, stats, NPCs and view updates between. A panic
 or a fault the server's guard does not take is a crash.
 
+A fourth beside it, `world_lives`, plays players' lives through the whole server (`src/lives.rs`, docs/fuzzing.md §7): up to 16
+join as a login admits them and do what the custom client can (walk, light fires, fight, cast, trade, duel, bank,
+shop), then leave mid-action, one by one or many in a tick, by a logout, a lost connection, a kick or a death, or the
+realm stops under them; and they join again. An input is a scenario: a conf, a seed of 8 bytes, a hub, and its steps,
+the choices they leave open drawn from a `SplittableRandom` of the seed. A panic, a world failing fast, or a fault out
+of the server's tick is a crash. Its seeds come from `cargo run --example lives_seeds -- seeds/world_lives 48`;
+`cargo run --example lives_run -- <input>...` plays inputs outside the fuzzer, `FASTRSC_SCENARIO=1` printing each step.
+
 ## Running them
 
 cargo-fuzz needs a nightly Rust; the crates' own builds keep the pinned one.

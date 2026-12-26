@@ -31,11 +31,10 @@ public final class Members {
     static final String LUMBRIDGE = "\"tp\":[122,647]";
 
     /**
-     * The limits a Coleslaw bot's custom client sends (its login in the explorer's Coleslaw files): items to 1592, so the
-     * capes and crowns reach it, which {@link Hostile}'s block, items to 1289, refuses.
+     * The limits a Coleslaw bot's custom client sends: {@link Hostile}'s, with the runecraft and harvesting skills.
      */
-    static final String COLESLAW_LIMITS = "00e400000638000003190000050f000d002f11000500360018000000d50100060000000400000009"
-            + "0000000e00310000002500050000063836330a";
+    static final String COLESLAW_LIMITS = "022f00000638000003430000050f000d002f13000500360018000000d50100060000002a000000090000"
+            + "000e00630000002504147fffffff36330a00";
 
     public static void main(String[] args) throws Exception {
         Rerecord.Args parsed = Rerecord.Args.of(args);

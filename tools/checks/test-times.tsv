@@ -162,6 +162,7 @@
 :bot-lang-rs:check	+	0.0
 :bot-lang-rs:compilerWasm	+	47.2
 :bot-lang-rs:deploymentEngine	+	208.8
+:bot-lang-rs:deploymentHosted	+	729.0
 :bot-lang-rs:engineTest	+	231.5
 :bot-lang-rs:engineWasm	+	113.6
 :bot-lang-rs:fleetNav	+	0.9
@@ -734,7 +735,7 @@
 :core:test	openrsc.bot.core.swarm.NavCacheMonitorTest	0.0
 :core:test	openrsc.bot.core.swarm.OnlineListPollerTest	0.0
 :core:test	openrsc.bot.core.swarm.PrereqSwarmAccountTest	0.0
-:core:test	openrsc.bot.core.swarm.PrivateMessagesOpenTest	0.0
+:core:test	openrsc.bot.core.swarm.PrivateMessagesFriendsOnlyTest	0.0
 :core:test	openrsc.bot.core.swarm.ServerPaceSamplerTest	0.0
 :core:test	openrsc.bot.core.swarm.StoredJobTest	0.0
 :core:test	openrsc.bot.core.swarm.SwarmAccountQuestTest	0.0
@@ -2487,6 +2488,7 @@
 :rust:cargoServerTest	+	765.9
 :rust:cargoTest	+	0.0
 :rust:cargoToolsTest	+	545.1
+:rust:deploymentBinaries	+	852.0
 :rust:check	+	0.0
 :rust:mariadbBinaries	+	6.5
 :rust:rustComponents	+	2.9

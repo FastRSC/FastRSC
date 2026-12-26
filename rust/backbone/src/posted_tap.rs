@@ -106,6 +106,10 @@ impl Endpoint for PostedTap {
         self.inner.log(log);
     }
 
+    fn fails_fast_by(&self, bug: crate::bus::endpoint::Bug) {
+        self.inner.fails_fast_by(bug);
+    }
+
     fn read_through(&self) -> i64 {
         self.inner.read_through()
     }

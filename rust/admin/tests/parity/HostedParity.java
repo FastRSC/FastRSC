@@ -234,9 +234,12 @@ public final class HostedParity {
         say("stop again", () -> h.stop(user, "radium", "Hoster Two"));
         say("stop none", () -> h.stop(user, "radium", "Hoster Six"));
         say("stop no character", () -> h.stop(user, "radium", "Other"));
+        say("stale", () -> h.stale());
         sql("UPDATE hosted_bots SET api = 8");
-        say("behind", () -> h.behind());
-        List<HostedBots.Behind> behind = h.behind();
+        say("stale old", () -> h.stale());
+        say("assigned", () -> h.assigned(user));
+        say("assigned other", () -> h.assigned(other));
+        List<HostedBots.Behind> behind = h.assigned(user).stream().map(HostedBots.Assigned::behind).toList();
         HostedBots.Compiled three = new HostedBots.Compiled("ir three", sha(3), 7, Map.of("lib/u.ts", 4L), Map.of("lib/u.ts", "util(10)"));
         say("migrated", () -> {
             h.migrated(behind.getFirst(), three);
@@ -254,6 +257,26 @@ public final class HostedParity {
             h.stuck(behind.getLast(), "cannot rewrite it");
             return "ok";
         });
+        List<HostedBots.Assigned> read = h.assigned(user);
+        HostedBots.Compiled four = new HostedBots.Compiled("ir four", sha(4), 9, Map.of("lib/u.ts", 5L), Map.of("lib/u.ts", "util(11)"));
+        say("notUpdated", () -> {
+            h.notUpdated(read.getFirst(), "does not compile", 9);
+            return "ok";
+        });
+        say("assigned tried", () -> h.assigned(user));
+        say("updated", () -> {
+            h.updated(read.getFirst(), four);
+            return "ok";
+        });
+        say("updated stale", () -> {
+            h.updated(read.getFirst(), three);
+            return "ok";
+        });
+        say("notUpdated stale", () -> {
+            h.notUpdated(read.getFirst(), "stale", 10);
+            return "ok";
+        });
+        say("stale after", () -> h.stale());
         say("list after", () -> h.list(user));
         sql("INSERT INTO hosted_user_memory (user_id, version, memory) VALUES (" + user + ", 1, '\\x0102')");
         sql("INSERT INTO hosted_world_memory (user_id, world, base, log) VALUES (" + user + ", 1, '\\x01', '\\x0203')");

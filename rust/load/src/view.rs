@@ -50,8 +50,12 @@ pub struct View {
     pub item_count: i32,
 
     pub menu_options: i32,
+    /// The open menu's options, as 245 names them.
+    pub menu: Vec<String>,
     pub bank_open: bool,
     pub shop_open: bool,
+    /// The open shop's items and their stock, as 101 opened it.
+    pub shop: Vec<(i32, i32)>,
     pub trade_with: i32,
     pub trade_offered: bool,
     pub trade_confirm: bool,
@@ -126,8 +130,10 @@ impl View {
             item_y: [0; MAX_ITEMS],
             item_count: 0,
             menu_options: 0,
+            menu: Vec::new(),
             bank_open: false,
             shop_open: false,
+            shop: Vec::new(),
             trade_with: -1,
             trade_offered: false,
             trade_confirm: false,
@@ -174,11 +180,35 @@ impl View {
                     self.max_hits = u8_at(b, at + 2);
                 }
             }
-            245 => self.menu_options = 1.max(u8_at(b, at)),
-            252 => self.menu_options = 0,
+            245 => {
+                self.menu_options = 1.max(u8_at(b, at));
+                self.menu.clear();
+                let end = at + len;
+                let mut from = at + 1;
+                while from < end && self.menu.len() < self.menu_options as usize {
+                    let to = line(b, from, end);
+                    self.menu.push(decode_utf8(&b[from..to]));
+                    from = to + 1;
+                }
+            }
+            252 => {
+                self.menu_options = 0;
+                self.menu.clear();
+            }
             42 => self.bank_open = true,
             203 => self.bank_open = false,
-            101 => self.shop_open = true,
+            101 => {
+                self.shop_open = true;
+                self.shop.clear();
+                let n = u8_at(b, at) as usize;
+                for i in 0..n {
+                    let o = at + 5 + i * 6;
+                    if o + 4 > at + len {
+                        break;
+                    }
+                    self.shop.push((u16_at(b, o), u16_at(b, o + 2)));
+                }
+            }
             137 => self.shop_open = false,
             92 => {
                 self.trade_with = u16_at(b, at);

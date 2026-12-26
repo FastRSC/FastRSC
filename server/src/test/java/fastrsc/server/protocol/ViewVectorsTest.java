@@ -527,7 +527,7 @@ class ViewVectorsTest {
             String c = handles(chats);
             String d = handles(damaged);
             String p = handles(projectiles);
-            call("npcUpdates", () -> g.npcUpdates(o, viewer, chats, damaged, projectiles), v, c, d, p);
+            call("npcUpdates", () -> g.npcUpdates(o, viewer, chats, List.of(), damaged, projectiles), v, c, d, p);
             take();
         }
 

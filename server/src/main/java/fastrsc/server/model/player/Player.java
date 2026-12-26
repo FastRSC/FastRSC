@@ -262,6 +262,11 @@ public final class Player extends fastrsc.server.model.Mob {
     /** A private message waiting in the queue: the line and the friend's hash. */
     public record PrivateMessage(String message, long friend) {}
 
+    /** The friends this session's client holds, by hash, as {@code Friends.shownFriends} keeps them. */
+    public java.util.TreeSet<Long> shownFriends;
+    /** The ignores it holds, by hash; both null until it is sent its first list, neither past its profile's limit. */
+    public java.util.TreeSet<Long> shownIgnores;
+
     public boolean loggedIn;
     /**
      * The client's version: the profile's at login, which {@code ::setversion} may change (RegularPlayer.java:1293). Content
@@ -583,6 +588,12 @@ public final class Player extends fastrsc.server.model.Mob {
     public StringBuilder staffAnswer;
 
     public void send(Outbound p) {
+        // A stat of a skill the client's arrays lack is not sent, a deliberate deviation (design §2, U260).
+        int skill = p instanceof Outbound.Stat s ? s.skill() : p instanceof Outbound.Experience e ? e.skill()
+                : p instanceof Outbound.ExperienceChange c ? c.skill() : -1;
+        if (skill >= 0 && !profile.hasSkill(skill)) {
+            return;
+        }
         if (staffAnswer != null) {
             fastrsc.server.staff.StaffAudit.answered(staffAnswer, p);
         }
@@ -778,6 +789,18 @@ public final class Player extends fastrsc.server.model.Mob {
      */
     public int shownSkinColour(int viewerLimit) {
         return impersonation.npc == null ? skinColour : impersonation.npc.shownSkin(viewerLimit);
+    }
+
+    /**
+     * {@link #shownSkinColour(int)} with {@code viewer}'s limit, and the player's own colour past it the nearest within it,
+     * as an NPC's is: a deliberate deviation (design §2, U260).
+     */
+    public int shownSkinColour(fastrsc.server.protocol.ClientProfile viewer) {
+        if (impersonation.npc != null) {
+            return impersonation.npc.shownSkin(viewer.maxSkinColor());
+        }
+        return skinColour <= viewer.maxSkinColor() || !viewer.knownLimits() ? skinColour
+                : NpcAppearance.nearestSkin(skinColour, viewer.maxSkinColor());
     }
 
     /** {@code Player.isRanging} (Player.java:2138-2140). */

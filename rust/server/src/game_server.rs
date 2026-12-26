@@ -509,10 +509,16 @@ impl GameServer {
     }
 
     /// The live handoff (GameServer.java:266-274): off lockstep and test mode the store's answers and the logins' CPU
-    /// work (bcrypt, RSA) come back through the world's inbox, run by `workers`, and the game thread never waits for
-    /// them. The host gives it right after the boot, before anything takes a copy of the handoff.
-    pub fn go_live(&mut self, inbox: crate::handoff::Queue<GameServer>, workers: crate::handoff::Workers) {
-        self.logins.handoff_to(Handoff::Queued { inbox, workers });
+    /// work come back through the world's inbox, RSA run by `workers` and bcrypt by `hashing`, the realm's own threads
+    /// and bound, and the game thread never waits for them. The host gives it right after the boot, before anything
+    /// takes a copy of the handoff.
+    pub fn go_live(
+        &mut self,
+        inbox: crate::handoff::Queue<GameServer>,
+        workers: crate::handoff::Workers,
+        hashing: crate::login::hashing::Hashing,
+    ) {
+        self.logins.handoff_to(Handoff::Queued { inbox, workers }, Some(hashing));
         self.world.sql.go_live();
     }
 
@@ -999,11 +1005,15 @@ impl GameServer {
 
     /// The backbone's tick boundary (`Backbone.tickBoundary`): what the deployment's other worlds sent since the
     /// last, applied in the bus's order, each as it comes; a world on its own has none. The clans' view settles
-    /// after it, then the backbone sends what changed in this world's players that no notice carried.
+    /// after it, then the backbone sends what changed in this world's players that no notice carried. An arrival
+    /// whose path is not built is contained alone, and the boundary goes on with the next.
     fn backbone_tick_boundary(&mut self) -> Result<(), Fault> {
         self.world.social.clans.book_mut().begin();
         while let Some(a) = crate::social::backbone::with_local(&mut self.world, |b, local| b.boundary_next(local)) {
-            self.arrival(a)?;
+            match self.arrival(a) {
+                Err(e) if e.kind == Kind::Unsupported => self.world.contain(e, "the world", "a backbone arrival")?,
+                done => done?,
+            }
         }
         if let Some(refused) = self.world.social.clans.book_mut().settle() {
             crate::player::clans::reconciled(&mut self.world, &refused)?;
@@ -1320,9 +1330,13 @@ impl GameServer {
         Ok(())
     }
 
-    /// The map sessions' receiver (GameServer.java:709). Not built.
-    fn map_session(&mut self, _s: crate::social::map_session::MapSession) -> Result<(), Fault> {
-        Err(Fault::not_built("GameServer: a map session from another process"))
+    /// The map sessions' receiver: the map links of the world's bot transport (GameServer.java:722); a world without
+    /// one keeps the backbone's receiver, which does nothing (SharedBackbone.java:81).
+    fn map_session(&mut self, s: crate::social::map_session::MapSession) -> Result<(), Fault> {
+        if let Some(b) = &self.world.bot_transport {
+            b.map_session(s);
+        }
+        Ok(())
     }
 
     /// Lockstep (`SharedBackbone.flush`): what changed in this world's players this tick sent, then everything posted
@@ -1759,6 +1773,9 @@ impl GameServer {
         // A hosted bot's outbox writes typed records for its engine, those of what its bot cares about, and it is sent
         // neither the server configs nor a view: a deliberate deviation (design §2, D-hosted-engine).
         let hosted = s.connection.hosted();
+        if !hosted {
+            player.out.bound(player.profile.max_packet_length);
+        }
         if hosted {
             player.out.plain(
                 Framing::Custom,
@@ -1974,6 +1991,7 @@ impl GameServer {
                     out.plain(framing, codecs::generator(family, Some(image)));
                 }
             }
+            out.bound(self.world.player(p).profile.max_packet_length);
         }
         c.joined(true);
         c.named(&self.world.player(p).username);
@@ -2435,6 +2453,7 @@ impl GameServer {
     /// The tick's bytes for `p` handed to its connection; in lockstep a bundle that carries a view update ends with
     /// the tick's end.
     fn flush(&mut self, p: PlayerId) -> Result<(), Fault> {
+        self.oversized(p)?;
         let first = self.pre_login.session_of.get(&p).copied();
         let player = self.world.player_mut(p);
         if let Some((bytes, sent)) = Self::flushed(&mut player.out, self.settings.lockstep)?
@@ -2455,6 +2474,21 @@ impl GameServer {
                 self.flushed += length as i64;
                 s.connection.write_lent(bytes, length, sent);
             }
+        }
+        Ok(())
+    }
+
+    /// A frame past `p`'s client buffer, in its outbox or an attached one's, dropped unsent: a programming bug, as
+    /// every writer keeps within it, a deliberate deviation (design §2, U258).
+    fn oversized(&mut self, p: PlayerId) -> Result<(), Fault> {
+        let player = self.world.player_mut(p);
+        let mut why = player.out.take_oversized();
+        for a in &mut player.attached {
+            why = why.or(a.out.take_oversized());
+        }
+        if let Some(why) = why {
+            let why = format!("{why}, for {}", self.world.player(p).username);
+            self.fail_fast(why, None, &[p])?;
         }
         Ok(())
     }

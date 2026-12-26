@@ -13,7 +13,7 @@ use crate::login::world_entry;
 use crate::model::mob::Attribute;
 use crate::model::player::CacheValue;
 use crate::model::player::player::PrivateMessage;
-use crate::model::{GameWorld, PlayerId};
+use crate::model::{GameWorld, Player, PlayerId};
 use crate::persist::game_log_row::Table;
 use crate::protocol::inbound::Op;
 use crate::protocol::outbound::{self, FriendList, FriendUpdate, Outbound};
@@ -25,7 +25,7 @@ use crate::view;
 use fastrsc_java::string as jstr;
 use fastrsc_prelogin::usernames::{hash_to_username, username_to_hash};
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 const MAX_FRIENDS: i32 = 100;
@@ -162,6 +162,7 @@ fn list_friend(world: &mut GameWorld, p: PlayerId, hash: i64, name: &str, former
     let (index, own) = (player.index, player.username_hash);
     if player.friends.insert(hash, name.to_string()).is_none() {
         world.social.friend_index.added(p, index, hash);
+        admit(world.player_mut(p), hash);
     }
     socials_changed(world, own);
     world.player_mut(p).friend_former_names.insert(hash, former_name.to_string());
@@ -178,6 +179,7 @@ fn remove_friend(
         return remove_global_friend(world, p);
     }
     unlist_friend(world, p, hash)?;
+    dropped(world, p, hash)?;
     told_of_removal(world, p, hash, affected)?;
     twins(world, p, SocialChange::FriendRemoved { hash });
     Ok(())
@@ -615,6 +617,7 @@ pub fn add_global_friend(world: &mut GameWorld, p: PlayerId, green: bool) -> Res
         items::quest_message(world, p, &line)?;
     }
     items::quest_message(world, p, "@whi@Type @gre@::globalchat@whi@ or @gre@::gc@whi@ for more information.")?;
+    admit(world.player_mut(p), GLOBAL);
     send_friend_update(world, p, GLOBAL, "Global$", "")
 }
 
@@ -626,6 +629,7 @@ fn remove_global_friend(world: &mut GameWorld, p: PlayerId) -> Result<(), Fault>
     world.player_mut(p).cache.put("setting_block_global_friend", CacheValue::Bool(true));
     items::quest_message(world, p, "@whi@You will no longer see any Global chat.")?;
     items::quest_message(world, p, "@whi@Add @gre@Global$@whi@ as a friend if this was a mistake.")?;
+    admit(world.player_mut(p), GLOBAL);
     send_friend_update(world, p, GLOBAL, "Global$", "")
 }
 
@@ -656,14 +660,20 @@ pub fn became_eligible_for_global_chat(world: &mut GameWorld, p: PlayerId) -> Re
 /// `sendFriendList` (ActionSender.java:510-573): each friend as its update has it, in hash order, the global
 /// friend left out while blocked; one packet up to 204, an update per friend past it, which is the generator's.
 pub fn send_friend_list(world: &mut GameWorld, p: PlayerId) -> Result<(), Fault> {
+    listing(world.player_mut(p));
     let list = friend_list(world, p);
     send(world, p, list)
 }
 
+/// The friends the client holds, as [`send_friend_list`] sends them.
 pub fn friend_list(world: &GameWorld, p: PlayerId) -> FriendList {
     let player = world.player(p);
-    let mut friends = Vec::with_capacity(player.friends.len());
+    let held = held(player);
+    let mut friends = Vec::with_capacity(player.friends.len().min(held.len()));
     for (hash, name) in &player.friends {
+        if !held.contains(hash) {
+            continue;
+        }
         let former = player.friend_former_names.get(hash).map_or("", String::as_str);
         if let Some(u) = friend_update(world, p, *hash, name, former) {
             friends.push(u);
@@ -683,6 +693,9 @@ pub fn send_friend_update(
     username: &str,
     former_name: &str,
 ) -> Result<(), Fault> {
+    if !shown_friends(world.player_mut(p)).contains(&hash) {
+        return Ok(());
+    }
     match friend_update(world, p, hash, username, former_name) {
         Some(u) => send(world, p, u),
         None => Ok(()),
@@ -699,6 +712,7 @@ pub fn renamed(world: &mut GameWorld, former_name: &str, new_name: &str, release
     for other in world.roster.by_index_now() {
         let o = world.player_mut(other);
         let (index, own) = (o.index, o.username_hash);
+        let held = o.friends.contains_key(&old_hash) && shown_friends(o).contains(&old_hash);
         if o.friends.remove(&old_hash).is_some() {
             let fresh = o.friends.insert(new_hash, new_name.to_string()).is_none();
             o.friend_former_names.remove(&old_hash);
@@ -719,7 +733,11 @@ pub fn renamed(world: &mut GameWorld, former_name: &str, new_name: &str, release
                 world_name: u.world_name,
                 world_number: u.world_number,
             };
-            send(world, other, update)?;
+            if held && rename_held(world.player_mut(other), old_hash, new_hash) {
+                send(world, other, update)?;
+            } else if held {
+                send_friend_list(world, other)?;
+            }
             if world.player(other).client_version < 233 {
                 let line = format!("@whi@Your friend @red@\"{former_name}\"@whi@ was renamed to @cya@\"{new_name}\"");
                 items::message(world, other, &line)?;
@@ -727,15 +745,22 @@ pub fn renamed(world: &mut GameWorld, former_name: &str, new_name: &str, release
         }
         if world.player(other).ignores.contains(old_hash) {
             let o = world.player_mut(other);
+            let held = shown_ignores(o).contains(&old_hash);
             o.ignores.remove_hash(old_hash);
             o.ignores.push(new_hash);
             socials_changed(world, own);
             world.player_mut(other).ignore_former_hashes.insert(new_hash, old_hash);
             let name = hash_to_username(new_hash);
             let former = hash_to_username(old_hash);
-            let packet =
-                outbound::IgnoreRenamed { name: name.clone(), former_name: former.clone(), update_existing: true };
-            send(world, other, packet)?;
+            if held {
+                let o = world.player_mut(other);
+                if o.profile.friend_renames && shown_ignores(o).insert(new_hash) {
+                    shown_ignores(o).remove(&old_hash);
+                }
+                let packet =
+                    outbound::IgnoreRenamed { name: name.clone(), former_name: former.clone(), update_existing: true };
+                send(world, other, packet)?;
+            }
             if world.player(other).client_version < 233 {
                 let line = format!("@red@\"{former}\"@whi@ on your ignore list was renamed to @red@\"{name}\"");
                 items::message(world, other, &line)?;
@@ -1120,4 +1145,140 @@ pub fn alerted(world: &GameWorld, other: PlayerId, p: &Peer) -> bool {
     let o = world.player(other);
     o.friends.contains_key(&p.username_hash(world))
         && (block_none || p.friends_with(world, o.username_hash) && !block_all)
+}
+
+// ---- what the client holds ----
+
+/// The friends `player`'s client holds, by hash, never more than its profile's `max_friends`. Its login's list is the
+/// first in the stored order that fit; a later list keeps those it holds, only those still stored where it takes the
+/// list in place of its own, and fills the room with the first it lacks. A friend stored past them stays stored and
+/// comes back on a client that holds it; no update about it is sent, which the client would add to its list.
+/// A deliberate deviation (design §2, U259).
+fn shown_friends(player: &mut Player) -> &mut BTreeSet<i64> {
+    if player.shown_friends.is_none() {
+        player.shown_friends = Some(held(player));
+    }
+    player.shown_friends.get_or_insert_with(BTreeSet::new)
+}
+
+/// [`shown_friends`], or before the client's first list, the friends it would be sent.
+pub fn held(player: &Player) -> BTreeSet<i64> {
+    if let Some(shown) = &player.shown_friends {
+        return shown.clone();
+    }
+    let mut first = BTreeSet::new();
+    fill(player, &mut first);
+    first
+}
+
+/// The stored friends `shown` lacks, in the stored order, added while it has room: those added.
+fn fill(player: &Player, shown: &mut BTreeSet<i64>) -> Vec<i64> {
+    let mut added = Vec::new();
+    for hash in player.friends.keys() {
+        if shown.len() as i32 >= player.profile.max_friends {
+            break;
+        }
+        if shown.insert(*hash) {
+            added.push(*hash);
+        }
+    }
+    added
+}
+
+/// A friend newly stored, held when the client's list has room.
+fn admit(player: &mut Player, hash: i64) {
+    let max = player.profile.max_friends;
+    let shown = shown_friends(player);
+    if (shown.len() as i32) < max {
+        shown.insert(hash);
+    }
+}
+
+/// What a friend list about to be sent leaves the client holding: those it holds, only those still stored where it
+/// takes the list in place of its own, and the room filled with the first it lacks.
+pub fn listing(player: &mut Player) {
+    let mut shown = std::mem::take(shown_friends(player));
+    if player.profile.friend_list_whole {
+        shown.retain(|hash| player.friends.contains_key(hash));
+    }
+    fill(player, &mut shown);
+    player.shown_friends = Some(shown);
+}
+
+/// A client that logs in holds no list before its login's.
+pub fn new_client(player: &mut Player) {
+    player.shown_friends = None;
+    player.shown_ignores = None;
+}
+
+/// The client dropped `hash` from its list itself, as every client does before it asks for the remove. Its room goes
+/// to the first stored friend it lacks: by the whole list where it takes one in place of its own, else by that
+/// friend's update, which it adds at its list's end.
+fn dropped(world: &mut GameWorld, p: PlayerId, hash: i64) -> Result<(), Fault> {
+    let player = world.player_mut(p);
+    if !shown_friends(player).remove(&hash) {
+        return Ok(());
+    }
+    if player.profile.friend_list_whole {
+        let lacking = match &player.shown_friends {
+            Some(shown) => player.friends.keys().any(|stored| !shown.contains(stored)),
+            None => false,
+        };
+        return if lacking { send_friend_list(world, p) } else { Ok(()) };
+    }
+    let mut shown = std::mem::take(shown_friends(player));
+    let added = fill(player, &mut shown);
+    player.shown_friends = Some(shown);
+    for hash in added {
+        let player = world.player(p);
+        let name = player.friends.get(&hash).cloned().ok_or_else(Fault::null_pointer)?;
+        let former = player.friend_former_names.get(&hash).cloned().unwrap_or_default();
+        send_friend_update(world, p, hash, &name, &former)?;
+    }
+    Ok(())
+}
+
+/// A held friend renamed, the client then holding the new name: whether its rename is sent. A client that applies a
+/// rename itself holds it in the old one's place; another adds it and keeps the old one until its next whole list, so
+/// with no room left it is sent the whole list, the new name in the old one's place, instead of the rename.
+fn rename_held(player: &mut Player, old_hash: i64, new_hash: i64) -> bool {
+    let (renames, max) = (player.profile.friend_renames, player.profile.max_friends);
+    let shown = shown_friends(player);
+    if renames {
+        if shown.insert(new_hash) {
+            shown.remove(&old_hash);
+        }
+        return true;
+    }
+    if shown.contains(&new_hash) || (shown.len() as i32) < max {
+        shown.insert(new_hash);
+        return true;
+    }
+    shown.remove(&old_hash);
+    shown.insert(new_hash);
+    false
+}
+
+/// The ignores the client holds, by hash: those of its last list, as many of the first as its profile's
+/// `max_ignore`, with the renames it applied; before its first list, those it would be sent. An ignore stored past
+/// them stays stored and ignored, and its rename is not sent.
+fn shown_ignores(player: &mut Player) -> &mut BTreeSet<i64> {
+    if player.shown_ignores.is_none() {
+        player.shown_ignores = Some(first_ignores(player));
+    }
+    player.shown_ignores.get_or_insert_with(BTreeSet::new)
+}
+
+/// How many of the stored ignores, the first, the client is sent.
+pub fn ignores_sent(player: &Player) -> usize {
+    player.ignores.len().min(usize::try_from(player.profile.max_ignore).unwrap_or(0))
+}
+
+/// An ignore list about to be sent: the client then holds its names.
+pub fn ignore_listing(player: &mut Player) {
+    player.shown_ignores = Some(first_ignores(player));
+}
+
+fn first_ignores(player: &Player) -> BTreeSet<i64> {
+    player.ignores.iter().take(ignores_sent(player)).copied().collect()
 }

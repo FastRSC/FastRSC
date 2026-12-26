@@ -7,10 +7,11 @@
 
 use crate::fault::Fault;
 use crate::protocol::chat_cipher;
+use crate::protocol::client_profile::ClientProfile;
 use crate::protocol::encoded::Encoded;
 use crate::protocol::outbox::Outbox;
 use crate::protocol::player_update_frame::PlayerUpdateFrame;
-use crate::protocol::view_generator::{PlayerUpdates, ViewNpc, ViewPlayer};
+use crate::protocol::view_generator::{ChatLine, PlayerUpdates, ViewNpc, ViewPlayer, shown_skin};
 
 /// `AppearanceId` sprites an authentic client is shown an invisible or invulnerable player in (AppearanceId.java).
 const SHADOW_WARRIOR_BOOTS: i32 = 227;
@@ -35,6 +36,7 @@ pub struct ViewGenerator {
     staff_chats: Encoded,
     npc_chats: Encoded,
     frame: PlayerUpdateFrame,
+    npc_frame: PlayerUpdateFrame,
 }
 
 impl ViewGenerator {
@@ -129,11 +131,14 @@ impl crate::protocol::view_generator::ViewGenerator for ViewGenerator {
         }
         let staff = viewer.has_elevated_privileges();
         let chat_cache = if staff { staff_chats } else { chats };
-        for s in &u.chats {
+        for (i, s) in u.chats.iter().enumerate() {
             let e = f.events_mut();
-            if !chat_cache.write_to(e, s.index(), epoch) {
+            if let Some(line) = u.waited(i) {
+                // A line that waited for room over the viewer's mobs, not the speaker's now: a deliberate deviation (design §2, U256).
+                chat(e, *s, line, staff)?;
+            } else if !chat_cache.write_to(e, s.index(), epoch) {
                 let from = e.position();
-                chat(e, *s, staff)?;
+                chat(e, *s, s.chat(), staff)?;
                 chat_cache.keep(e, from, s.index(), epoch);
             }
             f.event_end();
@@ -173,6 +178,7 @@ impl crate::protocol::view_generator::ViewGenerator for ViewGenerator {
         o: &mut Outbox,
         viewer: &dyn ViewPlayer,
         chats: &[&dyn ViewNpc],
+        waited: &[Option<ChatLine<'_>>],
         damaged: &[&dyn ViewNpc],
         _projectiles: &[&dyn ViewNpc],
         epoch: i32,
@@ -181,28 +187,38 @@ impl crate::protocol::view_generator::ViewGenerator for ViewGenerator {
         if count == 0 {
             return Ok(());
         }
-        o.begin(104);
-        o.write_short(count as i32);
-        for n in chats {
+        // An update past the client's buffer goes on in another, a deliberate deviation (design §2, U258).
+        let f = &mut self.npc_frame;
+        f.begin(o, 104, viewer.profile().max_packet_length);
+        for (i, n) in chats.iter().enumerate() {
+            f.mark(o);
+            let w = waited.get(i).copied().flatten();
+            let line = w.unwrap_or_else(|| n.chat());
             o.write_short(viewer.profile().npc_index(n.index())).write_byte(1);
-            o.write_short(match n.chat().recipient {
+            o.write_short(match line.recipient {
                 None => -1,
                 Some(recipient) => recipient.index,
             });
-            if !self.npc_chats.write_to(o, n.index(), epoch) {
+            if w.is_some() {
+                // A line that waited for room over the viewer's mobs: a deliberate deviation (design §2, U256).
+                o.write(&chat_cipher::encode(line.message)?);
+            } else if !self.npc_chats.write_to(o, n.index(), epoch) {
                 let from = o.position();
                 o.write(&chat_cipher::encode(n.chat().message)?);
                 self.npc_chats.keep(o, from, n.index(), epoch);
             }
+            f.entry(o);
         }
         for n in damaged {
+            f.mark(o);
             o.write_short(viewer.profile().npc_index(n.index()))
                 .write_byte(2)
                 .write_byte(n.damage_update())
                 .write_byte(n.hits())
                 .write_byte(n.max_hits());
+            f.entry(o);
         }
-        o.end();
+        f.end(o);
         Ok(())
     }
 
@@ -289,7 +305,7 @@ fn appearance(
     }
     if !tails.write_to(o, a.index(), epoch) {
         let from = o.position();
-        tail(o, a, viewer.profile().max_skin_color)?;
+        tail(o, a, viewer.profile())?;
         tails.keep(o, from, a.index(), epoch);
     }
     Ok(())
@@ -297,9 +313,8 @@ fn appearance(
 
 /// A chat entry (GameStateUpdater.java:722-802): muted chat is shown staff with "(Muted) " before it as public or
 /// quest chat, and is nobody else's.
-fn chat(o: &mut Outbox, s: &dyn ViewPlayer, staff: bool) -> Result<(), Fault> {
+fn chat(o: &mut Outbox, s: &dyn ViewPlayer, line: ChatLine<'_>, staff: bool) -> Result<(), Fault> {
     let tutorial_player = s.in_bounds(190, 720, 240, 770) && !s.has_elevated_privileges();
-    let line = s.chat();
     let muted = line.muted;
     let recipient = line.recipient;
     let mut r#type = match recipient {
@@ -334,7 +349,7 @@ fn chat(o: &mut Outbox, s: &dyn ViewPlayer, staff: bool) -> Result<(), Fault> {
 }
 
 /// The appearance after the usernames (GameStateUpdater.java:846-1023).
-fn tail(o: &mut Outbox, a: &dyn ViewPlayer, skin_limit: i32) -> Result<(), Fault> {
+fn tail(o: &mut Outbox, a: &dyn ViewPlayer, viewer: &ClientProfile) -> Result<(), Fault> {
     let invisible = a.cache_bool("invisible", false);
     let invulnerable = a.cache_bool("invulnerable", false);
     let worn = a.worn_items();
@@ -373,18 +388,20 @@ fn tail(o: &mut Outbox, a: &dyn ViewPlayer, skin_limit: i32) -> Result<(), Fault
             amulet = PENDANT_OF_LUCIEN;
         }
         o.write_byte(11);
-        o.write_byte(head).write_byte(shirt).write_byte(pants).write_byte(shield).write_byte(worn[4]).write_byte(hat);
-        o.write_byte(body).write_byte(legs).write_byte(gloves).write_byte(boots).write_byte(amulet);
+        for sprite in [head, shirt, pants, shield, worn[4], hat, body, legs, gloves, boots, amulet] {
+            o.write_byte(viewer.worn(sprite) & 0xFF);
+        }
     } else {
         o.write_byte(worn.len() as i32);
         for w in worn {
-            o.write_byte(w & 0xFF);
+            o.write_byte(viewer.worn(*w) & 0xFF);
         }
     }
-    o.write_byte(a.shown_hair_colour())
-        .write_byte(a.shown_top_colour())
-        .write_byte(a.shown_trouser_colour())
-        .write_byte(a.shown_skin_colour(skin_limit));
+    // Colours and worn sprites the client lacks are sent as ones it has, a deliberate deviation (design §2, U260).
+    o.write_byte(ClientProfile::hair_colour(a.shown_hair_colour()))
+        .write_byte(ClientProfile::clothing_colour(a.shown_top_colour()))
+        .write_byte(ClientProfile::clothing_colour(a.shown_trouser_colour()))
+        .write_byte(shown_skin(a, viewer));
     o.write_byte(a.combat_level()?).write_byte(if a.skulled() { 1 } else { 0 });
     Ok(())
 }

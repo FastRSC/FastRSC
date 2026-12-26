@@ -12,6 +12,29 @@ public sealed interface Outbound {
     /** The {@code OpcodeOut} it is, by the custom generator's opcode for it. */
     int opcode();
 
+    /** How far {@link #cut} cuts it: the characters of its text or the entries of its list; 0 for one it cannot. */
+    default int extent() {
+        return 0;
+    }
+
+    /**
+     * It with its text cut to its first {@code n} characters, or its list to its first {@code n} entries, for a client
+     * whose read buffer does not hold it whole; null for one that cannot be cut. A deliberate deviation (design §2, U258).
+     */
+    default Outbound cut(int n) {
+        return null;
+    }
+
+    /** {@code s} cut to its first {@code n} characters. */
+    private static String first(String s, int n) {
+        return s.length() > n ? s.substring(0, n) : s;
+    }
+
+    /** {@code l}'s first {@code n} entries. */
+    private static <T> List<T> first(List<T> l, int n) {
+        return l.size() > n ? List.copyOf(l.subList(0, n)) : l;
+    }
+
     /** An item as a container packet shows it: the amount only for a stack or a note, else 0. */
     record Shown(int id, int amount, boolean noted, boolean wielded) {}
 
@@ -120,6 +143,16 @@ public sealed interface Outbound {
         public int opcode() {
             return 109;
         }
+
+        @Override
+        public int extent() {
+            return names.size();
+        }
+
+        @Override
+        public Outbound cut(int n) {
+            return new IgnoreList(first(names, n), first(formerNames, n));
+        }
     }
 
     /** 111 SEND_ON_TUTORIAL (:193-196). */
@@ -169,6 +202,16 @@ public sealed interface Outbound {
         public int opcode() {
             return 131;
         }
+
+        @Override
+        public int extent() {
+            return message.length();
+        }
+
+        @Override
+        public Outbound cut(int n) {
+            return new ServerMessage(icon, type, first(message, n));
+        }
     }
 
     /**
@@ -178,6 +221,16 @@ public sealed interface Outbound {
     record ServerMessageFrom(int icon, int type, String message, String sender) implements Outbound {
         public int opcode() {
             return 131;
+        }
+
+        @Override
+        public int extent() {
+            return message.length();
+        }
+
+        @Override
+        public Outbound cut(int n) {
+            return new ServerMessageFrom(icon, type, first(message, n), sender);
         }
     }
 
@@ -189,12 +242,32 @@ public sealed interface Outbound {
         public int opcode() {
             return 131;
         }
+
+        @Override
+        public int extent() {
+            return message.length();
+        }
+
+        @Override
+        public Outbound cut(int n) {
+            return new ServerMessageColoured(icon, type, first(message, n), sender, colour);
+        }
     }
 
     /** 222 SEND_BOX for a big box, else 89 SEND_BOX2: the message (ActionSender.java:157-162, PayloadCustomGenerator.java:177-182). */
     record Box(boolean big, String message) implements Outbound {
         public int opcode() {
             return big ? 222 : 89;
+        }
+
+        @Override
+        public int extent() {
+            return message.length();
+        }
+
+        @Override
+        public Outbound cut(int n) {
+            return new Box(big, first(message, n));
         }
     }
 
@@ -307,6 +380,16 @@ public sealed interface Outbound {
         public int opcode() {
             return 116;
         }
+
+        @Override
+        public int extent() {
+            return rows.size();
+        }
+
+        @Override
+        public Outbound cut(int n) {
+            return new PartyInfo(leader, isLeader, first(rows, n));
+        }
     }
 
     /** 116 SEND_PARTY, 1: the party left (ActionSender.java:2415-2419). */
@@ -331,6 +414,16 @@ public sealed interface Outbound {
         public int opcode() {
             return 116;
         }
+
+        @Override
+        public int extent() {
+            return parties.size();
+        }
+
+        @Override
+        public Outbound cut(int n) {
+            return new PartyList(first(parties, n));
+        }
     }
 
     /** 116 SEND_PARTY_SETTINGS (PayloadCustomGenerator.java:966-973, ActionSender.java:2448-2457): 3, the three settings, two allowances. */
@@ -350,6 +443,16 @@ public sealed interface Outbound {
     record ClanInfo(String name, String tag, String leader, boolean isLeader, List<ClanRow> rows) implements Outbound {
         public int opcode() {
             return 112;
+        }
+
+        @Override
+        public int extent() {
+            return rows.size();
+        }
+
+        @Override
+        public Outbound cut(int n) {
+            return new ClanInfo(name, tag, leader, isLeader, first(rows, n));
         }
     }
 
@@ -374,6 +477,16 @@ public sealed interface Outbound {
     record ClanList(List<ClanListed> clans) implements Outbound {
         public int opcode() {
             return 112;
+        }
+
+        @Override
+        public int extent() {
+            return clans.size();
+        }
+
+        @Override
+        public Outbound cut(int n) {
+            return new ClanList(first(clans, n));
         }
     }
 
@@ -438,6 +551,16 @@ public sealed interface Outbound {
     record FriendList(List<FriendUpdate> friends) implements Outbound {
         public int opcode() {
             return 71;
+        }
+
+        @Override
+        public int extent() {
+            return friends.size();
+        }
+
+        @Override
+        public Outbound cut(int n) {
+            return new FriendList(first(friends, n));
         }
     }
 
@@ -713,6 +836,16 @@ public sealed interface Outbound {
     record Menu(List<String> options) implements Outbound {
         public int opcode() {
             return 245;
+        }
+
+        @Override
+        public int extent() {
+            return options.size();
+        }
+
+        @Override
+        public Outbound cut(int n) {
+            return new Menu(first(options, n));
         }
     }
 

@@ -5,6 +5,7 @@ import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.Mob;
 import fastrsc.server.model.Npc;
 import fastrsc.server.model.player.Player;
+import fastrsc.server.protocol.ClientProfile;
 import fastrsc.server.protocol.Encoded;
 import fastrsc.server.protocol.Outbox;
 import fastrsc.server.protocol.PlayerUpdateFrame;
@@ -29,6 +30,7 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
     private final Encoded adminChats = new Encoded();
     private final Encoded npcChats = new Encoded();
     private final PlayerUpdateFrame frame = new PlayerUpdateFrame();
+    private final PlayerUpdateFrame npcFrame = new PlayerUpdateFrame();
     private final PlayerUpdateFrame.AppearanceWriter appearanceWriter = this::cachedAppearance;
 
     public ViewGenerator(GameWorld world) {
@@ -127,10 +129,14 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
         Encoded chatCache = admin ? adminChats : chats;
         for (int i = 0, n = u.chats.size(); i < n; i++) {
             Player s = u.chats.get(i);
+            Mob.ChatLine waited = u.waited(i);
             f.mark();
-            if (!chatCache.writeTo(o, s.index, epoch)) {
+            if (waited != null) {
+                // A line that waited for room over the viewer's mobs, not the speaker's now: a deliberate deviation (design §2, U256).
+                chat(o, s, waited, admin);
+            } else if (!chatCache.writeTo(o, s.index, epoch)) {
                 int from = o.position();
-                chat(o, s, admin);
+                chat(o, s, s.chat, admin);
                 chatCache.keep(o, from, s.index, epoch);
             }
             f.entry();
@@ -161,26 +167,47 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
 
     /** {@link #appearance}, or the bytes kept for it this epoch. */
     private void cachedAppearance(Outbox o, Player viewer, Player a, int epoch) {
-        if (!appearances.writeTo(o, a.index, epoch)) {
+        // A custom client's limits are its own login's: a block it is sent changed for them, or an impersonating
+        // player's, is the viewer's own (design §2, U260).
+        boolean asIs = asIs(viewer.profile, a);
+        if (!asIs || !appearances.writeTo(o, a.index, epoch)) {
             int from = o.position();
-            appearance(o, a, viewer.profile.maxSkinColor());
-            // A custom client's skin limit is its own login's, so an impersonating player's block is the viewer's.
-            if (a.impersonation.npc == null) {
+            appearance(o, a, viewer.profile);
+            if (asIs) {
                 appearances.keep(o, from, a.index, epoch);
             }
         }
+    }
+
+    /** Whether {@code a} is not impersonating and {@code viewer}'s client has its own skin colour and every sprite it wears. */
+    private static boolean asIs(ClientProfile viewer, Player a) {
+        if (a.impersonation.npc != null) {
+            return false;
+        }
+        if (!viewer.knownLimits()) {
+            return true;
+        }
+        if (a.skinColour > viewer.maxSkinColor()) {
+            return false;
+        }
+        for (int w : a.wornItems) {
+            if (viewer.worn(w) != w) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
      * Update types 1, 6 and 7: public chat, a plugin's quest chat, muted chat (GameStateUpdater.java:722-775). Muted
      * chat's text is an admin's only.
      */
-    private void chat(Outbox o, Player s, boolean admin) {
+    private void chat(Outbox o, Player s, Mob.ChatLine line, boolean admin) {
         boolean tutorialPlayer = tutorialPlayer(s);
-        Mob recipient = s.chat.recipient();
+        Mob recipient = line.recipient();
         int type;
         if (recipient == null || recipient.isPlayer()) {
-            type = tutorialPlayer || s.chat.muted() ? 7 : recipient == null ? 1 : 6;
+            type = tutorialPlayer || line.muted() ? 7 : recipient == null ? 1 : 6;
         } else {
             type = 6;
         }
@@ -192,7 +219,7 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
             o.writeByte(fastrsc.server.player.Mutes.isMuted(world, s) ? 1 : 0);
             o.writeByte(s.inBounds(TUTORIAL[0], TUTORIAL[1], TUTORIAL[2], TUTORIAL[3]) ? 1 : 0);
         }
-        o.writeString(type != 7 || admin ? s.chat.message() : "");
+        o.writeString(type != 7 || admin ? line.message() : "");
     }
 
     /** Whether {@code s}'s chat goes out as muted for where it stands: on Tutorial Island, not staff (GameStateUpdater.java:728). */
@@ -201,7 +228,7 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
     }
 
     /** Update type 5, the appearance (GameStateUpdater.java:839-1023). */
-    private void appearance(Outbox o, Player a, int skinLimit) {
+    private void appearance(Outbox o, Player a, ClientProfile viewer) {
         o.writeShort(a.index).writeByte(5).writeString(a.username);
         if (a.possessing != null) {
             // GameStateUpdater.java:863-870: a moderator possessing a mob shows no sprites of its own.
@@ -209,10 +236,12 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
         } else {
             o.writeByte(a.wornItems.length);
             for (int w : a.wornItems) {
-                o.writeShort(w);
+                o.writeShort(viewer.worn(w));
             }
         }
-        o.writeByte(a.shownHairColour()).writeByte(a.shownTopColour()).writeByte(a.shownTrouserColour()).writeByte(a.shownSkinColour(skinLimit));
+        // Colours and worn sprites the client lacks are sent as ones it has, a deliberate deviation (design §2, U260).
+        o.writeByte(ClientProfile.hairColour(a.shownHairColour())).writeByte(ClientProfile.clothingColour(a.shownTopColour()))
+                .writeByte(ClientProfile.clothingColour(a.shownTrouserColour())).writeByte(a.shownSkinColour(viewer));
         o.writeByte(ViewUpdater.combatLevel(world, a)).writeByte(a.skulled() ? 1 : 0);
         String clanTag = world.clanTag.apply(a);
         if (clanTag != null) {
@@ -234,31 +263,43 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
 
     /** Chat (type 1, with whom it speaks to), damage (type 2), projectiles (3 and 4), in that order (catalogue P5). */
     @Override
-    public void npcUpdates(Outbox o, Player viewer, List<Npc> chats, List<Npc> damaged, List<Npc> projectiles) {
+    public void npcUpdates(Outbox o, Player viewer, List<Npc> chats, List<Mob.ChatLine> waited, List<Npc> damaged, List<Npc> projectiles) {
         int count = chats.size() + damaged.size() + projectiles.size();
         if (count == 0) {
             return;
         }
         int epoch = world.viewEpoch;
-        o.begin(104);
-        o.writeShort(count);
-        for (Npc n : chats) {
+        // An update past the client's buffer goes on in another, a deliberate deviation (design §2, U258).
+        PlayerUpdateFrame f = npcFrame;
+        f.begin(o, 104, viewer.profile.maxPacketLength());
+        for (int i = 0, size = chats.size(); i < size; i++) {
+            f.mark();
+            Npc n = chats.get(i);
+            Mob.ChatLine line = fastrsc.server.protocol.ViewGenerator.line(chats, waited, i);
             o.writeShort(viewer.profile.npcIndex(n.index)).writeByte(1);
-            o.writeShort(n.chat.recipient() == null ? -1 : n.chat.recipient().index());
-            if (!npcChats.writeTo(o, n.index, epoch)) {
+            o.writeShort(line.recipient() == null ? -1 : line.recipient().index());
+            if (line != n.chat) {
+                // A line that waited for room over the viewer's mobs: a deliberate deviation (design §2, U256).
+                o.writeString(line.message());
+            } else if (!npcChats.writeTo(o, n.index, epoch)) {
                 int from = o.position();
                 o.writeString(n.chat.message());
                 npcChats.keep(o, from, n.index, epoch);
             }
+            f.entry();
         }
         for (Npc n : damaged) {
+            f.mark();
             o.writeShort(viewer.profile.npcIndex(n.index)).writeByte(2).writeByte(n.damageUpdate).writeByte(n.level[Npc.HITS])
                     .writeByte(n.maxLevel[Npc.HITS]);
+            f.entry();
         }
         for (Npc n : projectiles) {
+            f.mark();
             projectile(o, n);
+            f.entry();
         }
-        o.end();
+        f.end();
     }
 
     @Override

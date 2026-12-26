@@ -91,6 +91,14 @@ impl Shared {
         self.by_realm.lock().unwrap_or_else(PoisonError::into_inner).get(realm).cloned()
     }
 
+    /// The realm's hub closed, its worlds stopped: the next world of the realm to ask makes a new one.
+    pub fn close_realm(&self, realm: &str) {
+        let hub = self.by_realm.lock().unwrap_or_else(PoisonError::into_inner).remove(realm);
+        if let Some(l) = hub {
+            l.close();
+        }
+    }
+
     pub fn close(&self) {
         let all: Vec<_> = self.by_realm.lock().unwrap_or_else(PoisonError::into_inner).drain().collect();
         for (_, l) in all {
@@ -120,6 +128,8 @@ struct Inner {
     /// the order first put, a LinkedHashMap's.
     stopped: HashMap<i64, Wanted>,
     stopped_order: VecDeque<i64>,
+    /// Closed: a link opened from now on is closed at once.
+    closed: bool,
 }
 
 impl Inner {
@@ -266,8 +276,18 @@ impl EngineLinks {
             inner.next_ordinal - 1
         };
         let l = EngineLink::new(self, peer, only, ordinal);
+        if inner.closed {
+            drop(inner);
+            l.close();
+            return l;
+        }
         inner.links.push(l.clone());
         l
+    }
+
+    /// Whether the hub is closed.
+    pub fn closed(&self) -> bool {
+        self.lock().closed
     }
 
     pub(super) fn serve(&self, only: i32) -> Vec<Arc<EngineWorld>> {
@@ -487,6 +507,7 @@ impl EngineLinks {
     pub fn close(&self) {
         let (l, k, open) = {
             let mut inner = self.lock();
+            inner.closed = true;
             (inner.listener.take(), inner.keeper.take(), inner.links.clone())
         };
         self.watch.close();

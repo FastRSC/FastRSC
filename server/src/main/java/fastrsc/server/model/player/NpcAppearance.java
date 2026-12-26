@@ -46,6 +46,14 @@ public record NpcAppearance(int hairColour, int topColour, int bottomColour, int
         return nearest(skinColour, SKIN, limit);
     }
 
+    /**
+     * Skin colour {@code index} of a player's own, past a viewer's {@code limit}, as the nearest within it, an NPC's way;
+     * the first for an index past the table (design §2, U260).
+     */
+    public static int nearestSkin(int index, int limit) {
+        return index >= 0 && index < SKIN.length ? nearest(SKIN[index], SKIN, limit) : 0;
+    }
+
     /** {@code distanceBetweenColours} (PlayerAppearance.java:194-207): the channels' differences summed. */
     private static int distance(int a, int b) {
         return Math.abs(((a & 0xFF0000) >> 16) - ((b & 0xFF0000) >> 16)) + Math.abs(((a & 0xFF00) >> 8) - ((b & 0xFF00) >> 8))

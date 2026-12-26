@@ -5,6 +5,7 @@ import fastrsc.server.model.Mob;
 import fastrsc.server.model.Npc;
 import fastrsc.server.model.player.Player;
 import fastrsc.server.protocol.ChatCompression;
+import fastrsc.server.protocol.ClientProfile;
 import fastrsc.server.protocol.Encoded;
 import fastrsc.server.protocol.Outbox;
 import fastrsc.server.protocol.PlayerUpdateFrame;
@@ -81,6 +82,7 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
     private final Encoded staffChats = new Encoded();
     private final Encoded npcChats = new Encoded();
     private final PlayerUpdateFrame frame = new PlayerUpdateFrame();
+    private final PlayerUpdateFrame npcFrame = new PlayerUpdateFrame();
     private final PlayerUpdateFrame.AppearanceWriter appearanceWriter = this::appearance;
 
     public ViewGenerator(GameWorld world, Revision revision) {
@@ -177,10 +179,15 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
         }
         boolean staff = viewer.hasElevatedPrivileges();
         Encoded chatCache = staff ? staffChats : chats;
-        for (Player s : u.chats) {
-            if (!chatCache.writeTo(e, s.index, epoch)) {
+        for (int i = 0, n = u.chats.size(); i < n; i++) {
+            Player s = u.chats.get(i);
+            Mob.ChatLine waited = u.waited(i);
+            if (waited != null) {
+                // A line that waited for room over the viewer's mobs, not the speaker's now: a deliberate deviation (design §2, U256).
+                chat(e, s, waited, staff);
+            } else if (!chatCache.writeTo(e, s.index, epoch)) {
                 int from = e.position();
-                chat(e, s, staff);
+                chat(e, s, s.chat, staff);
                 chatCache.keep(e, from, s.index, epoch);
             }
             f.eventEnd();
@@ -205,7 +212,7 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
         o.writeShort(a.index).writeByte(5).writeShort(viewer.appearanceId).writeLong(a.usernameHash);
         if (!tails.writeTo(o, a.index, epoch)) {
             int from = o.position();
-            tail(o, a, viewer.profile.maxSkinColor());
+            tail(o, a, viewer.profile);
             tails.keep(o, from, a.index, epoch);
         }
     }
@@ -214,17 +221,17 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
      * A chat entry (GameStateUpdater.java:722-802): muted chat is shown staff with "(Muted) " before it as public or quest
      * chat, and is nobody else's; no icon outside 233 to 235 (:787).
      */
-    private void chat(Outbox o, Player s, boolean staff) {
+    private void chat(Outbox o, Player s, Mob.ChatLine line, boolean staff) {
         boolean tutorialPlayer = s.inBounds(190, 720, 240, 770) && !s.hasElevatedPrivileges();
-        boolean muted = s.chat.muted();
-        Mob recipient = s.chat.recipient();
+        boolean muted = line.muted();
+        Mob recipient = line.recipient();
         int type;
         if (recipient == null) {
             type = tutorialPlayer || muted ? 7 : 1;
         } else {
             type = recipient.isPlayer() && (tutorialPlayer || muted) ? 7 : 6;
         }
-        String message = s.chat.message();
+        String message = line.message();
         if (type == 7 && staff) {
             message = "(Muted) " + message;
             type = recipient == null ? 1 : 6;
@@ -236,7 +243,7 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
     }
 
     /** The appearance after the username hash (GameStateUpdater.java:866-1008), as 235's. */
-    private void tail(Outbox o, Player a, int skinLimit) {
+    private void tail(Outbox o, Player a, ClientProfile viewer) {
         boolean invisible = a.cacheBool("invisible", false);
         boolean invulnerable = a.cacheBool("invulnerable", false);
         int[] worn = a.wornItems;
@@ -273,32 +280,46 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
                 amulet = PENDANT_OF_LUCIEN;
             }
             o.writeByte(11);
-            o.writeByte(head).writeByte(shirt).writeByte(pants).writeByte(shield).writeByte(worn[4]).writeByte(hat);
-            o.writeByte(body).writeByte(legs).writeByte(gloves).writeByte(boots).writeByte(amulet);
+            for (int sprite : new int[] {head, shirt, pants, shield, worn[4], hat, body, legs, gloves, boots, amulet}) {
+                o.writeByte(viewer.worn(sprite) & 0xFF);
+            }
         } else {
             o.writeByte(worn.length);
             for (int w : worn) {
-                o.writeByte(w & 0xFF);
+                o.writeByte(viewer.worn(w) & 0xFF);
             }
         }
-        o.writeByte(a.shownHairColour()).writeByte(a.shownTopColour()).writeByte(a.shownTrouserColour()).writeByte(a.shownSkinColour(skinLimit));
+        // Colours and worn sprites the client lacks are sent as ones it has, a deliberate deviation (design §2, U260).
+        o.writeByte(ClientProfile.hairColour(a.shownHairColour())).writeByte(ClientProfile.clothingColour(a.shownTopColour()))
+                .writeByte(ClientProfile.clothingColour(a.shownTrouserColour())).writeByte(a.shownSkinColour(viewer));
         o.writeByte(fastrsc.server.view.ViewUpdater.combatLevel(world, a)).writeByte(a.skulled() ? 1 : 0);
     }
 
     /** Chat (type 1, with whom it speaks to, the line coded after its length), then damage (type 2), as 235's (:508-531). */
     @Override
-    public void npcUpdates(Outbox o, Player viewer, List<Npc> chats, List<Npc> damaged, List<Npc> projectiles) {
+    public void npcUpdates(Outbox o, Player viewer, List<Npc> chats, List<Mob.ChatLine> waited, List<Npc> damaged, List<Npc> projectiles) {
         int count = chats.size() + damaged.size();
         if (count == 0) {
             return;
         }
         int epoch = world.viewEpoch;
-        o.begin(layout.updateNpc());
-        o.writeShort(count);
-        for (Npc n : chats) {
+        // An update past the client's buffer goes on in another, a deliberate deviation (design §2, U258).
+        PlayerUpdateFrame f = npcFrame;
+        f.begin(o, layout.updateNpc(), viewer.profile.maxPacketLength());
+        for (int i = 0, size = chats.size(); i < size; i++) {
+            f.mark();
+            Npc n = chats.get(i);
+            Mob.ChatLine line = fastrsc.server.protocol.ViewGenerator.line(chats, waited, i);
             o.writeShort(viewer.profile.npcIndex(n.index)).writeByte(1);
-            o.writeShort(n.chat.recipient() == null ? -1 : n.chat.recipient().index());
-            if (!npcChats.writeTo(o, n.index, epoch)) {
+            o.writeShort(line.recipient() == null ? -1 : line.recipient().index());
+            if (line != n.chat) {
+                // A line that waited for room over the viewer's mobs: a deliberate deviation (design §2, U256).
+                if (layout.npcChatAsText()) {
+                    text(o, line.message());
+                } else {
+                    layout.writeChat(o, line.message());
+                }
+            } else if (!npcChats.writeTo(o, n.index, epoch)) {
                 int from = o.position();
                 if (layout.npcChatAsText()) {
                     text(o, n.chat.message());
@@ -307,12 +328,15 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
                 }
                 npcChats.keep(o, from, n.index, epoch);
             }
+            f.entry();
         }
         for (Npc n : damaged) {
+            f.mark();
             o.writeShort(viewer.profile.npcIndex(n.index)).writeByte(2).writeByte(n.damageUpdate).writeByte(n.level[Npc.HITS])
                     .writeByte(n.maxLevel[Npc.HITS]);
+            f.entry();
         }
-        o.end();
+        f.end();
     }
 
     @Override

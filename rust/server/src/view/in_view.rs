@@ -12,7 +12,11 @@ pub fn mob_key(world: &GameWorld, m: MobRef) -> MobKey {
 }
 
 fn chat_line<'a>(world: &GameWorld, chat: &'a Option<model::ChatLine>) -> ChatLine<'a> {
-    let line = chat.as_ref().expect("an update's chat list holds only mobs with a line");
+    line(world, chat.as_ref().expect("an update's chat list holds only mobs with a line"))
+}
+
+/// `line` as the view generators read it, its recipient as it stands now.
+pub fn line<'a>(world: &GameWorld, line: &'a model::ChatLine) -> ChatLine<'a> {
     ChatLine { recipient: line.recipient.map(|m| mob_key(world, m)), muted: line.muted, message: &line.message }
 }
 

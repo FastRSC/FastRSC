@@ -233,7 +233,13 @@ fn site(root: &Path) -> Site {
     site_icons::configure(&cp, &mut s).unwrap();
     probe_routes(&mut s);
 
-    let game = Arc::new(GameSite::new("http://127.0.0.1:9".into(), Vec::new(), Box::new(|_| None), Box::new(|| 0)));
+    let game = Arc::new(GameSite::new(
+        "http://127.0.0.1:9".into(),
+        "http://127.0.0.1:9".into(),
+        Vec::new(),
+        Box::new(|_| None),
+        Box::new(|| 0),
+    ));
     let play = Arc::new(PlayEndpoints::new(settings.clone(), game, cp));
     play.routes(&mut s).unwrap();
     play_endpoints::client_files(&settings, &mut s).unwrap();

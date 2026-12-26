@@ -32,6 +32,10 @@ public final class TileDefs {
         return new TileDefs(arr);
     }
 
+    public int size() {
+        return byId.length;
+    }
+
     public int objectType(int id) {
         return (id >= 0 && id < byId.length) ? byId[id].objectType() : 0;
     }

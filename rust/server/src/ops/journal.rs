@@ -46,6 +46,11 @@ pub fn level(line: &str) -> Level {
     Level::Info
 }
 
+/// `line` on standard error at `level`, for a line of the process's own rather than a world's.
+pub fn eprint(level: Level, line: &str) {
+    eprintln!("{}{line}", level.prefix());
+}
+
 /// `line` as the journal takes it at its level, named for `who`.
 pub fn line(who: &str, line: &str) -> String {
     format!("{}[{}] {}", level(line).prefix(), who, line)

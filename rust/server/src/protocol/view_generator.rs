@@ -41,6 +41,17 @@ pub struct ChatLine<'a> {
     pub message: &'a str,
 }
 
+/// `a`'s skin colour as `viewer`'s client is sent it, `Player.shownSkinColour(viewer)`: within the viewer's limit,
+/// a player's own past it the nearest within it, as an NPC's is (design §2, U260).
+pub fn shown_skin(a: &dyn ViewPlayer, viewer: &ClientProfile) -> i32 {
+    let skin = a.shown_skin_colour(viewer.max_skin_color);
+    if a.impersonating_npc() || skin <= viewer.max_skin_color || !viewer.known_limits {
+        skin
+    } else {
+        crate::model::player::npc_appearance::nearest_skin(skin, viewer.max_skin_color)
+    }
+}
+
 /// What the view generators read of a player, the viewer or one it is shown.
 pub trait ViewPlayer {
     /// `index`.
@@ -129,6 +140,9 @@ pub trait ViewNpc {
 pub struct PlayerUpdates<'a> {
     pub bubbles: Vec<&'a dyn ViewPlayer>,
     pub chats: Vec<&'a dyn ViewPlayer>,
+    /// By position in `chats`: a line its speaker said in an earlier tick, which waited for room over the viewer's
+    /// mobs (U256); none, or past the end, for the line the speaker says now.
+    pub chat_lines: Vec<Option<ChatLine<'a>>>,
     pub damages: Vec<&'a dyn ViewPlayer>,
     pub projectiles: Vec<Shot>,
     pub appearances: Vec<&'a dyn ViewPlayer>,
@@ -150,6 +164,7 @@ impl<'a> PlayerUpdates<'a> {
     pub fn clear(&mut self) -> &mut PlayerUpdates<'a> {
         self.bubbles.clear();
         self.chats.clear();
+        self.chat_lines.clear();
         self.damages.clear();
         self.projectiles.clear();
         self.appearances.clear();
@@ -157,6 +172,11 @@ impl<'a> PlayerUpdates<'a> {
         self.hp_updates.clear();
         self.deferred.clear();
         self
+    }
+
+    /// The line of `chats`' entry `i`, if one that waited.
+    pub fn waited(&self, i: usize) -> Option<ChatLine<'a>> {
+        self.chat_lines.get(i).copied().flatten()
     }
 
     /// The updates but the party hits.
@@ -246,12 +266,15 @@ pub trait ViewGenerator {
     ) -> Result<(), Fault>;
 
     /// SEND_UPDATE_NPC (`updateNpcAppearances`, GameStateUpdater.java:460-578) of the known NPCs' chat, damage and
-    /// projectiles; nothing when the client is shown none of them.
+    /// projectiles; nothing when the client is shown none of them. `waited` holds, by position in `chats`, a line
+    /// that waited for room over the viewer's mobs (U256), as [`PlayerUpdates::chat_lines`] does.
+    #[allow(clippy::too_many_arguments)]
     fn npc_updates(
         &mut self,
         o: &mut Outbox,
         viewer: &dyn ViewPlayer,
         chats: &[&dyn ViewNpc],
+        waited: &[Option<ChatLine<'_>>],
         damaged: &[&dyn ViewNpc],
         projectiles: &[&dyn ViewNpc],
         epoch: i32,

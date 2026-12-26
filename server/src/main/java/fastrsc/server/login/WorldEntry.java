@@ -193,8 +193,7 @@ public final class WorldEntry {
         if (config.custom().spawnAuctionNpcs() && !fastrsc.server.npc.NpcAi.inWilderness(p.x, p.y) && world.market != null) {
             world.market.addCollectableItemsNotificationTask(p);
         }
-        friends.sendFriendList(p);
-        friends.sendIgnoreList(p);
+        friends.sendLoginLists(p);
     }
 
     /**

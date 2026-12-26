@@ -404,6 +404,7 @@ fn profile_text(p: &ClientProfile) -> String {
             p.max_skin_color.to_value(),
             p.max_friends.to_value(),
             p.max_ignore.to_value(),
+            p.friend_list_whole.to_value(),
             p.skill_update_packet.to_value(),
             p.message_box.to_value(),
             p.system_update_timer.to_value(),
@@ -435,6 +436,13 @@ fn profile_text(p: &ClientProfile) -> String {
             p.retro_view.to_value(),
             p.max_packet_length.to_value(),
             p.max_players_in_view.to_value(),
+            p.max_ground_items.to_value(),
+            p.max_scenery.to_value(),
+            p.max_boundaries.to_value(),
+            p.overhead_slots.to_value(),
+            p.known_limits.to_value(),
+            p.skills.to_value(),
+            p.projectile_slots.to_value(),
         ],
     )
     .text()

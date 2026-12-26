@@ -61,7 +61,7 @@ const bot = (realm: string, character: string, state: HostedBot["state"], world 
     reason: state === "faulted" ? "TypeError" : "",
     stateMs: 0,
     api: 3,
-    behind: false,
+    updateError: "",
     lastStatus: null,
 });
 
@@ -127,13 +127,20 @@ void test("the list's first order keeps a row in its place as its bot stops or f
     assert.deepEqual(order(["running", "starting", "faulted"]), before);
 });
 
-void test("why a bot is in its state shown unless it runs; the scripts to pick, the user's first", () => {
+void test("why a bot is in its state shown unless it runs, else why its latest version does not; the scripts to pick, the user's first", () => {
+    const late = "Your latest version of main.ts does not compile, so it runs the one before: main.ts: nope";
     assert.equal(
-        reasonShown({state: "stopped", reason: "Login refused: character in use"}),
+        reasonShown({state: "stopped", reason: "Login refused: character in use", updateError: late}),
         "Login refused: character in use",
     );
-    assert.equal(reasonShown({state: "starting", reason: "Engine unavailable"}), "Engine unavailable");
-    assert.equal(reasonShown({state: "running", reason: "stale"}), "");
+    assert.equal(reasonShown({state: "starting", reason: "Engine unavailable", updateError: ""}), "Engine unavailable");
+    assert.equal(reasonShown({state: "running", reason: "stale", updateError: ""}), "");
+    assert.equal(
+        reasonShown({state: "running", reason: "", updateError: late}),
+        late,
+        "a running bot runs the one before",
+    );
+    assert.equal(reasonShown({state: "stopped", reason: "", updateError: late}), late);
     assert.equal(reasonShown(null), "");
     assert.equal(STATE_LABEL.none, "No script");
     const realms = [{key: "radium"}, {key: "kimchi"}];

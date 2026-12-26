@@ -47,6 +47,8 @@ class BotsAssignBrowserTest {
     private static final String POP = "document.querySelector('.pd-pop')";
     private static final String HEAD_ASSIGN = "[...document.querySelectorAll('.bt-bot .page-acts > button')]"
             + ".find(b => b.textContent.trim() === 'Assign')";
+    /** The head's Assign with the bot's own buttons beside it, which, the head's buttons kept to its right, move it. */
+    private static final String HEAD_READY = HEAD_ASSIGN + " != null && document.querySelector('.bt-bot .page-acts .bt-run') != null";
     private static final String ROW_ASSIGN = "document.querySelector(\"button[aria-label='Assign Wren']\")";
 
     @TempDir
@@ -89,7 +91,7 @@ class BotsAssignBrowserTest {
 
         browser.navigate(site + "/bots/radium/Wren");
         browser.eval(NET);
-        browser.waitFor(HEAD_ASSIGN + " != null && document.querySelector('.bt-grid') != null");
+        browser.waitFor(HEAD_READY + " && document.querySelector('.bt-grid') != null");
         double gridTop = top(".bt-grid");
         clickOn(HEAD_ASSIGN);
         browser.waitFor(POP + " != null");
@@ -138,7 +140,7 @@ class BotsAssignBrowserTest {
         browser.viewport(390, 844, true);
         browser.navigate(site + "/bots/radium/Wren");
         browser.eval(NET);
-        browser.waitFor(HEAD_ASSIGN + " != null");
+        browser.waitFor(HEAD_READY);
         clickOn(HEAD_ASSIGN);
         browser.waitFor(POP + " != null");
         browser.waitFor("(r => r.left >= 0 && r.right <= innerWidth && r.width > 300)(" + POP + ".getBoundingClientRect())");

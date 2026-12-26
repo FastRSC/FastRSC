@@ -18,7 +18,8 @@
 #       -minimize_crash, in this checkout's crate of the target, launcher-rs/fuzz, bot-lang-rs/fuzz, rust/server/fuzz or
 #       rust/daemon/fuzz, whose world's target reads FASTRSC_DATA_ROOT, else the tests' default data root, on the
 #       workflow's nightly Rust) into <target>/minimised/, and run again to print its panic and its frames in
-#       fastrsc's code; a timeout or an out-of-memory is run again as it is. --no-tmin only prints what the run found. A
+#       fastrsc's code, and for world_lives its scenario: the seed and each step; a timeout or an out-of-memory is run
+#       again as it is. --no-tmin only prints what the run found. A
 #       checkout whose launcher-rs, bot-lang-rs or rust differs from the run's is said so: its build is the one that
 #       minimises. Prints each target's counts and findings; exits 1 when a target found anything, or the run failed
 #       outside the fuzzing.
@@ -149,6 +150,11 @@ print('\n'.join('    ' + l for l in out) if out else '    (no panic or error in 
 EOF
 }
 
+# scenario <log>: of a world_lives input's run (FASTRSC_SCENARIO=1), its seed and its steps as it first played them.
+scenario() {
+  awk '/^scenario / { n++ } n == 1 && (/^scenario / || /^  [A-Z][A-Za-z]* slot=/ || /^    .* leaves: /) { print "    " $0 }' "$1"
+}
+
 # minimise <fuzz dir> <target> <kind> <input> <out dir>: the input minimised (a crash or a leak) and run again.
 minimise() {
   local fuzz=$1 target=$2 kind=$3 input=$4 dir=$5 bin min
@@ -167,9 +173,10 @@ minimise() {
       cp "$smallest" "$min"
     fi
   fi
-  "$bin" -runs=1 -timeout=10 -rss_limit_mb=1024 "$min" > "$dir/$(basename "$min").log" 2>&1 || true
+  FASTRSC_SCENARIO=1 "$bin" -runs=1 -timeout=10 -rss_limit_mb=1024 "$min" > "$dir/$(basename "$min").log" 2>&1 || true
   echo "  $kind $(basename "$input") ($(stat -c %s "$input") bytes) -> $min ($(stat -c %s "$min") bytes)"
   report "$dir/$(basename "$min").log"
+  scenario "$dir/$(basename "$min").log"
   echo "    again: cd $fuzz && cargo +$(nightly) fuzz run $target $min"
 }
 

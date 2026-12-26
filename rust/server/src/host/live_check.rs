@@ -50,26 +50,37 @@ pub struct Checked {
     pub bot_transport: BotSettings,
 }
 
-/// The settings world `world` will boot with, read as its boot reads them: a world that serves players runs without
+/// The settings world `world` will boot with, read as its boot reads them, its sleep words' among them
+/// (LiveCheck.java:50): a world that serves players runs without
 /// the test capability, contains a "not built" refusal instead of stopping its tick on it, asks for no setting this
 /// server does not support ([`unsupported_settings`]), and serves a login RSA pair of its own, of at least
 /// upstream's 512 bits, that no list of public pairs holds. Lockstep, `boot_seed`, `clock_origin` and the digest
 /// already need the test capability ([`Settings::read`]), so a world that passes has none of them. Hosts that drive
 /// worlds (tests, replays, the harness) boot the world themselves and never come here.
 ///
-/// `world` is how the refusal names the world.
+/// `world` is how the refusal names the world; `hosted_store` that its host makes its store, so that its confs name
+/// none (Settings.java:217-219).
 pub fn check(
     world: &str,
     data_root: &Path,
     conf: &str,
     overrides: &BTreeMap<String, String>,
+    hosted_store: bool,
 ) -> Result<Checked, Failure> {
     let raw = confs(data_root, conf, overrides).map_err(|e| Failure::Io(e.to_string()))?;
     let config = ConfigParser::parse(&raw, data_root, conf).map_err(|e| Failure::Config(e.to_string()))?;
     let settings = Settings::read(&raw, config.game.game_tick).map_err(|e| Failure::Config(e.to_string()))?;
+    let named = |k: &str| raw.get(k).is_some_and(|v| !fastrsc_java::string::trim(v).is_empty());
+    let scratch = raw.get("store_scratch").is_some_and(|v| v.eq_ignore_ascii_case("true"));
+    if hosted_store && (named("store_host") || named("store_database") || scratch) {
+        return Err(Failure::Config(
+            "a world on its deployment's store names no store_host, store_database or store_scratch".to_string(),
+        ));
+    }
     let host = HostSettings::read(&raw).map_err(|e| Failure::Config(e.to_string()))?;
     let bot_transport = BotSettings::read(&raw).map_err(|e| Failure::Config(e.to_string()))?;
     BotSettings::check_overrides(overrides, &bot_transport).map_err(|e| Failure::Config(e.to_string()))?;
+    settings.sleepwords.check(data_root, settings.test_capability).map_err(|e| Failure::Config(e.message))?;
     if settings.test_capability {
         return Err(Failure::Refused(format!(
             "{world}: a live world boots without test_capability; lockstep, the seed and clock injection, the digest \
@@ -102,6 +113,54 @@ pub fn check(
         )));
     }
     Ok(Checked { config, settings, host, bot_transport })
+}
+
+/// A port's opening settings, by setting, each value as shown.
+type Opening = [(&'static str, String); 5];
+
+/// What a world's bot transport endpoint opens its WebSocket port with, which the port's first opener's settings decide
+/// for every path on it (`fastrsc_bot_transport::BotTransport::listen_web_socket`): by setting, its value as shown.
+fn port_opening(c: &Checked) -> Opening {
+    let db = &c.config.database;
+    [
+        ("bind_address", format!("{:?}", c.host.bind_address)),
+        (
+            "ssl_server_cert_path and ssl_server_key_path",
+            format!(
+                "{} {}",
+                fastrsc_java::string::trim(&db.ssl_server_cert_path),
+                fastrsc_java::string::trim(&db.ssl_server_key_path)
+            ),
+        ),
+        ("trusted_proxies", format!("{:?}", c.host.client_addresses.trusted)),
+        ("client_address_headers", format!("{:?}", c.host.client_addresses.headers)),
+        ("ws_origins", format!("{:?}", c.host.ws_origins)),
+    ]
+}
+
+/// Refuses worlds of one process whose bot transport endpoints share a WebSocket port (`fastrsc_websocket_port`)
+/// but not what the port is opened with: its address, its certificate, the proxies it trusts and the headers that
+/// name a client behind them, and the origins a browser's upgrade is taken from. The port's first opener's would
+/// serve the others' paths too. `worlds` are each world's name for the refusal and its checked settings.
+pub fn shared_ports(worlds: &[(String, Checked)]) -> Result<(), Failure> {
+    let mut first: Vec<(i32, &str, Opening)> = Vec::new();
+    for (name, c) in worlds {
+        let port = c.bot_transport.endpoint_port;
+        if !c.bot_transport.enabled || port == 0 || c.bot_transport.endpoint_name.is_none() {
+            continue;
+        }
+        let opening = port_opening(c);
+        let Some((_, other, theirs)) = first.iter().find(|(p, _, _)| *p == port) else {
+            first.push((port, name.as_str(), opening));
+            continue;
+        };
+        if let Some(((key, mine), (_, was))) = opening.iter().zip(theirs.iter()).find(|((_, a), (_, b))| a != b) {
+            return Err(Failure::Refused(format!(
+                "{name} and {other} share the WebSocket port {port} (fastrsc_websocket_port) but not its {key}:                  {mine} and {was}; worlds on one port take the same bind_address, certificate, trusted_proxies,                  client_address_headers and ws_origins"
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// How many of a data root's differences a refusal names.

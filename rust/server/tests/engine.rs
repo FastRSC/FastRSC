@@ -353,6 +353,25 @@ fn the_settings_refuse_what_the_java_server_refuses() {
     assert!(test.digest && test.not_built == Mode::Stop && test.boot_seed == Some(-5) && test.duration_tick == 420);
 }
 
+/// The retired `uncapped_experience` is refused where it disagrees with `want_experience_cap`, and taken where it agrees
+/// (SettingsTest.java:75-87).
+#[test]
+fn the_retired_uncapped_experience_key_is_refused_where_it_disagrees() {
+    for (uncapped, cap) in [("true", Some("true")), ("false", Some("false")), ("false", None)] {
+        let mut pairs = vec![("uncapped_experience", uncapped)];
+        pairs.extend(cap.map(|c| ("want_experience_cap", c)));
+        let e = settings(&pairs).err().unwrap_or_else(|| panic!("{pairs:?}: taken"));
+        assert!(e.starts_with("uncapped_experience is gone") && e.contains("want_experience_cap"), "{e}");
+    }
+    for pairs in [
+        &[("uncapped_experience", "true"), ("want_experience_cap", "false")][..],
+        &[("uncapped_experience", "TRUE")],
+        &[("uncapped_experience", "false"), ("want_experience_cap", "true")],
+    ] {
+        assert!(settings(pairs).is_ok(), "{pairs:?}");
+    }
+}
+
 #[test]
 fn a_census_reads_back_what_it_wrote() {
     let instances = vec![

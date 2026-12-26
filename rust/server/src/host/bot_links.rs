@@ -157,6 +157,7 @@ impl Hooks for WorldHooks {
 struct Told {
     world: Arc<World>,
     controls: Arc<Mutex<MapControls>>,
+    maps: Arc<MapLinks>,
 }
 
 impl BotWorld for Told {
@@ -178,6 +179,10 @@ impl BotWorld for Told {
 
     fn taken_over(&self, hash: i64, elsewhere: bool) {
         with_controls(&self.controls, |c| c.taken_over(hash, elsewhere));
+    }
+
+    fn map_session(&self, s: crate::social::map_session::MapSession) {
+        self.maps.session(s);
     }
 }
 
@@ -229,6 +234,19 @@ impl BotTransports {
     pub fn close(&self) {
         let all: Vec<_> = self.by_endpoint.lock().unwrap_or_else(PoisonError::into_inner).drain().collect();
         for (_, (t, _)) in all {
+            t.close();
+        }
+    }
+
+    /// The transports of `realm` closed, its worlds stopped, their endpoints taken off the process's ports: the next
+    /// world of the realm makes its own.
+    pub fn close_realm(&self, realm: &str) {
+        let of: Vec<_> = {
+            let mut by = self.by_endpoint.lock().unwrap_or_else(PoisonError::into_inner);
+            let keys: Vec<_> = by.keys().filter(|(r, _)| r == realm).cloned().collect();
+            keys.into_iter().filter_map(|k| by.remove(&k)).collect()
+        };
+        for (t, _) in of {
             t.close();
         }
     }
@@ -288,7 +306,7 @@ impl BotLinks {
         };
         let world = transport.attach(Arc::new(hooks), sink, ordinals);
         world.public_clients_only(public_only);
-        let told = Told { world: world.clone(), controls: maps.controls(&world) };
+        let told = Told { world: world.clone(), controls: maps.controls(&world), maps: maps.clone() };
         inbox.add(Item::Call(Box::new(move |server, _| {
             server.world.bot_transport = Some(Box::new(told));
         })));

@@ -33,8 +33,8 @@ class GroundItemCrowdTest {
     private static Player viewer(GameWorld world, int i) {
         Player p = TestWorld.player(world, "crowd" + i, i, 690 + i % 6, 521 + (i / 6) % 6);
         // A client's limits: with none, an item over the limit 0 is invisible to it (GroundItem.java:156-157).
-        p.profile = fastrsc.server.protocol.ClientProfile.of(10010,
-                new fastrsc.server.protocol.ClientProfile.LoginLimits(1289, 793, 1188, 213, 228, 40, false), false);
+        p.profile = ViewProfiles.everyGroundItem(fastrsc.server.protocol.ClientProfile.of(10010,
+                new fastrsc.server.protocol.ClientProfile.LoginLimits(1289, 793, 1188, 213, 228, 40, false), false));
         return p;
     }
 

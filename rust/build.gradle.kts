@@ -366,39 +366,26 @@ tasks.check {
     dependsOn(cargoTest, cargoClippy, cargoFmtCheck, wasmCheck)
 }
 
-// The deployment's binaries as the box runs them, into build/deployment/: the worlds' process, a world on its own and
-// the operator's tools, built with the workspace's `deploy` profile (Cargo.toml: whole-program optimised) for the box's
-// CPU, -Pfastrsc.deploy.cpu (rustc's target-cpu, skylake by default: the production host's i5-6600K), `native` for
-// this machine's or `x86-64` for any. A binary started on a CPU without what it was built for refuses to start
-// (daemon/src/cpu.rs). A deployment's build runs it on the runners (gh-check full --fetch rust/build/deployment
-// :rust:deploymentBinaries).
-// Each runs on jemalloc, its heap profile sampled every 512 KiB (prof:true, lg_prof_sample:19) and its purging on a
-// thread of its own (background_thread), the configuration baked in; and with frame pointers, for a sampling profiler's
-// stacks. The flags go through cargo's --config, whose list joins .cargo/config.toml's (a RUSTFLAGS variable would
-// replace it). bot-lang-rs/build.gradle.kts builds fastrsc-deployment-hosted, the box's fastrsc-deployment, the same way.
+// The deployment's process, fastrsc-deployment, as a box runs it, into build/deployment-process/: built with the
+// workspace's `deploy` profile (Cargo.toml) for the box's CPU, -Pfastrsc.deploy.cpu (rustc's target-cpu, skylake by
+// default: the production host's i5-6600K), `native` for this machine's or `x86-64` for any. A binary started on a CPU
+// without what it was built for refuses to start (daemon/src/cpu.rs). It runs on jemalloc, its heap profile sampled
+// every 512 KiB (prof:true, lg_prof_sample:19) and its purging on a thread of its own (background_thread), the
+// configuration baked in; and with frame pointers, for a sampling profiler's stacks. The flags go through cargo's
+// --config, whose list joins .cargo/config.toml's (a RUSTFLAGS variable would replace it).
+// bot-lang-rs/build.gradle.kts's deploymentHosted builds fastrsc-deployment-hosted, the process with the hosted engine in
+// it, the same way: a deployment that runs hosted bots runs that one in this one's place.
 val deployCpu = providers.gradleProperty("fastrsc.deploy.cpu").getOrElse("skylake")
 val deployMallocConf = "prof:true,lg_prof_sample:19,background_thread:true"
-val deploymentDir = layout.buildDirectory.dir("deployment")
-val deploymentBins = mapOf(
-    "fastrsc-daemon" to listOf(
-        "fastrsc-deployment", "fastrsc-server", "fastrsc-client-pointers", "audit-tool", "crash-tool", "inbound-tool",
-        "rsa-key-tool", "data-root-tool", "npc-spawns-tool", "sleepword-bake",
-    ),
-    "fastrsc-importer" to listOf("fastrsc-import"),
-    "fastrsc-frec" to listOf("fastrsc-frec", "fastrsc-ctl"),
-)
-tasks.register<Exec>("deploymentBinaries") {
-    description = "the deployment's binaries, built for the box's CPU (-Pfastrsc.deploy.cpu) into build/deployment"
+val deploymentProcessDir = layout.buildDirectory.dir("deployment-process")
+tasks.register<Exec>("deploymentProcess") {
+    description = "the deployment's process, fastrsc-deployment, built for the box's CPU (-Pfastrsc.deploy.cpu)"
     group = "build"
     dependsOn(rustToolchain)
     workingDir = projectDir
-    val bins = deploymentBins.flatMap { (p, bs) -> listOf("-p", p) + bs.flatMap { listOf("--bin", it) } }
-    // The admin's binaries are behind its features.
-    val admin = listOf("-p", "fastrsc-admin", "--features", "fastrsc-admin/api-bin,fastrsc-admin/cli",
-        "--bin", "fastrsc-accounts", "--bin", "fastrsc-users", "--bin", "fastrsc-admin-api")
-    commandLine(listOf("cargo", "build", "--locked", "--profile", "deploy") + bins + admin +
-        listOf("--features", "fastrsc-daemon/jemalloc", "--config",
-            "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$deployCpu\", \"-C\", \"force-frame-pointers=yes\"]"))
+    commandLine("cargo", "build", "--locked", "--profile", "deploy", "-p", "fastrsc-daemon", "--bin", "fastrsc-deployment",
+        "--features", "fastrsc-daemon/jemalloc", "--config",
+        "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$deployCpu\", \"-C\", \"force-frame-pointers=yes\"]")
     environment("JEMALLOC_SYS_WITH_MALLOC_CONF", deployMallocConf)
     inputs.property("cpu", deployCpu)
     inputs.property("mallocConf", deployMallocConf)
@@ -406,21 +393,108 @@ tasks.register<Exec>("deploymentBinaries") {
     inputs.files("../backbone/src/main/resources/fastrsc/backbone/db")
         .withPropertyName("migrations").withPathSensitivity(PathSensitivity.RELATIVE)
     fastrsc.gradle.Cargo.workspace(this)
-    outputs.dir(deploymentDir)
+    outputs.dir(deploymentProcessDir)
+    outputs.cacheIf { true }
+    val target = providers.environmentVariable("CARGO_TARGET_DIR")
+        .map { File(it) }.getOrElse(rootProject.file("target"))
+    val out = deploymentProcessDir.get().asFile
+    doLast {
+        out.deleteRecursively()
+        out.mkdirs()
+        target.resolve("deploy/fastrsc-deployment").copyTo(out.resolve("fastrsc-deployment"))
+        out.resolve("fastrsc-deployment").setExecutable(true)
+    }
+}
+
+// The deployment's released binaries, in one cargo build: into build/deployment/, the operator commands the box runs
+// beside the process (fastrsc-ctl, fastrsc-frec, crash-tool, inbound-tool, fastrsc-users); into
+// build/deployment-released/, what the deployment's build runs or ships apart: the website (rust/web's fastrsc-web,
+// web's rustWeb), the map bakes' tools (rust/realm-bake's realm-bake and planner-inputs, rust/map-bake's world3d-bake,
+// web's -Pfastrsc.mapBake.tool=rust) and the bakes' spawns (npc-spawns-tool, server's npcSpawns). The other tools are
+// built where they are run (docs/deploy.md). One build is one resolution of the packages' features, so the crates they
+// share (the server's, the content's) compile once. Built with the release profile for any x86-64, on the system's
+// allocator: none is profiled or runs a world, so none takes the process's whole-program optimisation, CPU, allocator,
+// frame pointers or full debug information. tools/checks/quick.tsv names the task, so the checks' cargo cache holds its
+// packages' builds.
+val deploymentDir = layout.buildDirectory.dir("deployment")
+val deploymentReleasedDir = layout.buildDirectory.dir("deployment-released")
+val deploymentBins = mapOf(
+    "fastrsc-daemon" to listOf("crash-tool", "inbound-tool"),
+    "fastrsc-frec" to listOf("fastrsc-frec", "fastrsc-ctl"),
+)
+val deploymentReleasedBins = mapOf(
+    "fastrsc-web" to listOf("fastrsc-web"),
+    "fastrsc-realm-bake" to listOf("realm-bake", "planner-inputs"),
+    "fastrsc-map-bake" to listOf("world3d-bake"),
+    "fastrsc-daemon" to listOf("npc-spawns-tool"),
+)
+tasks.register<Exec>("deploymentBinaries") {
+    description = "the deployment's operator commands, website and bake tools, built released into build/deployment and " +
+        "build/deployment-released"
+    group = "build"
+    dependsOn(rustToolchain)
+    workingDir = projectDir
+    val bins = (deploymentBins.keys + deploymentReleasedBins.keys).distinct().flatMap { p ->
+        listOf("-p", p) + (deploymentBins[p].orEmpty() + deploymentReleasedBins[p].orEmpty()).flatMap { listOf("--bin", it) }
+    }
+    // fastrsc-users is behind the admin's cli feature.
+    val admin = listOf("-p", "fastrsc-admin", "--features", "fastrsc-admin/cli", "--bin", "fastrsc-users")
+    // Line tables, as a backtrace needs: the release profile's full debug information doubles these builds' links.
+    commandLine(listOf("cargo", "build", "--locked", "--release", "--config", "profile.release.debug=\"line-tables-only\"") +
+        bins + admin)
+    inputs.files(crates).withPropertyName("crates").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The backbone's resources, which the crates include (the migrations, the admin's API).
+    inputs.files("../backbone/src/main/resources/fastrsc/backbone")
+        .withPropertyName("backboneResources").withPathSensitivity(PathSensitivity.RELATIVE)
+    fastrsc.gradle.Cargo.workspace(this)
+    outputs.dir(deploymentDir).withPropertyName("tools")
+    outputs.dir(deploymentReleasedDir).withPropertyName("released")
     outputs.cacheIf { true }
     val target = providers.environmentVariable("CARGO_TARGET_DIR")
         .map { File(it) }.getOrElse(rootProject.file("target"))
     val out = deploymentDir.get().asFile
-    val names = deploymentBins.values.flatten() + listOf("fastrsc-accounts", "fastrsc-users", "fastrsc-admin-api")
+    val released = deploymentReleasedDir.get().asFile
+    val names = deploymentBins.values.flatten() + "fastrsc-users"
+    val releasedNames = deploymentReleasedBins.values.flatten()
+    doLast {
+        for ((dir, ns) in listOf(out to names, released to releasedNames)) {
+            dir.deleteRecursively()
+            dir.mkdirs()
+            for (n in ns) {
+                target.resolve("release/$n").copyTo(dir.resolve(n))
+                dir.resolve(n).setExecutable(true)
+            }
+        }
+    }
+}
+
+// The stress client (rust/load's fastrsc-stress), built as the deployment's binaries are, into build/stress/: it runs
+// on the box beside the worlds, outside the deployment (gh-check full --fetch rust/build/stress :rust:stressBinary).
+val stressDir = layout.buildDirectory.dir("stress")
+tasks.register<Exec>("stressBinary") {
+    description = "the stress client, built for the box's CPU (-Pfastrsc.deploy.cpu) into build/stress"
+    group = "build"
+    dependsOn(rustToolchain)
+    workingDir = projectDir
+    commandLine(listOf("cargo", "build", "--locked", "--profile", "deploy", "-p", "fastrsc-load", "--bin",
+        "fastrsc-stress", "--features", "fastrsc-daemon/jemalloc", "--config",
+        "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$deployCpu\", \"-C\", \"force-frame-pointers=yes\"]"))
+    environment("JEMALLOC_SYS_WITH_MALLOC_CONF", deployMallocConf)
+    inputs.property("cpu", deployCpu)
+    inputs.property("mallocConf", deployMallocConf)
+    inputs.files(crates).withPropertyName("crates").withPathSensitivity(PathSensitivity.RELATIVE)
+    fastrsc.gradle.Cargo.workspace(this)
+    outputs.dir(stressDir)
+    outputs.cacheIf { true }
+    val target = providers.environmentVariable("CARGO_TARGET_DIR")
+        .map { File(it) }.getOrElse(rootProject.file("target"))
+    val out = stressDir.get().asFile
     val cpu = deployCpu
-    val mallocConf = deployMallocConf
     doLast {
         out.deleteRecursively()
         out.mkdirs()
-        for (n in names) {
-            target.resolve("deploy/$n").copyTo(out.resolve(n))
-            out.resolve(n).setExecutable(true)
-        }
-        out.resolve("BUILD").writeText("cpu=$cpu\nprofile=deploy\nallocator=jemalloc $mallocConf\nframe-pointers=yes\n")
+        target.resolve("deploy/fastrsc-stress").copyTo(out.resolve("fastrsc-stress"))
+        out.resolve("fastrsc-stress").setExecutable(true)
+        out.resolve("BUILD").writeText("cpu=$cpu\nprofile=deploy\nallocator=jemalloc\nframe-pointers=yes\n")
     }
 }

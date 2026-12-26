@@ -11,7 +11,7 @@
 //! - Each write checks the sender's world instance is still up, under the same row lock the reaper takes, so a world
 //!   declared down can never write again.
 
-use super::endpoint::{Bus, Delivery, Endpoint, Log, Mode, Snapshot};
+use super::endpoint::{Bug, Bus, Delivery, Endpoint, Log, Mode, Snapshot};
 use super::message::{EVERY_WORLD, Key, Message, WORLD_DOWN};
 use crate::database::Database;
 use crate::outage::Outage;
@@ -275,23 +275,35 @@ struct Inner {
 
 type Job = Box<dyn FnOnce() + Send>;
 
-/// A single-thread executor: its jobs run in the order given.
+/// A single-thread executor: its jobs run in the order given. A job that panics is a programming bug: what it held
+/// is answered as failed (its completers dropped), the world fails fast through `bug`, and the jobs after it still
+/// run, its stop's among them.
 struct Worker {
     jobs: Mutex<Option<Sender<Job>>>,
+    bug: Arc<Mutex<Option<Bug>>>,
 }
 
 impl Worker {
     fn start(name: String) -> Worker {
         let (send, receive) = channel::<Job>();
+        let bug: Arc<Mutex<Option<Bug>>> = Arc::default();
+        let told = bug.clone();
+        let thread = name.clone();
         std::thread::Builder::new()
             .name(name)
             .spawn(move || {
                 while let Ok(job) = receive.recv() {
-                    job();
+                    if let Err(panic) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)) {
+                        let why = format!("a panic on the {thread}: {}", fastrsc_server::fault::panic_message(&*panic));
+                        match lock(&told).clone() {
+                            Some(bug) => bug(why),
+                            None => eprintln!("ALERT a programming bug off the game thread: {why}"),
+                        }
+                    }
                 }
             })
             .expect("a bus writer's thread");
-        Worker { jobs: Mutex::new(Some(send)) }
+        Worker { jobs: Mutex::new(Some(send)), bug }
     }
 
     /// Runs `job` after every job before it; false when the worker is shut down.
@@ -613,6 +625,10 @@ impl Endpoint for PgEndpoint {
         self.inner.read_outage.log(log);
     }
 
+    fn fails_fast_by(&self, bug: Bug) {
+        *lock(&self.writer.bug) = Some(bug);
+    }
+
     fn arrived(&self) -> Vec<Delivery> {
         let i = &self.inner;
         let now = (i.nanos)();
@@ -696,5 +712,32 @@ impl Endpoint for PgEndpoint {
     fn close(&self) {
         self.inner.closed.store(true, Ordering::SeqCst);
         self.writer.shutdown();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_writer_job_that_panics_fails_the_world_fast_and_the_writer_goes_on() {
+        let worker = Worker::start("bus writer 9".to_string());
+        let (bugs, found) = channel::<String>();
+        let bugs = Mutex::new(bugs);
+        *lock(&worker.bug) = Some(Arc::new(move |why| lock(&bugs).send(why).expect("the test waits")));
+        let (done, flushed) = Completion::<()>::pair();
+        assert!(worker.execute(Box::new(move || {
+            let _done = done;
+            panic!("a programming bug in a write");
+        })));
+        assert!(flushed.join().is_err(), "what the job held answered failed");
+        assert_eq!(
+            Ok("a panic on the bus writer 9: a programming bug in a write".to_string()),
+            found.recv_timeout(Duration::from_secs(30))
+        );
+        let (done, flushed) = Completion::<()>::pair();
+        assert!(worker.execute(Box::new(move || done.complete(Ok(())))), "the writer takes jobs after it");
+        assert!(flushed.join().is_ok());
+        worker.shutdown();
     }
 }

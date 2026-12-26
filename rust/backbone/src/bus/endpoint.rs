@@ -43,6 +43,9 @@ pub enum Delivery {
     Resync(Snapshot),
 }
 
+/// What a world does with a programming bug found off its game thread: its fail-fast.
+pub type Bug = Arc<dyn Fn(String) + Send + Sync>;
+
 /// One world's place on the bus.
 pub trait Endpoint: Send + Sync {
     fn world(&self) -> i32;
@@ -77,6 +80,9 @@ pub trait Endpoint: Send + Sync {
 
     /// Where the background writer and reader log their failures; a bus with neither logs nothing.
     fn log(&self, _log: Log) {}
+
+    /// The world's fail-fast, for a panic in the background writer's work; a bus without one has none to report.
+    fn fails_fast_by(&self, _bug: Bug) {}
 
     /// The id of the last message this endpoint has read off a bus in the database; -1 on a bus with none.
     fn read_through(&self) -> i64 {

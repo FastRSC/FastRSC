@@ -1,6 +1,7 @@
 //! The staff orders another world or a tool sends, as this world takes them at its tick boundary
 //! (`GameServer.staffOrder`): an account change of a player here or not here, a rename parked with this world, and
-//! an IP mute's lift of the players online its hold held.
+//! an IP mute's lift of the players online its hold held; and the boundary's other arrivals, a website session's
+//! news for the map links among them.
 
 #[path = "../../world/tests/common/mod.rs"]
 mod common;
@@ -9,7 +10,9 @@ use fastrsc_server::game_server::{self, Host, RENAME_BOUNCE_PAUSE_MS};
 use fastrsc_server::model::game_world::NoLog;
 use fastrsc_server::model::player::player::Force;
 use fastrsc_server::model::{Player, PlayerId};
+use fastrsc_server::net::BotWorld;
 use fastrsc_server::net::packet_filter::MemoryLists;
+use fastrsc_server::not_built::Mode;
 use fastrsc_server::persist::character_row::RowRef;
 use fastrsc_server::persist::character_store::{
     Account, AccountState, CharacterStore, Rename, Renamed, Renaming, UserFlags,
@@ -18,11 +21,12 @@ use fastrsc_server::persist::login_history::End;
 use fastrsc_server::persist::memory::MemoryStore;
 use fastrsc_server::persist::staff_index::Entry;
 use fastrsc_server::persist::{Completion, NewCharacter};
-use fastrsc_server::social::backbone::Backbone;
+use fastrsc_server::social::backbone::{Arrival, Backbone, LocalPlayers};
+use fastrsc_server::social::map_session::MapSession;
 use fastrsc_server::social::staff_order::{AccountChanged, RenameParked, StaffOrder, Told};
 use fastrsc_server::tick::WallClock;
 use fastrsc_server::{Fault, GameServer};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 struct NoClock;
@@ -331,4 +335,107 @@ fn a_rename_parked_straight_back_is_asked_again_once_a_pause() {
     }
     server.tick().expect("a tick");
     assert_eq!(2, store.renames.lock().unwrap().len(), "asked again past the pause");
+}
+
+/// What the deployment's other worlds sent, handed out one at a time at the tick boundary, and how many boundaries
+/// ended.
+#[derive(Default, Clone)]
+struct Arrivals {
+    queue: Arc<Mutex<VecDeque<Arrival>>>,
+    ends: Arc<Mutex<usize>>,
+}
+
+impl Backbone for Arrivals {
+    fn account(&self, _username: &str) -> Option<Account> {
+        None
+    }
+
+    fn put(&mut self, _a: Account) {}
+
+    fn renamed(&mut self, _former_name: &str, _now: Account) {}
+
+    fn next_private_message(&mut self) -> i32 {
+        0
+    }
+
+    fn boundary_next(&mut self, _local: &dyn LocalPlayers) -> Option<Arrival> {
+        self.queue.lock().unwrap().pop_front()
+    }
+
+    fn boundary_end(&mut self, _local: &dyn LocalPlayers) -> Result<(), Fault> {
+        *self.ends.lock().unwrap() += 1;
+        Ok(())
+    }
+}
+
+/// A bot transport whose map links keep each session's news handed to them.
+struct MapLinks(Arc<Mutex<Vec<MapSession>>>);
+
+impl BotWorld for MapLinks {
+    fn tick_started(&self) {}
+
+    fn flush_point(&self) {}
+
+    fn joined(&self, _hash: i64) {}
+
+    fn left(&self, _hash: i64) {}
+
+    fn taken_over(&self, _hash: i64, _elsewhere: bool) {}
+
+    fn map_session(&self, s: MapSession) {
+        self.0.lock().unwrap().push(s);
+    }
+}
+
+/// bob's staff index entry moved to robert: an arrival after the one under test, which the boundary still applies.
+fn bob_renamed(server: &mut GameServer) -> Arrival {
+    server.world.staff_index.put(entry(4, "bob"));
+    let mut a = changed(state("robert", 4, 2, 0), false, false);
+    a.previous_name = Some("bob".to_string());
+    Arrival::Staff(StaffOrder::AccountChanged(a))
+}
+
+/// A website sign-out reaches the world's map links (GameServer.java:722), and the boundary's other arrivals and its
+/// end still run.
+#[test]
+fn a_website_sign_out_ends_its_map_links_and_the_boundary_goes_on() {
+    let Some((mut server, _)) = boot(Arc::new(Store::default())) else { return };
+    let signed_out = MapSession { key: "s-one".to_string(), ended: true, at_ms: 1_750_000_000_000 };
+    let arrivals = Arrivals::default();
+    let after = bob_renamed(&mut server);
+    arrivals.queue.lock().unwrap().extend([Arrival::MapSession(signed_out.clone()), after]);
+    server.world.social.backbone = Box::new(arrivals.clone());
+    let sessions = Arc::new(Mutex::new(Vec::new()));
+    server.world.bot_transport = Some(Box::new(MapLinks(sessions.clone())));
+    server.tick().expect("the tick");
+    assert_eq!(vec![signed_out], *sessions.lock().unwrap());
+    assert!(server.world.staff_index.lower_equals("robert").is_some(), "the arrival after it applied");
+    assert_eq!(1, *arrivals.ends.lock().unwrap(), "the boundary's end ran");
+}
+
+/// A world without a bot transport has no map links: the news does nothing there (SharedBackbone.java:81).
+#[test]
+fn a_website_sign_out_does_nothing_on_a_world_without_map_links() {
+    let Some((mut server, _)) = boot(Arc::new(Store::default())) else { return };
+    let arrivals = Arrivals::default();
+    let rescoped = MapSession { key: "s-two".to_string(), ended: false, at_ms: 1_750_000_000_000 };
+    arrivals.queue.lock().unwrap().push_back(Arrival::MapSession(rescoped));
+    server.world.social.backbone = Box::new(arrivals.clone());
+    server.tick().expect("the tick");
+    assert_eq!(1, *arrivals.ends.lock().unwrap());
+}
+
+/// Live, an arrival whose path is not built is contained alone: the next arrival and the boundary's end still run.
+#[test]
+fn a_live_world_contains_an_arrival_not_built_and_goes_on() {
+    let Some((mut server, _)) = boot(Arc::new(Store::default())) else { return };
+    server.world.not_built = Mode::Contain;
+    let arrivals = Arrivals::default();
+    let after = bob_renamed(&mut server);
+    arrivals.queue.lock().unwrap().extend([Arrival::Fault(Fault::not_built("an arrival")), after]);
+    server.world.social.backbone = Box::new(arrivals.clone());
+    server.tick().expect("the tick");
+    assert!(server.world.staff_index.lower_equals("robert").is_some(), "the arrival after it applied");
+    assert_eq!(1, *arrivals.ends.lock().unwrap(), "the boundary's end ran");
+    assert_eq!(1, server.world.metrics.not_built_count(), "counted as contained");
 }

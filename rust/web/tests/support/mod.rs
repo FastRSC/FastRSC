@@ -127,6 +127,7 @@ pub fn links(game: &str, realms: &[&str]) -> Links {
     Links {
         game: Arc::new(GameSite::new(
             game.to_string(),
+            game.to_string(),
             realms.iter().map(|r| r.to_string()).collect(),
             Box::new(move |realm| t.site(realm).ok()),
             Box::new(nano_time),

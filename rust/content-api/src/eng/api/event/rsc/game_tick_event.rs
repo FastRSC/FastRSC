@@ -134,7 +134,8 @@ struct Content {
     descriptor: String,
     /// `madeFor`: the player whose script, or whose event, made this one. What it hands over is that player's, and the
     /// two sides are saved together (docs/item-integrity.md §14),
-    /// a deliberate deviation (design §2, D-handovers-saved-together).
+    /// a deliberate deviation (design §2, D-handovers-saved-together). The engine's event holds the player's object
+    /// while it is in the store (`GameEvent::made_for`), so the player is there for the run once it has left the world.
     made_for: Option<PlayerId>,
     /// `pluginStream`.
     plugin: Option<StreamId>,
@@ -293,7 +294,7 @@ pub(crate) fn make<F: HandleType + 'static>(
         if let Some(MobRef::Player(p)) = owner {
             event = event.of_player(w.player(p).username_hash);
         }
-        w.events.make(event)
+        w.events.make(event.made_for(made_for))
     });
     made.id.set(Some(id));
     Ok(this)

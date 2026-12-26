@@ -1,10 +1,12 @@
 //! `HostedEndpoints`: the signed-in user's bot script files and hosted bots (docs/hosted-engine.md §12): the files the
 //! lab syncs (`ScriptFiles`, each change naming the version it was made on), and their characters' bots
 //! (`HostedBots`), each assigned a script the website compiles from their files ([`BotCompiler`]) and started or
-//! stopped. A user's writes of files are held to [`FILE_WRITES`] a minute and their compiles to [`COMPILES`], past
-//! which 429 `rate_limited`; nothing changes under View as. A deliberate deviation (design §2, D-hosted-engine).
+//! stopped, and compiled again as the files change ([`HostedUpdates`]). A user's writes of files are held to
+//! [`FILE_WRITES`] a minute and their assigns' compiles to [`COMPILES`], past which 429 `rate_limited`; nothing changes
+//! under View as. A deliberate deviation (design §2, D-hosted-engine).
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use fastrsc_admin::accounts::{MapPolicy, MapSession};
@@ -17,6 +19,8 @@ use sha2::{Digest, Sha256};
 use crate::backend::Backend;
 use crate::bot_compiler::BotCompiler;
 use crate::hosted_migrations::HostedMigrations;
+pub use crate::hosted_updates::EXAMPLES;
+use crate::hosted_updates::{Examples, HostedUpdates};
 use crate::http::{Entity, Failure, Reply, Request, Site, bind, date};
 use crate::logger::Logger;
 use crate::map::map_settings::MapSettings;
@@ -30,8 +34,6 @@ use crate::staff_errors::{self, Error};
 pub const FILE_WRITES: i32 = 240;
 /// A user's compiles a minute.
 pub const COMPILES: i32 = 12;
-/// The lab's examples' folder: a script there is a shipped one, which the user's files never hold.
-pub const EXAMPLES: &str = "examples/";
 
 pub struct HostedEndpoints {
     backend: Arc<Backend>,
@@ -40,6 +42,7 @@ pub struct HostedEndpoints {
     map: Arc<MapSettings>,
     compiler: Arc<BotCompiler>,
     migrations: Arc<HostedMigrations>,
+    updates: Arc<HostedUpdates>,
     writes: PerUser,
     compiles: PerUser,
     /// `StaffErrors`' log.
@@ -47,19 +50,39 @@ pub struct HostedEndpoints {
 }
 
 impl HostedEndpoints {
-    /// Starts the migrations of the files of an earlier bot API ([`HostedMigrations`]), `migrations_log` theirs.
+    /// Starts the migrations of the files of an earlier bot API ([`HostedMigrations`]), `migrations_log` theirs, then
+    /// the bots' updates as their files change ([`HostedUpdates`], `updates_log` theirs); the examples are those among
+    /// the website's resources, `classpath` the directory holding them.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         site: &SiteSettings,
         backend: Arc<Backend>,
         auth: Arc<StaffAuth>,
         policy: MapPolicy,
         map: Arc<MapSettings>,
+        classpath: &Path,
         migrations_log: Logger,
+        updates_log: Logger,
         errors_log: Logger,
     ) -> HostedEndpoints {
         let compiler = Arc::new(BotCompiler::new(site.hosted.clone()));
-        let migrations = Arc::new(HostedMigrations::new(Arc::clone(&backend), Arc::clone(&compiler), migrations_log));
-        migrations.start(site.hosted.compiler.is_some());
+        let updates = Arc::new(HostedUpdates::new(
+            Arc::clone(&backend),
+            Arc::clone(&compiler),
+            Examples::of(classpath),
+            updates_log,
+        ));
+        let migrations = Arc::new(HostedMigrations::new(
+            Arc::clone(&backend),
+            Arc::clone(&compiler),
+            Arc::clone(&updates),
+            migrations_log,
+        ));
+        let compiles = site.hosted.compiler.is_some();
+        if compiles {
+            updates.start();
+        }
+        migrations.start(compiles);
         HostedEndpoints {
             backend,
             auth,
@@ -67,6 +90,7 @@ impl HostedEndpoints {
             map,
             compiler,
             migrations,
+            updates,
             writes: PerUser::new(FILE_WRITES),
             compiles: PerUser::new(COMPILES),
             errors_log,
@@ -75,6 +99,10 @@ impl HostedEndpoints {
 
     pub fn migrations(&self) -> &Arc<HostedMigrations> {
         &self.migrations
+    }
+
+    pub fn updates(&self) -> &Arc<HostedUpdates> {
+        &self.updates
     }
 
     /// The routes, in the class's order.
@@ -146,7 +174,8 @@ impl HostedEndpoints {
     /// A file written: `{"path", "text", "base", "api"}`, `base` the version it was made on, 0 for a new file, and
     /// `api` the bot API version it is written for, the current one unless given; answers the file as
     /// `/api/me/scripts` lists it, its new version. 409 `stale` with the `version` it has for a base it no longer has;
-    /// 413 `too_big` past a cap.
+    /// 413 `too_big` past a cap. Each change of a file brings the user's bots compiled from it up to date after the
+    /// answer ([`HostedUpdates::saved`]).
     fn write(&self, request: &mut Request) -> Result<Reply, Failure> {
         let raw = bind::json_body(request)?;
         let p = bind::required_record(raw.as_ref())?;
@@ -159,6 +188,7 @@ impl HostedEndpoints {
             let f = self
                 .backend
                 .call(|op| op.accounts().scripts().write(s.user_id, path.as_deref(), text.as_deref(), base, api))?;
+            self.updates.saved(s.user_id);
             Ok(ok(records::script_file(&f)))
         })()
         .map_err(|e| self.fail(e))
@@ -177,6 +207,7 @@ impl HostedEndpoints {
             let f = self
                 .backend
                 .call(|op| op.accounts().scripts().rename(s.user_id, from.as_deref(), to.as_deref(), base))?;
+            self.updates.saved(s.user_id);
             Ok(ok(records::script_file(&f)))
         })()
         .map_err(|e| self.fail(e))
@@ -192,6 +223,7 @@ impl HostedEndpoints {
             self.writes.take(s.user_id)?;
             let base = base_of(base)?;
             self.backend.call(|op| op.accounts().scripts().delete(s.user_id, path.as_deref(), base))?;
+            self.updates.saved(s.user_id);
             Ok(ok(Value::Object(Vec::new())))
         })()
         .map_err(|e| self.fail(e))
@@ -212,7 +244,7 @@ impl HostedEndpoints {
     }
 
     /// One of the user's bots: `{"realm", "character", "world", "entry", "files": {path: version}, "program",
-    /// "running", "generation", "state", "reason", "stateMs", "api", "behind"}`; 404 for none.
+    /// "running", "generation", "state", "reason", "stateMs", "api", "updateError", "lastStatus"}`; 404 for none.
     fn bot(&self, request: &mut Request) -> Result<Reply, Failure> {
         let (realm, name) = (var(request, "realm"), var(request, "name"));
         (|| {
@@ -225,15 +257,15 @@ impl HostedEndpoints {
 
     /// The user's character `name` of `realm` assigned the script of their file `entry`, compiled from their files as
     /// they stand, each of an earlier bot API migrated first, to run on world `world`: `{"entry", "world"}`; answers
-    /// the bot. An entry in the lab's examples' folder ([`EXAMPLES`]) is a shipped script, whose `text` the request
-    /// carries as the lab shows it, compiled beside the user's files. 422 `compile` with its `errors`, each `{"file",
-    /// "at", "end", "message"}`, for a script that does not compile or a file a migration cannot rewrite; 503
-    /// `compiler_unavailable` while none can be run.
+    /// the bot. An entry in the lab's examples' folder ([`EXAMPLES`]) is a shipped script, compiled as this build ships
+    /// it beside the user's files. 422 `compile` with its `errors`, each `{"file", "at", "end", "message"}`, for a
+    /// script that does not compile or a file a migration cannot rewrite; 503 `compiler_unavailable` while none can be
+    /// run.
     fn assign(&self, request: &mut Request) -> Result<Reply, Failure> {
         let (realm, name) = (var(request, "realm"), var(request, "name"));
         let raw = bind::json_body(request)?;
         let p = bind::required_record(raw.as_ref())?;
-        let (entry, world, text) = (p.string("entry")?, p.int("world")?, p.string("text")?);
+        let (entry, world) = (p.string("entry")?, p.int("world")?);
         (|| {
             let s = writer(self.session(request)?)?;
             let (Some(entry), Some(world)) = (entry, world) else {
@@ -243,27 +275,23 @@ impl HostedEndpoints {
                 return Err(HostedRefused::of(400, hosted_refused::RULES, format!("not a file's path: {entry}")).into());
             }
             let example = entry.starts_with(EXAMPLES);
-            if example != text.is_some() {
-                let why = if example {
-                    "an example's assign carries its text"
-                } else {
-                    "only an example's assign carries its text"
-                };
-                return Err(HostedRefused::of(400, hosted_refused::RULES, why).into());
-            }
-            if example && text.as_ref().is_some_and(|t| t.len() > script_files::FILE_MOST as usize) {
-                return Err(HostedRefused::of(
-                    413,
-                    hosted_refused::TOO_BIG,
-                    format!("a file is at most {} bytes", script_files::FILE_MOST),
-                )
-                .into());
-            }
+            let shipped = if example {
+                match self.updates.examples().text(&entry) {
+                    Some(t) => Some(t),
+                    None => {
+                        return Err(
+                            HostedRefused::of(404, hosted_refused::NOT_FOUND, format!("no example {entry}")).into()
+                        );
+                    }
+                }
+            } else {
+                None
+            };
             self.backend.call(|op| op.accounts().hosted().check(s.user_id, &realm, &name, world))?;
             self.compiles.take(s.user_id)?;
             let mut all = self.backend.call(|op| op.accounts().scripts().all(s.user_id))?;
             all.retain(|(p, _)| !p.starts_with(EXAMPLES));
-            if let (true, Some(text)) = (example, text) {
+            if let Some(text) = shipped {
                 all.push((
                     entry.clone(),
                     script_files::Text {

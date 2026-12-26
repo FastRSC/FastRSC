@@ -372,6 +372,28 @@ impl Atlas {
         Some(Site { kind, name, start, targets: reachable, bank_tile: bank, to_bank: to, from_bank: back, rank })
     }
 
+    /// A fixed job's site (the stress client's): its players start at `start`, work `targets`, and bank at the bank
+    /// nearest `start` by path where `start` is on the ground floor and one is within reach; else they bank nowhere.
+    pub fn job_site(&mut self, kind: Kind, name: &str, start: i32, targets: Vec<Target>) -> Site {
+        let (x, y) = (grid::x(start), grid::y(start));
+        let ground = self.grid.inside(x, y);
+        let from = if ground { self.grid.nearest_standable(x, y, 3) } else { -1 };
+        let path = if from >= 0 { self.bank_path(from) } else { None };
+        let bank = path.as_ref().map_or(-1, |p| p[p.len() - 1]);
+        let to = path.as_ref().map(|p| self.grid.waypoints(p));
+        let back = path.as_ref().map(|p| self.grid.waypoints(&grid::reversed(p)));
+        Site {
+            kind,
+            name: name.to_string(),
+            start: if from >= 0 { from } else { start },
+            targets,
+            bank_tile: bank,
+            to_bank: to,
+            from_bank: back,
+            rank: 0,
+        }
+    }
+
     /// A standable tile next to a scenery tile.
     fn beside(&self, tile: i32) -> i32 {
         let x = grid::x(tile);

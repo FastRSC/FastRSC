@@ -65,3 +65,16 @@ impl fmt::Display for Fault {
         }
     }
 }
+
+/// What a panic's payload says: its message, the stack's end for [`crate::stack::Exhausted`], "a panic" for anything
+/// else.
+pub fn panic_message(panic: &(dyn std::any::Any + Send)) -> String {
+    panic
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()))
+        .or_else(|| {
+            panic.downcast_ref::<crate::stack::Exhausted>().map(|_| crate::stack::Exhausted::MESSAGE.to_string())
+        })
+        .unwrap_or_else(|| "a panic".to_string())
+}

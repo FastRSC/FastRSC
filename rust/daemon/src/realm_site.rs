@@ -83,8 +83,13 @@ pub fn settings(file: &Path) -> Result<SiteSettings, String> {
     SiteSettings::of(&p, file.parent().unwrap_or(Path::new(".")))
 }
 
-/// The routes over `worlds`, served on each of the process's WebSocket ports.
-pub fn serve(worlds: &Arc<Worlds>, c: &DeploymentConfig, settings: &SiteSettings) -> Result<(), String> {
+/// The routes over `worlds`, served on each of the process's WebSocket ports: the ports, which stay open while they
+/// are held, a realm's restart among it.
+pub fn serve(
+    worlds: &Arc<Worlds>,
+    c: &DeploymentConfig,
+    settings: &SiteSettings,
+) -> Result<Vec<Arc<Listener>>, String> {
     let realms = Arc::new(realms(c, settings)?);
     let links = settings.link_origin.as_ref().map(|origin| {
         let w = Arc::downgrade(worlds);
@@ -102,11 +107,11 @@ pub fn serve(worlds: &Arc<Worlds>, c: &DeploymentConfig, settings: &SiteSettings
             "WARN: no world has a WebSocket port: the world list, the realms' cards and the memory asks are not served"
         );
     }
-    for l in ports {
-        mount(&l, &service)?;
+    for l in &ports {
+        mount(l, &service)?;
         println!("the world list, the realms' cards and the memory asks on port {}", l.port());
     }
-    Ok(())
+    Ok(ports)
 }
 
 /// `service` served on `listener` for each path under [`PREFIXES`].

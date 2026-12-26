@@ -148,6 +148,15 @@ pub const TRADE_OFFER: i32 = 46;
 pub const TRADE_DECLINE: i32 = 230;
 pub const TRADE_CONFIRM: i32 = 104;
 pub const LOGOUT: i32 = 102;
+pub const USE_ITEM_ON_OBJECT: i32 = 115;
+pub const BANK_WITHDRAW: i32 = 22;
+pub const SHOP_BUY: i32 = 236;
+pub const SHOP_SELL: i32 = 221;
+pub const SLEEPWORD: i32 = 45;
+pub const COMMAND: i32 = 38;
+pub const PRIVATE_MESSAGE: i32 = 218;
+pub const REMOVE_IGNORE: i32 = 241;
+pub const ADD_DELAYED_IGNORE: i32 = 194;
 
 /// A walk (WalkRequest): the first waypoint, then each later one as a signed byte offset from it. `path` holds packed
 /// tiles (`y << 10 | x`), `from` to `to` exclusive.
@@ -191,6 +200,30 @@ pub fn drop(slot: i32, amount: i32, drop_x: bool) -> Vec<u8> {
 pub fn deposit(id: i32, amount: i32, notes: bool) -> Vec<u8> {
     let o = out().s(id).i(amount);
     if notes { o.b(0).done() } else { o.done() }
+}
+
+/// A withdrawal from the bank (PayloadCustomParser's WITHDRAW): the id, the amount, and the noted flag where the
+/// world has bank notes.
+pub fn withdraw(id: i32, amount: i32, notes: bool) -> Vec<u8> {
+    let o = out().s(id).i(amount);
+    if notes { o.b(0).done() } else { o.done() }
+}
+
+/// An inventory item used on the scenery at a tile: the tile, then the slot.
+pub fn use_on_object(x: i32, y: i32, slot: i32) -> Vec<u8> {
+    out().s(x).s(y).s(slot).done()
+}
+
+/// A shop's buy or sell: the item, the stock the client shows, the amount.
+pub fn shop_trade(id: i32, stock: i32, amount: i32) -> Vec<u8> {
+    out().s(id).s(stock).s(amount).done()
+}
+
+/// A string as the custom client writes one: its bytes, then a newline.
+pub fn line(s: &str) -> Vec<u8> {
+    let mut b = s.as_bytes().to_vec();
+    b.push(10);
+    b
 }
 
 /// A trade offer (PayloadCustomParser.java:793-808): the count, then each item's id, amount and noted flag.

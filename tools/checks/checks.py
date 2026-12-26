@@ -555,8 +555,9 @@ def all_projects(tree):
 
 
 # The tasks that install Rust's toolchain and targets, which every project that runs cargo names: naming one builds on
-# no code of its project.
-TOOLCHAIN_TASKS = (':launcher-rs:rustToolchain', ':bot-lang-rs:wasmTarget')
+# no code of its project. And the deployment's released Rust build, which web's and server's deployment tasks take
+# (rustWeb, the Rust bakes): none of them is part of a project's build, so naming it reaches nothing a check runs.
+TOOLCHAIN_TASKS = (':launcher-rs:rustToolchain', ':bot-lang-rs:wasmTarget', ':rust:deploymentBinaries')
 
 
 def project_graph(tree):
@@ -616,8 +617,9 @@ def test_reads(tree):
     return out
 
 
-# A crate no task of `build` builds: the deployment's hosted process, which only :bot-lang-rs:deploymentHosted does.
-CHECKLESS_CRATES = ('fastrsc-deployment-hosted',)
+# A crate whose tests one task of its project runs, which a change reaching the crate reaches alone, not the project's
+# whole build: the deployment's hosted process, built on the daemon and the server.
+CRATE_TASKS = {'fastrsc-deployment-hosted': ':bot-lang-rs:deploymentHostedTest'}
 # The crate folders whose files only the crate's own tests build, unless another crate includes them.
 CRATE_TEST_DIRS = ('tests/', 'benches/', 'examples/')
 CRATE_INCLUDE = re.compile(r'(?:#\[path\s*=\s*|include_str!\(\s*|include_bytes!\(\s*)"([^"]+)"')
@@ -689,7 +691,7 @@ def crates_reached(tree, paths):
         reached = {n} if own.startswith(CRATE_TEST_DIRS) else upward(n)
         for k, library in includes.get(p, ()):
             reached |= upward(k) if library else {k}
-        owners[p] = (d, reached - set(CHECKLESS_CRATES))
+        owners[p] = (d, reached)
     return dirs, owners
 
 
@@ -711,12 +713,16 @@ def affected(tree, paths):
     # file names, reach the projects that build on it too.
     hit, alone, why = set(), set(), {}
     crate_dirs, crate_paths = crates_reached(tree, paths)
-    rust_crates = set()
+    rust_crates, crate_tasks = set(), set()
     for p in paths:
         reached, mine_only = set(), set()
         if p in crate_paths:
             # A crate's file: the projects of the crates it reaches; of rust/'s, each crate's own tasks.
+            own_tasks = {CRATE_TASKS[n] for n in crate_paths[p][1] if n in CRATE_TASKS}
+            crate_tasks |= own_tasks
             for n in crate_paths[p][1]:
+                if n in CRATE_TASKS:
+                    continue
                 d = next(d for d, m in crate_dirs.items() if m == n)
                 o = owner(dirs, d)
                 if o == ':rust':
@@ -726,7 +732,7 @@ def affected(tree, paths):
                     reached.add(o)
             for q in users.get(':rust', ()) if rust_crates else ():
                 reached.add(q)
-            why[p] = ' '.join(sorted(reached | {f'{n} (crate)' for n in crate_paths[p][1]})) or 'nothing'
+            why[p] = ' '.join(sorted(reached | own_tasks | {f'{n} (crate)' for n in crate_paths[p][1]})) or 'nothing'
             for prefix, qs in extra.items():
                 if p == prefix or p.startswith(prefix + '/'):
                     mine_only.update(qs)
@@ -781,6 +787,8 @@ def affected(tree, paths):
             continue
         tasks.append(f'{p}:build')
         tasks.extend(EXTRA_TASKS.get(p, []))
+    # A crate's own task, unless its project's build, which checks it, is run.
+    tasks.extend(t for t in sorted(crate_tasks) if t.rpartition(':')[0] not in mine)
     return False, mine, tasks, why
 
 

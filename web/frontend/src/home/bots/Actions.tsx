@@ -14,7 +14,7 @@ import {
     type HostedBot,
     type ScriptFile,
 } from "./api";
-import {EXAMPLE_PATHS, exampleText, isExamplePath} from "./examples";
+import {EXAMPLE_PATHS} from "./examples";
 import {labHref, lineCol, scriptChoices, type ScriptChoice} from "./logic";
 import {ConfirmButton} from "../../ui/ConfirmButton";
 
@@ -57,12 +57,6 @@ function useErrorPlaces(errors: readonly CompileError[]): ReadonlyMap<CompileErr
     return places;
 }
 
-/** `entry` assigned to `name`'s bot of `realm` on `world`: an example's with its text, as the lab shows it. */
-export async function assign(realm: string, name: string, entry: string, world: number) {
-    const text = isExamplePath(entry) ? await exampleText(entry) : undefined;
-    return assignBot(realm, name, entry, world, text);
-}
-
 /**
  * A bot's script and world picked and assigned: the user's scripts, then the lab's examples, in a picker with a search
  * (`initialEntry` first chosen), and the realm's worlds; a script that does not compile lists its errors in the
@@ -100,7 +94,7 @@ export function AssignForm({
         setBusy(true);
         setErrors([]);
         setWhy("");
-        assign(realm.key, name, shownEntry, world).then(
+        assignBot(realm.key, name, shownEntry, world).then(
             (b) => {
                 setBusy(false);
                 onDone(b);
@@ -265,60 +259,6 @@ export function RunButtons({
                     onConfirm={() => run("remove")}
                 />
             )}
-        </span>
-    );
-}
-
-/**
- * A bot behind what its owner saved (its files changed since, or an earlier bot API): Update assigns its script again,
- * as it stands, on its world; a script that no longer compiles says so, its first error a link to the lab.
- */
-export function UpdateButton({bot, onBot, compact}: {bot: HostedBot; onBot: (b: HostedBot) => void; compact: boolean}) {
-    const [busy, setBusy] = useState(false);
-    const [why, setWhy] = useState<{text: string; file: string | null} | null>(null);
-    const update = () => {
-        setBusy(true);
-        setWhy(null);
-        assign(bot.realm, bot.character, bot.entry, bot.world).then(
-            (b) => {
-                setBusy(false);
-                onBot(b);
-            },
-            (e: unknown) => {
-                setBusy(false);
-                const first = compileErrors(e).at(0);
-                setWhy(
-                    first
-                        ? {text: `${first.file}: ${first.message}`, file: first.file}
-                        : {text: refusal(e), file: null},
-                );
-            },
-        );
-    };
-    return (
-        <span className="bt-run">
-            {why != null &&
-                (compact ? (
-                    <Tooltip content={why.text}>
-                        <span className="bt-refused bad" role="alert" aria-label={why.text}>
-                            <Icon name="alert" />
-                        </span>
-                    </Tooltip>
-                ) : (
-                    <span className="bt-refused bad" role="alert">
-                        {why.file != null ? (
-                            <a className="bt-err-at" href={labHref(why.file)}>
-                                {why.text}
-                            </a>
-                        ) : (
-                            why.text
-                        )}
-                    </span>
-                ))}
-            <button type="button" className={"btn" + (compact ? " sm" : "")} disabled={busy} onClick={update}>
-                {busy ? <span className="spin" aria-hidden /> : <PageIcon name="restart" size={14} />}
-                Update
-            </button>
         </span>
     );
 }

@@ -16,7 +16,7 @@ import {Popdown} from "../../ui/Popdown";
 import {follow} from "../router";
 import {SkFill} from "../Skeleton";
 import {useOnce} from "../useData";
-import {AssignForm, RunButtons, UpdateButton} from "./Actions";
+import {AssignForm, RunButtons} from "./Actions";
 import {LogList, StatusLines} from "./NoteViews";
 import {StatePill} from "./StatePill";
 import {
@@ -332,13 +332,10 @@ export const BotPage = memo(function BotPage({
                     <span>{reason}</span>
                 </div>
             )}
-            {bot?.behind && (
-                <div className="bt-fault warn bt-behind" role="status">
+            {bot != null && bot.updateError !== "" && (
+                <div className="bt-fault warn" role="status">
                     <Icon name="alert" />
-                    <span>Runs an older version of its script</span>
-                    {!readOnly && (
-                        <UpdateButton bot={bot} compact={false} onBot={(b) => hosted.patch(b.realm, b.character, b)} />
-                    )}
+                    <span>{bot.updateError}</span>
                 </div>
             )}
             {watched.denied && (

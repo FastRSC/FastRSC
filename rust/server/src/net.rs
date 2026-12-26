@@ -64,6 +64,10 @@ pub trait BotWorld {
     /// The session the map started for `hash` is logged out for a direct login of its character, here or with
     /// `elsewhere` on another world.
     fn taken_over(&self, hash: i64, elsewhere: bool);
+
+    /// A website session's news from the bus, for the map links of the world's transport
+    /// (`maps()::session`, GameServer.java:722).
+    fn map_session(&self, s: crate::social::map_session::MapSession);
 }
 
 /// One client connection, as the game thread uses it.

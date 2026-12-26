@@ -1,6 +1,7 @@
 package fastrsc.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -19,7 +20,8 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * The owners' watch of a realm's hosted bots ({@link HostedOwners}) on the deployment's Postgres: a page's login's bots
- * sent at once, as {@code /api/me/hosted} answers them, and again at each change of its user's rows, without a poll.
+ * sent at once, as {@code /api/me/hosted} answers them, and again at each change of its user's rows (a file's write
+ * among them, which the website compiles the bot again from), without a poll.
  * A deliberate deviation (design §2, D-hosted-engine).
  */
 class HostedOwnersTest {
@@ -87,9 +89,14 @@ class HostedOwnersTest {
         assertNull(ash.poll(500, TimeUnit.MILLISECONDS), "Ash's page hears nothing of Wren's bots");
 
         ok(f.send("PUT", "/api/me/scripts/file", WebFixture.MAPPER.writeValueAsString(Map.of("path", "main.ts", "text",
-                MAIN + "// more\n", "base", 1)), "Cookie", cookie));
-        JsonNode behind = next(wren);
-        assertEquals(true, behind.path("bots").path(0).path("behind").asBoolean(), "a file changed under the bot: " + behind);
+                MAIN.replace("idle()", "bot.walk(120, 650)"), "base", 1)), "Cookie", cookie));
+        JsonNode followed = next(wren);
+        while (followed.path("bots").path(0).path("files").path("main.ts").asLong() != 2) {
+            followed = next(wren);
+        }
+        assertNotEquals(running.path("bots").path(0).path("program").asString(), followed.path("bots").path(0).path("program").asString(),
+                "a file changed under the bot: its new program, the website compiling it again: " + followed);
+        assertEquals("", followed.path("bots").path(0).path("updateError").asString(), followed.toString());
 
         stop.run();
         f.query("UPDATE hosted_bots SET state = 'faulted', reason = 'x', state_at = now() RETURNING character_id");

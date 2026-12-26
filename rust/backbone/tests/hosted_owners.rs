@@ -25,7 +25,7 @@ use std::time::Duration;
 
 /// `{"bots": [Bot], "running"}` as Jackson writes it (`JsonMapper.writeValueAsString` of a `LinkedHashMap` holding a
 /// `List<HostedBots.Bot>` and a long), from the JVM.
-const JACKSON: &str = r#"{"bots":[{"realm":"radium","character":"Alice","world":1,"entry":"main.ts","files":{"main.ts":3,"a.ts":1},"program":"00ff","running":true,"generation":2,"state":"running","reason":"","stateMs":1234,"api":10,"behind":false,"lastStatus":"{\"md\":true,\"lines\":[]}"}],"running":1}"#;
+const JACKSON: &str = r#"{"bots":[{"realm":"radium","character":"Alice","world":1,"entry":"main.ts","files":{"main.ts":3,"a.ts":1},"program":"00ff","running":true,"generation":2,"state":"running","reason":"","stateMs":1234,"api":10,"updateError":"","lastStatus":"{\"md\":true,\"lines\":[]}"}],"running":1}"#;
 
 #[test]
 fn a_page_is_sent_as_the_jvms_mapper_writes_it() {
@@ -42,7 +42,7 @@ fn a_page_is_sent_as_the_jvms_mapper_writes_it() {
         reason: String::new(),
         state_ms: 1234,
         api: 10,
-        behind: false,
+        update_error: String::new(),
         last_status: Some("{\"md\":true,\"lines\":[]}".to_string()),
     };
     assert_eq!(JACKSON, hosted_owners::sent(&[b], 1).to_json());
@@ -141,14 +141,15 @@ fn a_page_is_sent_its_logins_bots_at_once_and_at_each_change_of_them_alone() {
     assert!(ash_q.recv_timeout(Duration::from_millis(500)).is_err(), "Ash's page hears nothing of Wren's bots");
 
     db.tx(|c| {
-        Ok(c.update(
-            &format!("INSERT INTO script_files (user_id, path, text, version, api) VALUES (?, 'main.ts', 'main changed', 2, {})", hosted_bots::API),
-            &[P::Long(user)],
-        )?)
+        Ok(c.update("UPDATE hosted_bots SET update_error = 'Your latest version of main.ts does not compile'", &[])?)
     })
-    .expect("a file changed");
-    let behind = next(&wren_q);
-    assert!(behind.path("bots").at(0).path("behind").as_boolean_or(false), "a file changed under the bot: {behind:?}");
+    .expect("the bot's latest version found not to compile");
+    let late = next(&wren_q);
+    assert_eq!(
+        "Your latest version of main.ts does not compile",
+        late.path("bots").at(0).path("updateError").as_string_or(""),
+        "{late:?}"
+    );
 
     stop();
     db.tx(|c| Ok(c.update("UPDATE hosted_bots SET state = 'faulted', reason = 'x', state_at = now()", &[])?))

@@ -63,7 +63,7 @@ pub struct Ctx<'a> {
     pub plan: &'a Plan,
     pub number: i32,
     levels: &'a [i32],
-    out: &'a mut BufWriter<TcpStream>,
+    out: &'a mut dyn Write,
     name: &'a str,
     traced: bool,
     /// The activity's label as of this tick, for the trace.
@@ -74,7 +74,36 @@ pub struct Ctx<'a> {
     pub act_is_idle: bool,
 }
 
-impl Ctx<'_> {
+impl<'a> Ctx<'a> {
+    /// A context for a client other than [`Client`] (the stress client's), writing its frames into `out`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        pop: &'a Population,
+        view: &'a mut View,
+        r: &'a mut SplittableRandom,
+        plan: &'a Plan,
+        number: i32,
+        levels: &'a [i32],
+        out: &'a mut dyn Write,
+        name: &'a str,
+        idle: bool,
+    ) -> Ctx<'a> {
+        Ctx {
+            pop,
+            view,
+            r,
+            plan,
+            number,
+            levels,
+            out,
+            name,
+            traced: false,
+            label: String::new(),
+            replacement: None,
+            act_is_idle: idle,
+        }
+    }
+
     /// The account's level in a skill, as seeded.
     pub fn level(&self, skill: &str) -> i32 {
         let i = self.pop.rules.skills.index(skill);
@@ -379,7 +408,8 @@ fn beat(ctx: &mut Ctx, now: i64, t: &mut Timers) -> io::Result<()> {
     Ok(())
 }
 
-fn parsed(opcode: i32) -> bool {
+/// Whether the view reads the frames of `opcode`; the rest are skipped unread.
+pub fn parsed(opcode: i32) -> bool {
     matches!(
         opcode,
         4 | 25

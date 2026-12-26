@@ -19,7 +19,7 @@ use crate::protocol::client_profile::{ClientProfile, LoginLimits};
 use crate::protocol::outbox::Outbox;
 use crate::view::PlayerView;
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::rc::Rc;
 
 /// `Equipment.SLOT_COUNT`.
@@ -299,6 +299,10 @@ pub struct Player {
     pub former_name: String,
     /// `privateMessageQueue`: at most two, one delivered a tick (Player.java:2364-2368).
     pub private_messages: VecDeque<PrivateMessage>,
+    /// The friends this session's client holds, by hash, as `friends::shown_friends` keeps them.
+    pub shown_friends: Option<BTreeSet<i64>>,
+    /// The ignores it holds, by hash; both none until it is sent its first list, neither past its profile's limit.
+    pub shown_ignores: Option<BTreeSet<i64>>,
 
     pub logged_in: bool,
     /// The client's version: the profile's at login, which `::setversion` may change (RegularPlayer.java:1293).
@@ -523,6 +527,17 @@ impl Player {
     /// `Player.send`: `packet` to every session of the player, its first's outbox, then each attached's, in the order
     /// they attached (D-attach).
     pub fn send(&mut self, packet: &crate::protocol::outbound::Outbound) -> Result<(), Fault> {
+        use crate::protocol::outbound::Outbound;
+        // A stat of a skill the client's arrays lack is not sent, a deliberate deviation (design §2, U260).
+        let skill = match packet {
+            Outbound::Stat(s) => s.skill,
+            Outbound::Experience(e) => e.skill,
+            Outbound::ExperienceChange(c) => c.skill,
+            _ => -1,
+        };
+        if skill >= 0 && !self.profile.has_skill(skill) {
+            return Ok(());
+        }
         self.out.send(packet)?;
         for a in &mut self.attached {
             a.out.send(packet)?;
@@ -674,6 +689,8 @@ impl Player {
             ignore_former_hashes: BTreeMap::new(),
             former_name: String::new(),
             private_messages: VecDeque::new(),
+            shown_friends: None,
+            shown_ignores: None,
             logged_in: false,
             client_version: 0,
             login_response: 0,
@@ -936,6 +953,16 @@ impl Player {
     /// a deliberate deviation (design §2, U56).
     pub fn shown_skin_colour(&self, viewer_limit: i32) -> i32 {
         self.impersonation.npc.map_or(self.skin_colour, |n| n.shown_skin(viewer_limit))
+    }
+
+    /// [`Self::shown_skin_colour`] with `viewer`'s limit, and the player's own colour past it the nearest within it, as
+    /// an NPC's is: a deliberate deviation (design §2, U260).
+    pub fn shown_skin_colour_to(&self, viewer: &crate::protocol::client_profile::ClientProfile) -> i32 {
+        match self.impersonation.npc {
+            Some(n) => n.shown_skin(viewer.max_skin_color),
+            None if self.skin_colour <= viewer.max_skin_color || !viewer.known_limits => self.skin_colour,
+            None => crate::model::player::npc_appearance::nearest_skin(self.skin_colour, viewer.max_skin_color),
+        }
     }
 
     /// `Player.isRanging` (Player.java:2138-2140).

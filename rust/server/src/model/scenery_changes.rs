@@ -52,6 +52,9 @@ pub struct SceneryChanges {
     arena: Vec<WorldObject>,
     /// The spawns booted, none until [`SceneryChanges::boot`].
     booted: Option<Vec<SceneryLoc>>,
+    /// The tiles of the spawns booted, by [`tile`]: an object registered on none is temporary,
+    /// a deliberate deviation (design §2, U257).
+    booted_tiles: std::collections::HashSet<i64>,
     /// The objects registered or unregistered since the world feed last took them, in that order, an object once
     /// for each; none while the world has no feed. Game thread.
     pub journal: Option<Vec<ObjectId>>,
@@ -69,6 +72,14 @@ pub(super) struct Parts<'a> {
 /// `RegionManager.getTile` returned null, and upstream dereferenced it.
 pub fn outside_world(x: i32, y: i32) -> Fault {
     Fault::new(Kind::Runtime, "fastrsc.server.model.GameWorld$OutsideWorld", Some(format!("no tile at {x},{y}")))
+}
+
+/// A spawn's tile and kind, a boundary's with its side.
+fn tile(o: &SceneryLoc) -> i64 {
+    i64::from(o.x) << 32
+        | i64::from(o.y & 0xFFFF) << 8
+        | i64::from(o.r#type) << 3
+        | if o.r#type == 1 { i64::from(o.direction & 7) } else { 0 }
 }
 
 fn null_pointer() -> Fault {
@@ -134,6 +145,7 @@ impl Parts<'_> {
         }
         self.changes.booted = Some(spawns.to_vec());
         for o in spawns {
+            self.changes.booted_tiles.insert(tile(o));
             self.ledger.registered(o);
             let id = self.changes.make(*o);
             self.regions.add_object(id, self.changes.get(id));
@@ -156,6 +168,8 @@ impl Parts<'_> {
             self.unregister(wall)?;
         }
         let id = self.changes.make(loc);
+        let temporary = !self.changes.booted_tiles.contains(&tile(&loc));
+        self.changes.get_mut(id).temporary = temporary;
         self.regions.add_object(id, self.changes.get(id));
         self.ledger.registered(&loc);
         if let Some(journal) = &mut self.changes.journal {

@@ -20,15 +20,30 @@ pub struct WorldObject {
     pub(super) removed: bool,
     /// Content's attributes of it (Entity.java:24).
     pub attributes: super::mob::Attributes,
+    /// Registered after the world's boot on a tile where it booted no object of its kind (a boundary: and side), as
+    /// a fire is: a view past its client's list is shown these last, a deliberate deviation (design §2, U257). Only
+    /// [`super::SceneryChanges`] sets it.
+    pub(super) temporary: bool,
 }
 
 impl WorldObject {
     pub fn new(loc: SceneryLoc) -> WorldObject {
-        WorldObject { loc, perm_id: loc.id, owner: None, removed: false, attributes: Default::default() }
+        WorldObject {
+            loc,
+            perm_id: loc.id,
+            owner: None,
+            removed: false,
+            attributes: Default::default(),
+            temporary: false,
+        }
     }
 
     pub fn removed(&self) -> bool {
         self.removed
+    }
+
+    pub fn temporary(&self) -> bool {
+        self.temporary
     }
 
     pub fn x(&self) -> i32 {

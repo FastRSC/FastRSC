@@ -4,6 +4,7 @@ import fastrsc.server.model.GameWorld;
 import fastrsc.server.model.Mob;
 import fastrsc.server.model.Npc;
 import fastrsc.server.model.player.Player;
+import fastrsc.server.protocol.ClientProfile;
 import fastrsc.server.protocol.Encoded;
 import fastrsc.server.protocol.Outbox;
 import fastrsc.server.protocol.PlayerUpdateFrame;
@@ -198,11 +199,16 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
             }
             boolean staff = viewer.hasElevatedPrivileges();
             Encoded chatCache = staff ? staffChats : chats;
-            for (Player s : u.chats) {
+            for (int i = 0, n = u.chats.size(); i < n; i++) {
+                Player s = u.chats.get(i);
+                Mob.ChatLine waited = u.waited(i);
                 f.mark();
-                if (!chatCache.writeTo(o, s.index, epoch)) {
+                if (waited != null) {
+                    // A line that waited for room over the viewer's mobs, not the speaker's now: a deliberate deviation (design §2, U256).
+                    chat(o, s, waited, staff);
+                } else if (!chatCache.writeTo(o, s.index, epoch)) {
                     int from = o.position();
-                    chat(o, s, staff);
+                    chat(o, s, s.chat, staff);
                     chatCache.keep(o, from, s.index, epoch);
                 }
                 f.entry();
@@ -227,7 +233,7 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
         if (!tails.writeTo(o, a.index, epoch)) {
             int from = o.position();
             o.writeShort(a.index).writeShort(a.index).writeLong(a.usernameHash);
-            tail(o, a, viewer.profile.maxSkinColor());
+            tail(o, a, viewer.profile);
             tails.keep(o, from, a.index, epoch);
         }
     }
@@ -236,17 +242,17 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
      * A chat entry (GameStateUpdater.java:722-802): muted chat is shown staff with "(Muted) " before it, and is nobody
      * else's; every line is type 1 to a retro client, a quest line with "@que@" before it (:786-794).
      */
-    private static void chat(Outbox o, Player s, boolean staff) {
+    private static void chat(Outbox o, Player s, Mob.ChatLine line, boolean staff) {
         boolean tutorialPlayer = s.inBounds(190, 720, 240, 770) && !s.hasElevatedPrivileges();
-        boolean muted = s.chat.muted();
-        Mob recipient = s.chat.recipient();
+        boolean muted = line.muted();
+        Mob recipient = line.recipient();
         int type;
         if (recipient == null) {
             type = tutorialPlayer || muted ? 7 : 1;
         } else {
             type = recipient.isPlayer() && (tutorialPlayer || muted) ? 7 : 6;
         }
-        String message = s.chat.message();
+        String message = line.message();
         if (type == 7 && staff) {
             message = "(Muted) " + message;
             type = recipient == null ? 1 : 6;
@@ -264,7 +270,7 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
      * skull. {@code writeAppearanceByte(b, 38)} lets every byte through, its limit, {@code AppearanceId.SCORPION}'s 144
      * (AppearanceId.java:326-329), being above any signed byte (PacketBuilder.java:326-333).
      */
-    private void tail(Outbox o, Player a, int skinLimit) {
+    private void tail(Outbox o, Player a, ClientProfile viewer) {
         boolean invisible = a.cacheBool("invisible", false);
         boolean invulnerable = a.cacheBool("invulnerable", false);
         int[] worn = a.wornItems;
@@ -310,16 +316,17 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
                 o.writeByte(retroAppearance(w));
             }
         }
-        o.writeByte(a.shownHairColour()).writeByte(a.shownTopColour()).writeByte(a.shownTrouserColour()).writeByte(a.shownSkinColour(skinLimit));
+        // Colours the client lacks are sent as ones it has, a deliberate deviation (design §2, U260).
+        o.writeByte(ClientProfile.hairColour(a.shownHairColour())).writeByte(ClientProfile.clothingColour(a.shownTopColour()))
+                .writeByte(ClientProfile.clothingColour(a.shownTrouserColour())).writeByte(a.shownSkinColour(viewer));
         // A pk_mode that is not an Integer, as a staff member's ::setcache stores it (a Long, a Boolean, or a String that is
-        // no number), is sent as 0. Upstream's Cache.getInt throws there (Player.java:558-560, Cache.java:87-103), and every
-        // viewer being sent the appearance is logged out (GameStateUpdater.java:88-91, :998); not built (docs/unbuilt.md B10).
+        // no number), is sent as 0 (docs/unbuilt.md B10).
         o.writeByte(a.cacheInt("pk_mode", 0)).writeByte(fastrsc.server.view.ViewUpdater.combatLevel(world, a)).writeByte(a.skulled() ? 1 : 0);
     }
 
     @Override
-    public void npcUpdates(Outbox o, Player viewer, List<Npc> chats, List<Npc> damaged, List<Npc> projectiles) {
-        shared.npcUpdates(o, viewer, chats, damaged, projectiles);
+    public void npcUpdates(Outbox o, Player viewer, List<Npc> chats, List<Mob.ChatLine> waited, List<Npc> damaged, List<Npc> projectiles) {
+        shared.npcUpdates(o, viewer, chats, waited, damaged, projectiles);
     }
 
     @Override

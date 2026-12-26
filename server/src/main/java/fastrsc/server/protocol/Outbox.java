@@ -76,9 +76,92 @@ public final class Outbox {
         this.generator = generator;
     }
 
+    /**
+     * The longest frame, opcode and payload, the client's read buffer holds ({@code ClientProfile.maxPacketLength}); no
+     * bound until {@link #bound}. A frame past it is never sent, a deliberate deviation (design §2, U258).
+     */
+    private int limit = Integer.MAX_VALUE;
+    /** What a frame past {@link #limit} that nothing could fit is told to: a programming bug, a controlled stop. */
+    private java.util.function.Consumer<String> oversized = why -> {
+        throw new IllegalStateException(why);
+    };
+    /** Within {@link #fit}'s tries: a frame past the limit is dropped and noted in {@link #overflowed}. */
+    private boolean fitting;
+    private boolean overflowed;
+
+    /**
+     * From now on no frame passes {@code limit}, the client's read buffer: a list the client reads entry by entry is split
+     * ({@link #entry}), a message sent cut ({@link Outbound#cut}), and a frame still past it, which only a programming
+     * bug writes, is dropped unsent and told to {@code oversized}. A deliberate deviation (design §2, U258).
+     */
+    public void bound(int limit, java.util.function.Consumer<String> oversized) {
+        this.limit = limit;
+        this.oversized = oversized;
+    }
+
+    /** The client's read buffer, as {@link #bound} set it. */
+    public int limit() {
+        return limit;
+    }
+
     /** {@code p} as the client's generator writes it; nothing where it sends nothing. */
     public void send(Outbound p) {
-        generator.send(p, this);
+        if (limit == Integer.MAX_VALUE || frameStart >= 0) {
+            generator.send(p, this);
+            return;
+        }
+        fit(p);
+    }
+
+    /**
+     * {@code p}'s frames, each within the client's buffer: {@code p} whole when it fits, else cut to the most of its text
+     * or list that does ({@link Outbound#cut}), a deliberate deviation (design §2, U258). One that cannot be cut to fit
+     * is a programming bug.
+     */
+    private void fit(Outbound p) {
+        if (tryFit(p)) {
+            return;
+        }
+        int lo = 0;
+        int hi = p.extent() - 1;
+        Outbound best = null;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            Outbound cut = p.cut(mid);
+            if (cut == null) {
+                break;
+            }
+            Mark m = mark();
+            if (tryFit(cut)) {
+                rollBack(m);
+                best = cut;
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        if (best == null) {
+            oversized.accept("a " + p.getClass().getSimpleName() + " past the client's " + limit + " bytes, which no cut fits");
+            return;
+        }
+        generator.send(best, this);
+    }
+
+    /** {@code p} written when every frame of it fits the client's buffer; whether it did, nothing of it left when not. */
+    private boolean tryFit(Outbound p) {
+        Mark m = mark();
+        fitting = true;
+        overflowed = false;
+        try {
+            generator.send(p, this);
+        } finally {
+            fitting = false;
+        }
+        if (overflowed) {
+            rollBack(m);
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -105,7 +188,7 @@ public final class Outbox {
         begin(opcode);
         if (payload != null) {
             write(payload);
-            end();
+            endWithin(p);
             return;
         }
         int from = len;
@@ -113,7 +196,21 @@ public final class Outbox {
             cancel();
             return;
         }
+        if (len - frameStart - 2 > limit) {
+            endWithin(p);
+            return;
+        }
         kept.keep(writer, p, Arrays.copyOfRange(buf, from, len));
+        end();
+    }
+
+    /** Ends {@code p}'s frame, or sends it cut when it is past the client's buffer (design §2, U258). */
+    private void endWithin(Outbound.ServerMessage p) {
+        if (len - frameStart - 2 > limit) {
+            cancel();
+            fit(p);
+            return;
+        }
         end();
     }
 
@@ -182,6 +279,12 @@ public final class Outbox {
         int extra = 0;
         for (int i = 0; i < payloads.length; i++) {
             payloads[i] = later.get(i).payload.join();
+            if (payloads[i].length + 1 > limit) {
+                oversized.accept("a frame of opcode " + later.get(i).opcode + " and " + (payloads[i].length + 1)
+                        + " bytes, past the client's " + limit);
+                payloads[i] = null;
+                continue;
+            }
             extra += payloads[i].length + 3;
         }
         byte[] out = new byte[Math.max(buf.length, len + extra)];
@@ -192,6 +295,9 @@ public final class Outbox {
             System.arraycopy(buf, from, out, to, l.at - from);
             to += l.at - from;
             from = l.at;
+            if (payloads[i] == null) {
+                continue;
+            }
             int size = payloads[i].length + 3;
             out[to] = (byte) (size >> 8);
             out[to + 1] = (byte) size;
@@ -229,8 +335,23 @@ public final class Outbox {
         void sent(byte[] bytes, int length);
     }
 
-    /** Ends the frame begun, in the client's framing. */
+    /**
+     * Ends the frame begun, in the client's framing. A frame past the client's buffer is dropped, never sent: within
+     * {@link #fit}'s tries it is noted, and anywhere else it is a programming bug, a deliberate deviation (design §2, U258).
+     */
     public void end() {
+        if (len - frameStart - 2 > limit) {
+            int length = len - frameStart - 2;
+            int opcode = frameOpcode;
+            cancel();
+            pendingBits = 0;
+            if (fitting) {
+                overflowed = true;
+                return;
+            }
+            oversized.accept("a frame of opcode " + opcode + " and " + length + " bytes, past the client's " + limit);
+            return;
+        }
         if (frameOpcode == 79) {
             viewUpdates++;
         }
@@ -270,6 +391,23 @@ public final class Outbox {
             opcodeAt = Arrays.copyOf(opcodeAt, opcodes * 2);
         }
         opcodeAt[opcodes++] = at;
+    }
+
+    /**
+     * After an entry of a frame its client reads entry by entry, each applied on its own and nothing before the first,
+     * the entry written from {@code from} on: one that takes the frame past {@code limit}, the client's buffer, goes first in another
+     * frame of the same opcode, the one before it ended. A deliberate deviation (design §2, U258).
+     */
+    public void entry(int from, int limit) {
+        if (len - frameStart - 2 <= limit || from <= frameStart + 3) {
+            return;
+        }
+        int opcode = frameOpcode;
+        byte[] e = Arrays.copyOfRange(buf, from, len);
+        len = from;
+        end();
+        begin(opcode);
+        write(e);
     }
 
     /** Drops the frame begun and everything written into it. */

@@ -54,6 +54,8 @@ pub const CAUGHT_WITHIN: Duration = Duration::from_secs(10 * 60);
 
 /// How long a call from another thread waits for the game thread.
 pub const CALL: Duration = Duration::from_secs(60);
+/// How long a world's stop waits for its game thread to end, and for its live tick thread (GameServer.java:4192).
+pub const THREAD_WAIT: Duration = Duration::from_secs(10);
 
 pub(super) type Call = Box<dyn FnOnce(&mut GameServer, &Option<String>) + Send>;
 
@@ -975,6 +977,8 @@ pub struct WorldThread {
     world_feed: Option<Arc<WorldFeed>>,
     /// The world's log on the carrier watch's, taken off as it stops.
     unwatch: Mutex<Option<Unwatch>>,
+    /// Set where its stop left its game thread or its live ticks' thread running past [`THREAD_WAIT`].
+    left_behind: AtomicBool,
 }
 
 impl WorldThread {
@@ -1040,7 +1044,18 @@ impl WorldThread {
                     // GameServer.java:266-274: a live world never waits for its store or its logins' CPU work.
                     if !lockstep && !server.settings.test_capability {
                         let answers = answers.clone();
-                        server.go_live(Arc::new(move |c| answers.add(Item::Completion(c))), workers());
+                        let bug = fails_fast_from(&answers, &log);
+                        let realm = host_realm.clone().unwrap_or_else(|| server.world.metrics.realm().to_string());
+                        let bcrypt = hashing(&realm);
+                        let hashing = crate::login::hashing::Hashing {
+                            bound: bcrypt.bound,
+                            threads: caught(bcrypt.threads, bug.clone()),
+                        };
+                        server.go_live(
+                            Arc::new(move |c| answers.add(Item::Completion(c))),
+                            caught(workers(), bug),
+                            hashing,
+                        );
                     }
                     // GameServer.java:197-199: the metrics' realm is the host's.
                     if let Some(realm) = &host_realm {
@@ -1340,6 +1355,7 @@ impl WorldThread {
             quiet_reads,
             world_feed: b.world_feed,
             unwatch: Mutex::new(unwatch),
+            left_behind: AtomicBool::new(false),
         })
     }
 
@@ -1357,6 +1373,12 @@ impl WorldThread {
         if let Some(bots) = &self.bot_links {
             bots.store_attached(self.engine_links.as_ref().map(|(links, _, _)| links), store);
         }
+    }
+
+    /// The world's fail-fast for a programming bug its host finds off the game thread: a panic in its store's lanes or
+    /// its bus writer.
+    pub fn fails_fast(&self) -> Arc<dyn Fn(String) + Send + Sync> {
+        fails_fast_from(&self.core.inbox, &self.core.log)
     }
 
     /// The map links of the world's bot transport, whose hub holds its rows as the map feed reads them; none without
@@ -1507,6 +1529,12 @@ impl WorldThread {
         true
     }
 
+    /// Whether its stop left its game thread or its live ticks' thread running: the world is not all gone, and no
+    /// boot of its number in this process may stand beside what is left of it.
+    pub fn left_threads_behind(&self) -> bool {
+        self.left_behind.load(Ordering::SeqCst)
+    }
+
     /// Stops the world, saving everyone in it.
     pub fn close(&self) {
         self.stop(true);
@@ -1588,11 +1616,17 @@ impl WorldThread {
         // The game thread closes what the world's stores keep open as it ends, the ports closed before
         // (GameServer.java:3311-3323).
         self.core.inbox.add(Item::Stop);
-        if let Some(thread) = self.thread.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
-            let _ = thread.join();
-        }
-        if let Some(live) = live {
-            let _ = live.thread.join();
+        // GameServer.java:4192: the game thread waited for at most THREAD_WAIT, the stop going on past it.
+        let thread = self.thread.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+        let threads = thread.into_iter().map(|t| ("game", t)).chain(live.map(|l| ("live tick", l.thread)));
+        for (which, t) in threads {
+            if !join_within(t, THREAD_WAIT) {
+                self.left_behind.store(true, Ordering::SeqCst);
+                self.core.log.line(&format!(
+                    "ALERT the {which} thread has not ended {} s into the world's stop: stopping without it",
+                    THREAD_WAIT.as_secs()
+                ));
+            }
         }
         // GameServer.java:4142-4152: the feed's thread stopped, each reader handed the close.
         if let Some(feed) = &self.world_feed {
@@ -1769,36 +1803,115 @@ fn serve(core: &Core) {
     }
 }
 
-/// The process's workers for its worlds' CPU work off the game threads (bcrypt, RSA), one per CPU the process may
-/// run on and shared by its worlds, as Java's per-task virtual threads share their carriers (GameServer.java:270-272).
-fn workers() -> crate::handoff::Workers {
-    type Job = Box<dyn FnOnce() + Send>;
-    static POOL: std::sync::OnceLock<crate::handoff::Workers> = std::sync::OnceLock::new();
-    POOL.get_or_init(|| {
-        let (to, from) = channel::<Job>();
-        let from = Arc::new(Mutex::new(from));
-        for i in 0..std::thread::available_parallelism().map_or(2, std::num::NonZero::get) {
-            let from = from.clone();
-            std::thread::Builder::new()
-                .name(format!("worker {i}"))
-                .spawn(move || {
-                    loop {
-                        let job = from.lock().unwrap_or_else(std::sync::PoisonError::into_inner).recv();
-                        match job {
-                            Ok(job) => job(),
-                            Err(_) => return,
-                        }
-                    }
-                })
-                .expect("a worker thread");
+/// A world's fail-fast from another thread, for a programming bug found off the game thread (a panic in its store's
+/// lanes, its bus writer or its CPU work): `why` handed to the game thread, which fails fast on it between its ticks
+/// ([`GameServer::fail_fast`]), its report written and the process's exit with [`FATAL_STATUS`] asked. A world whose
+/// game thread has ended is stopping already: the alert alone is logged.
+/// A deliberate deviation (design §2, D-fail-fast).
+fn fails_fast_from(inbox: &Arc<Inbox<Item>>, log: &Arc<ServerLog>) -> Arc<dyn Fn(String) + Send + Sync> {
+    let (inbox, log) = (Arc::downgrade(inbox), log.clone());
+    Arc::new(move |why: String| {
+        log.line(&format!("ALERT a programming bug off the game thread: {why}"));
+        if let Some(inbox) = inbox.upgrade() {
+            inbox.add(Item::Call(Box::new(move |server, failed| {
+                if failed.is_none() {
+                    let _ = server.fail_fast(why, None, &[]);
+                }
+            })));
         }
-        let to = Mutex::new(to);
-        Arc::new(move |job: Job| {
-            // The pool's threads live as long as the process: a send never fails.
-            let _ = to.lock().unwrap_or_else(std::sync::PoisonError::into_inner).send(job);
-        })
     })
-    .clone()
+}
+
+/// `pool` for one world: a job that panics answers its work as failed (its completer dropped) and fails the world
+/// fast through `bug`.
+fn caught(pool: crate::handoff::Workers, bug: Arc<dyn Fn(String) + Send + Sync>) -> crate::handoff::Workers {
+    Arc::new(move |job: Box<dyn FnOnce() + Send>| {
+        let bug = bug.clone();
+        pool(Box::new(move || {
+            if let Err(panic) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)) {
+                bug(format!("a panic in CPU work: {}", super::crash_reports::panic_message(&*panic)));
+            }
+        }));
+    })
+}
+
+/// The process's workers for its worlds' CPU work off the game threads (RSA), one per CPU the process may run on and
+/// shared by its worlds, as Java's per-task virtual threads share their carriers (GameServer.java:270-272). A job's
+/// panic is caught where the world hands it ([`caught`]); the pool's threads go on past one.
+fn workers() -> crate::handoff::Workers {
+    static POOL: std::sync::OnceLock<crate::handoff::Workers> = std::sync::OnceLock::new();
+    POOL.get_or_init(|| pool("worker", std::thread::available_parallelism().map_or(2, std::num::NonZero::get))).clone()
+}
+
+/// `threads` threads named `name` taking jobs in turn, each job's panic caught there; they end once the pool is let go
+/// of.
+fn pool(name: &str, threads: usize) -> crate::handoff::Workers {
+    type Job = Box<dyn FnOnce() + Send>;
+    let (to, from) = channel::<Job>();
+    let from = Arc::new(Mutex::new(from));
+    for i in 0..threads {
+        let from = from.clone();
+        std::thread::Builder::new()
+            .name(format!("{name} {i}"))
+            .spawn(move || {
+                loop {
+                    let job = from.lock().unwrap_or_else(std::sync::PoisonError::into_inner).recv();
+                    match job {
+                        Ok(job) => {
+                            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+                        }
+                        Err(_) => return,
+                    }
+                }
+            })
+            .expect("a worker thread");
+    }
+    let to = Mutex::new(to);
+    Arc::new(move |job: Job| {
+        // The pool's threads live as long as it does: a send never fails.
+        let _ = to.lock().unwrap_or_else(std::sync::PoisonError::into_inner).send(job);
+    })
+}
+
+/// The bcrypt threads and bound of `realm`, made at its first world's go-live: [`hashing::THREADS`] threads of the
+/// realm's own, apart from the CPU workers the game threads share their cores with, and [`hashing::MOST`] checks and
+/// hashes waiting or running, as Java's JVM of one realm has (Hashing.java:18-21).
+///
+/// [`hashing::THREADS`]: crate::login::hashing::THREADS
+/// [`hashing::MOST`]: crate::login::hashing::MOST
+pub fn hashing(realm: &str) -> crate::login::hashing::Hashing {
+    use crate::login::hashing::{Bound, MOST, THREADS};
+    HASHING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .entry(realm.to_string())
+        .or_insert_with(|| crate::login::hashing::Hashing {
+            bound: Bound::new(MOST),
+            threads: pool(&format!("bcrypt {realm}"), THREADS),
+        })
+        .clone()
+}
+
+/// Each realm's bcrypt threads and bound ([`hashing`]).
+static HASHING: Mutex<BTreeMap<String, crate::login::hashing::Hashing>> = Mutex::new(BTreeMap::new());
+
+/// `realm`'s bcrypt threads and bound let go of once its worlds have stopped, as its JVM's end let go of them: its
+/// next world's go-live makes its own. The threads end once the last world holding them is gone.
+pub fn drop_hashing(realm: &str) {
+    HASHING.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(realm);
+}
+
+/// Whether `thread` ended within `within`, joined if it did; one still running is let go of.
+pub fn join_within(thread: JoinHandle<()>, within: Duration) -> bool {
+    let deadline = Instant::now() + within;
+    while !thread.is_finished() {
+        if Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let _ = thread.join();
+    true
 }
 
 /// `System.nanoTime`: the process's monotonic clock, in ns from an origin of its own.
@@ -1817,5 +1930,79 @@ mod tests {
         let second = live_clock_origin();
         let (a, b) = (first.elapsed(), second.elapsed());
         assert!(a.abs_diff(b) < Duration::from_millis(20), "the first world's clock reads {a:?}, the second's {b:?}");
+    }
+
+    /// Each realm's bcrypt runs on its own two threads (Hashing.java:18), held to its own bound: a realm's checks
+    /// waiting or running at most, the next refused, while another realm's are still taken.
+    #[test]
+    fn a_realms_bcrypt_runs_on_two_threads_of_its_own_held_to_its_bound() {
+        use crate::login::hashing::{MOST, THREADS};
+        let realm = hashing("bound test one");
+        assert!(Arc::ptr_eq(&realm.bound, &hashing("bound test one").bound), "the realm's worlds share it");
+        let release = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
+        let (running, ran) = channel::<String>();
+        for _ in 0..MOST {
+            let h = realm.bound.take().expect("a place within the bound");
+            let (release, running) = (release.clone(), running.clone());
+            (realm.threads)(Box::new(move || {
+                let _h = h;
+                let _ = running.send(std::thread::current().name().unwrap_or("").to_string());
+                let (m, cv) = &*release;
+                let mut go = m.lock().unwrap();
+                while !*go {
+                    go = cv.wait(go).unwrap();
+                }
+            }));
+        }
+        assert!(realm.bound.take().is_none(), "the realm's next check refused at once");
+        assert!(hashing("bound test two").bound.take().is_some(), "another realm's taken");
+        let mut names = Vec::new();
+        for _ in 0..THREADS {
+            names.push(ran.recv_timeout(Duration::from_secs(30)).expect("a check runs"));
+        }
+        assert!(ran.recv_timeout(Duration::from_millis(300)).is_err(), "no more than {THREADS} run at once");
+        names.sort();
+        assert_eq!(vec!["bcrypt bound test one 0", "bcrypt bound test one 1"], names);
+        {
+            let (m, cv) = &*release;
+            *m.lock().unwrap() = true;
+            cv.notify_all();
+        }
+        for _ in THREADS..MOST {
+            ran.recv_timeout(Duration::from_secs(30)).expect("the rest run");
+        }
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while realm.bound.held() > 0 && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(0, realm.bound.held(), "each place given back");
+    }
+
+    #[test]
+    fn a_job_that_panics_fails_its_work_and_the_world_fast() {
+        let (bugs, found) = channel::<String>();
+        let bugs = Mutex::new(bugs);
+        let pool = caught(workers(), Arc::new(move |why| bugs.lock().unwrap().send(why).unwrap()));
+        let (pending, completer) = crate::handoff::Pending::<i32>::new();
+        pool(Box::new(move || {
+            let _c = completer;
+            panic!("a programming bug in the job");
+        }));
+        assert!(pending.join().is_err(), "the work answered failed");
+        let why = found.recv_timeout(Duration::from_secs(30)).expect("the world told");
+        assert_eq!("a panic in CPU work: a programming bug in the job", why);
+        let (pending, completer) = crate::handoff::Pending::new();
+        pool(Box::new(move || completer.complete(Ok(1))));
+        assert_eq!(Ok(1), pending.join(), "the pool takes jobs after it");
+    }
+
+    #[test]
+    fn a_thread_past_its_wait_is_let_go_of() {
+        let (_release, hung) = channel::<()>();
+        let t = std::thread::spawn(move || {
+            let _ = hung.recv();
+        });
+        assert!(!join_within(t, Duration::from_millis(100)));
+        assert!(join_within(std::thread::spawn(|| {}), Duration::from_secs(30)));
     }
 }

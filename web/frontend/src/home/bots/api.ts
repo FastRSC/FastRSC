@@ -39,8 +39,8 @@ export interface HostedBot {
     stateMs: number;
     /** The bot API version its program is of. */
     api: number;
-    /** Compiled from a text its owner's files no longer hold, or for an earlier bot API: an assign again runs what they hold. */
-    behind: boolean;
+    /** Why its owner's latest version of its script does not run, as the website found it compiling it again; "" for none. */
+    updateError: string;
     /** The status its script last set, as it stopped, its JSON (notes.ts `NoteStatus`, its lines' parts given); null for none. */
     lastStatus: string | null;
 }
@@ -102,9 +102,9 @@ async function send<T>(method: string, path: string, body: unknown): Promise<T> 
     );
 }
 
-/** `entry` assigned on `world`; an example's (`examples/…`) with its `text`, as the lab shows it. */
-export const assignBot = (realm: string, name: string, entry: string, world: number, text?: string) =>
-    send<HostedBot>("PUT", botPath(realm, name), text === undefined ? {entry, world} : {entry, world, text});
+/** `entry` assigned on `world`: one of the user's files, or an example (`examples/…`), as the website ships it. */
+export const assignBot = (realm: string, name: string, entry: string, world: number) =>
+    send<HostedBot>("PUT", botPath(realm, name), {entry, world});
 export const startBot = (realm: string, name: string) => send<HostedBot>("POST", `${botPath(realm, name)}/start`, {});
 export const stopBot = (realm: string, name: string) => send<HostedBot>("POST", `${botPath(realm, name)}/stop`, {});
 export const removeBot = (realm: string, name: string) => send<unknown>("POST", `${botPath(realm, name)}/remove`, {});

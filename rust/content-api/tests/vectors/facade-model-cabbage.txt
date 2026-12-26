@@ -4567,7 +4567,6 @@ out p0 00047300
 > c Skills.decrementLevel p1 18
 = s766f6964
 p1 at=123,652 sprite=0 busy=false tele=false app=true fat=149999 grp=0 opp=- ce=false ct=0 dmg=-2147483648 q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*50.312*1.7*2n.16*1.6*1.11*1000. eq= bank=28*2000000000.18*2000000000.5*2000000000. lv=5/20/14000000.0/1/4000.0/1/0.1/1/0.0/5/14000000.1/1/0.1/1/0.1/1/0.13/20/83.1/1/14000000.99/99/14002000.1/5/14000000.1/1/14000000.85/85/14000005.44/99/83.0/20/100000.7/20/0.1/1/0.0/1/0.1/1/0. quests= ev= im=0/1 ca=false chat=7479706564206974>-t joint=- ho=
-out p1 0800fa120001000000
 > c Player.isDefaultUser p0
 = true
 > c GameObject.newOwned 126,652 97 7 0 -
@@ -4581,7 +4580,7 @@ p0 at=122,650 sprite=0 busy=false tele=false app=false fat=0 grp=10 opp=- ce=fal
 > as -
 > c ActionSender.sendInventory p1
 = s766f6964
-out p1 14e8dc06000b003201380406000200100006000b03
+out p1 14e89006000b003201380406000200100006000b03
 > c Inventory.add p0 i3
 = true
 p0 at=122,650 sprite=0 busy=false tele=false app=false fat=0 grp=10 opp=- ce=false ct=0 dmg=-2147483648 q=0 worn=2,0,0,0,0,0,0,0,0,0,0,0, inv=77*1.312*1.64*1.64*1.13*1.312*1000n.18*1.4*1.20*50n.6*1.8*50. eq=9:31*30w. bank= lv=1/1/0.1/1/0.71/99/83.0/1/100000.84/99/0.0/60/100000.1/1/0.1/1/0.13/20/4000.57/60/83.4/5/83.34/40/83.1/1/0.17/40/100000.1/1/0.1/1/0.1/1/0.1/5/4000.1/1/0.1/1/0. quests= ev= im=0/1 ca=false chat=- joint=- ho=
@@ -4714,7 +4713,7 @@ p0 at=124,417 sprite=0 busy=false tele=true app=true fat=0 grp=10 opp=- ce=false
 > c ActionSender.sendAppearanceScreen p1
 = s766f6964
 p1 at=128,650 sprite=0 busy=false tele=true app=true fat=149999 grp=0 opp=- ce=false ct=0 dmg=-2147483648 q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*50.312*1.7*2n.16*1.6*1.11*1000. eq= bank=28*2000000000.18*2000000000.5*2000000000. lv=5/20/14000000.0/1/4000.0/1/0.1/1/0.0/5/14000000.1/1/0.1/1/0.1/1/0.13/20/83.1/1/14000000.99/99/14002000.1/5/14000000.1/1/14000000.85/85/14000005.44/99/83.0/20/100000.7/20/0.1/1/0.0/1/0.1/1/0. quests= ev= im=0/1 ca=true chat=7479706564206974>-t joint=- ho=
-out p1 01d4
+out p1 01e2
 > c GroundItem.getAttributeBool 3 k2 t
 = true
 > c Skills.getLevel n0 15
@@ -4800,7 +4799,7 @@ n0 id=19 at=128,648 sprite=0 busy=true tele=true moved=true aggro=false target=-
 > c Player.teleport3 p1 126 654 f
 = s766f6964
 p1 at=126,654 sprite=0 busy=false tele=true app=true fat=149999 grp=0 opp=- ce=false ct=0 dmg=-2147483648 q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*50.312*1.7*2n.16*1.6*1.11*1000. eq= bank=28*2000000000.18*2000000000.5*2000000000. lv=5/20/14000000.0/1/4000.0/1/0.1/1/0.0/5/14000000.1/1/0.1/1/0.1/1/0.13/20/83.1/1/14000000.99/99/14002000.1/5/14000000.1/1/14000000.85/85/14000005.44/99/83.0/20/100000.7/20/0.1/1/0.0/1/0.1/1/0. quests= ev= im=0/1 ca=true chat=7479706564206974>-t joint=- ho=
-out p1 0bb0800001090006f0000003
+out p1 0bb0b20001090006f0000003
 > c Player.setInt preferredIcon p0 0
 = s766f6964
 > c GroundItem.new7 10 119 652 1 p0 t
@@ -4811,7 +4810,7 @@ out p1 0bb0800001090006f0000003
 = 0
 > c Player.sendMemberErrorMessage p1
 = s766f6964
-out p1 340036000000546869732066656174757265206973206f6e6c7920617661696c61626c6520666f72206d656d62657273206f6e6c79
+out p1 3400ea000000546869732066656174757265206973206f6e6c7920617661696c61626c6520666f72206d656d62657273206f6e6c79
 > c ActionSender.sendRemoveProgressBar p0
 = s766f6964
 out p0 00048602
@@ -4819,7 +4818,7 @@ out p0 00048602
 = s766f6964
 > c ActionSender.sendEquipmentStats p1
 = s766f6964
-out p1 0601cc01010101
+out p1 06014c01010101
 > c BlockingMode.id kNone
 = 0
 > item bank 1 -1
@@ -4847,7 +4846,7 @@ out p0 00048103
 = false
 > c ActionSender.sendEquipmentStats p1
 = s766f6964
-out p1 06014201010101
+out p1 0601cc01010101
 > item inv 1 3
 > stat 0 3 50 99 4000
 > c Player.damage p0 30
@@ -4864,7 +4863,7 @@ out p0 000a9f03146300000fa0000a9f03146300000fa0
 = s3232382032313320313238392037393320313138382074727565207472756520747275652074727565207472756520747275652074727565
 > c ActionSender.sendInventoryUpdateItem p1 28
 = s766f6964
-out p1 0a00ce1c00000000000000
+out p1 0a00031c00000000000000
 > c Item.getUnIdentHerbDef i4
 = false
 > c Player.setLocation p0 121,652
@@ -4909,7 +4908,7 @@ n0 id=19 at=128,648 sprite=0 busy=false tele=true moved=true aggro=false target=
 = s766f6964
 > c ActionSender.sendSound p1 s766963746f7279
 = s766f6964
-out p1 0a007200766963746f7279
+out p1 0a004000766963746f7279
 > item inv 1 12
 > npcstat 0 3 50
 > c Npc.damage n0 1
@@ -4950,7 +4949,7 @@ n0 id=19 at=128,648 sprite=0 busy=false tele=true moved=true aggro=false target=
 > c Bank.add p1 i21
 = true
 p1 at=126,654 sprite=0 busy=false tele=true app=true fat=149999 grp=0 opp=- ce=false ct=0 dmg=-2147483648 q=0 worn=0,0,0,0,0,0,0,0,0,0,0,0, inv=11*50.312*1.7*2n.16*1.6*1.11*1000. eq= bank=28*2000000000.18*2000000000.5*2000000000.16*1. lv=5/20/14000000.0/1/4000.0/1/0.1/1/0.0/5/14000000.1/1/0.1/1/0.1/1/0.13/20/83.1/1/14000000.99/99/14002000.1/5/14000000.1/1/14000000.85/85/14000005.44/99/83.0/20/100000.7/20/0.1/1/0.0/1/0.1/1/0. quests= ev= im=0/1 ca=true chat=7479706564206974>-t joint=- ho=
-out p1 06019003001000
+out p1 06019f03001000
 > c Player.getNpcKills p0
 = 0
 > c Player.isLoggedIn p1
@@ -4973,7 +4972,7 @@ out p1 06019003001000
 > as -
 > c Skills.sendUpdateAll p1
 = s766f6964
-out p1 6e00f905000001000101010d01630101552c00070114010101050101011401630501556314140100d59f8000000fa0000000000000000000d59f800000000000000000000000000000005300d59f8000d5a75000d59f8000d59f8000d59f8500000053000186a00000000000000000
+out p1 6e003305000001000101010d01630101552c00070114010101050101011401630501556314140100d59f8000000fa0000000000000000000d59f800000000000000000000000000000005300d59f8000d5a75000d59f8000d59f8000d59f8500000053000186a00000000000000000
 > c Player.setNpcInteraction p0 kNPC_TALK_TO
 = s766f6964
 > c Skills.setLevel3 n0 16 120 f
@@ -5036,7 +5035,7 @@ p1 at=126,654 sprite=0 busy=false tele=true app=true fat=149999 grp=0 opp=- ce=f
 = true
 > c ActionSender.sendSound p1 s636c69636b
 = s766f6964
-out p1 08006d00636c69636b
+out p1 08002900636c69636b
 > c Skills.setLevelTo n0 3 99
 = s766f6964
 n0 id=19 at=128,648 sprite=0 busy=false tele=true moved=true aggro=false target=- removed=true respawn=true unreg=false ip=p0 opp=- ce=false ct=1000000000003000 dmg=1 lv=10/10.10/10.10/10.99/99.0/0.1/0.1/0.1/0.1/0.1/0.1/0.1/0.1/0.1/0.1/0.1/0.120/0.1/0.1/0.1/0. chat=-

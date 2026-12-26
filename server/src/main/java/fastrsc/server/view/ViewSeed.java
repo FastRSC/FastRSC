@@ -220,11 +220,14 @@ public final class ViewSeed {
         } else {
             u8(a.wornItems.length);
             for (int w : a.wornItems) {
-                uv(f == ClientProfile.Family.CUSTOM ? w & 0xFFFF
-                        : f == ClientProfile.Family.R38 ? fastrsc.server.protocol.rev38.ViewGenerator.retroAppearance(w) : w & 0xFF);
+                uv(f == ClientProfile.Family.CUSTOM ? viewer.profile.worn(w) & 0xFFFF
+                        : f == ClientProfile.Family.R38 ? fastrsc.server.protocol.rev38.ViewGenerator.retroAppearance(w)
+                        : viewer.profile.worn(w) & 0xFF);
             }
         }
-        u8(a.shownHairColour()).u8(a.shownTopColour()).u8(a.shownTrouserColour()).u8(a.shownSkinColour(viewer.profile.maxSkinColor()));
+        // The colours and sprites as the client was sent them, a deliberate deviation (design §2, U260).
+        u8(ClientProfile.hairColour(a.shownHairColour())).u8(ClientProfile.clothingColour(a.shownTopColour()))
+                .u8(ClientProfile.clothingColour(a.shownTrouserColour())).u8(a.shownSkinColour(viewer.profile));
     }
 
     private ViewSeed u8(int v) {

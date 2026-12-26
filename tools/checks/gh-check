@@ -40,7 +40,8 @@
 #       --main       a check of the lab's main that saves the lab's cache (tools/replays/follow-main): the full check of the
 #                    commit (--commit), which must be on origin/main, named `main`, on at most 6 shards. With the
 #                    deployment's builds too, when the tree has them (ops/deploy/prebuild.args: its tasks and
-#                    properties, and its --fetch paths, which come back apart from the results, for `deploy-files`).
+#                    properties, and its --fetch paths, which come back apart from the results, for `deploy-files`),
+#                    on one shard more.
 #       --save       a deployment's run (ops/deploy/) that saves the lab's cache too, named `deploy`: of a
 #                    commit of origin/main (--commit), or of a checkout at one whose only change is files it adds under
 #                    .deploy-* (the deployment's NPC spawns).
@@ -126,7 +127,8 @@ WF=checks.yml
 # shellcheck source=../gh/lib.sh
 . "$here/../gh/lib.sh"
 FULL=(--continue build :content-api:cabbageTest :server:differentialTest :world:differentialTest)
-# A check of main beside the hourly replays' 7 runners leaves the others to the agents' checks.
+# A check of main beside the hourly replays' 7 runners leaves the others to the agents' checks; one more when it makes
+# the deployment's builds (ops/deploy/prebuild.args), which would otherwise lengthen each of its shards.
 MAIN_SHARDS=6
 # The quick check's deadline in Gradle comes MARGIN seconds before its budget ends: the results' upload and fetch.
 MARGIN=45
@@ -632,7 +634,8 @@ run() {
     [ -z "$share" ] || sizing+=(--share "$share")
     [ -z "$most" ] || sizing+=(--max "$most")
     shards=$(python3 -I "$here/checks.py" estimate "$(git rev-parse --show-toplevel)" "${sizing[@]}" "${gradle[@]}" | cut -d' ' -f1)
-    [ -z "$main" ] || [ "$shards" -le "$MAIN_SHARDS" ] || shards=$MAIN_SHARDS
+    local main_most=$((MAIN_SHARDS + (${#deployp[@]} > 0 ? 1 : 0)))
+    [ -z "$main" ] || [ "$shards" -le "$main_most" ] || shards=$main_most
   fi
   [[ $shards =~ ^[1-9][0-9]?$ ]] && [ "$shards" -le 19 ] || die "--shards: 1 to 19"
   [[ $conclusion == machinery || $conclusion == tests ]] || die "--conclusion: machinery or tests"

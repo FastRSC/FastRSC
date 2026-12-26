@@ -3,6 +3,7 @@
 use super::local_npcs::LocalNpcs;
 use super::local_players::{self, LocalPlayers};
 use super::local_set::LocalSet;
+use super::overheads::Overheads;
 use crate::fault::Fault;
 use crate::model::{GameWorld, ItemId, NpcId, ObjectId, PlayerId};
 use crate::net::engine_frames::Out;
@@ -61,10 +62,20 @@ pub struct PlayerView {
     /// The world's `Regions::item_removals` then.
     pub(super) item_removals: i64,
 
+    /// Whether the last pass of each list held back what its client has no room for: such a view knows only the
+    /// nearest, and its next pass chooses again from everything in range, a deliberate deviation (design §2, U257).
+    pub(super) items_held: bool,
+    pub(super) objects_held: bool,
+    pub(super) walls_held: bool,
+
     /// The players' and the NPCs' indices whose chat its updates carried since [`PlayerView::seen`] last read them,
     /// when kept.
     pub(super) heard_players: Vec<i32>,
     pub(super) heard_npcs: Vec<i32>,
+
+    /// What its client draws over the mobs in its lists, and the chat lines waiting for room.
+    /// Deliberate deviations (design §2, U254, U255, U256).
+    pub(super) overheads: Overheads,
 }
 
 /// The lists of [`PlayerView::seen`].
@@ -101,8 +112,12 @@ impl Default for PlayerView {
             items_at: 0,
             items_until: 0,
             item_removals: 0,
+            items_held: false,
+            objects_held: false,
+            walls_held: false,
             heard_players: Vec::new(),
             heard_npcs: Vec::new(),
+            overheads: Overheads::default(),
         }
     }
 }
@@ -288,6 +303,7 @@ impl GameWorld {
     pub fn reset_view_of(&mut self, view: &mut PlayerView) {
         view.npcs = LocalNpcs::new();
         view.midpoint = None;
+        view.overheads = Overheads::default();
         self.keep_npcs_only(view);
     }
 
@@ -309,6 +325,7 @@ impl GameWorld {
             own_appearance_deferred: true,
             heard_players: std::mem::take(&mut view.heard_players),
             heard_npcs: std::mem::take(&mut view.heard_npcs),
+            overheads: std::mem::take(&mut view.overheads),
             ..PlayerView::default()
         };
         let mut old = std::mem::replace(view, kept);

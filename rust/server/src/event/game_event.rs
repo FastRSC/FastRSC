@@ -1,7 +1,7 @@
 //! A tick event.
 
 use crate::fault::Fault;
-use crate::model::{GameWorld, MobRef};
+use crate::model::{GameWorld, MobRef, PlayerId};
 use std::any::{Any, TypeId};
 
 /// An event object: its place in the store's arena, good for as long as the store holds it or its maker does
@@ -90,6 +90,12 @@ pub struct GameEvent {
     pub(super) leaving: bool,
     /// Put back in the store while `leaving`: its place from the next pass on; -1 for none.
     pub(super) requeue: i64,
+    /// `GameTickEvent.madeFor`: the player whose script, or whose event, made this one, whose object the event
+    /// holds while it is in the store, as Java's field keeps it: what its run lays or takes is that player's, in the
+    /// world or gone from it.
+    pub(super) made_for: Option<PlayerId>,
+    /// Whether the store holds `made_for`'s object for it.
+    pub(super) holds_made_for: bool,
 }
 
 impl GameEvent {
@@ -137,6 +143,8 @@ impl GameEvent {
             r#gen: 0,
             leaving: false,
             requeue: -1,
+            made_for: None,
+            holds_made_for: false,
         }
     }
 
@@ -144,6 +152,12 @@ impl GameEvent {
     pub fn of_player(mut self, username_hash: i64) -> GameEvent {
         assert!(matches!(self.owner, Some(MobRef::Player(_))), "a player's hash for an event no player owns");
         self.owner_hash = username_hash;
+        self
+    }
+
+    /// An event made for `player` (`GameTickEvent.madeFor`).
+    pub fn made_for(mut self, player: Option<PlayerId>) -> GameEvent {
+        self.made_for = player;
         self
     }
 

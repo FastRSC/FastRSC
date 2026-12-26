@@ -53,6 +53,21 @@ public final class ViewUpdater {
     private final List<Npc> npcChats = new ArrayList<>();
     private final List<Npc> npcDamages = new ArrayList<>();
     private final List<Npc> npcProjectiles = new ArrayList<>();
+    /** The NPC lines of {@link #npcChats} that waited, by position (U256). */
+    private final List<Mob.ChatLine> npcWaited = new ArrayList<>();
+    /**
+     * The overheads' scratch (U254, U255, U256): a list's entries kept, its new ones by distance then position, the chat
+     * lines said now, and by index the speakers shown or still waiting in the update in hand.
+     */
+    private boolean[] kept = new boolean[256];
+    private int[] byDistance = new int[256];
+    private final List<Player> chatsNow = new ArrayList<>();
+    private final List<Npc> npcChatsNow = new ArrayList<>();
+    private final Overheads.Stamps shownPlayers = new Overheads.Stamps();
+    private final Overheads.Stamps heldPlayers = new Overheads.Stamps();
+    private final Overheads.Stamps shownNpcs = new Overheads.Stamps();
+    private final Overheads.Stamps heldNpcs = new Overheads.Stamps();
+    private long stamp;
     private final int[] regions = new int[4];
     private int regionCount;
     /** A retro view's mobs shown this tick, in order, and the indices it drops: at most a view's 255, and one past it. */
@@ -86,7 +101,8 @@ public final class ViewUpdater {
 
         public void playerUpdates(Outbox o, Player viewer, ViewGenerator.PlayerUpdates u) {}
 
-        public void npcUpdates(Outbox o, Player viewer, List<Npc> chats, List<Npc> damaged, List<Npc> projectiles) {}
+        public void npcUpdates(Outbox o, Player viewer, List<Npc> chats, List<Mob.ChatLine> waited, List<Npc> damaged,
+                List<Npc> projectiles) {}
 
         public void sceneryBegin(Outbox o) {}
 
@@ -381,6 +397,7 @@ public final class ViewUpdater {
         }
         Outbox o = writing;
         PlayerView v = viewing;
+        Overheads ov = overheads(p);
         g.playersBegin(o, p.x, p.y, p.sprite, v.players.size());
         if (p.loggedIn) {
             int[] pk = packed;
@@ -431,6 +448,10 @@ public final class ViewUpdater {
                     // authentic client as Jagex's server held it.
                     if (v.players.size() >= p.profile.maxPlayersInView()) {
                         break adding;
+                    }
+                    // Deliberate deviations (design §2, U254, U255, U256): one whose held overheads find no room stays out.
+                    if (ov != null && !ov.mayAddPlayer(k, fights(p, other), p.profile)) {
+                        continue;
                     }
                     g.playerAdded(o, p, k, ox - p.x, oy - p.y, fields[b + 3]);
                     v.players.add(other, k);
@@ -605,6 +626,7 @@ public final class ViewUpdater {
         List<Player> sent = retroPlayers;
         sent.clear();
         retroKnown.clear();
+        Overheads ov = overheads(p);
         int cleared = 0;
         if (p.loggedIn) {
             LocalPlayers local = v.players;
@@ -636,6 +658,10 @@ public final class ViewUpdater {
                     // The cap tested before the add, as in updatePlayers, a deliberate deviation (design §2, U45).
                     if (v.players.size() >= p.profile.maxPlayersInView()) {
                         break adding;
+                    }
+                    // Deliberate deviations (design §2, U254, U255, U256): one whose held overheads find no room stays out.
+                    if (ov != null && !ov.mayAddPlayer(other.index, fights(p, other), p.profile)) {
+                        continue;
                     }
                     sent.add(other);
                     v.players.add(other);
@@ -731,7 +757,12 @@ public final class ViewUpdater {
     private void updatePlayerAppearances(Player p, ViewGenerator g) {
         ViewGenerator.PlayerUpdates u = updates.clear();
         PlayerView v = viewing;
-        if (p.actionBubble >= 0) {
+        Overheads ov = overheads(p);
+        if (ov != null) {
+            ov.tickPlayers(v.players, world.tick());
+        }
+        // A bubble of an item the client lacks is not sent, a deliberate deviation (design §2, U260).
+        if (p.actionBubble >= 0 && p.profile.hasItem(p.actionBubble)) {
             u.bubbles.add(p);
         }
         if (p.projectile != null && p.index >= 0 && p.projectile.victim().index() != -1) {
@@ -743,9 +774,6 @@ public final class ViewUpdater {
             boolean echoed = p.profile.echoesOwnChat() && (p.chat.recipient() == null || p.chat.recipient().isPlayer());
             if (!echoed || p.pluginChat) {
                 u.chats.add(p);
-                if (keepsHeard(p)) {
-                    v.heardPlayer(p.index);
-                }
             }
         }
         if (p.damageUpdate != Mob.NO_DAMAGE) {
@@ -784,7 +812,7 @@ public final class ViewUpdater {
             int b = pack(other, local.indexAt(i));
             int[] pk = packed;
             if ((pk[b + 2] & UPDATES) != 0) {
-                if (other.actionBubble >= 0) {
+                if (other.actionBubble >= 0 && p.profile.hasItem(other.actionBubble)) {
                     u.bubbles.add(other);
                 }
                 if (other.projectile != null) {
@@ -793,9 +821,6 @@ public final class ViewUpdater {
                 if (other.chat != null && chatShown(p, other, blockAll, blockNone)) {
                     if (!other.chat.muted() || p.hasElevatedPrivileges()) {
                         u.chats.add(other);
-                        if (keepsHeard(p)) {
-                            v.heardPlayer(other.index);
-                        }
                         if (world.feed != null && !p.hosted && !attachedView) {
                             world.feed.heardPublic(p, other);
                         }
@@ -814,6 +839,20 @@ public final class ViewUpdater {
                 if (was == LocalPlayers.UNKNOWN) {
                     u.firstAppearances.add(other);
                 }
+            }
+        }
+        if (ov != null) {
+            // Deliberate deviations (design §2, U254, U255, U256): each kind stays within the client's overhead slots.
+            int slots = p.profile.overheadSlots();
+            capPlayers(p, ov, Overheads.BUBBLES, u.bubbles, slots);
+            capPlayers(p, ov, Overheads.BARS, u.damages, slots);
+            capPlayerChats(p, ov, u, slots);
+            // A deliberate deviation (design §2, U261): the projectiles in flight stay within the client's slots for them.
+            capShots(p, ov, u.projectiles, p.profile.projectileSlots());
+        }
+        if (keepsHeard(p)) {
+            for (int i = 0, n = u.chats.size(); i < n; i++) {
+                v.heardPlayer(u.chats.get(i).index);
             }
         }
         if (!p.loggedIn || u.count() == 0) {
@@ -843,6 +882,239 @@ public final class ViewUpdater {
             return false;
         }
         return !viewer.ignores.contains(speaker.usernameHash);
+    }
+
+    /**
+     * The overheads of {@code viewing}, which a hosted bot's has none of: no client draws them. Null for none.
+     */
+    private Overheads overheads(Player p) {
+        return p.hosted ? null : viewing.overheads();
+    }
+
+    /** Whether {@code m} fights {@code viewer}: its opponent, or the one whose opponent it is. */
+    private static boolean fights(Player viewer, Mob m) {
+        return m == viewer.opponent || m.opponent == viewer;
+    }
+
+    private static int distance(Player viewer, Mob m) {
+        return Math.min(0x7FFF, Math.max(Math.abs(m.x - viewer.x), Math.abs(m.y - viewer.y)));
+    }
+
+    private boolean[] kept(int n) {
+        if (kept.length < n) {
+            kept = new boolean[n];
+            byDistance = new int[n];
+        }
+        return kept;
+    }
+
+    /**
+     * Of {@code list}'s {@code kind}, bars or bubbles, those the viewer's client has room for: the viewer's own, those
+     * shown already, then a bar of the viewer's fight, then the rest nearest first, the view's order between those as
+     * near, as far as the slots go. The rest are not sent: deliberate deviations (design §2, U254, U255).
+     */
+    private void capPlayers(Player p, Overheads ov, int kind, List<Player> list, int slots) {
+        int n = list.size();
+        boolean[] keep = kept(n);
+        int fresh = 0;
+        for (int i = 0; i < n; i++) {
+            Player q = list.get(i);
+            if (q == p) {
+                keep[i] = true;
+            } else if (ov.isLivePlayer(kind, q.index) || kind == Overheads.BARS && fights(p, q)) {
+                keep[i] = ov.showPlayer(kind, q.index, true, slots);
+            } else {
+                keep[i] = false;
+                byDistance[fresh++] = distance(p, q) << 16 | i;
+            }
+        }
+        if (fresh > ov.room(kind, slots)) {
+            java.util.Arrays.sort(byDistance, 0, fresh);
+        }
+        for (int j = 0; j < fresh; j++) {
+            int i = byDistance[j] & 0xFFFF;
+            keep[i] = ov.showPlayer(kind, list.get(i).index, false, slots);
+        }
+        int w = 0;
+        for (int i = 0; i < n; i++) {
+            if (keep[i]) {
+                list.set(w++, list.get(i));
+            }
+        }
+        while (list.size() > w) {
+            list.removeLast();
+        }
+    }
+
+    /**
+     * Of {@code list}'s casters, those whose projectile the viewer's client has room for in its scene: the viewer's own;
+     * a caster whose last is in flight still, the new one taking its sprite; then those aimed at the viewer; then the rest
+     * nearest first, the view's order between those as near, as far as the slots go. The rest are not sent, and only what
+     * the viewer is shown changes: a deliberate deviation (design §2, U261).
+     */
+    private <M extends Mob> void capShots(Player p, Overheads ov, List<M> list, int slots) {
+        int n = list.size();
+        boolean[] keep = kept(n);
+        int fresh = 0;
+        for (int i = 0; i < n; i++) {
+            M q = list.get(i);
+            if (q == p) {
+                keep[i] = true;
+            } else if (liveShot(ov, q) || q.projectile.victim() == p) {
+                keep[i] = showShot(ov, q, true, slots);
+            } else {
+                keep[i] = false;
+                byDistance[fresh++] = distance(p, q) << 16 | i;
+            }
+        }
+        if (fresh > ov.room(Overheads.PROJECTILES, slots)) {
+            java.util.Arrays.sort(byDistance, 0, fresh);
+        }
+        for (int j = 0; j < fresh; j++) {
+            int i = byDistance[j] & 0xFFFF;
+            keep[i] = showShot(ov, list.get(i), false, slots);
+        }
+        int w = 0;
+        for (int i = 0; i < n; i++) {
+            if (keep[i]) {
+                list.set(w++, list.get(i));
+            }
+        }
+        while (list.size() > w) {
+            list.removeLast();
+        }
+    }
+
+    private static boolean liveShot(Overheads ov, Mob q) {
+        return q instanceof Npc n ? ov.isLiveNpc(Overheads.PROJECTILES, n) : ov.isLivePlayer(Overheads.PROJECTILES, q.index());
+    }
+
+    private static boolean showShot(Overheads ov, Mob q, boolean pinned, int slots) {
+        return q instanceof Npc n ? ov.showNpc(Overheads.PROJECTILES, n, pinned, slots)
+                : ov.showPlayer(Overheads.PROJECTILES, q.index(), pinned, slots);
+    }
+
+    /** {@link #capPlayers} of the NPCs' bars, a deliberate deviation (design §2, U254). */
+    private void capNpcBars(Player p, Overheads ov, List<Npc> list, int slots) {
+        int n = list.size();
+        boolean[] keep = kept(n);
+        int fresh = 0;
+        for (int i = 0; i < n; i++) {
+            Npc q = list.get(i);
+            if (ov.isLiveNpc(Overheads.BARS, q) || fights(p, q)) {
+                keep[i] = ov.showNpc(Overheads.BARS, q, true, slots);
+            } else {
+                keep[i] = false;
+                byDistance[fresh++] = distance(p, q) << 16 | i;
+            }
+        }
+        if (fresh > ov.room(Overheads.BARS, slots)) {
+            java.util.Arrays.sort(byDistance, 0, fresh);
+        }
+        for (int j = 0; j < fresh; j++) {
+            int i = byDistance[j] & 0xFFFF;
+            keep[i] = ov.showNpc(Overheads.BARS, list.get(i), false, slots);
+        }
+        int w = 0;
+        for (int i = 0; i < n; i++) {
+            if (keep[i]) {
+                list.set(w++, list.get(i));
+            }
+        }
+        while (list.size() > w) {
+            list.removeLast();
+        }
+    }
+
+    /**
+     * The players' chat lines of {@code u} within the client's slots, a deliberate deviation (design §2, U256): the
+     * viewer's own; then those that waited and now find room, in their order, each speaker's oldest; then the lines said
+     * now in the view's order, each that finds its speaker shown already or a slot free, and whose speaker has none
+     * waiting. Every other line waits in the viewer's queue, in order. A line said to the viewer takes the pinned slots.
+     */
+    private void capPlayerChats(Player p, Overheads ov, ViewGenerator.PlayerUpdates u, int slots) {
+        List<Player> now = chatsNow;
+        now.clear();
+        for (int i = 0, n = u.chats.size(); i < n; i++) {
+            now.add(u.chats.get(i));
+        }
+        u.chats.clear();
+        u.chatLines.clear();
+        int from = 0;
+        if (!now.isEmpty() && now.getFirst() == p) {
+            u.chats.add(p);
+            u.chatLines.add(null);
+            from = 1;
+        }
+        long st = ++stamp;
+        if (ov.waiting() > 0) {
+            ov.showWaitingPlayers(p, viewing.players, slots, u.chats, u.chatLines, shownPlayers, heldPlayers, st);
+        }
+        for (int i = from, n = now.size(); i < n; i++) {
+            Player q = now.get(i);
+            int k = q.index;
+            Mob.ChatLine line = q.chat;
+            if (shownPlayers.get(k) == st && waitedLine(u, q) == line) {
+                continue;
+            }
+            if (shownPlayers.get(k) == st || heldPlayers.get(k) == st || !ov.showPlayer(Overheads.CHAT, k, line.recipient() == p, slots)) {
+                ov.hold(q, k, line, slots);
+                heldPlayers.set(k, st);
+            } else {
+                u.chats.add(q);
+                u.chatLines.add(null);
+            }
+        }
+        now.clear();
+    }
+
+    /** The line that waited which {@code u} shows {@code q}, or null. */
+    private static Mob.ChatLine waitedLine(ViewGenerator.PlayerUpdates u, Player q) {
+        for (int i = 0, n = u.chats.size(); i < n; i++) {
+            if (u.chats.get(i) == q) {
+                return u.chatLines.get(i);
+            }
+        }
+        return null;
+    }
+
+    /** {@link #capPlayerChats} of the NPCs' lines in {@code chats}, those that waited marked in {@code waited}. */
+    private void capNpcChats(Player p, Overheads ov, List<Npc> chats, List<Mob.ChatLine> waited, int slots) {
+        List<Npc> now = npcChatsNow;
+        now.clear();
+        for (int i = 0, n = chats.size(); i < n; i++) {
+            now.add(chats.get(i));
+        }
+        chats.clear();
+        long st = ++stamp;
+        if (ov.waiting() > 0) {
+            ov.showWaitingNpcs(p, viewing.npcs, slots, chats, waited, shownNpcs, heldNpcs, st);
+        }
+        for (int i = 0, n = now.size(); i < n; i++) {
+            Npc q = now.get(i);
+            int k = q.index;
+            Mob.ChatLine line = q.chat;
+            if (shownNpcs.get(k) == st && waitedNpcLine(chats, waited, q) == line) {
+                continue;
+            }
+            if (shownNpcs.get(k) == st || heldNpcs.get(k) == st || !ov.showNpc(Overheads.CHAT, q, line.recipient() == p, slots)) {
+                ov.hold(q, k, line, slots);
+                heldNpcs.set(k, st);
+            } else {
+                chats.add(q);
+                waited.add(null);
+            }
+        }
+        now.clear();
+    }
+
+    private static Mob.ChatLine waitedNpcLine(List<Npc> chats, List<Mob.ChatLine> waited, Npc q) {
+        for (int i = 0, n = chats.size(); i < n; i++) {
+            if (chats.get(i) == q) {
+                return waited.get(i);
+            }
+        }
+        return null;
     }
 
     /** {@code a}'s appearance into {@code u}, its entry at {@code slot} having known {@code was}. */
@@ -989,6 +1261,7 @@ public final class ViewUpdater {
         PlayerView v = viewing;
         Outbox o = writing;
         LocalNpcs local = v.npcs;
+        Overheads ov = overheads(p);
         local.compact();
         g.npcsBegin(o, local.size());
         for (int i = 0, size = local.size(); i < size; i++) {
@@ -1031,7 +1304,8 @@ public final class ViewUpdater {
                     continue;
                 }
                 Npc n = npcs[j];
-                if (npcInvisibleTo(n, p)) {
+                // One the client has no id for is never added, a deliberate deviation (design §2, U260).
+                if (npcInvisibleTo(n, p) || !p.profile.hasNpc(n.id)) {
                     continue;
                 }
                 if (n.id == NED_BOAT && !p.cache.containsKey("ned_hired")) {
@@ -1041,6 +1315,10 @@ public final class ViewUpdater {
                     continue;
                 } else if (v.npcs.size() >= 255) {
                     break adding;
+                }
+                // Deliberate deviations (design §2, U254, U256): one whose held overheads find no room stays out.
+                if (ov != null && !ov.mayAddNpc(n, fights(p, n), p.profile)) {
+                    continue;
                 }
                 g.npcAdded(o, p.profile.npcIndex(n.index), nx - p.x, ny - p.y, n.sprite, n.id);
                 if (!config.game().breakNpcLocationCache()) {
@@ -1118,6 +1396,7 @@ public final class ViewUpdater {
         List<Npc> sent = retroNpcs;
         sent.clear();
         int cleared = 0;
+        Overheads ov = overheads(p);
         LocalNpcs local = v.npcs;
         local.compact();
         for (int i = 0, size = local.size(); i < size; i++) {
@@ -1142,10 +1421,16 @@ public final class ViewUpdater {
                     continue;
                 }
                 if (v.npcs.contains(n) || n.removed || n.respawning || n.id == NED_BOAT && !p.cache.containsKey("ned_hired")
-                        || !withinAuthenticRange(n, p) || (n.teleporting && !n.inCombat()) || npcInvisibleTo(n, p)) {
+                        || !withinAuthenticRange(n, p) || (n.teleporting && !n.inCombat()) || npcInvisibleTo(n, p)
+                        // One the client has no id for is never added, a deliberate deviation (design §2, U260).
+                        || !p.profile.hasNpc(n.id)) {
                     continue;
                 } else if (v.npcs.size() >= 255) {
                     break adding;
+                }
+                // Deliberate deviations (design §2, U254, U256): one whose held overheads find no room stays out.
+                if (ov != null && !ov.mayAddNpc(n, fights(p, n), p.profile)) {
+                    continue;
                 }
                 sent.add(n);
                 if (!config.game().breakNpcLocationCache()) {
@@ -1171,18 +1456,21 @@ public final class ViewUpdater {
         List<Npc> chats = npcChats;
         List<Npc> damaged = npcDamages;
         List<Npc> projectiles = npcProjectiles;
+        List<Mob.ChatLine> waited = npcWaited;
         chats.clear();
         damaged.clear();
         projectiles.clear();
+        waited.clear();
         LocalNpcs local = viewing.npcs;
         local.compact();
+        Overheads ov = overheads(p);
+        if (ov != null) {
+            ov.tickNpcs(local, world.tick());
+        }
         for (int i = 0, size = local.size(); i < size; i++) {
             Npc n = local.get(i);
             if (n.chat != null) {
                 chats.add(n);
-                if (keepsHeard(p)) {
-                    viewing.heardNpc(n.index);
-                }
             }
             if (n.damageUpdate != Mob.NO_DAMAGE) {
                 damaged.add(n);
@@ -1191,7 +1479,22 @@ public final class ViewUpdater {
                 projectiles.add(n);
             }
         }
-        g.npcUpdates(writing, p, chats, damaged, projectiles);
+        if (ov != null) {
+            // Deliberate deviations (design §2, U254, U256): the bars and the lines stay within the client's overhead slots.
+            int slots = p.profile.overheadSlots();
+            capNpcBars(p, ov, damaged, slots);
+            capNpcChats(p, ov, chats, waited, slots);
+            // A deliberate deviation (design §2, U261): only the custom client is shown an NPC's projectile.
+            if (p.profile.customClient()) {
+                capShots(p, ov, projectiles, p.profile.projectileSlots());
+            }
+        }
+        if (keepsHeard(p)) {
+            for (int i = 0, n = chats.size(); i < n; i++) {
+                viewing.heardNpc(chats.get(i).index);
+            }
+        }
+        g.npcUpdates(writing, p, chats, waited, damaged, projectiles);
     }
 
     /** {@code RegionManager.getLocalNpcs} (RegionManager.java:68-78). */
@@ -1430,12 +1733,12 @@ public final class ViewUpdater {
      * objects are the ones removed since that plan that it holds, which the world's log of removals gives without the
      * walk, while the log still holds them all and they are fewer than the set's entries.
      */
-    private int removals(Player p, LocalSet<WorldObject> known) {
-        if (sceneryPlan == SCENERY_SINCE && !sceneryRemovals) {
+    private int removals(Player p, LocalSet<WorldObject> known, boolean full) {
+        if (!full && sceneryPlan == SCENERY_SINCE && !sceneryRemovals) {
             return 0;
         }
         long logged = removalsTo - removalsFrom;
-        if (sceneryPlan == SCENERY_FULL || logged > Regions.REMOVALS_KEPT || logged > known.count()) {
+        if (full || sceneryPlan == SCENERY_FULL || logged > Regions.REMOVALS_KEPT || logged > known.count()) {
             return walkRemovals(p, known);
         }
         int n = 0;
@@ -1497,20 +1800,24 @@ public final class ViewUpdater {
             return;
         }
         int addRadius = p.profile.sceneryGridRange() < 0 ? viewDistance : p.profile.sceneryGridRange();
-        if (checkPacked && sceneryPlan == SCENERY_SINCE) {
+        boolean held = viewing.objectsHeld;
+        if (checkPacked && sceneryPlan == SCENERY_SINCE && !held) {
             checkScenery(p, viewing.objects, 0, addRadius);
         }
         boolean changed = false;
         Outbox o = writing;
         g.sceneryBegin(o);
         LocalSet<WorldObject> known = viewing.objects;
-        for (int j = 0, n = removals(p, known); j < n; j++) {
+        int removed = removals(p, known, held);
+        for (int j = 0, n = removed; j < n; j++) {
             int i = removing[j];
             WorldObject w = known.get(i);
             int ox = w.x() - p.x;
             int oy = w.y() - p.y;
             if (ox > -128 && oy > -128 && ox < 128 && oy < 128) {
+                int at = o.position();
                 g.sceneryRemoved(o, ox, oy, w.direction());
+                o.entry(at, p.profile.maxPacketLength());
             } else {
                 viewing.clear(w.x(), w.y());
             }
@@ -1520,19 +1827,34 @@ public final class ViewUpdater {
         known.tidy();
         // objectsInView's regions and order, without its list: its grid test is withinGrid's.
         loadRegions(p.x, p.y);
+        List<WorldObject> adding = objectsAdding;
+        adding.clear();
         for (int k = 0; k < regionCount; k++) {
             fastrsc.server.model.RegionObjects in = world.regions.objects(regions[k]);
-            for (int i = sceneryPlan == SCENERY_FULL ? 0 : sceneryFrom[k], n = in.size(); i < n; i++) {
+            for (int i = sceneryPlan == SCENERY_FULL || held ? 0 : sceneryFrom[k], n = in.size(); i < n; i++) {
                 WorldObject w = in.get(i);
+                // Scenery the client has no id for is not sent, a deliberate deviation (design §2, U260).
                 if (!withinGrid(p.x, p.y, w.x(), w.y()) || w.removed() || w.type() != 0 || viewing.objects.contains(w)
-                        || !withinGrid(p.x, p.y, w.x(), w.y(), addRadius)) {
+                        || !withinGrid(p.x, p.y, w.x(), w.y(), addRadius) || !p.profile.hasScenery(retroRock(p, w))) {
                     continue;
                 }
-                g.sceneryAdded(o, retroRock(p, w), w.x() - p.x, w.y() - p.y, w.direction());
-                viewing.objects.add(w);
-                changed = true;
+                adding.add(w);
             }
         }
+        // Past the client's list: a deliberate deviation (design §2, U257).
+        if (held ? removed > 0 || !adding.isEmpty() : known.count() + adding.size() > p.profile.maxScenery()) {
+            viewing.objectsHeld = holdObjects(p, g, o, known, adding, p.profile.maxScenery(), false);
+            changed |= evicted;
+        }
+        for (WorldObject w : adding) {
+            // A list past the client's buffer goes on in another packet, a deliberate deviation (design §2, U258).
+            int at = o.position();
+            g.sceneryAdded(o, retroRock(p, w), w.x() - p.x, w.y() - p.y, w.direction());
+            o.entry(at, p.profile.maxPacketLength());
+            known.add(w);
+            changed = true;
+        }
+        adding.clear();
         g.handlerEnd(o, changed);
     }
 
@@ -1559,7 +1881,7 @@ public final class ViewUpdater {
             for (int i = 0; i < in.size(); i++) {
                 WorldObject w = in.get(i);
                 if (!withinGrid(p.x, p.y, w.x(), w.y()) || w.removed() || w.type() != type || known.contains(w)
-                        || !withinGrid(p.x, p.y, w.x(), w.y(), addRadius)) {
+                        || !withinGrid(p.x, p.y, w.x(), w.y(), addRadius) || !shows(p, w)) {
                     continue;
                 }
                 fullAdds.add(w);
@@ -1572,6 +1894,11 @@ public final class ViewUpdater {
             throw new IllegalStateException(p.username + "'s scenery pass on the objects added since adds " + sinceAdds
                     + ", the full pass " + fullAdds);
         }
+    }
+
+    /** Whether {@code p}'s client has the id {@code w} is sent by, scenery's or a boundary's. */
+    private static boolean shows(Player p, WorldObject w) {
+        return w.type() == 0 ? p.profile.hasScenery(retroRock(p, w)) : p.profile.hasBoundary(w.id());
     }
 
     /** {@code retroRockConverter} (GameStateUpdater.java:1110-1122): before 157 a depleted rock shows as the rock it was. */
@@ -1590,20 +1917,24 @@ public final class ViewUpdater {
         if (sceneryPlan == SCENERY_SETTLED) {
             return;
         }
-        if (checkPacked && sceneryPlan == SCENERY_SINCE) {
+        boolean held = viewing.wallsHeld;
+        if (checkPacked && sceneryPlan == SCENERY_SINCE && !held) {
             checkScenery(p, viewing.walls, 1, viewDistance);
         }
         boolean changed = false;
         Outbox o = writing;
         g.boundariesBegin(o);
         LocalSet<WorldObject> known = viewing.walls;
-        for (int j = 0, n = removals(p, known); j < n; j++) {
+        int removed = removals(p, known, held);
+        for (int j = 0, n = removed; j < n; j++) {
             int i = removing[j];
             WorldObject w = known.get(i);
             int ox = w.x() - p.x;
             int oy = w.y() - p.y;
             if (ox > -128 && oy > -128 && ox < 128 && oy < 128) {
+                int at = o.position();
                 changed |= g.boundaryRemoved(o, ox, oy, w.direction());
+                o.entry(at, p.profile.maxPacketLength());
             } else {
                 viewing.clear(w.x(), w.y());
                 changed = true;
@@ -1612,19 +1943,190 @@ public final class ViewUpdater {
         }
         known.tidy();
         loadRegions(p.x, p.y);
+        List<WorldObject> adding = objectsAdding;
+        adding.clear();
         for (int k = 0; k < regionCount; k++) {
             fastrsc.server.model.RegionObjects in = world.regions.objects(regions[k]);
-            for (int i = sceneryPlan == SCENERY_FULL ? 0 : sceneryFrom[k], n = in.size(); i < n; i++) {
+            for (int i = sceneryPlan == SCENERY_FULL || held ? 0 : sceneryFrom[k], n = in.size(); i < n; i++) {
                 WorldObject w = in.get(i);
-                if (!withinGrid(p.x, p.y, w.x(), w.y()) || w.removed() || w.type() != 1 || viewing.walls.contains(w)) {
+                // A boundary the client has no id for is not sent, a deliberate deviation (design §2, U260).
+                if (!withinGrid(p.x, p.y, w.x(), w.y()) || w.removed() || w.type() != 1 || viewing.walls.contains(w)
+                        || !p.profile.hasBoundary(w.id())) {
                     continue;
                 }
-                g.boundaryAdded(o, w.id(), w.x() - p.x, w.y() - p.y, w.direction());
-                viewing.walls.add(w);
-                changed = true;
+                adding.add(w);
             }
         }
+        // Past the client's list: a deliberate deviation (design §2, U257).
+        if (held ? removed > 0 || !adding.isEmpty() : known.count() + adding.size() > p.profile.maxBoundaries()) {
+            viewing.wallsHeld = holdObjects(p, g, o, known, adding, p.profile.maxBoundaries(), true);
+            changed |= evicted;
+        }
+        for (WorldObject w : adding) {
+            int at = o.position();
+            g.boundaryAdded(o, w.id(), w.x() - p.x, w.y() - p.y, w.direction());
+            o.entry(at, p.profile.maxPacketLength());
+            known.add(w);
+            changed = true;
+        }
+        adding.clear();
         g.handlerEnd(o, changed);
+    }
+
+    // ---- what a client has room for, a deliberate deviation (design §2, U257) ----
+
+    private final List<WorldObject> objectsAdding = new ArrayList<>();
+    /** The candidates of a choice: the known first, in the set's order, then those to add, in theirs; and each one's rank. */
+    private Object[] shown = new Object[64];
+    private int[] shownRank = new int[64];
+    private int[] rankCounts = new int[0];
+    /** Whether the last choice took a known one out. */
+    private boolean evicted;
+
+    /** The ranks a choice orders by: two classes, each by the distance in tiles of a tile in grid range. */
+    private int ranks() {
+        return 2 * (8 * viewDistance + 8);
+    }
+
+    /** The rank of a candidate at ({@code x}, {@code y}) of class 0 or 1: the class first, then the nearer. */
+    private int rank(Player p, int x, int y, boolean last) {
+        int most = 8 * viewDistance + 7;
+        int d = Math.min(most, Math.max(Math.abs(x - p.x), Math.abs(y - p.y)));
+        return (last ? most + 1 : 0) + d;
+    }
+
+    private int candidate(int n, Object c, int rank) {
+        if (n == shown.length) {
+            shown = java.util.Arrays.copyOf(shown, n * 2);
+            shownRank = java.util.Arrays.copyOf(shownRank, n * 2);
+        }
+        shown[n] = c;
+        shownRank[n] = rank;
+        return n + 1;
+    }
+
+    /**
+     * Of the {@code n} candidates, at most {@code cap} stay: every one of a rank below that at which the count passes it,
+     * and of that rank the first in the candidates' order. Each that goes is marked rank -1.
+     */
+    private void choose(int n, int cap) {
+        int ranks = ranks();
+        if (rankCounts.length < ranks) {
+            rankCounts = new int[ranks];
+        }
+        java.util.Arrays.fill(rankCounts, 0, ranks, 0);
+        for (int i = 0; i < n; i++) {
+            rankCounts[shownRank[i]]++;
+        }
+        int at = 0;
+        int below = 0;
+        while (at < ranks && below + rankCounts[at] <= cap) {
+            below += rankCounts[at++];
+        }
+        int room = cap - below;
+        for (int i = 0; i < n; i++) {
+            int r = shownRank[i];
+            if (r > at || r == at && room-- <= 0) {
+                shownRank[i] = -1;
+            }
+        }
+    }
+
+    /**
+     * A scenery or boundary list past the client's: of the objects {@code known} and those {@code adding}, at most
+     * {@code cap}, the map's before those placed since the boot, each the nearest first. The known ones that go are removed
+     * at their tiles, and {@code adding} keeps the rest in its order. Whether any was held back.
+     */
+    private boolean holdObjects(Player p, ViewGenerator g, Outbox o, LocalSet<WorldObject> known, List<WorldObject> adding,
+            int cap, boolean boundaries) {
+        int n = 0;
+        for (int i = 0, size = known.size(); i < size; i++) {
+            WorldObject w = known.get(i);
+            if (w != null) {
+                n = candidate(n, w, rank(p, w.x(), w.y(), w.temporary));
+            }
+        }
+        for (WorldObject w : adding) {
+            n = candidate(n, w, rank(p, w.x(), w.y(), w.temporary));
+        }
+        choose(n, cap);
+        evicted = false;
+        int c = 0;
+        for (int i = 0, size = known.size(); i < size; i++) {
+            WorldObject w = known.get(i);
+            if (w == null || shownRank[c++] >= 0) {
+                continue;
+            }
+            // A list past the client's buffer goes on in another packet, a deliberate deviation (design §2, U258).
+            int at = o.position();
+            if (boundaries) {
+                evicted |= g.boundaryRemoved(o, w.x() - p.x, w.y() - p.y, w.direction());
+            } else {
+                g.sceneryRemoved(o, w.x() - p.x, w.y() - p.y, w.direction());
+                evicted = true;
+            }
+            o.entry(at, p.profile.maxPacketLength());
+            known.remove(i);
+        }
+        known.tidy();
+        int kept = 0;
+        for (int j = 0, size = adding.size(); j < size; j++) {
+            if (shownRank[c++] >= 0) {
+                adding.set(kept++, adding.get(j));
+            }
+        }
+        adding.subList(kept, adding.size()).clear();
+        java.util.Arrays.fill(shown, 0, n, null);
+        return n > cap;
+    }
+
+    /**
+     * The ground items past the client's room: of those {@code known} and those {@code adding}, at most the profile's
+     * {@code maxGroundItems}, the viewer's own before the rest, each the nearest first. The known ones that go are removed
+     * at their tiles, and {@code adding} keeps the rest in its order. Whether any was held back.
+     */
+    private boolean holdItems(Player p, ViewGenerator g, Outbox o, LocalSet<GroundItem> known, List<GroundItem> adding) {
+        int n = 0;
+        for (int i = 0, size = known.size(); i < size; i++) {
+            GroundItem gi = known.get(i);
+            if (gi != null) {
+                n = candidate(n, gi, rank(p, gi.x, gi.y, !owns(p, gi)));
+            }
+        }
+        for (GroundItem gi : adding) {
+            n = candidate(n, gi, rank(p, gi.x, gi.y, !owns(p, gi)));
+        }
+        int cap = p.profile.maxGroundItems();
+        choose(n, cap);
+        evicted = false;
+        int c = 0;
+        for (int i = 0, size = known.size(); i < size; i++) {
+            GroundItem gi = known.get(i);
+            if (gi == null || shownRank[c++] >= 0) {
+                continue;
+            }
+            // A list past the client's buffer goes on in another packet, a deliberate deviation (design §2, U258).
+            int at = o.position();
+            g.itemRemoved(o, gi.id, gi.x - p.x, gi.y - p.y, gi.noted);
+            o.entry(at, p.profile.maxPacketLength());
+            known.remove(i);
+            evicted = true;
+        }
+        known.tidy();
+        int kept = 0;
+        for (int j = 0, size = adding.size(); j < size; j++) {
+            if (shownRank[c++] >= 0) {
+                adding.set(kept++, adding.get(j));
+            }
+        }
+        adding.subList(kept, adding.size()).clear();
+        java.util.Arrays.fill(shown, 0, n, null);
+        return n > cap;
+    }
+
+    /** An item someone owns that is the viewer's: its owner's, or shared with its party. */
+    private boolean owns(Player p, GroundItem gi) {
+        return gi.owner != 0 && gi.belongsTo(world, p);
     }
 
     // ---- ground items (GameStateUpdater.java:1124-1171) ----
@@ -1640,14 +2142,24 @@ public final class ViewUpdater {
         // in the item tells, so such a viewer, now or at the last pass, never stands in place.
         boolean sharedLoot = GroundItem.sharesLoot(p);
         boolean sameMode = v.itemsIronMan == p.ironMan && v.itemsProfile == p.profile && !sharedLoot && !v.itemsSharedLoot;
+        // A view whose last pass held items back, a deliberate deviation (design §2, U257), knows only the nearest: its
+        // passes take what changed in place, in the cell and regions of the last, and test everything in range elsewhere.
+        boolean held = v.itemsHeld;
+        loadRegions(p.x, p.y);
+        if (held && !(v.itemsCell == cell && sameItemRegions(v))) {
+            sameMode = false;
+        }
+        itemsHeldPass = held && sameMode;
         boolean inPlace = v.itemsCell == cell && sameMode;
         LocalSet<GroundItem> known = v.items;
         long removalsNow = world.regions.itemRemovals();
-        for (int j = 0, n = itemRemovals(p, known, sameMode, v.itemsCell, v.itemRemovals, removalsNow); j < n; j++) {
+        int removed = itemRemovals(p, known, sameMode, v.itemsCell, v.itemRemovals, removalsNow);
+        for (int j = 0, n = removed; j < n; j++) {
             int i = removing[j];
             GroundItem gi = known.get(i);
             int ox = gi.x - p.x;
             int oy = gi.y - p.y;
+            int at = o.position();
             if (!withinGrid(p.x, p.y, gi.x, gi.y)) {
                 if (ox > -128 && oy > -128 && ox < 128 && oy < 128) {
                     g.itemOutOfRange(o, gi.id, ox, oy, gi.noted);
@@ -1657,6 +2169,7 @@ public final class ViewUpdater {
             } else {
                 g.itemRemoved(o, gi.id, ox, oy, gi.noted);
             }
+            o.entry(at, p.profile.maxPacketLength());
             known.remove(i);
             changed = true;
         }
@@ -1729,7 +2242,7 @@ public final class ViewUpdater {
             until = itemsToAdd(p, in, cells, from, in.size(), now, until, adding, listedBefore, knownX, knownY, v.itemsAt, false);
             v.itemsPlaced[k] = placed;
         }
-        if (checkPacked && sameMode) {
+        if (checkPacked && sameMode && !held) {
             List<GroundItem> full = new ArrayList<>();
             long tested = itemsTested;
             for (int k = 0; k < regionCount; k++) {
@@ -1743,11 +2256,27 @@ public final class ViewUpdater {
                         + ", " + adding + ", are not the full pass's, " + full);
             }
         }
+        if (held ? removed > 0 || !adding.isEmpty() : known.count() + adding.size() > p.profile.maxGroundItems()) {
+            if (itemsHeldPass) {
+                // In place the pass found what changed; the choice is from every item in range.
+                adding.clear();
+                until = Long.MAX_VALUE;
+                for (int k = 0; k < regionCount; k++) {
+                    List<GroundItem> in = world.regions.items(regions[k]);
+                    until = itemsToAdd(p, in, world.regions.itemCells(regions[k]), 0, in.size(), now, until, adding, -1, 0, 0, 0, false);
+                }
+            }
+            v.itemsHeld = holdItems(p, g, o, known, adding);
+            changed |= evicted;
+        }
+        itemsHeldPass = false;
         if (!adding.isEmpty()) {
             known.reserve(adding.size());
         }
         for (GroundItem gi : adding) {
+            int at = o.position();
             g.itemAdded(o, gi.id, gi.x - p.x, gi.y - p.y, gi.noted);
+            o.entry(at, p.profile.maxPacketLength());
             known.add(gi, (gi.x >> 3) << 16 | (gi.y >> 3));
             changed = true;
         }
@@ -1838,6 +2367,18 @@ public final class ViewUpdater {
     }
 
     private final List<GroundItem> itemsAdding = new ArrayList<>();
+    /** The pass is in place for a view that held items back: an item it takes to be known may be one held back. */
+    private boolean itemsHeldPass;
+
+    /** Whether the regions loaded are those of the view's last ground items pass. */
+    private boolean sameItemRegions(PlayerView v) {
+        boolean same = v.itemsRegionCount == regionCount;
+        for (int k = 0; same && k < regionCount; k++) {
+            same = v.itemsRegions[k] == regions[k];
+        }
+        return same;
+    }
+
     /** The regions of a view's last ground items pass, with the items each had had placed in it then. */
     private final int[] lastRegions = new int[4];
     private final long[] lastPlaced = new long[4];
@@ -1919,7 +2460,8 @@ public final class ViewUpdater {
             if (gi.removed) {
                 continue;
             }
-            long visibleFrom = itemVisibleFrom(world, gi, p);
+            // One the client has no id for is never shown, its owner's too: a deliberate deviation (design §2, U260).
+            long visibleFrom = p.profile.hasItem(gi.id) ? itemVisibleFrom(world, gi, p) : Long.MAX_VALUE;
             if (now < visibleFrom) {
                 if (visibleFrom != Long.MAX_VALUE) {
                     until = Math.min(until, visibleFrom);
@@ -1931,7 +2473,7 @@ public final class ViewUpdater {
                 known = viewing.items.contains(gi);
             } else {
                 known = gi.placed < listedBefore && withinGrid(gi.x, gi.y, knownX, knownY) && knownAt >= visibleFrom;
-                if (checkPacked && known != viewing.items.contains(gi)) {
+                if (checkPacked && (itemsHeldPass ? !known && viewing.items.contains(gi) : known != viewing.items.contains(gi))) {
                     throw new IllegalStateException(p.username + "'s view " + (known ? "is taken to know " : "is taken not to know ") + gi
                             + " at " + gi.x + "," + gi.y + ", placed " + gi.placed + " of " + listedBefore + ", from the cell of " + knownX + "," + knownY
                             + " at " + knownAt + ", visible from " + visibleFrom);
@@ -2004,7 +2546,9 @@ public final class ViewUpdater {
         g.clearsBegin(o);
         int[] t = v.toClear;
         for (int i = 0, n = v.clears * 2; i < n; i += 2) {
+            int at = o.position();
             g.clear(o, t[i] - p.x, t[i + 1] - p.y);
+            o.entry(at, p.profile.maxPacketLength());
         }
         v.cleared();
         g.clearsEnd(o);

@@ -138,6 +138,14 @@ pub struct Outbox {
     /// `Player.staffAnswer`: while a staff command's task runs, the text it answers its staff member with
     /// ([`crate::staff::staff_audit`]); else none.
     pub staff_answer: Option<Rc<std::cell::RefCell<String>>>,
+    /// The longest frame, opcode and payload, the client's read buffer holds (`ClientProfile.max_packet_length`); no
+    /// bound until [`Outbox::bound`]. A frame past it is never sent, a deliberate deviation (design §2, U258).
+    limit: i32,
+    /// The frames past [`Outbox::limit`] that nothing could fit, each a programming bug, for the world to stop on.
+    oversized: Vec<String>,
+    /// Within [`Outbox::fit`]'s tries: a frame past the limit is dropped and noted in `overflowed`.
+    fitting: bool,
+    overflowed: bool,
 }
 
 impl Default for Outbox {
@@ -218,7 +226,34 @@ impl Outbox {
             recorder: None,
             tap: None,
             staff_answer: None,
+            limit: i32::MAX,
+            oversized: Vec::new(),
+            fitting: false,
+            overflowed: false,
         }
+    }
+
+    /// From now on no frame passes `limit`, the client's read buffer: a list the client reads entry by entry is split
+    /// ([`Outbox::entry`]), a message sent cut ([`Outbound::cut`]), and a frame still past it, which only a
+    /// programming bug writes, is dropped unsent and kept for [`Outbox::take_oversized`].
+    /// A deliberate deviation (design §2, U258).
+    pub fn bound(&mut self, limit: i32) {
+        self.limit = limit;
+    }
+
+    /// The client's read buffer, as [`Outbox::bound`] set it.
+    pub fn limit(&self) -> i32 {
+        self.limit
+    }
+
+    /// The first frame past the client's buffer since the last call that nothing could fit, a programming bug.
+    pub fn take_oversized(&mut self) -> Option<String> {
+        if self.oversized.is_empty() {
+            return None;
+        }
+        let first = self.oversized.remove(0);
+        self.oversized.clear();
+        Some(first)
     }
 
     /// From now on frames are an ISAAC family's (183 and up: 196 to 203, 235), their opcodes encoded with `out`
@@ -249,8 +284,62 @@ impl Outbox {
     /// `p` as the client's generator writes it; nothing where it sends nothing.
     pub fn send(&mut self, p: &Outbound) -> Result<(), Fault> {
         self.answered(p);
+        self.send_within(p)
+    }
+
+    /// [`Outbox::send`] without the staff answer: `p` whole, or as [`Outbox::fit`] fits it.
+    fn send_within(&mut self, p: &Outbound) -> Result<(), Fault> {
         let g = self.generator.clone();
-        g.send(p, self)
+        if self.limit == i32::MAX || self.frame_start.is_some() {
+            return g.send(p, self);
+        }
+        self.fit(p)
+    }
+
+    /// `p`'s frames, each within the client's buffer: `p` whole when it fits, else cut to the most of its text or
+    /// list that does ([`Outbound::cut`]), a deliberate deviation (design §2, U258). One that cannot be cut to fit
+    /// is a programming bug.
+    fn fit(&mut self, p: &Outbound) -> Result<(), Fault> {
+        if self.try_fit(p)? {
+            return Ok(());
+        }
+        let mut lo: i64 = 0;
+        let mut hi: i64 = p.extent() as i64 - 1;
+        let mut best = None;
+        while lo <= hi {
+            let mid = (lo + hi) / 2;
+            let Some(cut) = p.cut(mid as usize) else { break };
+            let m = self.mark()?;
+            if self.try_fit(&cut)? {
+                self.roll_back(m)?;
+                best = Some(cut);
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        let Some(best) = best else {
+            self.oversized.push(format!("a {} past the client's {} bytes, which no cut fits", p.name(), self.limit));
+            return Ok(());
+        };
+        let g = self.generator.clone();
+        g.send(&best, self)
+    }
+
+    /// `p` written when every frame of it fits the client's buffer; whether it did, nothing of it left when not.
+    fn try_fit(&mut self, p: &Outbound) -> Result<bool, Fault> {
+        let m = self.mark()?;
+        self.fitting = true;
+        self.overflowed = false;
+        let g = self.generator.clone();
+        let sent = g.send(p, self);
+        self.fitting = false;
+        sent?;
+        if self.overflowed {
+            self.roll_back(m)?;
+            return Ok(false);
+        }
+        Ok(true)
     }
 
     /// [`Outbox::send`] of `p`, an [`Outbound::ServerMessage`], a message every generator sends as its one frame,
@@ -271,16 +360,30 @@ impl Outbox {
         let mut o = self.begun(opcode);
         if let Some(payload) = payload {
             o.write(&payload);
-            o.end();
-            return Ok(());
+            drop(o);
+            return self.end_within(p);
         }
         let from = o.buf.len();
         if !g.write(p, &mut o)? {
             o.cancel();
             return Ok(());
         }
+        if o.frame_length() > o.limit {
+            drop(o);
+            return self.end_within(p);
+        }
         kept.keep(writer, message, &o.buf[from..]);
         o.end();
+        Ok(())
+    }
+
+    /// Ends `p`'s frame, or sends it cut when it is past the client's buffer (design §2, U258).
+    fn end_within(&mut self, p: &Outbound) -> Result<(), Fault> {
+        if self.frame_length() > self.limit {
+            self.cancel();
+            return self.fit(p);
+        }
+        self.end();
         Ok(())
     }
 
@@ -319,6 +422,15 @@ impl Outbox {
             let payload = l.payload.join();
             out.extend_from_slice(&self.buf[from..l.at]);
             from = l.at;
+            if payload.len() as i64 + 1 > i64::from(self.limit) {
+                self.oversized.push(format!(
+                    "a frame of opcode {} and {} bytes, past the client's {}",
+                    l.opcode,
+                    payload.len() + 1,
+                    self.limit
+                ));
+                continue;
+            }
             let size = payload.len() + 3;
             out.push((size >> 8) as u8);
             out.push(size as u8);
@@ -342,8 +454,23 @@ impl Outbox {
         self.buf.extend_from_slice(&[0, 0, opcode as u8]);
     }
 
-    /// Ends the frame begun, in the client's framing.
+    /// Ends the frame begun, in the client's framing. A frame past the client's buffer is dropped, never sent: within
+    /// [`Outbox::fit`]'s tries it is noted, and anywhere else it is a programming bug.
+    /// A deliberate deviation (design §2, U258).
     pub fn end(&mut self) {
+        if self.frame_length() > self.limit {
+            let length = self.frame_length();
+            let opcode = self.frame_opcode;
+            self.cancel();
+            self.pending_bits = 0;
+            if self.fitting {
+                self.overflowed = true;
+                return;
+            }
+            self.oversized
+                .push(format!("a frame of opcode {opcode} and {length} bytes, past the client's {}", self.limit));
+            return;
+        }
         if self.frame_opcode == 79 {
             self.view_updates += 1;
         }
@@ -382,6 +509,21 @@ impl Outbox {
             return;
         }
         self.opcode_at.push(at);
+    }
+
+    /// After an entry of a frame its client reads entry by entry, each applied on its own and nothing before the
+    /// first, the entry written from `from` on: one that takes the frame past `limit`, the client's buffer, goes first
+    /// in another frame of the same opcode, the one before it ended. A deliberate deviation (design §2, U258).
+    pub fn entry(&mut self, from: usize, limit: i32) {
+        let fs = self.frame_start.expect("a frame begun");
+        if self.frame_length() <= limit || from <= fs + 3 {
+            return;
+        }
+        let opcode = self.frame_opcode;
+        let e = self.buf.split_off(from);
+        self.end();
+        self.begin(opcode);
+        self.buf.extend_from_slice(&e);
     }
 
     /// Drops the frame begun and everything written into it.

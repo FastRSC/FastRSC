@@ -20,7 +20,18 @@ path = "src/main.rs"
 name = "fastrsc-load-crowd"
 path = "src/bin/crowd.rs"
 
+# `fastrsc.load.stress`: the stress client's bots, each on a bot link of its own.
+[[bin]]
+name = "fastrsc-stress"
+path = "src/bin/stress.rs"
+
 [dependencies]
+fastrsc-botlink = { path = "../botlink" }
+# The stress client's links: tasks on a few threads, a WebSocket each, zstd where offered.
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "net", "time", "io-util", "signal", "macros"] }
+tokio-tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+zstd = { version = "0.13", default-features = false }
 fastrsc-backbone = { path = "../backbone" }
 fastrsc-daemon = { path = "../daemon" }
 fastrsc-frec = { path = "../frec" }

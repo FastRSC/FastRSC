@@ -1161,6 +1161,9 @@ public final class GameServer implements AutoCloseable {
             c.plain(fastrsc.server.net.FrameReader.Framing.valueOf(framing.name()));
             out.plain(framing, fastrsc.server.protocol.Codecs.generator(family, world));
         }
+        if (!hosted) {
+            out.bound(p.profile.maxPacketLength(), oversized(p));
+        }
         c.joined(true);
         c.named(p.username);
         s.player = p;
@@ -2246,6 +2249,9 @@ public final class GameServer implements AutoCloseable {
         // A hosted bot's outbox writes typed records for its engine, those of what its bot cares about, and it is sent
         // neither the server configs nor a view: a deliberate deviation (design §2, D-hosted-engine).
         boolean hosted = s.connection.hosted();
+        if (!hosted) {
+            p.out.bound(p.profile.maxPacketLength(), oversized(p));
+        }
         if (hosted) {
             p.out.plain(fastrsc.server.protocol.Codecs.Framing.CUSTOM, fastrsc.server.protocol.HostedGenerator.of(s.connection.interests()));
             p.hosted = true;
@@ -3722,6 +3728,14 @@ public final class GameServer implements AutoCloseable {
     /** The world's store, for a test reading what a request wrote. */
     fastrsc.server.persist.CharacterStore storeForTest() {
         return store;
+    }
+
+    /**
+     * What a frame past {@code p}'s client buffer is told to: a programming bug, as every writer keeps within it, a
+     * deliberate deviation (design §2, U258).
+     */
+    private java.util.function.Consumer<String> oversized(Player p) {
+        return why -> failFast(why + ", for " + p.username, null, List.of(p));
     }
 
     /**

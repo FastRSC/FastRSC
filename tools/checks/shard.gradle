@@ -458,8 +458,8 @@ if (gradle.parent == null) gradle.taskGraph.whenReady { graph ->
             def with = endWith(s, c.lacking, adds)
             double end = Math.max(Math.max(next, finish[s]), with.end)
             // What it needs and the shard lacks counts twice: every shard that builds a task again is that much less
-            // free for the rest.
-            double score = end + c.work
+            // free for the rest. A unit a shard already builds all of, adding no time of its own, goes there.
+            double score = c.lacking.isEmpty() && own == 0.0d && adds.isEmpty() ? -1.0d : end + c.work
             if (best < 0 || score < bestScore - 1e-6 || (Math.abs(score - bestScore) <= 1e-6 && load[best] > load[s])) {
                 best = s
                 bestScore = score

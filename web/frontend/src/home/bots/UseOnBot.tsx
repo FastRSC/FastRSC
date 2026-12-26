@@ -3,8 +3,8 @@ import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {fetchRealms, type Me, type Realm} from "../api";
 import {PageIcon} from "../icons";
 import {Picker} from "../Picker";
-import {assign, refusal} from "./Actions";
-import {compileErrors, fetchHosted, type HostedBot} from "./api";
+import {refusal} from "./Actions";
+import {assignBot, compileErrors, fetchHosted, type HostedBot} from "./api";
 import {botHref, botRows, type BotRow} from "./logic";
 import {StatePill} from "./StatePill";
 import {PopAt} from "../../ui/Popdown";
@@ -73,7 +73,7 @@ export function UseOnBot({
         const world = row.bot?.world ?? row.online ?? realms.find((r) => r.key === row.realm)?.worlds.at(0);
         if (world == null) return;
         setStep({k: "busy", row});
-        assign(row.realm, row.name, entry, world).then(
+        assignBot(row.realm, row.name, entry, world).then(
             (bot) => setStep({k: "done", bot}),
             (e: unknown) => {
                 const first = compileErrors(e).at(0);

@@ -4,9 +4,10 @@
 //! (`online_accounts`, V37): their other characters logged in there however they logged in (a client, the launcher's
 //! link, a hosted seat), and their other characters' bots wanted running there, which will log in; the world's login
 //! holds the limit again as the bot logs in. The realm's JVMs read the rows (`HostedDesired`) and say what became of
-//! each. A bot's program is of the bot API version it was compiled for: one of another than [`API`] is not run, and a
-//! deploy that raises it compiles the bot's sources again, migrated (docs/hosted-engine.md §12.4), their texts before
-//! the last migration kept; a bot whose sources a migration cannot rewrite is stopped, faulted with why.
+//! each. A bot's program is of the bot API version it was compiled for: one of another than [`API`] is not run. The
+//! website compiles a bot again as its script changes, a deploy's or its owner's (docs/hosted-engine.md §12.4): a new
+//! program, or why its owner's latest version does not compile, written only on the row as it was read; a bot of an
+//! earlier API from its own sources migrated, their texts before the last migration kept, or stopped, faulted with why.
 //! A deliberate deviation (design §2, D-hosted-engine).
 //!
 //! [`API`], [`Bot`], its row and the statics on a connection of the caller's ([`list`], [`running`]) are the
@@ -80,6 +81,50 @@ pub struct Behind {
     pub entry: String,
     pub sources: Vec<(String, String)>,
     pub api: i32,
+}
+
+impl Behind {
+    fn of(a: &Assigned) -> Behind {
+        Behind { character: a.character, entry: a.entry.clone(), sources: a.sources.clone(), api: a.api }
+    }
+}
+
+/// `HostedBots.Assigned`: a bot's script as it was assigned: its character, entry, the versions of the files it was
+/// compiled from and their texts, by path, its program's bot API version and SHA-256 (hex), and the newest version of
+/// its owner's files when their latest version of the script was last found not to compile, 0 for none since it was
+/// compiled.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Assigned {
+    pub character: i64,
+    pub entry: String,
+    pub files: Vec<(String, i64)>,
+    pub sources: Vec<(String, String)>,
+    pub api: i32,
+    pub program: String,
+    pub tried: i64,
+}
+
+impl Assigned {
+    /// As a bot of an earlier bot API, for [`HostedBots::migrated`] and [`HostedBots::stuck`].
+    pub fn behind(&self) -> Behind {
+        Behind::of(self)
+    }
+}
+
+/// `HostedBots.AS_READ`: the row of bot `was` as it was read: its script not assigned again since.
+const AS_READ: &str = " WHERE character_id = ? AND entry = ? AND api = ? AND ir_sha256 = decode(?, 'hex') AND files = jsonb_object(?::text[], ?::text[])";
+
+fn set_as_read(params: &mut Vec<P>, was: &Assigned) {
+    params.push(P::Long(was.character));
+    params.push(P::str(&was.entry));
+    params.push(P::Int(was.api));
+    params.push(P::str(&was.program));
+    set_files(params, &was.files);
+}
+
+fn set_files(params: &mut Vec<P>, files: &[(String, i64)]) {
+    params.push(P::Texts(files.iter().map(|(f, _)| f.clone()).collect()));
+    params.push(P::Texts(files.iter().map(|(_, v)| v.to_string()).collect()));
 }
 
 /// `HostedBots.Store`: a store of a user's kept memory in a realm, as its row holds it (docs/hosted-engine.md §10.1):
@@ -178,32 +223,87 @@ impl HostedBots {
             params.push(P::Int(API));
             params.push(P::str(address));
             c.update(
-                "INSERT INTO hosted_bots (character_id, user_id, realm, world, entry, files, ir, ir_sha256, interests, sources, api, address) VALUES (?, ?, ?, ?, ?, jsonb_object(?::text[], ?::text[]), ?, ?, ?, jsonb_object(?::text[], ?::text[]), ?, ?) ON CONFLICT (character_id) DO UPDATE SET address = excluded.address, world = excluded.world, entry = excluded.entry, files = excluded.files, ir = excluded.ir, ir_sha256 = excluded.ir_sha256, interests = excluded.interests, sources = excluded.sources, api = excluded.api, original_sources = NULL, original_api = NULL, updated_at = now(), generation = hosted_bots.generation + CASE WHEN hosted_bots.ir_sha256 = excluded.ir_sha256 AND hosted_bots.world = excluded.world THEN 0 ELSE 1 END",
+                "INSERT INTO hosted_bots (character_id, user_id, realm, world, entry, files, ir, ir_sha256, interests, sources, api, address) VALUES (?, ?, ?, ?, ?, jsonb_object(?::text[], ?::text[]), ?, ?, ?, jsonb_object(?::text[], ?::text[]), ?, ?) ON CONFLICT (character_id) DO UPDATE SET address = excluded.address, world = excluded.world, entry = excluded.entry, files = excluded.files, ir = excluded.ir, ir_sha256 = excluded.ir_sha256, interests = excluded.interests, sources = excluded.sources, api = excluded.api, original_sources = NULL, original_api = NULL, update_error = '', update_version = 0, updated_at = now(), generation = hosted_bots.generation + CASE WHEN hosted_bots.ir_sha256 = excluded.ir_sha256 AND hosted_bots.world = excluded.world THEN 0 ELSE 1 END",
                 &params,
             )?;
             Ok(find(c, user, realm, character)?)
         })
     }
 
-    /// The bots whose programs are of an earlier bot API than [`API`], stuck or not, by character.
-    pub fn behind(&self) -> Result<Vec<Behind>, Error> {
+    /// The users with a bot to bring up to date at the website's start, by id: one of an earlier bot API than [`API`],
+    /// one of an example (`examples/…`), whose text a build ships, and one compiled from a version of a file of theirs
+    /// they no longer have.
+    pub fn stale(&self) -> Result<Vec<i64>, Error> {
         accounts::snapshot(&self.db, |c| {
             let mut out = Vec::new();
             for r in c.query(
-                "SELECT character_id, entry, ARRAY(SELECT s.key FROM jsonb_each_text(sources) s ORDER BY s.key COLLATE \"C\"), ARRAY(SELECT s.value FROM jsonb_each_text(sources) s ORDER BY s.key COLLATE \"C\"), api FROM hosted_bots WHERE api < ? ORDER BY character_id",
+                "SELECT DISTINCT h.user_id FROM hosted_bots h WHERE h.api < ? OR h.entry LIKE 'examples/%' OR EXISTS (SELECT 1 FROM jsonb_each_text(h.files) f LEFT JOIN script_files s ON s.user_id = h.user_id AND s.path = f.key WHERE f.key NOT LIKE 'examples/%' AND s.version IS DISTINCT FROM f.value::bigint) ORDER BY h.user_id",
                 &[P::Int(API)],
             )? {
+                out.push(get::long(&r, 1)?);
+            }
+            Ok(out)
+        })
+    }
+
+    /// The user's bots' scripts as they were assigned, by character.
+    pub fn assigned(&self, user: i64) -> Result<Vec<Assigned>, Error> {
+        accounts::snapshot(&self.db, |c| {
+            let mut out = Vec::new();
+            for r in c.query(
+                "SELECT character_id, entry, ARRAY(SELECT f.key FROM jsonb_each_text(files) f ORDER BY f.key COLLATE \"C\"), ARRAY(SELECT f.value::bigint FROM jsonb_each_text(files) f ORDER BY f.key COLLATE \"C\"), ARRAY(SELECT s.key FROM jsonb_each_text(sources) s ORDER BY s.key COLLATE \"C\"), ARRAY(SELECT s.value FROM jsonb_each_text(sources) s ORDER BY s.key COLLATE \"C\"), api, encode(ir_sha256, 'hex'), update_version FROM hosted_bots WHERE user_id = ? ORDER BY character_id",
+                &[P::Long(user)],
+            )? {
                 let paths = get::strings(&r, 3)?;
-                let texts = get::strings(&r, 4)?;
+                let versions = get::longs(&r, 4)?;
+                let files = paths.into_iter().zip(versions).map(|(p, v)| Ok((text(p)?, v))).collect::<Result<_, SqlError>>()?;
+                let paths = get::strings(&r, 5)?;
+                let texts = get::strings(&r, 6)?;
                 let sources = paths.into_iter().zip(texts).map(|(p, t)| Ok((text(p)?, text(t)?))).collect::<Result<_, SqlError>>()?;
-                out.push(Behind {
+                out.push(Assigned {
                     character: get::long(&r, 1)?,
                     entry: get::string(&r, 2)?,
+                    files,
                     sources,
-                    api: get::int(&r, 5)?,
+                    api: get::int(&r, 7)?,
+                    program: get::string(&r, 8)?,
+                    tried: get::long(&r, 9)?,
                 });
             }
             Ok(out)
+        })
+    }
+
+    /// Bot `was` given `compiled`, its script compiled again from its files as they are now: a bot running runs it from
+    /// its next tick (a new generation, where the IR changed), as an assign's. Nothing where the bot was assigned again
+    /// since `was` was read.
+    pub fn updated(&self, was: &Assigned, compiled: &Compiled) -> Result<(), Error> {
+        accounts::tx(&self.db, |c| {
+            let mut params = Vec::new();
+            set_files(&mut params, &compiled.files);
+            set_sources(&mut params, &compiled.sources);
+            params.push(P::Int(API));
+            params.push(P::str(&compiled.ir));
+            params.push(P::Bytes(Some(compiled.sha256.clone())));
+            params.push(P::Bytes(Some(compiled.sha256.clone())));
+            params.push(P::Int(compiled.interests));
+            set_as_read(&mut params, was);
+            c.update(
+                &format!("UPDATE hosted_bots SET files = jsonb_object(?::text[], ?::text[]), sources = jsonb_object(?::text[], ?::text[]), api = ?, ir = ?, generation = generation + CASE WHEN ir_sha256 = ? THEN 0 ELSE 1 END, ir_sha256 = ?, interests = ?, original_sources = NULL, original_api = NULL, update_error = '', update_version = 0, updated_at = now(){AS_READ}"),
+                &params,
+            )?;
+            Ok(())
+        })
+    }
+
+    /// Bot `was` left on the program it has, its owner's latest version of its script not compiling for `why`, tried
+    /// with their files' newest version `tried`. Nothing where the bot was assigned again since `was` was read.
+    pub fn not_updated(&self, was: &Assigned, why: &str, tried: i64) -> Result<(), Error> {
+        accounts::tx(&self.db, |c| {
+            let mut params = vec![P::str(why), P::Long(tried)];
+            set_as_read(&mut params, was);
+            c.update(&format!("UPDATE hosted_bots SET update_error = ?, update_version = ?{AS_READ}"), &params)?;
+            Ok(())
         })
     }
 

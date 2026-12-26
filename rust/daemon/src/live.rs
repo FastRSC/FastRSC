@@ -19,6 +19,7 @@ use fastrsc_server::host::live_check;
 use fastrsc_server::host::metrics_endpoint::{self, MetricsEndpoint};
 use fastrsc_server::host::server_log::ServerLog;
 use fastrsc_server::host::world_thread::{Boot, WorldThread};
+use fastrsc_server::ops::journal::{self, Level};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
@@ -33,7 +34,8 @@ fn boot(
     process: &Arc<countdown::Process>,
     shutdown: &Arc<Shutdown>,
 ) -> Result<WorldThread, ExitCode> {
-    let checked = live_check::check(conf, root, conf, overrides).and_then(|c| live_check::data_root(root).map(|()| c));
+    let checked =
+        live_check::check(conf, root, conf, overrides, false).and_then(|c| live_check::data_root(root).map(|()| c));
     let checked = match checked {
         Ok(c) => c,
         Err(e) => {
@@ -94,7 +96,8 @@ pub fn main(args: &[String]) -> ExitCode {
         }
     }
     let process = Arc::new(countdown::Process::default());
-    let shutdown = Shutdown::start();
+    // deploy/fastrsc@.service stops the process for at most 420 s.
+    let shutdown = Shutdown::start(std::time::Duration::from_secs(390));
     let current = Arc::new(Mutex::new(match boot(root, conf, &overrides, &process, &shutdown) {
         Ok(world) => Arc::new(world),
         Err(status) => return status,
@@ -125,7 +128,7 @@ pub fn main(args: &[String]) -> ExitCode {
         }
         Ok(None) => None,
         Err(e) => {
-            eprintln!("ERROR: the metrics endpoint at {listen} is not started: {e}");
+            journal::eprint(Level::Error, &format!("ERROR: the metrics endpoint at {listen} is not started: {e}"));
             None
         }
     };

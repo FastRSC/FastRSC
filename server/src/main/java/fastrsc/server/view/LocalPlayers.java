@@ -50,6 +50,11 @@ final class LocalPlayers implements Iterable<Player> {
         return contains(p, p.index);
     }
 
+    /** Whether an entry has index {@code k}, whoever's. */
+    boolean holds(int k) {
+        return k >= 0 && k < at.length && at[k] != 0;
+    }
+
     /** {@link #contains} for {@code p}, whose index is {@code k}. */
     boolean contains(Player p, int k) {
         return positionOf(p, k) >= 0;

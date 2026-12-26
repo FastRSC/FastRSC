@@ -5,7 +5,6 @@ import fastrsc.backbone.admin.HostedRefused;
 import fastrsc.backbone.admin.ScriptFiles;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -13,13 +12,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The stored scripts brought to the bot API this build's engine runs ({@link HostedBots#API}) as a deploy raises it
- * (docs/hosted-engine.md §12.4), from the website's start until done, the database waited for: each user's files of an
- * earlier API migrated, as the lab's page migrates the files it keeps, their texts before the migration kept, a
- * file the migrations cannot rewrite left as it was with why; then each bot whose program is of an earlier API
- * compiled again from its own sources migrated, or stopped and faulted with why, which its owner sees. Each write is
- * made only on the row as it was read, and a row brought to the API is not read again, so a second run, or two at
- * once, does nothing more; a stuck one is tried again at each start.
+ * The stored scripts brought to the bot API this build's engine runs ({@link HostedBots#API}) and the bots to their
+ * scripts as they stand (docs/hosted-engine.md §12.4), from the website's start until done, the database waited for:
+ * each user's files of an earlier API migrated, as the lab's page migrates the files it keeps, their texts before the
+ * migration kept, a file the migrations cannot rewrite left as it was with why; then each user's bots of an earlier API,
+ * of an example or of files changed since brought up to date ({@link HostedUpdates#update}). Each write is made only on
+ * the row as it was read, and a row brought up to date is not compiled again, so a second run, or two at once, does
+ * nothing more; a stuck one, and one whose latest version does not compile, is tried again at each start. Once done,
+ * the owners' writes are followed ({@link HostedUpdates#open}).
  */
 final class HostedMigrations {
 
@@ -28,22 +28,25 @@ final class HostedMigrations {
     static final long RETRY_MS = TimeUnit.SECONDS.toMillis(5);
 
     /** What a run did. */
-    record Done(int files, int filesStuck, int bots, int botsStuck) {}
+    record Done(int files, int filesStuck, int bots, int botsStuck, int botsKept) {}
 
     private final Backend backend;
     private final BotCompiler compiler;
+    private final HostedUpdates updates;
     /** The start's run, done: what it did, null for none run or one given up. */
     private final CompletableFuture<Done> started = new CompletableFuture<>();
 
-    HostedMigrations(Backend backend, BotCompiler compiler) {
+    HostedMigrations(Backend backend, BotCompiler compiler, HostedUpdates updates) {
         this.backend = backend;
         this.compiler = compiler;
+        this.updates = updates;
     }
 
     /** A run started on a thread of its own, tried again while the database cannot be reached. */
     void start(boolean compiles) {
         if (!compiles) {
             started.complete(null);
+            updates.open();
             return;
         }
         Thread.ofVirtual().name("hosted migrations").start(() -> {
@@ -56,9 +59,10 @@ final class HostedMigrations {
                         Thread.sleep(RETRY_MS);
                     }
                 }
-                if (d.files() + d.filesStuck() + d.bots() + d.botsStuck() > 0) {
-                    LOG.info("stored scripts brought to bot API {}: {} files migrated, {} stuck; {} bots compiled again, {} stuck",
-                            HostedBots.API, d.files(), d.filesStuck(), d.bots(), d.botsStuck());
+                if (d.files() + d.filesStuck() + d.bots() + d.botsStuck() + d.botsKept() > 0) {
+                    LOG.info("stored scripts brought to bot API {}: {} files migrated, {} stuck; {} bots compiled again, {} stuck,"
+                            + " {} kept on the program they run", HostedBots.API, d.files(), d.filesStuck(), d.bots(), d.botsStuck(),
+                            d.botsKept());
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -66,6 +70,7 @@ final class HostedMigrations {
                 LOG.warn("stored scripts not brought to bot API {}: {}", HostedBots.API, e.getMessage());
             } finally {
                 started.complete(d);
+                updates.open();
             }
         });
     }
@@ -74,7 +79,10 @@ final class HostedMigrations {
         return started;
     }
 
-    /** Every stored script of an earlier bot API brought to {@link HostedBots#API}, or left with why. */
+    /**
+     * Every stored script of an earlier bot API brought to {@link HostedBots#API}, or left with why, and every bot to its
+     * script as it stands.
+     */
     Done run() throws InterruptedException {
         int files = 0;
         int filesStuck = 0;
@@ -113,47 +121,13 @@ final class HostedMigrations {
         }
         int bots = 0;
         int botsStuck = 0;
-        for (HostedBots.Behind b : backend.call(op -> op.accounts().hosted().behind())) {
-            Map<String, Integer> api = new HashMap<>();
-            b.sources().keySet().forEach(p -> api.put(p, b.api()));
-            HostedBots.Compiled compiled;
-            try {
-                BotCompiler.Compiled c = compiler.recompile(b.sources(), api, b.entry());
-                Map<String, String> sources = new LinkedHashMap<>();
-                for (String f : c.files()) {
-                    String text = c.migrated().getOrDefault(f, b.sources().get(f));
-                    if (text != null) {
-                        sources.put(f, text);
-                    }
-                }
-                compiled = new HostedBots.Compiled(c.ir(), HostedEndpoints.sha256(c.ir()), c.interests(), Map.of(), sources);
-            } catch (HostedRefused e) {
-                if (!HostedRefused.COMPILE.equals(e.error())) {
-                    throw e;
-                }
-                String why = e.getMessage() + firstError(e);
-                backend.call(op -> {
-                    op.accounts().hosted().stuck(b, why);
-                    return null;
-                });
-                botsStuck++;
-                continue;
-            }
-            backend.call(op -> {
-                op.accounts().hosted().migrated(b, compiled);
-                return null;
-            });
-            bots++;
+        int botsKept = 0;
+        for (long user : backend.call(op -> op.accounts().hosted().stale())) {
+            HostedUpdates.Updated u = updates.update(user, true);
+            bots += u.bots();
+            botsStuck += u.stuck();
+            botsKept += u.kept();
         }
-        return new Done(files, filesStuck, bots, botsStuck);
-    }
-
-    /** A compile's first error, as {@code ": file: message"}; "" for none. */
-    private static String firstError(HostedRefused e) {
-        if (e.details().get("errors") instanceof List<?> errors && !errors.isEmpty()
-                && errors.getFirst() instanceof Map<?, ?> first) {
-            return ": " + first.get("file") + ": " + first.get("message");
-        }
-        return "";
+        return new Done(files, filesStuck, bots, botsStuck, botsKept);
     }
 }

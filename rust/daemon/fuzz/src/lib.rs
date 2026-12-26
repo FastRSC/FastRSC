@@ -14,6 +14,8 @@ pub mod support;
 #[path = "../../../server/tests/support/packet_run.rs"]
 pub mod packet_run;
 
+pub mod lives;
+
 use fastrsc_content_api::exec::{self, Listed};
 use fastrsc_server::action::CoreTriggers;
 use fastrsc_server::boot::{self, Loaded};

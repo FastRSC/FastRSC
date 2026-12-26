@@ -318,6 +318,10 @@ impl Lane {
         Ok(())
     }
 
+    /// Takes the queue until the lane is let go. A task that panics is a programming bug: what it held is answered
+    /// as failed (its completers dropped), the world fails fast ([`Node::bug`]), and the lane goes on with the tasks
+    /// after it, the stop's final saves among them, as Java's lane goes on past a write that threw
+    /// (PgCharacterStore.java:506-560).
     fn run(self: &Arc<Lane>, store: &Arc<Shared>) {
         loop {
             let head;
@@ -343,7 +347,7 @@ impl Lane {
                     other => head = Some(other),
                 }
             }
-            match head {
+            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match head {
                 Some(Task::Call(call)) => call(),
                 Some(Task::Group(g)) => {
                     for before in &g.before {
@@ -353,6 +357,9 @@ impl Lane {
                     g.committed.complete();
                 }
                 _ => store.write(self, writes, false, None),
+            }));
+            if let Err(panic) = ran {
+                store.node.bug(format!("a panic on {}: {}", self.name, fastrsc_server::fault::panic_message(&*panic)));
             }
         }
     }
@@ -1016,6 +1023,8 @@ struct Shared {
     keeping: AtomicBool,
     /// The account lane's outages, waited out ([`Shared::wait_out`]).
     account_outage: Outage,
+    /// Takes the store's work off the heartbeat (PgCharacterStore.java:216-220, `stopSettling`).
+    stop_settling: Mutex<Option<Box<dyn Fn() + Send + Sync>>>,
     /// Whether the store is closing, and what a wait of the account lane's sleeps on, woken at the close.
     stopped: (Mutex<bool>, Condvar),
 }
@@ -1073,6 +1082,7 @@ impl PgCharacterStore {
                 Arc::new(move |line: &str| node.log_line(line))
             }),
             stopped: (Mutex::new(false), Condvar::new()),
+            stop_settling: Mutex::new(None),
             db,
             node,
         });
@@ -1084,6 +1094,15 @@ impl PgCharacterStore {
                 .map_err(|e| StoreError::IllegalState(format!("no thread for {}: {e}", lane.name)))?;
             *locked(&lane.thread) = Some(thread);
         }
+        // PgCharacterStore.java:216-220: after each beat that reached the database, the doubtful sessions settled,
+        // the log's positions read for the lazy commits, and the login tokens of this world's logins kept open.
+        let beaten = Arc::downgrade(&shared);
+        let stop = shared.node.after_each_beat(Arc::new(move || {
+            if let Some(store) = beaten.upgrade() {
+                store.after_beat();
+            }
+        }));
+        *locked(&shared.stop_settling) = Some(Box::new(stop));
         Ok(PgCharacterStore { shared })
     }
 
@@ -1096,14 +1115,6 @@ impl PgCharacterStore {
     /// Who is told each hash whose `epoch_of` moves, on the store's thread that moved it.
     pub fn on_epoch_moved(&self, moved: Arc<dyn Fn(i64) + Send + Sync>) {
         *locked(&self.shared.epoch_moved) = moved;
-    }
-
-    /// What the world's heartbeat runs after each beat that reached the database: the doubtful sessions settled,
-    /// the log's positions read for the lazy commits, the login tokens of this world's logins kept open.
-    pub fn after_beat(&self) {
-        self.shared.settle_doubts();
-        self.shared.read_logs();
-        self.shared.keep_tokens_open();
     }
 
     /// Returns once each lane has run what was queued on it before the call, a beat's reading of the log among
@@ -2924,9 +2935,19 @@ impl Shared {
         })
     }
 
+    /// What the world's heartbeat runs after each beat that reached the database ([`PgCharacterStore::new`]).
+    fn after_beat(self: &Arc<Shared>) {
+        self.settle_doubts();
+        self.read_logs();
+        self.keep_tokens_open();
+    }
+
     fn close(&self) {
         *locked(&self.stopped.0) = true;
         self.stopped.1.notify_all();
+        if let Some(stop) = locked(&self.stop_settling).take() {
+            stop();
+        }
         for lane in &self.lanes {
             lane.close();
         }

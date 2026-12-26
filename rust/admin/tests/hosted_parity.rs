@@ -11,7 +11,7 @@ mod parity_kit;
 
 use common::Postgres;
 use fastrsc_admin::accounts::{self, Accounts, Error, RealmRules};
-use fastrsc_admin::hosted_bots::{self, Behind, Bot, Compiled, Store};
+use fastrsc_admin::hosted_bots::{self, Assigned, Behind, Bot, Compiled, Store};
 use fastrsc_admin::hosted_refused::HostedRefused;
 use fastrsc_admin::json::Value;
 use fastrsc_admin::script_files::{File, Text};
@@ -73,7 +73,7 @@ fn all(v: &[(String, Text)]) -> String {
 
 fn bot(b: &Bot) -> String {
     format!(
-        "Bot[realm={}, character={}, world={}, entry={}, files={}, program={}, running={}, generation={}, state={}, reason={}, stateMs={}, api={}, behind={}, lastStatus={}]",
+        "Bot[realm={}, character={}, world={}, entry={}, files={}, program={}, running={}, generation={}, state={}, reason={}, stateMs={}, api={}, updateError={}, lastStatus={}]",
         b.realm,
         b.character,
         b.world,
@@ -86,7 +86,7 @@ fn bot(b: &Bot) -> String {
         b.reason,
         b.state_ms,
         b.api,
-        b.behind,
+        b.update_error,
         opt(&b.last_status)
     )
 }
@@ -95,8 +95,17 @@ fn found(b: &Option<Bot>) -> String {
     b.as_ref().map_or("null".to_string(), bot)
 }
 
-fn behind(b: &Behind) -> String {
-    format!("Behind[character={}, entry={}, sources={}, api={}]", b.character, b.entry, map(&b.sources), b.api)
+fn assigned(a: &Assigned) -> String {
+    format!(
+        "Assigned[character={}, entry={}, files={}, sources={}, api={}, program={}, tried={}]",
+        a.character,
+        a.entry,
+        map(&a.files),
+        map(&a.sources),
+        a.api,
+        a.program,
+        a.tried
+    )
 }
 
 fn store(s: &Store) -> String {
@@ -290,9 +299,12 @@ impl Script {
         self.say("stop again", h.stop(user, "radium", "Hoster Two"), found);
         self.say("stop none", h.stop(user, "radium", "Hoster Six"), found);
         self.say("stop no character", h.stop(user, "radium", "Other"), found);
+        self.say("stale", h.stale(), |v| list(v, i64::to_string));
         self.sql("UPDATE hosted_bots SET api = 8");
-        self.say("behind", h.behind(), |v| list(v, behind));
-        let lagging = h.behind().expect("the bots behind");
+        self.say("stale old", h.stale(), |v| list(v, i64::to_string));
+        self.say("assigned", h.assigned(user), |v| list(v, assigned));
+        self.say("assigned other", h.assigned(other), |v| list(v, assigned));
+        let lagging: Vec<Behind> = h.assigned(user).expect("the bots").iter().map(Assigned::behind).collect();
         let c3 = Compiled::new("ir three".to_string(), sha(3), 7, one("lib/u.ts", 4), source("lib/u.ts", "util(10)"))
             .expect("compiled");
         let first = lagging.first().expect("a bot behind");
@@ -301,6 +313,15 @@ impl Script {
         self.say("migrated again", h.migrated(first, &c3), ok);
         self.say("stuck", h.stuck(last, "cannot rewrite it"), ok);
         self.say("stuck again", h.stuck(last, "cannot rewrite it"), ok);
+        let read = h.assigned(user).expect("the bots");
+        let c4 = Compiled::new("ir four".to_string(), sha(4), 9, one("lib/u.ts", 5), source("lib/u.ts", "util(11)"))
+            .expect("compiled");
+        self.say("notUpdated", h.not_updated(&read[0], "does not compile", 9), ok);
+        self.say("assigned tried", h.assigned(user), |v| list(v, assigned));
+        self.say("updated", h.updated(&read[0], &c4), ok);
+        self.say("updated stale", h.updated(&read[0], &c3), ok);
+        self.say("notUpdated stale", h.not_updated(&read[0], "stale", 10), ok);
+        self.say("stale after", h.stale(), |v| list(v, i64::to_string));
         self.say("list after", h.list(user), |v| list(v, bot));
         self.sql(&format!("INSERT INTO hosted_user_memory (user_id, version, memory) VALUES ({user}, 1, '\\x0102')"));
         self.sql(&format!(
