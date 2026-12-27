@@ -1,7 +1,8 @@
 # Every asset of a FastRSC release on GitHub Releases, by a name that stays the same from release to release, so
 # releases/latest/download/<name> always names the current one. .github/workflows/release.yml drafts the `build` and
 # `launcher` rows and refuses any other file; the owner's signing (tools/release) adds the `signed` rows before the
-# draft is published: walk.wasm, built there from the lab's tree, then the manifest that names it and its signature.
+# draft is published: walker.zip, made there from the lab's tree and the deployment's bakes, then the manifest that names
+# it and its signature.
 #
 # name                               os       arch   from      contents
 fastrsc-launcher-linux-x64.tar.gz    linux    x64    launcher  the launcher's window alone: FastRSC
@@ -44,6 +45,6 @@ rsc-c-windows-x64.zip                windows  x64    build     rsc-c, as above (
 rsc-c-macos-arm64.zip                macos    arm64  build     rsc-c, as above, beside SDL2.framework
 rsc-c-macos-x64.zip                  macos    x64    build     rsc-c, as above, beside SDL2.framework
 SHA256SUMS                           any      any    build     the SHA-256 of every file above, as sha256sum writes it
-walk.wasm                            any      any    signed    the walker's module, which fastrsc-bots runs in its sandbox (docs/self-hosted-bots.md §4.5)
+walker.zip                           any      any    signed    the walker's module and each realm's files, which fastrsc-bots walks with (docs/self-hosted-bots.md §10)
 release.json                         any      any    signed    the release manifest the launcher reads (docs/launcher.md §6.2)
 release.json.sig                     any      any    signed    its Ed25519 signature by the release key (§6.3)

@@ -33,7 +33,7 @@
     {"id": "bots", "name": "Bots", "runtime": null, "main": "fastrsc-bots", "realms": ["self-hosted"],
      "assets": ["fastrsc-bots-linux-x64.zip", "fastrsc-bots-linux-arm64.zip", "fastrsc-bots-macos-arm64.zip",
                 "fastrsc-bots-macos-x64.zip", "fastrsc-bots-windows-x64.zip", "fastrsc-bots-windows-arm64.zip"]},
-    {"id": "walker", "name": "Walker", "runtime": null, "main": "walk.wasm", "realms": ["self-hosted"],
-     "assets": ["walk.wasm"]}
+    {"id": "walker", "name": "Walker", "runtime": null, "main": "walker.zip", "realms": ["self-hosted"],
+     "assets": ["walker.zip"]}
   ]
 }

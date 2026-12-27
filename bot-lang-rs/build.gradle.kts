@@ -103,6 +103,8 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
             "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/scripts",
             fileTree("walk") { exclude("target/**") }, openWalkerData(),
             "../web/frontend/src/lab/bots/gamedata/defs.ts",
+            // fastrsc-bots' sleep words (src/bin/fastrsc-bots).
+            "../clients/plutonium/data/Words.json",
             // The link's frames as the server's side makes them (engine/src/link/frames.rs).
             "../server/src/test/resources/fastrsc/server/net/engine-link-vectors.txt",
             // The views of a crowd as the server makes them (engine/src/seen.rs).
@@ -696,6 +698,68 @@ val rulerWorld = tasks.register<Sync>("rulerWorld") {
     description = "Copies the realms' ruler worlds to build/ruler-world/<realm>.tsv, for the script ruler."
     from(rulerWorldFiles)
     into(layout.buildDirectory.dir("ruler-world"))
+}
+
+// The release's walker.zip (tools/launcher/walker-zip, docs/self-hosted-bots.md §10) made of the walker's module and
+// the realms' bake on the test data root (fleetNav's walker files, rulerWorld's placements, which the bake's are), and
+// loaded as fastrsc-bots loads it, held to the walker linked in on the same files
+// (engine/src/selfhosted/walker_zip.rs). Part of check; not in the public mode, which has no data root to bake from;
+// failing without walk/ as walkTest does.
+if (hasWalker && !fastrsc.gradle.TestInputs.publicMode(project)) {
+    val walkerZipFile = layout.buildDirectory.file("walker-zip/walker.zip")
+    val walkerZip = tasks.register<Exec>("walkerZip") {
+        description = "the release's walker.zip of the walker's module and the realms' bake on the test data root"
+        group = "build"
+        dependsOn(walkerWasm, fleetNav, rulerWorld)
+        val nav = layout.buildDirectory.dir("lab-nav")
+        val world = layout.buildDirectory.dir("ruler-world")
+        val module = walkerWasmFile
+        inputs.file(module).withPropertyName("module").withPathSensitivity(PathSensitivity.NONE)
+        inputs.files(fleetNav, rulerWorld).withPropertyName("realms").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.file(rootProject.file("tools/launcher/walker-zip")).withPropertyName("tool")
+            .withPathSensitivity(PathSensitivity.NONE)
+        outputs.file(walkerZipFile)
+        executable = rootProject.file("tools/launcher/walker-zip").path
+        argumentProviders.add(CommandLineArgumentProvider {
+            listOf(walkerZipFile.get().asFile.path, module.get().asFile.path) +
+                listOf("radium", "kimchi").map { realm ->
+                    "$realm:nav=${nav.get().dir(realm).asFile.path},placement=${world.get().file("$realm.tsv").asFile.path}" +
+                        (if (realm == "kimchi") ",kimchi" else "")
+                }
+        })
+        doFirst { walkerZipFile.get().asFile.parentFile.mkdirs() }
+    }
+    val walkerZipTest = tasks.register<Exec>("walkerZipTest") {
+        description = "the release's walker.zip of the realms' maps, loaded as fastrsc-bots loads it, against the walker linked in"
+        group = "verification"
+        dependsOn(rustToolchain, walkerZip)
+        workingDir = file("engine")
+        commandLine(
+            "cargo", "test", "--locked", "--release", "-p", "fastrsc-bot-engine", "--features",
+            "selfhosted,native-walker", "--lib", "--", "--ignored", "selfhosted::walker_zip::tests::",
+        )
+        environment("WALK_LAB_NAV", layout.buildDirectory.dir("lab-nav").get().asFile.path)
+        environment("FASTRSC_WALKER_ZIP", walkerZipFile.get().asFile.path)
+        inputs.file(walkerZipFile).withPropertyName("zip").withPathSensitivity(PathSensitivity.NONE)
+        inputs.files(fleetNav).withPropertyName("nav").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(
+            fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "build.rs", "Cargo.toml", "../Cargo.toml",
+            "../Cargo.lock", fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
+            fileTree("walk") { exclude("target/**") }, openWalkerData(), "../web/frontend/src/lab/bots/gamedata/defs.ts",
+            "../rust/engine-link/src", "../rust/botlink/src", "../rust/botlink/Cargo.toml", fileTree("../launcher-rs/src"),
+            "../launcher-rs/Cargo.toml",
+        ).withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
+        fastrsc.gradle.Cargo.workspace(this)
+        fastrsc.gradle.Cargo.cachedTest(this)
+        doFirst {
+            if (!file("walk/Cargo.toml").isFile) {
+                throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
+            }
+        }
+    }
+    tasks.check {
+        dependsOn(walkerZipTest)
+    }
 }
 val rulerBench = tasks.register("rulerBench") {
     description = "the script ruler on both realms: time per bot-tick of fleets running the lab's scripts on one thread"

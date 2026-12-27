@@ -8,6 +8,7 @@ pub mod driver;
 pub mod keep;
 pub mod signin;
 pub mod waits;
+pub mod walker_zip;
 
 #[cfg(test)]
 mod tests;

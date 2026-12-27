@@ -22,8 +22,8 @@ impl Entry {
     }
 }
 
-pub struct Zip {
-    file: File,
+pub struct Zip<R = File> {
+    file: R,
     pub len: u64,
     pub entries: Vec<Entry>,
 }
@@ -44,16 +44,17 @@ fn u64_at(b: &[u8], i: usize) -> u64 {
     u64::from_le_bytes(b[i..i + 8].try_into().expect("8 bytes"))
 }
 
-fn read_at(f: &mut File, at: u64, n: usize) -> io::Result<Vec<u8>> {
+fn read_at(f: &mut (impl Read + Seek), at: u64, n: usize) -> io::Result<Vec<u8>> {
     let mut b = vec![0; n];
     f.seek(SeekFrom::Start(at))?;
     f.read_exact(&mut b)?;
     Ok(b)
 }
 
-impl Zip {
-    pub fn open(mut file: File) -> io::Result<Zip> {
-        let len = file.metadata()?.len();
+impl<R: Read + Seek> Zip<R> {
+    /// The zip of `file`: a file, or bytes in memory (`io::Cursor`).
+    pub fn open(mut file: R) -> io::Result<Zip<R>> {
+        let len = file.seek(SeekFrom::End(0))?;
         let tail_len = len.min(22 + 65535) as usize;
         let tail = read_at(&mut file, len - tail_len as u64, tail_len)?;
         let end = (0..=tail_len.saturating_sub(22))

@@ -105,8 +105,9 @@ impl<'a> Installer<'a> {
         Ok(java)
     }
 
-    /// `artifact` installed into `dir`: a zip unpacked, any other file kept as `file` (`artifact` for None); used as it
-    /// is when its marker names its SHA-256. A `file` that is not a jar is made executable.
+    /// `artifact` installed into `dir`: a zip unpacked, unless it is `file` itself, any other file kept as `file`
+    /// (`artifact` for None); used as it is when its marker names its SHA-256. A `file` that is not a jar or a zip is
+    /// made executable.
     pub fn install_into(&self, dir: &Path, file: Option<&str>, artifact: &Artifact) -> Result<PathBuf, String> {
         if installed(dir, artifact) {
             return Ok(dir.to_path_buf());
@@ -124,7 +125,7 @@ impl<'a> Installer<'a> {
             check(&tmp, artifact, &mut |f| p(artifact, DOWNLOAD + CHECK * f))?;
             let s = temp_dir(&parent, ".install")?;
             staging = Some(s.clone());
-            if artifact.asset.ends_with(".zip") {
+            if artifact.asset.ends_with(".zip") && file != Some(artifact.asset.as_str()) {
                 unzip(&tmp, &s, &mut |f| p(artifact, DOWNLOAD + CHECK + (1.0 - DOWNLOAD - CHECK) * f))?;
             } else {
                 let to = resolve(&s, file.unwrap_or("artifact"));
@@ -132,7 +133,7 @@ impl<'a> Installer<'a> {
             }
             if let Some(file) = file {
                 let main = resolve(&s, file);
-                if main.is_file() && !file.ends_with(".jar") {
+                if main.is_file() && !file.ends_with(".jar") && !file.ends_with(".zip") {
                     executable(&main)?;
                 }
             }

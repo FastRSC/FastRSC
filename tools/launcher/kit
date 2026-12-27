@@ -2,9 +2,9 @@
 # kit DIR: the launcher's sources for the installer builds (.github/workflows/checks.yml, Installer kit): its two
 # crates, the game server's crates they build on (rust/: java, addresses, prelogin, net, botlink), fastrsc-bots' (the
 # bot engine, bot-lang-rs/engine's `selfhosted` build: the bot language, its compiler, the walker's open crates, the
-# engine link, the lab's declarations they read, and the files of the targets their manifests name), the tools that
-# build them, and the cargo workspace cut down to those (tools/cargo/prune.py), which leaves the walker out, with the
-# crates its [patch] tables take (rust/vendor).
+# engine link, the lab's declarations and defs and Plutonium's sleep words they read, and the files of the targets their
+# manifests name), the tools that build them, and the cargo workspace cut down to those (tools/cargo/prune.py), which
+# leaves the walker out, with the crates its [patch] tables take (rust/vendor).
 set -euo pipefail
 out=$1
 cd "$(dirname "$0")/../.."
@@ -24,7 +24,8 @@ tar -cf - --exclude=bot-lang-rs/engine/src/bin/fastrsc-hosted --exclude=bot-lang
   bot-lang-rs/benches/skip.rs bot-lang-rs/benches/nodes.rs bot-lang-rs/compile/tests/fuzz_seeds.rs bot-lang-rs/engine/Cargo.toml bot-lang-rs/engine/src \
   bot-lang-rs/inputs/Cargo.toml bot-lang-rs/inputs/src bot-lang-rs/view/Cargo.toml bot-lang-rs/view/src \
   bot-lang-rs/walker/Cargo.toml bot-lang-rs/walker/src \
-  web/frontend/src/lab/bots/lang web/frontend/src/lab/bots/gamedata/defs.ts web/frontend/src/lab/bots/scripts |
+  web/frontend/src/lab/bots/lang web/frontend/src/lab/bots/gamedata/defs.ts web/frontend/src/lab/bots/scripts \
+  clients/plutonium/data/Words.json |
   tar -xf - -C "$out"
 python3 -I tools/cargo/prune.py --keep launcher-rs launcher-gui-rs rust/java rust/addresses rust/prelogin rust/net \
   rust/botlink rust/engine-link bot-lang-rs bot-lang-rs/compile bot-lang-rs/engine bot-lang-rs/inputs bot-lang-rs/view \

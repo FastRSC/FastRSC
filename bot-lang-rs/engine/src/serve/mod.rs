@@ -95,6 +95,31 @@ pub struct Settings {
     pub burst: Option<u64>,
     /// The engine's threads' nice: below the worlds' where they share a process.
     pub nice: i32,
+    /// The defs read where `defs` is not given: those a build carries.
+    pub defs_built_in: Option<&'static str>,
+    /// A pack of files read as a folder: the paths under it are its files, the realms' and the walker's module.
+    pub pack: Option<Arc<Pack>>,
+}
+
+/// Files read from one place as a folder at `at`: the walker's release asset (docs/self-hosted-bots.md §10), each of its
+/// files by its path in it, `/` between folders.
+pub struct Pack {
+    pub at: PathBuf,
+    pub read: PackRead,
+}
+
+/// A pack's file by its path in it.
+pub type PackRead = Box<dyn Fn(&str) -> Result<Vec<u8>, String> + Send + Sync>;
+
+/// The file at `p`: the pack's, where it lies under the pack, else the file system's.
+fn read_file(pack: Option<&Pack>, p: &Path) -> Result<Vec<u8>, String> {
+    if let Some(k) = pack
+        && let Ok(rel) = p.strip_prefix(&k.at)
+    {
+        let rel: Vec<_> = rel.iter().map(|c| c.to_string_lossy()).collect();
+        return (k.read)(&rel.join("/")).map_err(|e| format!("{}: {e}", p.display()));
+    }
+    std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))
 }
 
 pub fn need<T: Clone>(o: &Option<T>, n: &str) -> Result<T, String> {
@@ -178,15 +203,18 @@ fn give_back() {
 /// given `--walker`, the walker's module (`wasm_walkers`). It lives as long as the process: every world's thread and
 /// worker reads it.
 pub fn load(a: &Settings) -> Result<Vec<&'static Realm<'static>>, String> {
-    let read = |p: &Path| std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()));
-    let defs_path = need(&a.defs, "--defs")?;
-    let src = String::from_utf8(read(&defs_path)?).map_err(|_| "--defs: not UTF-8")?;
+    let read = |p: &Path| read_file(a.pack.as_deref(), p);
+    let (src, defs_from) = match (&a.defs, a.defs_built_in) {
+        (Some(p), _) => (String::from_utf8(read(p)?).map_err(|_| "--defs: not UTF-8")?, p.display().to_string()),
+        (None, Some(d)) => (d.to_string(), "the defs built in".into()),
+        (None, None) => return Err("--defs is wanted".into()),
+    };
     let mut defs: [Option<Arc<Defs>>; 2] = [None, None];
     for r in &a.realms {
         if defs[r.kimchi as usize].is_none() {
             // Defs::load panics on a table it cannot read: the defs' failing, not the engine's.
             let d = std::panic::catch_unwind(|| Defs::load(&src, r.kimchi))
-                .map_err(|p| format!("{}: {}", defs_path.display(), crate::fleet::panic_text(&p)))?;
+                .map_err(|p| format!("{defs_from}: {}", crate::fleet::panic_text(&p)))?;
             defs[r.kimchi as usize] = Some(Arc::new(d));
         }
     }
@@ -288,9 +316,11 @@ fn native_walkers(_: &Settings) -> Result<Walkers, String> {
 /// (`walk_world_hosted_labels`, as the lab's page plans).
 #[cfg(feature = "wasm-walker")]
 fn wasm_walkers(a: &Settings, module: &Path) -> Result<Walkers, String> {
-    let read = |p: &Path| std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()));
+    let pack = a.pack.clone();
+    let read = move |p: &Path| read_file(pack.as_deref(), p);
     let sha = need(&a.walker_sha256, "--walker-sha256")?;
-    let module = crate::walker::wasm::Module::load(&read(module)?, &sha).map_err(|e| format!("{}: {e}", module.display()))?;
+    let module =
+        crate::walker::wasm::Module::load(&read(module)?, &sha).map_err(|e| format!("{}: {e}", module.display()))?;
     Ok(Box::new(move |r| {
         let nav = |f: &str| read(&r.nav.join(f));
         let files = crate::walker::wasm::Files {

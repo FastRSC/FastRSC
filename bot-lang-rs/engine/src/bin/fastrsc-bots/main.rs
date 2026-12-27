@@ -4,9 +4,12 @@
 //! `--site`, signed in with the launcher's one sign-in on this machine (`selfhosted::signin`): the launcher's token,
 //! taken again whenever its file changes; with none, the launcher's window's sign-in while it runs, else a device code
 //! of the engine's own on standard output. Each bot is a hosted-family channel of its world's JVM's link, the links the
-//! world list's (`/api/launcher/me`). `signout --site <url>` ends the machine's session on the website and clears it. Each `--realm <name>:nav=<dir>,
-//! placement=<file>[,kimchi]` is a realm's data, as `fastrsc-hosted` loads it (`--defs`, `--sleepwords`); each walks
-//! with the walker's module `--walker`, taken only at `--walker-sha256` and run in a sandbox (`engine::walker::wasm`).
+//! world list's (`/api/launcher/me`). `signout --site <url>` ends the machine's session on the website and clears it.
+//! `--walker` is the release's walker.zip (docs/self-hosted-bots.md §10), taken only at `--walker-sha256`: the walker's
+//! module, run in a sandbox (`engine::walker::wasm`), and each realm's files, which the realms its `walker.json` names
+//! walk with. For development, `--walker` may be a module alone (`.wasm`, the realms then each a `--realm`), a
+//! `--realm <name>:nav=<dir>,placement=<file>[,kimchi]` takes a realm's files from there, and `--defs` and
+//! `--sleepwords` stand in for the defs and sleep words built in.
 //! The engine records itself in the launcher's data folder (`engine.properties`: its pid, its control port and that
 //! port's secret, the owner's alone) and serves its control port (`selfhosted::control`) until SIGTERM, SIGINT or
 //! `POST /engine/stop`; then its bots are let go of, their players held in the world as lost connections, which the
@@ -15,6 +18,7 @@
 use engine::selfhosted::control::{self, ENGINE};
 use engine::selfhosted::driver::{Config, Engine};
 use engine::selfhosted::signin;
+use engine::selfhosted::walker_zip::walker_zip;
 use engine::serve::{RealmSettings, Settings, load};
 use fastrsc_botlink::client::link::Options;
 use fastrsc_cli::places::Places;
@@ -26,9 +30,14 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-const USAGE: &str = "usage: fastrsc-bots run --site <url> --folder <dir> --realm REALM... --walker <walk.wasm> \
-                     --walker-sha256 <hex> --defs <defs.ts> [--sleepwords <file>] | signout --site <url>\n  \
-                     REALM: <name>:nav=<dir>,placement=<file>[,kimchi]";
+const USAGE: &str = "usage: fastrsc-bots run --site <url> --folder <dir> --walker <walker.zip | walk.wasm> \
+                     --walker-sha256 <hex> [--realm REALM]... [--defs <defs.ts>] [--sleepwords <file>] | \
+                     signout --site <url>\n  REALM: <name>:nav=<dir>,placement=<file>[,kimchi]";
+
+/// The defs and the sleep words of the tree the program is built from: the lab's, and Plutonium's dictionary (the
+/// public tree's; the bot's `sleep/words.json` has the same words).
+const DEFS: &str = include_str!("../../../../../web/frontend/src/lab/bots/gamedata/defs.ts");
+const SLEEP_WORDS: &str = include_str!("../../../../../clients/plutonium/data/Words.json");
 
 struct Args {
     signout: bool,
@@ -69,12 +78,16 @@ fn args() -> Result<Args, String> {
     if signout {
         return Ok(Args { signout, site, folder: PathBuf::new(), settings: s });
     }
+    let (Some(walker), Some(sha)) = (s.walker.clone(), s.walker_sha256.clone()) else {
+        return Err("--walker and --walker-sha256 are wanted".into());
+    };
+    if walker.extension().is_some_and(|e| e == "zip") {
+        walker_zip(&walker, &sha, &mut s)?;
+    }
     if s.realms.is_empty() {
         return Err("a --realm is wanted".into());
     }
-    if s.walker.is_none() || s.walker_sha256.is_none() {
-        return Err("--walker and --walker-sha256 are wanted".into());
-    }
+    s.defs_built_in = Some(DEFS);
     Ok(Args { signout, site, folder: folder.ok_or("--folder is wanted")?, settings: s })
 }
 
@@ -133,10 +146,13 @@ fn run(a: Args) -> Result<(), String> {
     let sleep_words = match &a.settings.sleepwords {
         Some(p) => {
             let text = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
-            Some(Arc::new(engine::sleepword::SleepWords::parse(&text).map_err(|e| format!("{}: {e}", p.display()))?))
+            engine::sleepword::SleepWords::parse(&text).map_err(|e| format!("{}: {e}", p.display()))?
         }
-        None => None,
+        None => {
+            engine::sleepword::SleepWords::parse(SLEEP_WORDS).map_err(|e| format!("the sleep words built in: {e}"))?
+        }
     };
+    let sleep_words = Some(Arc::new(sleep_words));
     let mut link = Options::defaults("fastrsc-bots");
     link.log = Arc::new(|l: &str| eprintln!("{l}"));
     let cfg = Config {
@@ -193,5 +209,15 @@ async fn follow(engine: Arc<Engine>, api: Arc<SiteApi>, store: Arc<MachineStore>
             token = next.token;
             engine.set_session(&token).await;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_sleep_words_built_in_parse() {
+        engine::sleepword::SleepWords::parse(SLEEP_WORDS).unwrap();
     }
 }

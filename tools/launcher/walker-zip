@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""walker-zip OUT WALK_WASM REALM...: the release's walker.zip (docs/self-hosted-bots.md §10).
+
+Each REALM is `<name>:nav=<dir>,placement=<file>[,kimchi]`, as fastrsc-bots' --realm: its walker files in <dir> as a
+bake's api/nav/ has them, less the realm's name (walk, cut, edges, sites, lbl, paid), and its placement. The zip holds
+the module as walk.wasm, each realm's files in a folder of its name as the hosted engine's nav folder names them, and
+walker.json naming the realms; the same bytes for the same files. tools/release makes it from the deployment's bakes,
+bot-lang-rs's walkerZipTest from the realms' bake on the test data root.
+"""
+import json
+import os
+import sys
+import zipfile
+
+# The engine's name of each file, and the bake's.
+FILES = {'walk': 'walk', 'cut': 'cut', 'edges': 'edges', 'sites': 'sites', 'labels': 'lbl', 'paid': 'paid'}
+
+
+def realm(arg):
+    name, _, rest = arg.partition(':')
+    r = {'name': name, 'kimchi': False}
+    for part in rest.split(','):
+        key, eq, value = part.partition('=')
+        if eq and key in ('nav', 'placement') and key not in r:
+            r[key] = value
+        elif part == 'kimchi':
+            r['kimchi'] = True
+        else:
+            sys.exit(f'walker-zip: --realm {arg}: {part!r} is no key, or a key given twice')
+    if not name or 'nav' not in r or 'placement' not in r:
+        sys.exit(f'walker-zip: {arg}: <name>:nav=<dir>,placement=<file>[,kimchi] is wanted')
+    return r
+
+
+def main():
+    if len(sys.argv) < 4:
+        sys.exit(__doc__.strip().splitlines()[0])
+    out, module, realms = sys.argv[1], sys.argv[2], [realm(a) for a in sys.argv[3:]]
+    entries = [('walk.wasm', module)]
+    for r in realms:
+        entries += [(f"{r['name']}/{name}", os.path.join(r['nav'], file)) for name, file in FILES.items()]
+        entries.append((f"{r['name']}/placement.tsv", r['placement']))
+    listed = {'realms': [{'name': r['name'], 'kimchi': r['kimchi']} for r in realms]}
+    with zipfile.ZipFile(out + '.part', 'w') as z:
+        for name, path in entries + [('walker.json', None)]:
+            info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            if path is None:
+                data = (json.dumps(listed) + '\n').encode()
+            else:
+                with open(path, 'rb') as f:
+                    data = f.read()
+            z.writestr(info, data, compresslevel=9)
+    os.replace(out + '.part', out)
+    print(f'walker-zip: {out}, {os.path.getsize(out)} bytes')
+
+
+main()

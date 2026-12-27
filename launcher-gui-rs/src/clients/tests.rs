@@ -849,6 +849,22 @@ fn an_artifact_is_downloaded_checked_unpacked_and_closed_by_its_marker_and_a_ref
 }
 
 #[test]
+fn a_zip_that_is_the_clients_main_file_is_kept_as_it_was_signed() {
+    let dir = temp("install-packed");
+    let bytes = zip(&[("walk.wasm", b"\0asm", None)]);
+    let site = serve(vec![("walker.zip".into(), bytes.clone())]);
+    let api = SiteApi::new(&site.base, &format!("{}/release/", site.base), None);
+    let installer = Installer::new(&api, &dir.join("clients"), &|_, _| {});
+    let c = client("walker", "Walker", None, "walker.zip", None, false, None, None, None);
+    let at = installer.install(&c, &artifact("walker.zip", &bytes)).unwrap();
+    assert_eq!(fs::read(at.join("walker.zip")).unwrap(), bytes);
+    assert!(!at.join("walk.wasm").exists(), "not unpacked");
+    #[cfg(unix)]
+    assert_eq!(owner(&at.join("walker.zip")), "rw-", "not made executable");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn a_runtime_is_installed_once_per_content_its_programs_executable_and_its_other_builds_removed() {
     let dir = temp("runtime");
     let bytes = zip(&[("bin/java", b"java", None), ("lib/jspawnhelper", b"h", None), ("lib/modules", b"m", None)]);
