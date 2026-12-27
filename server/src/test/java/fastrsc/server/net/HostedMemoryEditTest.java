@@ -76,7 +76,7 @@ class HostedMemoryEditTest {
 
     /** The rows as the test keeps them, and the replaces asked of them. */
     private HostedMemory.Loaded rowsNow = new HostedMemory.Loaded(USER, HostedMemory.Kept.EMPTY,
-            new HostedMemory.Kept(new byte[] {1}, new byte[] {2}), new HostedMemory.User(5, new byte[] {9}));
+            new HostedMemory.Kept(new byte[] {1}, new byte[] {2}, 3), new HostedMemory.User(5, new byte[] {9}, 1));
     private boolean replaceWrites = true;
     private final List<Object[]> replaced = new ArrayList<>();
     private final Rows rows = new Rows();
@@ -294,8 +294,8 @@ class HostedMemoryEditTest {
     void a_store_a_let_go_seat_holds_is_edited_in_its_copy_which_its_next_save_writes() {
         hello();
         HostedSeat s = seat(7, "alice", 1);
-        reads.getLast().accept(new HostedMemory.Loaded(USER, new HostedMemory.Kept(new byte[] {3}, new byte[] {4}),
-                new HostedMemory.Kept(new byte[] {1}, new byte[0]), new HostedMemory.User(5, new byte[] {9})));
+        reads.getLast().accept(new HostedMemory.Loaded(USER, new HostedMemory.Kept(new byte[] {3}, new byte[] {4}, 2),
+                new HostedMemory.Kept(new byte[] {1}, new byte[0], 1), new HostedMemory.User(5, new byte[] {9}, 1)));
         entry(EngineFrames.DETACH, 7, new EngineFrames.Out());
         assertEquals(HostedSeat.State.DETACHED, s.state);
         send(edit("bot"));
@@ -316,9 +316,12 @@ class HostedMemoryEditTest {
         HostedMemory.Saved saved = world.take(s, HostedMemory.PERIODIC);
         assertArrayEquals(new byte[] {3}, saved.bot().base());
         assertArrayEquals(new byte[] {4, 5, 5}, saved.bot().log(), "the edit as its log's next part");
+        assertEquals(10, saved.bot().kept(), "what the engine's answer says it takes");
         assertArrayEquals(new byte[] {8}, saved.worldMemory().base());
+        assertEquals(10, saved.worldMemory().kept());
         assertEquals(6, saved.user().version());
         assertArrayEquals(new byte[] {2}, saved.user().bytes());
+        assertEquals(10, saved.user().kept());
     }
 
     @Test
@@ -326,13 +329,14 @@ class HostedMemoryEditTest {
         hello();
         HostedSeat s = seat(7, "alice", 1);
         reads.getLast().accept(new HostedMemory.Loaded(USER, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY, HostedMemory.User.NONE));
-        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_BASE).u8(1).u8(4).u8(4));
+        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_BASE).u8(1).u64(8).u8(4).u8(4));
         world.tickEnd(2, null);
         world.closed(s);
         send(edit("bot"));
         assertEquals(0, asked(), "its final save is yet to be taken");
         HostedMemory.Saved last = world.take(s, HostedMemory.FINAL);
         assertArrayEquals(new byte[] {4, 4}, last.bot().base());
+        assertEquals(8, last.bot().kept());
         assertEquals(0, asked(), "nor stored");
         world.stored(last);
         await(() -> asked() == 1);
@@ -370,6 +374,7 @@ class HostedMemoryEditTest {
         assertTrue(r[2] == rowsNow, "over what was read");
         assertArrayEquals(new byte[] {1}, ((HostedMemory.Kept) r[3]).base());
         assertArrayEquals(new byte[] {2, 8, 8}, ((HostedMemory.Kept) r[3]).log(), "appended to its log");
+        assertEquals(10, ((HostedMemory.Kept) r[3]).kept(), "what the engine's answer says it takes");
         send(edit("world"));
         answer((int) lastAsk()[0], EngineFrames.MEMORY_DONE, 4, EngineFrames.PART_BASE, new byte[] {7});
         assertArrayEquals(new byte[] {7}, ((HostedMemory.Kept) replaced.getLast()[3]).base(), "a new base");
@@ -379,6 +384,7 @@ class HostedMemoryEditTest {
         HostedMemory.User u = (HostedMemory.User) replaced.getLast()[4];
         assertEquals(6, u.version());
         assertArrayEquals(new byte[] {1}, u.bytes());
+        assertEquals(10, u.kept());
         // A race: the row changed between its read and the write. Read again and made again on it, never refused.
         replaceWrites = false;
         int before = asked();
@@ -397,7 +403,7 @@ class HostedMemoryEditTest {
         hello();
         send(edit("user"));
         replaceWrites = false;
-        rowsNow = new HostedMemory.Loaded(USER, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY, new HostedMemory.User(9, new byte[] {3}));
+        rowsNow = new HostedMemory.Loaded(USER, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY, new HostedMemory.User(9, new byte[] {3}, 1));
         answer((int) lastAsk()[0], EngineFrames.MEMORY_DONE, 4, EngineFrames.MEMORY_LIVE, new byte[] {0, 0, 0, 0, 0, 0, 0, 8, 1});
         assertEquals("done", lastAnswer().path("outcome").asString(), "the row stored past it since: done");
         assertEquals(1, replaced.size(), "not made again");
@@ -448,7 +454,7 @@ class HostedMemoryEditTest {
         int n = (int) lastAsk()[0];
         HostedSeat s = seat(7, "alice", 1);
         reads.getLast().accept(new HostedMemory.Loaded(USER, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY, new HostedMemory.User(5,
-                new byte[] {9})));
+                new byte[] {9}, 1)));
         assertNotEquals(HostedSeat.Memory.HELD, s.memory, "read before the edit was written");
         answer(n, EngineFrames.MEMORY_DONE, 4, new byte[] {0, 0, 0, 0, 0, 0, 0, 6, 1});
         assertEquals("done", lastAnswer().path("outcome").asString());
@@ -457,7 +463,7 @@ class HostedMemoryEditTest {
         }
         assertEquals(2, reads.size(), "read again");
         reads.getLast().accept(new HostedMemory.Loaded(USER, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY, new HostedMemory.User(6,
-                new byte[] {1})));
+                new byte[] {1}, 1)));
         assertEquals(HostedSeat.Memory.HELD, s.memory, "a read asked after the edit stands");
     }
 }

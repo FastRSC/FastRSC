@@ -391,7 +391,8 @@ class HostedFamilyLiveTest {
         static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> seatMessages() {
             EngineFrames.Out status = new EngineFrames.Out().u64(1).u8(EngineFrames.STATE_STOPPED).u8(EngineFrames.END_DETACHED).u8(0)
                     .str("taken").u16(0);
-            EngineFrames.Out memory = new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_BASE).u8(1).bytes(new byte[] {1, 2, 3}, 0, 3);
+            EngineFrames.Out memory = new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_BASE).u8(1).u64(3)
+                    .bytes(new byte[] {1, 2, 3}, 0, 3);
             return java.util.stream.Stream.of(
                     org.junit.jupiter.params.provider.Arguments.of(0, new byte[0]),
                     org.junit.jupiter.params.provider.Arguments.of(3, new byte[] {(byte) HostedDecoder.HEARTBEAT}),

@@ -7,11 +7,11 @@ use crate::sql::{Conn, P, SqlError, get};
 use fastrsc_server::persist::hosted_memory::{Kept, Loaded, Saved, User};
 use tokio_postgres::Row;
 
-const READ: &str = "SELECT a.user_id, m.base, m.log, w.base, w.log, u.version, u.memory FROM characters c JOIN accounts a ON a.id = c.account_id LEFT JOIN hosted_memory m ON m.character_id = c.id LEFT JOIN hosted_world_memory w ON w.user_id = a.user_id AND w.world = ? LEFT JOIN hosted_user_memory u ON u.user_id = a.user_id WHERE c.id = ?";
+const READ: &str = "SELECT a.user_id, m.base, m.log, m.kept, w.base, w.log, w.kept, u.version, u.memory, u.kept FROM characters c JOIN accounts a ON a.id = c.account_id LEFT JOIN hosted_memory m ON m.character_id = c.id LEFT JOIN hosted_world_memory w ON w.user_id = a.user_id AND w.world = ? LEFT JOIN hosted_user_memory u ON u.user_id = a.user_id WHERE c.id = ?";
 
-const BOT_ROW: &str = "SELECT m.base, m.log FROM hosted_memory m JOIN characters ch ON ch.id = m.character_id JOIN accounts a ON a.id = ch.account_id WHERE m.character_id = ? AND a.user_id = ?";
+const BOT_ROW: &str = "SELECT m.base, m.log, m.kept FROM hosted_memory m JOIN characters ch ON ch.id = m.character_id JOIN accounts a ON a.id = ch.account_id WHERE m.character_id = ? AND a.user_id = ?";
 
-const WORLD_ROW: &str = "SELECT base, log FROM hosted_world_memory WHERE world = ? AND user_id = ?";
+const WORLD_ROW: &str = "SELECT base, log, kept FROM hosted_world_memory WHERE world = ? AND user_id = ?";
 
 /// The memory of the hosted bot of character `id`, with its user's on `world`; none for no such character.
 pub fn read(c: &mut Conn, id: i64, world: i32) -> Result<Option<Loaded>, SqlError> {
@@ -19,17 +19,18 @@ pub fn read(c: &mut Conn, id: i64, world: i32) -> Result<Option<Loaded>, SqlErro
     let Some(rs) = rows.first() else {
         return Ok(None);
     };
-    let user = match get::bytes(rs, 7)? {
+    let user = match get::bytes(rs, 9)? {
         None => User::NONE,
-        Some(bytes) => User { version: get::long(rs, 6)?, bytes },
+        Some(bytes) => User { version: get::long(rs, 8)?, bytes, kept: get::long(rs, 10)? },
     };
-    Ok(Some(Loaded { user_id: get::long(rs, 1)?, bot: kept(rs, 2)?, world: kept(rs, 4)?, user }))
+    Ok(Some(Loaded { user_id: get::long(rs, 1)?, bot: kept(rs, 2)?, world: kept(rs, 5)?, user }))
 }
 
+/// The store whose base, log and what it takes are columns `at` on; empty for none.
 fn kept(rs: &Row, at: usize) -> Result<Kept, SqlError> {
     Ok(match get::bytes(rs, at)? {
         None => Kept::EMPTY,
-        Some(base) => Kept { base, log: get::bytes(rs, at + 1)?.unwrap_or_default() },
+        Some(base) => Kept { base, log: get::bytes(rs, at + 1)?.unwrap_or_default(), kept: get::long(rs, at + 2)? },
     })
 }
 
@@ -46,20 +47,26 @@ pub fn write(
 ) -> Result<(), SqlError> {
     if let Some(bot) = bot {
         c.update(
-            "INSERT INTO hosted_memory (character_id, base, log) VALUES (?, ?, ?) ON CONFLICT (character_id) DO UPDATE SET base = excluded.base, log = excluded.log, saved_at = now()",
-            &[P::Long(id), P::Bytes(Some(bot.base.clone())), P::Bytes(Some(bot.log.clone()))],
+            "INSERT INTO hosted_memory (character_id, base, log, kept) VALUES (?, ?, ?, ?) ON CONFLICT (character_id) DO UPDATE SET base = excluded.base, log = excluded.log, kept = excluded.kept, saved_at = now()",
+            &[P::Long(id), P::Bytes(Some(bot.base.clone())), P::Bytes(Some(bot.log.clone())), P::Long(bot.kept)],
         )?;
     }
     if let Some(mine) = world_memory {
         c.update(
-            "INSERT INTO hosted_world_memory (user_id, world, base, log) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, world) DO UPDATE SET base = excluded.base, log = excluded.log, saved_at = now()",
-            &[P::Long(user_id), P::Int(world), P::Bytes(Some(mine.base.clone())), P::Bytes(Some(mine.log.clone()))],
+            "INSERT INTO hosted_world_memory (user_id, world, base, log, kept) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id, world) DO UPDATE SET base = excluded.base, log = excluded.log, kept = excluded.kept, saved_at = now()",
+            &[
+                P::Long(user_id),
+                P::Int(world),
+                P::Bytes(Some(mine.base.clone())),
+                P::Bytes(Some(mine.log.clone())),
+                P::Long(mine.kept),
+            ],
         )?;
     }
     if let Some(user) = user {
         c.update(
-            "INSERT INTO hosted_user_memory (user_id, version, memory) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET version = excluded.version, memory = excluded.memory, saved_at = now() WHERE hosted_user_memory.version < excluded.version",
-            &[P::Long(user_id), P::Long(user.version), P::Bytes(Some(user.bytes.clone()))],
+            "INSERT INTO hosted_user_memory (user_id, version, memory, kept) VALUES (?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET version = excluded.version, memory = excluded.memory, kept = excluded.kept, saved_at = now() WHERE hosted_user_memory.version < excluded.version",
+            &[P::Long(user_id), P::Long(user.version), P::Bytes(Some(user.bytes.clone())), P::Long(user.kept)],
         )?;
     }
     Ok(())
@@ -81,9 +88,11 @@ pub fn rows(c: &mut Conn, user_id: i64, character_id: i64, world: i32) -> Result
     if world != 0 {
         mine = kept_row(c, WORLD_ROW, i64::from(world), user_id, false)?;
     }
-    let found = c.query("SELECT version, memory FROM hosted_user_memory WHERE user_id = ?", &[P::Long(user_id)])?;
+    let found =
+        c.query("SELECT version, memory, kept FROM hosted_user_memory WHERE user_id = ?", &[P::Long(user_id)])?;
     if let Some(rs) = found.first() {
-        user = User { version: get::long(rs, 1)?, bytes: get::bytes(rs, 2)?.unwrap_or_default() };
+        user =
+            User { version: get::long(rs, 1)?, bytes: get::bytes(rs, 2)?.unwrap_or_default(), kept: get::long(rs, 3)? };
     }
     Ok(Loaded { user_id, bot: bot.unwrap_or(Kept::EMPTY), world: mine.unwrap_or(Kept::EMPTY), user })
 }
@@ -101,9 +110,11 @@ fn kept_row(c: &mut Conn, sql: &str, a: i64, b: i64, lock: bool) -> Result<Optio
     let found = c.query(sql, &[P::Long(a), P::Long(b)])?;
     Ok(match found.first() {
         None => None,
-        Some(rs) => {
-            Some(Kept { base: get::bytes(rs, 1)?.unwrap_or_default(), log: get::bytes(rs, 2)?.unwrap_or_default() })
-        }
+        Some(rs) => Some(Kept {
+            base: get::bytes(rs, 1)?.unwrap_or_default(),
+            log: get::bytes(rs, 2)?.unwrap_or_default(),
+            kept: get::long(rs, 3)?,
+        }),
     })
 }
 
@@ -127,8 +138,8 @@ pub fn replace(
         return upsert(
             c,
             now.is_some(),
-            "INSERT INTO hosted_memory (character_id, base, log) VALUES (?, ?, ?)",
-            "UPDATE hosted_memory SET base = ?, log = ?, saved_at = now() WHERE character_id = ?",
+            "INSERT INTO hosted_memory (character_id, base, log, kept) VALUES (?, ?, ?, ?)",
+            "UPDATE hosted_memory SET base = ?, log = ?, kept = ?, saved_at = now() WHERE character_id = ?",
             character_id,
             0,
             kept,
@@ -142,8 +153,8 @@ pub fn replace(
         return upsert(
             c,
             now.is_some(),
-            "INSERT INTO hosted_world_memory (user_id, world, base, log) VALUES (?, ?, ?, ?)",
-            "UPDATE hosted_world_memory SET base = ?, log = ?, saved_at = now() WHERE user_id = ? AND world = ?",
+            "INSERT INTO hosted_world_memory (user_id, world, base, log, kept) VALUES (?, ?, ?, ?, ?)",
+            "UPDATE hosted_world_memory SET base = ?, log = ?, kept = ?, saved_at = now() WHERE user_id = ? AND world = ?",
             user_id,
             world,
             kept,
@@ -151,14 +162,20 @@ pub fn replace(
     }
     if was.user.version == 0 {
         let n = c.update(
-            "INSERT INTO hosted_user_memory (user_id, version, memory) VALUES (?, ?, ?) ON CONFLICT (user_id) DO NOTHING",
-            &[P::Long(user_id), P::Long(user.version), P::Bytes(Some(user.bytes.clone()))],
+            "INSERT INTO hosted_user_memory (user_id, version, memory, kept) VALUES (?, ?, ?, ?) ON CONFLICT (user_id) DO NOTHING",
+            &[P::Long(user_id), P::Long(user.version), P::Bytes(Some(user.bytes.clone())), P::Long(user.kept)],
         )?;
         return Ok(n == 1);
     }
     let n = c.update(
-        "UPDATE hosted_user_memory SET version = ?, memory = ?, saved_at = now() WHERE user_id = ? AND version = ?",
-        &[P::Long(user.version), P::Bytes(Some(user.bytes.clone())), P::Long(user_id), P::Long(was.user.version)],
+        "UPDATE hosted_user_memory SET version = ?, memory = ?, kept = ?, saved_at = now() WHERE user_id = ? AND version = ?",
+        &[
+            P::Long(user.version),
+            P::Bytes(Some(user.bytes.clone())),
+            P::Long(user.kept),
+            P::Long(user_id),
+            P::Long(was.user.version),
+        ],
     )?;
     Ok(n == 1)
 }
@@ -181,7 +198,7 @@ fn upsert(
     world: i32,
     kept: &Kept,
 ) -> Result<bool, SqlError> {
-    let mut params = Vec::with_capacity(4);
+    let mut params = Vec::with_capacity(5);
     if !present {
         params.push(P::Long(key));
         if world != 0 {
@@ -189,10 +206,12 @@ fn upsert(
         }
         params.push(P::Bytes(Some(kept.base.clone())));
         params.push(P::Bytes(Some(kept.log.clone())));
+        params.push(P::Long(kept.kept));
         return Ok(c.update(&format!("{insert} ON CONFLICT DO NOTHING"), &params)? == 1);
     }
     params.push(P::Bytes(Some(kept.base.clone())));
     params.push(P::Bytes(Some(kept.log.clone())));
+    params.push(P::Long(kept.kept));
     params.push(P::Long(key));
     if world != 0 {
         params.push(P::Int(world));

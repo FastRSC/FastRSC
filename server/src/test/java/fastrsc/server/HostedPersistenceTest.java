@@ -108,12 +108,12 @@ class HostedPersistenceTest {
     /** {@code name}'s {@code hosted_memory} row: its base and log as text, null for none. */
     private static String row(Database.Config database, String name) throws Exception {
         try (Connection c = DriverManager.getConnection(database.url(), database.user(), database.password());
-                PreparedStatement p = c.prepareStatement("SELECT m.base, m.log FROM hosted_memory m JOIN characters ch ON ch.id = m.character_id"
-                        + " JOIN accounts a ON a.id = ch.account_id WHERE lower(a.username) = ?")) {
+                PreparedStatement p = c.prepareStatement("SELECT m.base, m.log, m.kept FROM hosted_memory m JOIN characters ch"
+                        + " ON ch.id = m.character_id JOIN accounts a ON a.id = ch.account_id WHERE lower(a.username) = ?")) {
             p.setString(1, name);
             try (ResultSet rs = p.executeQuery()) {
                 return rs.next() ? new String(rs.getBytes(1), StandardCharsets.ISO_8859_1) + "|" + new String(rs.getBytes(2),
-                        StandardCharsets.ISO_8859_1) : null;
+                        StandardCharsets.ISO_8859_1) + "|" + rs.getLong(3) : null;
             }
         }
     }
@@ -161,10 +161,10 @@ class HostedPersistenceTest {
         assertEquals(Map.of("0/0", "", "0/1", "", "1/0", "", "1/1", "", "2/0", ""), awaitLoaded(w, giver, both),
                 "a character with no memory kept starts from none");
         w.call(() -> player(w, giver).inventory.add(new Item(COINS, 100, false, false)));
-        w.memory(giver, EngineFrames.STORE_BOT, EngineFrames.PART_BASE, true, text("before"));
+        w.memory(giver, EngineFrames.STORE_BOT, EngineFrames.PART_BASE, true, 60, text("before"));
         steps(w, both, 1);
         awaitSave(w, giver, fastrsc.server.persist.HostedMemory.PERIODIC, both, 2 * AUTOSAVE_TICKS, "the giver's periodic save");
-        awaitRow(w, giver, "before|", both, "the memory in the periodic save");
+        awaitRow(w, giver, "before||60", both, "the memory in the periodic save, with what it takes as its engine sent it");
         int giverIndex = w.call(() -> player(w, giver).index);
         int takerIndex = w.call(() -> player(w, taker).index);
         w.command(giver, HostedDecoder.TRADE_REQUEST, new EngineFrames.Out().u16(takerIndex).toByteArray());
@@ -176,14 +176,14 @@ class HostedPersistenceTest {
         w.command(giver, HostedDecoder.TRADE_ACCEPT, new byte[0]);
         w.command(taker, HostedDecoder.TRADE_ACCEPT, new byte[0]);
         steps(w, both, 1);
-        w.memory(giver, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, true, text("+traded"));
+        w.memory(giver, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, true, 130, text("+traded"));
         w.command(giver, HostedDecoder.TRADE_CONFIRM, new byte[0]);
         w.command(taker, HostedDecoder.TRADE_CONFIRM, new byte[0]);
         awaitSave(w, giver, fastrsc.server.persist.HostedMemory.DURABLE, both, 5, "the trade's save, a durable one, told the giver's engine");
         assertEquals(0, (int) w.call(() -> coins(player(w, giver))), "the coins traded");
         assertEquals(100, (int) w.call(() -> coins(player(w, taker))));
         steps(w, both, 3);
-        assertEquals("before|", row(w.database, giver), "the trade's save wrote the character alone");
+        assertEquals("before||60", row(w.database, giver), "the trade's save wrote the character alone");
     }
 
     @Test
@@ -198,7 +198,7 @@ class HostedPersistenceTest {
             tradeAfterAPeriodicSave(w, giver, taker);
             // After the trade's save: a change to the character and one more to its memory, neither saved before the crash.
             w.call(() -> player(w, giver).inventory.add(new Item(COINS, 5, false, false)));
-            w.memory(giver, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, true, text("+after"));
+            w.memory(giver, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, true, 190, text("+after"));
             steps(w, List.of(giver, taker), 1);
             assertTrue(w.call(() -> player(w, giver).hostedMemory.take(fastrsc.server.persist.HostedMemory.PERIODIC)) != null,
                     "the world holds changes the crash loses");
@@ -224,7 +224,7 @@ class HostedPersistenceTest {
             tradeAfterAPeriodicSave(w, giver, taker);
             List<String> both = List.of(giver, taker);
             awaitSave(w, giver, fastrsc.server.persist.HostedMemory.PERIODIC, both, 2 * AUTOSAVE_TICKS, "the giver's next periodic save");
-            awaitRow(w, giver, "before|+traded", both, "the memory in the next periodic save");
+            awaitRow(w, giver, "before|+traded|130", both, "the memory in the next periodic save");
         }
     }
 
@@ -235,11 +235,11 @@ class HostedPersistenceTest {
             w.login(bot, true);
             w.loginAll(20);
             awaitLoaded(w, bot, List.of(bot));
-            w.memory(bot, EngineFrames.STORE_BOT, EngineFrames.PART_BASE, true, text("kept"));
-            w.memory(bot, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, false, text("+on"));
-            w.memory(bot, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, true, text("e"));
-            w.memory(bot, EngineFrames.STORE_WORLD, EngineFrames.PART_BASE, true, text("shared"));
-            w.memory(bot, EngineFrames.STORE_USER, EngineFrames.PART_BASE, true,
+            w.memory(bot, EngineFrames.STORE_BOT, EngineFrames.PART_BASE, true, 40, text("kept"));
+            w.memory(bot, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, false, 70, text("+on"));
+            w.memory(bot, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, true, 70, text("e"));
+            w.memory(bot, EngineFrames.STORE_WORLD, EngineFrames.PART_BASE, true, 60, text("shared"));
+            w.memory(bot, EngineFrames.STORE_USER, EngineFrames.PART_BASE, true, 10,
                     new EngineFrames.Out().u64(3).bytes(text("everywhere"), 0, 10).toByteArray());
             steps(w, List.of(bot), 1);
             // The engine stops: its bot let go of, its character held in the world.
@@ -260,7 +260,7 @@ class HostedPersistenceTest {
                 w.step();
             }
             assertFalse(w.online().containsValue(bot), "logged out");
-            awaitRow(w, bot, "kept|+one", List.of(), "its logout's save wrote it");
+            awaitRow(w, bot, "kept|+one|70", List.of(), "its logout's save wrote it, with what it takes");
         }
     }
 
@@ -291,7 +291,7 @@ class HostedPersistenceTest {
             for (int t = 0; t < 3 * interval; t++) {
                 for (String name : names) {
                     // Every bot changes its memory every tick.
-                    w.memory(name, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, true, text("t" + t + ";"));
+                    w.memory(name, EngineFrames.STORE_BOT, EngineFrames.PART_LOG, true, t, text("t" + t + ";"));
                     w.heartbeat(name);
                 }
                 w.step();

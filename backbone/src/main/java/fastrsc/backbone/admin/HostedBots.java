@@ -509,10 +509,11 @@ public final class HostedBots {
     /**
      * A store of a user's kept memory in a realm, as its row holds it (docs/hosted-engine.md §10.1): {@code user} their
      * {@code bot.userMemory}, {@code world} their {@code bot.worldMemory} on {@code world}, {@code bot} the {@code
-     * bot.memory} of {@code character}; its bytes as kept, 0 for none, and when it was last written, null for never.
+     * bot.memory} of {@code character}; what it takes against its cap as the engine counted it when last written (the
+     * row's {@code kept}), 0 for none, and when it was last written, null for never.
      */
     public record Store(String kind, Integer world,
-            String character, long bytes, Long savedMs) {}
+            String character, long kept, Long savedMs) {}
 
     /**
      * The user's stores in realm {@code realm}: their {@code bot.userMemory}, a {@code bot.worldMemory} for each world of
@@ -523,14 +524,14 @@ public final class HostedBots {
         return db.snapshot(c -> {
             long r = realm(c, realm);
             List<Store> out = new ArrayList<>();
-            try (PreparedStatement p = c.prepareStatement("SELECT octet_length(memory), (extract(epoch FROM saved_at) * 1000)::bigint"
+            try (PreparedStatement p = c.prepareStatement("SELECT kept, (extract(epoch FROM saved_at) * 1000)::bigint"
                     + " FROM hosted_user_memory WHERE user_id = ?")) {
                 p.setLong(1, user);
                 try (ResultSet rs = p.executeQuery()) {
                     out.add(rs.next() ? new Store("user", null, null, rs.getLong(1), rs.getLong(2)) : new Store("user", null, null, 0, null));
                 }
             }
-            try (PreparedStatement p = c.prepareStatement("SELECT w.number, coalesce(octet_length(m.base) + octet_length(m.log), 0),"
+            try (PreparedStatement p = c.prepareStatement("SELECT w.number, coalesce(m.kept, 0),"
                     + " (extract(epoch FROM m.saved_at) * 1000)::bigint FROM worlds w"
                     + " LEFT JOIN hosted_world_memory m ON m.user_id = ? AND m.world = w.number WHERE w.realm = ?"
                     + " AND (m.user_id IS NOT NULL OR EXISTS (SELECT 1 FROM hosted_bots h WHERE h.user_id = ? AND h.world = w.number))"
@@ -545,7 +546,7 @@ public final class HostedBots {
                     }
                 }
             }
-            try (PreparedStatement p = c.prepareStatement("SELECT a.username, coalesce(octet_length(m.base) + octet_length(m.log), 0),"
+            try (PreparedStatement p = c.prepareStatement("SELECT a.username, coalesce(m.kept, 0),"
                     + " (extract(epoch FROM m.saved_at) * 1000)::bigint FROM characters ch JOIN accounts a ON a.id = ch.account_id"
                     + " LEFT JOIN hosted_memory m ON m.character_id = ch.id WHERE a.user_id = ? AND ch.realm = ?"
                     + " AND (m.character_id IS NOT NULL OR EXISTS (SELECT 1 FROM hosted_bots h WHERE h.character_id = ch.id))"

@@ -278,12 +278,12 @@ public final class HostedParity {
         });
         say("stale after", () -> h.stale());
         say("list after", () -> h.list(user));
-        sql("INSERT INTO hosted_user_memory (user_id, version, memory) VALUES (" + user + ", 1, '\\x0102')");
-        sql("INSERT INTO hosted_world_memory (user_id, world, base, log) VALUES (" + user + ", 1, '\\x01', '\\x0203')");
-        sql("INSERT INTO hosted_memory (character_id, base, log) SELECT ch.id, '\\x01', '' FROM characters ch JOIN accounts a"
+        sql("INSERT INTO hosted_user_memory (user_id, version, memory, kept) VALUES (" + user + ", 1, '\\x0102', 12)");
+        sql("INSERT INTO hosted_world_memory (user_id, world, base, log, kept) VALUES (" + user + ", 1, '\\x01', '\\x0203', 140)");
+        sql("INSERT INTO hosted_memory (character_id, base, log, kept) SELECT ch.id, '\\x01', '', 0 FROM characters ch JOIN accounts a"
                 + " ON a.id = ch.account_id WHERE a.username = 'Hoster Six'");
         say("memory", () -> h.memory(user, "radium").stream().map(s -> s.kind() + " " + s.world() + " " + s.character() + " "
-                + s.bytes() + " " + (s.savedMs() == null ? "null" : "saved")).toList());
+                + s.kept() + " " + (s.savedMs() == null ? "null" : "saved")).toList());
         say("memory other", () -> h.memory(other, "radium"));
         say("memory no realm", () -> h.memory(user, "nowhere"));
         say("characterId", () -> h.characterId(user, "radium", "hoster two"));

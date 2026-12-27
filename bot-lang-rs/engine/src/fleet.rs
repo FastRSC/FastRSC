@@ -1458,10 +1458,11 @@ impl<'w> Fleet<'w> {
     fn send_user(&mut self, u: usize, via: u32) {
         let user = &self.users_here[u];
         if let Some((v, bytes)) = self.users.read(&user.name, user.sent.get()) {
+            let kept = Kv::from_bytes(&bytes).expect("a user's memory as Kv::to_bytes wrote it").bytes() as u64;
             let mut b = Vec::with_capacity(8 + bytes.len());
             b.extend_from_slice(&v.to_be_bytes());
             b.extend_from_slice(&bytes);
-            self.commands.memory(via, STORE_USER, PART_BASE, &b);
+            self.commands.memory(via, STORE_USER, PART_BASE, kept, &b);
             user.sent.set(v);
         }
     }
@@ -1504,6 +1505,7 @@ impl Drop for Fleet<'_> {
 fn stream(bots: &mut [Bot], mine: &[usize], user: &User, via: u32, to: &mut Commands) {
     let mut m = user.memory.borrow_mut();
     for (store, save) in m.take_saves() {
+        let (kept, save) = (save.kept, save.bytes);
         let (seat, kind, piece) = match store {
             None => {
                 user.known.set(true);
@@ -1519,8 +1521,8 @@ fn stream(bots: &mut [Bot], mine: &[usize], user: &User, via: u32, to: &mut Comm
             }
         };
         match piece {
-            Piece::Whole(bytes) => to.memory(seat, kind, PART_BASE, &bytes),
-            Piece::Log(bytes) => to.memory(seat, kind, PART_LOG, &bytes),
+            Piece::Whole(bytes) => to.memory(seat, kind, PART_BASE, kept, &bytes),
+            Piece::Log(bytes) => to.memory(seat, kind, PART_LOG, kept, &bytes),
         }
     }
 }
@@ -2190,8 +2192,10 @@ rules	640	1	0	{npc_blocking}	{}	120	648	500	1	0
         let kinds: Vec<u8> = entries.iter().map(|e| e.0).collect();
         let user = entries.iter().position(|e| e.0 == MEMORY && e.2[0] == STORE_USER).expect("the user's memory sent");
         assert!(user < kinds.iter().position(|&k| k == COMMAND).expect("its logout"), "before its logout: {kinds:?}");
-        let kept = entries[user].2[3..].to_vec();
+        let kept = entries[user].2[11..].to_vec();
         assert_eq!(&kept[..8], &1u64.to_be_bytes(), "its version first");
+        let takes = Kv::from_bytes(&kept[8..]).expect("a memory").bytes() as u64;
+        assert_eq!(entries[user].2[3..11], takes.to_be_bytes(), "with what it takes against its cap");
         assert_eq!(users.len(), 1, "kept until its bot is gone and told");
         seats_tick(&mut f, 4, Vec::new(), vec![closed(1)]);
         assert_eq!(f.prune(), ["u"]);
@@ -2233,6 +2237,54 @@ rules	640	1	0	{npc_blocking}	{}	120	648	500	1	0
                 (outcome, version, why, tree)
             })
             .collect()
+    }
+
+    /// Each part the world is sent of a store carries what the store takes against its cap, which is what the row its
+    /// parts make is shown to take: what a store's listing and its page agree on.
+    #[test]
+    fn each_part_sent_carries_what_its_store_takes_as_its_row_shows() {
+        let p = program(
+            "let n = 0;
+export function onTick(): Action {
+    n += 1;
+    bot.memory.n = n;
+    bot.memory.l = [n, \"t\" + n];
+    bot.worldMemory.w = {n: n};
+    return idle();
+}
+",
+        );
+        let mut f = link_fleet();
+        f.persist = true;
+        f.users = Arc::new(Users::new());
+        f.run(1, spec(10, "u", "alice", &p));
+        let tick = |f: &mut Fleet<'static>, n: u32, records: Vec<u8>, controls| {
+            mirrored_tick(f, n, mirrored(n, &[1]), vec![in_world(1, records)], controls)
+        };
+        tick(&mut f, 1, Vec::new(), Vec::new());
+        tick(&mut f, 2, memory_record(STORE_END, &[]), vec![Control { kind: OPENED, seat: 1, code: LOGIN_OK }]);
+        let mut rows: [(Vec<u8>, Vec<u8>, Option<u64>); 2] = Default::default();
+        for n in 3..10 {
+            for e in tick(&mut f, n, Vec::new(), Vec::new()) {
+                if e.0 != MEMORY {
+                    continue;
+                }
+                let r = &mut rows[usize::from(e.2[0])];
+                let bytes = &e.2[11..];
+                if e.2[1] == PART_BASE {
+                    (r.0, r.1) = (bytes.to_vec(), Vec::new());
+                } else {
+                    r.1.extend_from_slice(bytes);
+                }
+                r.2 = Some(u64::from_be_bytes(e.2[3..11].try_into().expect("8 bytes")));
+            }
+        }
+        for (kind, (base, log, kept)) in [Kind::Bot, Kind::World].into_iter().zip(rows) {
+            let img = Image::from_parts(&base, &log).expect("a row");
+            let shown = memtree::show_image(kind, &img).expect("shown").kept;
+            assert!(shown > 0, "{kind:?}");
+            assert_eq!(kept, Some(shown), "{kind:?}");
+        }
     }
 
     fn memory_ask(op: u8, store: u8, seat: u32, user: &str, edits: &str) -> MemoryAsk {
@@ -2351,7 +2403,8 @@ export function onTick(): Action {{
         assert_eq!(v, before + 1, "its version moved on");
         assert!(Kv::from_bytes(&bytes).expect("a memory").get("k").is_some());
         let sent = entries.iter().find(|e| e.0 == MEMORY && e.2[0] == STORE_USER).expect("the user's sent");
-        assert_eq!(&sent.2[3..11], &v.to_be_bytes(), "at its new version");
+        assert_eq!(&sent.2[11..19], &v.to_be_bytes(), "at its new version");
+        assert_eq!(sent.2[3..11], (Kv::from_bytes(&bytes).expect("a memory").bytes() as u64).to_be_bytes());
 
         // Past a limit: refused, the store as it is.
         f.ask(memory_ask(MEMORY_EDIT, STORE_BOT, 1, "u", r#"[{"at":[{"key":"nope"}],"delete":true}]"#));

@@ -613,7 +613,8 @@ pub const PAIR: u32 = 3 * STEP;
 /// machine (benches/nodes.rs).
 pub const KEPT_CHANGE: u32 = 3 * STEP;
 
-/// `bot.memory`'s objects at most, a bot's, as `MAX_KEPT` counts a variable's: apart from the variables'.
+/// `bot.memory`'s objects at most, a bot's, as `MAX_KEPT` counts a variable's: apart from the variables', and without
+/// its root's record (`OBJ_BYTES`), so that an empty store takes nothing.
 pub const MAX_MEMORY: u32 = 64 << 10;
 
 /// `bot.worldMemory`'s objects at most, a user's on one world, as `MAX_MEMORY` counts them; `bot.userMemory`, a user's

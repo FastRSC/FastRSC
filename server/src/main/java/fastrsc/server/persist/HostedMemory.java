@@ -13,11 +13,12 @@ public final class HostedMemory {
 
     /**
      * A store of {@code bot.memory} or {@code bot.worldMemory}: its base, the store whole, and its log, the changes made
-     * since, one after another (the engine's {@code mem::Streamed}); both empty for none.
+     * since, one after another (the engine's {@code mem::Streamed}), both empty for none; and what the store takes against
+     * its cap, as the engine counts it.
      */
-    public record Kept(byte[] base, byte[] log) {
+    public record Kept(byte[] base, byte[] log, long kept) {
 
-        public static final Kept EMPTY = new Kept(new byte[0], new byte[0]);
+        public static final Kept EMPTY = new Kept(new byte[0], new byte[0], 0);
 
         public boolean isEmpty() {
             return base.length == 0 && log.length == 0;
@@ -25,12 +26,12 @@ public final class HostedMemory {
     }
 
     /**
-     * {@code bot.userMemory} as kept: its version, which only grows, and its bytes; version 0 and none for a user whose
-     * memory never changed.
+     * {@code bot.userMemory} as kept: its version, which only grows, its bytes, and what it takes against its cap, as the
+     * engine counts it; version 0 and none for a user whose memory never changed.
      */
-    public record User(long version, byte[] bytes) {
+    public record User(long version, byte[] bytes, long kept) {
 
-        public static final User NONE = new User(0, new byte[0]);
+        public static final User NONE = new User(0, new byte[0], 0);
     }
 
     /** What a hosted character's login reads: its user, its own memory, the user's on this world, the user's. */

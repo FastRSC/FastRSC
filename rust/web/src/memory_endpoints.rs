@@ -79,7 +79,7 @@ impl MemoryEndpoints {
         staff_errors::answer(&e, date::now_ms(), &self.errors_log)
     }
 
-    /// The user's stores in `realm`: `{"stores": [{"kind", "world"?, "character"?, "bytes", "savedMs"}],
+    /// The user's stores in `realm`: `{"stores": [{"kind", "world"?, "character"?, "kept", "savedMs"}],
     /// "memoryMost", "sharedMost", "valueMost"}`, as `HostedBots#memory` lists them, and the caps.
     fn stores(&self, request: &mut Request) -> Result<Reply, Failure> {
         let realm = request.var("realm").unwrap_or_default().to_string();
@@ -203,7 +203,7 @@ fn store(st: &Store) -> Value {
     if let Some(c) = &st.character {
         o.push(("character", Value::str(c.as_str())));
     }
-    o.push(("bytes", Value::Int(st.bytes)));
+    o.push(("kept", Value::Int(st.kept)));
     o.push(("savedMs", opt_int(st.saved_ms)));
     Value::object(o)
 }

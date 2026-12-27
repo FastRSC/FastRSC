@@ -147,7 +147,7 @@ pub fn edit_row(kind: Kind, base: &[u8], log: &[u8], edits: &[u8]) -> Option<Edi
     if let Err(why) = m.edit(bot, edits)? {
         return Some(Edited::Refused(why, before));
     }
-    let save: Vec<u8> = m.take_saves().into_iter().flat_map(|(_, b)| b).collect();
+    let save: Vec<u8> = m.take_saves().into_iter().flat_map(|(_, s)| s.bytes).collect();
     let after = match bot {
         Some(b) => m.bot(b).cloned().unwrap_or_default(),
         None => m.world().clone(),
@@ -755,6 +755,8 @@ pub(crate) fn edit_live<P: Clone>(table: &Table<P>, s: &Store<P>, edits: &[u8]) 
         kept += bytes;
         made.push((i, data, bytes));
     }
+    // The root's record, which the cap does not count (`store::root_kept`).
+    kept -= crate::api::OBJ_BYTES as u64;
     if kept > s.cap {
         return Some(Err(format!("{} would take {} of its {}.", s.label(), commas(kept), commas(s.cap))));
     }
@@ -1192,6 +1194,29 @@ mod tests {
             assert_eq!(s.tree["id"], 1);
             assert!(s.kept > 0 && s.cap == MAX_MEMORY as u64);
             assert_eq!(show_image(kind, &img), Some(s.clone()), "shown again the same");
+        }
+    }
+
+    /// A store's root is charged no record of its own: an empty store keeps nothing, and every other object is
+    /// charged its record as before.
+    #[test]
+    fn an_empty_store_keeps_nothing() {
+        for kind in [Kind::Bot, Kind::World] {
+            assert_eq!(empty_shown(kind).kept, 0, "{kind:?}");
+            let (_, null) = done(edit(kind, &Image::default(), json!([{"at": [{"key": "l"}], "set": {"t": "null"}}])));
+            let (_, list) =
+                done(edit(kind, &Image::default(), json!([{"at": [{"key": "l"}], "set": {"t": "list", "items": []}}])));
+            assert_eq!(list.kept - null.kept, crate::api::OBJ_BYTES as u64, "{kind:?}: a list's record");
+            let (img, deleted) = done(edit(
+                kind,
+                &Image::default(),
+                json!([
+                    {"at": [{"key": "l"}], "set": {"t": "list", "items": []}},
+                    {"at": [{"key": "l"}], "delete": true},
+                ]),
+            ));
+            assert_eq!(deleted.kept, 0, "{kind:?}: emptied again");
+            assert_eq!(show_image(kind, &img).map(|s| s.kept), Some(0), "{kind:?}: loaded again");
         }
     }
 

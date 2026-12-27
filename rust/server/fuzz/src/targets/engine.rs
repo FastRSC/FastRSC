@@ -124,7 +124,7 @@ pub fn hosted_memory(data: &[u8]) {
                 drop(ef::memory_answer(a));
             }
         }
-        1 => drop(engine_world::user(rest)),
+        1 => drop(engine_world::user(rest, 0)),
         2 => {
             let heard = [["chat".to_string(), "alice".to_string(), super::latin1(rest)]];
             drop(engine_world::lines(rest, Some(&heard)));

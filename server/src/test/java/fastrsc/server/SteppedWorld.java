@@ -566,12 +566,14 @@ final class SteppedWorld implements AutoCloseable {
     }
 
     /**
-     * Part {@code part} of store {@code store} of seat {@code name}'s bot's memory, one chunk, its last or not, as its
-     * engine sends a change (MEMORY), with the next step's commands.
+     * Part {@code part} of store {@code store} of seat {@code name}'s bot's memory, one chunk, its last or not, with what
+     * the store takes once the part stands, {@code kept}, as its engine sends a change (MEMORY), with the next step's
+     * commands.
      */
-    void memory(String name, int store, int part, boolean last, byte[] bytes) {
+    void memory(String name, int store, int part, boolean last, long kept, byte[] bytes) {
         Seat s = (Seat) client(name);
-        entries.u8(EngineFrames.MEMORY).u32(s.id).u16(3 + bytes.length).u8(store).u8(part).u8(last ? 1 : 0).bytes(bytes, 0, bytes.length);
+        entries.u8(EngineFrames.MEMORY).u32(s.id).u16(11 + bytes.length).u8(store).u8(part).u8(last ? 1 : 0).u64(kept)
+                .bytes(bytes, 0, bytes.length);
         entryCount++;
     }
 

@@ -130,7 +130,7 @@ impl Elsewhere {
                 None => store.world().clone(),
             };
             let (sent, base, log) = self.stores.entry(name).or_default();
-            match sent.next(&img, save) {
+            match sent.next(&img, save.bytes) {
                 Piece::Whole(b) => {
                     (*base, *log) = (b, Vec::new());
                     self.wholes += 1;
@@ -1119,7 +1119,7 @@ fn texts_swapped_into_a_memory_are_charged_each_time_so_its_saves_stay_within_th
     let mut works = Vec::new();
     for tk in 1..=20 {
         assert_eq!(lab.tick(i), None);
-        let saved: usize = lab.store.take_saves().iter().map(|(_, s)| s.len()).sum();
+        let saved: usize = lab.store.take_saves().iter().map(|(_, s)| s.bytes.len()).sum();
         assert!(saved > 4 * 4096, "tick {tk}: {saved} bytes saved");
         assert!((saved as u64) >> SAVE_SHIFT <= (lab.work / STEP) as u64, "tick {tk}: {saved} bytes for {}", lab.work);
         works.push(lab.work);

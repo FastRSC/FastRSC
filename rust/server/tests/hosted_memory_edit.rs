@@ -228,8 +228,8 @@ fn rows_now() -> Loaded {
     Loaded {
         user_id: USER,
         bot: Kept::EMPTY,
-        world: Kept { base: vec![1], log: vec![2] },
-        user: User { version: 5, bytes: vec![9] },
+        world: Kept { base: vec![1], log: vec![2], kept: 3 },
+        user: User { version: 5, bytes: vec![9], kept: 1 },
     }
 }
 
@@ -500,9 +500,9 @@ fn a_store_a_let_go_seat_holds_is_edited_in_its_copy_which_its_next_save_writes_
     let s = t.seat(7, "alice", 1);
     t.read_back(Loaded {
         user_id: USER,
-        bot: Kept { base: vec![3], log: vec![4] },
-        world: Kept { base: vec![1], log: vec![] },
-        user: User { version: 5, bytes: vec![9] },
+        bot: Kept { base: vec![3], log: vec![4], kept: 2 },
+        world: Kept { base: vec![1], log: vec![], kept: 1 },
+        user: User { version: 5, bytes: vec![9], kept: 1 },
     });
     t.entry(ef::DETACH, 7, &Out::new());
     assert_eq!(hosted_seat::State::Detached, s.st().state);
@@ -524,9 +524,12 @@ fn a_store_a_let_go_seat_holds_is_edited_in_its_copy_which_its_next_save_writes_
     let saved = t.world.take(&s, hosted_memory::PERIODIC).expect("a save");
     assert_eq!(vec![3], saved.bot.as_ref().unwrap().base);
     assert_eq!(vec![4, 5, 5], saved.bot.as_ref().unwrap().log, "the edit as its log's next part");
+    assert_eq!(10, saved.bot.as_ref().unwrap().kept, "what the engine's answer says it takes");
     assert_eq!(vec![8], saved.world_memory.as_ref().unwrap().base);
+    assert_eq!(10, saved.world_memory.as_ref().unwrap().kept);
     assert_eq!(6, saved.user.as_ref().unwrap().version);
     assert_eq!(vec![2], saved.user.as_ref().unwrap().bytes);
+    assert_eq!(10, saved.user.as_ref().unwrap().kept);
 }
 
 #[test]
@@ -540,7 +543,7 @@ fn a_bot_that_logged_out_with_its_memory_unsaved_has_its_edit_wait_for_the_save_
     let s = t.seat(7, "alice", 1);
     t.read_back(empty());
     let mut o = Out::new();
-    o.u8(ef::STORE_BOT).u8(ef::PART_BASE).u8(1).u8(4).u8(4);
+    o.u8(ef::STORE_BOT).u8(ef::PART_BASE).u8(1).u64(8).u8(4).u8(4);
     t.entry(ef::MEMORY, 7, &o);
     t.tick(2);
     s.close();
@@ -548,6 +551,7 @@ fn a_bot_that_logged_out_with_its_memory_unsaved_has_its_edit_wait_for_the_save_
     assert_eq!(0, t.asked(), "its final save is yet to be taken");
     let last = t.world.take(&s, hosted_memory::FINAL).expect("the final save");
     assert_eq!(vec![4, 4], last.bot.as_ref().unwrap().base);
+    assert_eq!(8, last.bot.as_ref().unwrap().kept);
     assert_eq!(0, t.asked(), "nor stored");
     t.world.stored(&last);
     wait_for(|| t.asked() == 1);
@@ -597,6 +601,7 @@ fn a_rows_edit_is_appended_by_compare_and_write_and_made_again_where_it_changed_
         assert_eq!(rows_now(), *was, "over what was read");
         assert_eq!(vec![1], kept.base);
         assert_eq!(vec![2, 8, 8], kept.log, "appended to its log");
+        assert_eq!(10, kept.kept, "what the engine's answer says it takes");
     }
     t.send(&edit("world"));
     t.answer_part(t.last_ask().ask, ef::MEMORY_DONE, 4, ef::PART_BASE, &[7]);
@@ -613,6 +618,7 @@ fn a_rows_edit_is_appended_by_compare_and_write_and_made_again_where_it_changed_
         let u = &replaced.last().expect("a replace").4;
         assert_eq!(6, u.version);
         assert_eq!(vec![1], u.bytes);
+        assert_eq!(10, u.kept);
     }
     // A race: the row changed between its read and the write. Read again and made again on it, never refused.
     t.rows.refuse.store(true, Ordering::SeqCst);
@@ -636,7 +642,7 @@ fn a_users_memory_the_engine_changed_where_it_holds_it_is_written_over_an_earlie
     t.hello();
     t.send(&edit("user"));
     t.rows.refuse.store(true, Ordering::SeqCst);
-    *t.rows.now.lock().unwrap() = Some(Loaded { user: User { version: 9, bytes: vec![3] }, ..empty() });
+    *t.rows.now.lock().unwrap() = Some(Loaded { user: User { version: 9, bytes: vec![3], kept: 1 }, ..empty() });
     t.answer_part(t.last_ask().ask, ef::MEMORY_DONE, 4, ef::MEMORY_LIVE, &[0, 0, 0, 0, 0, 0, 0, 8, 1]);
     assert_eq!("done", t.outcome(), "the row stored past it since: done");
     assert_eq!(1, t.replaced().len(), "not made again");
@@ -699,7 +705,7 @@ fn a_bots_load_that_comes_back_while_its_users_rows_are_edited_is_read_again_on(
     t.send(&edit("user"));
     let n = t.last_ask().ask;
     let s = t.seat(7, "alice", 1);
-    t.read_back(Loaded { user: User { version: 5, bytes: vec![9] }, ..empty() });
+    t.read_back(Loaded { user: User { version: 5, bytes: vec![9], kept: 1 }, ..empty() });
     assert_ne!(hosted_seat::Memory::Held, s.st().memory, "read before the edit was written");
     t.answer(n, ef::MEMORY_DONE, 4, &[0, 0, 0, 0, 0, 0, 0, 6, 1]);
     assert_eq!("done", t.outcome());
@@ -707,6 +713,6 @@ fn a_bots_load_that_comes_back_while_its_users_rows_are_edited_is_read_again_on(
         t.tick(tick);
     }
     assert_eq!(2, t.reads.lock().unwrap().len(), "read again");
-    t.read_back(Loaded { user: User { version: 6, bytes: vec![1] }, ..empty() });
+    t.read_back(Loaded { user: User { version: 6, bytes: vec![1], kept: 1 }, ..empty() });
     assert_eq!(hosted_seat::Memory::Held, s.st().memory, "a read asked after the edit stands");
 }

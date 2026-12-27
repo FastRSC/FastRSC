@@ -126,10 +126,10 @@ export function Memory({realms, realm, store}: {realms: readonly Realm[]; realm:
                 onClick={follow}
             >
                 <span className="mm-store-name">{storeLabel(s)}</span>
-                <span className="num mm-store-bytes muted">{s.bytes > 0 ? `${num(s.bytes)} B` : "—"}</span>
+                <span className="num mm-store-bytes muted">{num(s.kept)} B</span>
                 {listed && (
                     <span className="mm-store-bar" aria-hidden>
-                        <i style={{width: `${fullness(s.bytes, capOf(s, listed))}%`}} />
+                        <i style={{width: `${fullness(s.kept, capOf(s, listed))}%`}} />
                     </span>
                 )}
             </a>

@@ -129,13 +129,14 @@ fn set_files(params: &mut Vec<P>, files: &[(String, i64)]) {
 
 /// `HostedBots.Store`: a store of a user's kept memory in a realm, as its row holds it (docs/hosted-engine.md §10.1):
 /// `user` their `bot.userMemory`, `world` their `bot.worldMemory` on `world`, `bot` the `bot.memory` of `character`;
-/// its bytes as kept, 0 for none, and when it was last written, none for never.
+/// what it takes against its cap as the engine counted it when last written (the row's `kept`), 0 for none, and when
+/// it was last written, none for never.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Store {
     pub kind: String,
     pub world: Option<i32>,
     pub character: Option<String>,
-    pub bytes: i64,
+    pub kept: i64,
     pub saved_ms: Option<i64>,
 }
 
@@ -433,7 +434,7 @@ impl HostedBots {
             let r = realm_id(c, realm)?;
             let mut out = Vec::new();
             let rows = c.query(
-                "SELECT octet_length(memory), (extract(epoch FROM saved_at) * 1000)::bigint FROM hosted_user_memory WHERE user_id = ?",
+                "SELECT kept, (extract(epoch FROM saved_at) * 1000)::bigint FROM hosted_user_memory WHERE user_id = ?",
                 &[P::Long(user)],
             )?;
             out.push(match rows.first() {
@@ -441,33 +442,33 @@ impl HostedBots {
                     kind: "user".to_string(),
                     world: None,
                     character: None,
-                    bytes: get::long(rs, 1)?,
+                    kept: get::long(rs, 1)?,
                     saved_ms: Some(get::long(rs, 2)?),
                 },
-                None => Store { kind: "user".to_string(), world: None, character: None, bytes: 0, saved_ms: None },
+                None => Store { kind: "user".to_string(), world: None, character: None, kept: 0, saved_ms: None },
             });
             for rs in c.query(
-                "SELECT w.number, coalesce(octet_length(m.base) + octet_length(m.log), 0), (extract(epoch FROM m.saved_at) * 1000)::bigint FROM worlds w LEFT JOIN hosted_world_memory m ON m.user_id = ? AND m.world = w.number WHERE w.realm = ? AND (m.user_id IS NOT NULL OR EXISTS (SELECT 1 FROM hosted_bots h WHERE h.user_id = ? AND h.world = w.number)) ORDER BY w.number",
+                "SELECT w.number, coalesce(m.kept, 0), (extract(epoch FROM m.saved_at) * 1000)::bigint FROM worlds w LEFT JOIN hosted_world_memory m ON m.user_id = ? AND m.world = w.number WHERE w.realm = ? AND (m.user_id IS NOT NULL OR EXISTS (SELECT 1 FROM hosted_bots h WHERE h.user_id = ? AND h.world = w.number)) ORDER BY w.number",
                 &[P::Long(user), P::Long(r), P::Long(user)],
             )? {
                 let at = get::long(&rs, 3)?;
                 let world = get::int(&rs, 1)?;
-                let bytes = get::long(&rs, 2)?;
-                // `wasNull` follows the read of the size, the last column read, which coalesce keeps from null: the
-                // time read, 0 for none.
+                let kept = get::long(&rs, 2)?;
+                // `wasNull` follows the read of what it takes, the last column read, which coalesce keeps from null:
+                // the time read, 0 for none.
                 let saved_ms = if get::is_null(&rs, 2)? { None } else { Some(at) };
-                out.push(Store { kind: "world".to_string(), world: Some(world), character: None, bytes, saved_ms });
+                out.push(Store { kind: "world".to_string(), world: Some(world), character: None, kept, saved_ms });
             }
             for rs in c.query(
-                "SELECT a.username, coalesce(octet_length(m.base) + octet_length(m.log), 0), (extract(epoch FROM m.saved_at) * 1000)::bigint FROM characters ch JOIN accounts a ON a.id = ch.account_id LEFT JOIN hosted_memory m ON m.character_id = ch.id WHERE a.user_id = ? AND ch.realm = ? AND (m.character_id IS NOT NULL OR EXISTS (SELECT 1 FROM hosted_bots h WHERE h.character_id = ch.id)) ORDER BY lower(a.username)",
+                "SELECT a.username, coalesce(m.kept, 0), (extract(epoch FROM m.saved_at) * 1000)::bigint FROM characters ch JOIN accounts a ON a.id = ch.account_id LEFT JOIN hosted_memory m ON m.character_id = ch.id WHERE a.user_id = ? AND ch.realm = ? AND (m.character_id IS NOT NULL OR EXISTS (SELECT 1 FROM hosted_bots h WHERE h.character_id = ch.id)) ORDER BY lower(a.username)",
                 &[P::Long(user), P::Long(r)],
             )? {
                 let at = get::long(&rs, 3)?;
                 let character = get::string(&rs, 1)?;
-                let bytes = get::long(&rs, 2)?;
-                // As above: the size's `wasNull`.
+                let kept = get::long(&rs, 2)?;
+                // As above: what it takes' `wasNull`.
                 let saved_ms = if get::is_null(&rs, 2)? { None } else { Some(at) };
-                out.push(Store { kind: "bot".to_string(), world: None, character: Some(character), bytes, saved_ms });
+                out.push(Store { kind: "bot".to_string(), world: None, character: Some(character), kept, saved_ms });
             }
             Ok(out)
         })

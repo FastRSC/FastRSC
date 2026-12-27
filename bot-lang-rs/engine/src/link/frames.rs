@@ -314,15 +314,16 @@ impl Commands {
         self.entry(seat, Entry::CheckViews);
     }
 
-    /// Part `part` of store `store` of the seat's bot's memory (records' `STORE_*`, `PART_*`), in chunks.
-    pub fn memory(&mut self, seat: u32, store: u8, part: u8, bytes: &[u8]) {
+    /// Part `part` of store `store` of the seat's bot's memory (records' `STORE_*`, `PART_*`), in chunks, with what the
+    /// store takes against its cap once the part stands, `kept`.
+    pub fn memory(&mut self, seat: u32, store: u8, part: u8, kept: u64, bytes: &[u8]) {
         let mut chunks = bytes.chunks(super::records::MEMORY_CHUNK).peekable();
         if chunks.peek().is_none() {
-            self.entry(seat, Entry::Memory { store, part, last: true, bytes: Vec::new() });
+            self.entry(seat, Entry::Memory { store, part, last: true, kept, bytes: Vec::new() });
         }
         while let Some(c) = chunks.next() {
             let last = chunks.peek().is_none();
-            self.entry(seat, Entry::Memory { store, part, last, bytes: c.to_vec() });
+            self.entry(seat, Entry::Memory { store, part, last, kept, bytes: c.to_vec() });
         }
     }
 
@@ -485,8 +486,8 @@ mod tests {
         c.close(7);
         assert_eq!(c.take().expect("a frame").encode(), vector("close"));
         assert_eq!(c.take(), None);
-        c.memory(7, STORE_BOT, PART_LOG, &[1, 2, 3]);
-        c.memory(7, STORE_WORLD, PART_BASE, &[]);
+        c.memory(7, STORE_BOT, PART_LOG, 0x40, &[1, 2, 3]);
+        c.memory(7, STORE_WORLD, PART_BASE, 0, &[]);
         assert_eq!(c.take().expect("a frame").encode(), vector("memory"));
     }
 
@@ -495,7 +496,7 @@ mod tests {
     fn memory_goes_in_chunks_its_last_marked() {
         let bytes: Vec<u8> = (0..130_000u32).map(|k| k as u8).collect();
         let mut c = Commands::new(3, 1);
-        c.memory(9, STORE_WORLD, PART_BASE, &bytes);
+        c.memory(9, STORE_WORLD, PART_BASE, 77, &bytes);
         let f = c.take().expect("a frame").encode();
         let mut i = In::new(&f[5..]);
         assert_eq!((i.u16(), i.u32()), (Ok(3), Ok(1)));
@@ -506,7 +507,8 @@ mod tests {
             let b = i.bytes(n).expect("a body");
             assert_eq!(b[..2], [STORE_WORLD, PART_BASE]);
             lasts.push(b[2]);
-            got.extend_from_slice(&b[3..]);
+            assert_eq!(b[3..11], 77u64.to_be_bytes(), "each chunk's kept");
+            got.extend_from_slice(&b[11..]);
         }
         assert_eq!(lasts, [0, 0, 1]);
         assert_eq!(got, bytes);

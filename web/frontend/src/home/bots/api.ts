@@ -119,7 +119,8 @@ export function compileErrors(e: unknown): CompileError[] {
 
 export type StoreRef = {kind: "user"} | {kind: "world"; world: number} | {kind: "bot"; character: string};
 
-export type StoreListed = StoreRef & {bytes: number; savedMs: number | null};
+/** A store as its row lists it: what it takes against its cap, as its page shows it, and when it was last saved. */
+export type StoreListed = StoreRef & {kept: number; savedMs: number | null};
 
 export interface StoreList {
     stores: StoreListed[];

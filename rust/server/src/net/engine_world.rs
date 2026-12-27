@@ -318,12 +318,13 @@ pub fn user_row(u: &KeptUser) -> Vec<u8> {
     out
 }
 
-/// [`user_row`]'s bytes read back; [`Malformed`] for fewer than its version.
-pub fn user(row: &[u8]) -> Result<KeptUser, Malformed> {
+/// [`user_row`]'s bytes read back, with what the engine counts it takes, `kept`; [`Malformed`] for fewer than its
+/// version.
+pub fn user(row: &[u8], kept: i64) -> Result<KeptUser, Malformed> {
     if row.len() < 8 {
         return Err(Malformed(format!("a user's memory of {} bytes", row.len())));
     }
-    Ok(KeptUser { version: i64::from_be_bytes(row[..8].try_into().expect("8 bytes")), bytes: row[8..].to_vec() })
+    Ok(KeptUser { version: i64::from_be_bytes(row[..8].try_into().expect("8 bytes")), bytes: row[8..].to_vec(), kept })
 }
 
 impl EngineWorld {
@@ -667,8 +668,8 @@ impl EngineWorld {
         (self.sink)(NetEvent::Closed(s.connection()));
     }
 
-    /// Part `part` of store `store` of the memory of the bot of seat `seat` of `l`, its last chunk or not (MEMORY):
-    /// held once its last chunk came. None open is nothing.
+    /// Part `part` of store `store` of the memory of the bot of seat `seat` of `l`, its last chunk or not (MEMORY), with
+    /// what the store takes once the part stands, `kept`: held once its last chunk came. None open is nothing.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn memory(
         &self,
@@ -677,6 +678,7 @@ impl EngineWorld {
         store: i32,
         part: i32,
         last: bool,
+        kept: i64,
         bytes: &[u8],
     ) -> Result<(), Malformed> {
         let mut w = self.lock();
@@ -702,11 +704,7 @@ impl EngineWorld {
         }
         let got = st.parts[k].take().expect("a part");
         if store == ef::STORE_USER {
-            if got.len() < 8 {
-                return Err(Malformed(format!("a user's memory of {} bytes", got.len())));
-            }
-            let version = i64::from_be_bytes(got[..8].try_into().expect("8 bytes"));
-            self.users.lock().sent(st.user_id, KeptUser { version, bytes: got[8..].to_vec() });
+            self.users.lock().sent(st.user_id, user(&got, kept)?);
             return Ok(());
         }
         // Under the hub's lock: whether a user's world store is all written is read on its other worlds' threads.
@@ -726,6 +724,7 @@ impl EngineWorld {
             }
             h.log.extend_from_slice(&got);
         }
+        h.kept = kept;
         h.changes += 1;
         Ok(())
     }
@@ -855,7 +854,7 @@ impl EngineWorld {
     /// it still stands as it did at `mark`, as a change its engine sent: written with the seat's next save. Whether it
     /// was; a user's memory the engine changed live is taken where it is past what `c` holds, and it is done either
     /// way.
-    pub fn edited(&self, c: &Copy, mark: i64, part: i32, bytes: &[u8]) -> Result<bool, Malformed> {
+    pub fn edited(&self, c: &Copy, mark: i64, part: i32, kept: i64, bytes: &[u8]) -> Result<bool, Malformed> {
         let w = self.lock();
         if !self.stands(&w, c) {
             return Ok(part == ef::MEMORY_LIVE);
@@ -863,7 +862,7 @@ impl EngineWorld {
         let st = c.seat.st();
         let mut users = self.users.lock();
         if c.store == ef::STORE_USER {
-            return Ok(users.edited(st.user_id, mark, user(bytes)?, part == ef::MEMORY_LIVE));
+            return Ok(users.edited(st.user_id, mark, user(bytes, kept)?, part == ef::MEMORY_LIVE));
         }
         let h = if c.store == ef::STORE_BOT { Some(st.bot.clone()) } else { users.world(st.user_id, self.number) };
         let Some(h) = h else { return Ok(false) };
@@ -877,6 +876,7 @@ impl EngineWorld {
             h.base = bytes.to_vec();
             h.log.clear();
         }
+        h.kept = kept;
         h.changes += 1;
         Ok(true)
     }

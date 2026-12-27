@@ -414,7 +414,7 @@ impl HostedMemoryAsks {
                 let f = p.f();
                 (f.copy.clone().expect("a copy's ask"), f.mark)
             };
-            if c.world.edited(&c, mark, a.part, &a.bytes)? {
+            if c.world.edited(&c, mark, a.part, a.kept, &a.bytes)? {
                 self.finish(n, shown);
             } else {
                 // Its seat taken up or ended, or its copy changed, since: made again where the store is now.
@@ -430,7 +430,7 @@ impl HostedMemoryAsks {
             }
             f.writing = true;
         }
-        let user = if ask.store == ef::STORE_USER { Some(engine_world::user(&a.bytes)?) } else { None };
+        let user = if ask.store == ef::STORE_USER { Some(engine_world::user(&a.bytes, a.kept)?) } else { None };
         self.write(n, p, Arc::new(a), user, shown);
         Ok(())
     }
@@ -450,9 +450,9 @@ impl HostedMemoryAsks {
             Some(if a.part == ef::PART_LOG {
                 let mut log = k.log.clone();
                 log.extend_from_slice(&a.bytes);
-                Kept { base: k.base.clone(), log }
+                Kept { base: k.base.clone(), log, kept: a.kept }
             } else {
-                Kept { base: a.bytes.clone(), log: Vec::new() }
+                Kept { base: a.bytes.clone(), log: Vec::new(), kept: a.kept }
             })
         };
         let live = a.part == ef::MEMORY_LIVE;

@@ -115,12 +115,13 @@ public final class EngineWorld {
     static final int MEMORY_AGAIN = 16;
 
     /**
-     * A store of a bot's memory as its engine sent it: its base and its log, and how many changes came, against how many
-     * were written as of the last save stored. Guarded by the world.
+     * A store of a bot's memory as its engine sent it: its base and its log, what it takes against its cap, and how many
+     * changes came, against how many were written as of the last save stored. Guarded by the world.
      */
     static final class Held {
         byte[] base = new byte[0];
         final java.io.ByteArrayOutputStream log = new java.io.ByteArrayOutputStream();
+        long kept;
         long changes;
         long written;
 
@@ -128,10 +129,11 @@ public final class EngineWorld {
             base = k.base();
             log.reset();
             log.writeBytes(k.log());
+            kept = k.kept();
         }
 
         HostedMemory.Kept kept() {
-            return new HostedMemory.Kept(base, log.toByteArray());
+            return new HostedMemory.Kept(base, log.toByteArray(), kept);
         }
     }
 
@@ -644,9 +646,10 @@ public final class EngineWorld {
 
     /**
      * Part {@code part} of store {@code store} of the memory of the bot of seat {@code seat} of {@code l}, its last chunk
-     * or not ({@link EngineFrames#MEMORY}): held once its last chunk came. None open is nothing.
+     * or not ({@link EngineFrames#MEMORY}), with what the store takes once the part stands, {@code kept}: held once its last
+     * chunk came. None open is nothing.
      */
-    synchronized void memory(EngineLink l, int seat, int store, int part, boolean last, byte[] bytes) {
+    synchronized void memory(EngineLink l, int seat, int store, int part, boolean last, long kept, byte[] bytes) {
         HostedSeat s = sides.get(l).seats.get(seat);
         if (s == null || s.state != HostedSeat.State.OPEN) {
             return;
@@ -670,10 +673,7 @@ public final class EngineWorld {
         byte[] got = p.toByteArray();
         s.parts[k] = null;
         if (store == EngineFrames.STORE_USER) {
-            if (got.length < 8) {
-                throw new EngineFrames.Malformed("a user's memory of " + got.length + " bytes");
-            }
-            users.sent(s.userId, new HostedMemory.User(java.nio.ByteBuffer.wrap(got).getLong(), java.util.Arrays.copyOfRange(got, 8, got.length)));
+            users.sent(s.userId, user(got, kept));
             return;
         }
         // Under the hub's lock: whether a user's world store is all written is read on its other worlds' threads.
@@ -688,6 +688,7 @@ public final class EngineWorld {
                 }
                 h.log.writeBytes(got);
             }
+            h.kept = kept;
             h.changes++;
         }
     }
@@ -818,13 +819,13 @@ public final class EngineWorld {
      * engine sent: written with the seat's next save. Whether it was; a user's memory the engine changed live is taken
      * where it is past what {@code c} holds, and it is done either way.
      */
-    synchronized boolean edited(Copy c, long mark, int part, byte[] bytes) {
+    synchronized boolean edited(Copy c, long mark, int part, long kept, byte[] bytes) {
         if (!stands(c)) {
             return part == EngineFrames.MEMORY_LIVE;
         }
         synchronized (users) {
             if (c.store() == EngineFrames.STORE_USER) {
-                return users.edited(c.seat().userId, mark, user(bytes), part == EngineFrames.MEMORY_LIVE);
+                return users.edited(c.seat().userId, mark, user(bytes, kept), part == EngineFrames.MEMORY_LIVE);
             }
             Held h = c.store() == EngineFrames.STORE_BOT ? c.seat().bot : users.world(c.seat().userId, number);
             if (h == null || h.changes != mark) {
@@ -836,6 +837,7 @@ public final class EngineWorld {
                 h.base = bytes;
                 h.log.reset();
             }
+            h.kept = kept;
             h.changes++;
             return true;
         }
@@ -847,12 +849,15 @@ public final class EngineWorld {
                 : java.nio.ByteBuffer.allocate(8 + u.bytes().length).putLong(u.version()).put(u.bytes()).array();
     }
 
-    /** {@link #userRow}'s bytes read back; {@link EngineFrames.Malformed} for fewer than its version. */
-    static HostedMemory.User user(byte[] row) {
+    /**
+     * {@link #userRow}'s bytes read back, with what the engine counts it takes, {@code kept}; {@link EngineFrames.Malformed}
+     * for fewer than its version.
+     */
+    static HostedMemory.User user(byte[] row, long kept) {
         if (row.length < 8) {
             throw new EngineFrames.Malformed("a user's memory of " + row.length + " bytes");
         }
-        return new HostedMemory.User(java.nio.ByteBuffer.wrap(row).getLong(), java.util.Arrays.copyOfRange(row, 8, row.length));
+        return new HostedMemory.User(java.nio.ByteBuffer.wrap(row).getLong(), java.util.Arrays.copyOfRange(row, 8, row.length), kept);
     }
 
     private boolean stands(Copy c) {

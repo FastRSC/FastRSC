@@ -76,7 +76,7 @@ fn entries() -> Vec<(u32, Entry)> {
         (3, Entry::CheckViews),
         (3, Entry::Interest(9)),
         (4, Entry::Detach),
-        (5, Entry::Memory { store: STORE_WORLD, part: PART_LOG, last: true, bytes: vec![1, 2, 3] }),
+        (5, Entry::Memory { store: STORE_WORLD, part: PART_LOG, last: true, kept: 0x1234, bytes: vec![1, 2, 3] }),
         (
             5,
             Entry::Status {

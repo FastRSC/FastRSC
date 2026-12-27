@@ -59,7 +59,8 @@ class MemoryEndpointsTest {
         f.linked(1, "radium", "radium-1");
         cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
         long wren = PlayTokenTest.character(f, "Wren", "radium");
-        f.query("INSERT INTO hosted_memory (character_id, base, log) VALUES (" + wren + ", '\\x0102', '\\x') RETURNING character_id");
+        f.query("INSERT INTO hosted_memory (character_id, base, log, kept) VALUES (" + wren + ", '\\x0102', '\\x', 640)"
+                + " RETURNING character_id");
         WebFixture.eventually(() -> {
             try {
                 return read(Map.of("kind", "user")).statusCode() == 200;
@@ -95,7 +96,8 @@ class MemoryEndpointsTest {
         assertEquals(16384, list.path("valueMost").asInt());
         assertTrue(list.path("stores").valueStream().anyMatch(s -> s.path("kind").asString().equals("user")), list.toString());
         assertTrue(list.path("stores").valueStream().anyMatch(s -> s.path("kind").asString().equals("bot")
-                && s.path("character").asString().equals("Wren") && s.path("bytes").asInt() == 2), "the character's row");
+                && s.path("character").asString().equals("Wren") && s.path("kept").asInt() == 640),
+                "the character's row, at what it takes as its engine counted it");
 
         JsonNode shown = body(read(Map.of("kind", "bot", "character", "Wren")), 200);
         assertEquals("00000000000000ab", shown.path("version").asString());

@@ -748,20 +748,23 @@ public final class StoreParity {
         return java.util.HexFormat.of().formatHex(b);
     }
 
+    /** A store of {@code base} and {@code log} in hex, what it takes made up from them so each store's differs. */
     static HostedMemory.Kept kept(String base, String log) {
-        return new HostedMemory.Kept(java.util.HexFormat.of().parseHex(base), java.util.HexFormat.of().parseHex(log));
+        return new HostedMemory.Kept(java.util.HexFormat.of().parseHex(base), java.util.HexFormat.of().parseHex(log),
+                100 + base.length() + 3L * log.length());
     }
 
+    /** A user's memory of {@code version} and {@code bytes} in hex, what it takes made up from them as {@link #kept}'s. */
     static HostedMemory.User mem(long version, String bytes) {
-        return new HostedMemory.User(version, java.util.HexFormat.of().parseHex(bytes));
+        return new HostedMemory.User(version, java.util.HexFormat.of().parseHex(bytes), 200 + version + bytes.length());
     }
 
     static String kept(HostedMemory.Kept k) {
-        return k == null ? "-" : hex(k.base()) + "." + hex(k.log());
+        return k == null ? "-" : hex(k.base()) + "." + hex(k.log()) + "." + k.kept();
     }
 
     static String user(HostedMemory.User u) {
-        return u == null ? "-" : u.version() + "." + hex(u.bytes());
+        return u == null ? "-" : u.version() + "." + hex(u.bytes()) + "." + u.kept();
     }
 
     static String loaded(HostedMemory.Loaded l) {

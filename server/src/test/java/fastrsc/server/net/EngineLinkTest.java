@@ -641,7 +641,9 @@ class EngineLinkTest {
         HostedMemory.Saved saved = s.take(HostedMemory.PERIODIC);
         assertArrayEquals(new byte[0], saved.bot().base());
         assertArrayEquals(new byte[] {1, 2, 3}, saved.bot().log());
+        assertEquals(0x40, saved.bot().kept(), "what the store takes, as the engine sent it");
         assertArrayEquals(new byte[0], saved.worldMemory().base());
+        assertEquals(0, saved.worldMemory().kept());
         assertNull(saved.user());
         List<byte[]> records = new ArrayList<>();
         EngineWorld.memoryRecords(records, EngineFrames.STORE_BOT, EngineFrames.PART_BASE, new byte[] {9, 8});
@@ -724,8 +726,8 @@ class EngineLinkTest {
         assertEquals(1, reads.size(), "read once its player is in the world");
         world.tickEnd(2, null);
         assertEquals(1, reads.size(), "once");
-        reads.getFirst().accept(new HostedMemory.Loaded(4, new HostedMemory.Kept(new byte[70_000], new byte[] {1, 2}),
-                new HostedMemory.Kept(new byte[] {3}, new byte[0]), new HostedMemory.User(9, new byte[] {7})));
+        reads.getFirst().accept(new HostedMemory.Loaded(4, new HostedMemory.Kept(new byte[70_000], new byte[] {1, 2}, 900),
+                new HostedMemory.Kept(new byte[] {3}, new byte[0], 0), new HostedMemory.User(9, new byte[] {7}, 1)));
         world.tickEnd(3, null);
         assertEquals(List.of("0 0 0 60000", "0 0 1 10000", "0 1 1 2", "1 0 1 1", "1 1 1 0", "2 0 1 9", "3 0 1 0"), memory(records(5)));
         world.tickEnd(4, null);
@@ -748,27 +750,31 @@ class EngineLinkTest {
 
     @Test
     void a_save_takes_what_changed_since_the_last_stored_and_tells_the_engine() {
-        HostedSeat s = held(7, new HostedMemory.Kept(new byte[] {5}, new byte[0]), HostedMemory.Kept.EMPTY);
+        HostedSeat s = held(7, new HostedMemory.Kept(new byte[] {5}, new byte[0], 5), HostedMemory.Kept.EMPTY);
         assertNull(s.take(HostedMemory.PERIODIC), "nothing changed since it was read");
-        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_LOG).u8(0).u8(1));
+        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_LOG).u8(0).u64(10).u8(1));
         assertNull(s.take(HostedMemory.PERIODIC), "a part stands once its last chunk came");
-        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_LOG).u8(1).u8(2));
+        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_LOG).u8(1).u64(20).u8(2));
         assertNull(s.take(HostedMemory.DURABLE), "a durable save writes the character alone");
         HostedMemory.Saved first = s.take(HostedMemory.PERIODIC);
         assertArrayEquals(new byte[] {5}, first.bot().base());
         assertArrayEquals(new byte[] {1, 2}, first.bot().log());
+        assertEquals(20, first.bot().kept(), "what it takes as its last chunk said");
         assertNull(first.worldMemory());
         HostedMemory.Saved again = s.take(HostedMemory.PERIODIC);
         assertArrayEquals(new byte[] {1, 2}, again.bot().log(), "not stored yet: taken again");
-        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_BASE).u8(1).u8(6));
+        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_BASE).u8(1).u64(60).u8(6));
         s.stored(first);
         HostedMemory.Saved base = s.take(HostedMemory.PERIODIC);
         assertArrayEquals(new byte[] {6}, base.bot().base(), "a change since the save stored: still to write");
+        assertEquals(60, base.bot().kept());
         assertArrayEquals(new byte[0], base.bot().log(), "a base empties the log");
         s.stored(base);
         assertNull(s.take(HostedMemory.FINAL));
-        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_USER).u8(EngineFrames.PART_BASE).u8(1).u64(3).u8(9));
-        assertEquals(3, s.take(HostedMemory.PERIODIC).user().version());
+        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_USER).u8(EngineFrames.PART_BASE).u8(1).u64(13).u64(3).u8(9));
+        HostedMemory.User user = s.take(HostedMemory.PERIODIC).user();
+        assertEquals(3, user.version());
+        assertEquals(13, user.kept());
         world.tickEnd(2, null);
         List<String> saves = new ArrayList<>();
         for (byte[] r : records(7)) {
@@ -789,7 +795,7 @@ class EngineLinkTest {
         four.tickEnd(2, null);
         assertArrayEquals(new byte[0], userMemory(records(5)), "none yet");
 
-        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_USER).u8(EngineFrames.PART_BASE).u8(1).u64(3).u8(9));
+        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_USER).u8(EngineFrames.PART_BASE).u8(1).u64(13).u64(3).u8(9));
         HostedMemory.Saved last = first.take(HostedMemory.FINAL);
         assertEquals(3, last.user().version());
         entry(EngineFrames.CLOSE, 7, new EngineFrames.Out());
@@ -797,7 +803,7 @@ class EngineLinkTest {
         HostedSeat next = inWorld(4, 7);
         four.tickEnd(3, null);
         reads.getLast().accept(new HostedMemory.Loaded(4, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY,
-                new HostedMemory.User(2, new byte[] {1, 1})));
+                new HostedMemory.User(2, new byte[] {1, 1}, 2)));
         four.tickEnd(4, null);
         assertArrayEquals(new EngineFrames.Out().u64(3).u8(9).toByteArray(), userMemory(records(7)),
                 "the memory the last bot sent, on another world, over the older one read and the one this world had");
@@ -811,8 +817,8 @@ class EngineLinkTest {
     void a_users_memory_is_freed_once_no_seat_of_theirs_stands_and_their_last_save_is_stored() {
         HostedSeat first = held(7, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY);
         assertEquals(1, hub.users().size());
-        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_USER).u8(EngineFrames.PART_BASE).u8(1).u64(3).u8(9));
-        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_WORLD).u8(EngineFrames.PART_BASE).u8(1).u8(6));
+        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_USER).u8(EngineFrames.PART_BASE).u8(1).u64(13).u64(3).u8(9));
+        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_WORLD).u8(EngineFrames.PART_BASE).u8(1).u64(70).u8(6));
         HostedMemory.Saved last = first.take(HostedMemory.FINAL);
         entry(EngineFrames.CLOSE, 7, new EngineFrames.Out());
         world.tickEnd(2, null);
@@ -823,7 +829,7 @@ class EngineLinkTest {
         first.stored(last);
         assertEquals(1, hub.users().size(), "held while a read asked before their last save was stored is out");
         reads.getLast().accept(new HostedMemory.Loaded(4, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY,
-                new HostedMemory.User(2, new byte[] {1, 1})));
+                new HostedMemory.User(2, new byte[] {1, 1}, 2)));
         world.tickEnd(4, null);
         List<byte[]> records = records(5);
         assertArrayEquals(new EngineFrames.Out().u64(3).u8(9).toByteArray(), userMemory(records), "the read found them held");
@@ -848,9 +854,9 @@ class EngineLinkTest {
             reads.getLast().accept(new HostedMemory.Loaded(100 + round % 7, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY,
                     HostedMemory.User.NONE));
             entryOn(number, EngineFrames.MEMORY, seat, new EngineFrames.Out().u8(EngineFrames.STORE_USER).u8(EngineFrames.PART_BASE)
-                    .u8(1).u64(round + 1).u8(round));
+                    .u8(1).u64(1).u64(round + 1).u8(round));
             entryOn(number, EngineFrames.MEMORY, seat, new EngineFrames.Out().u8(EngineFrames.STORE_WORLD).u8(EngineFrames.PART_LOG)
-                    .u8(1).u8(round));
+                    .u8(1).u64(1).u8(round));
             HostedMemory.Saved saved = s.take(HostedMemory.FINAL);
             entryOn(number, EngineFrames.CLOSE, seat, new EngineFrames.Out());
             on.tickEnd(tick++, null);
@@ -899,7 +905,7 @@ class EngineLinkTest {
     @Test
     void a_reattach_sends_the_memory_held_again() {
         HostedSeat s = held(7, HostedMemory.Kept.EMPTY, HostedMemory.Kept.EMPTY);
-        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_BASE).u8(1).u8(4).u8(4));
+        entry(EngineFrames.MEMORY, 7, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_BASE).u8(1).u64(8).u8(4).u8(4));
         world.tickEnd(2, null);
         entry(EngineFrames.DETACH, 7, new EngineFrames.Out());
         entry(EngineFrames.OPEN, 8, new EngineFrames.Out().str("alice").str("Token").str("").u16(0xFF));
@@ -912,7 +918,7 @@ class EngineLinkTest {
     void memory_before_the_world_sent_its_own_breaks_the_protocol() {
         HostedSeat s = open(5);
         s.write(new byte[] {(byte) 0x40});
-        entry(EngineFrames.MEMORY, 5, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_LOG).u8(1).u8(1));
+        entry(EngineFrames.MEMORY, 5, new EngineFrames.Out().u8(EngineFrames.STORE_BOT).u8(EngineFrames.PART_LOG).u8(1).u64(1).u8(1));
         assertEquals(EngineFrames.ERROR, sent.getLast().type());
         assertTrue(peerClosed);
     }

@@ -76,7 +76,7 @@ pub struct Store<P> {
     pub(crate) owner: Cell<u32>,
     pub(crate) cap: u64,
     pub(crate) root: RefCell<Rc<Obj<P>>>,
-    /// What its objects take, its root's too.
+    /// What its objects take, as its cap counts them (`root_kept`).
     pub(crate) kept: Cell<u64>,
     pub(crate) noted: Cell<u32>,
     /// Its objects but its root, each at its `Obj::slot`.
@@ -296,7 +296,7 @@ impl<P: Clone> Table<P> {
         self.detach_all(s);
         let serial = self.next_serial();
         let root = new_root(s.id, serial);
-        s.kept.set(root.bytes.get());
+        s.kept.set(root_kept(&root));
         *s.root.borrow_mut() = root;
         *s.saving.borrow_mut() = Saving::new(ROOT_PID + 1, Vec::new());
         self.load(s, image)
@@ -520,6 +520,12 @@ fn list_edit<P: Clone>(
     true
 }
 
+/// What store root `root` takes as its store's cap counts it: its items, not its record (`OBJ_BYTES`), which every
+/// store has. The store's other objects are counted whole.
+pub(crate) fn root_kept<P>(root: &Obj<P>) -> u64 {
+    root.bytes.get() - crate::api::OBJ_BYTES as u64
+}
+
 /// An empty root of store `id`.
 fn new_root<P: Clone>(id: u32, serial: u32) -> Rc<Obj<P>> {
     let data = CollData::new_obj();
@@ -543,7 +549,7 @@ impl<P> Store<P> {
             name: name.into(),
             owner: Cell::new(NOWHERE),
             cap,
-            kept: Cell::new(root.bytes.get()),
+            kept: Cell::new(root_kept(&root)),
             root: RefCell::new(root.clone()),
             noted: Cell::new(0),
             objs: RefCell::new(Vec::new()),
@@ -1184,7 +1190,7 @@ impl<'a, P: Clone> Keep<'a, P> {
         let mut steps = 0u64;
         if from_root {
             root.srefs.set(1);
-            kept = root.bytes.get();
+            kept = root_kept(&root);
             let mut todo = vec![root.clone()];
             while let Some(o) = todo.pop() {
                 let mut kids = Vec::new();
@@ -1320,7 +1326,7 @@ impl<P: Clone> Table<P> {
         let mut places: HashMap<*const Obj<P>, u32> = HashMap::new();
         places.insert(Rc::as_ptr(&root), 1);
         let objs = s.objs.borrow();
-        let mut kept = root.bytes.get();
+        let mut kept = root_kept(&root);
         for (i, o) in objs.iter().enumerate() {
             if o.home.get() != s.id || o.owner.get() != NOWHERE || o.slot.get() != i as u32 {
                 return Err(format!("store {}: object {} registered as another's", s.id, o.serial));

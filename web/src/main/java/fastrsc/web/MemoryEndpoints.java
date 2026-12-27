@@ -62,7 +62,7 @@ class MemoryEndpoints {
     }
 
     /**
-     * The user's stores in {@code realm}: {@code {"stores": [{"kind", "world"?, "character"?, "bytes", "savedMs"}],
+     * The user's stores in {@code realm}: {@code {"stores": [{"kind", "world"?, "character"?, "kept", "savedMs"}],
      * "memoryMost", "sharedMost", "valueMost"}}, as {@link HostedBots#memory} lists them, and the caps.
      */
     @GetMapping("/api/me/memory/{realm}")
@@ -92,7 +92,7 @@ class MemoryEndpoints {
         if (st.character() != null) {
             o.put("character", st.character());
         }
-        o.put("bytes", st.bytes());
+        o.put("kept", st.kept());
         o.put("savedMs", st.savedMs());
         return o;
     }

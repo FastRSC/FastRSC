@@ -21,7 +21,7 @@ pub mod view;
 pub mod waits;
 pub mod wire;
 
-pub const PROTOCOL: u16 = 10;
+pub const PROTOCOL: u16 = 11;
 /// The longest frame either side takes.
 pub const MAX_FRAME: usize = 16 << 20;
 
@@ -274,10 +274,13 @@ pub enum Entry {
     CheckViews,
     Interest(u16),
     Detach,
+    /// Part `part` of store `store` as the engine changed it, in chunks, `last` its last; `kept` what the store takes
+    /// against its cap once the part stands (`bot_lang`'s `MemStore::kept`, `Kv::bytes`), in each chunk.
     Memory {
         store: u8,
         part: u8,
         last: bool,
+        kept: u64,
         bytes: Vec<u8>,
     },
     Status {
@@ -332,7 +335,7 @@ impl Entry {
             Entry::Close | Entry::Snapshot | Entry::CheckViews | Entry::Detach => 0,
             Entry::Command { body, .. } => 1 + body.len(),
             Entry::Interest(_) => 2,
-            Entry::Memory { bytes, .. } => 3 + bytes.len(),
+            Entry::Memory { bytes, .. } => 11 + bytes.len(),
             Entry::Status { why, notes, .. } => 11 + 2 + why.len() + 2 + notes.len(),
             Entry::Cpu { .. } => 9,
             Entry::Vars(json) => 2 + json.len(),
@@ -356,8 +359,8 @@ impl Entry {
             Entry::Interest(i) => {
                 o.u16(*i);
             }
-            Entry::Memory { store, part, last, bytes } => {
-                o.u8(*store).u8(*part).u8(u8::from(*last)).bytes(bytes);
+            Entry::Memory { store, part, last, kept, bytes } => {
+                o.u8(*store).u8(*part).u8(u8::from(*last)).u64(*kept).bytes(bytes);
             }
             Entry::Status { bot, state, end, code, why, notes } => {
                 o.u64(*bot).u8(*state).u8(*end).u8(*code).str(why).u16(notes.len() as u16).bytes(notes);
@@ -409,8 +412,9 @@ impl Entry {
                 let store = b.u8()?;
                 let part = b.u8()?;
                 let last = b.u8()? != 0;
+                let kept = b.u64()?;
                 let n = b.left();
-                return Ok(Entry::Memory { store, part, last, bytes: b.bytes(n)?.to_vec() });
+                return Ok(Entry::Memory { store, part, last, kept, bytes: b.bytes(n)?.to_vec() });
             }
             SNAPSHOT => Entry::Snapshot,
             CHECK_VIEWS => Entry::CheckViews,

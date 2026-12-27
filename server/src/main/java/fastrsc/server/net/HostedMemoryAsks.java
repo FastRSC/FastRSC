@@ -289,7 +289,7 @@ final class HostedMemoryAsks implements MapLinks.Memory {
             return;
         }
         if (route == Route.COPY) {
-            if (p.copy.world().edited(p.copy, p.mark, a.part(), a.bytes())) {
+            if (p.copy.world().edited(p.copy, p.mark, a.part(), a.kept(), a.bytes())) {
                 finish(n, shown);
             } else {
                 // Its seat taken up or ended, or its copy changed, since: made again where the store is now.
@@ -316,11 +316,11 @@ final class HostedMemoryAsks implements MapLinks.Memory {
         HostedMemory.Kept kept = null;
         HostedMemory.User user = null;
         if (ask.store == EngineFrames.STORE_USER) {
-            user = EngineWorld.user(a.bytes());
+            user = EngineWorld.user(a.bytes(), a.kept());
         } else {
             HostedMemory.Kept k = ask.store == EngineFrames.STORE_BOT ? was.bot() : was.world();
-            kept = a.part() == EngineFrames.PART_LOG ? new HostedMemory.Kept(k.base(), concat(k.log(), a.bytes()))
-                    : new HostedMemory.Kept(a.bytes(), NONE);
+            kept = a.part() == EngineFrames.PART_LOG ? new HostedMemory.Kept(k.base(), concat(k.log(), a.bytes()), a.kept())
+                    : new HostedMemory.Kept(a.bytes(), NONE, a.kept());
         }
         boolean live = a.part() == EngineFrames.MEMORY_LIVE;
         HostedMemory.Kept k = kept;

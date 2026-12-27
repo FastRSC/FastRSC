@@ -824,7 +824,7 @@ fn the_launcher_link_over_a_websocket_takes_none_of_the_extension_and_applies_no
     let mut status = el::Out::default();
     status.u64(1).u8(el::STATE_STOPPED).u8(el::END_DETACHED).u8(0).str("taken").u16(0);
     let mut memory = el::Out::default();
-    memory.u8(el::STORE_BOT).u8(el::PART_BASE).u8(1).bytes(&[1, 2, 3]);
+    memory.u8(el::STORE_BOT).u8(el::PART_BASE).u8(1).u64(3).bytes(&[1, 2, 3]);
     let mut cpu = el::Out::default();
     cpu.u8(1).u32(5).u32(5);
     let mut vars = el::Out::default();

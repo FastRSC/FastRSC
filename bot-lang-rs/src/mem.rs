@@ -1256,6 +1256,14 @@ pub(crate) fn build<P: Clone>(
     Some(made)
 }
 
+/// A store's saves since they were last taken (`MemStore::take_saves`): `Save::put`'s one after another, and what the
+/// store takes against its cap after the last (`MemStore::kept`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Saves {
+    pub bytes: Vec<u8>,
+    pub kept: u64,
+}
+
 /// The memory of one user's bots on one world, the lab's and the ruler's and a hosted world's: the live stores
 /// (store.rs `Table`), their saves, and `bot.userMemory`. A world tick runs each bot in turn, each tick's changes
 /// saved once it stands (`save`), then `end_tick`.
@@ -1272,7 +1280,7 @@ pub struct MemStore<P> {
     changed_user: bool,
     /// The saves since the last `take_saves`, by store (a bot's name, None the world's), for a host that keeps them
     /// elsewhere (`keep_saves`).
-    saves: Option<BTreeMap<Option<String>, Vec<u8>>>,
+    saves: Option<BTreeMap<Option<String>, Saves>>,
 }
 
 /// What of a store changed: bots by name, the world's memory, the user's.
@@ -1310,7 +1318,7 @@ impl<P: Clone> MemStore<P> {
     }
 
     /// The saves since the last asked, each store's one after another: the store a bot's name, None for the world's.
-    pub fn take_saves(&mut self) -> Vec<(Option<String>, Vec<u8>)> {
+    pub fn take_saves(&mut self) -> Vec<(Option<String>, Saves)> {
         self.saves.as_mut().map(|s| std::mem::take(s).into_iter().collect()).unwrap_or_default()
     }
 
@@ -1346,7 +1354,9 @@ impl<P: Clone> MemStore<P> {
                 continue;
             }
             if let Some(saves) = &mut self.saves {
-                save.put(saves.entry((id != WORLD).then(|| s.name.to_string())).or_default());
+                let saves = saves.entry((id != WORLD).then(|| s.name.to_string())).or_default();
+                save.put(&mut saves.bytes);
+                saves.kept = s.kept.get();
             }
             if id == WORLD {
                 self.world.apply(save);

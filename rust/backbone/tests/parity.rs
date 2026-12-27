@@ -75,28 +75,31 @@ fn unhex(s: &str) -> Vec<u8> {
     (0..s.len() / 2).map(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).expect("hex")).collect()
 }
 
-/// A kept store as the script writes it: `base.log` in hex, `-` for none.
+/// A kept store as the script writes it: `base.log` in hex, then what it takes, `-` for none.
 fn kept(s: &str) -> Option<Kept> {
     (s != "-").then(|| {
-        let (base, log) = s.split_once('.').expect("a base and a log");
-        Kept { base: unhex(base), log: unhex(log) }
+        let f: Vec<&str> = s.split('.').collect();
+        let [base, log, kept] = f[..] else { panic!("a base, a log and what it takes: {s}") };
+        Kept { base: unhex(base), log: unhex(log), kept: kept.parse().expect("what it takes") }
     })
 }
 
-/// A user's memory as the script writes it: `version.bytes`, `-` for none.
+/// A user's memory as the script writes it: `version.bytes`, then what it takes, `-` for none.
 fn memory(s: &str) -> Option<User> {
     (s != "-").then(|| {
-        let (version, bytes) = s.split_once('.').expect("a version and bytes");
-        User { version: version.parse().expect("a version"), bytes: unhex(bytes) }
+        let f: Vec<&str> = s.split('.').collect();
+        let [version, bytes, kept] = f[..] else { panic!("a version, bytes and what it takes: {s}") };
+        User { version: version.parse().expect("a version"), bytes: unhex(bytes), kept: kept.parse().expect("kept") }
     })
 }
 
 fn shown_kept(k: &Kept) -> String {
-    format!("{}.{}", hex(&k.base), hex(&k.log))
+    format!("{}.{}.{}", hex(&k.base), hex(&k.log), k.kept)
 }
 
 fn shown_loaded(l: &Loaded) -> String {
-    format!("{} {} {} {}.{}", l.user_id, shown_kept(&l.bot), shown_kept(&l.world), l.user.version, hex(&l.user.bytes))
+    let u = &l.user;
+    format!("{} {} {} {}.{}.{}", l.user_id, shown_kept(&l.bot), shown_kept(&l.world), u.version, hex(&u.bytes), u.kept)
 }
 
 /// The hub as a test holds it: the worlds it serves, and what each was last handed, none for none.

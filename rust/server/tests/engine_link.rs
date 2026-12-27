@@ -1494,7 +1494,9 @@ fn the_memory_entries_and_records_are_the_vectors_on() {
     let saved = s.take(hosted_memory::PERIODIC).expect("a save");
     assert_eq!(Vec::<u8>::new(), saved.bot.as_ref().unwrap().base);
     assert_eq!(vec![1, 2, 3], saved.bot.as_ref().unwrap().log);
+    assert_eq!(0x40, saved.bot.as_ref().unwrap().kept, "what the store takes, as the engine sent it");
     assert_eq!(Vec::<u8>::new(), saved.world_memory.as_ref().unwrap().base);
+    assert_eq!(0, saved.world_memory.as_ref().unwrap().kept);
     assert!(saved.user.is_none());
     let mut records = VecDeque::new();
     engine_world::memory_records(&mut records, ef::STORE_BOT, ef::PART_BASE, &[9, 8]);
@@ -1551,7 +1553,7 @@ fn user_memory(records: &[Vec<u8>]) -> Vec<u8> {
 
 fn user_base(version: i64, b: i32) -> Out {
     out(|o| {
-        o.u8(ef::STORE_USER).u8(ef::PART_BASE).u8(1).u64(version).u8(b);
+        o.u8(ef::STORE_USER).u8(ef::PART_BASE).u8(1).u64(i64::from(b) + 4).u64(version).u8(b);
     })
 }
 
@@ -1572,9 +1574,9 @@ fn a_seats_memory_is_read_once_its_player_is_in_the_world_and_sent_in_chunks_its
         0,
         Some(Loaded {
             user_id: 4,
-            bot: Kept { base: vec![0; 70_000], log: vec![1, 2] },
-            world: Kept { base: vec![3], log: Vec::new() },
-            user: User { version: 9, bytes: vec![7] },
+            bot: Kept { base: vec![0; 70_000], log: vec![1, 2], kept: 900 },
+            world: Kept { base: vec![3], log: Vec::new(), kept: 0 },
+            user: User { version: 9, bytes: vec![7], kept: 1 },
         }),
     );
     t.tick(3);
@@ -1612,11 +1614,11 @@ fn a_save_takes_what_changed_since_the_last_stored_and_tells_the_engine() {
 
 fn a_save_takes_what_changed_since_the_last_stored_and_tells_the_engine_on() {
     let t = T::new();
-    let s = t.held(7, Kept { base: vec![5], log: Vec::new() }, Kept::EMPTY);
+    let s = t.held(7, Kept { base: vec![5], log: Vec::new(), kept: 5 }, Kept::EMPTY);
     assert!(s.take(hosted_memory::PERIODIC).is_none(), "nothing changed since it was read");
     let part = |part: i32, last: i32, b: i32| {
         out(|o| {
-            o.u8(ef::STORE_BOT).u8(part).u8(last).u8(b);
+            o.u8(ef::STORE_BOT).u8(part).u8(last).u64(i64::from(b) * 10).u8(b);
         })
     };
     t.entry(ef::MEMORY, 7, &part(ef::PART_LOG, 0, 1));
@@ -1626,6 +1628,7 @@ fn a_save_takes_what_changed_since_the_last_stored_and_tells_the_engine_on() {
     let first = s.take(hosted_memory::PERIODIC).expect("a save");
     assert_eq!(vec![5], first.bot.as_ref().unwrap().base);
     assert_eq!(vec![1, 2], first.bot.as_ref().unwrap().log);
+    assert_eq!(20, first.bot.as_ref().unwrap().kept, "what it takes as its last chunk said");
     assert!(first.world_memory.is_none());
     let again = s.take(hosted_memory::PERIODIC).expect("a save");
     assert_eq!(vec![1, 2], again.bot.as_ref().unwrap().log, "not stored yet: taken again");
@@ -1633,11 +1636,13 @@ fn a_save_takes_what_changed_since_the_last_stored_and_tells_the_engine_on() {
     s.stored(&first);
     let base = s.take(hosted_memory::PERIODIC).expect("a save");
     assert_eq!(vec![6], base.bot.as_ref().unwrap().base, "a change since the save stored: still to write");
+    assert_eq!(60, base.bot.as_ref().unwrap().kept);
     assert_eq!(Vec::<u8>::new(), base.bot.as_ref().unwrap().log, "a base empties the log");
     s.stored(&base);
     assert!(s.take(hosted_memory::FINAL).is_none());
     t.entry(ef::MEMORY, 7, &user_base(3, 9));
-    assert_eq!(3, s.take(hosted_memory::PERIODIC).expect("a save").user.unwrap().version);
+    let user = s.take(hosted_memory::PERIODIC).expect("a save").user.unwrap();
+    assert_eq!((3, 13), (user.version, user.kept));
     t.tick(2);
     let saves: Vec<String> =
         t.records(7).iter().filter(|r| i32::from(r[0]) == hg::SAVE).map(|r| (r[1] as i8).to_string()).collect();
@@ -1670,7 +1675,7 @@ fn a_users_next_bot_gets_the_memory_their_last_sent_on_any_world_while_its_save_
         user_id: 4,
         bot: Kept::EMPTY,
         world: Kept::EMPTY,
-        user: User { version: 2, bytes: vec![1, 1] },
+        user: User { version: 2, bytes: vec![1, 1], kept: 2 },
     }));
     t.tick_of(&four, 4);
     assert_eq!(
@@ -1705,7 +1710,7 @@ fn a_users_memory_is_freed_once_no_seat_of_theirs_stands_and_their_last_save_is_
         ef::MEMORY,
         7,
         &out(|o| {
-            o.u8(ef::STORE_WORLD).u8(ef::PART_BASE).u8(1).u8(6);
+            o.u8(ef::STORE_WORLD).u8(ef::PART_BASE).u8(1).u64(70).u8(6);
         }),
     );
     let last = first.take(hosted_memory::FINAL).expect("a save");
@@ -1721,7 +1726,7 @@ fn a_users_memory_is_freed_once_no_seat_of_theirs_stands_and_their_last_save_is_
         user_id: 4,
         bot: Kept::EMPTY,
         world: Kept::EMPTY,
-        user: User { version: 2, bytes: vec![1, 1] },
+        user: User { version: 2, bytes: vec![1, 1], kept: 2 },
     }));
     t.tick(4);
     let records = t.records(5);
@@ -1772,7 +1777,7 @@ fn many_users_cycling_on_two_worlds_leave_the_hub_holding_none_on() {
             ef::MEMORY,
             seat,
             &out(|o| {
-                o.u8(ef::STORE_USER).u8(ef::PART_BASE).u8(1).u64(i64::from(round) + 1).u8(round);
+                o.u8(ef::STORE_USER).u8(ef::PART_BASE).u8(1).u64(1).u64(i64::from(round) + 1).u8(round);
             }),
         );
         t.entry_on(
@@ -1780,7 +1785,7 @@ fn many_users_cycling_on_two_worlds_leave_the_hub_holding_none_on() {
             ef::MEMORY,
             seat,
             &out(|o| {
-                o.u8(ef::STORE_WORLD).u8(ef::PART_LOG).u8(1).u8(round);
+                o.u8(ef::STORE_WORLD).u8(ef::PART_LOG).u8(1).u64(1).u8(round);
             }),
         );
         let saved = s.take(hosted_memory::FINAL).expect("a save");
@@ -1813,7 +1818,7 @@ fn a_reattach_sends_the_memory_held_again_on() {
         ef::MEMORY,
         7,
         &out(|o| {
-            o.u8(ef::STORE_BOT).u8(ef::PART_BASE).u8(1).u8(4).u8(4);
+            o.u8(ef::STORE_BOT).u8(ef::PART_BASE).u8(1).u64(8).u8(4).u8(4);
         }),
     );
     t.tick(2);
@@ -1837,7 +1842,7 @@ fn memory_before_the_world_sent_its_own_breaks_the_protocol_on() {
         ef::MEMORY,
         5,
         &out(|o| {
-            o.u8(ef::STORE_BOT).u8(ef::PART_LOG).u8(1).u8(1);
+            o.u8(ef::STORE_BOT).u8(ef::PART_LOG).u8(1).u64(1).u8(1);
         }),
     );
     assert_eq!(ef::ERROR, t.last().kind);

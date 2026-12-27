@@ -10,12 +10,13 @@ use crate::persist::hosted_memory::{Kept, Loaded, User as KeptUser};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-/// A store of a bot's memory as its engine sent it (`EngineWorld.Held`): its base and its log, and how many changes
-/// came, against how many were written as of the last save stored.
+/// A store of a bot's memory as its engine sent it (`EngineWorld.Held`): its base and its log, what it takes against
+/// its cap, and how many changes came, against how many were written as of the last save stored.
 #[derive(Debug, Default)]
 pub struct Held {
     pub base: Vec<u8>,
     pub log: Vec<u8>,
+    pub kept: i64,
     pub changes: i64,
     pub written: i64,
 }
@@ -25,10 +26,11 @@ impl Held {
         self.base = k.base.clone();
         self.log.clear();
         self.log.extend_from_slice(&k.log);
+        self.kept = k.kept;
     }
 
     pub fn kept(&self) -> Kept {
-        Kept { base: self.base.clone(), log: self.log.clone() }
+        Kept { base: self.base.clone(), log: self.log.clone(), kept: self.kept }
     }
 }
 

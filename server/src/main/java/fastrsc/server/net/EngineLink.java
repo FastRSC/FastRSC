@@ -269,7 +269,8 @@ public final class EngineLink {
                     int store = body.u8();
                     int part = body.u8();
                     boolean last = body.u8() != 0;
-                    w.memory(this, seat, store, part, last, body.bytes(body.left()));
+                    long kept = body.u64();
+                    w.memory(this, seat, store, part, last, kept, body.bytes(body.left()));
                 }
                 case EngineFrames.SNAPSHOT -> {
                     done(body);

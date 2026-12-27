@@ -16,7 +16,7 @@ import java.util.Arrays;
 public final class EngineFrames {
 
     /** The protocol this server speaks. */
-    public static final int PROTOCOL = 10;
+    public static final int PROTOCOL = 11;
     /** The longest frame, type and body. */
     public static final int MAX_FRAME = 16 << 20;
 

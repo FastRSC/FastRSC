@@ -447,8 +447,9 @@ impl EngineLink {
             el::Entry::Close => w.close_seat(me, seat),
             el::Entry::Detach => w.detach(me, seat),
             el::Entry::Command { command, body } => w.command(me, seat, i32::from(command), body),
-            el::Entry::Memory { store, part, last, bytes } => {
-                w.memory(me, seat, i32::from(store), i32::from(part), last, &bytes)?;
+            el::Entry::Memory { store, part, last, kept, bytes } => {
+                // As EngineLink.java reads it: a u64 as a long.
+                w.memory(me, seat, i32::from(store), i32::from(part), last, kept as i64, &bytes)?;
             }
             el::Entry::Snapshot => w.snapshot(me),
             el::Entry::CheckViews => w.check_views(me, seat),

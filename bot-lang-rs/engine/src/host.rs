@@ -299,14 +299,10 @@ fn plan_cpu() -> bool {
     *ON.get_or_init(|| std::env::var("RULER_PLAN_CPU").is_ok_and(|v| v == "1"))
 }
 
-/// The calling thread's CPU time in ns (`CLOCK_THREAD_CPUTIME_ID`); on WebAssembly, which has none, the clock's.
-#[cfg(target_arch = "wasm32")]
-pub fn thread_cpu_ns() -> u64 {
-    now_ns()
-}
-
-/// The calling thread's CPU time in ns (`CLOCK_THREAD_CPUTIME_ID`).
-#[cfg(not(target_arch = "wasm32"))]
+/// The calling thread's CPU time in ns, of `clock_gettime`'s `CLOCK_THREAD_CPUTIME_ID` on Linux and Apple's systems.
+/// Elsewhere (Windows, whose thread times move in scheduler quanta, and WebAssembly, which has none) the engine's
+/// clock's: a plan's CPU time is then its wall time, as with `RULER_PLAN_CPU` off.
+#[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
 pub fn thread_cpu_ns() -> u64 {
     #[repr(C)]
     struct Timespec {
@@ -316,11 +312,19 @@ pub fn thread_cpu_ns() -> u64 {
     unsafe extern "C" {
         fn clock_gettime(clock: i32, t: *mut Timespec) -> i32;
     }
+    #[cfg(not(target_vendor = "apple"))]
     const CLOCK_THREAD_CPUTIME_ID: i32 = 3;
+    #[cfg(target_vendor = "apple")]
+    const CLOCK_THREAD_CPUTIME_ID: i32 = 16;
     let mut t = Timespec { sec: 0, nsec: 0 };
     // SAFETY: a valid out pointer.
     unsafe { clock_gettime(CLOCK_THREAD_CPUTIME_ID, &mut t) };
     t.sec as u64 * 1_000_000_000 + t.nsec as u64
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "android", target_vendor = "apple")))]
+pub fn thread_cpu_ns() -> u64 {
+    now_ns()
 }
 
 /// Of `nearest*`'s searches: those of mobs or items from one of the last two tiles the bot searched them from, and
