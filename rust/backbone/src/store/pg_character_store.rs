@@ -11,7 +11,7 @@
 //! carries, and the offline writes of a stored character.
 
 use crate::bus::Message;
-use crate::database::{Database, Own};
+use crate::database::{Database, Line, Own};
 use crate::deployment::{Node, seconds};
 use crate::outage::Outage;
 use crate::social::wire as social_wire;
@@ -410,8 +410,9 @@ struct Lane {
     queue: Mutex<Queue>,
     more: Condvar,
     thread: Mutex<Option<JoinHandle<()>>>,
-    /// The lane's writes' connection, its own.
-    line: Mutex<Own>,
+    /// The lane's writes' connection, its own: a write may wait on a row another world's work holds, so no other
+    /// world's calls wait behind it.
+    line: Arc<Line>,
     /// The lazy commits on this lane not yet known durable, in commit order.
     unflushed: Mutex<VecDeque<Lazy>>,
     /// Whether `unflushed` holds any, for the beat's thread; and whether a reading of the log is queued.
@@ -423,13 +424,13 @@ impl Lane {
     /// `lazy`: whether the connection's transactions commit without waiting for the flush unless they say
     /// otherwise: a save lane's, whose common transaction is an autosave (docs/schema.md §2.4).
     fn new(db: &Database, name: String, lazy: bool) -> Arc<Lane> {
-        let line = db.own(&name, if lazy { Some("SET synchronous_commit = off") } else { None });
+        let line = db.line(&name, if lazy { Some("SET synchronous_commit = off") } else { None });
         Arc::new(Lane {
             name,
             queue: Mutex::new(Queue::new()),
             more: Condvar::new(),
             thread: Mutex::new(None),
-            line: Mutex::new(line),
+            line,
             unflushed: Mutex::new(VecDeque::new()),
             any_lazy: AtomicBool::new(false),
             reading: AtomicBool::new(false),
@@ -544,7 +545,7 @@ impl Lane {
         if locked(&self.unflushed).is_empty() {
             return Ok(());
         }
-        let mut line = locked(&self.line);
+        let mut line = self.line.lock();
         let at = line.auto_commit(|c| {
             let rows = c.query(
                 "SELECT pg_current_wal_insert_lsn() - '0/0'::pg_lsn, pg_current_wal_flush_lsn() - '0/0'::pg_lsn",
@@ -586,7 +587,8 @@ impl Lane {
         while let Some(l) = unflushed.pop_front() {
             durable(l, false);
         }
-        locked(&self.line).close();
+        drop(unflushed);
+        self.line.lock().close();
     }
 }
 
@@ -620,8 +622,9 @@ struct Opened {
 
 /// What the logins' lane alone touches.
 struct Logins {
-    /// The logins' connection, its own: no save waits ahead of a login, nor takes its connection.
-    line: Own,
+    /// The logins' connection, its own: no save waits ahead of a login, nor takes its connection, and a claim that
+    /// waits on another world's row holds up no other world's logins.
+    line: Arc<Line>,
     /// The sessions as the login lane's login reads saw them, oldest first, for the claims that follow. A world
     /// reads the logins of its lane ahead of their claims, which come in the order of the reads, so a claim lets go
     /// of the reads before its own, whose logins were refused or read again; at most [`SEEN`] are kept.
@@ -1217,10 +1220,10 @@ struct Shared {
     lazy_autosaves: AtomicBool,
     /// The game logs' connection, its own, whose transactions commit without waiting for the flush unless a batch
     /// holds a record ([`game_logs::write`]); a batch at a time, the store's close waiting for one in flight.
-    log_line: Arc<Mutex<crate::database::Own>>,
+    log_line: Arc<Line>,
     /// The login history's connection, its own, whose transactions commit without waiting for the flush; a batch at
     /// a time.
-    history_line: Mutex<crate::database::Own>,
+    history_line: Arc<Line>,
     /// The world's audit log, whose flush before the saves were asked for each commit of them waits for.
     audit: Mutex<Arc<dyn AuditBarrier>>,
     /// When the login tokens of this world's logins were last kept open.
@@ -1262,14 +1265,12 @@ impl PgCharacterStore {
             keys,
             lanes: save_lanes,
             logins: Mutex::new(Logins {
-                line: db.own(&format!("logins {number}"), None),
+                line: db.line(&format!("logins {number}"), None),
                 seen: VecDeque::new(),
                 opened: VecDeque::new(),
             }),
-            log_line: Arc::new(Mutex::new(
-                db.own(&format!("game logs {number}"), Some("SET synchronous_commit = off")),
-            )),
-            history_line: Mutex::new(db.own(&format!("login history {number}"), Some("SET synchronous_commit = off"))),
+            log_line: db.line("game logs", Some("SET synchronous_commit = off")),
+            history_line: db.line("login history", Some("SET synchronous_commit = off")),
             login_lane: Lane::new(&db, format!("store {number} logins"), false),
             account_lane: Lane::new(&db, format!("store {number} accounts"), false),
             market: Lane::new(&db, format!("store {number} market"), false),
@@ -1485,7 +1486,7 @@ impl Shared {
             let mut out_of_reach = out_of_reach;
             loop {
                 let mut after: Vec<Message> = Vec::new();
-                let tried = locked(&lane.line).tx(|c| {
+                let tried = lane.line.lock().tx(|c| {
                     after.clear();
                     let tried = attempted;
                     let o = account_rows::change(c, &change, number, &mut |c, m| store.post(c, &mut after, m), tried)?;
@@ -1578,7 +1579,7 @@ impl Shared {
             let mut out_of_reach = out_of_reach;
             loop {
                 let mut after: Vec<Message> = Vec::new();
-                let made = locked(&lane.line).tx(|c| {
+                let made = lane.line.lock().tx(|c| {
                     after.clear();
                     let o = store.rename_rows(c, &r, &how, tried, &mut |c, m| store.post(c, &mut after, m))?;
                     tried = true;
@@ -1830,7 +1831,7 @@ impl Shared {
         }
         let _unanswered = self.login(|store, logins| {
             let (world, instance) = (store.node.number, store.node.instance);
-            let kept = logins.line.tx(|c| Ok(tokens::keep_open(c, world, instance)?));
+            let kept = logins.line.lock().tx(|c| Ok(tokens::keep_open(c, world, instance)?));
             store.keeping.store(false, Ordering::SeqCst);
             if let Err(e) = &kept
                 && !e.out_of_reach()
@@ -1897,7 +1898,7 @@ impl Shared {
     fn settle(&self, logins: &mut Logins) -> Result<(), StoreError> {
         let names: Vec<String> = locked(&self.doubtful).iter().cloned().collect();
         let (realm, world, instance) = (self.realm_id, self.node.number, self.node.instance);
-        let released = logins.line.tx(|c| {
+        let released = logins.line.lock().tx(|c| {
             let mut free: Vec<(i64, i64)> = Vec::new();
             let mut out = Vec::new();
             for rs in c.query(
@@ -1962,7 +1963,7 @@ impl Shared {
         };
         let account = h.account;
         let image = h.image.clone();
-        match logins.line.auto_commit(|c| socials_now(c, account, &image)) {
+        match logins.line.lock().auto_commit(|c| socials_now(c, account, &image)) {
             Ok(now) => h.image = Arc::new(now),
             Err(e) => {
                 locked(&self.doubtful).insert(loaded.username.clone());
@@ -1973,7 +1974,7 @@ impl Shared {
         if let Some(token) = &token {
             h.token = Some(token.clone());
             let (account, realm, epoch) = (h.account, self.realm_id, h.epoch);
-            match logins.line.tx(|c| Ok(tokens::claimed(c, token, account, realm, epoch)?)) {
+            match logins.line.lock().tx(|c| Ok(tokens::claimed(c, token, account, realm, epoch)?)) {
                 Ok(opens) => opener = opens,
                 Err(e) => {
                     // A login whose opener is not recorded would outlive its token's revocation: refused.
@@ -2070,7 +2071,7 @@ impl Shared {
         via_map: bool,
     ) -> Result<Option<Held>, ClaimError> {
         let (number, instance, realm, expiry) = (self.node.number, self.node.instance, self.realm_id, self.expiry());
-        let got = logins.line.auto_commit(|c| {
+        let got = logins.line.lock().auto_commit(|c| {
             let found = c.query(
                 "WITH s AS (SELECT account_id, epoch, world, instance, via_map FROM game_sessions WHERE account_id = (SELECT id FROM accounts WHERE lower(username) = lower(?)) AND realm = ? FOR UPDATE), k AS (SELECT s.*, (SELECT w.heartbeat > now() - make_interval(secs => ?) FROM worlds w WHERE w.number = s.world AND w.instance = s.instance AND w.up) AS fresh FROM s), v AS (SELECT k.account_id, k.epoch, k.world IS NULL AS free, CASE WHEN (k.world, k.instance) = (?, ?) THEN NOT ? ELSE coalesce(k.fresh, false) END AS held, NOT coalesce(k.fresh, true) AND (k.world, k.instance) <> (?, ?) AS stale, k.world, k.instance, EXISTS (SELECT 1 FROM worlds w WHERE w.number = ? AND w.instance = ? AND w.up) AS up, k.via_map FROM k), o AS (SELECT online_admits(v.account_id, ?, ?) AS admits FROM v WHERE NOT v.held AND NOT v.stale AND v.up), u AS (UPDATE game_sessions t SET epoch = v.epoch + 1, world = ?, instance = ?, claimed_at = now(), token_hash = NULL, via_map = ? FROM v, o WHERE t.account_id = v.account_id AND t.realm = ? AND o.admits RETURNING t.account_id, t.epoch), h AS (UPDATE characters ch SET holder = u.epoch FROM u WHERE ch.account_id = u.account_id AND ch.realm = ? RETURNING ch.save_seq) SELECT v.account_id, v.epoch, v.free, v.held, v.stale, v.world, v.instance, v.up, (SELECT epoch FROM u), (SELECT save_seq FROM h), coalesce((SELECT NOT admits FROM o), false), v.via_map FROM v",
                 &[
@@ -2137,7 +2138,7 @@ impl Shared {
             // The account read again: a change that held the session (a ban's kick) while the claim waited for it
             // committed after the claim's statement took its snapshot (docs/account-changes.md §4.4).
             let account = got.account;
-            let now = logins.line.auto_commit(|c| {
+            let now = logins.line.lock().auto_commit(|c| {
                 let found = c.query(
                     &format!("SELECT {} FROM {} WHERE a.id = ?", rows::ACCOUNT_COLUMNS, rows::ACCOUNTS),
                     &[P::Long(account)],
@@ -2146,7 +2147,7 @@ impl Shared {
             })?;
             return Ok(Some(held_of(got.account, hash, got.epoch, stored(&with_account(loaded, &now)), got.seq)));
         }
-        let again = logins.line.auto_commit(|c| self.read(c, &loaded.username))?;
+        let again = logins.line.lock().auto_commit(|c| self.read(c, &loaded.username))?;
         let again = again
             .and_then(|r| r.stored)
             .ok_or_else(|| StoreError::IllegalState(format!("no character of {} under its claim", loaded.username)))?;
@@ -2166,7 +2167,7 @@ impl Shared {
     ) -> Result<Option<Held>, ClaimError> {
         let (number, own_instance, realm) = (self.node.number, self.node.instance, self.realm_id);
         let mut stale: Option<(i32, i64)> = None;
-        let claimed = logins.line.tx(|c| {
+        let claimed = logins.line.lock().tx(|c| {
             stale = None;
             let found = c.query("SELECT id FROM accounts WHERE lower(username) = lower(?)", &[P::str(&loaded.username)])?;
             let Some(rs) = found.first() else {
@@ -2476,7 +2477,7 @@ impl Shared {
             (op, _) => op,
         };
         if !changes.is_empty() {
-            let mut line = locked(&lane.line);
+            let mut line = lane.line.lock();
             self.commit(lane, &mut line, &mut changes, grouped, op);
         }
     }
@@ -3131,7 +3132,7 @@ impl Shared {
                 (held.account, held.epoch, held.token.clone(), held.image.username.clone())
             };
             let (realm, number, instance) = (store.realm_id, store.node.number, store.node.instance);
-            let let_go = logins.line.tx(|c| {
+            let let_go = logins.line.lock().tx(|c| {
                 c.update(
                     "WITH f AS (UPDATE game_sessions SET world = NULL, instance = NULL WHERE account_id = ? AND realm = ? AND epoch = ? AND world = ? AND instance = ? RETURNING account_id) UPDATE characters SET holder = 0 WHERE id = ? AND holder = ? AND EXISTS (SELECT 1 FROM f)",
                     &[
@@ -3177,10 +3178,8 @@ impl Shared {
             lane.close();
         }
         self.login_lane.close();
-        locked(&self.logins).line.close();
+        locked(&self.logins).line.lock().close();
         self.account_lane.close();
-        locked(&self.log_line).close();
-        locked(&self.history_line).close();
         self.market.close();
     }
 }
@@ -3539,7 +3538,7 @@ impl CharacterStore for PgCharacterStore {
     fn load(&self, username: &str) -> Completion<Option<RowRef>> {
         let username = username.to_string();
         self.shared.login(move |store, logins| {
-            let read = logins.line.auto_commit(|c| store.read(c, &username))?;
+            let read = logins.line.lock().auto_commit(|c| store.read(c, &username))?;
             Ok(read.and_then(|r| r.stored).map(|s| Arc::new(s.row)))
         })
     }
@@ -3564,6 +3563,7 @@ impl CharacterStore for PgCharacterStore {
         self.shared.login(move |store, logins| {
             let read = logins
                 .line
+                .lock()
                 .auto_commit(|c| read_account(c, store.realm_id, &username, token.as_deref(), hosted, &store.keys))?;
             let Some(r) = read else {
                 return Ok(None);
@@ -3603,26 +3603,30 @@ impl CharacterStore for PgCharacterStore {
 
     fn token_kind(&self, token: &[u8]) -> Completion<(TokenKind, i64)> {
         let token = token.to_vec();
-        self.shared.login(move |_, logins| logins.line.auto_commit(|c| Ok(tokens::kind(c, &token)?)))
+        self.shared.login(move |_, logins| logins.line.lock().auto_commit(|c| Ok(tokens::kind(c, &token)?)))
     }
 
     fn keep_hosted_token(&self, username: &str, token: &str, unused_ms: i64, idle_ms: i64) -> Completion<bool> {
         let (username, token) = (username.to_string(), token.to_string());
         self.shared.login(move |store, logins| {
             let realm = store.realm_id;
-            logins.line.auto_commit(|c| Ok(tokens::keep_hosted(c, &username, realm, &token, unused_ms, idle_ms)?))
+            logins
+                .line
+                .lock()
+                .auto_commit(|c| Ok(tokens::keep_hosted(c, &username, realm, &token, unused_ms, idle_ms)?))
         })
     }
 
     fn keep_link_token(&self, username: &str, token: &str, unused_ms: i64, idle_ms: i64) -> Completion<bool> {
         let (username, token) = (username.to_string(), token.to_string());
         self.shared.login(move |_, logins| {
-            logins.line.auto_commit(|c| Ok(tokens::keep_link(c, &username, &token, unused_ms, idle_ms)?))
+            logins.line.lock().auto_commit(|c| Ok(tokens::keep_link(c, &username, &token, unused_ms, idle_ms)?))
         })
     }
 
     fn hosted_memory(&self, id: i64, world: i32) -> Completion<Option<hosted_memory::Loaded>> {
-        self.shared.login(move |_, logins| logins.line.auto_commit(|c| Ok(hosted_memory_rows::read(c, id, world)?)))
+        self.shared
+            .login(move |_, logins| logins.line.lock().auto_commit(|c| Ok(hosted_memory_rows::read(c, id, world)?)))
     }
 
     fn hosted_memory_rows(
@@ -3655,7 +3659,7 @@ impl CharacterStore for PgCharacterStore {
 
     fn map_token_key(&self, id: i64) -> Completion<Option<Vec<u8>>> {
         self.shared.login(move |_, logins| {
-            logins.line.auto_commit(|c| {
+            logins.line.lock().auto_commit(|c| {
                 let found = c.query("SELECT secret FROM map_token_keys WHERE id = ?", &[P::Long(id)])?;
                 Ok(match found.first() {
                     Some(rs) => get::bytes(rs, 1)?,
@@ -3727,7 +3731,7 @@ impl CharacterStore for PgCharacterStore {
         let Some(nonce) = nonce.map(str::to_string) else { return Completion::done(true) };
         let ip = ip.to_string();
         self.shared.login(move |_, logins| {
-            logins.line.auto_commit(|c| {
+            logins.line.lock().auto_commit(|c| {
                 let made = c.update(
                     "INSERT INTO login_nonces (nonce, character_id, at_ws, ip, client_version) VALUES (?, ?, ?, ?, ?) \
                      ON CONFLICT (nonce) DO NOTHING",
@@ -3741,7 +3745,7 @@ impl CharacterStore for PgCharacterStore {
     fn login_data(&self, username: &str) -> Completion<Option<LoginData>> {
         let username = username.to_string();
         self.shared.login(move |_, logins| {
-            logins.line.auto_commit(|c| {
+            logins.line.lock().auto_commit(|c| {
                 let found = c.query(
                     &format!(
                         "SELECT u.password, u.password_salt, u.banned_until_ms FROM {} WHERE lower(a.username) = lower(?)",
@@ -3759,7 +3763,7 @@ impl CharacterStore for PgCharacterStore {
     fn involuntary_change(&self, attempted: &str) -> Completion<Option<FormerNameChange>> {
         let attempted = attempted.to_string();
         self.shared.login(move |_, logins| {
-            logins.line.auto_commit(|c| {
+            logins.line.lock().auto_commit(|c| {
                 let found = c.query(
                     "SELECT a.username, f.change_type FROM account_former_names f JOIN accounts a ON a.id = f.account_id WHERE lower(f.former_name) = lower(?) AND f.change_type IN (1, 3) ORDER BY f.changed_ws DESC, f.account_id DESC, f.ord DESC LIMIT 1",
                     &[P::str(&attempted)],
@@ -3776,7 +3780,7 @@ impl CharacterStore for PgCharacterStore {
     fn login_data_by_former_name(&self, former_name: &str) -> Completion<Option<FormerNameLogin>> {
         let former_name = former_name.to_string();
         self.shared.login(move |_, logins| {
-            logins.line.auto_commit(|c| {
+            logins.line.lock().auto_commit(|c| {
                 let found = c.query(
                     &format!(
                         "SELECT a.username, u.password, u.password_salt, u.banned_until_ms FROM {} WHERE lower(a.former_name) = lower(?) AND a.former_name <> '' ORDER BY a.id LIMIT 1",
@@ -3870,7 +3874,7 @@ impl CharacterStore for PgCharacterStore {
     fn create(&self, n: NewCharacter) -> Completion<RowRef> {
         let hash = username_to_hash(&n.username);
         self.shared.login(move |store, logins| {
-            let row = logins.line.tx(|c| {
+            let row = logins.line.lock().tx(|c| {
                 let account =
                     insert_account(c, &n.username, hash, &n.password, n.group_id, n.created_at, &n.creation_ip)?;
                 rows::insert(c, account, store.realm_id, &registered(&n), 0, &store.keys)?;
@@ -4055,7 +4059,7 @@ impl fastrsc_server::persist::login_history::Sink for HistorySink {
         use super::login_history_rows as history;
         let s = &self.0;
         let (world, realm, instance) = (s.node.number, s.realm_id, s.node.instance);
-        let mut line = locked(&s.history_line);
+        let mut line = s.history_line.lock();
         let mut refused = false;
         let all = line.tx(|c| {
             history::write(c, world, realm, instance, rows).inspect_err(|e| {
@@ -4089,13 +4093,13 @@ impl fastrsc_server::persist::login_history::Sink for HistorySink {
 }
 
 struct LogSink {
-    line: Arc<Mutex<crate::database::Own>>,
+    line: Arc<Line>,
     world: i32,
 }
 
 impl fastrsc_server::persist::game_log_writer::Sink for LogSink {
     fn write(&self, rows: &[fastrsc_server::persist::game_log_row::GameLogRow]) -> Result<(), String> {
-        let mut line = self.line.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut line = self.line.lock();
         line.tx(|c| super::game_logs::write(c, self.world, rows)).map_err(|e| e.to_string())
     }
 }

@@ -213,8 +213,8 @@ fn await_arrived(e: &dyn Endpoint, got: &mut Vec<String>, count: usize) {
     assert_eq!(got.len(), count, "arrived: {got:?}");
 }
 
-/// Live: a reader whose listener connection is cut loses only doorbells. It reconnects and reads on from its
-/// position, so every message arrives once, in order.
+/// Live: the process's doorbell connection, and its bus reader line, cut lose only doorbells and a read. Each
+/// connects again and the reader reads on from its position, so every message arrives once, in order.
 #[test]
 fn a_live_reader_resumes_after_its_connection_is_cut() {
     let Some(pg) = fixtures::server() else { return };
@@ -227,9 +227,9 @@ fn a_live_reader_resumes_after_its_connection_is_cut() {
     await_arrived(&*two.endpoint, &mut got, 1);
     for round in 0..3 {
         let cut = fresh.one(
-            "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE application_name = 'bus live bus listener 2'",
+            "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE application_name IN ('bus live bus listener', 'bus live bus reader')",
         );
-        assert_eq!(cut, 1);
+        assert!(cut >= 1, "cut {cut}");
         for i in 0..5 {
             one.endpoint.post(text(2, &format!("r{round}m{i}")));
         }
@@ -244,6 +244,33 @@ fn a_live_reader_resumes_after_its_connection_is_cut() {
     assert_eq!(got, expected);
     one.close();
     two.close();
+    d.close();
+}
+
+/// Live: the bus's connections are the process's, one doorbell listener and one reader line whatever the number of
+/// its worlds, and each world reads what was sent to it.
+#[test]
+fn live_readers_share_one_listener_and_one_reader_line() {
+    let Some(pg) = fixtures::server() else { return };
+    let fresh = fixtures::fresh(&pg);
+    let d = fixtures::pg(fresh.open("bus shared"), Mode::Live);
+    let worlds: Vec<_> = (1..=6).map(|n| d.register(n, &format!("W{n}"), RADIUM, false).expect("a world")).collect();
+    for n in 2..=6 {
+        worlds[0].endpoint.post(text(n, &format!("to {n}")));
+    }
+    for (i, w) in worlds.iter().enumerate().skip(1) {
+        let mut got = Vec::new();
+        await_arrived(&*w.endpoint, &mut got, 1);
+        assert_eq!(got, vec![format!("1:to {}", i + 1)]);
+    }
+    let count = |name: &str| {
+        fresh.one(&format!("SELECT count(*) FROM pg_stat_activity WHERE application_name = 'bus shared {name}'"))
+    };
+    assert_eq!(count("bus listener"), 1);
+    assert_eq!(count("bus reader"), 1);
+    for w in &worlds {
+        w.close();
+    }
     d.close();
 }
 

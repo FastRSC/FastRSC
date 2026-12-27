@@ -8,7 +8,7 @@ use fastrsc_server::persist::StoreError;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 use std::time::{Duration, Instant};
 
 /// The advisory lock key migrations take, so servers booting together migrate once.
@@ -135,6 +135,8 @@ struct Inner {
     returned: Condvar,
     /// Set by `close`: no connection is opened or handed out after it.
     closed: AtomicBool,
+    /// The process's shared lines by name ([`Database::line`]).
+    lines: Mutex<HashMap<String, Weak<Line>>>,
 }
 
 /// A pooled connection out of the pool ([`Database::connection`]).
@@ -294,6 +296,7 @@ impl Database {
                 pool: Mutex::new(Pool { idle: Vec::new(), total: 0, waiting: 0 }),
                 returned: Condvar::new(),
                 closed: AtomicBool::new(false),
+                lines: Mutex::new(HashMap::new()),
             }),
         }
     }
@@ -448,6 +451,23 @@ impl Database {
         }
     }
 
+    /// The process's line `name`: one connection of its own ([`Database::own`]) that every caller naming it shares, one
+    /// call at a time under its lock, so a role whose calls never wait on a row another caller's work holds takes one
+    /// connection a process whatever the number of its worlds. Each call holds the lock for its whole transaction, and
+    /// none holds one line's lock while taking another's. Its connection closes when the last holder lets it go, or
+    /// with the database.
+    pub fn line(&self, name: &str, setting: Option<&str>) -> Arc<Line> {
+        let mut lines = self.inner.lines.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(line) = lines.get(name).and_then(Weak::upgrade) {
+            assert_eq!(line.setting.as_deref(), setting, "line {name} asked for with another setting");
+            return line;
+        }
+        lines.retain(|_, l| l.strong_count() > 0);
+        let line = Arc::new(Line { own: Mutex::new(self.own(name, setting)), setting: setting.map(str::to_string) });
+        lines.insert(name.to_string(), Arc::downgrade(&line));
+        line
+    }
+
     pub fn is_closed(&self) -> bool {
         self.inner.closed.load(Ordering::SeqCst)
     }
@@ -458,6 +478,24 @@ impl Database {
         self.inner.pool().total -= idle.len();
         drop(idle);
         self.inner.returned.notify_all();
+        let lines: Vec<Arc<Line>> =
+            self.inner.lines.lock().unwrap_or_else(|e| e.into_inner()).values().filter_map(Weak::upgrade).collect();
+        for line in lines {
+            line.lock().close();
+        }
+    }
+}
+
+/// A connection of its own that a process's callers share ([`Database::line`]).
+pub struct Line {
+    own: Mutex<Own>,
+    setting: Option<String>,
+}
+
+impl Line {
+    /// The connection, for one call or a run of calls that must see one connection.
+    pub fn lock(&self) -> MutexGuard<'_, Own> {
+        self.own.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
 

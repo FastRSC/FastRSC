@@ -17,7 +17,7 @@
 //! ([`Node::metrics`], WorldNode.java:294-306).
 
 use crate::bus::endpoint::{Endpoint, Log};
-use crate::database::{Database, Own};
+use crate::database::{Database, Line};
 use crate::deployment::{Deployment, seconds};
 use crate::outage::Outage;
 use crate::partitions::{self, DAY};
@@ -76,7 +76,7 @@ fn upkeep_day(seconds: Option<i64>) -> i64 {
 /// The heartbeat's own: its connection, its count of beats, and when its last beat went through and before when it
 /// reaps nobody, on the monotonic clock.
 struct Beat {
-    line: Own,
+    line: Arc<Line>,
     beats: u64,
     last_beat: Instant,
 }
@@ -144,7 +144,7 @@ impl Node {
         instance: i64,
         endpoint: Arc<dyn Endpoint>,
     ) -> Node {
-        let line = deployment.db().own(&format!("heartbeat {number}"), None);
+        let line = deployment.db().line("heartbeat", None);
         let now = Instant::now();
         let state = Arc::new(State {
             log: Mutex::new(Arc::new(|line| eprintln!("{line}"))),
@@ -247,8 +247,8 @@ impl Node {
     pub fn heartbeat(&self) -> Result<Vec<i32>, StoreError> {
         let (number, instance) = (self.number, self.instance);
         let live = lock(&self.state.every).is_some();
-        let mut beat = lock(&self.state.beat);
-        let up = beat.line.tx(|c| {
+        let beat = lock(&self.state.beat);
+        let up = beat.line.lock().tx(|c| {
             // A beat lost to a crash of the database is a second older, against an expiry of many (docs/schema.md
             // §5, decision 5): it commits without waiting for the flush.
             c.update("SET LOCAL synchronous_commit = off", &[])?;
@@ -293,7 +293,7 @@ impl Node {
             return Ok(reaped);
         }
         if beats.is_multiple_of(100) && self.deployment.bus().in_database() {
-            self.prune(&mut beat.line)?;
+            self.prune(&beat.line)?;
         }
         Ok(reaped)
     }
@@ -306,16 +306,16 @@ impl Node {
         }
     }
 
-    fn prune(&self, line: &mut Own) -> Result<(), StoreError> {
+    fn prune(&self, line: &Line) -> Result<(), StoreError> {
         let keep = self.deployment.bus_retention();
-        line.tx(|c| Ok(crate::bus::pg_bus::prune(c, keep)?)).map(|_| ())
+        line.lock().tx(|c| Ok(crate::bus::pg_bus::prune(c, keep)?)).map(|_| ())
     }
 
     /// Live: what the beats after `done` up to `beats` start, on the follow-up thread's own connection: what runs
     /// after each beat, the bus's pruning if one of them was a hundredth, a pass of the partitions' upkeep if one was
     /// the first of a hundred or the wall clock's day has changed, and the bus's lag. A beat while this runs is
     /// followed up after it, with every other beat since.
-    fn follow_up(&self, line: &mut Own, done: u64, beats: u64) -> Result<(), StoreError> {
+    fn follow_up(&self, line: &Line, done: u64, beats: u64) -> Result<(), StoreError> {
         let any = |rem: u64| (done + 1..=beats).any(|b| b % 100 == rem);
         self.after_beat();
         let pg = self.deployment.bus().in_database();
@@ -330,7 +330,7 @@ impl Node {
     }
 
     /// Live: follows the beats up until the node closes or the world is fenced, an outage left to the beats to log.
-    fn follow_live(&self, line: &mut Own) {
+    fn follow_live(&self, line: &Line) {
         let stopped = || self.state.closed.load(Ordering::SeqCst) || self.state.fenced.load(Ordering::SeqCst);
         let mut done = 0;
         loop {
@@ -427,13 +427,13 @@ impl Node {
     }
 
     /// The messages for this world past what its bus reader has read: how many, and how long the oldest has waited.
-    fn bus_lag(&self, line: &mut Own) -> Result<(), StoreError> {
+    fn bus_lag(&self, line: &Line) -> Result<(), StoreError> {
         let through = self.endpoint.read_through();
         if through < 0 {
             return Ok(());
         }
         let number = self.number;
-        let (messages, lag) = line.tx(|c| {
+        let (messages, lag) = line.lock().tx(|c| {
             let rows = c.query(
                 "SELECT count(*), coalesce(extract(epoch FROM now() - min(posted_at)), 0) FROM bus_messages WHERE id > ? AND (to_world = -1 OR (to_world = 0 OR to_world = ?) AND from_world <> ?)",
                 &[P::Long(through), P::Int(number), P::Int(number)],
@@ -460,7 +460,7 @@ impl Node {
     fn reap(&self, beat: &mut Beat) -> Result<Vec<i32>, StoreError> {
         let expiry = self.deployment.expiry();
         let deployment = self.deployment.clone();
-        let dead = beat.line.tx(|c| {
+        let dead = beat.line.lock().tx(|c| {
             let mut out = Vec::new();
             for r in c.query(
                 "SELECT number, instance FROM worlds WHERE up AND heartbeat < now() - make_interval(secs => ?) ORDER BY number FOR UPDATE SKIP LOCKED",
@@ -509,7 +509,6 @@ impl Node {
             .name(format!("heartbeat {}", self.number))
             .spawn(move || {
                 node.beat_live(every);
-                lock(&node.state.beat).line.close();
                 let (m, wake) = &node.state.follow;
                 let _guard = lock(m);
                 wake.notify_all();
@@ -517,12 +516,11 @@ impl Node {
             .expect("the heartbeat's thread");
         *lock(&self.state.beating) = Some(thread);
         let node = self.clone();
-        let mut line = self.db().own(&format!("heartbeat follow-up {}", self.number), None);
+        let line = self.db().line("heartbeat follow-up", None);
         let thread = std::thread::Builder::new()
             .name(format!("beat follow-up {}", self.number))
             .spawn(move || {
-                node.follow_live(&mut line);
-                line.close();
+                node.follow_live(&line);
             })
             .expect("the heartbeat's follow-up thread");
         *lock(&self.state.following) = Some(thread);
@@ -578,12 +576,8 @@ impl Node {
             let _guard = lock(&self.state.follow.0);
             self.state.follow.1.notify_all();
         }
-        match lock(&self.state.beating).take() {
-            // The thread closes its connection as it ends.
-            Some(t) => {
-                let _ = t.join();
-            }
-            None => lock(&self.state.beat).line.close(),
+        if let Some(t) = lock(&self.state.beating).take() {
+            let _ = t.join();
         }
         if let Some(t) = lock(&self.state.following).take() {
             let _ = t.join();

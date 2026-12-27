@@ -59,7 +59,7 @@ zigbuild() {
     echo "$sha  $cache/zig.tar.xz" | sha256sum -c --quiet
     tar -xJf "$cache/zig.tar.xz" -C "$cache"
   fi
-  if [[ ! -x $cache/zigbuild/bin/cargo-zigbuild ]]; then
+  if [[ $("$cache/zigbuild/bin/cargo-zigbuild" --version 2> /dev/null) != "cargo-zigbuild $ZIGBUILD_VERSION" ]]; then
     (cd "$crate" && cargo install --quiet --locked --root "$cache/zigbuild" cargo-zigbuild --version "$ZIGBUILD_VERSION")
   fi
   PATH=$zig:$cache/zigbuild/bin:$PATH

@@ -15,7 +15,7 @@ use super::endpoint::{Bug, Bus, Delivery, Endpoint, Log, Mode, Snapshot};
 use super::message::{EVERY_WORLD, Key, Message, WORLD_DOWN};
 use crate::database::Database;
 use crate::outage::Outage;
-use crate::sql::{Conn, P, SqlError, get};
+use crate::sql::{Conn, Failure, P, SqlError, get};
 use fastrsc_server::persist::{Completion, StoreError};
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
@@ -62,6 +62,7 @@ pub struct PgBus {
     mode: Mode,
     poll: Duration,
     nanos: Nanos,
+    doorbell: Arc<Doorbell>,
 }
 
 impl PgBus {
@@ -72,7 +73,112 @@ impl PgBus {
 
     /// A bus whose live readers pace their reads on `nanos`, a test's clock.
     pub fn with_clock(db: Database, mode: Mode, poll: Duration, nanos: Nanos) -> PgBus {
-        PgBus { db, mode, poll, nanos }
+        let doorbell = Arc::new(Doorbell::new(db.clone()));
+        PgBus { db, mode, poll, nanos, doorbell }
+    }
+}
+
+/// The process's doorbell: one connection listening on [`CHANNEL`] for all of the bus's live readers, whatever the
+/// number of its worlds. Each ring (and each connection made anew, which may have missed some) is counted and wakes
+/// every reader. Its thread runs while any reader does, a later reader starting it again.
+struct Doorbell {
+    db: Database,
+    bell: Mutex<Bell>,
+    rung: Condvar,
+}
+
+struct Bell {
+    rings: u64,
+    readers: usize,
+    listening: bool,
+}
+
+/// How long the listener waits for a ring before it looks whether any reader is left.
+const LISTEN_WAIT: Duration = Duration::from_secs(1);
+
+impl Doorbell {
+    fn new(db: Database) -> Doorbell {
+        Doorbell { db, bell: Mutex::new(Bell { rings: 0, readers: 0, listening: false }), rung: Condvar::new() }
+    }
+
+    fn enter(self: &Arc<Doorbell>) {
+        let mut b = lock(&self.bell);
+        b.readers += 1;
+        if !b.listening {
+            b.listening = true;
+            let bell = self.clone();
+            std::thread::Builder::new()
+                .name("bus listener".to_string())
+                .spawn(move || bell.listen())
+                .expect("the bus listener's thread");
+        }
+    }
+
+    fn leave(&self) {
+        lock(&self.bell).readers -= 1;
+    }
+
+    fn rings(&self) -> u64 {
+        lock(&self.bell).rings
+    }
+
+    /// The count of rings once it is past `seen`, or as it is after `wait`.
+    fn wait(&self, seen: u64, wait: Duration) -> u64 {
+        let b = lock(&self.bell);
+        let (b, _) = self.rung.wait_timeout_while(b, wait, |b| b.rings == seen).unwrap_or_else(|e| e.into_inner());
+        b.rings
+    }
+
+    fn ring(&self) {
+        lock(&self.bell).rings += 1;
+        self.rung.notify_all();
+    }
+
+    /// Listens, connecting again whenever the connection goes, until no reader is left. A lost connection loses only
+    /// doorbells: the readers' polls read anyway, and each connection made rings once.
+    fn listen(&self) {
+        let outage = Outage::stderr("bus listener");
+        let mut backoff = 50u64;
+        loop {
+            let ran = (|| -> Result<(), StoreError> {
+                let mut c = self.db.dedicated("bus listener")?;
+                c.update(&format!("LISTEN {CHANNEL}"), &[])?;
+                backoff = 50;
+                outage.reached();
+                self.ring();
+                loop {
+                    if self.done() {
+                        return Ok(());
+                    }
+                    if !c.notifications(LISTEN_WAIT)?.is_empty() {
+                        self.ring();
+                    }
+                }
+            })();
+            match ran {
+                Ok(()) => return,
+                Err(e) => {
+                    if self.done() {
+                        return;
+                    }
+                    if !outage.wait_out(&e) {
+                        outage.line(&format!("could not listen for the bus's doorbell, listening again: {e}"));
+                    }
+                }
+            }
+            std::thread::sleep(Duration::from_millis(backoff));
+            backoff = (backoff * 2).min(2_000);
+        }
+    }
+
+    /// Whether no reader is left, the listener then let go in the same look, so a reader that enters after it starts
+    /// another.
+    fn done(&self) -> bool {
+        let mut b = lock(&self.bell);
+        if b.readers == 0 {
+            b.listening = false;
+        }
+        !b.listening
     }
 }
 
@@ -335,6 +441,7 @@ struct Place {
 
 struct Inner {
     db: Database,
+    doorbell: Arc<Doorbell>,
     mode: Mode,
     poll: Duration,
     nanos: Nanos,
@@ -417,6 +524,7 @@ impl PgEndpoint {
     fn new(bus: &PgBus, world: i32, instance: i64, joined: Snapshot) -> PgEndpoint {
         let inner = Arc::new(Inner {
             db: bus.db.clone(),
+            doorbell: bus.doorbell.clone(),
             mode: bus.mode,
             poll: bus.poll,
             nanos: bus.nanos.clone(),
@@ -650,21 +758,22 @@ impl Inner {
         Ok(())
     }
 
-    /// Live: listens for the doorbell and reads once a tick, reconnecting whenever the connection goes: shortly
-    /// before the boundary it expects from the game thread's last two, once a doorbell rang or the poll ran out since
-    /// its last read; before the game thread's first boundaries, on each ring or poll. A read has nothing to give up,
-    /// so it is tried again whatever failed: an outage is logged as it starts and ends, and any other failure each
-    /// time it recurs.
+    /// Live: reads once a tick on the process's bus reader line, woken by the process's doorbell ([`Doorbell`]):
+    /// shortly before the boundary it expects from the game thread's last two, once a doorbell rang or the poll ran
+    /// out since its last read; before the game thread's first boundaries, on each ring or poll. A ring during a read
+    /// counts for the next. A read has nothing to give up, so it is tried again whatever failed: an outage is logged as
+    /// it starts and ends, and any other failure each time it recurs.
     fn read_loop(&self) {
+        let line = self.db.line("bus reader", None);
+        self.doorbell.enter();
         let mut backoff = 50u64;
         let poll_nanos = self.poll.as_nanos() as i64;
         while !self.closed.load(Ordering::SeqCst) {
             let ran = (|| -> Result<(), StoreError> {
-                let mut c = self.db.dedicated(&format!("bus listener {}", self.world))?;
-                c.update(&format!("LISTEN {CHANNEL}"), &[])?;
-                backoff = 50;
                 while !self.closed.load(Ordering::SeqCst) {
-                    self.fetch(&mut c)?;
+                    let mut seen = self.doorbell.rings();
+                    line.lock().auto_commit(|c| self.fetch(c).map_err(Failure::Thrown))?;
+                    backoff = 50;
                     self.read_outage.reached();
                     let read_at = (self.nanos)();
                     self.last_read.store(read_at, Ordering::SeqCst);
@@ -677,15 +786,16 @@ impl Inner {
                             break;
                         }
                         let wait = (if now >= due { polled } else { due }) - now;
-                        let rung = c.notifications(Duration::from_millis((wait / 1_000_000).max(1) as u64))?;
-                        rang |= !rung.is_empty();
+                        let rings = self.doorbell.wait(seen, Duration::from_millis((wait / 1_000_000).max(1) as u64));
+                        rang |= rings != seen;
+                        seen = rings;
                     }
                 }
                 Ok(())
             })();
             let Err(e) = ran else { continue };
             if self.closed.load(Ordering::SeqCst) {
-                return;
+                break;
             }
             if !self.read_outage.wait_out(&e) {
                 self.read_outage.line(&format!("could not read the bus, reading again: {e}"));
@@ -693,6 +803,7 @@ impl Inner {
             std::thread::sleep(Duration::from_millis(backoff));
             backoff = (backoff * 2).min(2_000);
         }
+        self.doorbell.leave();
     }
 
     /// The soonest to read again after a read at `read_at`: shortly before the first boundary expected after it; at

@@ -211,3 +211,21 @@ pub fn store_parity(jar: &Path, args: &[&str]) -> Result<String, String> {
         Err(format!("StoreParity {args:?} failed:\n{out}\n{}", String::from_utf8_lossy(&ran.stderr)))
     }
 }
+
+/// A connection's application name as the Rust process names its role: a Java world's own connection of a role the
+/// Rust process shares among its worlds (`heartbeat 1`, `bus listener 2`) is the process's line of it, and the Rust
+/// bus's reads (`bus reader`) are on the connection Java's listener reads on.
+pub fn role(application: &str) -> String {
+    const SHARED: [&str; 5] = ["heartbeat follow-up", "heartbeat", "game logs", "login history", "bus listener"];
+    if let Some(head) = application.strip_suffix(" bus reader") {
+        return format!("{head} bus listener");
+    }
+    if let Some((head, number)) = application.rsplit_once(' ')
+        && !number.is_empty()
+        && number.bytes().all(|b| b.is_ascii_digit())
+        && SHARED.iter().any(|r| head.ends_with(&format!(" {r}")))
+    {
+        return head.to_string();
+    }
+    application.to_string()
+}

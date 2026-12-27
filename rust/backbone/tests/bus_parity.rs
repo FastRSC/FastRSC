@@ -143,7 +143,11 @@ fn statements(log: &str, database: &str) -> Vec<Statement> {
             } else {
                 continue;
             };
-            out.push(Statement { application, text: text.to_string(), parameters: Vec::new() });
+            out.push(Statement {
+                application: common::role(&application),
+                text: text.to_string(),
+                parameters: Vec::new(),
+            });
         } else if let Some(detail) = message.strip_prefix("DETAIL:  ")
             && let Some(bound) = detail.strip_prefix("Parameters: ").or_else(|| detail.strip_prefix("parameters: "))
             && let Some(last) = out.last_mut()

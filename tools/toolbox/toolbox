@@ -92,13 +92,17 @@ dest() {
   esac
 }
 
-# present <lock> <component> <dest>: whether a cache restored it already (Gradle's distribution, cli-build's zig).
+# present <lock> <component> <dest>: whether a cache restored it already, at the lock's version (Gradle's distribution,
+# cli-build's zig and cargo-zigbuild).
 present() {
   local v
   v=$(field "$1" "$2" 2)
   case $2 in
     gradle) compgen -G "$3/gradle-$v-bin/*/gradle-$v-bin.zip.ok" > /dev/null ;;
-    zig) [ -x "$3/zig-x86_64-linux-${v%/*}/zig" ] && [ -x "$3/zigbuild/bin/cargo-zigbuild" ] ;;
+    zig)
+      [ -x "$3/zig-x86_64-linux-${v%/*}/zig" ] &&
+        [ "$("$3/zigbuild/bin/cargo-zigbuild" --version 2> /dev/null)" = "cargo-zigbuild ${v#*/}" ]
+      ;;
     *) return 1 ;;
   esac
 }
