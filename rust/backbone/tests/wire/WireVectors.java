@@ -63,6 +63,7 @@ public final class WireVectors {
         staff();
         auctions();
         maps();
+        socials();
         older();
         nulls();
         refused();
@@ -313,6 +314,16 @@ public final class WireVectors {
         for (Object[] y : new Object[][] {{"yield", 3, "Alice 😀"}, {"yield_empty", -1, ""}, {"yield_nul", 0, NUL}}) {
             Message m = Wire.mapYield((Integer) y[1], (String) y[2]);
             vector("mapyield", (String) y[0], m.body(), Wire::mapYield, x -> Wire.mapYield((Integer) y[1], x).body(),
+                    "to=" + m.to() + " kind=" + m.kind());
+        }
+    }
+
+    static void socials() {
+        for (Object[] c : new Object[][] {
+                {"friend_added", 9L, 3L, new Notice.SocialChange.FriendAdded(10, "Friend é", "Old 😀")},
+                {"privacy_changed_negative", -9L, -1L, new Notice.SocialChange.PrivacyChanged(3, -1)}}) {
+            Message m = Wire.socials((Long) c[1], (Long) c[2], (Notice.SocialChange) c[3]);
+            vector("socials", (String) c[0], m.body(), Wire::socials, x -> Wire.socials(x.hash(), x.session(), x.change()).body(),
                     "to=" + m.to() + " kind=" + m.kind());
         }
     }

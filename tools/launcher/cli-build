@@ -1,15 +1,24 @@
 #!/usr/bin/env bash
-# cli-build <out> <target>...: the native fastrsc-cli (launcher-rs, docs/launcher.md §6.8) built for each target as a
-# release builds it, version $VERSION (a release's dotted numbers; none is a source build), each into <out> under its
-# asset's name: linux-x64 and linux-arm64 statically linked against musl, both on one Linux of either processor by
+# cli-build [--bots] <out> <target>...: the native fastrsc-cli (launcher-rs, docs/launcher.md §6.8) built for each target
+# as a release builds it, version $VERSION (a release's dotted numbers; none is a source build), each into <out> under
+# its asset's name: linux-x64 and linux-arm64 statically linked against musl, both on one Linux of either processor by
 # cargo-zigbuild and zig; macos-arm64 and macos-x64 on macOS, each signed ad hoc; windows-x64 and
-# windows-arm64 on Windows, by MSVC with its C runtime linked in. Cargo, and the Rust rust-toolchain.toml
-# names, are the machine's (GitHub's runners have rustup); zig and cargo-zigbuild, pinned here, are fetched into $CACHE
-# (default a temporary folder) when a Linux target needs them. The crate's other program, fastrsc-release (the
-# release-signing tool, in no release), is never built here. Cargo builds in $CARGO_TARGET_DIR when it is set (one
-# tools/launcher/gui-build shares), else in the workspace's target/. Cargo.toml's dist profile.
+# windows-arm64 on Windows, by MSVC with its C runtime linked in. With --bots, fastrsc-bots instead (the bot engine on a
+# player's machine, bot-lang-rs/engine's `selfhosted` build, docs/self-hosted-bots.md §10), built the same way.
+# Cargo, and the Rust rust-toolchain.toml names, are the machine's (GitHub's runners have rustup); zig and
+# cargo-zigbuild, pinned here, are fetched into $CACHE (default a temporary folder) when a Linux target needs them. The
+# crate's other program, fastrsc-release (the release-signing tool, in no release), is never built here. Cargo builds in
+# $CARGO_TARGET_DIR when it is set (one tools/launcher/gui-build shares), else in the workspace's target/. Cargo.toml's
+# dist profile.
 set -euo pipefail
-[[ $# -ge 2 ]] || { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+program=fastrsc-cli
+cargo_args=(--bin fastrsc-cli)
+if [[ ${1:-} == --bots ]]; then
+  program=fastrsc-bots
+  cargo_args=(-p fastrsc-bot-engine --features selfhosted --bin fastrsc-bots)
+  shift
+fi
+[[ $# -ge 2 ]] || { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
 crate=$here/../../launcher-rs
 out=$1
@@ -65,27 +74,27 @@ cargo --version >&2
 for target in "$@"; do
   rt=$(rust_target "$target")
   rustup target add "$rt" >&2
-  asset=fastrsc-cli-$target
+  asset=$program-$target
   case $target in
     linux-*)
       [[ $(uname -s) == Linux ]] || { say "cli-build: $target builds on Linux"; exit 1; }
       [[ ${PATH} == *zigbuild* ]] || zigbuild
-      cargo zigbuild --profile dist --locked --target "$rt" --bin fastrsc-cli
+      cargo zigbuild --profile dist --locked --target "$rt" "${cargo_args[@]}"
       ;;
     macos-*)
       [[ $(uname -s) == Darwin ]] || { say "cli-build: $target builds on macOS"; exit 1; }
-      cargo build --profile dist --locked --target "$rt" --bin fastrsc-cli
+      cargo build --profile dist --locked --target "$rt" "${cargo_args[@]}"
       # Apple's linker signs an arm64 program ad hoc and leaves an x86_64 one unsigned: that one is signed here.
-      codesign --verify "$built/$rt/dist/fastrsc-cli" 2>/dev/null ||
-        codesign --sign - "$built/$rt/dist/fastrsc-cli"
+      codesign --verify "$built/$rt/dist/$program" 2>/dev/null ||
+        codesign --sign - "$built/$rt/dist/$program"
       ;;
     windows-*)
       [[ $(uname -s) == MINGW* || $(uname -s) == MSYS* ]] || { say "cli-build: $target builds on Windows"; exit 1; }
-      RUSTFLAGS="-C target-feature=+crt-static" cargo build --profile dist --locked --target "$rt" --bin fastrsc-cli
+      RUSTFLAGS="-C target-feature=+crt-static" cargo build --profile dist --locked --target "$rt" "${cargo_args[@]}"
       asset+=.exe
       ;;
   esac
-  binary=$built/$rt/dist/fastrsc-cli
+  binary=$built/$rt/dist/$program
   [[ $target == windows-* ]] && binary+=.exe
   cp "$binary" "$out/$asset"
   chmod 755 "$out/$asset"

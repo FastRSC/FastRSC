@@ -2,7 +2,6 @@
 
 use crate::fault::Fault;
 use crate::model::NpcId;
-use std::collections::HashSet;
 
 /// The NPCs a client has been told of, upstream's `localNpcs`, a `LinkedHashSet<Npc>` (Player.java:126): one entry per
 /// NPC, in the order each was added, a removed one gone from its place and one added again at the end. Mob's `equals`
@@ -14,7 +13,8 @@ pub struct LocalNpcs {
     /// Each entry's NPC index, as it was when added.
     index_of: Vec<i32>,
     dropped: bool,
-    keys: HashSet<NpcId>,
+    /// By NPC handle, a bit set for each entry: membership in one load.
+    keys: Vec<u64>,
 }
 
 impl LocalNpcs {
@@ -37,7 +37,19 @@ impl LocalNpcs {
     }
 
     pub fn contains(&self, n: NpcId) -> bool {
-        self.keys.contains(&n)
+        self.keys.get((n.0 >> 6) as usize).is_some_and(|w| w & (1 << (n.0 & 63)) != 0)
+    }
+
+    /// Sets `n`'s bit; false when it was set.
+    fn insert(&mut self, n: NpcId) -> bool {
+        let w = (n.0 >> 6) as usize;
+        if w >= self.keys.len() {
+            self.keys.resize(w + 1, 0);
+        }
+        let bit = 1 << (n.0 & 63);
+        let was = self.keys[w] & bit != 0;
+        self.keys[w] |= bit;
+        !was
     }
 
     /// Adds `n`, which is not here and whose index is `index`, at the end.
@@ -46,7 +58,7 @@ impl LocalNpcs {
         if self.order.len() == 255 {
             return Err(Fault::illegal_state("more than 255 NPCs in view"));
         }
-        if !self.keys.insert(n) {
+        if !self.insert(n) {
             return Err(Fault::illegal_state(format!("NPC {index} is in view already")));
         }
         self.index_of.push(index);
@@ -60,7 +72,7 @@ impl LocalNpcs {
         let Some(n) = self.order[i].take() else {
             return Err(Fault::illegal_state("no entry to remove"));
         };
-        self.keys.remove(&n);
+        self.keys[(n.0 >> 6) as usize] &= !(1 << (n.0 & 63));
         self.dropped = true;
         Ok(())
     }

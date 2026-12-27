@@ -14,9 +14,10 @@ import org.junit.jupiter.api.Timeout;
  * Every route the planner makes over seeded requests walks as it projects: each hop open to its pack,
  * each fare paid, each stop within the pack and the bank, the arrival within the loadout. The engine
  * checks that itself on every plan under assertions, so a broken route is a plan that throws.
- * A realm's cases take 50 to 90 s on a check's runner, longer when its other test JVMs are busy.
+ * A realm's cases take 50 to 90 s on a check's runner, and up to 5 minutes when its other test JVMs are busy: the
+ * timeout is a hang guard.
  */
-@Timeout(value = 5, unit = TimeUnit.MINUTES)
+@Timeout(value = 10, unit = TimeUnit.MINUTES)
 class RoutePlanContractTest {
 
     private static final int CASES = 1500;

@@ -122,10 +122,11 @@ class HostedPidOrderTest {
     }
 
     /**
-     * One scenario run three times: every player on a socket, then the odd ones as seats, then the even ones. The order
-     * the world handles every player's packets each tick is the PID order restricted to the players that sent one, the
-     * same in each run; the logins join on the same ticks; the world's digests agree; and every socket is sent the same
-     * bytes, tick by tick, as it was in the run where every player was one.
+     * One scenario run four times: every player on a socket, then the odd ones as seats, then the even ones, then the odd
+     * ones as seats of a link on the world's Unix socket. The order the world handles every player's packets each tick is
+     * the PID order restricted to the players that sent one, the same in each run; the logins join on the same ticks;
+     * the world's digests agree; and every socket is sent the same bytes, tick by tick, as it was in the run where every
+     * player was one.
      */
     static class ExactOrder {
 
@@ -138,11 +139,15 @@ class HostedPidOrderTest {
         record Run(List<SteppedWorld.Tick> ticks, Map<String, Integer> joined, Map<String, List<String>> bytes, Set<String> hosted) {}
 
         private Run run(Path dir, IntPredicate hosted) throws Exception {
+            return run(dir, hosted, SteppedWorld.Carrier.MEMORY);
+        }
+
+        private Run run(Path dir, IntPredicate hosted, SteppedWorld.Carrier carrier) throws Exception {
             List<SteppedWorld.Character> chars = grid("pid", PLAYERS);
             Set<String> seats = new HashSet<>();
             Map<String, Integer> joined = new TreeMap<>();
             try (SteppedWorld w = SteppedWorld.boot(dir, SEED, Map.of("shuffle_pid_order_interval", "7", "max_logins_per_server_per_tick",
-                    Integer.toString(WAVE)), chars)) {
+                    Integer.toString(WAVE)), chars, carrier)) {
                 int opened = 0;
                 for (int t = 0; ; t++) {
                     Map<Integer, String> in = w.online();
@@ -212,8 +217,9 @@ class HostedPidOrderTest {
             Run sockets = run(dir.resolve("sockets"), i -> false);
             Run odd = run(dir.resolve("odd"), i -> i % 2 == 1);
             Run even = run(dir.resolve("even"), i -> i % 2 == 0);
+            Run socket = run(dir.resolve("odd-socket"), i -> i % 2 == 1, SteppedWorld.Carrier.SOCKET);
             assertEquals(PLAYERS / 2, odd.hosted().size());
-            for (Run r : List.of(odd, even)) {
+            for (Run r : List.of(odd, even, socket)) {
                 assertEquals(sockets.joined(), r.joined(), "the same login ticks");
                 assertEquals(sockets.ticks().size(), r.ticks().size());
                 for (int k = 0; k < sockets.ticks().size(); k++) {
@@ -388,10 +394,10 @@ class HostedPidOrderTest {
         private static final long SEED = 33;
 
         /** Each player's join tick, counted from the batch's first. */
-        private Map<String, Integer> joinTicks(Path dir, IntPredicate hosted) throws Exception {
+        private Map<String, Integer> joinTicks(Path dir, IntPredicate hosted, SteppedWorld.Carrier carrier) throws Exception {
             List<SteppedWorld.Character> chars = grid("batch", PLAYERS);
             try (SteppedWorld w = SteppedWorld.boot(dir, SEED, Map.of("max_logins_per_server_per_tick", "1", "token_joins_per_tick", "1"),
-                    chars)) {
+                    chars, carrier)) {
                 // Seats and sockets opened in turn, not by kind.
                 for (int i = PLAYERS - 1; i >= 0; i--) {
                     w.login(chars.get(i).name(), hosted.test(i));
@@ -427,14 +433,16 @@ class HostedPidOrderTest {
             runs.put("odd", i -> i % 2 == 1);
             runs.put("none", i -> false);
             runs.put("all", i -> true);
+            runs.put("odd-socket", i -> i % 2 == 1);
             for (Map.Entry<String, IntPredicate> run : runs.entrySet()) {
+                SteppedWorld.Carrier carrier = run.getKey().endsWith("socket") ? SteppedWorld.Carrier.SOCKET : SteppedWorld.Carrier.MEMORY;
                 Map<String, Integer> want = new TreeMap<>();
                 int[] next = new int[2];
                 for (String n : expected) {
                     int kind = run.getValue().test(Integer.parseInt(n.substring("batch".length()))) ? 1 : 0;
                     want.put(n, next[kind]++);
                 }
-                assertEquals(want, joinTicks(dir.resolve(run.getKey()), run.getValue()),
+                assertEquals(want, joinTicks(dir.resolve(run.getKey()), run.getValue(), carrier),
                         "each login's tick its rank among its kind in the batch's shuffle " + expected + ", " + run.getKey() + " seats");
             }
             Set<String> seats = new HashSet<>();

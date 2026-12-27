@@ -26,6 +26,8 @@ struct Scripted {
     exclusive: bool,
     digesting: bool,
     wrote: BTreeMap<i32, i64>,
+    links: BTreeMap<i32, Vec<u8>>,
+    links_closed: Vec<i32>,
     calls: Vec<String>,
     refuse: Option<String>,
 }
@@ -33,6 +35,10 @@ struct Scripted {
 impl Scripted {
     fn env(&self, key: &str) -> &str {
         self.environment.get(key).map(String::as_str).unwrap_or("null")
+    }
+
+    fn link(&mut self, ordinal: i32) -> Call<&mut Vec<u8>> {
+        self.links.get_mut(&ordinal).ok_or_else(|| format!("java.lang.IllegalStateException: no memory link {ordinal}"))
     }
 }
 
@@ -60,6 +66,8 @@ impl Target for Scripted {
         self.exclusive = false;
         self.digesting = false;
         self.wrote.clear();
+        self.links.clear();
+        self.links_closed.clear();
         Ok(())
     }
 
@@ -155,6 +163,42 @@ impl Target for Scripted {
         Ok(format!("{}/embedded{}.log", self.env("log_dir"), self.starts))
     }
 
+    fn link_open(&mut self) -> Call<i32> {
+        let ordinal = 40 + self.links.len() as i32;
+        self.links.insert(ordinal, Vec::new());
+        Ok(ordinal)
+    }
+
+    fn link_write(&mut self, ordinal: i32, bytes: &[u8]) -> Call<()> {
+        self.link(ordinal)?.extend(bytes.iter().rev());
+        Ok(())
+    }
+
+    fn link_read(&mut self, ordinal: i32) -> Call<Option<Vec<u8>>> {
+        let closed = self.links_closed.contains(&ordinal);
+        let l = self.link(ordinal)?;
+        if l.is_empty() && closed {
+            return Ok(None);
+        }
+        Ok(Some(std::mem::take(l)))
+    }
+
+    fn link_close(&mut self, ordinal: i32) -> Call<()> {
+        self.link(ordinal)?;
+        self.links_closed.push(ordinal);
+        Ok(())
+    }
+
+    fn link_fences(&mut self, ordinal: i32) -> Call<[i64; 3]> {
+        let closed = self.links_closed.contains(&ordinal);
+        let size = self.link(ordinal)?.len() as i64;
+        Ok([i64::from(ordinal), size, i64::from(closed)])
+    }
+
+    fn link_token(&mut self, username: &str, token: &str) -> Call<bool> {
+        Ok(username == "alice" && token.encode_utf16().count() == 20)
+    }
+
     fn stop(&mut self) -> Call<()> {
         self.calls.push("stop".to_string());
         Ok(())
@@ -199,7 +243,7 @@ fn the_loop_answers_the_recorded_requests_as_the_java_host_did() {
 #[test]
 fn the_recorded_conversation_makes_every_request_of_the_protocol() {
     let asked: Vec<u8> = frames(REQUESTS).iter().map(|f| f[0]).collect();
-    for op in opcode::DESCRIBE..=opcode::CLOSE {
+    for op in opcode::DESCRIBE..=opcode::LINK_TOKEN {
         assert!(asked.contains(&op), "no {} in the vectors", opcode::name(op));
     }
     let statuses: Vec<u8> = frames(ANSWERS).iter().map(|f| f[0]).collect();

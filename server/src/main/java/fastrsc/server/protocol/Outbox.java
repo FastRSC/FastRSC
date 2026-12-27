@@ -76,6 +76,11 @@ public final class Outbox {
         this.generator = generator;
     }
 
+    /** What writes its frames now. */
+    public Generator generator() {
+        return generator;
+    }
+
     /**
      * The longest frame, opcode and payload, the client's read buffer holds ({@code ClientProfile.maxPacketLength}); no
      * bound until {@link #bound}. A frame past it is never sent, a deliberate deviation (design §2, U258).

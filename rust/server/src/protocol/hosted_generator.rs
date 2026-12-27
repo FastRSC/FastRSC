@@ -413,6 +413,10 @@ impl Generator for HostedGenerator {
         true
     }
 
+    fn hosted_interests(&self) -> i32 {
+        self.interests
+    }
+
     fn write(&self, p: &Outbound, o: &mut Outbox) -> Result<bool, Fault> {
         match p {
             Outbound::WorldInfo(w) => {

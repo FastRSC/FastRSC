@@ -2485,7 +2485,10 @@
 :rust:cargoClippy	+	550.2
 :rust:cargoCoreTest	+	411.9
 :rust:cargoFmtCheck	+	8.5
-:rust:cargoServerTest	+	765.9
+:rust:cargoServerTestMain	+	870.0
+:rust:cargoServerTestVectors	+	575.0
+:rust:cargoTestServerMain	+	870.0
+:rust:cargoTestServerVectors	+	575.0
 :rust:cargoTest	+	0.0
 :rust:cargoToolsTest	+	545.1
 :rust:deploymentBinaries	+	852.0

@@ -102,6 +102,7 @@ fn a_live_heartbeat_is_on_the_metrics_endpoint() {
         "fastrsc_worlds_reaped_total",
         "fastrsc_bus_lag_messages",
         "fastrsc_bus_lag_seconds",
+        "fastrsc_bus_backlog_bytes",
     ] {
         assert!(text.contains(&format!("{series}{label} ")), "{series} in\n{text}");
     }

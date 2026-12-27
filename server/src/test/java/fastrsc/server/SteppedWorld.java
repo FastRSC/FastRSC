@@ -38,7 +38,8 @@ import java.util.TreeMap;
 
 /**
  * A world of the data root's {@code uranium.conf} stepped tick by tick in lockstep, its players either custom clients on
- * sockets or seats of one in-memory hosted engine link (docs/hosted-engine.md), each kind sending the same commands
+ * sockets or seats of one hosted engine link (docs/hosted-engine.md), in memory or on the Unix socket of
+ * {@code hosted_engine_socket} by its {@link Carrier}, each kind sending the same commands
  * through its own path. Each step keeps what the world did: the PID order the tick ran under, the players whose packets
  * it handled in the order it handled them (the world's inbound log, read as the game thread wrote it), its digest, and
  * each socket's bytes of the tick. Needs {@code -Dfastrsc.dataRoot}.
@@ -56,6 +57,14 @@ final class SteppedWorld implements AutoCloseable {
     /** A character to make before the boot. */
     record Character(String name, int x, int y) {}
 
+    /**
+     * What carries the engine's link: memory, as the recorder and the replay host it, or the world's
+     * {@code hosted_engine_socket}, as an engine in a process of its own reaches it. Both carry the same bytes.
+     */
+    enum Carrier {
+        MEMORY, SOCKET
+    }
+
     /** A packet the world handled: its player's name, opcode, inbound-log flags and payload as the log keeps it. */
     record Handled(String name, int opcode, int flags, byte[] payload) {}
 
@@ -64,7 +73,15 @@ final class SteppedWorld implements AutoCloseable {
 
     final GameServer server;
     final Database.Config database;
+    final Carrier carrier;
     private int link;
+    /** On the socket: the link's connection, what it read, the bytes written to it, and its TICK frames read. */
+    private java.nio.channels.SocketChannel channel;
+    private final ByteArrayOutputStream socketIn = new ByteArrayOutputStream();
+    private long socketWritten;
+    private long socketBase;
+    private int socketTicks;
+    private final Path socketDir;
     private final Map<String, Client> clients = new LinkedHashMap<>();
     private final EngineFrames.Out entries = new EngineFrames.Out();
     private int entryCount;
@@ -79,18 +96,126 @@ final class SteppedWorld implements AutoCloseable {
     /** The controls the link wrote, {@code kind seat code} each, oldest first, until {@link #controls} takes them. */
     private final List<String> controls = new ArrayList<>();
 
-    private SteppedWorld(GameServer server, Database.Config database) throws Exception {
+    private SteppedWorld(GameServer server, Database.Config database, Carrier carrier, Path socketDir) throws Exception {
         this.server = server;
         this.database = database;
+        this.carrier = carrier;
+        this.socketDir = socketDir;
         server.call(() -> {
             server.world().inbound = new InboundLog(INBOUND_RING, null);
             return null;
         }, TIMEOUT_MS);
         nextOrder = server.call(() -> server.world().pid.order().clone(), TIMEOUT_MS);
         // The link opens first and says HELLO, whatever kinds the players are, so every player's connection has the
-        // same accept ordinal in every run of a scenario.
-        link = server.engineOpen();
-        server.engineWrite(link, EngineFrames.frame(EngineFrames.HELLO, new EngineFrames.Out().u16(EngineFrames.PROTOCOL).toByteArray()));
+        // same accept ordinal in every run of a scenario. A link on the socket takes none: the one it would have is taken
+        // and let go, so that the players' are the same on either carrier.
+        if (carrier == Carrier.SOCKET) {
+            server.engineClose(server.engineOpen());
+        }
+        openLink();
+    }
+
+    /** The engine's link opened on the carrier and greeted. */
+    private void openLink() throws IOException {
+        wire = new fastrsc.server.net.HostedWire.EngineEnd();
+        if (carrier == Carrier.MEMORY) {
+            link = server.engineOpen();
+        } else {
+            channel = java.nio.channels.SocketChannel.open(java.net.StandardProtocolFamily.UNIX);
+            channel.connect(java.net.UnixDomainSocketAddress.of(socketDir.resolve(SOCKET)));
+            java.nio.channels.SocketChannel ch = channel;
+            synchronized (socketIn) {
+                socketIn.reset();
+                socketTicks = 0;
+                socketBase = server.engineLinksRead();
+                socketWritten = 0;
+            }
+            Thread.ofVirtual().start(() -> {
+                java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(1 << 16);
+                try {
+                    while (ch.read(buf.clear()) >= 0) {
+                        synchronized (socketIn) {
+                            socketIn.write(buf.array(), 0, buf.position());
+                            socketIn.notifyAll();
+                        }
+                    }
+                } catch (IOException e) {
+                    // closed
+                }
+            });
+        }
+        linkWrite(wire.write(EngineFrames.frame(EngineFrames.HELLO, new EngineFrames.Out().u16(EngineFrames.PROTOCOL).toByteArray())));
+    }
+
+    /** The socket's file in the world's socket directory. */
+    private static final String SOCKET = "engine.sock";
+
+    /** The engine's bytes on the link. */
+    private void linkWrite(byte[] b) {
+        if (carrier == Carrier.MEMORY) {
+            server.engineWrite(link, b);
+            return;
+        }
+        try {
+            java.nio.ByteBuffer bb = java.nio.ByteBuffer.wrap(b);
+            while (bb.hasRemaining()) {
+                channel.write(bb);
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        socketWritten += b.length;
+    }
+
+    /**
+     * What the link wrote in the tick just run, fed to the wire: in memory all of it at once; on the socket, until its
+     * TICK frame of the tick came.
+     */
+    private byte[] linkRead() throws InterruptedException {
+        ByteArrayOutputStream read = new ByteArrayOutputStream();
+        java.util.function.Consumer<EngineFrames.Frame> take = f -> fromEngine.writeBytes(EngineFrames.frame(f.type(), f.body()));
+        if (carrier == Carrier.MEMORY) {
+            byte[] engine;
+            while ((engine = server.engineRead(link)) != null && engine.length > 0) {
+                wire.feed(engine, 0, engine.length, take);
+                read.writeBytes(engine);
+            }
+            return read.toByteArray();
+        }
+        int want = ++socketTicks;
+        int[] ticks = {want - 1};
+        long deadline = System.nanoTime() + TIMEOUT_MS * 1_000_000;
+        synchronized (socketIn) {
+            while (ticks[0] < want) {
+                byte[] b = socketIn.toByteArray();
+                socketIn.reset();
+                read.writeBytes(b);
+                wire.feed(b, 0, b.length, f -> {
+                    take.accept(f);
+                    if (f.type() == EngineFrames.TICK) {
+                        ticks[0]++;
+                    }
+                });
+                if (ticks[0] < want) {
+                    long left = (deadline - System.nanoTime()) / 1_000_000;
+                    assertTrue(left > 0, "the link's TICK frame of the tick on the socket within " + TIMEOUT_MS + " ms");
+                    socketIn.wait(left);
+                }
+            }
+        }
+        return read.toByteArray();
+    }
+
+    /** On the socket, every byte written to the link read by the world: what a stepped host waits for before a tick. */
+    private void linkDelivered() throws InterruptedException {
+        if (carrier == Carrier.MEMORY) {
+            return;
+        }
+        long deadline = System.nanoTime() + TIMEOUT_MS * 1_000_000;
+        while (server.engineLinksRead() - socketBase < socketWritten) {
+            assertTrue(System.nanoTime() < deadline, "the world read the link's " + socketWritten + " bytes within " + TIMEOUT_MS + " ms");
+            Thread.sleep(1);
+        }
     }
 
     /**
@@ -98,6 +223,12 @@ final class SteppedWorld implements AutoCloseable {
      * {@code characters}, each with a hosted token kept.
      */
     static SteppedWorld boot(Path dir, long seed, Map<String, String> overrides, List<Character> characters) throws Exception {
+        return boot(dir, seed, overrides, characters, Carrier.MEMORY);
+    }
+
+    /** {@link #boot}, the engine's link on {@code carrier}. */
+    static SteppedWorld boot(Path dir, long seed, Map<String, String> overrides, List<Character> characters, Carrier carrier)
+            throws Exception {
         Path dataRoot = TestWorld.dataRoot();
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
@@ -111,16 +242,16 @@ final class SteppedWorld implements AutoCloseable {
                         skills.minLevels().clone(), skills.newXp())).join();
             }
         }
-        return boot(dir, seed, overrides, characters, database, true);
+        return boot(dir, seed, overrides, characters, database, true, carrier);
     }
 
     /** {@link #boot}, on {@code database}, which holds the characters and tokens of a world that stopped: a restart. */
     static SteppedWorld restart(Path dir, long seed, Map<String, String> overrides, Database.Config database) throws Exception {
-        return boot(dir, seed, overrides, List.of(), database, false);
+        return boot(dir, seed, overrides, List.of(), database, false, Carrier.MEMORY);
     }
 
     private static SteppedWorld boot(Path dir, long seed, Map<String, String> overrides, List<Character> characters, Database.Config database,
-            boolean tokens) throws Exception {
+            boolean tokens, Carrier carrier) throws Exception {
         Path dataRoot = TestWorld.dataRoot();
         String conf = "uranium.conf";
         Map<String, String> all = new TreeMap<>(Map.of("store_host", TestPostgres.host(), "store_database", TestPostgres.name(database),
@@ -128,11 +259,16 @@ final class SteppedWorld implements AutoCloseable {
                 "boot_seed", Long.toString(seed), "clock_origin", Long.toString(CLOCK_ORIGIN), "max_players_per_ip", "2000"));
         // A run outlasts the idle alert's five minutes of game time: nobody is logged out for standing still.
         all.put("idle_timer", "0");
+        // A Unix socket's path is held to about a hundred bytes: the socket's directory is a short one of its own.
+        Path socketDir = carrier == Carrier.SOCKET ? java.nio.file.Files.createTempDirectory("sw") : null;
+        if (socketDir != null) {
+            all.put("hosted_engine_socket", socketDir.resolve(SOCKET).toString());
+        }
         all.putAll(overrides);
         GameServer server = GameServer.boot(WorldHost.onItsOwn(), dataRoot, conf, all, dir.resolve("logs"));
         SteppedWorld w;
         try {
-            w = new SteppedWorld(server, database);
+            w = new SteppedWorld(server, database, carrier, socketDir);
             for (Character c : tokens ? characters : List.<Character>of()) {
                 assertTrue(server.hostedToken(c.name(), token(c.name())), "a token for " + c.name());
             }
@@ -449,13 +585,16 @@ final class SteppedWorld implements AutoCloseable {
      * clients gone here, their players left in the world as the lost link left them.
      */
     void loseLink() throws Exception {
-        server.engineClose(link);
+        if (carrier == Carrier.MEMORY) {
+            server.engineClose(link);
+        } else {
+            channel.close();
+        }
         clients.values().removeIf(Client::hosted);
         entries.reset();
         entryCount = 0;
         fromEngine.reset();
-        link = server.engineOpen();
-        server.engineWrite(link, EngineFrames.frame(EngineFrames.HELLO, new EngineFrames.Out().u16(EngineFrames.PROTOCOL).toByteArray()));
+        openLink();
     }
 
     /** The controls the link wrote since the last call, {@code "OPENED 3 64"} each: kind, seat, code. */
@@ -468,7 +607,7 @@ final class SteppedWorld implements AutoCloseable {
     private void writeCommands(byte[] entry, int count) {
         byte[] frame = EngineFrames.frame(EngineFrames.COMMANDS, new EngineFrames.Out().u16(1).u32(1).u32(count).bytes(entry, 0, entry.length)
                 .toByteArray());
-        server.engineWrite(link, frame);
+        linkWrite(wire.write(frame));
     }
 
     private void command(Seat s, int kind, EngineFrames.Out fields) {
@@ -563,7 +702,10 @@ final class SteppedWorld implements AutoCloseable {
 
     private record After(int[] order, Map<Integer, String> slots, byte[] inbound) {}
 
-    /** What the link wrote that is not yet a whole frame. */
+    /** The engine's end of the link's wire: its frames written, the world's read back. */
+    private fastrsc.server.net.HostedWire.EngineEnd wire;
+
+    /** The frames the link wrote, read off its wire, that the tick's records have not taken. */
     private final ByteArrayOutputStream fromEngine = new ByteArrayOutputStream();
 
     /** Each seat's records of the TICK frames the link wrote in the tick. */
@@ -621,19 +763,14 @@ final class SteppedWorld implements AutoCloseable {
                 c.delivered = c.written;
             }
         }
+        linkDelivered();
         int[] order = nextOrder;
         assertTrue(server.tickOnce(TIMEOUT_MS), "the tick ran");
         for (SocketClient c : sockets()) {
             long[] f = server.fences(c.socket.getLocalPort());
             c.segment(f[1]);
         }
-        byte[] engine;
-        ByteArrayOutputStream read = new ByteArrayOutputStream();
-        while ((engine = server.engineRead(link)) != null && engine.length > 0) {
-            fromEngine.write(engine);
-            read.write(engine);
-        }
-        linkBytes.add(read.toByteArray());
+        linkBytes.add(linkRead());
         seatRecords();
         After after = server.call(() -> {
             byte[] in = server.world().inbound.ringBytes();
@@ -751,6 +888,13 @@ final class SteppedWorld implements AutoCloseable {
         for (SocketClient c : sockets()) {
             c.socket.close();
         }
+        if (channel != null) {
+            channel.close();
+        }
         server.close();
+        if (socketDir != null) {
+            java.nio.file.Files.deleteIfExists(socketDir.resolve(SOCKET));
+            java.nio.file.Files.deleteIfExists(socketDir);
+        }
     }
 }

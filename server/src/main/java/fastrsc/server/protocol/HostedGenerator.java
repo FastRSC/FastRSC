@@ -279,6 +279,11 @@ public final class HostedGenerator implements Generator {
         this.interests = interests;
     }
 
+    /** What its seat's bot cares about. */
+    public int interests() {
+        return interests;
+    }
+
     /** Its kind for {@code p}, or -1 for a record a hosted bot is not sent, or one of an interest its bot has not. */
     @Override
     public int opcode(Outbound p) {

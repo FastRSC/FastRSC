@@ -65,6 +65,13 @@ public final class EngineLinks implements AutoCloseable {
             if (state == EngineFrames.STATE_RUNNING) {
                 return "";
             }
+            Hold h = hold(state, end, code, why);
+            if (h != null) {
+                return waiting(h, state, end, code);
+            }
+            if (banned(state, end, code)) {
+                return "Banned";
+            }
             if (state == EngineFrames.STATE_FAULTED) {
                 return fault(why);
             }
@@ -74,6 +81,82 @@ public final class EngineLinks implements AutoCloseable {
                 // Let go of where its leaving's logout was refused (a fight) or unanswered: the character stays a while.
                 case EngineFrames.END_DETACHED -> "Logout refused: stays until it can log out";
                 default -> why;
+            };
+        }
+
+        /** What a waiting bot waits for ({@code fastrsc_engine_link::Hold}, docs/hosted-engine.md §12.5). */
+        public enum Hold {
+            /** Its world is full: a slot freeing lets it in. */
+            FULL,
+            /** Its user has their online limit's characters in: one of theirs leaving lets it in. */
+            LIMIT,
+            /** The server's own trouble, or one that passes: it tries again after a while. */
+            AGAIN,
+            /** The game logged it out idle: it starts again once a back-off its row keeps has passed. */
+            IDLE
+        }
+
+        /**
+         * What holds back a bot of this STATUS, which waits to log in again rather than stops
+         * ({@code fastrsc_engine_link::hold}); null where it stops for good (its owner's stop, its script's logout, end or
+         * fault, a ban, a kick) or runs. A refusal as members only is its world's conf at fault: every hosted bot's world
+         * is a members' world.
+         */
+        public static Hold hold(int state, int end, int code, String why) {
+            if (state == EngineFrames.STATE_FAULTED) {
+                return engineFault(why) ? Hold.AGAIN : null;
+            }
+            if (state != EngineFrames.STATE_STOPPED) {
+                return null;
+            }
+            return switch (end) {
+                case EngineFrames.END_CLOSED -> switch (code) {
+                    case 1, 5, 6 -> null;
+                    case 2 -> Hold.IDLE;
+                    default -> Hold.AGAIN;
+                };
+                case EngineFrames.END_REFUSED -> switch (code) {
+                    case 11, 12 -> null;
+                    case 14 -> Hold.FULL;
+                    case 6 -> Hold.LIMIT;
+                    default -> Hold.AGAIN;
+                };
+                default -> null;
+            };
+        }
+
+        /** Whether a fault, {@code tick N: why} or the engine's words for a program, is the engine's own. */
+        static boolean engineFault(String why) {
+            java.util.regex.Matcher m = TICK.matcher(why);
+            String s = m.lookingAt() ? why.substring(m.end()) : why;
+            return s.startsWith("engine error") || s.startsWith("a record not read") || s.startsWith("its program does not load");
+        }
+
+        /** Whether a bot of this STATUS is banned. */
+        static boolean banned(int state, int end, int code) {
+            return state == EngineFrames.STATE_STOPPED && (end == EngineFrames.END_CLOSED && code == 6
+                    || end == EngineFrames.END_REFUSED && (code == 11 || code == 12));
+        }
+
+        /** A waiting bot's state as its owner reads it. */
+        private static String waiting(Hold h, int state, int end, int code) {
+            return switch (h) {
+                case FULL -> "Waiting: world full";
+                case LIMIT -> "Waiting: online limit";
+                case AGAIN -> {
+                    if (state == EngineFrames.STATE_FAULTED) {
+                        yield "Waiting: engine error";
+                    } else if (end == EngineFrames.END_REFUSED && code == 4) {
+                        yield "Waiting: character in use";
+                    } else if (end == EngineFrames.END_REFUSED && code == 15) {
+                        yield "Waiting: server fault";
+                    } else if (end == EngineFrames.END_CLOSED && (code == EngineFrames.CLOSED_SERVER_STOP
+                            || code == EngineFrames.CLOSED_SERVER_RESTART) || end == EngineFrames.END_REFUSED && code == 24) {
+                        yield "Waiting: world restarting";
+                    }
+                    yield "Reconnecting";
+                }
+                case IDLE -> "Waiting: idle";
             };
         }
 
@@ -176,10 +259,21 @@ public final class EngineLinks implements AutoCloseable {
     /** What keeps {@link #wanted}, started as the hub listens or at the first HELLO; null for none. */
     private Supplier<AutoCloseable> wantedBy;
     private AutoCloseable keeper;
+    /** The bytes every link has read from its engine, together. */
+    private final java.util.concurrent.atomic.AtomicLong read = new java.util.concurrent.atomic.AtomicLong();
 
     public EngineLinks(Consumer<String> log) {
         this.log = log;
         this.watch = new BotWatch(log);
+    }
+
+    /** The bytes every link has read from its engine so far, together: what a host that steps the world waits for. */
+    public long bytesRead() {
+        return read.get();
+    }
+
+    void read(int n) {
+        read.addAndGet(n);
     }
 
     /** The worlds' hosted bots as their owners watch them. */
@@ -252,11 +346,11 @@ public final class EngineLinks implements AutoCloseable {
     }
 
     /**
-     * A link whose frames go to {@code peer}, served every world attached when its HELLO comes, or world {@code only}
-     * alone where it is not -1; {@code ordinal} its number, or -1 for the hub's next.
+     * A trusted link ({@code grant}) whose bytes go to {@code peer}, served every world attached when its HELLO comes, or
+     * world {@code only} alone where it is not -1; {@code ordinal} its number, or -1 for the hub's next.
      */
-    public synchronized EngineLink open(EngineLink.Peer peer, int only, int ordinal) {
-        EngineLink l = new EngineLink(this, peer, only, ordinal >= 0 ? ordinal : nextOrdinal++);
+    public synchronized EngineLink open(HostedWire.Trusted grant, EngineLink.Peer peer, int only, int ordinal) {
+        EngineLink l = new EngineLink(this, grant, peer, only, ordinal >= 0 ? ordinal : nextOrdinal++);
         links.add(l);
         return l;
     }
@@ -429,6 +523,15 @@ public final class EngineLinks implements AutoCloseable {
      */
     synchronized String seatAddress(int world, String token) {
         return addresses.getOrDefault(world, Map.of()).getOrDefault(token, "");
+    }
+
+    /** World {@code world}'s {@code idle_timer}, in ms, as its hooks say; {@code fallback} where it is not attached. */
+    public long idleMs(int world, long fallback) {
+        EngineWorld w;
+        synchronized (this) {
+            w = worlds.get(world);
+        }
+        return w == null ? fallback : w.hooks.idleMs();
     }
 
     /** Whether a link welcomed and open serves world {@code world}. */

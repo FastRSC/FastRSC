@@ -63,15 +63,18 @@ tasks.test {
     useJUnitPlatform()
     maxHeapSize = "512m"
     // DeviationsTest reads the register, its rendering and the notes that cite it (the design notes, -Pfastrsc.docs), and
-    // every module's sources for their markers.
+    // every module's sources for their markers; TrustedGrantTest the Java and Rust sources, the engine's among them, for
+    // the hosted link's grant.
     systemProperty("repo.root", rootProject.projectDir.path)
     TestInputs.within(this, "fastrsc.docs", rootProject.file("docs"))
     inputs.file(template)
     inputs.files(rootProject.fileTree(rootProject.projectDir) {
-        include("**/src/main/java/**/*.java", "**/src/test/java/**/*.java", "rust/**/*.rs")
+        include("**/src/main/java/**/*.java", "**/src/test/java/**/*.java", "**/src/testFixtures/java/**/*.java", "rust/**/*.rs",
+            "bot-lang-rs/**/*.rs")
         // Build outputs, the website's among them (web/frontend/target: Node.js and the renderer's copied sources), and
         // the Rust port's vendored crates.
-        exclude("**/build/**", "**/target/**", "**/node_modules/**", ".worktrees/**", "tools/deviations/**", "rust/vendor/**")
+        exclude("**/build/**", "**/target/**", "**/node_modules/**", ".worktrees/**", "tools/deviations/**", "rust/vendor/**",
+            "bot-lang-rs/vendor/**")
     })
     val classes: FileCollection = scanned
     inputs.files(classes).withPropertyName("checkResultClasses")

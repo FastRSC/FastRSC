@@ -1169,6 +1169,9 @@ impl GameWorld {
     /// The tick's end: the count moves on, and the arenas take back what nothing holds ([`super::arena`]).
     pub fn advance_tick(&mut self) {
         self.tick += 1;
+        if let Some(b) = &self.bot_transport {
+            b.at_tick(self.tick);
+        }
         self.sweep();
     }
 

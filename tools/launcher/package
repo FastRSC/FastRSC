@@ -13,10 +13,11 @@
 #   tools/launcher/package runtime [<target>...]    the targets' runtimes alone (all six when none is named)
 #   tools/launcher/package cli [<target>...]        fastrsc-cli's archives of the targets (all six when none is named;
 #                                                   on macOS the macOS ones)
+#   tools/launcher/package bots [<target>...]       fastrsc-bots' archives of the targets, as `cli`
 #
 #   $NATIVE_GUI  a folder of the window's builds (tools/launcher/gui-build): fastrsc-gui-<target> (.exe on Windows)
 #   $NATIVE_CLI  a folder of the native fastrsc-cli builds (tools/launcher/cli-build): fastrsc-cli-<target> (.exe), for
-#                `cli`
+#                `cli`, and of fastrsc-bots' (cli-build --bots): fastrsc-bots-<target> (.exe), for `bots`
 #   $VERSION     the release's version (x.y.z), which the macOS app's Info.plist says; none for a build of no release
 #   $NO_RUNTIME  set to anything, no runtime is built (a check of the packages alone)
 #   $OUT    where the packages go (launcher-gui-rs/target/dist)
@@ -33,6 +34,9 @@
 # and with `cli`:
 #   fastrsc-cli-<target>.<tar.gz|zip>       fastrsc-cli alone: in a tar.gz on Linux and macOS, fastrsc-cli.exe in a zip
 #                                         on Windows
+# and with `bots`:
+#   fastrsc-bots-<target>.zip             fastrsc-bots alone (fastrsc-bots.exe on Windows), in a zip on every system,
+#                                         which the launcher unpacks as it does a client's (docs/launcher.md §6.6)
 #
 # The runtime is jlinked by a Linux JDK 27 from the target's own jmods, which jlink links for any system. Every macOS
 # Mach-O file and the app are signed ad hoc by rcodesign: Apple Silicon runs no unsigned code. There is no paid
@@ -55,6 +59,8 @@ NAME=FastRSC
 GUI=fastrsc-gui
 # The headless launcher, a download of its own.
 CLI=fastrsc-cli
+# The bot engine on a player's machine, which the launcher installs as it installs a client.
+BOTS=fastrsc-bots
 
 TEMURIN=https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4
 # name, url, sha256: Temurin 27.0.1.1+4 (the host JDK that runs jlink, and each target's jmods); Zulu 27.0.1.1+4 for
@@ -312,8 +318,22 @@ cli() {
   esac
 }
 
+# fastrsc-bots of target $1 in its zip.
+bots() {
+  local target=$1 work exe=
+  work=$OUT/$target/bots
+  rm -rf "$work" && mkdir -p "$work"
+  rm -f "$OUT/$BOTS-$target".*
+  [[ $target == windows-* ]] && exe=.exe
+  native "$BOTS" "$target" "${NATIVE_CLI:-}" "$work/$BOTS$exe"
+  normalize "$work"
+  zip_tree "$OUT/$BOTS-$target.zip" "$work" .
+}
+
 ALL=(linux-x64 linux-arm64 windows-x64 windows-arm64 macos-arm64 macos-x64)
-if [[ ${1:-} == cli ]]; then
+if [[ ${1:-} == cli || ${1:-} == bots ]]; then
+  archive=$1 program=$CLI
+  [[ $archive == bots ]] && program=$BOTS
   shift
   targets=("$@")
   case $(uname -s) in
@@ -321,13 +341,13 @@ if [[ ${1:-} == cli ]]; then
     Darwin)
       [[ ${#targets[@]} -eq 0 ]] && targets=(macos-arm64 macos-x64)
       for t in "${targets[@]}"; do
-        [[ $t == macos-* ]] || { say "$t's fastrsc-cli archive is put together on Linux"; exit 2; }
+        [[ $t == macos-* ]] || { say "$t's $program archive is put together on Linux"; exit 2; }
       done
       ;;
-    *) say "fastrsc-cli's archives are put together on Linux or macOS"; exit 2 ;;
+    *) say "$program's archives are put together on Linux or macOS"; exit 2 ;;
   esac
   for t in "${targets[@]}"; do
-    case " ${ALL[*]} " in *" $t "*) cli "$t" ;; *) say "unknown target $t"; exit 2 ;; esac
+    case " ${ALL[*]} " in *" $t "*) "$archive" "$t" ;; *) say "unknown target $t"; exit 2 ;; esac
   done
   exit 0
 fi

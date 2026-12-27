@@ -29,6 +29,17 @@ public final class SessionTokens {
         BROWSER
     }
 
+    /**
+     * What a token opens, and whose it is: its user's number, 0 where none is kept. A hosted-family channel's held OPEN
+     * waits as its user's (D-hosted-family).
+     */
+    public record Opens(Kind kind, long user) {
+
+        public static Opens of(Kind kind) {
+            return new Opens(kind, 0);
+        }
+    }
+
     private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
     private SessionTokens() {}

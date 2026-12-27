@@ -243,10 +243,13 @@ class IpSanctionsAcrossWorldsLiveTest {
         }
     }
 
-    /** The connections of this test's database waiting on a lock. */
-    private static int lockWaits(Database db) {
-        return Integer.parseInt(query(db, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()"
-                + " AND wait_event_type = 'Lock'").getFirst());
+    /**
+     * The connections of this test's database waiting on a lock that backend {@code pid} holds: only the changes held, as
+     * the worlds' own writes wait on each other's locks too (the bus's head, a world's row).
+     */
+    private static List<Integer> blockedBy(Database db, int pid) {
+        return query(db, "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND " + pid
+                + " = ANY (pg_blocking_pids(pid))").stream().map(Integer::parseInt).toList();
     }
 
     private interface Issue {
@@ -261,9 +264,14 @@ class IpSanctionsAcrossWorldsLiveTest {
     private static void inOrder(Database db, Issue first, Issue second) throws Exception {
         java.util.concurrent.CountDownLatch held = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        int[] holder = {0};
         CompletableFuture<Void> hold = CompletableFuture.runAsync(() -> db.tx(c -> {
             try (Statement st = c.createStatement()) {
                 st.executeQuery("SELECT version FROM ip_sanction_versions WHERE kind = 'ban' FOR UPDATE").close();
+                try (ResultSet rs = st.executeQuery("SELECT pg_backend_pid()")) {
+                    rs.next();
+                    holder[0] = rs.getInt(1);
+                }
             }
             held.countDown();
             try {
@@ -275,11 +283,11 @@ class IpSanctionsAcrossWorldsLiveTest {
         }));
         held.await();
         try {
-            int waits = lockWaits(db);
             first.run();
-            ContentLiveWorld.waitFor(() -> lockWaits(db) > waits, "the first change waiting behind the hold");
+            ContentLiveWorld.waitFor(() -> !blockedBy(db, holder[0]).isEmpty(), "the first change waiting behind the hold");
+            int firstPid = blockedBy(db, holder[0]).getFirst();
             second.run();
-            ContentLiveWorld.waitFor(() -> lockWaits(db) > waits + 1, "the second change waiting behind the first");
+            ContentLiveWorld.waitFor(() -> !blockedBy(db, firstPid).isEmpty(), "the second change waiting behind the first");
         } finally {
             release.countDown();
         }

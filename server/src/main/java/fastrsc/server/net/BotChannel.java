@@ -43,6 +43,9 @@ final class BotChannel implements Connection {
         /** Channel {@code id}'s open answered: OPENED's status, the family's code, and how long to wait before another. */
         void opened(BotTransport.World w, int id, int status, int code, int retryAfterMs);
 
+        /** Channel {@code id}'s open held in {@code w}'s queue for a slot, its OPENED to come ({@link BotWire#HELD}). */
+        void held(BotTransport.World w, int id);
+
         /** {@code c}'s bytes, written by its world, for channel {@code id}. Under {@code c}. */
         void data(BotChannel c, int id, byte[] b, int off, int len);
 
@@ -87,15 +90,29 @@ final class BotChannel implements Connection {
         /** Taken up by an OPEN on a link, the world asked to send the full login state: writes dropped until it has. */
         REATTACHING,
         /** Ended: the world told. */
-        ENDED
+        ENDED,
+        /**
+         * A hosted-family channel whose OPEN found its world full: its login's connection gone, the OPEN unanswered and its
+         * id the link's, waiting in its world's queue for a slot (D-hosted-family).
+         */
+        HELD
     }
+
+    /** What a hosted-family channel's OPEN asked for, which a held one logs in with again; {@code user} its link's. */
+    record Asked(String username, String token, long uid, int interests, long user) {}
+
+    /** The login's answer for a full world ({@code Logins.WORLD_IS_FULL}). */
+    private static final int WORLD_IS_FULL = 14;
 
     private final BotTransport transport;
     final BotTransport.World world;
     private final int ordinal;
     /** The version OPEN named, whose family the channel carries. */
     final int version;
+    /** Its player's family: the custom client's for a hosted-family channel. */
     private final fastrsc.server.protocol.ClientProfile.Family family;
+    /** Whether it is a hosted-family channel ({@link HostedFamily}): a deliberate deviation (design §2, D-hosted-family). */
+    final boolean hosted;
     final String host;
     final boolean tls;
     final String client;
@@ -129,17 +146,41 @@ final class BotChannel implements Connection {
     /** Whether the transport's count of the host's channels still holds this one. */
     final java.util.concurrent.atomic.AtomicBoolean counted = new java.util.concurrent.atomic.AtomicBoolean(true);
 
+    /** A hosted-family channel's messages coming in, under this. */
+    private final HostedFamily.Reader messages;
+    /** What the world wrote a hosted-family channel since its last SEAT, under this. */
+    private final EngineFrames.Out records;
+    /** What its bot cares about, as OPEN and INTEREST set it, and what its records were last written for. */
+    private volatile int interests;
+    private int applied;
+    private int closingFor;
+    private final int[] self = new int[4];
+
     private volatile boolean joined;
     private volatile boolean closing;
     private volatile boolean closed;
     private volatile String player;
+    /** A hosted-family channel's OPEN, which a full world holds and opens again; under this. */
+    private Asked asked;
+    /** The number it waits as in its world's queue, from the first time its OPEN found the world full; 0 for none. */
+    long waiter;
 
     BotChannel(BotTransport.World world, int ordinal, Carrier link, int id, String name, byte[] tokenHash, int version) {
+        this(world, ordinal, link, id, name, tokenHash, version, 0);
+    }
+
+    /** A channel of {@code version}, a hosted-family one caring about {@code interests}. */
+    BotChannel(BotTransport.World world, int ordinal, Carrier link, int id, String name, byte[] tokenHash, int version, int interests) {
         this.transport = world.transport();
         this.world = world;
         this.ordinal = ordinal;
         this.version = version;
-        this.family = fastrsc.server.protocol.ClientProfile.Family.of(version);
+        this.hosted = version == HostedFamily.VERSION;
+        this.family = hosted ? fastrsc.server.protocol.ClientProfile.Family.CUSTOM : fastrsc.server.protocol.ClientProfile.Family.of(version);
+        this.messages = hosted ? new HostedFamily.Reader() : null;
+        this.records = hosted ? new EngineFrames.Out() : null;
+        this.interests = interests;
+        this.applied = interests;
         this.link = link;
         this.id = id;
         this.host = link.host();
@@ -151,6 +192,70 @@ final class BotChannel implements Connection {
         this.map = link.map();
         this.upgrade = link.browser() || link.map() ? link.upgrade() : null;
         decoder.markCustom();
+    }
+
+    /** A hosted-family channel's OPEN, kept to log it in again should its world be full. */
+    synchronized void asked(Asked asked) {
+        this.asked = asked;
+    }
+
+    /** Whether it waits for a slot, its OPEN held. */
+    boolean held() {
+        return state == State.HELD;
+    }
+
+    /** What carries it while it is held; null once it is not. */
+    synchronized Carrier heldBy() {
+        return state == State.HELD ? link : null;
+    }
+
+    /**
+     * A held OPEN's slot come: a new channel for its id, a new connection of its world with the next ordinal, the carrier's
+     * in its place, its OPEN in flight again; this one ended. Null for one no longer held. Game thread.
+     */
+    synchronized BotChannel reopened() {
+        if (state != State.HELD || link == null || asked == null) {
+            return null;
+        }
+        Carrier carrier = link;
+        BotChannel c = new BotChannel(world, world.ordinals.getAsInt(), carrier, id, name, tokenHash, version, asked.interests());
+        c.asked(asked);
+        c.waiter = waiter;
+        waiter = 0;
+        link = null;
+        end();
+        carrier.openSent();
+        carrier.put(id, c);
+        return c;
+    }
+
+    /** The OPEN it was opened by. */
+    synchronized Asked opening() {
+        return asked;
+    }
+
+    /**
+     * A held OPEN answered at last with {@code status} and the login's {@code code}, its id the carrier's no more: in the
+     * link's own frames, as its world may be going. Any thread.
+     */
+    synchronized void letGo(int status, int code) {
+        if (state != State.HELD) {
+            return;
+        }
+        if (link != null) {
+            link.forget(id, this);
+            link.opened(null, id, status, BotTransport.code(version, code), 0);
+        }
+        link = null;
+        unwait();
+        end();
+    }
+
+    /** Waits for a slot no more, if it did. */
+    private void unwait() {
+        long n = waiter;
+        waiter = 0;
+        world.unhold(n);
     }
 
     /**
@@ -169,7 +274,7 @@ final class BotChannel implements Connection {
      * A DATA frame's bytes on {@code from}'s channel {@code channel}, the next of the channel's stream; false, and nothing
      * done, when the channel is still that one and not open. Link reader of {@code from}.
      */
-    synchronized boolean received(Carrier from, int channel, byte[] b) {
+    synchronized boolean received(Carrier from, int channel, byte[] b) throws BotWire.ProtocolException {
         if (link != from || id != channel) {
             // Taken over by a reattach or closed by the server since the reader looked it up: bytes crossing its CLOSED.
             return true;
@@ -177,8 +282,74 @@ final class BotChannel implements Connection {
         if (state != State.OPEN) {
             return false;
         }
-        feed(b, b.length);
+        if (hosted) {
+            messages.feed(b, this::message);
+        } else {
+            feed(b, b.length);
+        }
         return true;
+    }
+
+    /**
+     * One of a hosted-family channel's messages from its engine: a command, read once its player is in the world as a
+     * hosted seat's is, or its interests; any other type, the trusted extension's among them, the link's protocol error
+     * (docs/self-hosted-bots.md §3.4). A deliberate deviation (design §2, D-hosted-family).
+     */
+    private void message(int type, byte[] body) throws BotWire.ProtocolException {
+        switch (type) {
+            case HostedFamily.COMMAND -> {
+                if (body.length == 0) {
+                    throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "a hosted COMMAND with no command");
+                }
+                if (!joined || closing) {
+                    return;
+                }
+                byte[] fields = java.util.Arrays.copyOfRange(body, 1, body.length);
+                handled.addAndGet(body.length);
+                world.sink.accept(new NetEvent.Read(this, new Frame(body[0] & 0xFF, fields, body.length, true, fields.length, null, false,
+                        true)));
+            }
+            case HostedFamily.INTEREST -> {
+                if (body.length != 2) {
+                    throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "a hosted INTEREST of " + body.length + " bytes");
+                }
+                interests = ((body[0] & 0xFF) << 8) | (body[1] & 0xFF);
+            }
+            default -> throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "a hosted message of type " + type + " on a launcher link");
+        }
+    }
+
+    /**
+     * A hosted-family channel's tick, at its world's flush point on the game thread: its interests, changed since, applied
+     * to its records from the next tick on; then its SEAT, while its player is in the world or records wait.
+     */
+    synchronized void tickEnd(BotTransport.Hooks hooks) {
+        if (state != State.OPEN) {
+            return;
+        }
+        boolean in = hooks.self(this, self);
+        if (in && interests != applied) {
+            hooks.interests(this, interests);
+            applied = interests;
+        }
+        if (in || records.size() > 0) {
+            seat(hooks.tick(), in);
+        }
+    }
+
+    /** A hosted-family channel's RULES, first after its OPENED OK. Under the channel. */
+    private void rules(Carrier l, int id) {
+        if (hosted) {
+            byte[] m = HostedFamily.rules(Math.max(0, world.hooks.idleMs()));
+            l.data(this, id, m, 0, m.length);
+        }
+    }
+
+    private void seat(int tick, boolean in) {
+        byte[] m = HostedFamily.seat(tick, in ? EngineFrames.IN_WORLD | self[3] : 0, in ? self[0] : 0, in ? self[1] : 0, in ? self[2] : 0,
+                records.toByteArray(), records.size());
+        records.reset();
+        link.data(this, id, m, 0, m.length);
     }
 
     private void feed(byte[] b, int n) {
@@ -194,14 +365,16 @@ final class BotChannel implements Connection {
 
     /**
      * An OPEN of {@code family} with the session token {@code hash} as {@code to}'s channel {@code toId} takes the channel
-     * up, when its player has joined and is not leaving, the token is the one it opened with and the family its own: the
+     * up, when its player has joined and is not leaving, the token is the one it opened with and the family its own, a
+     * hosted-family channel's by a hosted-family OPEN alone, which gives its {@code interests}: the
      * old link, if still open, told it was taken over; the world asked to send the login state, after which OPENED
      * answers. False, and nothing done, otherwise. Link reader of {@code to}.
      */
-    boolean tryReattach(Carrier to, int toId, byte[] hash, fastrsc.server.protocol.ClientProfile.Family family) {
+    boolean tryReattach(Carrier to, int toId, byte[] hash, fastrsc.server.protocol.ClientProfile.Family family, boolean hostedFamily,
+            int interests) {
         synchronized (this) {
             if (!joined || closing || !(state == State.OPEN || state == State.DETACHED) || family != this.family
-                    || !java.security.MessageDigest.isEqual(hash, tokenHash)) {
+                    || hostedFamily != hosted || !java.security.MessageDigest.isEqual(hash, tokenHash)) {
                 return false;
             }
             to.openSent();
@@ -214,6 +387,11 @@ final class BotChannel implements Connection {
             link = to;
             id = toId;
             decoder.discardPartial();
+            if (hosted) {
+                messages.reset();
+                records.reset();
+                this.interests = interests;
+            }
         }
         world.hooks.reattach(this, ok -> reattached(to, toId, ok));
         return true;
@@ -228,6 +406,7 @@ final class BotChannel implements Connection {
         if (ok) {
             state = State.OPEN;
             to.opened(world, toId, BotWire.OK, successCode, 0);
+            rules(to, toId);
             transport.log.accept(to.label() + " channel " + toId + " reattached " + player);
         } else {
             // The player is leaving or gone: the open is refused as already logged in, which the client retries, and the
@@ -252,6 +431,11 @@ final class BotChannel implements Connection {
         switch (state) {
             case LOGIN -> {
                 from.openAnswered();
+                unwait();
+                end();
+            }
+            case HELD -> {
+                unwait();
                 end();
             }
             case OPEN -> {
@@ -344,7 +528,11 @@ final class BotChannel implements Connection {
             len--;
         }
         if (state == State.OPEN && len > 0) {
-            link.data(this, id, b, off, len);
+            if (hosted) {
+                records.bytes(b, off, len);
+            } else {
+                link.data(this, id, b, off, len);
+            }
         }
     }
 
@@ -356,10 +544,21 @@ final class BotChannel implements Connection {
     private void answered(int code) {
         Carrier l = link;
         l.openAnswered();
+        if (hosted && code == WORLD_IS_FULL && !map) {
+            // Held, not refused: its OPEN waits in its world's queue for a slot, its id the link's, and is answered once
+            // it is let in. A deliberate deviation (design §2, D-hosted-family).
+            transport.refund(host);
+            state = State.HELD;
+            world.hold(this, asked != null ? asked.user() : 0);
+            l.held(world, id);
+            return;
+        }
+        unwait();
         if (version > 204 ? (code & 0x40) != 0 : code == 0 || code == 1) {
             successCode = code;
             state = State.OPEN;
             l.opened(world, id, BotWire.OK, code, 0);
+            rules(l, id);
             return;
         }
         // 3, 5 and 7 are each family's own for a wrong password, a client to update and too many logins, but below 93,
@@ -394,16 +593,37 @@ final class BotChannel implements Connection {
 
     @Override
     public synchronized void close() {
+        if (state == State.HELD) {
+            // The world closes the connection its full answer went to: the world told, the OPEN held on.
+            transport.ended(this);
+            if (!told) {
+                told = true;
+                world.sink.accept(new NetEvent.Closed(this));
+                closed = true;
+            }
+            return;
+        }
         closing = true;
         switch (state) {
             case LOGIN -> {
                 // Closed with its login unanswered, as the world closes a connection whose login it will not read: the
                 // client retries.
+                unwait();
                 link.openAnswered();
                 link.forget(id, this);
                 link.opened(world, id, BotWire.THROTTLED, BotTransport.code(version, 7), 1000);
             }
-            case OPEN -> link.closeChannel(id, this, BotWire.BY_SERVER);
+            case OPEN -> {
+                if (hosted) {
+                    // What the world wrote last, its logout's, then why it closed, as a seat's TICK carries them.
+                    if (records.size() > 0) {
+                        seat(world.hooks.tick(), false);
+                    }
+                    byte[] m = HostedFamily.control(EngineFrames.CLOSED, closingFor != 0 ? closingFor : world.hooks.closedCode(this));
+                    link.data(this, id, m, 0, m.length);
+                }
+                link.closeChannel(id, this, BotWire.BY_SERVER);
+            }
             case REATTACHING -> {
                 link.forget(id, this);
                 link.opened(world, id, BotWire.REFUSED, BotTransport.code(version, 4), 0);
@@ -449,6 +669,22 @@ final class BotChannel implements Connection {
     @Override
     public boolean botChannel() {
         return true;
+    }
+
+    /** A deliberate deviation (design §2, D-hosted-family). */
+    @Override
+    public boolean hosted() {
+        return hosted;
+    }
+
+    @Override
+    public int interests() {
+        return hosted ? interests : 0xFF;
+    }
+
+    @Override
+    public synchronized void closingFor(int code) {
+        closingFor = code;
     }
 
     @Override

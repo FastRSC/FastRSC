@@ -126,6 +126,8 @@ public final class PgCharacterStore implements WorldStore {
 
     /** The most writes one transaction commits. */
     private static final int MOST_WRITES = 256;
+    /** A queue that held more than this many tasks lets its room go once it has emptied: a spike's room is not kept. */
+    private static final int KEPT_ROOM = 1024;
 
     /**
      * Whether a transaction of autosaves alone commits without waiting for the log's flush ({@code synchronous_commit}
@@ -375,7 +377,7 @@ public final class PgCharacterStore implements WorldStore {
      */
     private static final class Write implements Task {
         final long id;
-        final java.util.function.UnaryOperator<CharacterRow> change;
+        java.util.function.UnaryOperator<CharacterRow> change;
         final boolean release;
         /** The autosave interval's save alone, which may commit without waiting for the log's flush. */
         boolean periodic;
@@ -396,6 +398,13 @@ public final class PgCharacterStore implements WorldStore {
          * write is queued, as a group queued after it waits for it in turn.
          */
         CompletableFuture<Void> after;
+        /**
+         * The fields a write alone sets, for which a later write alone of them takes its place while it is queued
+         * ({@link Lane#push}): a kind's fields no other kind sets. Null for a save.
+         */
+        String alone;
+        /** The later writes alone it took on ({@link #takeOn}), answered as it is. */
+        final List<Write> taken = new ArrayList<>();
         final CompletableFuture<Void> done = new CompletableFuture<>();
         /** Once the commit that wrote it is in the log on disk; failed once that can no longer be known. */
         final CompletableFuture<Void> durable = new CompletableFuture<>();
@@ -415,8 +424,20 @@ public final class PgCharacterStore implements WorldStore {
             event.queued = at - asked;
         }
 
+        /**
+         * {@code later}, a write alone of the same kind asked after this one, in this one's place: its fields as
+         * {@code later} sets them, and its answer this one's.
+         */
+        void takeOn(Write later) {
+            change = later.change;
+            taken.add(later);
+        }
+
         /** Committed; durable at once when its commit waited for the log, else once the lane finds the log holds it. */
         void succeed(boolean waited) {
+            for (Write t : taken) {
+                t.succeed(waited);
+            }
             if (waited) {
                 durable.complete(null);
             }
@@ -425,11 +446,27 @@ public final class PgCharacterStore implements WorldStore {
         }
 
         void fail(Throwable t, boolean lost) {
+            for (Write w : taken) {
+                w.fail(t, lost);
+            }
             event.lost = lost;
             event.failed = !lost;
             durable.completeExceptionally(new java.util.concurrent.CompletionException(t));
             done.completeExceptionally(new java.util.concurrent.CompletionException(t));
             event.commit();
+        }
+
+        /** Durable, or, when {@code known} is false, never known to be; so are the writes it took on. */
+        void durable(boolean known) {
+            for (Write t : taken) {
+                t.durable(known);
+            }
+            if (known) {
+                durable.complete(null);
+            } else {
+                durable.completeExceptionally(new IllegalStateException("a commit that did not wait for the log, on a"
+                        + " connection given up since: a crash of the database may have lost it"));
+            }
         }
     }
 
@@ -456,7 +493,11 @@ public final class PgCharacterStore implements WorldStore {
     private final class Lane {
         private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
         private final java.util.concurrent.locks.Condition more = lock.newCondition();
-        private final java.util.ArrayDeque<Task> queue = new java.util.ArrayDeque<>();
+        private java.util.ArrayDeque<Task> queue = new java.util.ArrayDeque<>();
+        /** The most tasks {@link #queue} has held since it last let its room go. */
+        private int peak;
+        /** Each character's queued writes alone, by kind, of those queued after its last other task here. */
+        private Map<Long, Map<String, Write>> alone = new HashMap<>();
         private final Thread thread;
         private boolean closing;
 
@@ -489,15 +530,80 @@ public final class PgCharacterStore implements WorldStore {
             }
         }
 
-        /** Queues {@code tasks} together, so a run of writes among them is taken at once. */
+        /** Queues {@code tasks} together, so a run of writes among them is taken at once ({@link #push}). */
         void submit(List<? extends Task> tasks) {
+            submitNaming(tasks, List.of());
+        }
+
+        /** {@link #submit}, the tasks about the characters {@code names} as well: a group's marker. */
+        void submitNaming(List<? extends Task> tasks, List<Long> names) {
             lock.lock();
             try {
                 if (closing) {
                     throw new java.util.concurrent.RejectedExecutionException(thread.getName() + " is closed");
                 }
-                queue.addAll(tasks);
+                names.forEach(alone::remove);
+                tasks.forEach(this::push);
+                peak = Math.max(peak, queue.size());
                 more.signal();
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        /**
+         * {@code task} queued, or a write alone taken on by the queued write alone of its kind and character, which
+         * then sets what {@code task} sets. That write is the character's last task queued here and waits for the
+         * same group, so what it writes in its place is what the two would have left, in the order they were asked.
+         * A character's other task, a save or a group's, or a group's marker ({@link #submitNaming}), comes after its
+         * writes alone queued before it.
+         */
+        private void push(Task task) {
+            if (task instanceof Write w) {
+                if (w.alone != null) {
+                    Map<String, Write> queued = alone.computeIfAbsent(w.id, k -> new HashMap<>());
+                    Write earlier = queued.get(w.alone);
+                    if (earlier != null && earlier.after == w.after) {
+                        earlier.takeOn(w);
+                        return;
+                    }
+                    queued.put(w.alone, w);
+                } else {
+                    alone.remove(w.id);
+                }
+            } else if (task instanceof Group g) {
+                for (Write w : g.writes) {
+                    alone.remove(w.id);
+                }
+            }
+            queue.add(task);
+        }
+
+        /** The task at the queue's head, taken; the queue's room let go once a spike has emptied it. Under the lock. */
+        private Task poll() {
+            Task task = queue.poll();
+            if (task instanceof Write w && w.alone != null) {
+                Map<String, Write> queued = alone.get(w.id);
+                if (queued != null && queued.get(w.alone) == w) {
+                    queued.remove(w.alone);
+                    if (queued.isEmpty()) {
+                        alone.remove(w.id);
+                    }
+                }
+            }
+            if (queue.isEmpty() && peak > KEPT_ROOM) {
+                queue = new java.util.ArrayDeque<>();
+                alone = new HashMap<>();
+                peak = 0;
+            }
+            return task;
+        }
+
+        /** How many tasks are queued. */
+        int depth() {
+            lock.lock();
+            try {
+                return queue.size();
             } finally {
                 lock.unlock();
             }
@@ -516,12 +622,12 @@ public final class PgCharacterStore implements WorldStore {
                         }
                         more.awaitUninterruptibly();
                     }
-                    head = queue.poll();
+                    head = poll();
                     if (head instanceof Write w) {
                         writes.add(w);
                         while (writes.size() < MOST_WRITES && queue.peek() instanceof Write next) {
                             writes.add(next);
-                            queue.poll();
+                            poll();
                         }
                     }
                 } finally {
@@ -611,12 +717,7 @@ public final class PgCharacterStore implements WorldStore {
         /** {@code l}'s writes durable, or, when {@code known} is false, never known to be. */
         private void durable(Lazy l, boolean known) {
             for (Write w : l.writes) {
-                if (known) {
-                    w.durable.complete(null);
-                } else {
-                    w.durable.completeExceptionally(new IllegalStateException("a commit that did not wait for the log, on a"
-                            + " connection given up since: a crash of the database may have lost it"));
-                }
+                w.durable(known);
             }
         }
 
@@ -697,7 +798,7 @@ public final class PgCharacterStore implements WorldStore {
     }
 
     @Override
-    public CompletableFuture<SessionTokens.Kind> tokenKind(byte[] token) {
+    public CompletableFuture<SessionTokens.Opens> tokenKind(byte[] token) {
         return login("token", () -> loginLine.autoCommit(c -> SessionTokenRows.kind(c, token)));
     }
 
@@ -705,6 +806,11 @@ public final class PgCharacterStore implements WorldStore {
     public CompletableFuture<Boolean> keepHostedToken(String username, String token, long unusedMs, long idleMs) {
         return login("hosted token", () -> loginLine.autoCommit(c -> SessionTokenRows.keepHosted(c, username, realmId, token,
                 unusedMs, idleMs)));
+    }
+
+    @Override
+    public CompletableFuture<Boolean> keepLinkToken(String username, String token, long unusedMs, long idleMs) {
+        return login("link token", () -> loginLine.autoCommit(c -> SessionTokenRows.keepLink(c, username, token, unusedMs, idleMs)));
     }
 
     @Override
@@ -1461,7 +1567,7 @@ public final class PgCharacterStore implements WorldStore {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(), r.lastIp(),
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), container == INVENTORY ? slots : r.inventory(),
                 container == EQUIPMENT ? slots : r.equipment(), container == BANK ? slots : r.bank(), r.cache(), r.quests(), r.kills(),
-                r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
     }
 
     /** The world's game log rows, a batch in one transaction, each tagged with this world's number ({@link GameLogs}). */
@@ -2091,6 +2197,13 @@ public final class PgCharacterStore implements WorldStore {
             if (h == null) {
                 return Optional.<CharacterRow>empty();
             }
+            try {
+                CharacterRow image = h.image;
+                h.image = loginLine.autoCommit(c -> socialsNow(c, h.account, image));
+            } catch (RuntimeException | Error e) {
+                doubtful.add(loaded.username());
+                throw e;
+            }
             boolean opener = true;
             if (token != null) {
                 h.token = token;
@@ -2113,6 +2226,61 @@ public final class PgCharacterStore implements WorldStore {
             }
             return Optional.of(h.image);
         });
+    }
+
+    /**
+     * {@code image} with its account's friends, ignores, four stored privacy settings and waiting delayed ignores as they
+     * stand at the bus's head: the stored ones and every change to them on the bus after the place they hold, made in the
+     * bus's order, all read in one snapshot, a deliberate deviation (design §2, D-socials-every-realm). The bus commits its
+     * messages in the order of their ids, so the snapshot holds every change up to its head.
+     */
+    private static CharacterRow socialsNow(Connection c, long account, CharacterRow image) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT a.socials_version, a.block_chat, a.block_private, a.block_trade,"
+                + " a.block_duel, a.delayed_ignores, fr.h, fr.n, fr.f, ig.h, ig.f, h.last_id, m.body FROM accounts a"
+                + " CROSS JOIN bus_head h " + CharacterRows.SOCIALS + " LEFT JOIN bus_messages m ON m.kind = " + Wire.SOCIALS
+                + " AND substring(m.body FROM 1 FOR 8) = int8send(a.username_hash) AND m.id > a.socials_version WHERE a.id = ?"
+                + " ORDER BY m.id")) {
+            p.setLong(1, account);
+            try (ResultSet rs = p.executeQuery()) {
+                if (!rs.next()) {
+                    throw new IllegalStateException("no account " + account + " under its claim");
+                }
+                Map<String, Object> cache = new TreeMap<>(image.cache());
+                if (rs.getLong(1) > 0) {
+                    String kept = rs.getString(6);
+                    if (kept.isEmpty()) {
+                        cache.remove(fastrsc.server.persist.Socials.DELAYED_IGNORES_KEPT);
+                    } else {
+                        cache.put(fastrsc.server.persist.Socials.DELAYED_IGNORES_KEPT, kept);
+                    }
+                }
+                CharacterRow.Settings t = image.settings();
+                CharacterRow row = image.withSocials(CharacterRows.friends(rs, 7), CharacterRows.ignores(rs, 10),
+                        new CharacterRow.Settings(rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getInt(5), t.cameraAuto(), t.oneMouse(),
+                                t.soundOff()), cache, image.socials());
+                fastrsc.server.persist.Socials now = fastrsc.server.persist.Socials.of(row);
+                long head = rs.getLong(12);
+                boolean changed = false;
+                do {
+                    byte[] body = rs.getBytes(13);
+                    if (body == null) {
+                        continue;
+                    }
+                    Wire.Social change;
+                    try {
+                        change = Wire.socials(body);
+                    } catch (RuntimeException e) {
+                        throw new IllegalStateException("a change to the socials of account " + account + " the bus holds: " + e, e);
+                    }
+                    // A delayed ignore due comes off as the player's join takes it.
+                    now.apply(change.change(), Long.MIN_VALUE);
+                    changed = true;
+                } while (rs.next());
+                // With no change on the bus, the stored lists in their stored order.
+                return changed ? now.put(row, new fastrsc.server.persist.SocialsAt.At(head))
+                        : row.withSocials(new fastrsc.server.persist.SocialsAt.At(head));
+            }
+        }
     }
 
     /** The token that opened the read of {@code loaded}, taken off with every one kept before it; null for none. */
@@ -2620,7 +2788,7 @@ public final class PgCharacterStore implements WorldStore {
             lanes[on.first()].submit(List.of(g));
             int k = 0;
             for (int i : on.tailSet(on.first(), false)) {
-                lanes[i].submit(List.of(markers.get(k++)));
+                lanes[i].submitNaming(List.of(markers.get(k++)), onLane(writes, i));
             }
         });
         return new Asked(out, durable);
@@ -2756,13 +2924,29 @@ public final class PgCharacterStore implements WorldStore {
         return CompletableFuture.runAsync(() -> db.tx(c -> StaffAuctionRows.refused(c, request, line)), market);
     }
 
-    /** One of a held character's writes alone, on its lane; refused at once when this world holds no session for it. */
-    private CompletableFuture<Void> write(String kind, long id, java.util.function.UnaryOperator<CharacterRow> change) {
+    /** The characters of {@code writes} on lane {@code lane}. */
+    private List<Long> onLane(List<Write> writes, int lane) {
+        List<Long> out = new ArrayList<>();
+        for (Write w : writes) {
+            if (Math.floorMod(w.hash, (long) lanes.length) == lane) {
+                out.add(w.id);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * One of a held character's writes alone, of the fields {@code alone} names, on its lane; refused at once when this
+     * world holds no session for it. One still queued of the same kind takes it on ({@link Lane#push}).
+     */
+    private CompletableFuture<Void> write(String kind, String alone, long id,
+            java.util.function.UnaryOperator<CharacterRow> change) {
         Held known = held.get(id);
         if (known == null) {
             return CompletableFuture.failedFuture(notHeld(id));
         }
         Write w = new Write(kind, id, change, false);
+        w.alone = alone;
         w.after = known.pending;
         lane(known.hash).submit(List.of(w));
         return w.done;
@@ -3301,7 +3485,7 @@ public final class PgCharacterStore implements WorldStore {
 
     @Override
     public CompletableFuture<Void> saveMaxSkill(long id, int skill, int max) {
-        return write("max", id, r -> {
+        return write("max", "max " + skill, id, r -> {
             int[] m = r.maxLevel().clone();
             if (skill >= 0 && skill < m.length) {
                 m[skill] = max;
@@ -3313,27 +3497,13 @@ public final class PgCharacterStore implements WorldStore {
     /** Upstream's {@code login_date} and {@code login_ip} are the character's {@code last_login_ws} and {@code last_ip}. */
     @Override
     public CompletableFuture<Void> stampLogin(long id, long loginDateSec, String ip) {
-        return write("stamp", id, r -> withLogin(r, loginDateSec, ip));
+        return write("stamp", "stamp", id, r -> withLogin(r, loginDateSec, ip));
     }
 
     @Override
     public CompletableFuture<Void> saveCache(long id, Map<String, Object> cache) {
         Map<String, Object> next = new TreeMap<>(cache);
-        return write("cache", id, r -> withCache(r, next));
-    }
-
-    /**
-     * As a save writes them, at once, on the character's lane: the friends and ignores the account's, the privacy
-     * settings its character's and those of its characters in the other realms that no session holds
-     * ({@code CharacterRows.Batch}).
-     */
-    @Override
-    public CompletableFuture<Void> saveSocials(long id, List<CharacterRow.Friend> friends, List<CharacterRow.Ignore> ignores,
-            int[] privacy) {
-        List<CharacterRow.Friend> f = List.copyOf(friends);
-        List<CharacterRow.Ignore> g = List.copyOf(ignores);
-        int[] v = privacy.clone();
-        return write("socials", id, r -> withSocials(r, f, g, v));
+        return write("cache", "cache", id, r -> withCache(r, next));
     }
 
     // ---- the image: a row as the next save compares with it ----
@@ -3351,7 +3521,7 @@ public final class PgCharacterStore implements WorldStore {
                 List.copyOf(row.bank()), cache, new LinkedHashMap<>(row.quests()), new LinkedHashMap<>(row.kills()), row.appearance(),
                 row.counts(), row.settings(), row.ironMan(), List.copyOf(row.friends()), List.copyOf(row.ignores()),
                 row.presets() == null ? null : List.copyOf(row.presets()), row.expCaps() == null ? null : row.expCaps().clone(),
-                row.accountVersion(), row.accountBanned(), row.userFlags(), row.recoveryChangeSet());
+                row.accountVersion(), row.accountBanned(), row.userFlags(), row.recoveryChangeSet(), row.socials());
     }
 
     /** {@code r} with the account's state {@code a}: its rank, ban, version and its user's flags. */
@@ -3359,28 +3529,28 @@ public final class PgCharacterStore implements WorldStore {
         return new CharacterRow(r.id(), r.username(), r.password(), a.rank(), r.x(), r.y(), r.createdAt(), r.lastLogin(), r.lastIp(),
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(),
-                r.presets(), r.expCaps(), a.version(), a.banned(), a.flags(), r.recoveryChangeSet());
+                r.presets(), r.expCaps(), a.version(), a.banned(), a.flags(), r.recoveryChangeSet(), r.socials());
     }
 
     private static CharacterRow withLogin(CharacterRow r, long lastLogin, String lastIp) {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), lastLogin, lastIp,
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(),
-                r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
     }
 
     private static CharacterRow withPresets(CharacterRow r, List<CharacterRow.Preset> presets) {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(), r.lastIp(),
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(),
-                presets, r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                presets, r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
     }
 
     private static CharacterRow withExpCaps(CharacterRow r, long[] expCaps) {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(), r.lastIp(),
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(),
-                r.presets(), expCaps, r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.presets(), expCaps, r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
     }
 
     private static CharacterRow withCache(CharacterRow r, Map<String, Object> next) {
@@ -3392,25 +3562,14 @@ public final class PgCharacterStore implements WorldStore {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
                 r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(),
                 r.equipment(), r.bank(), cache, r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(),
-                r.friends(), r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
-    }
-
-    private static CharacterRow withSocials(CharacterRow r, List<CharacterRow.Friend> friends, List<CharacterRow.Ignore> ignores,
-            int[] privacy) {
-        CharacterRow.Settings s = r.settings();
-        CharacterRow.Settings settings = new CharacterRow.Settings(privacy[0], privacy[1], privacy[2], privacy[3], s.cameraAuto(),
-                s.oneMouse(), s.soundOff());
-        return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
-                r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(),
-                r.equipment(), r.bank(), r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), settings, r.ironMan(),
-                friends, ignores, r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.friends(), r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
     }
 
     private static CharacterRow withMax(CharacterRow r, int[] max) {
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
                 r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), max, r.xp(), r.inventory(), r.equipment(),
                 r.bank(), r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(),
-                r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
     }
 
     /**
@@ -3543,7 +3702,7 @@ public final class PgCharacterStore implements WorldStore {
         lanes[on.first()].submit(List.of(g));
         int k = 0;
         for (int i : on.tailSet(on.first(), false)) {
-            lanes[i].submit(List.of(markers.get(k++)));
+            lanes[i].submitNaming(List.of(markers.get(k++)), onLane(writes, i));
         }
         List<CompletableFuture<Void>> written = new ArrayList<>();
         for (Write w : writes) {
@@ -3576,6 +3735,15 @@ public final class PgCharacterStore implements WorldStore {
         }));
         lane(known.hash).submit(List.of(call));
         return call.done;
+    }
+
+    /** How many tasks each character lane holds queued. */
+    public List<Integer> laneDepths() {
+        List<Integer> out = new ArrayList<>();
+        for (Lane lane : lanes) {
+            out.add(lane.depth());
+        }
+        return out;
     }
 
     /** Lets the lanes go once every call already asked for has run: the auction house writes behind. */

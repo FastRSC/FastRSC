@@ -632,12 +632,20 @@ public final class ReplayDriver {
                 }
                 emit(h);
             }
+            // A launcher's session token the host kept, as the launcher's sign-in mints one
+            if (r instanceof Rec.Host h && h.call().equals("linkToken") && h.args().size() == 2
+                    && h.args().get(0) instanceof String username && h.args().get(1) instanceof String token) {
+                if (!target.linkToken(username, token)) {
+                    throw new IllegalStateException("the target has no account " + username + " to keep a link token for");
+                }
+                emit(h);
+            }
         }
         boolean opened = false;
         for (Rec.ConnOpen open : opensBefore(k)) {
             ReplayConnection rc;
             int ordinal;
-            int seat = relabel == null || open.engine() ? -1 : relabel.open(open);
+            int seat = relabel == null || open.memory() ? -1 : relabel.open(open);
             if (seat >= 0) {
                 // Played as a hosted seat, which took the connection's accept ordinal: its bytes are the relabel's to check.
                 comparator.skip(open.conn());
@@ -652,12 +660,16 @@ public final class ReplayDriver {
                 TargetServer server = inJvm("a hosted engine's link");
                 ordinal = server.engineOpen();
                 rc = ReplayConnection.engine(open.conn(), server, ordinal);
+            } else if (open.clientPort() == Rec.ConnOpen.LINK) {
+                // A launcher link, which the target opens in memory
+                ordinal = target.linkOpen();
+                rc = ReplayConnection.link(open.conn(), target, ordinal);
             } else {
                 rc = ReplayConnection.socket(open.conn(), target.port(), (int) options.acceptTimeoutMs());
                 ordinal = target.awaitAccepted(rc.localPort(), options.acceptTimeoutMs());
             }
             conns.put(open.conn(), rc);
-            emit(new Rec.ConnOpen(open.conn(), rc.engine() ? Rec.ConnOpen.ENGINE : rc.localPort(), open.tick(), open.inTick()));
+            emit(new Rec.ConnOpen(open.conn(), rc.memory() ? open.clientPort() : rc.localPort(), open.tick(), open.inTick()));
             if (ordinal != open.conn()) {
                 findings.add(new Finding.ConnEvent(open.conn(), "accept", "ordinal " + open.conn(), ordinal < 0 ? "not accepted" : "ordinal " + ordinal));
                 return;
@@ -704,7 +716,7 @@ public final class ReplayDriver {
             rc.readTo(before, deadline());
             emitOutTail(c.conn(), rc);
             rc.close();
-            if (!rc.engine()) {
+            if (!rc.memory()) {
                 target.closedOn(rc.localPort());
             }
             emit(c);
@@ -783,8 +795,8 @@ public final class ReplayDriver {
             }
         }
         rc.write(e.in(), pending, to);
-        // A hosted engine's link hands its bytes to the world as they are written.
-        if (!rc.engine()) {
+        // A link in memory hands its bytes to the world as they are written.
+        if (!rc.memory()) {
             target.wroteOn(rc.localPort(), rc.written());
         }
         long next = inEmitted.getOrDefault(conn, 0L);
@@ -821,7 +833,7 @@ public final class ReplayDriver {
                 rc.readTo(Math.max(end, e.outAtPeerClose()), deadline());
                 emitOut(rc, e, k);
                 rc.close();
-                if (!rc.engine()) {
+                if (!rc.memory()) {
                     target.closedOn(rc.localPort());
                 }
                 emit(close);

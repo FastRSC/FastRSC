@@ -148,8 +148,11 @@ const BIGGUM_ITEM: i32 = 1553;
 /// prestige who holds none of his item, and Ash to a player whose Army of Obscurity is over; never to an admin.
 pub fn npc_invisible_to(world: &GameWorld, n: NpcId, p: PlayerId) -> bool {
     let config = &world.config;
+    if !config.custom.want_invisible_npcs {
+        return false;
+    }
     let player = world.player(p);
-    if !config.custom.want_invisible_npcs || player.is_admin() {
+    if player.is_admin() {
         return false;
     }
     let id = world.npc(n).id;

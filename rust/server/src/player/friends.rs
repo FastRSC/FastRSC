@@ -44,13 +44,10 @@ fn socials_changed(world: &mut GameWorld, hash: i64) {
     world.social.backbone.socials_changed(hash);
 }
 
-/// `world.saveSocials`: the friends, ignores and privacy settings written at once.
-fn save_socials(world: &mut GameWorld, p: PlayerId) {
-    crate::restore::lent(world, |w| &mut w.social.save_socials, |save, w| save(w, p));
-}
-
-/// `Friends.entered`: `p` joined the world list.
+/// `Friends.entered`: `p` joined the world list, numbered for the changes it makes to its socials.
 pub fn entered(world: &mut GameWorld, p: PlayerId) -> Result<(), Fault> {
+    world.social.sessions += 1;
+    world.player_mut(p).socials_session = world.social.sessions;
     let player = world.player(p);
     let (index, friends): (i32, Vec<i64>) = (player.index, player.friends.keys().copied().collect());
     world.social.friend_index.entered(p, index, friends.into_iter())?;
@@ -255,8 +252,8 @@ fn add_ignore(world: &mut GameWorld, p: PlayerId, name: &str, hash: i64) -> Resu
 
 /// The attribute holding the player's waiting delayed ignores, by the ignored name's hash.
 const DELAYED_IGNORES: &str = "delayed_ignores";
-/// The cache key that keeps them across sessions: `hash:expiry:adds` entries, the expiry wall time in ms.
-pub const DELAYED_IGNORES_KEPT: &str = "delayed_ignores";
+/// The cache key that keeps them across sessions.
+pub use crate::persist::socials::DELAYED_IGNORES_KEPT;
 const DELAYED_IGNORE_MS: i64 = 150_000;
 
 /// A waiting delayed ignore: its event, how many adds of the name it takes off, and when, in wall time.
@@ -437,10 +434,8 @@ impl DelayedIgnoreEvent {
         }
         let own = player.username_hash;
         socials_changed(world, own);
-        world_entry::send_ignore_list(world, p)?;
         // Each session of the name takes its own listing off at the same wall time.
-        save_socials(world, p);
-        Ok(())
+        world_entry::send_ignore_list(world, p)
     }
 }
 
@@ -711,6 +706,10 @@ pub fn renamed(world: &mut GameWorld, former_name: &str, new_name: &str, release
     let new_hash = username_to_hash(new_name);
     for other in world.roster.by_index_now() {
         let o = world.player_mut(other);
+        if let Some(ordered) = &mut o.ordered {
+            ordered.socials.renamed(former_name, new_name, old_hash, new_hash, released);
+        }
+        let o = world.player_mut(other);
         let (index, own) = (o.index, o.username_hash);
         let held = o.friends.contains_key(&old_hash) && shown_friends(o).contains(&old_hash);
         if o.friends.remove(&old_hash).is_some() {
@@ -754,8 +753,10 @@ pub fn renamed(world: &mut GameWorld, former_name: &str, new_name: &str, release
             let former = hash_to_username(old_hash);
             if held {
                 let o = world.player_mut(other);
-                if o.profile.friend_renames && shown_ignores(o).insert(new_hash) {
-                    shown_ignores(o).remove(&old_hash);
+                if o.profile.friend_renames && !shown_ignores(o).contains(&new_hash) {
+                    let shown = shown_ignores(o);
+                    shown.push(new_hash);
+                    shown.retain(|h| *h != old_hash);
                 }
                 let packet =
                     outbound::IgnoreRenamed { name: name.clone(), former_name: former.clone(), update_existing: true };
@@ -848,6 +849,7 @@ fn send_notice_to(world: &mut GameWorld, session: &Peer, n: &Notice) -> Result<(
     match session {
         Peer::Here(other) => {
             let hash = world.player(*other).username_hash;
+            // Online here: no bus place to tell it by.
             one(world, hash, n)
         }
         Peer::Elsewhere(presence) => {
@@ -971,7 +973,9 @@ fn check_listers(world: &GameWorld, about: i64, listers: &Listers) -> Result<(),
 
 /// `Notice.Receiver.one`: a notice for the player with the hash, if it is online here.
 pub fn one(world: &mut GameWorld, to: i64, n: &Notice) -> Result<(), Fault> {
-    let Some(other) = world.online_player(to) else { return Ok(()) };
+    let Some(other) = world.online_player(to) else {
+        return Ok(());
+    };
     let subject = match n {
         Notice::LoggedIn { username_hash } => backbone::online(world, *username_hash),
         _ => None,
@@ -1027,13 +1031,109 @@ fn apply(world: &mut GameWorld, other: PlayerId, n: &Notice, subject: Option<&Pe
 
 // ---- the name's sessions in the other realms (D-socials-every-realm) ----
 
-/// A change `p` made to its socials, to the name's sessions in the other realms, and written at once, so a session
-/// of the name that logs in later reads it.
+/// A login of the name is about to read its socials, on a world whose bus keeps them: each change to them this world
+/// applies from now is kept for its join ([`joined`]). A deliberate deviation (design §2, D-socials-every-realm).
+pub fn keep(world: &mut GameWorld, hash: i64) {
+    if world.social.backbone.read_through().is_none() {
+        return;
+    }
+    let now = world.wall_time();
+    world.social.keeping.entry(hash).or_insert_with(|| crate::social::Keeping { since_ms: now, changes: Vec::new() });
+}
+
+/// The login of the name let go before its join.
+pub fn not_joining(world: &mut GameWorld, hash: i64) {
+    if !world.social.keeping.is_empty() {
+        world.social.keeping.remove(&hash);
+    }
+}
+
+/// The logins kept past [`crate::social::KEEPING_MS`]: not coming.
+pub fn sweep_keeping(world: &mut GameWorld) {
+    if world.social.keeping.is_empty() {
+        return;
+    }
+    let now = world.wall_time();
+    world.social.keeping.retain(|_, k| now - k.since_ms < crate::social::KEEPING_MS);
+}
+
+/// `p` has joined: the changes to its socials kept since its claim read them that they do not hold, made now, in the
+/// bus's order. A deliberate deviation (design §2, D-socials-every-realm).
+pub fn joined(world: &mut GameWorld, p: PlayerId) -> Result<(), Fault> {
+    if world.social.keeping.is_empty() {
+        return Ok(());
+    }
+    let hash = world.player(p).username_hash;
+    let Some(k) = world.social.keeping.remove(&hash) else { return Ok(()) };
+    for (at, change) in &k.changes {
+        changed_elsewhere(world, p, *at, change)?;
+    }
+    Ok(())
+}
+
+/// A change to the name's socials at `at` on the bus, which `session` of this world's made, none for another world's:
+/// kept for a login of the name here, and made by its player here where its own session did not make it already.
+/// A deliberate deviation (design §2, D-socials-every-realm).
+pub fn social(
+    world: &mut GameWorld,
+    hash: i64,
+    at: i64,
+    session: Option<i64>,
+    change: &SocialChange,
+) -> Result<(), Fault> {
+    if let Some(k) = world.social.keeping.get_mut(&hash) {
+        k.changes.push((at, change.clone()));
+    }
+    let Some(p) = world.online_player(hash) else { return Ok(()) };
+    if session != Some(world.player(p).socials_session) {
+        return changed_elsewhere(world, p, at, change);
+    }
+    let now = world.wall_time();
+    if let Some(o) = &mut world.player_mut(p).ordered
+        && at > o.at
+    {
+        o.socials.apply(change, now);
+        o.at = at;
+    }
+    Ok(())
+}
+
+/// Another session's change at `at`, made by `p` unless its socials hold it already.
+fn changed_elsewhere(world: &mut GameWorld, p: PlayerId, at: i64, change: &SocialChange) -> Result<(), Fault> {
+    let now = world.wall_time();
+    if let Some(o) = &mut world.player_mut(p).ordered {
+        if at <= o.at {
+            return Ok(());
+        }
+        o.socials.apply(change, now);
+        o.at = at;
+    }
+    twin_changed(world, p, change)
+}
+
+/// The bus lost changes this world had yet to read: no player here stores its socials again, the bus keeping every
+/// change for its next login. A deliberate deviation (design §2, D-socials-every-realm).
+pub fn socials_lost(world: &mut GameWorld) {
+    world
+        .log_line("the bus lost changes to the socials of this world's players: none of them stores its socials again");
+    world.social.keeping.clear();
+    for p in world.roster.by_index_now() {
+        world.player_mut(p).ordered = None;
+    }
+}
+
+/// A change `p` made to its socials, to every world, the name's sessions in the other realms making it; its own
+/// socials as the bus orders them make it once it comes back. It is saved with the player.
 fn twins(world: &mut GameWorld, p: PlayerId, change: SocialChange) {
-    let username_hash = world.player(p).username_hash;
+    let player = world.player(p);
+    let (username_hash, session) = (player.username_hash, player.socials_session);
     let subject = Some(backbone::local_presence(world, p));
-    world.social.backbone.twins(username_hash, Notice::Socials { username_hash, change }, subject);
-    save_socials(world, p);
+    if !world.social.backbone.twins(username_hash, session, &change, subject) {
+        let now = world.wall_time();
+        if let Some(o) = &mut world.player_mut(p).ordered {
+            o.socials.apply(&change, now);
+        }
+    }
 }
 
 /// `p`'s privacy setting `setting` changed, which every session of the name has.
@@ -1087,7 +1187,6 @@ fn twin_changed(world: &mut GameWorld, p: PlayerId, change: &SocialChange) -> Re
             twin_privacy(world, p, *setting, *value)?;
         }
     }
-    save_socials(world, p);
     Ok(())
 }
 
@@ -1262,11 +1361,11 @@ fn rename_held(player: &mut Player, old_hash: i64, new_hash: i64) -> bool {
 /// The ignores the client holds, by hash: those of its last list, as many of the first as its profile's
 /// `max_ignore`, with the renames it applied; before its first list, those it would be sent. An ignore stored past
 /// them stays stored and ignored, and its rename is not sent.
-fn shown_ignores(player: &mut Player) -> &mut BTreeSet<i64> {
+fn shown_ignores(player: &mut Player) -> &mut Vec<i64> {
     if player.shown_ignores.is_none() {
         player.shown_ignores = Some(first_ignores(player));
     }
-    player.shown_ignores.get_or_insert_with(BTreeSet::new)
+    player.shown_ignores.get_or_insert_with(Vec::new)
 }
 
 /// How many of the stored ignores, the first, the client is sent.
@@ -1279,6 +1378,6 @@ pub fn ignore_listing(player: &mut Player) {
     player.shown_ignores = Some(first_ignores(player));
 }
 
-fn first_ignores(player: &Player) -> BTreeSet<i64> {
+fn first_ignores(player: &Player) -> Vec<i64> {
     player.ignores.iter().take(ignores_sent(player)).copied().collect()
 }

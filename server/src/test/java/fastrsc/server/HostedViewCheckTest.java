@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -26,10 +25,10 @@ class HostedViewCheckTest {
 
     record Run(List<SteppedWorld.Tick> ticks, Map<String, List<String>> bytes, List<byte[]> records, Map<Integer, String> online) {}
 
-    private static Run run(Path dir, boolean check) throws Exception {
+    private static Run run(Path dir, boolean check, SteppedWorld.Carrier carrier) throws Exception {
         List<SteppedWorld.Character> chars = List.of(new SteppedWorld.Character("Sub", 120, 648),
                 new SteppedWorld.Character("Pal", 122, 649), new SteppedWorld.Character("Kim", 118, 652));
-        try (SteppedWorld w = SteppedWorld.boot(dir, SEED, Map.of(), chars)) {
+        try (SteppedWorld w = SteppedWorld.boot(dir, SEED, Map.of(), chars, carrier)) {
             w.login("Sub", true);
             w.login("Pal", false);
             w.login("Kim", false);
@@ -83,10 +82,11 @@ class HostedViewCheckTest {
         return lists;
     }
 
-    @Test
-    void a_checked_seat_is_told_its_view_and_the_world_runs_as_unchecked(@TempDir Path dir) throws Exception {
-        Run plain = run(dir.resolve("plain"), false);
-        Run checked = run(dir.resolve("checked"), true);
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(SteppedWorld.Carrier.class)
+    void a_checked_seat_is_told_its_view_and_the_world_runs_as_unchecked(SteppedWorld.Carrier carrier, @TempDir Path dir) throws Exception {
+        Run plain = run(dir.resolve("plain"), false, carrier);
+        Run checked = run(dir.resolve("checked"), true, carrier);
         assertEquals(plain.ticks().size(), checked.ticks().size());
         for (int k = 0; k < plain.ticks().size(); k++) {
             SteppedWorld.Tick a = plain.ticks().get(k);

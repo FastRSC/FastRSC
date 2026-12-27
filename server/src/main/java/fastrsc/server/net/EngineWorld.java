@@ -76,6 +76,11 @@ public final class EngineWorld {
             return null;
         }
 
+        /** The world's {@code idle_timer}, in ms: a hosted bot it logs out idle waits a back-off of it. */
+        default long idleMs() {
+            return 300_000;
+        }
+
         void log(String line);
     }
 

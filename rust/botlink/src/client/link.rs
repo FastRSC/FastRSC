@@ -4,10 +4,10 @@
 //! offered zstd; this side's are never compressed.
 
 use super::pipe::{self, Why};
+use super::sync::Locked;
 use super::tick::{RoundTrip, TickGrid};
-use super::wire::{self, In, Out};
-use crate::http::Url;
-use crate::sync::Locked;
+use super::url::Url;
+use crate::wire::{self, In, Out};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -348,7 +348,7 @@ impl Channel {
                     self.close();
                     self.end(End::Closed);
                 };
-                return crate::sync::call(|| r(data), panicked).unwrap_or(Ok(()));
+                return super::sync::call(|| r(data), panicked).unwrap_or(Ok(()));
             }
         }
         Ok(())
@@ -404,6 +404,9 @@ struct St {
     opening: HashMap<i32, oneshot::Sender<Result<Answer, LinkErr>>>,
     opening_req: HashMap<i32, (String, Option<Receiver>, i32)>,
     open_since: HashMap<i32, Instant>,
+    /// Each open's place among the link's opens in flight, until its OPENED, or its HELD: a held open waits in its
+    /// world's queue, which the server no longer counts against the link's.
+    in_flight: HashMap<i32, tokio::sync::OwnedSemaphorePermit>,
     ids: Vec<bool>,
     dirty: Vec<Arc<Channel>>,
     /// Bytes held in `dirty`'s channels.
@@ -454,7 +457,7 @@ pub struct BotLink {
 /// `retryWaitMs`: `hint`, and up to as long again at random, the random part at most half of what the hint leaves.
 pub fn retry_wait_ms(hint: i64, left: i64) -> i64 {
     let jitter = std::cmp::min(hint, (left - hint) / 2);
-    hint + if jitter > 0 { (crate::files::random_u64() % jitter as u64) as i64 } else { 0 }
+    hint + if jitter > 0 { (super::random_u64() % jitter as u64) as i64 } else { 0 }
 }
 
 impl BotLink {
@@ -562,7 +565,7 @@ impl BotLink {
     /// `f` on a task of its own; a panic in it loses the link, whose channels reopen on another as from any lost link.
     fn spawn(self: &Arc<Self>, f: impl std::future::Future<Output = ()> + Send + 'static) {
         let link = self.clone();
-        crate::sync::spawn(f, move |m| link.lose(LinkErr::io(format!("the link's task failed: {}", m)), Why::Failed));
+        super::sync::spawn(f, move |m| link.lose(LinkErr::io(format!("the link's task failed: {}", m)), Why::Failed));
     }
 
     pub fn uri(&self) -> &str {
@@ -609,9 +612,7 @@ impl BotLink {
                     )));
                 }
             };
-            let a = self.open_once(r, receiver.clone(), deadline).await;
-            drop(permit);
-            let a = a?;
+            let a = self.open_once(r, receiver.clone(), deadline, permit).await?;
             let s = Status::of(a.status).map_err(LinkErr::io)?;
             if s == Status::Ok {
                 return Ok(a.channel.expect("an OK's channel"));
@@ -639,6 +640,7 @@ impl BotLink {
         r: &OpenRequest,
         receiver: Option<Receiver>,
         deadline: Instant,
+        permit: tokio::sync::OwnedSemaphorePermit,
     ) -> Result<Answer, LinkErr> {
         let (tx, mut rx) = oneshot::channel();
         let id = {
@@ -654,6 +656,7 @@ impl BotLink {
             st.opening.insert(id as i32, tx);
             st.opening_req.insert(id as i32, (r.username.clone(), receiver, r.world));
             st.open_since.insert(id as i32, Instant::now());
+            st.in_flight.insert(id as i32, permit);
             id as i32
         };
         if let Some(cause) = self.lost() {
@@ -701,6 +704,7 @@ impl BotLink {
         st.opening.remove(&id);
         st.opening_req.remove(&id);
         st.open_since.remove(&id);
+        st.in_flight.remove(&id);
     }
 
     fn check_alive(&self) -> Result<(), LinkErr> {
@@ -1021,6 +1025,10 @@ impl BotLink {
                         None => self.free(id),
                     }
                 }
+            }
+            wire::HELD => {
+                let id = i.uv_int(i32::MAX).map_err(proto)?;
+                self.st.locked().in_flight.remove(&id);
             }
             wire::CLOSED => {
                 let id = i.uv_int(i32::MAX).map_err(proto)?;

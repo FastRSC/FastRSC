@@ -13,6 +13,8 @@ struct Lab {
     bought: u32,
     refused: u32,
     left: Vec<u32>,
+    /// What each fact read costs beside the read.
+    heavy: u32,
 }
 
 const PRICE: u32 = 12_000 * STEP;
@@ -29,6 +31,7 @@ impl Host for Lab {
     }
 
     fn bot(&mut self, cx: &mut Cx<u32>, name: Name, _: Option<&[Value<u32>]>) -> Value<u32> {
+        cx.charge(self.heavy);
         if name != Name::Y {
             return Value::Num(self.spin);
         }
@@ -53,13 +56,14 @@ impl Host for Lab {
 
     fn compare(
         &mut self,
-        _: &mut Cx<u32>,
+        cx: &mut Cx<u32>,
         _: Option<(u8, u64)>,
         _: Name,
         _: &[Value<u32>],
         op: CompareOp,
         rhs: f64,
     ) -> Option<bool> {
+        cx.charge(self.heavy);
         Some(op.test(self.spin, rhs))
     }
 
@@ -81,7 +85,7 @@ impl Host for Lab {
 }
 
 fn lab() -> Lab {
-    Lab { spin: 0.0, aside: 0, bought: 0, refused: 0, left: Vec::new() }
+    Lab { spin: 0.0, aside: 0, bought: 0, refused: 0, left: Vec::new(), heavy: 0 }
 }
 
 fn compile(src: &str) -> Program {
@@ -144,6 +148,30 @@ fn a_tick_past_its_limit_sends_nothing_and_undone_leaves_its_variables_as_they_w
         host.spin = 100_000.0;
         let o = m.tick(&p, &mut bot, &mut host, trace);
         assert!(o.over && o.work > BUDGET && o.work < BUDGET + 20 * STEP);
+    }
+}
+
+/// A tick whose CPU runs out while it tests facts (an `if` on what the host answers) stops as any other: the work the
+/// test took past the limit is its work, and nothing is sent.
+#[test]
+fn a_tick_that_runs_out_inside_a_test_of_facts_is_over() {
+    let p = compile(
+        "export function onTick(): Action {
+    if (bot.x && bot.y) return bot.walk(1, 2);
+    return idle();
+}
+",
+    );
+    for trace in [false, true] {
+        let mut m = Machine::new();
+        let mut host = lab();
+        let mut bot = m.start(&p, &mut host).expect("a start");
+        host.spin = 10.0;
+        let o = m.tick_within(&p, &mut bot, &mut host, trace, 3000 * STEP);
+        assert!(!o.over && o.sent().len() == 1, "within its limit: {:?}", o.error());
+        host.heavy = 4000 * STEP;
+        let o = m.tick_within(&p, &mut bot, &mut host, trace, 3000 * STEP);
+        assert!(o.sent().is_empty() && o.error().is_some() && o.work > 3000 * STEP, "{:?} {}", o.error(), o.work);
     }
 }
 

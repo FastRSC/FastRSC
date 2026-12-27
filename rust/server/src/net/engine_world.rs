@@ -54,6 +54,11 @@ pub trait Hooks: Send + Sync {
         None
     }
 
+    /// The world's `idle_timer`, in ms: a hosted bot it logs out idle waits a back-off of it before it starts again.
+    fn idle_ms(&self) -> i64 {
+        300_000
+    }
+
     fn log(&self, line: &str);
 }
 
@@ -399,7 +404,11 @@ impl EngineWorld {
             if let Some(o) = ordinal {
                 w.states.insert(o, status.state);
                 if let Some(x) = w.watched.get_mut(&o) {
-                    x.state = status.state;
+                    x.state = if ef::holds(status.state, status.end, status.code, &status.why).is_some() {
+                        bot_watch::STATE_WAITING
+                    } else {
+                        status.state
+                    };
                     x.why = status.reason();
                     x.state_new = true;
                 }
@@ -1381,6 +1390,10 @@ impl EngineWorld {
         let me = self.arc();
         for (l, t) in to.iter().zip(ticks) {
             l.tick(&me, t);
+        }
+        // The bots waiting to log in again whose wait is over, after the tick's frame (docs/hosted-engine.md §12.5).
+        if let Some(links) = self.links.upgrade() {
+            links.wake(self.number, tick, hooks.free_slots());
         }
     }
 

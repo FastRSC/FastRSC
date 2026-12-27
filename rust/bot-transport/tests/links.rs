@@ -6,13 +6,13 @@ mod common;
 use common::*;
 use fastrsc_bot_transport::family::Family;
 use fastrsc_bot_transport::wire::{self, In, Out};
-use fastrsc_bot_transport::{BotChannel, BotLink, BotTransport, Carrier, Pipe, State, World};
+use fastrsc_bot_transport::{BotChannel, BotLink, BotTransport, Carrier, Fed, Pipe, State, World};
 use fastrsc_net::conn::MAX_QUEUED;
 use fastrsc_net::event::{Connection, NetEvent, Sink};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 use zstd::stream::raw::{Decoder, InBuffer, Operation, OutBuffer};
 
@@ -28,15 +28,13 @@ fn zero() -> Box<dyn Fn() -> u32 + Send + Sync> {
 struct Ended(Arc<AtomicBool>);
 
 impl Pipe for Ended {
-    fn read(&self, _buf: &mut [u8]) -> io::Result<usize> {
-        Ok(0)
+    fn start(&self, to: Weak<dyn Fed>) {
+        if let Some(l) = to.upgrade() {
+            l.input_ended();
+        }
     }
 
     fn write(&self, _b: &[u8]) -> io::Result<()> {
-        Ok(())
-    }
-
-    fn flush(&self) -> io::Result<()> {
         Ok(())
     }
 
@@ -190,16 +188,16 @@ mod end {
 
     type Write = Box<dyn Fn(&[u8]) + Send + Sync>;
 
-    /// A pipe whose reads wait for its close, then end; its writes go to `write`.
+    /// A pipe whose stream ends at its close; its writes go to `write`.
     struct Waiting {
         closed: Arc<Flag>,
         write: Write,
+        to: Mutex<Option<Weak<dyn Fed>>>,
     }
 
     impl Pipe for Waiting {
-        fn read(&self, _buf: &mut [u8]) -> io::Result<usize> {
-            self.closed.wait_for_ever();
-            Ok(0)
+        fn start(&self, to: Weak<dyn Fed>) {
+            *self.to.lock().unwrap() = Some(to);
         }
 
         fn write(&self, b: &[u8]) -> io::Result<()> {
@@ -207,12 +205,12 @@ mod end {
             Ok(())
         }
 
-        fn flush(&self) -> io::Result<()> {
-            Ok(())
-        }
-
         fn close(&self) {
             self.closed.set();
+            let to = self.to.lock().unwrap().clone();
+            if let Some(l) = to.and_then(|to| to.upgrade()) {
+                l.input_ended();
+            }
         }
     }
 
@@ -235,7 +233,7 @@ mod end {
         let transport = BotTransport::new(settings(64, true), "test");
         let world = transport.attach(TestHooks::new(1, &[], lines.add()), no_sink(), zero());
         let closed = Arc::new(Flag::default());
-        let pipe = Waiting { closed: closed.clone(), write: Box::new(write) };
+        let pipe = Waiting { closed: closed.clone(), write: Box::new(write), to: Mutex::new(None) };
         let link = BotLink::new(&transport, Box::new(pipe), "127.0.0.1", false, false);
         Fixture { lines, transport, world, closed, link }
     }
@@ -381,9 +379,9 @@ mod crossing {
         }
     }
 
-    /// A link run by its own reader and writer: its reader reads what the test feeds, its writer waits for ever on
-    /// its first write, so all else stays pending; and the removal of channel `paused` from its table, once the
-    /// channel is out, waits until the test has had the reader read.
+    /// A link read and written by the I/O threads: what the test feeds is read, its first write is never written, so
+    /// all else stays pending; and the removal of channel `paused` from its table, once the channel is out, waits
+    /// until the test has had the link read.
     struct Wired {
         pipe: Arc<FakePipe>,
         removed: Arc<Flag>,
@@ -391,24 +389,23 @@ mod crossing {
         link: Arc<BotLink>,
     }
 
-    /// A fed pipe whose writes wait for its close.
+    /// A fed pipe that writes nothing it is handed until its close.
     struct Stalled {
         pipe: Piped,
         closed: Arc<Flag>,
     }
 
     impl Pipe for Stalled {
-        fn read(&self, buf: &mut [u8]) -> io::Result<usize> {
-            self.pipe.read(buf)
+        fn start(&self, to: Weak<dyn Fed>) {
+            self.pipe.start(to);
         }
 
         fn write(&self, _b: &[u8]) -> io::Result<()> {
-            self.closed.wait_for_ever();
             Ok(())
         }
 
-        fn flush(&self) -> io::Result<()> {
-            Ok(())
+        fn written(&self) -> io::Result<bool> {
+            Ok(self.closed.is_set())
         }
 
         fn close(&self) {
@@ -436,19 +433,15 @@ mod crossing {
                 })),
             );
             link.start();
-            // The reader's first look finds nothing: its count, taken here, would otherwise answer the read below
-            // early.
-            assert!(pipe.await_idle(Duration::from_secs(5)), "the reader waits for its first bytes");
             let w = Wired { pipe, removed, go, link };
             w.read(hello("test/1", SESSION, 0, 0));
             assert!(w.link.welcomed(), "welcomed");
             w
         }
 
-        /// Hands `b` to the reader; true once it has read it all and asks for more.
+        /// Hands `b` to the link; true once it has read it all.
         fn read(&self, b: Vec<u8>) -> bool {
-            self.pipe.drain_idle();
-            self.pipe.to_read.add(b);
+            self.pipe.send(b);
             self.pipe.await_idle(Duration::from_secs(5))
         }
 
@@ -477,7 +470,7 @@ mod crossing {
         let f = fixture();
         let a = f.link();
         let c = f.open(&a, 3);
-        assert!(c.received(a.as_ref(), 3, &[0, 1, 67]));
+        assert!(c.received(a.as_ref(), 3, &[0, 1, 67]).unwrap());
         assert_eq!(1, f.reads());
     }
 
@@ -488,19 +481,19 @@ mod crossing {
         let b = f.link();
         let c = f.open(&a, 3);
         let to: Arc<dyn Carrier> = b.clone();
-        assert!(c.try_reattach(&to, 7, &[0; 32], Family::Custom));
+        assert!(c.try_reattach(&to, 7, &[0; 32], Family::Custom, false, 0));
         assert!(!a.has(3), "gone from the old link");
         assert!(
-            c.received(a.as_ref(), 3, &[0, 1, 67]),
+            c.received(a.as_ref(), 3, &[0, 1, 67]).unwrap(),
             "the old link's reader looked it up first: dropped, not an error"
         );
         assert_eq!(0, f.reads());
-        assert!(!c.received(b.as_ref(), 7, &[0, 1, 67]), "on the new id before its OPENED: not open");
+        assert!(!c.received(b.as_ref(), 7, &[0, 1, 67]).unwrap(), "on the new id before its OPENED: not open");
         let done = f.reattaches.lock().unwrap().remove(0);
         done(true);
-        assert!(c.received(a.as_ref(), 3, &[0, 1, 67]), "the old link's, once the reattach is done: dropped");
+        assert!(c.received(a.as_ref(), 3, &[0, 1, 67]).unwrap(), "the old link's, once the reattach is done: dropped");
         assert_eq!(0, f.reads());
-        assert!(c.received(b.as_ref(), 7, &[0, 1, 67]));
+        assert!(c.received(b.as_ref(), 7, &[0, 1, 67]).unwrap());
         assert_eq!(1, f.reads());
     }
 
@@ -511,7 +504,7 @@ mod crossing {
         let c = f.open(&a, 3);
         c.close();
         assert!(!a.has(3));
-        assert!(c.received(a.as_ref(), 3, &[0, 1, 67]), "looked up before the close: dropped");
+        assert!(c.received(a.as_ref(), 3, &[0, 1, 67]).unwrap(), "looked up before the close: dropped");
         assert_eq!(0, f.reads());
     }
 
@@ -562,7 +555,7 @@ mod crossing {
         let a = f.link();
         let c = BotChannel::new(&f.world, 5, a.clone(), 5, "bot", vec![0; 32], 10010);
         a.put(5, &c);
-        assert!(!c.received(a.as_ref(), 5, &[0, 1, 67]));
+        assert!(!c.received(a.as_ref(), 5, &[0, 1, 67]).unwrap());
     }
 }
 
@@ -630,7 +623,7 @@ mod worlds {
         let one = f.attach(1);
         let two = f.attach(2);
         f.link.start();
-        f.pipe.to_read.add(hello("test/1", SESSION, 0, 0));
+        f.pipe.send(hello("test/1", SESSION, 0, 0));
         let first = frames(&f.poll(Duration::from_secs(10)).unwrap());
         let mut w = In::new(&first[0].payload);
         assert_eq!(wire::WELCOME, first[0].kind());
@@ -665,16 +658,16 @@ mod worlds {
         let f = fixture();
         let one = f.attach(1);
         f.link.start();
-        f.pipe.to_read.add(hello("test/1", SESSION, 0, 0));
+        f.pipe.send(hello("test/1", SESSION, 0, 0));
         f.poll(Duration::from_secs(10));
         let a = open(&one, &f.link, 1);
         f.batches(1);
         one.tick_started();
         a.write(vec![0; 100]);
-        f.pipe.to_read.add(control(wire::BATCH, Out::with_capacity(10).uv(299)));
+        f.pipe.send(control(wire::BATCH, Out::with_capacity(10).uv(299)));
         assert!(f.poll(Duration::from_millis(200)).is_none(), "a batch that does not ask is not answered");
         let sent = Instant::now();
-        f.pipe.to_read.add(control(wire::BATCH, Out::with_capacity(10).uv(300).uv(wire::ACK_WANTED)));
+        f.pipe.send(control(wire::BATCH, Out::with_capacity(10).uv(300).uv(wire::ACK_WANTED)));
         let w = f.poll(Duration::from_secs(10)).expect("an answer");
         let ms = sent.elapsed().as_millis();
         let got = frames(&w);
@@ -696,7 +689,7 @@ mod worlds {
         let two = f.attach(2);
         let l = &f.link;
         l.start();
-        f.pipe.to_read.add(hello("test/1", SESSION, 0, 0));
+        f.pipe.send(hello("test/1", SESSION, 0, 0));
         assert!(f.poll(Duration::from_secs(10)).is_some());
         let of_one = vec![open(&one, l, 0), open(&one, l, 1)];
         let of_two = vec![open(&two, l, 2), open(&two, l, 3)];
@@ -793,7 +786,7 @@ mod zstd_stream {
     #[test]
     fn a_granted_link_sends_welcome_plain_then_one_stream_flushed_a_batch_at_a_time() {
         let f = link("203.0.113.7", true);
-        f.pipe.to_read.add(hello("test/1", SESSION, wire::ZSTD, 23));
+        f.pipe.send(hello("test/1", SESSION, wire::ZSTD, 23));
         let first = f.pipe.next_write();
         let welcome_ends = first_frame_length(&first);
         let welcome = &frames(&first[..welcome_ends])[0];
@@ -807,7 +800,7 @@ mod zstd_stream {
         assert_eq!(
             (wire::MAX_WINDOW_LOG - 10) << 3,
             first[welcome_ends + 5],
-            "the window capped at 2^20, past the offered 2^23"
+            "the window capped at MAX_WINDOW_LOG, past the offered 2^23"
         );
         let mut d = Decoder::new().unwrap();
         let after_welcome = frames(&inflate(&mut d, &first[welcome_ends..]));
@@ -844,7 +837,7 @@ mod zstd_stream {
     #[test]
     fn a_remote_hello_without_zstd_is_refused() {
         let f = link("203.0.113.7", true);
-        f.pipe.to_read.add(hello("test/1", SESSION, 0, 0));
+        f.pipe.send(hello("test/1", SESSION, 0, 0));
         let fs = frames(&f.pipe.next_write());
         assert_eq!(vec![Some(wire::ERROR), Some(wire::BATCH)], kinds(&fs), "no WELCOME");
         let mut e = In::new(&fs[0].payload);
@@ -859,7 +852,7 @@ mod zstd_stream {
         let f = link("198.51.100.1", true);
         let mut o = Out::with_capacity(64).raw(&wire::PREAMBLE);
         o.frame(wire::control(wire::HELLO), &Out::with_capacity(48).str("old/1").str(SESSION));
-        f.pipe.to_read.add(o.array().to_vec());
+        f.pipe.send(o.array().to_vec());
         let fs = frames(&f.pipe.next_write());
         assert_eq!(wire::COMPRESSION_REQUIRED, In::new(&fs[0].payload).uv().unwrap());
     }
@@ -868,7 +861,7 @@ mod zstd_stream {
     fn loopback_may_go_uncompressed_or_ask_for_zstd() {
         for host in ["127.0.0.1", "127.0.0.2", "0:0:0:0:0:0:0:1"] {
             let f = link(host, true);
-            f.pipe.to_read.add(hello("test/1", SESSION, 0, 0));
+            f.pipe.send(hello("test/1", SESSION, 0, 0));
             let fs = frames(&f.pipe.next_write());
             assert_eq!(vec![Some(wire::WELCOME), Some(wire::BATCH)], kinds(&fs), "{host}");
             let mut w = In::new(&fs[0].payload);
@@ -877,7 +870,7 @@ mod zstd_stream {
             assert!(!f.link.compressed());
         }
         let f = link("127.0.0.1", true);
-        f.pipe.to_read.add(hello("test/1", SESSION, wire::ZSTD, 16));
+        f.pipe.send(hello("test/1", SESSION, wire::ZSTD, 16));
         let first = f.pipe.next_write();
         assert!(f.link.compressed(), "loopback offering zstd is granted it, as a load test may");
         let welcome_ends = first_frame_length(&first);
@@ -887,7 +880,7 @@ mod zstd_stream {
     #[test]
     fn off_grants_none_and_takes_every_host_uncompressed() {
         let f = link("203.0.113.7", false);
-        f.pipe.to_read.add(hello("test/1", SESSION, wire::ZSTD, 20));
+        f.pipe.send(hello("test/1", SESSION, wire::ZSTD, 20));
         let fs = frames(&f.pipe.next_write());
         assert_eq!(vec![Some(wire::WELCOME), Some(wire::BATCH)], kinds(&fs));
         let mut w = In::new(&fs[0].payload);
@@ -899,7 +892,7 @@ mod zstd_stream {
     #[test]
     fn a_window_below_zstds_least_is_a_protocol_error() {
         let f = link("203.0.113.7", true);
-        f.pipe.to_read.add(hello("test/1", SESSION, wire::ZSTD, 9));
+        f.pipe.send(hello("test/1", SESSION, wire::ZSTD, 9));
         let fs = frames(&f.pipe.next_write());
         assert_eq!(wire::PROTOCOL_ERROR, In::new(&fs[0].payload).uv().unwrap());
     }

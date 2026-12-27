@@ -255,6 +255,26 @@ public final class ViewGenerator implements fastrsc.server.protocol.ViewGenerato
         o.writeInt(ViewUpdater.icon(world, a));
     }
 
+    /**
+     * The bytes {@link #appearance} writes of {@code a}, with no viewer's limits applied: what the hosted engine counts
+     * a seat's player updates against the custom client's buffer by (design §2, U101).
+     */
+    public static int appearanceBytes(fastrsc.server.model.GameWorld world, Player a) {
+        String clanTag = world.clanTag.apply(a);
+        int worn = a.possessing != null ? 0 : a.wornItems.length;
+        return 3 + stringBytes(a.username) + 1 + 2 * worn + 4 + 2 + (clanTag != null ? 1 + stringBytes(clanTag) : 1) + 3 + 4;
+    }
+
+    /** The bytes {@code Outbox.writeString} writes of {@code s}: its UTF-8 and the line's end. */
+    private static int stringBytes(String s) {
+        for (int i = 0, n = s.length(); i < n; i++) {
+            if (s.charAt(i) >= 0x80) {
+                return s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length + 1;
+            }
+        }
+        return s.length() + 1;
+    }
+
     /** Update types 3 and 4, a projectile at an NPC or a player (GameStateUpdater.java:814-829): caster, type, victim. */
     private static void projectile(Outbox o, Mob caster) {
         Mob victim = caster.projectile.victim();

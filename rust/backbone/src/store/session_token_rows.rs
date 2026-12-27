@@ -58,18 +58,19 @@ pub fn keep_open(c: &mut Conn, world: i32, instance: i64) -> Result<u64, SqlErro
 }
 
 /// What the token whose SHA-256 is `hash` opens now: nothing once revoked, or lapsed and in use nowhere; the
-/// website's browser client's for a browser token minted for one of its sessions; else a sign-in's.
-pub fn kind(c: &mut Conn, hash: &[u8]) -> Result<TokenKind, SqlError> {
+/// website's browser client's for a browser token minted for one of its sessions; else a sign-in's. With its user's
+/// number, 0 for nothing.
+pub fn kind(c: &mut Conn, hash: &[u8]) -> Result<(TokenKind, i64), SqlError> {
     let rows = c.query(
         &format!(
-            "SELECT t.kind = 'browser' AND t.website_session IS NOT NULL FROM session_tokens t WHERE t.token_hash = ? AND t.kind <> 'hosted' AND (t.expires_ms > {NOW_MS} OR {IN_USE})"
+            "SELECT t.kind = 'browser' AND t.website_session IS NOT NULL, coalesce(t.user_id, 0) FROM session_tokens t WHERE t.token_hash = ? AND t.kind <> 'hosted' AND (t.expires_ms > {NOW_MS} OR {IN_USE})"
         ),
         &[P::Bytes(Some(hash.to_vec()))],
     )?;
     Ok(match rows.first() {
-        None => TokenKind::None,
-        Some(row) if get::bool(row, 1)? => TokenKind::Browser,
-        Some(_) => TokenKind::Session,
+        None => (TokenKind::None, 0),
+        Some(row) if get::bool(row, 1)? => (TokenKind::Browser, get::long(row, 2)?),
+        Some(row) => (TokenKind::Session, get::long(row, 2)?),
     })
 }
 
@@ -91,6 +92,24 @@ pub fn keep_hosted(
         &[
             P::Bytes(Some(session_tokens::digest(token).to_vec())),
             P::Short(realm),
+            P::Long(unused_ms),
+            P::Long(idle_ms),
+            P::str(username),
+        ],
+    )?;
+    Ok(n == 1)
+}
+
+/// `SessionTokenRows.keepLink`: keeps `token` as a session token of `username`'s user, for every realm and bound to no
+/// website session, opening a link and a login for `unused_ms` from now and `idle_ms` after each use: a host's, under
+/// the test capability. False for no such account.
+pub fn keep_link(c: &mut Conn, username: &str, token: &str, unused_ms: i64, idle_ms: i64) -> Result<bool, SqlError> {
+    let n = c.update(
+        &format!(
+            "INSERT INTO session_tokens (token_hash, kind, account_id, user_id, created_ms, expires_ms, idle_ms) SELECT ?, 'browser', a.id, a.user_id, n.ms, n.ms + ?, ? FROM accounts a, {ONE_NOW} WHERE lower(a.username) = lower(?)"
+        ),
+        &[
+            P::Bytes(Some(session_tokens::digest(token).to_vec())),
             P::Long(unused_ms),
             P::Long(idle_ms),
             P::str(username),

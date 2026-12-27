@@ -62,8 +62,8 @@ public final class ConnLog {
         long start = in.end();
         in.append(r.bytes());
         inChunks.add(new InChunk(start, in.end(), r.outSeen()));
-        // A hosted engine's link carries its own frames, no client's.
-        if (open == null || !open.engine()) {
+        // A link in memory carries its own frames, no client's.
+        if (open == null || !open.memory()) {
             inFrames.extend(in, false);
         }
     }

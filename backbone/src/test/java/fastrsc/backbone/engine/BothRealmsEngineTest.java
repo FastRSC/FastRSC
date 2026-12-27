@@ -24,10 +24,11 @@ import org.junit.jupiter.api.io.TempDir;
  * A name logged in once in each realm at the same time, live, over real sockets: Radium's worlds 1 and 2, Kimchi's world
  * 3. Ann plays on world 1 and on world 3; a third login in Radium is refused. Bob, on world 2, sees her on world 1, the
  * one of his realm; his private message reaches both of her sessions once each, and he is told once that it went. A
- * friend Ann adds on world 1 is on her list on world 3 too, and written at once. When she leaves world 1, Bob sees her
- * on world 3, never offline between; when she logs into world 2, his own, he sees her there; when she then leaves world
- * 3 he is told nothing; when she leaves world 2, offline. A global line Ann says on either world reaches every session:
- * her own, once; her other one, in the other realm, once; Bob.
+ * friend Ann adds on world 1 is on her list on world 3 too, and saved with her, not at once. When she leaves world 1, Bob
+ * sees her on world 3, never offline between; a friend she then takes off on world 3, unsaved, is off the list her login
+ * on world 2 reads, the change read off the bus by its claim; when she logs into world 2, his own, he sees her there; when she then leaves
+ * world 3 he is told nothing; when she leaves world 2, offline. A global line Ann says on either world reaches every
+ * session: her own, once; her other one, in the other realm, once; Bob.
  * A deliberate deviation (design §2, D-session-per-realm); a deliberate deviation (design §2, D-pm-every-realm);
  * a deliberate deviation (design §2, D-socials-every-realm).
  */
@@ -102,12 +103,8 @@ class BothRealmsEngineTest {
                 assertNotNull(twin, "the friend added on world 1 is listed on world 3:"
                         + " a deliberate deviation (design §2, D-socials-every-realm)");
                 assertEquals(0, Client.FriendUpdate.of(twin).status(), "Cat is offline");
-                long deadline = System.nanoTime() + WAIT.toNanos();
-                while (Pg.one(url, "SELECT count(*) FROM account_friends f JOIN accounts a ON a.id = f.account_id"
-                        + " WHERE a.username = 'Ann' AND f.name = 'Cat'") == 0) {
-                    assertTrue(System.nanoTime() < deadline, "the friend is written at once");
-                    Thread.sleep(50);
-                }
+                assertEquals(0, Pg.one(url, CAT), "the friend is saved with Ann, not at once:"
+                        + " a deliberate deviation (design §2, D-socials-every-realm)");
 
                 bob.await(f -> false, Duration.ofSeconds(2));
                 assertTrue(annOne.logOut(WAIT), "Ann leaves world 1");
@@ -115,8 +112,18 @@ class BothRealmsEngineTest {
                 Client.FriendUpdate moved = annUpdate(bob);
                 assertEquals(4, moved.status(), "still online, never offline between");
                 assertEquals("Three", moved.worldName(), "on the other realm's world");
+                long deadline = System.nanoTime() + WAIT.toNanos();
+                while (Pg.one(url, CAT) == 0) {
+                    assertTrue(System.nanoTime() < deadline, "the friend written by her logout's save");
+                    Thread.sleep(50);
+                }
 
+                annThree.removeFriend("Cat");
+                annThree.await(f -> false, Duration.ofSeconds(1));
                 Client annTwo = login(two, "Ann", keys);
+                assertNull(annTwo.await(f -> f.opcode() == Client.FRIEND_UPDATE && Client.FriendUpdate.of(f).name().equals("Cat"),
+                        Duration.ofSeconds(3)), "Cat taken off on world 3 and not saved, read off the bus by the login's claim:"
+                        + " a deliberate deviation (design §2, D-socials-every-realm)");
                 Client.FriendUpdate here = annUpdate(bob);
                 assertEquals(6, here.status(), "on Bob's own world now");
                 assertEquals("Two", here.worldName());
@@ -134,7 +141,11 @@ class BothRealmsEngineTest {
             }
         }
         assertEquals(0, Pg.one(url, "SELECT count(*) FROM game_sessions WHERE world IS NOT NULL"), "every session released");
+        assertEquals(0, Pg.one(url, CAT), "the lists as her last sessions saved them");
     }
+
+    private static final String CAT = "SELECT count(*) FROM account_friends f JOIN accounts a ON a.id = f.account_id"
+            + " WHERE a.username = 'Ann' AND f.name = 'Cat'";
 
     /** {@code c} is shown Ann's global line {@code line}, and only once. */
     private static void heardOnce(Client c, String line, String what) throws Exception {

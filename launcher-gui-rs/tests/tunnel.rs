@@ -5,9 +5,14 @@
 //! program (Gradle's `:launcher-gui-rs:cargoTest` sets it).
 #![cfg(unix)]
 
+#[path = "../../rust/backbone/tests/common/held_port.rs"]
+#[allow(dead_code)]
+mod held_port;
+
 use fastrsc_cli::places::Places;
 use fastrsc_cli::running::{self, TUNNEL};
 use fastrsc_gui::tunnel::{News, State, Tunnel};
+use held_port::HeldPort;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -128,6 +133,8 @@ struct Fixture {
     tunnel: Arc<Tunnel>,
     ends: Arc<Mutex<Vec<String>>>,
     headless: Option<Child>,
+    /// The realms' ports and any the test binds again, no other test's while the fixture holds them.
+    held: Vec<HeldPort>,
 }
 
 impl Drop for Fixture {
@@ -160,7 +167,8 @@ fn fixture(name: &str) -> Fixture {
     let dir = std::env::temp_dir().join(format!("fastrsc-gui-tunnel-{}-{}", name, std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("config")).unwrap();
-    ports(&dir, free_port(), free_port());
+    let held = vec![HeldPort::take(), HeldPort::take()];
+    ports(&dir, held[0].number, held[1].number);
     let site = site();
     let ends = Arc::new(Mutex::new(Vec::new()));
     let e = ends.clone();
@@ -185,7 +193,7 @@ fn fixture(name: &str) -> Fixture {
             }
         },
     );
-    Fixture { dir, site, tunnel, ends, headless: None }
+    Fixture { dir, site, tunnel, ends, headless: None, held }
 }
 
 impl Fixture {
@@ -267,10 +275,11 @@ fn the_start_reads_the_website_binds_the_ports_and_shows_the_code_then_signed_in
 
 #[test]
 fn the_ports_are_bound_again_from_the_settings_and_one_another_program_holds_is_said_plainly() {
-    let f = fixture("ports");
+    let mut f = fixture("ports");
     f.tunnel.start();
     f.tunnel.await_start(-1, Duration::from_secs(30)).expect("a first state");
-    let kimchi = free_port();
+    f.held.push(HeldPort::take());
+    let kimchi = f.held[2].number;
     let taken = TcpListener::bind("127.0.0.1:0").unwrap();
     let held = taken.local_addr().unwrap().port();
     ports(&f.dir, kimchi, held);

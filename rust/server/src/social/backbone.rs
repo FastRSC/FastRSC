@@ -28,8 +28,8 @@ use std::rc::Rc;
 pub enum Arrival {
     /// `Notice.Receiver.everyone`.
     Everyone(Notice),
-    /// `Notice.Receiver.one`: the player with the hash.
-    One { to: i64, notice: Notice },
+    /// `Notice.Receiver.one`: the player with the hash; sent by world `from`, at `at` on the bus.
+    One { to: i64, notice: Notice, from: i32, at: i64 },
     /// `staffReceiver`.
     Staff(StaffOrder),
     /// `auctionReceiver`.
@@ -42,6 +42,13 @@ pub enum Arrival {
     Clan { kind: i32, from: i32, instance: i64, body: Vec<u8> },
     /// `ClanBook.Listener.elsewhere`: the member came online, or went offline, on another clan world.
     ClanElsewhere { username: String, online: bool },
+    /// A change to the name's socials, at `at` on the bus; `session`, the number of this world's session that made it,
+    /// none for another world's: every world reads each, the one that sent it too.
+    /// A deliberate deviation (design §2, D-socials-every-realm).
+    Social { hash: i64, at: i64, session: Option<i64>, change: super::notice::SocialChange },
+    /// The bus lost messages this world had yet to read: its players' socials may miss changes their saves would
+    /// then store as the bus's. A deliberate deviation (design §2, D-socials-every-realm).
+    SocialsLost,
     /// What Java's backbone throws on the game thread, at the boundary or at the call that met it: the world's to
     /// fail on.
     Fault(Fault),
@@ -154,9 +161,27 @@ pub trait Backbone {
     /// Hands `n` to the world `session` is on, for that player; `subject` as for [`Backbone::publish_elsewhere`].
     fn send_elsewhere(&mut self, _session: &Presence, _n: &Notice, _subject: Option<Presence>) {}
 
-    /// Applies `n` to the name's sessions in the other realms, at their worlds' next tick boundary; never here.
-    /// `subject` as for [`Backbone::publish_elsewhere`].
-    fn twins(&mut self, _username_hash: i64, _n: Notice, _subject: Option<Presence>) {}
+    /// Hands the change this world's session `session` made to the name's socials to every world, this one too, each
+    /// reading it at its place on the bus and the name's other sessions making it; never here. Whether it went: one
+    /// world's backbone has no bus. `subject` as for [`Backbone::publish_elsewhere`].
+    /// A deliberate deviation (design §2, D-socials-every-realm).
+    fn twins(
+        &mut self,
+        _username_hash: i64,
+        _session: i64,
+        _change: &super::notice::SocialChange,
+        _subject: Option<Presence>,
+    ) -> bool {
+        false
+    }
+
+    /// The place on the bus up to which this world has read every message, where the bus keeps its messages for a login
+    /// to read the changes to a name's socials since its stored ones; none without such a bus. A player's lists hold
+    /// exactly the changes of its name up to it but those its session sent that have yet to come back.
+    /// A deliberate deviation (design §2, D-socials-every-realm).
+    fn read_through(&self) -> Option<i64> {
+        None
+    }
 
     /// Applies `n` on every other world its channel reaches, at that world's next tick boundary, and never here: a
     /// global chat line, which its own world queues itself.

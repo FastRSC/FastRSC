@@ -3,7 +3,7 @@
 //! connects keep failing. A managed channel is opened again, reattach only, when its link is lost.
 
 use super::link::{self, BotLink, Channel, End, LinkErr, OpenRequest, Options, Receiver, Status, Welcome};
-use crate::sync::Locked;
+use super::sync::Locked;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -17,7 +17,7 @@ struct St {
 
 pub struct LinkPool {
     uri: String,
-    session: String,
+    session: Mutex<String>,
     options: Options,
     max_links: usize,
     st: tokio::sync::Mutex<St>,
@@ -28,7 +28,7 @@ impl LinkPool {
     pub fn new(uri: &str, session: &str, options: Options, max_links: usize) -> Arc<LinkPool> {
         Arc::new(LinkPool {
             uri: uri.into(),
-            session: session.into(),
+            session: Mutex::new(session.into()),
             options,
             max_links,
             st: tokio::sync::Mutex::new(St { links: Vec::new(), failures: 0, next_connect: None, refusal: None }),
@@ -151,7 +151,8 @@ impl LinkPool {
                 tokio::time::sleep_until(next.into()).await;
             }
         }
-        match BotLink::connect(&self.uri, &self.session, self.options.clone()).await {
+        let session = self.session.locked().clone();
+        match BotLink::connect(&self.uri, &session, self.options.clone()).await {
             Ok(l) => {
                 st.failures = 0;
                 st.next_connect = None;
@@ -169,6 +170,16 @@ impl LinkPool {
                 Err(e)
             }
         }
+    }
+
+    /// The links connected from now on signed in by `session`, at once, its backoff and any refusal forgotten: the
+    /// machine signed in again. The links up keep the session they connected with until they are lost.
+    pub async fn set_session(&self, session: &str) {
+        let mut st = self.st.lock().await;
+        *self.session.locked() = session.into();
+        st.failures = 0;
+        st.next_connect = None;
+        st.refusal = None;
     }
 
     /// When the backoff lets the next connect begin; None when it may begin now.
@@ -241,7 +252,7 @@ impl Managed {
             if why == End::LinkLost && !me.stopped.load(Ordering::SeqCst) && !me.pool.closed() {
                 let again = me.clone();
                 // A panic while reopening ends the channel as a failed reopen would, rather than leave it between links.
-                crate::sync::spawn(async move { me.reopen().await }, move |m| {
+                super::sync::spawn(async move { me.reopen().await }, move |m| {
                     (again.pool.options.log)(&format!("bot link: reopening {} failed: {}", again.request.username, m));
                     again.listener.ended(End::LinkLost, None);
                 });

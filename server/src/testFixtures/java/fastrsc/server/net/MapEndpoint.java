@@ -65,8 +65,8 @@ public final class MapEndpoint implements AutoCloseable {
                 done.accept(false);
             }
 
-            public CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] hash) {
-                return CompletableFuture.completedFuture(null);
+            public CompletableFuture<fastrsc.server.login.SessionTokens.Opens> tokenKind(byte[] hash) {
+                return CompletableFuture.completedFuture(fastrsc.server.login.SessionTokens.Opens.of(fastrsc.server.login.SessionTokens.Kind.SESSION));
             }
 
             public void logOut(Connection c) {
@@ -83,6 +83,10 @@ public final class MapEndpoint implements AutoCloseable {
 
             public byte[] mapLimits() {
                 return new byte[0];
+            }
+
+            public int idleMs() {
+                return 300_000;
             }
 
             public void onGameThread(Runnable r) {

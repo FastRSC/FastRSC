@@ -44,10 +44,21 @@ public interface Backbone {
     }
 
     /**
-     * Applies {@code n} to the name's sessions in the other realms, at their worlds' next tick boundary; never here. One
-     * world's backbone reaches none.
+     * A change the name's session numbered {@code session} on this world made to its socials, to every world, this one
+     * too: each applies it to its player of the name at its place on the bus ({@link Notice.Receiver#social}); whether it
+     * went. One world's backbone sends none. A deliberate deviation (design §2, D-socials-every-realm).
      */
-    default void twins(long usernameHash, Notice n) {}
+    default boolean twins(long usernameHash, long session, Notice.SocialChange change) {
+        return false;
+    }
+
+    /**
+     * The place on the bus of the last message this world has applied, on a bus that keeps its messages, which a login's
+     * claim reads the name's changes from; empty on another. A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    default java.util.OptionalLong readThrough() {
+        return java.util.OptionalLong.empty();
+    }
 
     /** {@code Server.incrementPrivateMessagesSent} (Server.java:1285-1287): one more, and the count after it. */
     int nextPrivateMessage();

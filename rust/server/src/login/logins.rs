@@ -143,7 +143,8 @@ pub struct Login {
     pub web_socket: bool,
     /// Whether its connection is a bot channel's ([`crate::net::Connection::bot_channel`]).
     pub bot_channel: bool,
-    /// Whether its connection is a hosted seat's ([`crate::net::Connection::hosted`]).
+    /// Whether its connection is a trusted hosted seat's ([`crate::net::Connection::trusted`]); a hosted-family
+    /// channel's login is a bot channel's (D-hosted-family).
     pub hosted: bool,
     /// Whether its connection is a browser link's channel ([`crate::net::Connection::browser_channel`]).
     pub browser: bool,
@@ -564,6 +565,7 @@ impl Logins {
     /// A refused login, for the login history (Logins.java:3338-3343): the name as typed, the character the login
     /// read where it read one, answered `response` (before a client's translation of it).
     fn refused(&self, cx: &mut Cx<'_>, r: &LoginRequest, response: i32, row: Option<&RowRef>) {
+        crate::player::friends::not_joining(cx.world, username_to_hash(&sanitize(&r.username)));
         if !cx.world.login_history.keeps() {
             return;
         }
@@ -590,7 +592,7 @@ impl Logins {
         let arrival = cx.world.arrivals;
         let custom = s.connection.client() == Client::Custom;
         let bot = s.connection.bot_channel();
-        let hosted = s.connection.hosted();
+        let hosted = s.connection.trusted();
         let channel = (s.connection.browser_channel(), s.connection.map_channel());
         let host = s.connection.host_address();
         let session_id = s.session_id;
@@ -1032,6 +1034,7 @@ impl Logins {
         if idle && !self.yielding.is_empty() {
             self.retry_yielding(cx)?;
         }
+        crate::player::friends::sweep_keeping(cx.world);
         self.drain_lane(cx)?;
         let queue = self.queued.len() + self.lane.len() + usize::from(self.in_flight);
         cx.world.metrics.login_queue(queue as i32);
@@ -1788,6 +1791,14 @@ impl Logins {
         }
     }
 
+    /// The slots of `world` a login may take now: those its players and the joins held for it leave, within its
+    /// `max_players`, past which a login is refused as a full world.
+    pub fn free_slots(&self, world: &GameWorld) -> i64 {
+        let players = world.roster.players().len() as i64;
+        let listed = crate::model::pid_order::SLOTS as i64 - players - self.held.len() as i64;
+        listed.min(i64::from(world.config.game.max_players) - players)
+    }
+
     /// The sessions answered as attaching since the last call, in the order answered, for the tick about to start.
     /// D-attach.
     pub fn take_attaches(&mut self) -> Vec<Attach> {
@@ -1868,6 +1879,7 @@ impl Logins {
         self.touch(hash);
         let map = Self::map_login(&l);
         let username = row.username.clone();
+        crate::player::friends::keep(cx.world, hash);
         let work = self.store.claim(&row, map);
         self.then(cx, work, move |logins, cx, claimed| {
             logins.touch(hash);
@@ -2290,6 +2302,15 @@ impl Logins {
         for g in &row.ignores {
             p.ignores.push(g.hash);
             p.ignore_former_hashes.insert(g.hash, g.former_hash);
+        }
+        // Where the bus keeps the changes to the socials, the login's as the bus orders them, at the place its claim read
+        // them at: a deliberate deviation (design §2, D-socials-every-realm).
+        if login
+            && world.social.backbone.read_through().is_some()
+            && let crate::persist::socials::SocialsAt::At(at) = row.socials
+        {
+            p.ordered =
+                Some(Box::new(crate::social::Ordered { socials: crate::persist::socials::Socials::of(row), at }));
         }
         Ok(p)
     }

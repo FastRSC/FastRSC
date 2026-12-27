@@ -6,9 +6,10 @@
 
 #![cfg(feature = "host")]
 
+use fastrsc_engine_link::wire;
 use fastrsc_map::json::Node;
 use fastrsc_net::event::{Connection, NetEvent, Sink};
-use fastrsc_server::net::engine_frames::{self as ef, FromServer, In, Out, Reader, ToServer};
+use fastrsc_server::net::engine_frames::{self as ef, FromServer, In, Out, ToServer};
 use fastrsc_server::net::engine_link::{EngineLink, Peer};
 use fastrsc_server::net::engine_links::EngineLinks;
 use fastrsc_server::net::engine_world::{self, EngineWorld, Hooks};
@@ -19,6 +20,7 @@ use fastrsc_server::persist::character_row::RowRef;
 use fastrsc_server::persist::character_store::CharacterStore;
 use fastrsc_server::persist::completion::Completion;
 use fastrsc_server::persist::hosted_memory::{self, Kept, Loaded, User};
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -69,20 +71,24 @@ impl TickHooks for Ticks {
 
 thread_local! {
     /// Whether the engine's messages reach the link as values ([`EngineLink::take`]), as from an engine in the server's
-    /// process, rather than as bytes ([`EngineLink::feed`]).
+    /// process, rather than as bytes on the wire ([`EngineLink::feed`]).
     static VALUES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The engine's end of each link's wire, by the link's address.
+    static ENGINES: std::cell::RefCell<HashMap<usize, wire::EngineEnd>> = std::cell::RefCell::new(HashMap::new());
 }
 
-/// Test `f` over both of the link's transports: bytes off a stream, then values in the process.
+/// Test `f` over both of the link's transports: the wire off a stream, then values in the process.
 fn both(f: fn()) {
     VALUES.set(false);
+    ENGINES.with_borrow_mut(HashMap::clear);
     f();
     VALUES.set(true);
+    ENGINES.with_borrow_mut(HashMap::clear);
     f();
 }
 
-/// A frame the engine sent, handed to `link` as it would come: as bytes, or as its value where the test runs over
-/// values and the frame reads as one (a frame that does not has no value, and comes only as bytes).
+/// A frame the engine sent, handed to `link` as it would come: on the wire, or as its value where the test runs over
+/// values and the frame reads as one (a frame that does not has no value, and comes only on the wire).
 fn deliver(link: &EngineLink, kind: i32, body: &[u8], pieces: bool) {
     if VALUES.get()
         && let Ok(m) = ToServer::decode(kind as u8, body)
@@ -90,33 +96,51 @@ fn deliver(link: &EngineLink, kind: i32, body: &[u8], pieces: bool) {
         link.take(m);
         return;
     }
-    let f = ef::frame(kind, body);
+    let mut f = Vec::new();
+    ENGINES.with_borrow_mut(|e| {
+        e.entry(link as *const EngineLink as usize)
+            .or_default()
+            .write(kind as u8, body, &mut f)
+            .unwrap_or_else(|e| panic!("a frame of type {kind} that goes on no wire: {e}"));
+    });
     if pieces {
         // In two pieces, as a stream may bring it.
-        link.feed(&f[..3]);
-        link.feed(&f[3..]);
+        let (a, b) = f.split_at(f.len().min(3));
+        link.feed(a);
+        link.feed(b);
     } else {
         link.feed(&f);
     }
 }
 
-/// What the link told the engine, as the engine reads it: each value's frame read back to it.
-fn told(m: &FromServer, reader: &Mutex<Reader>, sent: &Mutex<Vec<ef::Frame>>) {
+/// What the link told the engine, as the engine reads it: each value's frame read back to it, through the wire where
+/// the test runs over it.
+fn told(m: &FromServer, wire: &Mutex<(wire::ServerEnd, wire::EngineEnd)>, sent: &Mutex<Vec<ef::Frame>>) {
     let b = m.encode();
     assert_eq!(b.len(), m.size(), "a message's size");
     assert_eq!(FromServer::decode(b[4], &b[5..]).as_ref(), Ok(m), "a message read back from its frame");
     let mut sent = sent.lock().unwrap();
-    reader.lock().unwrap().feed(&b, &mut |f| sent.push(f));
+    if VALUES.get() {
+        sent.push(ef::Frame { kind: i32::from(b[4]), body: b[5..].to_vec() });
+        return;
+    }
+    let mut w = wire.lock().unwrap();
+    let (server, engine) = &mut *w;
+    let mut bytes = Vec::new();
+    server.encode(m, &mut bytes);
+    engine
+        .feed(&bytes, &mut |kind, body| sent.push(ef::Frame { kind: i32::from(kind), body }))
+        .unwrap_or_else(|e| panic!("the server's wire read back: {e}"));
 }
 
 struct TestPeer {
-    reader: Mutex<Reader>,
+    wire: Mutex<(wire::ServerEnd, wire::EngineEnd)>,
     sent: Arc<Mutex<Vec<ef::Frame>>>,
 }
 
 impl Peer for TestPeer {
     fn send(&self, m: FromServer) {
-        told(&m, &self.reader, &self.sent);
+        told(&m, &self.wire, &self.sent);
     }
 
     fn close(&self) {}
@@ -224,7 +248,12 @@ impl T {
         let world = hub
             .attach(3, 640, sink, Box::new(move || ordinals.fetch_add(1, Ordering::SeqCst)), Box::new(WorldHooks))
             .expect("a world attached");
-        let link = hub.open(Box::new(TestPeer { reader: Mutex::new(Reader::new()), sent: sent.clone() }), -1, -1);
+        let peer = TestPeer {
+            wire: Mutex::new((wire::ServerEnd::new(wire::Trusted::grant()), wire::EngineEnd::new())),
+            sent: sent.clone(),
+        };
+        ENGINES.with_borrow_mut(HashMap::clear);
+        let link = hub.open(wire::Trusted::grant(), Box::new(peer), -1, -1);
         let rows = Arc::new(Rows { now: Mutex::new(Some(rows_now())), ..Rows::default() });
         let memory = hub.memory(rows.clone());
         T { events, reads: Arc::default(), sent, _hub: hub, world, link, rows, memory, answers: Arc::default() }

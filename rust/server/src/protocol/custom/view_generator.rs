@@ -155,6 +155,15 @@ fn appearance(o: &mut Outbox, a: &dyn ViewPlayer, viewer: &ClientProfile) -> Res
     Ok(())
 }
 
+/// `ViewGenerator.appearanceBytes`: the bytes [`appearance`] writes of `id`, with no viewer's limits applied, which the
+/// hosted engine counts a seat's player updates against the custom client's buffer by (design §2, U101).
+pub fn appearance_bytes(world: &crate::model::GameWorld, id: crate::model::PlayerId) -> i32 {
+    let p = world.player(id);
+    let tag = crate::player::clans::clan_tag(world, id);
+    let worn = if p.mob.possessing.is_some() { 0 } else { p.worn_items.len() as i32 };
+    3 + p.username.len() as i32 + 1 + 1 + 2 * worn + 4 + 2 + tag.map_or(1, |t| t.len() as i32 + 2) + 3 + 4
+}
+
 /// Update types 3 and 4, a projectile at an NPC or a player (GameStateUpdater.java:814-829): caster, type, victim.
 fn projectile(o: &mut Outbox, shot: Shot) {
     let victim = shot.victim;

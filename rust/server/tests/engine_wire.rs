@@ -167,6 +167,7 @@ fn a_session_is_a_snapshot_then_deltas_of_what_changed_then_a_snapshot_of_where_
     let a = player(&mut t, 3, "alice", ALICE, 120, 648, 2, ft::NEW, 5);
     t.players[a].iron_man = 1;
     t.players[a].party = 1;
+    t.players[a].look_bytes = 40;
     says(&mut t, a, 0, -1, "hi");
     player(&mut t, 7, "bob", BOB, 122, 650, 4, ft::NEW | ft::IN_COMBAT, 6);
     let n = npc(&mut t, 0, 11, 130, 640, 1, ft::NEW, 3);
@@ -187,11 +188,15 @@ fn a_session_is_a_snapshot_then_deltas_of_what_changed_then_a_snapshot_of_where_
     let a = player(&mut t, 3, "alice", ALICE, 121, 648, 2, ft::MOVED, 9);
     t.players[a].iron_man = 1;
     t.players[a].party = 1;
+    t.players[a].look_bytes = 40;
     let b = player(&mut t, 7, "bob", BOB, 122, 650, 4, ft::IN_COMBAT | ft::SHARES_LOOT, 6);
     t.players[b].party = 1;
     t.players[b].damage = 3;
+    t.players[b].opponent = 1 << 1 | 1;
     let n = npc(&mut t, 0, 11, 130, 640, 8, ft::IN_COMBAT, 3);
     t.npcs[n].damage = 2;
+    t.npcs[n].opponent = 8 << 1;
+    t.projectiles.push([2, 7, 0, 5]);
     t.items_gone.push(2);
     item(&mut t, 3, 30, 124, 650, 1, BOB, ALICE, BOB, 1_007_040, i64::MAX, true);
     w.sample(&t);
@@ -203,6 +208,7 @@ fn a_session_is_a_snapshot_then_deltas_of_what_changed_then_a_snapshot_of_where_
     let a = player(&mut t, 3, "alice", ALICE, 121, 648, 2, ft::HIDDEN, 9);
     t.players[a].iron_man = 1;
     t.players[a].party = 1;
+    t.players[a].look_bytes = 40;
     t.players_gone.push(7);
     let c = player(&mut t, 9, "carol", CAROL, 140, 660, 0, ft::NEW | ft::TELEPORTING | ft::LOGGED_OUT, 12);
     says(&mut t, c, ft::LINE_MUTED | ft::LINE_PLUGIN | ft::LINE_TO_NPC, 0, "Can I come?");
@@ -219,6 +225,7 @@ fn a_session_is_a_snapshot_then_deltas_of_what_changed_then_a_snapshot_of_where_
     let a = player(&mut t, 3, "alice", ALICE, 122, 648, 2, ft::HIDDEN, 10);
     t.players[a].iron_man = 1;
     t.players[a].party = 1;
+    t.players[a].look_bytes = 40;
     player(&mut t, 9, "carol", CAROL, 140, 660, 0, ft::TELEPORTING | ft::LOGGED_OUT, 12);
     npc(&mut t, 0, 11, 130, 640, 9, ft::IN_COMBAT | ft::TELEPORTING, 3);
     item(&mut t, 3, 30, 124, 650, 1, BOB, ALICE, BOB, 1_007_040, i64::MAX, true);
@@ -451,15 +458,17 @@ impl Run {
                 }
             }
             "fight" => {
-                if let (Some(other), Some(q)) = (self.mob(a[2]), self.player(a[1])) {
-                    q.mob.opponent = Some(other);
+                if let (Some(other), Some(p)) = (self.mob(a[2]), self.p(a[1])) {
+                    self.world.set_opponent(MobRef::Player(p), Some(other));
+                    let q = self.world.player_mut(p);
                     q.mob.sprite = int(a[3]);
                     q.mob.sprite_changed = true;
                 }
             }
             "unfight" => {
-                if let Some(q) = self.player(a[1]) {
-                    q.mob.opponent = None;
+                if let Some(p) = self.p(a[1]) {
+                    self.world.set_opponent(MobRef::Player(p), None);
+                    let q = self.world.player_mut(p);
                     q.mob.sprite = int(a[2]);
                     q.mob.sprite_changed = true;
                 }
@@ -548,16 +557,16 @@ impl Run {
             }
             "npcfight" => {
                 if let (Some(n), Some(other)) = (self.npc(a[1]), self.mob(a[2])) {
+                    self.world.set_opponent(MobRef::Npc(n), Some(other));
                     let s = self.world.npc_mut(n);
-                    s.mob.opponent = Some(other);
                     s.mob.sprite = int(a[3]);
                     s.mob.sprite_changed = true;
                 }
             }
             "npcunfight" => {
                 if let Some(n) = self.npc(a[1]) {
+                    self.world.set_opponent(MobRef::Npc(n), None);
                     let s = self.world.npc_mut(n);
-                    s.mob.opponent = None;
                     s.mob.sprite = int(a[2]);
                     s.mob.sprite_changed = true;
                 }

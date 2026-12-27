@@ -1,6 +1,7 @@
 //! The process's WebSocket ports: two realms' transports behind one port, each reached by its endpoint's path and
 //! welcoming its own realm; a port a world beside it; a path served twice refused; a transport's close taking its path
-//! alone away; plain requests under a routed prefix handed to their service.
+//! alone away; plain requests under a routed prefix handed to their service, and under an awaited one answered an error
+//! no cache keeps until it is routed.
 //! A deliberate deviation (design §2, D-bot-transport).
 
 mod common;
@@ -224,7 +225,10 @@ fn plain_requests_under_a_prefix_go_to_its_service_and_upgrades_beside_them_play
     other.write_all(b"GET /other HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
     let mut answer = String::new();
     other.read_to_string(&mut answer).unwrap();
-    assert_eq!("HTTP/1.1 200 OK\r\n\r\n", answer, "a plain request under no prefix is answered as before");
+    assert_eq!(
+        "HTTP/1.1 200 OK\r\ncache-control: no-store\r\n\r\n", answer,
+        "a plain request under no prefix is answered as before, kept by no cache"
+    );
 
     listener.unroute_http("/api/");
     let mut gone = TcpStream::connect(("127.0.0.1", port)).unwrap();
@@ -232,7 +236,55 @@ fn plain_requests_under_a_prefix_go_to_its_service_and_upgrades_beside_them_play
     gone.write_all(b"GET /api/worlds HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
     let mut answer = String::new();
     gone.read_to_string(&mut answer).unwrap();
-    assert_eq!("HTTP/1.1 200 OK\r\n\r\n", answer, "an unrouted prefix's requests are answered as before");
+    assert_eq!(
+        "HTTP/1.1 200 OK\r\ncache-control: no-store\r\n\r\n", answer,
+        "an unrouted prefix's requests are answered as before"
+    );
     drop(listener);
     radium.close();
+}
+
+/// The answer to a plain `GET path` on `port`, whole, the port closing after it.
+fn plain(port: u16, path: &str) -> String {
+    let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+    write!(s, "GET {path} HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+    let mut answer = String::new();
+    s.read_to_string(&mut answer).unwrap();
+    answer
+}
+
+#[test]
+fn an_awaited_prefix_answers_an_error_no_cache_keeps_until_its_service_is_routed() {
+    const STARTING: &str =
+        "HTTP/1.1 503 Service Unavailable\r\ncache-control: no-store\r\nretry-after: 1\r\ncontent-length: 0\r\n\r\n";
+    let sockets = WebSockets::new();
+    let (radium, _r) = realm("radium", 1, &sockets);
+    let before = open(&radium, 0, "radium-1").unwrap();
+    sockets.await_http(&["/api/worlds", "/api/realms/"]);
+    let (kimchi, _k) = realm("kimchi", 1001, &sockets);
+    let after = open(&kimchi, 0, "kimchi-1").unwrap();
+    for port in [before, after] {
+        assert_eq!(STARTING, plain(port, "/api/worlds"), "the world list on a port opened before and after");
+        assert_eq!(STARTING, plain(port, "/api/realms/players"));
+        assert_eq!(
+            "HTTP/1.1 200 OK\r\ncache-control: no-store\r\n\r\n",
+            plain(port, "/other"),
+            "a path under no prefix as before"
+        );
+    }
+    assert_eq!("radium", welcomed(before, "/ws/radium-1"), "the endpoints meanwhile");
+
+    let listener = sockets.on(before).unwrap();
+    listener.route_http("/api/worlds", Arc::new(Echo)).unwrap();
+    let mut s = TcpStream::connect(("127.0.0.1", before)).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+    s.write_all(b"GET /api/worlds HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+    assert_eq!(("HTTP/1.1 200 OK".into(), "GET /api/worlds HTTP/1.1 from 127.0.0.1".into()), response(&mut s));
+    assert_eq!(STARTING, plain(before, "/api/realms/players"), "a prefix still awaited");
+    listener.unroute_http("/api/worlds");
+    assert_eq!(STARTING, plain(before, "/api/worlds"), "awaited again once its service is gone");
+    drop(listener);
+    radium.close();
+    kimchi.close();
 }

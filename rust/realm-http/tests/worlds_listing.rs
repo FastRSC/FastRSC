@@ -66,3 +66,36 @@ fn a_page_of_another_origin_is_let_read_nothing() {
         assert!(!answer.to_ascii_lowercase().contains("access-control-"), "{method}: {answer}");
     }
 }
+
+/// The answer of `GET /api/worlds` of a process whose one realm runs `worlds`, its head lowercased.
+fn worlds_head(worlds: Vec<i32>) -> String {
+    use std::io::{Read, Write};
+    let realms = Arc::new(Realms {
+        realms: vec![Realm { key: "radium".to_string(), worlds, inputs: None, bake_dir: None }],
+        capacity: WorldCapacity::slots_only(),
+        browser: false,
+        card_nice: 0,
+    });
+    let live: Arc<dyn Live> = Arc::new(support::FedLive::default());
+    let site = fastrsc_realm_http::RealmSite::new(realms, live, fastrsc_realm_http::log::none()).expect("the routes");
+    let server = fastrsc_http::Server::bind("127.0.0.1:0", site.site).expect("bind");
+    let addr = server.local_addr().expect("address");
+    std::thread::spawn(move || server.run());
+    let mut s = std::net::TcpStream::connect(addr).expect("connect");
+    s.write_all(b"GET /api/worlds HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n").expect("the request");
+    let mut answer = String::new();
+    s.read_to_string(&mut answer).expect("the answer");
+    answer.split("\r\n\r\n").next().unwrap_or_default().to_ascii_lowercase()
+}
+
+/// No browser keeps the world list; a shared cache keeps it a second, and an empty one not at all.
+#[test]
+fn the_world_list_is_kept_by_no_browser_and_an_empty_one_by_no_cache() {
+    let listed = worlds_head(vec![1, 2]);
+    assert!(listed.starts_with("http/1.1 200 "), "{listed}");
+    assert!(listed.contains("\r\ncache-control: no-store"), "{listed}");
+    assert!(listed.contains("\r\ncdn-cache-control: public, max-age=1"), "{listed}");
+    let empty = worlds_head(Vec::new());
+    assert!(empty.contains("\r\ncache-control: no-store"), "{empty}");
+    assert!(!empty.contains("cdn-cache-control"), "{empty}");
+}

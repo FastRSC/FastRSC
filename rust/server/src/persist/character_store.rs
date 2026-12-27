@@ -6,7 +6,7 @@
 //! house.
 
 use crate::model::player::player_cache::CacheValue;
-use crate::persist::character_row::{CharacterRow, Friend, Ignore, RowRef, Slot};
+use crate::persist::character_row::{CharacterRow, RowRef, Slot};
 use crate::persist::completion::Completion;
 use crate::persist::errors::StoreError;
 use crate::persist::handover::Handover;
@@ -447,18 +447,6 @@ pub trait CharacterStore: Send + Sync {
         unreachable("keeps cache rows")
     }
 
-    /// The friends, ignores and four stored privacy settings (chat, private, trade, duel) of the character `id`
-    /// replaced with these. A store that keeps none apart writes them with the next save.
-    fn save_socials(
-        &self,
-        _id: i64,
-        _friends: Vec<Friend>,
-        _ignores: Vec<Ignore>,
-        _privacy: [i32; 4],
-    ) -> Completion<()> {
-        Completion::done(())
-    }
-
     /// The session claim (design §8), once `loaded`'s password has checked: the character as stored when the claim
     /// took hold, or none while a claim of the identity is pending or joined on this world, or held by any other
     /// ("already logged in"), deliberate deviations (design §2, U1, U2). With `via_map` the session is marked as
@@ -603,15 +591,23 @@ pub trait CharacterStore: Send + Sync {
         Completion::failed(StoreError::Unreachable("this store keeps no hosted memory".to_string()))
     }
 
-    /// What a login token whose SHA-256 is `token` opens now (docs/bot-transport.md §12.2).
-    fn token_kind(&self, _token: &[u8]) -> Completion<TokenKind> {
-        Completion::done(TokenKind::None)
+    /// What a login token whose SHA-256 is `token` opens now (docs/bot-transport.md §12.2), and its user's number, 0
+    /// for none.
+    fn token_kind(&self, _token: &[u8]) -> Completion<(TokenKind, i64)> {
+        Completion::done((TokenKind::None, 0))
     }
 
     /// Keeps `token` as a hosted bot's token for the character of the account named `username` here
     /// (docs/hosted-engine.md), open for `unused_ms` unused and `idle_ms` past each use: false for no such account. A
     /// store that keeps no tokens keeps none. A deliberate deviation (design §2, D-hosted-engine).
     fn keep_hosted_token(&self, _username: &str, _token: &str, _unused_ms: i64, _idle_ms: i64) -> Completion<bool> {
+        Completion::done(false)
+    }
+
+    /// Keeps `token` as a session token of `username`'s user, for every realm and bound to no website session, opening
+    /// a link and a login for `unused_ms` from now and `idle_ms` after each use: a host's, under the test capability.
+    /// False for no such account. A store that keeps no tokens keeps none.
+    fn keep_link_token(&self, _username: &str, _token: &str, _unused_ms: i64, _idle_ms: i64) -> Completion<bool> {
         Completion::done(false)
     }
 

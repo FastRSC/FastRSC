@@ -18,7 +18,7 @@ use crate::net::map_links::MapLinks;
 use crate::ops::world_metrics::{LinkTotals, WorldMetrics};
 use crate::persist::character_store::{CharacterStore, TokenKind};
 use fastrsc_addresses::client_addresses::ClientAddresses;
-use fastrsc_bot_transport::session::Kind;
+use fastrsc_bot_transport::session::{Kind, Opens};
 use fastrsc_bot_transport::{BotSettings, BotTransport, Hooks, World};
 use fastrsc_map::own::Taps;
 use fastrsc_net::event::{Connection, NetEvent as NetEventIn, Sink};
@@ -35,6 +35,8 @@ pub(super) struct WorldHooks {
     pub inbox: Arc<Inbox<Item>>,
     pub log: Arc<ServerLog>,
     pub client_version: i32,
+    pub hosted_client_version: i32,
+    pub idle_ms: i32,
     pub config_frame: Vec<u8>,
     pub map_limits: Vec<u8>,
     pub tls: Option<Arc<Tls>>,
@@ -78,7 +80,7 @@ impl Hooks for WorldHooks {
         })));
     }
 
-    fn token_kind(&self, hash: &[u8], then: Box<dyn FnOnce(Result<Kind, String>) + Send>) {
+    fn token_kind(&self, hash: &[u8], then: Box<dyn FnOnce(Result<Opens, String>) + Send>) {
         let hash = hash.to_vec();
         self.with_store(move |store| {
             let Some(store) = store else {
@@ -87,10 +89,13 @@ impl Hooks for WorldHooks {
             };
             store.token_kind(&hash).when_complete(move |kind| {
                 then(
-                    kind.map(|k| match k {
-                        TokenKind::None => Kind::None,
-                        TokenKind::Session => Kind::Session,
-                        TokenKind::Browser => Kind::Browser,
+                    kind.map(|(k, user)| Opens {
+                        kind: match k {
+                            TokenKind::None => Kind::None,
+                            TokenKind::Session => Kind::Session,
+                            TokenKind::Browser => Kind::Browser,
+                        },
+                        user,
                     })
                     .map_err(|e| e.to_string()),
                 );
@@ -124,6 +129,14 @@ impl Hooks for WorldHooks {
 
     fn client_version(&self) -> i32 {
         self.client_version
+    }
+
+    fn hosted_client_version(&self) -> i32 {
+        self.hosted_client_version
+    }
+
+    fn idle_ms(&self) -> i32 {
+        self.idle_ms
     }
 
     fn map_limits(&self) -> Vec<u8> {
@@ -165,8 +178,12 @@ impl BotWorld for Told {
         self.world.tick_started();
     }
 
-    fn flush_point(&self) {
-        self.world.flush_point();
+    fn at_tick(&self, tick: i64) {
+        self.world.at_tick(tick as i32);
+    }
+
+    fn flush_point(&self, seats: &mut dyn crate::net::hosted_engine::TickHooks) {
+        self.world.flush_point_with(&mut Seats(seats));
     }
 
     fn joined(&self, hash: i64) {
@@ -183,6 +200,23 @@ impl BotWorld for Told {
 
     fn map_session(&self, s: crate::social::map_session::MapSession) {
         self.maps.session(s);
+    }
+}
+
+/// The game's answers for the world's hosted-family channels, as a hosted seat's tick asks them. D-hosted-family.
+struct Seats<'a>(&'a mut dyn crate::net::hosted_engine::TickHooks);
+
+impl fastrsc_bot_transport::Seats for Seats<'_> {
+    fn self_of(&mut self, ordinal: u32, out: &mut [i32; 4]) -> bool {
+        self.0.self_of(ordinal, out)
+    }
+
+    fn interests(&mut self, ordinal: u32, interests: i32) {
+        self.0.interests(ordinal, interests);
+    }
+
+    fn free_slots(&mut self) -> i64 {
+        self.0.free_slots()
     }
 }
 
@@ -308,6 +342,7 @@ impl BotLinks {
         world.public_clients_only(public_only);
         let told = Told { world: world.clone(), controls: maps.controls(&world), maps: maps.clone() };
         inbox.add(Item::Call(Box::new(move |server, _| {
+            told.at_tick(server.world.tick());
             server.world.bot_transport = Some(Box::new(told));
         })));
         let totals = Arc::downgrade(&transport);

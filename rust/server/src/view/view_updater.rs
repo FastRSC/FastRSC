@@ -66,7 +66,8 @@ struct Viewer {
     sprite: i32,
     group_id: i32,
     logged_in: bool,
-    /// A hosted bot's view has no client to draw its overheads (U254, U255, U256).
+    /// A trusted seat's view has no client to draw its overheads (U254, U255, U256); a hosted-family channel's has its
+    /// custom client's, as its VIEW is that client's (D-hosted-family).
     hosted: bool,
     profile: Rc<ClientProfile>,
 }
@@ -82,7 +83,7 @@ impl Viewer {
             sprite: p.mob.sprite,
             group_id: p.group_id,
             logged_in: p.logged_in,
-            hosted: p.hosted,
+            hosted: p.hosted && p.view_out.is_none(),
             profile: p.profile.clone(),
         }
     }
@@ -113,7 +114,7 @@ pub struct ViewUpdater {
     /// The outbox and the view of the player being updated, each in the place of the player's own for the passes,
     /// which read every other player of the world beside them.
     out: Outbox,
-    view: PlayerView,
+    view: Box<PlayerView>,
 }
 
 struct Passes {
@@ -325,6 +326,10 @@ impl ViewUpdater {
                 self.lent(world, p, None, &profile, |passes, world, me, o, v, _| {
                     passes.update_npcs(world, me, o, v, &mut NoView)
                 })?;
+            } else if player.view_out.is_some() {
+                // The region load's plugin writes to the player's own outbox, as `update` has it.
+                region_load(world, p)?;
+                self.hosted_view(world, p, &profile, |passes, world, me, o, v, g| passes.update(world, me, o, v, g))?;
             } else {
                 let mark = player.out.mark()?;
                 self.update(world, p, &profile)?;
@@ -399,7 +404,11 @@ impl ViewUpdater {
         world.view_epoch += 1;
         let player = world.player(p);
         let profile = player.profile.clone();
-        if !player.view_npcs_only {
+        if player.view_out.is_some() {
+            self.hosted_view(world, p, &profile, |passes, world, me, o, v, g| {
+                passes.update_player_appearances(world, me, o, v, g)
+            })?;
+        } else if !player.view_npcs_only {
             let mark = if player.hosted { Some(player.out.mark()?) } else { None };
             self.lent(world, p, None, &profile, |passes, world, me, o, v, g| {
                 passes.update_player_appearances(world, me, o, v, g)
@@ -422,7 +431,11 @@ impl ViewUpdater {
         world.view_epoch += 1;
         let player = world.player(p);
         let profile = player.profile.clone();
-        if !player.view_npcs_only {
+        if player.view_out.is_some() {
+            self.hosted_view(world, p, &profile, |passes, world, me, o, v, g| {
+                passes.update_npc_appearances(world, me, o, v, g)
+            })?;
+        } else if !player.view_npcs_only {
             let mark = if player.hosted { Some(player.out.mark()?) } else { None };
             self.lent(world, p, None, &profile, |passes, world, me, o, v, g| {
                 passes.update_npc_appearances(world, me, o, v, g)
@@ -437,6 +450,38 @@ impl ViewUpdater {
             })?;
         }
         Ok(())
+    }
+
+    /// A hosted-family channel's view update: `run` writes its custom client's frames into the player's view outbox,
+    /// which then go to the seat as VIEW records (D-hosted-family).
+    fn hosted_view(
+        &mut self,
+        world: &mut GameWorld,
+        p: PlayerId,
+        profile: &ClientProfile,
+        run: impl FnOnce(
+            &mut Passes,
+            &mut GameWorld,
+            &Viewer,
+            &mut Outbox,
+            &mut PlayerView,
+            &mut dyn ViewGenerator,
+        ) -> Result<(), Fault>,
+    ) -> Result<(), Fault> {
+        let player = world.player_mut(p);
+        let Some(mut view_out) = player.view_out.take() else {
+            return Err(Fault::illegal_state("a hosted-family view without its outbox"));
+        };
+        std::mem::swap(&mut player.out, &mut view_out);
+        let result = self.lent(world, p, None, profile, run);
+        let player = world.player_mut(p);
+        std::mem::swap(&mut player.out, &mut view_out);
+        let frames = view_out.take();
+        player.view_out = Some(view_out);
+        result?;
+        let (interests, index) = (player.out.hosted_interests(), player.index);
+        let notes = world.config.bank.want_bank_notes;
+        crate::protocol::hosted_view::write(&frames, &mut world.player_mut(p).out, interests, index, notes)
     }
 
     /// `run` with the outbox and the view the update writes and keeps in hand beside the world, and the player's
@@ -469,7 +514,7 @@ impl ViewUpdater {
 }
 
 /// The outbox and the view of `p`, or of its session attached at `seat`, swapped with `out` and `view`.
-fn swap_lent(p: &mut Player, seat: Option<usize>, out: &mut Outbox, view: &mut PlayerView) -> Result<(), Fault> {
+fn swap_lent(p: &mut Player, seat: Option<usize>, out: &mut Outbox, view: &mut Box<PlayerView>) -> Result<(), Fault> {
     match seat {
         None => {
             std::mem::swap(&mut p.out, out);
@@ -1004,12 +1049,17 @@ impl Passes {
                     }
                     // Deliberate deviations (design §2, U254, U255, U256): one whose held overheads find no room stays out.
                     if !me.hosted
-                        && !v.overheads.may_add_player(k, fights(world, me.id, MobRef::Player(other)), &me.profile)
+                        && v.overheads.holds_player(k)
+                        && !v.overheads.may_add_player(
+                            k,
+                            fights(world, me.id, MobRef::Player(other)),
+                            &overheads::all_slots(&me.profile),
+                        )
                     {
                         continue;
                     }
                     g.player_added(o, &PlayerInView { world, id: me.id }, k, ox - me.x, oy - me.y, sprite);
-                    v.players.add(other, k, &world.player(other).username)?;
+                    v.players.add(other, k, || world.player(other).username.clone())?;
                     world.hold_player(other);
                 }
             }
@@ -1184,12 +1234,17 @@ impl Passes {
                     let k = q.index;
                     // Deliberate deviations (design §2, U254, U255, U256): one whose held overheads find no room stays out.
                     if !me.hosted
-                        && !v.overheads.may_add_player(k, fights(world, me.id, MobRef::Player(other)), &me.profile)
+                        && v.overheads.holds_player(k)
+                        && !v.overheads.may_add_player(
+                            k,
+                            fights(world, me.id, MobRef::Player(other)),
+                            &overheads::all_slots(&me.profile),
+                        )
                     {
                         continue;
                     }
                     self.retro_players.push(other);
-                    v.players.add(other, k, &q.username)?;
+                    v.players.add(other, k, || q.username.clone())?;
                     world.hold_player(other);
                     if let Some(&known) = self.retro_known.get(&other) {
                         v.players.known(k, known);
@@ -1267,7 +1322,7 @@ impl Passes {
         self.chat_waited.clear();
         self.delivered.clear();
         if !me.hosted {
-            v.overheads.tick_players(&v.players, world.tick());
+            v.overheads.tick_players(|k| v.players.holds(k), world.tick());
         }
         let p = world.player(me.id);
         // A bubble of an item the client lacks is not sent, a deliberate deviation (design §2, U260).
@@ -1532,7 +1587,13 @@ impl Passes {
                 }
                 // Deliberate deviations (design §2, U254, U256): one whose held overheads find no room stays out.
                 if !me.hosted
-                    && !v.overheads.may_add_npc(id, n.index, fights(world, me.id, MobRef::Npc(id)), &me.profile)
+                    && v.overheads.holds_npc(n.index)
+                    && !v.overheads.may_add_npc(
+                        id,
+                        n.index,
+                        fights(world, me.id, MobRef::Npc(id)),
+                        &overheads::all_slots(&me.profile),
+                    )
                 {
                     continue;
                 }
@@ -1664,7 +1725,13 @@ impl Passes {
                 }
                 // Deliberate deviations (design §2, U254, U256): one whose held overheads find no room stays out.
                 if !me.hosted
-                    && !v.overheads.may_add_npc(id, n.index, fights(world, me.id, MobRef::Npc(id)), &me.profile)
+                    && v.overheads.holds_npc(n.index)
+                    && !v.overheads.may_add_npc(
+                        id,
+                        n.index,
+                        fights(world, me.id, MobRef::Npc(id)),
+                        &overheads::all_slots(&me.profile),
+                    )
                 {
                     continue;
                 }
@@ -1706,7 +1773,7 @@ impl Passes {
         let local = &mut v.npcs;
         local.compact();
         if !me.hosted {
-            v.overheads.tick_npcs(local, world.tick());
+            v.overheads.tick_npcs(|n| local.contains(n), world.tick());
         }
         for i in 0..local.size() {
             let id = local.get(i).ok_or_else(Fault::null_pointer)?;
@@ -1785,13 +1852,17 @@ impl Passes {
         let st = self.stamp;
         let ov = &mut v.overheads;
         if ov.waiting() > 0 {
+            let players = &v.players;
+            let (chats, waited, delivered) = (&mut self.chats, &mut self.chat_waited, &mut self.delivered);
             ov.show_waiting_players(
-                me.id,
-                &v.players,
+                |q, k| players.contains(q, k),
+                |line| line.recipient == Some(MobRef::Player(me.id)),
                 slots,
-                &mut self.chats,
-                &mut self.chat_waited,
-                &mut self.delivered,
+                |q, line| {
+                    chats.push(q);
+                    waited.push(Some(delivered.len()));
+                    delivered.push(line);
+                },
                 &mut self.shown_players,
                 &mut self.held_players,
                 st,
@@ -1813,7 +1884,7 @@ impl Passes {
                 || self.held_players.get(k) == st
                 || !ov.show_player(overheads::CHAT, k, to_viewer, slots)
             {
-                ov.hold(MobRef::Player(q), k, line, slots);
+                ov.hold(overheads::speaker(MobRef::Player(q)), k, line, slots);
                 self.held_players.set(k, st);
             } else {
                 self.chats.push(q);
@@ -1834,14 +1905,17 @@ impl Passes {
         let st = self.stamp;
         let ov = &mut v.overheads;
         if ov.waiting() > 0 {
+            let npcs = &v.npcs;
+            let (chats, waited, delivered) = (&mut self.npc_chats, &mut self.npc_waited, &mut self.npc_delivered);
             ov.show_waiting_npcs(
-                world,
-                me.id,
-                &v.npcs,
+                |q, k| npcs.contains(q) && world.npc(q).index == k,
+                |line| line.recipient == Some(MobRef::Player(me.id)),
                 slots,
-                &mut self.npc_chats,
-                &mut self.npc_waited,
-                &mut self.npc_delivered,
+                |q, line| {
+                    chats.push(q);
+                    waited.push(Some(delivered.len()));
+                    delivered.push(line);
+                },
                 &mut self.shown_npcs,
                 &mut self.held_npcs,
                 st,
@@ -1863,7 +1937,7 @@ impl Passes {
                 || self.held_npcs.get(k) == st
                 || !ov.show_npc(overheads::CHAT, q, k, to_viewer, slots)
             {
-                ov.hold(MobRef::Npc(q), k, line, slots);
+                ov.hold(overheads::speaker(MobRef::Npc(q)), k, line, slots);
                 self.held_npcs.set(k, st);
             } else {
                 self.npc_chats.push(q);

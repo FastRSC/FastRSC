@@ -29,6 +29,11 @@
     {"id": "java", "name": "Java client", "runtime": "jdk-27", "main": "Open_RSC_Client.jar", "realms": [],
      "folder": "Java", "accounts": "java", "assets": ["client-java.zip"]},
     {"id": "rsc-c", "name": "rsc-c", "runtime": null, "main": "mudclient", "realms": ["authentic"],
-     "folder": "rsc-c", "accounts": "rsc-c", "assets": ["rsc-c-linux-x64.zip", "rsc-c-windows-x64.zip", "rsc-c-macos-arm64.zip", "rsc-c-macos-x64.zip"]}
+     "folder": "rsc-c", "accounts": "rsc-c", "assets": ["rsc-c-linux-x64.zip", "rsc-c-windows-x64.zip", "rsc-c-macos-arm64.zip", "rsc-c-macos-x64.zip"]},
+    {"id": "bots", "name": "Bots", "runtime": null, "main": "fastrsc-bots", "realms": ["self-hosted"],
+     "assets": ["fastrsc-bots-linux-x64.zip", "fastrsc-bots-linux-arm64.zip", "fastrsc-bots-macos-arm64.zip",
+                "fastrsc-bots-macos-x64.zip", "fastrsc-bots-windows-x64.zip", "fastrsc-bots-windows-arm64.zip"]},
+    {"id": "walker", "name": "Walker", "runtime": null, "main": "walk.wasm", "realms": ["self-hosted"],
+     "assets": ["walk.wasm"]}
   ]
 }

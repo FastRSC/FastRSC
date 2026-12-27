@@ -26,6 +26,11 @@ pub trait Generator {
         false
     }
 
+    /// What a hosted seat's bot cares about ([`super::hosted_generator`]'s interests); everything for a client's.
+    fn hosted_interests(&self) -> i32 {
+        super::hosted_generator::ALL
+    }
+
     /// Writes `p`'s payload into `o`, its frame begun; false when the client is sent nothing for it after all.
     fn write(&self, p: &Outbound, o: &mut Outbox) -> Result<bool, Fault>;
 

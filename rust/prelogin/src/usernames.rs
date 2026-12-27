@@ -8,20 +8,21 @@ pub fn hash_to_username(l: i64) -> String {
         return "invalid_name".to_string();
     }
     let mut l = l;
-    let mut out: Vec<char> = Vec::new();
+    let mut out = [0u8; 13];
+    let mut at = out.len();
     while l != 0 {
-        let i = (l % 37) as i32;
+        let i = (l % 37) as u8;
         l /= 37;
-        let c = if i == 0 {
-            ' '
+        at -= 1;
+        out[at] = if i == 0 {
+            b' '
         } else if i < 27 {
-            if l % 37 == 0 { (i + 65 - 1) as u8 as char } else { (i + 97 - 1) as u8 as char }
+            if l % 37 == 0 { i + 65 - 1 } else { i + 97 - 1 }
         } else {
-            (i + 48 - 27) as u8 as char
+            i + 48 - 27
         };
-        out.insert(0, c);
     }
-    out.into_iter().collect()
+    String::from_utf8(out[at..].to_vec()).expect("base 37 digits are ASCII")
 }
 
 fn java_space(c: char) -> bool {

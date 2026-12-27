@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import openrsc.bot.api.Nullable;
 import openrsc.gamedata.ServerData;
 import openrsc.gamedata.landscape.LandscapeSource;
@@ -38,7 +39,11 @@ public class BakedWorld {
     private volatile @Nullable BakedTree tree;
     private volatile @Nullable BakedTree previous;
     private volatile @Nullable String failure;
-    private volatile @Nullable Process bake;
+    /** The bake running, and whether the map stopped: a bake starts only before the stop, which waits for it to end. */
+    private final Object bakeLock = new Object();
+
+    private @Nullable Process bake;
+    private boolean stopped;
 
     public BakedWorld(WorldAssets assets, ServerData data) {
         this.assets = assets;
@@ -72,20 +77,52 @@ public class BakedWorld {
         t.start();
     }
 
+    /**
+     * Stops the bake running, and returns once its JVM has exited, so nothing writes into the bake's folder after the map
+     * has stopped.
+     */
     @PreDestroy
     void stop() {
-        Process p = bake;
-        if (p != null) {
-            p.destroy();
+        Process p;
+        synchronized (bakeLock) {
+            stopped = true;
+            p = bake;
+        }
+        if (p == null) {
+            return;
+        }
+        p.destroy();
+        try {
+            if (!p.waitFor(30, TimeUnit.SECONDS)) {
+                p.destroyForcibly();
+                p.waitFor();
+            }
+        } catch (InterruptedException e) {
+            p.destroyForcibly();
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** The bake JVM running now; null when none is. */
+    @Nullable
+    Process bakeProcess() {
+        synchronized (bakeLock) {
+            return bake;
         }
     }
 
     private void bakeAndOpen(boolean force) {
         try {
             List<String> command = command(force);
-            LOG.info("world map: baking into {}", assets.bakes());
-            Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
-            bake = p;
+            Process p;
+            synchronized (bakeLock) {
+                if (stopped) {
+                    return;
+                }
+                LOG.info("world map: baking into {}", assets.bakes());
+                p = new ProcessBuilder(command).redirectErrorStream(true).start();
+                bake = p;
+            }
             try (BufferedReader out =
                     new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
                 for (String line; (line = out.readLine()) != null; ) {
@@ -93,6 +130,11 @@ public class BakedWorld {
                 }
             }
             int exit = p.waitFor();
+            synchronized (bakeLock) {
+                if (stopped) {
+                    return;
+                }
+            }
             if (exit != 0) {
                 throw new IOException("the bake exited " + exit);
             }
@@ -110,7 +152,9 @@ public class BakedWorld {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } finally {
-            bake = null;
+            synchronized (bakeLock) {
+                bake = null;
+            }
         }
     }
 

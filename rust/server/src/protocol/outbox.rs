@@ -274,6 +274,11 @@ impl Outbox {
         self.generator = generator;
     }
 
+    /// What the bot of a hosted seat's outbox cares about; everything for a client's.
+    pub fn hosted_interests(&self) -> i32 {
+        self.generator.hosted_interests()
+    }
+
     /// `Player.send`'s keeping of a staff command's answer (Player.java's `staffAnswer`).
     fn answered(&self, p: &Outbound) {
         if let Some(answer) = &self.staff_answer {

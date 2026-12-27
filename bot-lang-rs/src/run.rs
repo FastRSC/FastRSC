@@ -6,17 +6,17 @@
 
 use crate::api::{
     ANSWER_ITEM, ARG_ITEM, BUDGET, CALL_NODE, COMMAND_BYTES, COPY_ITEM, COPY_OBJECT, Command, CompareOp, DEF_KINDS,
-    DIGITS, ENTRY, FACT, FIND, FRACTION, ITEM_BYTES, KEPT_CHANGE, KIND, LIST, MAX_CALLS, MAX_COMMANDS, MAX_DEPTH,
-    MAX_HOST_TEXT, MAX_KEPT, MAX_LIST, MAX_MADE, MAX_MESSAGE, MAX_TEXT, MEMORY, MathFn, Name, PAIR, PUT, REHASH,
-    RESAVE, REVERSE_ITEM, RUNAWAY, SAVE_ENTRY, SAVE_ITEM, SAVE_LIST, SAVE_SHIFT, SCAN_SHIFT, SEARCH_SHIFT, SLOT_BYTES,
-    SORT_ITEM, STEP, TEST, TEXT_ITEM, TEXT_METHOD, TEXT_SHIFT, UNIT_BYTES, again_cost, ask_cost, asked_again,
-    command_cost, rem_cost, NOTE, NOTE_HOLE, LOG_ENTRY, NOTE_LINES,
+    DIGITS, ENTRY, FACT, FIND, FRACTION, ITEM_BYTES, KEPT_CHANGE, KIND, LIST, LOG_ENTRY, MAX_CALLS, MAX_COMMANDS,
+    MAX_DEPTH, MAX_HOST_TEXT, MAX_KEPT, MAX_LIST, MAX_MADE, MAX_MESSAGE, MAX_TEXT, MEMORY, MathFn, NOTE, NOTE_HOLE,
+    NOTE_LINES, Name, PAIR, PUT, REHASH, RESAVE, REVERSE_ITEM, RUNAWAY, RUNAWAY_UNBUDGETED, SAVE_ENTRY, SAVE_ITEM,
+    SAVE_LIST, SAVE_SHIFT, SCAN_SHIFT, SEARCH_SHIFT, SLOT_BYTES, SORT_ITEM, STEP, TEST, TEXT_ITEM, TEXT_METHOD,
+    TEXT_SHIFT, UNIT_BYTES, again_cost, ask_cost, asked_again, command_cost, rem_cost,
 };
-use crate::notes::{self as notes, Notes, Pending, Writer, TEXT_LINE};
 use crate::asks::{Asks, Call, Found};
 use crate::coll::{self, CollData};
 use crate::host::{Again, Host, Lin, Made, Operand, Other, Test};
 use crate::mem::{UserRequest, slot_bytes};
+use crate::notes::{self as notes, Notes, Pending, TEXT_LINE, Writer};
 use crate::obj::{Data, NOWHERE, Obj, Undo, empty, extra, home, homed};
 use crate::program::{ArithOp, AssignOp, ConstVal, NONE, Program, S, Side, Span, X};
 use crate::sets::Set;
@@ -594,6 +594,9 @@ type R<T> = Result<T, Stop>;
 
 /// What runs ticks: the scratch every tick reuses, for any bot of any program. One a thread.
 pub struct Machine<P> {
+    /// The most work a tick may take, past which it is a runaway: `BUDGET`, or a bot's with no bucket
+    /// (`UNBUDGETED`).
+    ceiling: u32,
     heap: Heap<P>,
     vals: Vec<Value<P>>,
     marks: Vec<Mark>,
@@ -857,6 +860,7 @@ impl<'a, P> Outcome<'a, P> {
 impl<P: Clone> Machine<P> {
     pub fn new() -> Self {
         Machine {
+            ceiling: BUDGET,
             heap: Heap::default(),
             vals: Vec::new(),
             marks: Vec::new(),
@@ -1044,10 +1048,10 @@ impl<P: Clone> Machine<P> {
         host: &mut H,
         trace: bool,
     ) -> Outcome<'a, P> {
-        self.tick_within(p, bot, host, trace, BUDGET)
+        self.tick_within(p, bot, host, trace, self.ceiling)
     }
 
-    /// `tick`, within `limit` units, `BUDGET` at most: what the bot has to spend. Its work and what the host takes
+    /// `tick`, within `limit` units, the machine's ceiling at most (`BUDGET`, or `set_ceiling`'s): what the bot has to spend. Its work and what the host takes
     /// beside it (`Host::aside`) count against the limit together; past it the tick is `over`.
     pub fn tick_within<'a, H: Host<Packet = P>>(
         &'a mut self,
@@ -1064,7 +1068,7 @@ impl<P: Clone> Machine<P> {
         bot.table.tick();
         bot.mem.poked.set(false);
         self.heap.serial = bot.table.serial.get();
-        let from = BUDGET - limit.min(BUDGET);
+        let from = self.ceiling - limit.min(self.ceiling);
         let (wrote, changed, work, host) = if trace {
             Run::<H, true>::new(p, self, bot, host, from).tick()
         } else {
@@ -1418,6 +1422,8 @@ struct Run<'a, H: Host, const T: bool> {
     /// The work so far, counted from `from`, with what the host took beside it (`Costs::aside`).
     work: u32,
     from: u32,
+    /// The most work the tick may take: the machine's ceiling.
+    ceiling: u32,
     /// What the tick made, as api.rs's `MAX_MADE` counts it.
     made: u64,
     /// The part of `work` that is the host's answers'.
@@ -1955,6 +1961,7 @@ where
             1
         });
         let run = m.runs;
+        let ceiling = m.ceiling;
         if m.journalled.len() < bot.globals.len() {
             m.journalled.resize(bot.globals.len(), 0);
         }
@@ -1980,6 +1987,7 @@ where
             placed: false,
             work: from,
             from,
+            ceiling,
             made: 0,
             host_work: 0,
             spender: p.main,
@@ -2142,7 +2150,8 @@ where
     #[cold]
     fn over(&mut self, at: Span) -> Stop {
         self.m.over = true;
-        self.fault(at, RUNAWAY.to_owned())
+        let why = if self.ceiling > BUDGET { RUNAWAY_UNBUDGETED } else { RUNAWAY };
+        self.fault(at, why.to_owned())
     }
 
     /// A fault whose message is a host's text.
@@ -2270,7 +2279,7 @@ where
             self.ask(at, base, again_cost(name, self.m.asks.again_extra(i), call.on().is_some()))?;
             let m = &mut *self.m;
             m.asks.used(i);
-            let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+            let mut cx = Cx::new(&mut m.heap, self.p, self.ceiling - self.work);
             let v = m.asks.answer(i, &mut cx);
             let args = if has { Some(&m.vals[base..]) } else { None };
             let again = Again { on: call.on(), name, answer: &v, args, compare: None };
@@ -2284,7 +2293,7 @@ where
         }
         let m = &mut *self.m;
         let a = if has { Some(&m.vals[base..]) } else { None };
-        let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+        let mut cx = Cx::new(&mut m.heap, self.p, self.ceiling - self.work);
         let v = match call {
             Call::Member { kind, id } => self.host.member(&mut cx, kind, id, name, a),
             _ => self.host.bot(&mut cx, name, a),
@@ -2318,7 +2327,7 @@ where
             let m = &mut *self.m;
             m.asks.used(i);
             let holds = m.asks.holds(i);
-            let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+            let mut cx = Cx::new(&mut m.heap, self.p, self.ceiling - self.work);
             let again =
                 Again { on, name, answer: &Value::Bool(holds), args: Some(&m.vals[base..]), compare: Some((op, rhs)) };
             self.host.again(&mut cx, again, m.asks.inputs(i));
@@ -2331,7 +2340,7 @@ where
             return Err(e);
         }
         let m = &mut *self.m;
-        let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+        let mut cx = Cx::new(&mut m.heap, self.p, self.ceiling - self.work);
         let tested = self.host.compare(&mut cx, on, name, &m.vals[base..], op, rhs);
         let gave = (cx.work, cx.fault.take());
         let aside = self.m.costs.aside;
@@ -2601,7 +2610,7 @@ where
                 } else {
                     k.collect_bot(&acct);
                 }
-                if self.work > BUDGET {
+                if self.work > self.ceiling {
                     return Err(self.over(at));
                 }
                 if acct.kept.get() <= MAX_KEPT as u64 {
@@ -2620,7 +2629,7 @@ where
                     return Ok(());
                 }
                 self.keeper().recount_store(&store, true);
-                if self.work > BUDGET {
+                if self.work > self.ceiling {
                     return Err(self.over(at));
                 }
                 if store.kept.get() <= store.cap {
@@ -2647,7 +2656,7 @@ where
     /// `usable`'s question of the host, of a def or text (`asks`).
     fn usable_one(&mut self, e: u32, x: &Value<H::Packet>) -> R<()> {
         let m = &mut *self.m;
-        if let Some(why) = self.host.lacks(&mut Cx::new(&mut m.heap, self.p, BUDGET - self.work), x) {
+        if let Some(why) = self.host.lacks(&mut Cx::new(&mut m.heap, self.p, self.ceiling - self.work), x) {
             return Err(self.fault_text(self.xspan(e), &why));
         }
         if let Value::Def { kind, id } = *x {
@@ -2670,7 +2679,7 @@ where
     #[inline]
     fn charge(&mut self, n: u32, at: impl FnOnce(&Self) -> Span) -> R<()> {
         self.work = self.work.saturating_add(n);
-        if self.work > BUDGET {
+        if self.work > self.ceiling {
             let at = at(self);
             return Err(self.over(at));
         }
@@ -3091,7 +3100,7 @@ where
     /// value and the same work, without the call. Anything else, or with the nodes measured, is `expr`'s.
     #[inline(always)]
     fn ex(&mut self, e: u32) -> R<Value<H::Packet>> {
-        if !cfg!(feature = "measure-nodes") && self.work + STEP <= BUDGET {
+        if !cfg!(feature = "measure-nodes") && self.work + STEP <= self.ceiling {
             match self.p.x[e as usize] {
                 X::Num(n) => {
                     self.work += STEP;
@@ -3152,7 +3161,7 @@ where
             X::ConstList { start, len, items } => {
                 // Each item is a node evaluated, as the lab counts it, up to the one past the longest list.
                 let counted = len.min(MAX_LIST as u32 + 1);
-                if self.work + counted * STEP <= BUDGET {
+                if self.work + counted * STEP <= self.ceiling {
                     self.work += counted * STEP;
                 } else {
                     for i in items..items + counted {
@@ -3391,7 +3400,7 @@ where
                 };
                 self.m.vals.truncate(base);
                 let used = self.work - self.from;
-                let answer = cpu_remains(BUDGET - self.from, used, want);
+                let answer = cpu_remains(self.ceiling - self.from, used, want);
                 self.tell_site(self.xspan(e));
                 self.host.remaining(want, used, answer);
                 Ok(Value::Bool(answer))
@@ -3431,7 +3440,7 @@ where
                 self.m.vals.truncate(base);
                 asked?;
                 let m = &mut *self.m;
-                let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+                let mut cx = Cx::new(&mut m.heap, self.p, self.ceiling - self.work);
                 let found = self.host.lookup(&mut cx, kind, by_name, &key);
                 let gave = (cx.work, cx.fault.take());
                 match found {
@@ -3661,7 +3670,7 @@ where
             }
             self.ask(self.xspan(e), base, FACT)?;
             let m = &mut *self.m;
-            let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+            let mut cx = Cx::new(&mut m.heap, self.p, self.ceiling - self.work);
             let v = self.host.def(&mut cx, kind, id, name);
             let gave = (cx.work, cx.fault.take());
             self.answered(self.xspan(e), gave, &v)?;
@@ -4858,10 +4867,11 @@ where
         let base = self.m.vals.len();
         self.tell_site(self.xspan(e));
         let m = &mut *self.m;
-        self.host.testing(&mut Cx::new(&mut m.heap, self.p, BUDGET - self.work));
+        self.host.testing(&mut Cx::new(&mut m.heap, self.p, self.ceiling - self.work));
         let r = run(self);
         let m = &mut *self.m;
-        let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+        // A test the CPU ran out in has its work past the ceiling.
+        let mut cx = Cx::new(&mut m.heap, self.p, self.ceiling.saturating_sub(self.work));
         let vals = &m.vals;
         let operand =
             |d: &Asked| Operand { on: d.on, name: d.name, args: d.has.then(|| &vals[d.base..d.end]), lin: d.lin };
@@ -5060,11 +5070,8 @@ where
                 return Ok(Value::Bool(b));
             }
         }
-        let fv = if on != NONE {
-            self.member_of(fact, ov, name, base, has)?
-        } else {
-            self.bot_fact(fact, name, base, has)?
-        };
+        let fv =
+            if on != NONE { self.member_of(fact, ov, name, base, has)? } else { self.bot_fact(fact, name, base, has)? };
         self.sides(e, op, fv, xv, right)
     }
 
@@ -5237,18 +5244,18 @@ where
     /// One that answers several packets answers them as a list, each a command; one that has none to send, a done.
     fn command(&mut self, e: u32, cmd: Command, args: u32, n: u32) -> R<Value<H::Packet>> {
         let holes = self.m.vals.len();
-        let (base, lines) = if takes_lines(cmd) && (args..args + n).any(|x| matches!(self.p.x[x as usize], X::Tmpl { .. }))
-        {
-            self.line_args(e, args, n)?
-        } else {
-            (self.push_args(args, n)?, [None; 2])
-        };
+        let (base, lines) =
+            if takes_lines(cmd) && (args..args + n).any(|x| matches!(self.p.x[x as usize], X::Tmpl { .. })) {
+                self.line_args(e, args, n)?
+            } else {
+                (self.push_args(args, n)?, [None; 2])
+            };
         self.usable_of(e, base, false, cmd.takes_objects())?;
         let s = self.xspan(e);
         self.ask(s, base, command_cost(cmd))?;
         let site = Site { at: s.at, end: s.end, file: self.file };
         let m = &mut *self.m;
-        let mut cx = Cx::new(&mut m.heap, self.p, BUDGET - self.work);
+        let mut cx = Cx::new(&mut m.heap, self.p, self.ceiling - self.work);
         cx.holes = &m.vals[holes..base];
         cx.lines = lines;
         let made = self.host.command(&mut cx, cmd, &m.vals[base..]);
@@ -5800,11 +5807,7 @@ where
             }
             X::Note { log, arg, n, .. } => {
                 let what = if n == 0 { self.et(arg, vals) } else { String::new() };
-                if T {
-                    if log { format!("log {what}") } else { format!("status {what}") }
-                } else {
-                    String::new()
-                }
+                if T { if log { format!("log {what}") } else { format!("status {what}") } } else { String::new() }
             }
             X::Hole(x) => self.et(x, vals),
             X::Tmpl { head, parts, len, .. } => {
@@ -6018,7 +6021,7 @@ where
     /// A thing's or a def's name, as the host shows it (`Host::shown`).
     fn shown(&mut self, v: &Value<H::Packet>) -> Option<String> {
         let m = &mut *self.m;
-        self.host.shown(&mut Cx::new(&mut m.heap, self.p, BUDGET - self.work), v)
+        self.host.shown(&mut Cx::new(&mut m.heap, self.p, self.ceiling - self.work), v)
     }
 }
 
@@ -6028,6 +6031,16 @@ pub fn cpu_remains(limit: u32, used: u32, n: f64) -> bool {
 }
 
 impl<P> Machine<P> {
+    /// The most work a tick may take.
+    pub fn ceiling(&self) -> u32 {
+        self.ceiling
+    }
+
+    /// Ticks held to `ceiling` from now on, `BUDGET` at least: a bot with no bucket's (`UNBUDGETED`).
+    pub fn set_ceiling(&mut self, ceiling: u32) {
+        self.ceiling = ceiling.max(BUDGET);
+    }
+
     /// Values as the last tick left them: its own, or a bot's state.
     pub fn vals<'a>(&'a self, prog: &'a Program) -> crate::value::Vals<'a, P> {
         crate::value::Vals { heap: &self.heap, prog }

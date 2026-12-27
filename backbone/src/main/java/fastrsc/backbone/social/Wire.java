@@ -9,6 +9,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -43,6 +44,13 @@ public final class Wire {
      * control plays it (docs/2026-11-24-world-map.md §7.8). A deliberate deviation (design §2, D-map-control).
      */
     public static final int MAP_YIELD = 11;
+    /**
+     * A change one session made to its name's friends, ignores or privacy, to every world, the sender too: the name's hash
+     * first, so a login reads the name's changes since its stored ones from the bus's table; then the number of the
+     * sender's session that made it, and the change as a notice for the name carries it. Its place on the bus orders it
+     * among the name's changes. A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    public static final int SOCIALS = 15;
 
     private Wire() {}
 
@@ -431,6 +439,27 @@ public final class Wire {
 
     public static String mapYield(byte[] b) {
         return read(b, in -> in.readUTF());
+    }
+
+    /** A change the sender's session numbered {@code session} made to the name's socials, for every world, the sender too. */
+    public static Message socials(long hash, long session, Notice.SocialChange change) {
+        byte[] n = notice(hash, new Notice.Socials(hash, change));
+        return Message.of(Message.ALL_WORLDS, SOCIALS, write(out -> {
+            out.writeLong(hash);
+            out.writeLong(session);
+            out.write(n);
+        }));
+    }
+
+    /** A change to a name's socials: the name's hash, the number of the sender's session that made it, the change. */
+    public record Social(long hash, long session, Notice.SocialChange change) {}
+
+    public static Social socials(byte[] b) {
+        long[] head = read(b, in -> new long[] {in.readLong(), in.readLong()});
+        if (!(notice(Arrays.copyOfRange(b, 16, b.length)) instanceof Notice.Socials s)) {
+            throw new IllegalArgumentException("not a social change");
+        }
+        return new Social(head[0], head[1], s.change());
     }
 
     public static fastrsc.server.social.MapSession mapSession(byte[] b) {

@@ -15,7 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -47,10 +46,10 @@ class HostedInterestsTest {
         w.send(who, s.kind(), s.fields(), s.opcode(), s.payload());
     }
 
-    private static Run run(Path dir, int interests, int widenTo) throws Exception {
+    private static Run run(Path dir, int interests, int widenTo, SteppedWorld.Carrier carrier) throws Exception {
         List<SteppedWorld.Character> chars = List.of(new SteppedWorld.Character("Sub", 120, 648),
                 new SteppedWorld.Character("Pal", 122, 649), new SteppedWorld.Character("Kim", 118, 652));
-        try (SteppedWorld w = SteppedWorld.boot(dir, SEED, Map.of(), chars)) {
+        try (SteppedWorld w = SteppedWorld.boot(dir, SEED, Map.of(), chars, carrier)) {
             w.login("Sub", true, interests);
             w.login("Pal", false);
             w.login("Kim", false);
@@ -111,11 +110,13 @@ class HostedInterestsTest {
         return out;
     }
 
-    @Test
-    void a_seat_is_written_what_its_bot_cares_about_and_the_world_runs_the_same(@TempDir Path dir) throws Exception {
-        Run all = run(dir.resolve("all"), HostedGenerator.ALL, -1);
-        Run none = run(dir.resolve("none"), 0, -1);
-        Run widened = run(dir.resolve("widened"), 0, HostedGenerator.CHAT);
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(SteppedWorld.Carrier.class)
+    void a_seat_is_written_what_its_bot_cares_about_and_the_world_runs_the_same(SteppedWorld.Carrier carrier, @TempDir Path dir)
+            throws Exception {
+        Run all = run(dir.resolve("all"), HostedGenerator.ALL, -1, carrier);
+        Run none = run(dir.resolve("none"), 0, -1, carrier);
+        Run widened = run(dir.resolve("widened"), 0, HostedGenerator.CHAT, carrier);
         for (Run r : List.of(none, widened)) {
             assertEquals(all.ticks().size(), r.ticks().size());
             for (int k = 0; k < all.ticks().size(); k++) {

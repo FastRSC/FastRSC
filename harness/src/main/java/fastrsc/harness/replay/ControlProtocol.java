@@ -76,6 +76,12 @@ import java.util.TreeMap;
  *   <tr><td>0x11</td><td>{@link #LOG_FILE}</td><td></td><td>{@code string}</td></tr>
  *   <tr><td>0x12</td><td>{@link #STOP}</td><td></td><td></td></tr>
  *   <tr><td>0x13</td><td>{@link #CLOSE}</td><td></td><td></td></tr>
+ *   <tr><td>0x14</td><td>{@link #LINK_OPEN}</td><td></td><td>{@code i32} ordinal</td></tr>
+ *   <tr><td>0x15</td><td>{@link #LINK_WRITE}</td><td>{@code i32} ordinal, {@code bytes}</td><td></td></tr>
+ *   <tr><td>0x16</td><td>{@link #LINK_READ}</td><td>{@code i32} ordinal</td><td>{@code bool} ended, {@code bytes}</td></tr>
+ *   <tr><td>0x17</td><td>{@link #LINK_CLOSE}</td><td>{@code i32} ordinal</td><td></td></tr>
+ *   <tr><td>0x18</td><td>{@link #LINK_FENCES}</td><td>{@code i32} ordinal</td><td>{@code i64} start, {@code i64} end, {@code i64} closing</td></tr>
+ *   <tr><td>0x19</td><td>{@link #LINK_TOKEN}</td><td>{@code string} username, {@code string} token</td><td>{@code bool} kept</td></tr>
  * </table>
  *
  * The order of a child's life: {@link #DESCRIBE} any number of times, {@link #INIT} once, then {@link #START}, the
@@ -98,7 +104,7 @@ public final class ControlProtocol {
     private ControlProtocol() {}
 
     /** The protocol's version: the handshake's fourth byte. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     /** The handshake's first three bytes, from either side. */
     static final byte[] GREETING = {'R', 'R', 'T'};
@@ -239,6 +245,35 @@ public final class ControlProtocol {
     /** Stops the server if one runs, answers, and exits with status 0. */
     public static final int CLOSE = 0x13;
 
+    /**
+     * Opens a launcher link the server holds in memory (bot-transport §6.5), a recording's connection from client port 1
+     * ({@link fastrsc.harness.rrec.Rec.ConnOpen#LINK}), and answers its number: the server's next accept ordinal, as a
+     * connection accepted then would have had. Its bytes travel in {@link #LINK_WRITE} and {@link #LINK_READ}, not over a
+     * socket; the other {@code LINK_} calls name it by that ordinal.
+     */
+    public static final int LINK_OPEN = 0x14;
+
+    /** The client's bytes on a link, preamble and HELLO first: each whole frame handled by the world before the answer. */
+    public static final int LINK_WRITE = 0x15;
+
+    /**
+     * What the server wrote on a link since the last read, frame by frame as written; ended, with no bytes, once the
+     * link has ended and all of it was read.
+     */
+    public static final int LINK_READ = 0x16;
+
+    /** The client closes a link: its channels lost, in id order. */
+    public static final int LINK_CLOSE = 0x17;
+
+    /** A link's fences of the last finished tick, as {@link #FENCES} answers a connection's. Asked only with {@link #HAS_FENCES}. */
+    public static final int LINK_FENCES = 0x18;
+
+    /**
+     * Keeps a token as a launcher's session token of an account's user, as the launcher's sign-in mints one, for every
+     * realm and open for a day: false for no such account.
+     */
+    public static final int LINK_TOKEN = 0x19;
+
     /** A request's name, for a failure's line. */
     static String name(int opcode) {
         return switch (opcode) {
@@ -261,6 +296,12 @@ public final class ControlProtocol {
             case LOG_FILE -> "logFile";
             case STOP -> "stop";
             case CLOSE -> "close";
+            case LINK_OPEN -> "linkOpen";
+            case LINK_WRITE -> "linkWrite";
+            case LINK_READ -> "linkRead";
+            case LINK_CLOSE -> "linkClose";
+            case LINK_FENCES -> "linkFences";
+            case LINK_TOKEN -> "linkToken";
             default -> String.format("opcode 0x%02X", opcode);
         };
     }

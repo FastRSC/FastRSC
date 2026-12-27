@@ -394,11 +394,14 @@ fn quoted(s: &str) -> String {
     serde_json::to_string(s).expect("a string's JSON")
 }
 
+/// A part's state for a bot held back (`engine_frames::holds`), waiting to log in again: shown as starting.
+pub const STATE_WAITING: i32 = -1;
+
 /// A part's JSON: `{"name", "world", "tick"}`, `"full": true` where it holds every kind, and those it holds of
-/// `"state"` (`running`, `faulted`, `stopped`) with `"why"`, `"cpu"` (`{"turn": "ran" | "satOut" | "late", "taken",
-/// "bucket"}`), `"lines"` (each `{"kind", "from", "text"}`), `"status"` ([`bot_notes::status`]), `"log"` (`{"whole",
-/// "entries"}`, each [`bot_notes::entry`]), `"program"` and `"templates"` (its program's, [`bot_notes::templates`]), and
-/// `"vars"`, the engine's object as it came.
+/// `"state"` (`running`, `starting` for one waiting, `faulted`, `stopped`) with `"why"`, `"cpu"` (`{"turn": "ran" |
+/// "satOut" | "late", "taken", "bucket"}`), `"lines"` (each `{"kind", "from", "text"}`), `"status"`
+/// ([`bot_notes::status`]), `"log"` (`{"whole", "entries"}`, each [`bot_notes::entry`]), `"program"` and `"templates"`
+/// (its program's, [`bot_notes::templates`]), and `"vars"`, the engine's object as it came.
 pub fn json(p: &Part) -> String {
     let mut o = format!("{{\"name\":{},\"world\":{},\"tick\":{}", quoted(&p.name), p.world, p.tick);
     if p.full {
@@ -407,6 +410,7 @@ pub fn json(p: &Part) -> String {
     if p.state != 0 {
         let state = match p.state {
             engine_frames::STATE_RUNNING => "running",
+            STATE_WAITING => "starting",
             engine_frames::STATE_FAULTED => "faulted",
             _ => "stopped",
         };

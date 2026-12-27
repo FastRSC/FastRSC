@@ -296,6 +296,9 @@ impl Worlds {
             engines: Arc::default(),
             bots: BotTransports::new(),
         });
+        // The ports open with the worlds' endpoints, and the world list and cards are routed on them once every realm
+        // has booted (realm_site::serve): until then their paths answer an error no cache keeps.
+        inner.bots.web_sockets().await_http(&fastrsc_realm_http::PREFIXES);
         let gauges: Arc<dyn metrics::Source> = Arc::new(Gauges(Arc::downgrade(&inner)));
         let out = Worlds { inner, supervisors: Mutex::new(Vec::new()), gauges };
         let booted = (|| {
@@ -777,15 +780,21 @@ fn boot_server(
     let node = host.lock().unwrap_or_else(std::sync::PoisonError::into_inner).node().clone();
     // A panic in the world's store lanes or its bus writer fails the world fast, as one on its game thread does.
     node.fails_fast_by(world.fails_fast());
+    let attaching = host.clone();
     let attached = world
         .call(move |server| {
-            host.lock().unwrap_or_else(std::sync::PoisonError::into_inner).attach(server, &data_root, wall)
+            attaching.lock().unwrap_or_else(std::sync::PoisonError::into_inner).attach(server, &data_root, wall)
         })
         // A world that finds itself fenced stops on its own without saving anyone (GameServer.java:1437-1453).
         .and_then(|()| world.fenced_by(Arc::new(move || node.fenced()), exit));
     if let Err(e) = attached {
         world.close();
         return Err(e);
+    }
+    // The website's memory asks go through the store the world was just given (GameServer.java:741).
+    let store = host.lock().unwrap_or_else(std::sync::PoisonError::into_inner).store().cloned();
+    if let Some(store) = store {
+        world.store_attached(store);
     }
     Ok(world)
 }

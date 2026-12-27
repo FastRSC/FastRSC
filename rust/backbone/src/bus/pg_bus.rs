@@ -165,8 +165,10 @@ fn keep(c: &mut Conn, m: &Message) -> Result<(), SqlError> {
     Ok(())
 }
 
-/// Prunes every message posted longer than `keep` ago. A reader still behind them starts over from a snapshot. The
-/// messages pruned.
+/// Prunes every message posted longer than `keep` ago, but a change to a name's socials that its account's stored ones
+/// do not hold, which a login of the name makes on top of them:
+/// a deliberate deviation (design §2, D-socials-every-realm). A reader still behind them starts over from a snapshot.
+/// The messages pruned.
 pub fn prune(c: &mut Conn, keep: Duration) -> Result<u64, SqlError> {
     let cut = get::long(
         &c.query(
@@ -178,7 +180,10 @@ pub fn prune(c: &mut Conn, keep: Duration) -> Result<u64, SqlError> {
     if cut == 0 {
         return Ok(0);
     }
-    let n = c.update("DELETE FROM bus_messages WHERE id <= ?", &[P::Long(cut)])?;
+    let n = c.update(
+        "DELETE FROM bus_messages m WHERE m.id <= ? AND NOT (m.kind = 15 AND EXISTS (SELECT 1 FROM accounts a WHERE a.username_hash = ('x' || encode(substring(m.body FROM 1 FOR 8), 'hex'))::bit(64)::bigint AND a.socials_version < m.id))",
+        &[P::Long(cut)],
+    )?;
     c.update("UPDATE bus_head SET pruned_below = greatest(pruned_below, ?)", &[P::Long(cut + 1)])?;
     Ok(n)
 }

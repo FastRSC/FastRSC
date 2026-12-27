@@ -48,7 +48,7 @@ pub struct BotSettings {
     /// its HELLO offers zstd, which every link offering it is granted; `off` (false), zstd granted to none and every
     /// link taken uncompressed, a switch for a fault in the compressor or a box short of CPU
     pub compression: bool,
-    /// `bot_transport_zstd_level`: zstd's level for a link's stream, -7 to 19
+    /// `bot_transport_zstd_level`: zstd's level for a link's stream, -7 to 19 (-1 unset)
     pub zstd_level: i32,
     /// `bot_transport_max_browser_links_per_ip`: a host's browser links, each signed in by a browser token the
     /// website minted (one character's), counted apart from `max_links_per_ip`; unset, the world's
@@ -91,7 +91,7 @@ impl BotSettings {
             queue_kib_per_player: 64,
             exempt_hosts: Vec::new(),
             compression: true,
-            zstd_level: 1,
+            zstd_level: -1,
             max_browser_links_per_ip: 20,
             upstream_web_socket: true,
             max_deflate_links: 1000,

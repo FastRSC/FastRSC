@@ -4,12 +4,14 @@
 #![allow(dead_code)]
 
 use fastrsc_backbone::sql::{Conn, Target};
-use rustix::fs::{FlockOperation, fcntl_lock};
 use std::fs::File;
-use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
+
+#[path = "held_port.rs"]
+mod held_port;
+pub use held_port::HeldPort;
 
 /// Whether a missing input skips its test: `FASTRSC_PUBLIC=true`, for a checkout without the build's outputs.
 pub fn public_mode() -> bool {
@@ -78,44 +80,6 @@ pub fn java() -> PathBuf {
     match std::env::var("JAVA_HOME") {
         Ok(home) => Path::new(&home).join("bin/java"),
         Err(_) => PathBuf::from("java"),
-    }
-}
-
-/// A TCP port no other test's server on this machine is given while it is held, by `HeldPort`'s rule
-/// (tools/embedded-postgres): from below the ephemeral range, held by a lock on `/tmp/fastrsc-ports/<port>.lock`,
-/// the lock a JVM's `FileChannel.tryLock` takes, so the Java tests' servers and these never share one.
-pub struct HeldPort {
-    pub number: u16,
-    _lock: File,
-}
-
-const FIRST: u32 = 20000;
-const COUNT: u32 = 12000;
-
-impl HeldPort {
-    pub fn take() -> HeldPort {
-        let dir = Path::new("/tmp/fastrsc-ports");
-        std::fs::create_dir_all(dir).expect("the ports' directory");
-        let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
-        let start = (std::process::id() ^ nanos) % COUNT;
-        for i in 0..COUNT {
-            let port = (FIRST + (start + i) % COUNT) as u16;
-            let file = std::fs::OpenOptions::new()
-                .create(true)
-                .truncate(false)
-                .write(true)
-                .open(dir.join(format!("{port}.lock")))
-                .expect("a port's lock file");
-            if fcntl_lock(&file, FlockOperation::NonBlockingLockExclusive).is_err() {
-                continue;
-            }
-            // Something else listening on it: passed over.
-            if TcpListener::bind(("0.0.0.0", port)).is_err() {
-                continue;
-            }
-            return HeldPort { number: port, _lock: file };
-        }
-        panic!("no port free in {FIRST} to {}", FIRST + COUNT - 1);
     }
 }
 

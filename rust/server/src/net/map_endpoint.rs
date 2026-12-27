@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use fastrsc_bot_transport::bot_transport::KeyThen;
-use fastrsc_bot_transport::session::Kind;
+use fastrsc_bot_transport::session::{Kind, Opens};
 use fastrsc_bot_transport::{BotSettings, BotTransport, Hooks, WebSockets};
 use fastrsc_map::feed_world::{Asker, FeedWorld};
 use fastrsc_map::json::Node;
@@ -46,8 +46,8 @@ impl Hooks for EndpointHooks {
     fn reattach(&self, _c: Arc<dyn Connection>, done: Box<dyn FnOnce(bool) + Send>) {
         done(false);
     }
-    fn token_kind(&self, _hash: &[u8], then: Box<dyn FnOnce(Result<Kind, String>) + Send>) {
-        then(Ok(Kind::None));
+    fn token_kind(&self, _hash: &[u8], then: Box<dyn FnOnce(Result<Opens, String>) + Send>) {
+        then(Ok(Opens::of(Kind::None)));
     }
     fn log_out(&self, c: Arc<dyn Connection>) {
         c.close();
@@ -57,6 +57,9 @@ impl Hooks for EndpointHooks {
     }
     fn client_version(&self) -> i32 {
         10009
+    }
+    fn idle_ms(&self) -> i32 {
+        300_000
     }
     fn map_limits(&self) -> Vec<u8> {
         Vec::new()

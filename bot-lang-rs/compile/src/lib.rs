@@ -12,6 +12,7 @@ pub mod migrate;
 mod modules;
 mod notes;
 mod realms;
+pub mod script;
 mod shapes;
 mod source;
 mod syntax;

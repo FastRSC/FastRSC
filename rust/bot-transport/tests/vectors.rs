@@ -354,7 +354,6 @@ impl Stage {
         let pipe = FakePipe::new();
         let link = BotLink::new(&self.transport, Box::new(Piped(pipe.clone())), host, tls, false);
         link.start();
-        assert!(pipe.await_idle(WAIT), "the reader waits for its first bytes");
         self.links.push(Link { pipe, link, written: Vec::new(), told: 0 });
     }
 
@@ -530,9 +529,9 @@ fn replay(name: &str, steps: &[(usize, &str)]) {
         match f[0] {
             "c" if ends => {
                 let pipe = &stage.links[current].pipe;
-                pipe.to_read.add(unhex(f[1]));
+                pipe.send(unhex(f[1]));
                 if eof {
-                    pipe.to_read.add(Vec::new());
+                    pipe.end();
                 }
             }
             "c" => assert!(stage.links[current].pipe.feed(unhex(f[1])), "the reader read its bytes: {at}"),

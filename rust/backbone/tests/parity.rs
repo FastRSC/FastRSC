@@ -802,20 +802,6 @@ impl World {
                     .join(),
             )),
             "cache" => line(answered(self.store.save_cache(self.id(p[1]), self.row(p[2]).cache).join())),
-            "socials" => {
-                let r = self.row(p[2]);
-                let s = r.settings;
-                line(answered(
-                    self.store
-                        .save_socials(
-                            self.id(p[1]),
-                            r.friends,
-                            r.ignores,
-                            [s.block_chat, s.block_private, s.block_trade, s.block_duel],
-                        )
-                        .join(),
-                ))
-            }
             "account" => {
                 let change = AccountChange {
                     username: p[1].to_string(),
@@ -984,6 +970,16 @@ impl World {
                     Err(e) => error(&e),
                 },
             ),
+            "keeplink" => line(
+                match self
+                    .store
+                    .keep_link_token(&text(p[1]), p[2], p[3].parse().expect("ms"), p[4].parse().expect("ms"))
+                    .join()
+                {
+                    Ok(kept) => kept.to_string(),
+                    Err(e) => error(&e),
+                },
+            ),
             "hostedsweep" => {
                 let realm = self.node.realm_id;
                 let d = self.desired.get_or_insert_with(|| {
@@ -1032,7 +1028,7 @@ impl World {
                     notes: unescape(p[7]).expect("an escaped string"),
                 };
                 let d = self.desired.as_ref().expect("a reader of the bots wanted");
-                line(match hosted_desired::write_status(&self.db, &d.generations, &s) {
+                line(match hosted_desired::write_status(&self.db, &d.generations, &s, hosted_desired::IDLE_MS) {
                     Ok(written) => written.to_string(),
                     Err(e) => error(&e),
                 })

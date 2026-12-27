@@ -402,7 +402,7 @@ class BotTransportLiveTest {
      * Each account made, every one but {@link #STRANGER} then moved to the first one's user, and that user's launcher
      * session token minted straight into the token store: its text.
      */
-    private static String accounts(Path dataRoot, Database.Config database) throws Exception {
+    static String accounts(Path dataRoot, Database.Config database) throws Exception {
         String conf = "uranium.conf";
         ServerConfig config = ConfigParser.parse(ConfSettings.empty().read(dataRoot.resolve("connections.conf"))
                 .read(dataRoot.resolve(conf)), dataRoot, conf);
@@ -622,14 +622,14 @@ class BotTransportLiveTest {
     }
 
     /** The JVM's WebSocket endpoint's path, {@code fastrsc_websocket_name}'s. */
-    private static final String ENDPOINT = "/ws/bots-1";
+    static final String ENDPOINT = "/ws/bots-1";
 
     /** A world on its own whose links are on {@code botPort} over TCP and on {@code wsPort}, the JVM's WebSocket endpoint. */
-    private static GameServer boot(Path dir, Path dataRoot, Database.Config database, int botPort, int wsPort) throws IOException {
+    static GameServer boot(Path dir, Path dataRoot, Database.Config database, int botPort, int wsPort) throws IOException {
         return boot(dir, dataRoot, database, botPort, wsPort, Map.of());
     }
 
-    private static GameServer boot(Path dir, Path dataRoot, Database.Config database, int botPort, int wsPort, Map<String, String> more)
+    static GameServer boot(Path dir, Path dataRoot, Database.Config database, int botPort, int wsPort, Map<String, String> more)
             throws IOException {
         Path cert = dir.resolve("cert.pem");
         Path key = dir.resolve("key.pem");

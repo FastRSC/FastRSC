@@ -12,6 +12,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import openrsc.gamedata.ServerConf;
 import openrsc.gamedata.ServerData;
 import openrsc.gamedata.data.ItemId;
@@ -26,6 +27,7 @@ import openrsc.nav.transports.Banks;
 import openrsc.nav.transports.DeclarativeTransport;
 import openrsc.nav.transports.EngageSpec;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 class WalkFileTest {
 
@@ -258,6 +260,8 @@ class WalkFileTest {
      * door in the Black Knights' Fortress takes either iron chain mail, both worn on the body.
      */
     @Test
+    // A hang guard: both realms' pathfinders and walk files, 15 s to 3 minutes on a runner beside its other test JVMs.
+    @Timeout(value = 10, unit = TimeUnit.MINUTES)
     void theItemsAGateWantsWornThatDisplaceEachOtherAreWrittenInPairs() {
         int apart = 0;
         int guard = 0;

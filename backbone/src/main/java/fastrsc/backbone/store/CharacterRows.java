@@ -31,19 +31,20 @@ public final class CharacterRows {
     public static final CharacterRow.Appearance NEW_APPEARANCE = new CharacterRow.Appearance(2, 8, 14, 0, 1, 2, true);
 
     /**
-     * The characters' columns a read selects, from {@code c}, in {@link #character}'s order, but the creation time, which
-     * is the account's ({@code a}); the bank's after them.
+     * The characters' columns a read selects, from {@code c}, in {@link #character}'s order, but the creation time and the
+     * four stored privacy settings, which are the account's ({@code a}); the bank's after them, then where the account's
+     * socials stand on the bus and its waiting delayed ignores (D-socials-every-realm).
      */
     static final String COLUMNS = "c.id, a.created_ws, c.last_login_ws, c.last_ip, c.hair_colour, c.top_colour, c.trouser_colour,"
-            + " c.skin_colour, c.head_sprite, c.body_sprite, c.male, c.block_chat, c.block_private, c.block_trade, c.block_duel,"
+            + " c.skin_colour, c.head_sprite, c.body_sprite, c.male, a.block_chat, a.block_private, a.block_trade, a.block_duel,"
             + " c.camera_auto, c.one_mouse, c.sound_off, c.iron_mode, c.iron_restriction, c.iron_hc_death, c.exp_capped,"
             + " c.cache_key, c.cache_type, c.cache_value, c.quest_id, c.quest_stage, c.kill_npc, c.kill_count, c.eq_slot,"
             + " c.eq_item, c.eq_amount, c.eq_noted, c.eq_worn, c.inv_item, c.inv_amount, c.inv_noted, c.inv_worn, c.skill_cur,"
             + " c.skill_max, c.skill_xp, c.quest_points, c.pk_kills, c.pk_deaths, c.npc_kills, c.combat_style, c.fatigue, c.x, c.y,"
-            + " c.save_seq, b.item, b.amount, b.noted, b.worn";
+            + " c.save_seq, b.item, b.amount, b.noted, b.worn, a.socials_version, a.delayed_ignores";
 
     /** How many columns {@link #COLUMNS} names. */
-    static final int COLUMN_COUNT = 54;
+    static final int COLUMN_COUNT = 56;
 
     /**
      * The presets of the character {@code c}, flattened to one element a filled slot, for a lateral join: preset,
@@ -121,6 +122,17 @@ public final class CharacterRows {
         CharacterRow.IronMan ironMan = rs.wasNull() ? null : new CharacterRow.IronMan(rs.getInt(at + 18), rs.getInt(at + 19), rs.getInt(at + 20));
         long[] expCaps = longsOrNull(rs, at + 21);
         Map<String, Object> cache = cache(c, rs, at + 22, keys);
+        long socialsVersion = rs.getLong(at + 54);
+        // The waiting delayed ignores are the account's once a save has stored its socials where the bus orders them, a
+        // deliberate deviation (design §2, D-socials-every-realm).
+        if (socialsVersion > 0) {
+            String kept = rs.getString(at + 55);
+            if (kept.isEmpty()) {
+                cache.remove(fastrsc.server.persist.Socials.DELAYED_IGNORES_KEPT);
+            } else {
+                cache.put(fastrsc.server.persist.Socials.DELAYED_IGNORES_KEPT, kept);
+            }
+        }
         // Quests in the order they were saved and kill counts in the order first put, which a login puts them back in.
         Map<Integer, Integer> quests = pairs(ints(rs, at + 25), ints(rs, at + 26));
         Map<Integer, Integer> kills = pairs(ints(rs, at + 27), ints(rs, at + 28));
@@ -146,7 +158,8 @@ public final class CharacterRows {
         CharacterRow row = new CharacterRow(id, account.username(), account.password(), account.rank(), rs.getInt(at + 47),
                 rs.getInt(at + 48), rs.getLong(at + 1), rs.getLong(at + 2), rs.getString(at + 3), rs.getInt(at + 46), rs.getInt(at + 45),
                 rs.getInt(at + 41), level, max, xp, inventory, equipment, bank, cache, quests, kills, appearance, counts, settings, ironMan,
-                friends, ignores, presets, expCaps, account.version(), account.banned(), account.flags(), recoveryChangeSet);
+                friends, ignores, presets, expCaps, account.version(), account.banned(), account.flags(), recoveryChangeSet,
+                new fastrsc.server.persist.SocialsAt.At(socialsVersion));
         return new Stored(row, seq);
     }
 
@@ -415,14 +428,18 @@ public final class CharacterRows {
             bindBank(p, 2, row.bank());
             p.executeUpdate();
         }
-        // The four stored privacy settings are the name's: a character made in another realm takes the account's.
-        // A deliberate deviation (design §2, D-socials-every-realm).
-        try (PreparedStatement p = c.prepareStatement("UPDATE characters n SET block_chat = o.block_chat, block_private = o.block_private,"
-                + " block_trade = o.block_trade, block_duel = o.block_duel FROM (SELECT * FROM characters WHERE account_id = ? AND id <> ?"
-                + " ORDER BY id LIMIT 1) o WHERE n.id = ?")) {
-            p.setLong(1, account);
-            p.setLong(2, id);
-            p.setLong(3, id);
+        // The four stored privacy settings are the account's: its first character's are its, a character made in another
+        // realm takes them. A deliberate deviation (design §2, D-socials-every-realm).
+        try (PreparedStatement p = c.prepareStatement("UPDATE accounts SET block_chat = ?, block_private = ?, block_trade = ?,"
+                + " block_duel = ? WHERE id = ? AND NOT EXISTS (SELECT 1 FROM characters WHERE account_id = ? AND id <> ?)")) {
+            CharacterRow.Settings s = row.settings();
+            p.setInt(1, s.blockChat());
+            p.setInt(2, s.blockPrivate());
+            p.setInt(3, s.blockTrade());
+            p.setInt(4, s.blockDuel());
+            p.setLong(5, account);
+            p.setLong(6, account);
+            p.setLong(7, id);
             p.executeUpdate();
         }
         if (row.presets() != null) {
@@ -645,6 +662,11 @@ public final class CharacterRows {
         private final List<Long> ignoresKeptOf = new ArrayList<>();
         private final List<Long> ignoresPlacedOf = new ArrayList<>();
         private final List<Long> privacyOf = new ArrayList<>();
+        private final List<Ordered> ordered = new ArrayList<>();
+
+        /** A save's socials where the bus orders them: written whole over the account's stored ones of an earlier place. */
+        private record Ordered(long of, long account, long at, int[] privacy, String delayed, List<CharacterRow.Friend> friends,
+                List<CharacterRow.Ignore> ignores) {}
 
         Batch(CacheKeys keys) {
             this.keys = keys;
@@ -695,10 +717,23 @@ public final class CharacterRows {
             if (next.presets() != null) {
                 presets(id, before.presets(), next.presets());
             }
+            switch (next.socials()) {
+                case fastrsc.server.persist.SocialsAt.Kept _ -> {
+                    return;
+                }
+                case fastrsc.server.persist.SocialsAt.At(long at) -> {
+                    String delayed = next.cache().get(fastrsc.server.persist.Socials.DELAYED_IGNORES_KEPT) instanceof String kept
+                            ? kept : "";
+                    ordered.add(new Ordered(id, account, at, new int[] {s.blockChat(), s.blockPrivate(), s.blockTrade(), s.blockDuel()},
+                            delayed, List.copyOf(next.friends()), List.copyOf(next.ignores())));
+                    return;
+                }
+                case fastrsc.server.persist.SocialsAt.Unordered _ -> {}
+            }
             socials(id, account, before.friends(), next.friends(), before.ignores(), next.ignores());
             if (s.blockChat() != before.settings().blockChat() || s.blockPrivate() != before.settings().blockPrivate()
                     || s.blockTrade() != before.settings().blockTrade() || s.blockDuel() != before.settings().blockDuel()) {
-                privacy.add(new Object[] {s.blockChat(), s.blockPrivate(), s.blockTrade(), s.blockDuel(), account, id});
+                privacy.add(new Object[] {s.blockChat(), s.blockPrivate(), s.blockTrade(), s.blockDuel(), account});
                 privacyOf.add(id);
             }
         }
@@ -1012,13 +1047,10 @@ public final class CharacterRows {
                     }
                 }
             }
-            // The four stored privacy settings are the name's: the account's characters in the other realms that no
-            // session holds take them, a deliberate deviation (design §2, D-socials-every-realm); a held one's session
-            // has them from this one and writes them itself. Its save sequence moves on, so a login that read it before
-            // reads it again. A held row is never locked here, so two sessions of the name writing at once never wait
-            // on each other.
-            run(c, "UPDATE characters SET block_chat = ?, block_private = ?, block_trade = ?, block_duel = ?, save_seq = save_seq + 1"
-                    + " WHERE account_id = ? AND id <> ? AND holder = 0", privacy, privacyOf, skip);
+            // The four stored privacy settings are the account's, a deliberate deviation (design §2, D-socials-every-realm).
+            run(c, "UPDATE accounts SET block_chat = ?, block_private = ?, block_trade = ?, block_duel = ? WHERE id = ?", privacy,
+                    privacyOf, skip);
+            flushOrdered(c, skip);
             run(c, "DELETE FROM account_friends WHERE account_id = ? AND hash = ?", friendsGone, friendsGoneOf, skip);
             run(c, "UPDATE account_friends SET ord = ?, name = ?, former_name = ? WHERE account_id = ? AND hash = ?", friends, friendsOf, skip);
             run(c, "INSERT INTO account_friends (account_id, hash, ord, name, former_name) VALUES (?, ?, ?, ?, ?) ON CONFLICT (account_id, hash)"
@@ -1033,6 +1065,101 @@ public final class CharacterRows {
                     + " RETURNING 1)"
                     + " INSERT INTO account_ignores (account_id, hash, nth, ord, former_hash) SELECT ?, ?, ?, o, ? FROM e"
                     + " WHERE ? AND NOT EXISTS (SELECT 1 FROM m)", ignoresPlaced, ignoresPlacedOf, skip);
+        }
+
+        /**
+         * Each account's socials where the bus orders them, written whole where the stored ones are of an earlier place on
+         * the bus, and none where they are of the same or a later one, which hold every change these do:
+         * a deliberate deviation (design §2, D-socials-every-realm). The accounts are locked in the order of their ids, so
+         * two batches of saves never wait on each other's.
+         */
+        private void flushOrdered(Connection c, Set<Long> skip) throws SQLException {
+            List<Ordered> of = new ArrayList<>();
+            for (Ordered o : ordered) {
+                if (!skip.contains(o.of())) {
+                    of.add(o);
+                }
+            }
+            if (of.isEmpty()) {
+                return;
+            }
+            // One write an account, its latest: two would both pass the version test and insert its lists twice.
+            of.sort(java.util.Comparator.comparingLong(Ordered::account).thenComparing(java.util.Comparator.comparingLong(Ordered::at).reversed()));
+            for (int i = of.size() - 1; i > 0; i--) {
+                if (of.get(i).account() == of.get(i - 1).account()) {
+                    of.remove(i);
+                }
+            }
+            int[] counts;
+            try (PreparedStatement p = c.prepareStatement("UPDATE accounts SET socials_version = ?, block_chat = ?, block_private = ?,"
+                    + " block_trade = ?, block_duel = ?, delayed_ignores = ? WHERE id = ? AND socials_version < ?")) {
+                for (Ordered o : of) {
+                    p.setLong(1, o.at());
+                    p.setInt(2, o.privacy()[0]);
+                    p.setInt(3, o.privacy()[1]);
+                    p.setInt(4, o.privacy()[2]);
+                    p.setInt(5, o.privacy()[3]);
+                    p.setString(6, o.delayed());
+                    p.setLong(7, o.account());
+                    p.setLong(8, o.at());
+                    p.addBatch();
+                }
+                counts = p.executeBatch();
+            }
+            List<Ordered> won = new ArrayList<>();
+            for (int k = 0; k < of.size(); k++) {
+                if (counts[k] > 0) {
+                    won.add(of.get(k));
+                }
+            }
+            if (won.isEmpty()) {
+                return;
+            }
+            for (String table : new String[] {"account_friends", "account_ignores"}) {
+                try (PreparedStatement p = c.prepareStatement("DELETE FROM " + table + " WHERE account_id = ?")) {
+                    for (Ordered o : won) {
+                        p.setLong(1, o.account());
+                        p.addBatch();
+                    }
+                    p.executeBatch();
+                }
+            }
+            try (PreparedStatement f = c.prepareStatement("INSERT INTO account_friends (account_id, hash, ord, name, former_name)"
+                    + " VALUES (?, ?, ?, ?, ?)");
+                    PreparedStatement g = c.prepareStatement("INSERT INTO account_ignores (account_id, hash, nth, ord, former_hash)"
+                            + " VALUES (?, ?, ?, ?, ?)")) {
+                int friendRows = 0;
+                int ignoreRows = 0;
+                for (Ordered o : won) {
+                    for (int ord = 0; ord < o.friends().size(); ord++) {
+                        CharacterRow.Friend x = o.friends().get(ord);
+                        f.setLong(1, o.account());
+                        f.setLong(2, x.hash());
+                        f.setInt(3, ord);
+                        f.setString(4, x.name());
+                        f.setString(5, x.formerName() == null ? "" : x.formerName());
+                        f.addBatch();
+                        friendRows++;
+                    }
+                    int[] nth = nths(o.ignores());
+                    for (int ord = 0; ord < o.ignores().size(); ord++) {
+                        CharacterRow.Ignore x = o.ignores().get(ord);
+                        g.setLong(1, o.account());
+                        g.setLong(2, x.hash());
+                        g.setShort(3, (short) nth[ord]);
+                        g.setInt(4, ord);
+                        g.setLong(5, x.formerHash());
+                        g.addBatch();
+                        ignoreRows++;
+                    }
+                }
+                if (friendRows > 0) {
+                    f.executeBatch();
+                }
+                if (ignoreRows > 0) {
+                    g.executeBatch();
+                }
+            }
         }
 
         private static void bindPresetSlots(PreparedStatement p, int at, List<CharacterRow.Slot> slots) throws SQLException {

@@ -5,9 +5,11 @@
 
 use crate::sql::{Conn, Failure, P, SqlError, get};
 use crate::store::cache_keys::CacheKeys;
+use fastrsc_server::model::player::CacheValue;
 use fastrsc_server::model::player::player::BANK_PRESETS;
 use fastrsc_server::persist::character_row::{cache_text, cache_type, cache_value, pairs};
 use fastrsc_server::persist::character_store::{Flag, UserFlags};
+use fastrsc_server::persist::socials::{DELAYED_IGNORES_KEPT, SocialsAt};
 use fastrsc_server::persist::{
     Appearance, CacheMap, CharacterRow, Counts, Friend, Ignore, IronMan, JavaKey, Preset, Settings, Slot, StoreError,
 };
@@ -25,12 +27,13 @@ pub const NEW_APPEARANCE: Appearance = Appearance {
     male: true,
 };
 
-/// The characters' columns a read selects, from `c`, in [`character`]'s order, but the creation time, which is the
-/// account's (`a`); the bank's after them.
-pub const COLUMNS: &str = "c.id, a.created_ws, c.last_login_ws, c.last_ip, c.hair_colour, c.top_colour, c.trouser_colour, c.skin_colour, c.head_sprite, c.body_sprite, c.male, c.block_chat, c.block_private, c.block_trade, c.block_duel, c.camera_auto, c.one_mouse, c.sound_off, c.iron_mode, c.iron_restriction, c.iron_hc_death, c.exp_capped, c.cache_key, c.cache_type, c.cache_value, c.quest_id, c.quest_stage, c.kill_npc, c.kill_count, c.eq_slot, c.eq_item, c.eq_amount, c.eq_noted, c.eq_worn, c.inv_item, c.inv_amount, c.inv_noted, c.inv_worn, c.skill_cur, c.skill_max, c.skill_xp, c.quest_points, c.pk_kills, c.pk_deaths, c.npc_kills, c.combat_style, c.fatigue, c.x, c.y, c.save_seq, b.item, b.amount, b.noted, b.worn";
+/// The characters' columns a read selects, from `c`, in [`character`]'s order, but the creation time and the four
+/// stored privacy settings, which are the account's (`a`); the bank's after them, then where the account's socials
+/// stand on the bus and its waiting delayed ignores (D-socials-every-realm).
+pub const COLUMNS: &str = "c.id, a.created_ws, c.last_login_ws, c.last_ip, c.hair_colour, c.top_colour, c.trouser_colour, c.skin_colour, c.head_sprite, c.body_sprite, c.male, a.block_chat, a.block_private, a.block_trade, a.block_duel, c.camera_auto, c.one_mouse, c.sound_off, c.iron_mode, c.iron_restriction, c.iron_hc_death, c.exp_capped, c.cache_key, c.cache_type, c.cache_value, c.quest_id, c.quest_stage, c.kill_npc, c.kill_count, c.eq_slot, c.eq_item, c.eq_amount, c.eq_noted, c.eq_worn, c.inv_item, c.inv_amount, c.inv_noted, c.inv_worn, c.skill_cur, c.skill_max, c.skill_xp, c.quest_points, c.pk_kills, c.pk_deaths, c.npc_kills, c.combat_style, c.fatigue, c.x, c.y, c.save_seq, b.item, b.amount, b.noted, b.worn, a.socials_version, a.delayed_ignores";
 
 /// How many columns [`COLUMNS`] names.
-pub const COLUMN_COUNT: usize = 54;
+pub const COLUMN_COUNT: usize = 56;
 
 /// The presets of the character `c`, flattened to one element a filled slot, for a lateral join: preset, container
 /// (0 inventory, 1 equipment), slot, item, amount, noted, in that order.
@@ -140,7 +143,17 @@ pub fn character(
         Some(mode) => Some(IronMan { mode, restriction: get::int(rs, at + 19)?, hc_death: get::int(rs, at + 20)? }),
     };
     let exp_caps = get::longs_or_null(rs, at + 21)?;
-    let cache = cache(c, rs, at + 22, keys)?;
+    let mut cache = cache(c, rs, at + 22, keys)?;
+    let socials_version = get::long(rs, at + 54)?;
+    // The waiting delayed ignores are the account's once a save has stored its socials where the bus orders them, a
+    // deliberate deviation (design §2, D-socials-every-realm).
+    if socials_version > 0 {
+        let key = JavaKey(DELAYED_IGNORES_KEPT.to_string());
+        match get::string(rs, at + 55)? {
+            kept if kept.is_empty() => cache.remove(&key),
+            kept => cache.insert(key, CacheValue::Str(kept)),
+        };
+    }
     // Quests in the order they were saved and kill counts in the order first put, which a login puts them back in.
     let quests = pairs(&get::ints(rs, at + 25)?, &get::ints(rs, at + 26)?);
     let kills = pairs(&get::ints(rs, at + 27)?, &get::ints(rs, at + 28)?);
@@ -208,6 +221,7 @@ pub fn character(
         account_banned: account.banned,
         user_flags: account.flags,
         recovery_change_set,
+        socials: SocialsAt::At(socials_version),
     };
     Ok(Stored { row, seq })
 }
@@ -353,11 +367,19 @@ pub fn insert(
     let mut bank = vec![P::Long(id)];
     bind_bank(&mut bank, &row.bank)?;
     c.update("INSERT INTO character_banks (character_id, item, amount, noted, worn) VALUES (?, ?, ?, ?, ?)", &bank)?;
-    // The four stored privacy settings are the name's: a character made in another realm takes the account's.
-    // A deliberate deviation (design §2, D-socials-every-realm).
+    // The four stored privacy settings are the account's: its first character's are its, a character made in another
+    // realm takes them. A deliberate deviation (design §2, D-socials-every-realm).
     c.update(
-        "UPDATE characters n SET block_chat = o.block_chat, block_private = o.block_private, block_trade = o.block_trade, block_duel = o.block_duel FROM (SELECT * FROM characters WHERE account_id = ? AND id <> ? ORDER BY id LIMIT 1) o WHERE n.id = ?",
-        &[P::Long(account), P::Long(id), P::Long(id)],
+        "UPDATE accounts SET block_chat = ?, block_private = ?, block_trade = ?, block_duel = ? WHERE id = ? AND NOT EXISTS (SELECT 1 FROM characters WHERE account_id = ? AND id <> ?)",
+        &[
+            P::Int(s.block_chat),
+            P::Int(s.block_private),
+            P::Int(s.block_trade),
+            P::Int(s.block_duel),
+            P::Long(account),
+            P::Long(account),
+            P::Long(id),
+        ],
     )?;
     if let Some(presets) = &row.presets {
         let mut b = Batch::new(keys);
@@ -538,6 +560,18 @@ pub struct Batch<'a> {
     ignores_kept: Kind,
     ignores_placed: Kind,
     privacy: Kind,
+    ordered: Vec<Ordered>,
+}
+
+/// A save's socials where the bus orders them: written whole over the account's stored ones of an earlier place.
+struct Ordered {
+    of: i64,
+    account: i64,
+    at: i64,
+    privacy: [i32; 4],
+    delayed: String,
+    friends: Vec<Friend>,
+    ignores: Vec<Ignore>,
 }
 
 fn same_cache(a: &CacheMap, b: &CacheMap) -> bool {
@@ -593,6 +627,7 @@ impl<'a> Batch<'a> {
             ignores_kept: Kind::default(),
             ignores_placed: Kind::default(),
             privacy: Kind::default(),
+            ordered: Vec::new(),
         }
     }
 
@@ -694,6 +729,26 @@ impl<'a> Batch<'a> {
         if let Some(presets) = &next.presets {
             self.presets(id, before.presets.as_deref(), presets);
         }
+        match next.socials {
+            SocialsAt::Kept => return Ok(()),
+            SocialsAt::At(at) => {
+                let delayed = match next.cache.get(&JavaKey(DELAYED_IGNORES_KEPT.to_string())) {
+                    Some(CacheValue::Str(kept)) => kept.clone(),
+                    _ => String::new(),
+                };
+                self.ordered.push(Ordered {
+                    of: id,
+                    account,
+                    at,
+                    privacy: [s.block_chat, s.block_private, s.block_trade, s.block_duel],
+                    delayed,
+                    friends: next.friends.clone(),
+                    ignores: next.ignores.clone(),
+                });
+                return Ok(());
+            }
+            SocialsAt::Unordered => {}
+        }
         self.socials(id, account, &before.friends, &next.friends, &before.ignores, &next.ignores);
         let was = &before.settings;
         if s.block_chat != was.block_chat
@@ -709,7 +764,6 @@ impl<'a> Batch<'a> {
                     P::Int(s.block_trade),
                     P::Int(s.block_duel),
                     P::Long(account),
-                    P::Long(id),
                 ],
             );
         }
@@ -917,17 +971,14 @@ impl<'a> Batch<'a> {
             "INSERT INTO character_presets (character_id, preset, inv_slot, inv_item, inv_amount, inv_noted, eq_slot, eq_item, eq_amount, eq_noted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (character_id, preset) DO UPDATE SET inv_slot = EXCLUDED.inv_slot, inv_item = EXCLUDED.inv_item, inv_amount = EXCLUDED.inv_amount, inv_noted = EXCLUDED.inv_noted, eq_slot = EXCLUDED.eq_slot, eq_item = EXCLUDED.eq_item, eq_amount = EXCLUDED.eq_amount, eq_noted = EXCLUDED.eq_noted",
             &self.presets.kept(skip),
         )?;
-        // The four stored privacy settings are the name's: the account's characters in the other realms that no
-        // session holds take them, a deliberate deviation (design §2, D-socials-every-realm); a held one's session
-        // has them from this one and writes them itself. Its save sequence moves on, so a login that read it before
-        // reads it again. A held row is never locked here, so two sessions of the name writing at once never wait
-        // on each other.
+        // The four stored privacy settings are the account's, a deliberate deviation (design §2, D-socials-every-realm).
         run(
             c,
-            "UPDATE characters SET block_chat = ?, block_private = ?, block_trade = ?, block_duel = ?, save_seq = save_seq + 1 WHERE account_id = ? AND id <> ? AND holder = 0",
+            "UPDATE accounts SET block_chat = ?, block_private = ?, block_trade = ?, block_duel = ? WHERE id = ?",
             &self.privacy,
             skip,
         )?;
+        self.flush_ordered(c, skip)?;
         run(c, "DELETE FROM account_friends WHERE account_id = ? AND hash = ?", &self.friends_gone, skip)?;
         run(
             c,
@@ -955,6 +1006,80 @@ impl<'a> Batch<'a> {
             &self.ignores_placed,
             skip,
         )
+    }
+}
+
+impl Batch<'_> {
+    /// Each account's socials where the bus orders them, written whole where the stored ones are of an earlier place
+    /// on the bus, and none where they are of the same or a later one, which hold every change these do:
+    /// a deliberate deviation (design §2, D-socials-every-realm). The accounts are locked in the order of their ids, so
+    /// two batches of saves never wait on each other's.
+    fn flush_ordered(&self, c: &mut Conn, skip: &HashSet<i64>) -> Result<(), SqlError> {
+        let mut ordered: Vec<&Ordered> = self.ordered.iter().filter(|o| !skip.contains(&o.of)).collect();
+        if ordered.is_empty() {
+            return Ok(());
+        }
+        // One write an account, its latest: two would both pass the version test and insert its lists twice.
+        ordered.sort_by_key(|o| (o.account, std::cmp::Reverse(o.at)));
+        ordered.dedup_by_key(|o| o.account);
+        let rows: Vec<Vec<P>> = ordered
+            .iter()
+            .map(|o| {
+                vec![
+                    P::Long(o.at),
+                    P::Int(o.privacy[0]),
+                    P::Int(o.privacy[1]),
+                    P::Int(o.privacy[2]),
+                    P::Int(o.privacy[3]),
+                    P::str(&o.delayed),
+                    P::Long(o.account),
+                    P::Long(o.at),
+                ]
+            })
+            .collect();
+        let counts = c.batch(
+            "UPDATE accounts SET socials_version = ?, block_chat = ?, block_private = ?, block_trade = ?, block_duel = ?, delayed_ignores = ? WHERE id = ? AND socials_version < ?",
+            &rows,
+        )?;
+        let won: Vec<&Ordered> = ordered.into_iter().zip(counts).filter(|(_, n)| *n > 0).map(|(o, _)| o).collect();
+        if won.is_empty() {
+            return Ok(());
+        }
+        let accounts: Vec<Vec<P>> = won.iter().map(|o| vec![P::Long(o.account)]).collect();
+        c.batch("DELETE FROM account_friends WHERE account_id = ?", &accounts)?;
+        c.batch("DELETE FROM account_ignores WHERE account_id = ?", &accounts)?;
+        let mut friends = Vec::new();
+        let mut ignores = Vec::new();
+        for o in &won {
+            for (ord, f) in o.friends.iter().enumerate() {
+                let former = f.former_name.clone().unwrap_or_default();
+                friends.push(vec![
+                    P::Long(o.account),
+                    P::Long(f.hash),
+                    P::Int(ord as i32),
+                    P::str(&f.name),
+                    P::str(&former),
+                ]);
+            }
+            for (ord, (g, nth)) in o.ignores.iter().zip(nths(&o.ignores)).enumerate() {
+                ignores.push(vec![
+                    P::Long(o.account),
+                    P::Long(g.hash),
+                    P::Short(nth as i16),
+                    P::Int(ord as i32),
+                    P::Long(g.former_hash),
+                ]);
+            }
+        }
+        c.insert_batch(
+            "INSERT INTO account_friends (account_id, hash, ord, name, former_name) VALUES (?, ?, ?, ?, ?)",
+            &friends,
+        )?;
+        c.insert_batch(
+            "INSERT INTO account_ignores (account_id, hash, nth, ord, former_hash) VALUES (?, ?, ?, ?, ?)",
+            &ignores,
+        )?;
+        Ok(())
     }
 }
 

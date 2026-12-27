@@ -66,6 +66,8 @@ public class ControlTranscriptTest {
                 private boolean exclusive;
                 private boolean digesting;
                 private final Map<Integer, Long> wrote = new TreeMap<>();
+                private final Map<Integer, java.io.ByteArrayOutputStream> links = new TreeMap<>();
+                private final java.util.Set<Integer> linksClosed = new java.util.TreeSet<>();
 
                 public static void init(String dataRoot, String logDir) {
                     logs = logDir;
@@ -131,6 +133,50 @@ public class ControlTranscriptTest {
                     return w == null ? new long[] {-1, -1, 0} : new long[] {12, w, 1};
                 }
 
+                public int linkOpen() {
+                    int ordinal = 40 + links.size();
+                    links.put(ordinal, new java.io.ByteArrayOutputStream());
+                    return ordinal;
+                }
+
+                private java.io.ByteArrayOutputStream link(int ordinal) {
+                    java.io.ByteArrayOutputStream l = links.get(ordinal);
+                    if (l == null) {
+                        throw new IllegalStateException("no memory link " + ordinal);
+                    }
+                    return l;
+                }
+
+                public void linkWrite(int ordinal, byte[] bytes) {
+                    java.io.ByteArrayOutputStream l = link(ordinal);
+                    for (int i = bytes.length - 1; i >= 0; i--) {
+                        l.write(bytes[i]);
+                    }
+                }
+
+                public byte[] linkRead(int ordinal) {
+                    java.io.ByteArrayOutputStream l = link(ordinal);
+                    if (l.size() == 0 && linksClosed.contains(ordinal)) {
+                        return null;
+                    }
+                    byte[] out = l.toByteArray();
+                    l.reset();
+                    return out;
+                }
+
+                public void linkClose(int ordinal) {
+                    link(ordinal);
+                    linksClosed.add(ordinal);
+                }
+
+                public long[] linkFences(int ordinal) {
+                    return new long[] {ordinal, link(ordinal).size(), linksClosed.contains(ordinal) ? 1 : 0};
+                }
+
+                public boolean linkToken(String username, String token) {
+                    return username.equals("alice") && token.length() == 20;
+                }
+
                 public void stop() {}
             }
             """;
@@ -174,6 +220,20 @@ public class ControlTranscriptTest {
         said.add("tick " + t.tickOnce(1));
         said.add("fences " + java.util.Arrays.toString(t.fences(40001)));
         said.add("fences " + java.util.Arrays.toString(t.fences(40009)));
+        int link = t.linkOpen();
+        said.add("linkOpen " + link);
+        t.linkWrite(link, new byte[] {1, 2, (byte) 0xFF});
+        said.add("linkFences " + java.util.Arrays.toString(t.linkFences(link)));
+        said.add("linkRead " + java.util.HexFormat.of().formatHex(t.linkRead(link)));
+        said.add("linkRead " + java.util.HexFormat.of().formatHex(t.linkRead(link)));
+        said.add("linkToken " + t.linkToken("alice", "Launcheralicealicexx"));
+        said.add("linkToken " + t.linkToken("b\u00f6b", "short"));
+        t.linkWrite(link, new byte[] {7});
+        t.linkClose(link);
+        said.add("linkFences " + java.util.Arrays.toString(t.linkFences(link)));
+        said.add("linkRead " + java.util.HexFormat.of().formatHex(t.linkRead(link)));
+        said.add("linkRead " + t.linkRead(link));
+        said.add("linkWrite " + assertThrows(ProcessTarget.RemoteFailure.class, () -> t.linkWrite(99, new byte[0])));
         t.seed(-2);
         said.add("digest " + java.util.HexFormat.of().formatHex(t.digest()));
         said.add("seed " + assertThrows(ProcessTarget.RemoteFailure.class, () -> t.seed(13)));
@@ -205,6 +265,16 @@ public class ControlTranscriptTest {
             "tick false",
             "fences [12, 5000000000, 1]",
             "fences [-1, -1, 0]",
+            "linkOpen 40",
+            "linkFences [40, 3, 0]",
+            "linkRead ff0201",
+            "linkRead ",
+            "linkToken true",
+            "linkToken false",
+            "linkFences [40, 1, 1]",
+            "linkRead 07",
+            "linkRead null",
+            "linkWrite java.lang.IllegalStateException: no memory link 99",
             "digest 020100ff807ffffe",
             "seed fastrsc.harness.replay.TargetServer$TargetException: seed failed in the target:"
                     + " java.util.concurrent.TimeoutException: the game thread did not answer",

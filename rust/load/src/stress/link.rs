@@ -125,6 +125,8 @@ struct Inflow {
     zstd: Option<zstd::stream::raw::Decoder<'static>>,
     buf: Vec<u8>,
     at: usize,
+    /// Where the link's bytes after WELCOME go as the server compressed them, decoded: `--dump`.
+    dump: Option<std::fs::File>,
 }
 
 impl Inflow {
@@ -147,6 +149,10 @@ impl Inflow {
                     z.run(&mut input, &mut o).map_err(|e| format!("zstd: {e}"))?;
                     let n = o.pos();
                     self.buf.extend_from_slice(&chunk[..n]);
+                    if let Some(d) = &mut self.dump {
+                        use std::io::Write;
+                        d.write_all(&chunk[..n]).map_err(|e| format!("--dump: {e}"))?;
+                    }
                     if input.pos() >= b.len() && n < chunk.len() {
                         break;
                     }
@@ -204,7 +210,7 @@ pub async fn session(g: &Arc<Global>, bot: &Bot, r: &mut SplittableRandom) -> En
     if let Err(e) = conn.send(hello).await {
         return End::Lost(e);
     }
-    let mut inflow = Inflow { zstd: None, buf: Vec::with_capacity(4096), at: 0 };
+    let mut inflow = Inflow { zstd: None, buf: Vec::with_capacity(4096), at: 0, dump: None };
     let mut welcomed = false;
     let mut open_sent = false;
     let mut opened = false;
@@ -271,6 +277,16 @@ pub async fn session(g: &Arc<Global>, bot: &Bot, r: &mut SplittableRandom) -> En
                         inflow.buf.clear();
                         inflow.at = 0;
                         inflow.zstd = Some(z);
+                        if let Some(dir) = g.dump.as_ref().filter(|_| (bot.number as u32) < g.dump_bots) {
+                            let path = dir.join(format!("{}-{}.link", bot.number, bot.name));
+                            match std::fs::File::create(&path) {
+                                Ok(f) => inflow.dump = Some(f),
+                                Err(e) => {
+                                    ended = Some(End::Lost(format!("--dump {}: {e}", path.display())));
+                                    break;
+                                }
+                            }
+                        }
                         if let Err(e) = inflow.feed(&rest) {
                             ended = Some(End::Lost(e));
                             break;

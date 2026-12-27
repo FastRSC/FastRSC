@@ -25,8 +25,8 @@ public final class BotWire {
     public static final int ZSTD = 1;
     /** The least window a client may offer, zstd's own least ({@code ZSTD_WINDOWLOG_MIN}). */
     public static final int MIN_WINDOW_LOG = 10;
-    /** The most window a link is compressed with, whatever the client offers: 1 MiB (§7.2). */
-    public static final int MAX_WINDOW_LOG = 20;
+    /** The most window a link is compressed with, whatever the client offers: 64 KiB (§7.4). */
+    public static final int MAX_WINDOW_LOG = 16;
 
     public static final int HELLO = 0;
     public static final int WELCOME = 1;
@@ -42,6 +42,11 @@ public final class BotWire {
     public static final int ACK = 10;
     /** A client BATCH's flags, an optional {@code uv} after its sequence number: answer it with ACK. */
     public static final int ACK_WANTED = 1;
+    /**
+     * {@code uv channel}: a hosted-family OPEN its full world holds in its queue (docs/self-hosted-bots.md §4.2), its
+     * OPENED to come once a slot lets it in; until then it is out of the link's opens in flight (D-hosted-family).
+     */
+    public static final int HELD = 11;
 
     /**
      * OPEN's flags, an optional {@code uv} after its limits: a reopen after a lost link, which takes up the account's held

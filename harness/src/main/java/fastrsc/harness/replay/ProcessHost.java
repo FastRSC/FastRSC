@@ -227,6 +227,44 @@ public final class ProcessHost {
                 }
                 return ok().string(log);
             }
+            case ControlProtocol.LINK_OPEN -> {
+                in.end();
+                return ok().i32(loaded().linkOpen());
+            }
+            case ControlProtocol.LINK_WRITE -> {
+                int ordinal = in.i32();
+                byte[] bytes = in.bytes();
+                in.end();
+                loaded().linkWrite(ordinal, bytes);
+                return ok();
+            }
+            case ControlProtocol.LINK_READ -> {
+                int ordinal = in.i32();
+                in.end();
+                byte[] read = loaded().linkRead(ordinal);
+                return ok().bool(read == null).bytes(read == null ? new byte[0] : read);
+            }
+            case ControlProtocol.LINK_CLOSE -> {
+                int ordinal = in.i32();
+                in.end();
+                loaded().linkClose(ordinal);
+                return ok();
+            }
+            case ControlProtocol.LINK_FENCES -> {
+                int ordinal = in.i32();
+                in.end();
+                long[] f = loaded().linkFences(ordinal);
+                if (f.length != 3) {
+                    throw new IllegalStateException("linkFences answered " + f.length + " offsets, not 3");
+                }
+                return ok().i64(f[0]).i64(f[1]).i64(f[2]);
+            }
+            case ControlProtocol.LINK_TOKEN -> {
+                String username = in.string();
+                String token = in.string();
+                in.end();
+                return ok().bool(loaded().linkToken(username, token));
+            }
             case ControlProtocol.STOP -> {
                 in.end();
                 if (target != null) {

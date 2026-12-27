@@ -44,7 +44,7 @@ final class MemoryStore implements WorldStore {
         return new CharacterRow(r.id(), r.username(), r.password(), a.rank(), r.x(), r.y(), r.createdAt(), r.lastLogin(), r.lastIp(),
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(),
-                r.presets(), r.expCaps(), a.version(), a.banned(), a.flags(), r.recoveryChangeSet());
+                r.presets(), r.expCaps(), a.version(), a.banned(), a.flags(), r.recoveryChangeSet(), r.socials());
     }
 
     /**
@@ -162,7 +162,7 @@ final class MemoryStore implements WorldStore {
             : new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), x, y, r.createdAt(), r.lastLogin(), r.lastIp(),
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(),
-                r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet()));
+                r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials()));
         return CompletableFuture.completedFuture(null);
     }
 

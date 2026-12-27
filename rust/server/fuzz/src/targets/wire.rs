@@ -1,17 +1,16 @@
 //! The wires in front of the game: a PROXY protocol header, the WebSocket upgrade and its frames, a bot transport
 //! link, and the custom client's frames a map control's COMMAND carries.
 
-use fastrsc_bot_transport::session::Kind;
+use fastrsc_bot_transport::session::{Kind, Opens};
 use fastrsc_bot_transport::wire::{self, Out};
-use fastrsc_bot_transport::{BotLink, BotSettings, BotTransport, Hooks, Pipe, World};
+use fastrsc_bot_transport::{BotLink, BotSettings, BotTransport, Fed, Hooks, Pipe, World};
 use fastrsc_net::event::Connection;
 use fastrsc_net::proxy;
 use fastrsc_net::ws::handshake::{self, Answer, Head, Options, Permits};
 use fastrsc_net::ws::{self, Link};
 use std::io;
 use std::net::IpAddr;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
 /// A stream's opening read for a PROXY header, v1 or v2, in pieces as a socket brings them, the stream ending or not.
@@ -125,11 +124,11 @@ impl Hooks for FuzzHooks {
         done(false);
     }
 
-    fn token_kind(&self, hash: &[u8], then: Box<dyn FnOnce(Result<Kind, String>) + Send>) {
+    fn token_kind(&self, hash: &[u8], then: Box<dyn FnOnce(Result<Opens, String>) + Send>) {
         then(match hash.first().map(|b| b % 4) {
-            Some(0) => Ok(Kind::Browser),
+            Some(0) => Ok(Opens::of(Kind::Browser)),
             Some(1) => Err("the store is down".to_string()),
-            _ => Ok(Kind::Session),
+            _ => Ok(Opens { kind: Kind::Session, user: i64::from(hash[1]) }),
         });
     }
 
@@ -141,6 +140,10 @@ impl Hooks for FuzzHooks {
 
     fn client_version(&self) -> i32 {
         10009
+    }
+
+    fn idle_ms(&self) -> i32 {
+        300_000
     }
 
     fn map_limits(&self) -> Vec<u8> {
@@ -166,33 +169,28 @@ impl Hooks for FuzzHooks {
     }
 }
 
-/// A pipe that reads the input, then its end; its writes are kept nowhere.
-struct Fed {
+/// A pipe that hands the link the input, `step` bytes at a time, then its end; its writes are kept nowhere.
+struct Scripted {
     data: Vec<u8>,
-    at: AtomicUsize,
     step: usize,
 }
 
-impl Pipe for Fed {
-    fn read(&self, buf: &mut [u8]) -> io::Result<usize> {
-        let at = self.at.load(Ordering::SeqCst);
-        let n = buf.len().min(self.data.len() - at).min(self.step);
-        buf[..n].copy_from_slice(&self.data[at..at + n]);
-        self.at.store(at + n, Ordering::SeqCst);
-        Ok(n)
+impl Pipe for Scripted {
+    fn start(&self, to: Weak<dyn Fed>) {
+        let Some(l) = to.upgrade() else { return };
+        for piece in self.data.chunks(self.step) {
+            if !l.input(piece) {
+                break;
+            }
+        }
+        l.input_ended();
     }
 
     fn write(&self, _b: &[u8]) -> io::Result<()> {
         Ok(())
     }
 
-    fn flush(&self) -> io::Result<()> {
-        Ok(())
-    }
-
-    fn close(&self) {
-        self.at.store(self.data.len(), Ordering::SeqCst);
-    }
+    fn close(&self) {}
 }
 
 struct Transport {
@@ -219,7 +217,7 @@ fn transport(compression: bool) -> &'static Transport {
 /// A session token of a login token's shape.
 const SESSION: &str = "Abcdefghij0123456789";
 
-/// A launcher's bytes on a bot transport link from loopback, read by the link's own reader thread to their end: raw,
+/// A launcher's bytes on a bot transport link from loopback, read by the link to their end: raw,
 /// or after the preamble and a HELLO the target makes (offering zstd or not), the rest the client's frames.
 pub fn bot_link(data: &[u8]) {
     static ONE: Mutex<()> = Mutex::new(());
@@ -239,7 +237,7 @@ pub fn bot_link(data: &[u8]) {
     }
     bytes.extend_from_slice(&data[2..]);
     let t = transport(mode & 4 != 0);
-    let pipe = Fed { data: bytes, at: AtomicUsize::new(0), step };
+    let pipe = Scripted { data: bytes, step };
     let link = BotLink::new(&t.transport, Box::new(pipe), "127.0.0.1", false, mode & 8 != 0);
     link.start();
     let deadline = Instant::now() + Duration::from_secs(5);

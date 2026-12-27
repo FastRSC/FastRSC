@@ -99,7 +99,7 @@ fn a_player_spamming_its_ignores_posts_its_presence_once_a_tick() {
                 }
             };
             a.socials_changed(x);
-            a.twins(x, Notice::Socials { username_hash: x, change }, here.peer(x));
+            a.twins(x, 1, &change, here.peer(x));
         }
         a.tick_end();
     }
@@ -109,10 +109,10 @@ fn a_player_spamming_its_ignores_posts_its_presence_once_a_tick() {
     assert!(presences <= TICKS + 2, "the login's presence and one a tick, not one a change: {presences}");
     let twins = count(
         &db,
-        "SELECT count(*) FROM bus_messages WHERE from_world = 1 AND to_world = 3 AND kind = ?",
-        &[P::Int(wire::NOTICE_ONE)],
+        "SELECT count(*) FROM bus_messages WHERE from_world = 1 AND to_world = -1 AND kind = ?",
+        &[P::Int(wire::SOCIALS)],
     );
-    assert_eq!(TICKS * SPAM, twins, "every change reaches the twin");
+    assert_eq!(TICKS * SPAM, twins, "every change sent once, to every world");
 
     let mut last = here.0.borrow()[0].ignores.clone();
     last.sort_unstable();
@@ -137,7 +137,7 @@ fn a_player_spamming_its_ignores_posts_its_presence_once_a_tick() {
     let mut changes = 0;
     three.endpoint.catch_up().join().expect("three read");
     while let Some(arrival) = c.boundary_next(&twin) {
-        changes += i64::from(matches!(arrival, Arrival::One { notice: Notice::Socials { .. }, .. }));
+        changes += i64::from(matches!(arrival, Arrival::Social { .. }));
     }
     assert_eq!(TICKS * SPAM, changes, "three applies every change");
 }

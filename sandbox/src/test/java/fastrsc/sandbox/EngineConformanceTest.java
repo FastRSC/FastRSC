@@ -3,17 +3,20 @@ package fastrsc.sandbox;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fastrsc.server.net.EngineFrames;
+import fastrsc.server.net.HostedWire;
 import fastrsc.testing.TestInputs;
 import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
-import java.io.EOFException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Deque;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -48,11 +51,6 @@ class EngineConformanceTest {
     private static final String SEED = "1";
     /** The world the sandbox's world serves on its link. */
     private static final int WORLD = 1;
-    private static final int WELCOME = 1;
-    private static final int TICK = 2;
-    /** The engine's COMMANDS frame, and its MEMORY entry's kind. */
-    private static final int COMMANDS = 2;
-    private static final int MEMORY = 8;
 
     @Test
     void theLabAndFastrscHostedSendTheSameCommandsForTheSameScriptSeedAndStart(@TempDir Path dir) throws Exception {
@@ -71,8 +69,8 @@ class EngineConformanceTest {
             }
         }
         assertEquals("", differ.toString(), differing + " steps differ");
-        // An empty COMMANDS frame is 15 bytes.
-        long commanded = labSteps.stream().filter(l -> l.substring(l.indexOf(' ', 5) + 1).length() > 30).count();
+        // An empty COMMANDS batch on the wire is at most 8 bytes.
+        long commanded = labSteps.stream().filter(l -> l.substring(l.indexOf(' ', 5) + 1).length() > 16).count();
         assertTrue(commanded >= STEPS / 10, "the bots sent commands in " + commanded + " of " + STEPS + " steps");
     }
 
@@ -137,56 +135,76 @@ class EngineConformanceTest {
         }
     }
 
-    /** The world stepped with the engine's process on its link: each step's answers to the world's TICK, as hex. */
+    /**
+     * The world stepped with the engine's process on its link, the link's wire passed on each way: each step's answers to
+     * the world's TICK, as hex, written on the wire again without their MEMORY entries, as the lab's engine writes them.
+     */
     private static List<String> drive(Sandbox world, int link, Process p, Path log) throws Exception {
-        DataInputStream from = new DataInputStream(p.getInputStream());
+        InputStream from = p.getInputStream();
         OutputStream to = p.getOutputStream();
+        // The world's frames read off its wire, the engine's off its own, and the engine's answers written again.
+        HostedWire.EngineEnd worldSays = new HostedWire.EngineEnd();
+        HostedWire.ServerEnd engineSays = new HostedWire.ServerEnd(HostedWire.Trusted.grant());
+        HostedWire.EngineEnd again = new HostedWire.EngineEnd();
+        Deque<EngineFrames.Frame> fromEngine = new ArrayDeque<>();
+        ByteArrayOutputStream raw = new ByteArrayOutputStream();
         // The engine's HELLO.
-        world.engineWrite(link, frame(from, log));
+        EngineFrames.Frame hello = next(from, engineSays, fromEngine, raw, log);
+        again.write(EngineFrames.frame(hello.type(), hello.body()));
+        world.engineWrite(link, take(raw));
         List<String> steps = new ArrayList<>();
-        ByteArrayOutputStream pending = new ByteArrayOutputStream();
         for (int n = 0; n < STEPS; n++) {
             world.tick();
             byte[] read = world.engineRead(link);
             assertTrue(read != null, "the world closed the engine's link at step " + n);
-            pending.write(read);
-            byte[] b = pending.toByteArray();
             List<Integer> kinds = new ArrayList<>();
-            int at = 0;
-            while (b.length - at >= 5) {
-                int len = (b[at] & 0xff) << 24 | (b[at + 1] & 0xff) << 16 | (b[at + 2] & 0xff) << 8 | b[at + 3] & 0xff;
-                if (b.length - at - 4 < len) {
-                    break;
+            worldSays.feed(read, 0, read.length, f -> {
+                if (f.type() == EngineFrames.WELCOME) {
+                    EngineFrames.In in = new EngineFrames.In(f.body());
+                    in.u16();
+                    in.u16();
+                    assertEquals(WORLD, in.u16(), "the world the link serves");
                 }
-                int kind = b[at + 4] & 0xff;
-                if (kind == WELCOME) {
-                    int world0 = (b[at + 9] & 0xff) << 8 | b[at + 10] & 0xff;
-                    assertEquals(WORLD, world0, "the world the link serves");
-                }
-                kinds.add(kind);
-                at += 4 + len;
-            }
-            to.write(b, 0, at);
+                kinds.add(f.type());
+            });
+            to.write(read);
             to.flush();
-            pending.reset();
-            pending.write(b, at, b.length - at);
-            ByteArrayOutputStream answers = new ByteArrayOutputStream();
             ByteArrayOutputStream ticks = new ByteArrayOutputStream();
             for (int kind : kinds) {
-                if (kind == WELCOME || kind == TICK) {
-                    byte[] f = frame(from, log);
-                    answers.write(f);
-                    if (kind == TICK) {
-                        ticks.write(withoutMemory(f));
+                if (kind == EngineFrames.WELCOME || kind == EngineFrames.TICK) {
+                    EngineFrames.Frame f = next(from, engineSays, fromEngine, raw, log);
+                    if (kind == EngineFrames.TICK) {
+                        ticks.write(again.write(withoutMemory(EngineFrames.frame(f.type(), f.body()))));
                     }
                 }
             }
             steps.add("step " + n + " " + HexFormat.of().formatHex(ticks.toByteArray()));
-            if (answers.size() > 0) {
-                world.engineWrite(link, answers.toByteArray());
+            if (raw.size() > 0) {
+                world.engineWrite(link, take(raw));
             }
         }
         return steps;
+    }
+
+    private static byte[] take(ByteArrayOutputStream b) {
+        byte[] out = b.toByteArray();
+        b.reset();
+        return out;
+    }
+
+    /** The engine's next frame off its wire; the bytes read for it kept in {@code raw}, to pass on to the world. */
+    private static EngineFrames.Frame next(InputStream from, HostedWire.ServerEnd wire, Deque<EngineFrames.Frame> frames,
+            ByteArrayOutputStream raw, Path log) throws IOException {
+        byte[] buf = new byte[1 << 16];
+        while (frames.isEmpty()) {
+            int n = from.read(buf);
+            if (n < 0) {
+                throw new IllegalStateException("fastrsc-hosted ended:\n" + tail(log));
+            }
+            raw.write(buf, 0, n);
+            wire.feed(buf, 0, n, frames::add);
+        }
+        return frames.poll();
     }
 
     /**
@@ -196,7 +214,7 @@ class EngineConformanceTest {
     private static byte[] withoutMemory(byte[] f) {
         java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(f);
         b.getInt();
-        if (b.get() != COMMANDS) {
+        if (b.get() != EngineFrames.COMMANDS) {
             return f;
         }
         int world = b.getShort() & 0xFFFF;
@@ -210,7 +228,7 @@ class EngineConformanceTest {
             b.getInt();
             int length = b.getShort() & 0xFFFF;
             b.position(b.position() + length);
-            if (kind != MEMORY) {
+            if (kind != EngineFrames.MEMORY) {
                 kept.write(f, from, b.position() - from);
                 n++;
             }
@@ -219,24 +237,8 @@ class EngineConformanceTest {
             return f;
         }
         byte[] entries = kept.toByteArray();
-        return java.nio.ByteBuffer.allocate(4 + 11 + entries.length).putInt(11 + entries.length).put((byte) COMMANDS)
+        return java.nio.ByteBuffer.allocate(4 + 11 + entries.length).putInt(11 + entries.length).put((byte) EngineFrames.COMMANDS)
                 .putShort((short) world).putInt(join).putInt(n).put(entries).array();
-    }
-
-    /** The engine's next frame, its length first. */
-    private static byte[] frame(DataInputStream from, Path log) throws IOException {
-        try {
-            int len = from.readInt();
-            byte[] f = new byte[4 + len];
-            f[0] = (byte) (len >>> 24);
-            f[1] = (byte) (len >>> 16);
-            f[2] = (byte) (len >>> 8);
-            f[3] = (byte) len;
-            from.readFully(f, 4, len);
-            return f;
-        } catch (EOFException e) {
-            throw new IllegalStateException("fastrsc-hosted ended:\n" + tail(log), e);
-        }
     }
 
     private static String tail(Path log) throws IOException {

@@ -146,6 +146,7 @@ pub fn character_row(
         account_banned: 0,
         user_flags: UserFlags::NONE,
         recovery_change_set: 0,
+        socials: Default::default(),
     }
 }
 
@@ -366,6 +367,7 @@ pub fn with_id(r: &CharacterRow, id: i64) -> CharacterRow {
         account_banned: 0,
         user_flags: UserFlags::NONE,
         recovery_change_set: 0,
+        socials: Default::default(),
         ..r.clone()
     }
 }

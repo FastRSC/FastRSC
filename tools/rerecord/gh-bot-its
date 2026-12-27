@@ -1,0 +1,447 @@
+#!/usr/bin/env python3
+"""gh-bot-its: the bot's ITs recorded again on a reference server's jar, on GitHub's runners, for corpus files whose
+recordings a bot change made wrong (docs/replay-checks.md §8, "A bot IT recorded again").
+
+    tools/rerecord/gh-bot-its run LIST [--lane-ticks N] [--seconds-per-tick S] [--timeout MIN] [--shards N]
+                                       [--zone ZONE] [--locale TAG] [--commit REF] [--work DIR]
+                                       [--no-watch | --dry-run]
+        Records again the tests whose recordings LIST names (one corpus file a line, its path under the corpus
+        directory or absolute; # comments), every one of one reference jar (the corpus's leading commit,
+        $FASTRSC_CORPUS/jars/<commit>.jar): a check run (tools/checks/gh-check full) of a checkout of REF (default
+        HEAD, which must be committed: its commit is the recordings' botSha) made under WORK (default
+        $FASTRSC_DATA/gh-bot-its/<label>), with beside its tree, untracked, what the runners need:
+          .bot-it-record/reference.jar    the jar
+          .bot-it-record/server/          the reference's sources at the jar's commit ($FASTRSC_REFERENCE): the confs,
+                                          plugins and sources the explorer plans and the conf files read
+          lane classes                    for the explorers, whose chunks run one after another within a class: each
+                                          explorer class's chunks dealt out by ticks into lanes of at most N ticks
+                                          (default 240000), each a subclass of its own (Lane<k><class>) with its own
+                                          -Dexplorer.only.<lane> or -Dexplorer.flows.<lane>, weighed in the tree's
+                                          tools/checks/test-times.tsv at S seconds a tick (default 0.03), so that the
+                                          deal packs the lanes onto as few runners as hold at most N ticks each
+        and the recordings written to .bot-it-record/out, fetched back into that checkout. The ITs other than the
+        explorers run by name (--tests Class.method; a test named <Class>#leaseN, a sweep's lease, its whole class, or
+        Coleslaw<Class> for a Coleslaw file where there is one), on one world: LIST holds explorers or ITs of one world,
+        not both. --timeout is each runner's (default 300 minutes); --shards defaults to that, or for ITs what
+        gh-check estimates. The test JVM runs in the set's zone and locale (default Europe/Amsterdam and en-US, as
+        publish-recordings'), which a recording's META holds and its replay must match. --dry-run makes the tree and prints the check's command, and sends nothing.
+    tools/rerecord/gh-bot-its place LIST WORK [--apply]
+        Each new recording in WORK's fetched .bot-it-record/out of a test LIST names goes into the corpus of that test's
+        old files, its world's directory in an explorer corpus, in a run directory of its own named as its recording
+        run's, with its index.jsonl line; the old files of that test in that corpus go to WORK/old/ at their paths, their
+        index.jsonl lines out (the old index kept beside them). A corpus named *.zst has its new run directories
+        recompressed (rrec recompress --level 19, $FASTRSC_RREC or the checkout's harness install). Prints what it
+        would do, and does it with --apply; WORK/new.list then names every file placed, for the replay of the new files
+        on main's jar that the set's baseline takes (publish-recordings).
+"""
+import argparse
+import collections
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..'))
+import lab_env  # FASTRSC_CORPUS, FASTRSC_DATA and FASTRSC_REFERENCE, else the checkout's ops/paths.env
+
+INPUTS = '.bot-it-record'
+IT_TASK = ':integration-tests:integrationTest'
+IT_SRC = 'hbj/integration-tests/src/test/java'
+EXPLORERS = ('CoverageExplorerIT', 'MultiClientExplorerIT')
+# The explorer class whose kind made a lease: its world's conf, or Cabbage's with the seasonal events on.
+PREFIX = {'cabbage': 'Cabbage', 'coleslaw': 'Coleslaw', 'openpk': 'OpenPk', 'preservation': 'Preservation', 'uranium': ''}
+REFERENCE_PATHS = ('server/conf', 'server/plugins', 'server/src')
+
+
+def die(msg):
+    sys.exit(f'gh-bot-its: {msg}')
+
+
+def lines(path):
+    with open(path) as f:
+        return f.readlines()
+
+
+def corpus_dir():
+    c = lab_env.get('FASTRSC_CORPUS')
+    if not c:
+        die('set FASTRSC_CORPUS (the corpus directory)')
+    return os.path.realpath(c)
+
+
+def read_list(path, corpus):
+    out = []
+    for line in lines(path):
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        p = os.path.realpath(line if os.path.isabs(line) else os.path.join(corpus, line))
+        if not p.startswith(corpus + os.sep) or not os.path.isfile(p):
+            die(f'{line}: no recording under {corpus}')
+        out.append(p)
+    if not out:
+        die(f'{path} names no recording')
+    return out
+
+
+def lease_of(path, corpus):
+    """(test, world, kind, ticks) of a corpus file: its index.jsonl line, else its name and directories."""
+    name = os.path.basename(path)[:-5]
+    index = os.path.join(os.path.dirname(path), 'index.jsonl')
+    if os.path.exists(index):
+        for line in lines(index):
+            e = json.loads(line)
+            if e.get('name') == name:
+                lease = e['lease']
+                return lease['test'], lease['world'], lease.get('kind', lease['world']), e['recording']['ticks']
+    test = re.sub(r'\.\d+$', '', name)
+    rel = os.path.relpath(path, corpus).split(os.sep)
+    world = rel[1] if len(rel) == 4 else (test[test.rfind('[') + 1:-1] if test.endswith(']') else 'uranium')
+    return test, world, world, 0
+
+
+def classify(paths, corpus):
+    """Each file as a dict: path, corpus, sub (its world's directory in an explorer corpus), test, world, kind, ticks,
+    base (the IT class), item (the chunk or flow, the method, or None for a whole class)."""
+    rows = []
+    for p in paths:
+        test, world, kind, ticks = lease_of(p, corpus)
+        rel = os.path.relpath(p, corpus).split(os.sep)
+        cls, member = test.split('#', 1)
+        member = re.sub(r'\[[^\]]*\]$', '', member)
+        if cls in EXPLORERS:
+            k = kind.split('+')[0]
+            if k not in PREFIX:
+                die(f'{p}: no explorer class for kind {kind}')
+            prefix = 'Seasonal' if k == 'cabbage' and 'a_bone_to_pick=true' in kind else PREFIX[k]
+            base = prefix + cls
+        else:
+            base = cls
+            if re.fullmatch(r'lease\d+', member):
+                member = None
+                if world == 'coleslaw' and find_class(f'Coleslaw{cls}', required=False):
+                    base = f'Coleslaw{cls}'
+        rows.append({'path': p, 'corpus': rel[0], 'sub': rel[1] if len(rel) == 4 else '', 'test': test, 'world': world,
+                     'kind': kind, 'ticks': ticks, 'base': base, 'item': member})
+    return rows
+
+
+_sources = None
+
+
+def find_class(simple, required=True):
+    """The fully qualified name of an IT class, from its source file under the bot's integration tests."""
+    global _sources
+    if _sources is None:
+        _sources = {}
+        for d, _, files in os.walk(os.path.join(top(), IT_SRC)):
+            for f in files:
+                if f.endswith('.java'):
+                    rel = os.path.relpath(os.path.join(d, f[:-5]), os.path.join(top(), IT_SRC))
+                    _sources.setdefault(f[:-5], rel.replace(os.sep, '.'))
+    if simple not in _sources and required:
+        die(f'no IT class {simple} under {IT_SRC}')
+    return _sources.get(simple)
+
+
+_top = None
+
+
+def top():
+    global _top
+    if _top is None:
+        _top = subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    return _top
+
+
+def reference_of(rows, corpus):
+    refs = {r['corpus'].split('-', 1)[0] for r in rows}
+    if len(refs) != 1:
+        die(f'the files are of {len(refs)} reference jars ({", ".join(sorted(refs))}): one run records on one')
+    ref = refs.pop()
+    jar = os.path.join(corpus, 'jars', ref + '.jar')
+    if not os.path.isfile(jar):
+        die(f'no jar {jar}')
+    with zipfile.ZipFile(jar) as z:
+        props = z.read('openrsc-reference.properties').decode()
+    commit = next((x[4:].strip() for x in props.splitlines() if x.startswith('git=')), '')
+    if not re.fullmatch(r'[0-9a-f]{40}', commit):
+        die(f'{jar} names no reference commit')
+    return jar, commit
+
+
+def lanes(rows, lane_ticks):
+    """{lane class: (base class, [chunk or flow])}: each explorer class's items, longest first, to the lane with the
+    fewest ticks, in as many lanes as keep each at most lane_ticks (an item longer than that alone)."""
+    out = {}
+    by = collections.defaultdict(dict)
+    for r in rows:
+        by[r['base']][r['item']] = max(by[r['base']].get(r['item'], 0), r['ticks'] or 1000)
+    for base, items in sorted(by.items()):
+        total = sum(items.values())
+        n = max(1, -(-total // lane_ticks))
+        load, picks = [0] * n, [[] for _ in range(n)]
+        for item, t in sorted(items.items(), key=lambda kv: (-kv[1], kv[0])):
+            i = load.index(min(load))
+            load[i] += t
+            picks[i].append(item)
+        for i in range(n):
+            out[f'Lane{i + 1}{base}'] = (base, sorted(picks[i]), load[i])
+    return out
+
+
+def runners(ticks, lane_ticks):
+    """The fewest runners the deal (shard.init.gradle, longest first to the least loaded) gives lanes of these ticks
+    with none past lane_ticks or the longest lane."""
+    cap = max(lane_ticks, max(ticks))
+    for n in range(1, len(ticks) + 1):
+        load = [0] * n
+        for t in reversed(ticks):
+            load[load.index(min(load))] += t
+        if max(load) <= cap:
+            return n
+    return len(ticks)
+
+
+def lane_source(lane, base):
+    """A lane's class: the base class's file with its name, or a plain subclass of the explorer itself."""
+    if base in EXPLORERS:
+        return ('package openrsc.it;\n\nimport org.junit.jupiter.api.condition.EnabledIfSystemProperty;\n\n'
+                f'@EnabledIfSystemProperty(named = "explorer", matches = "true")\nclass {lane} extends {base} {{}}\n')
+    src = ''.join(lines(os.path.join(top(), IT_SRC, find_class(base).replace('.', os.sep) + '.java')))
+    m = re.search(r'\bclass\s+' + base + r'\s+extends\s+(\w+)', src)
+    if not m or m.group(1) not in EXPLORERS:
+        die(f'{base} is no subclass of an explorer')
+    return src.replace(m.group(0), f'class {lane} extends {m.group(1)}', 1)
+
+
+def run(a):
+    corpus = corpus_dir()
+    rows = classify(read_list(a.list, corpus), corpus)
+    explorers = [r for r in rows if r['test'].split('#')[0] in EXPLORERS]
+    its = [r for r in rows if r['test'].split('#')[0] not in EXPLORERS]
+    if explorers and its:
+        die('the list holds explorers and other ITs: one run takes one or the other (the ITs run on one world)')
+    worlds = {r['world'] for r in its}
+    if len(worlds) > 1:
+        die(f'the ITs are of {len(worlds)} worlds: one run takes one')
+    jar, commit = reference_of(rows, corpus)
+    reference = lab_env.get('FASTRSC_REFERENCE')
+    if not reference or not os.path.isdir(reference):
+        die('set FASTRSC_REFERENCE (the reference checkout)')
+    head = subprocess.run(['git', 'rev-parse', '--verify', a.commit + '^{commit}'], capture_output=True, text=True,
+                          cwd=top(), check=False).stdout.strip()
+    if not head:
+        die(f'no commit {a.commit}')
+    label = datetime.datetime.now().strftime('%Y%m%d-%H%M%S') + '-' + commit[:9]
+    work = os.path.realpath(a.work or os.path.join(lab_env.need('FASTRSC_DATA'), 'gh-bot-its', label))
+    tree = os.path.join(work, 'tree')
+    if os.path.exists(tree):
+        die(f'{tree} exists')
+    os.makedirs(work, exist_ok=True)
+    shutil.copy(a.list, os.path.join(work, 'list.txt'))
+    subprocess.run(['git', 'worktree', 'add', '-q', '--detach', tree, head], cwd=top(), check=True)
+    inputs = os.path.join(tree, INPUTS)
+    os.makedirs(inputs)
+    shutil.copy(jar, os.path.join(inputs, 'reference.jar'))
+    arch = subprocess.run(['git', '-C', reference, 'archive', commit, *REFERENCE_PATHS], capture_output=True, check=True)
+    subprocess.run(['tar', '-x', '-C', inputs], input=arch.stdout, check=True)
+    arch = subprocess.run(['git', '-C', reference, 'ls-tree', '--name-only', commit, 'server/'], capture_output=True,
+                          text=True, check=True)
+    confs = [p for p in arch.stdout.split() if p.endswith('.conf')]
+    arch = subprocess.run(['git', '-C', reference, 'archive', commit, *confs], capture_output=True, check=True)
+    subprocess.run(['tar', '-x', '-C', inputs], input=arch.stdout, check=True)
+    # The test JVM's working directory is its project's (hbj/integration-tests): every path below is the tree's.
+    rel = '../../' + INPUTS
+    props = [f'-Dopenrsc.it.serverJar={rel}/reference.jar', f'-Dopenrsc.serverConfDir={rel}/server/conf/server',
+             f'-Dopenrsc.it.record={rel}/out', f'-Dopenrsc.it.botSha={head}', '-Dopenrsc.test.failFast=false']
+    language, _, country = a.locale.partition('-')
+    props.append(f'-Dopenrsc.it.jvmArgs=-Duser.timezone={a.zone} -Duser.language={language}'
+                 + (f' -Duser.country={country}' if country else ''))
+    tests = []
+    shards = a.shards
+    if explorers:
+        plan = lanes(explorers, a.lane_ticks)
+        # One class at a time in a JVM: the deal (shard.init.gradle) counts the classes a JVM runs at once, and would put
+        # as many lanes on one runner, where they would share its processors.
+        props += ['-Dexplorer=true', '-Dexplorer.only=(?!)', '-Dexplorer.flows=(?!)', '-Dopenrsc.it.parallelism=1']
+        times = []
+        for lane, (base, items, ticks) in sorted(plan.items()):
+            with open(os.path.join(tree, IT_SRC, 'openrsc', 'it', lane + '.java'), 'w') as f:
+                f.write(lane_source(lane, base))
+            key = 'explorer.flows.' if base.endswith('MultiClientExplorerIT') else 'explorer.only.'
+            props.append(f'-D{key}{lane}=^(' + '|'.join(re.escape(i) for i in items) + ')$')
+            tests += ['--tests', f'openrsc.it.{lane}']
+            times.append(f'{IT_TASK}\topenrsc.it.{lane}\t{max(60, round(ticks * a.seconds_per_tick))}\n')
+            print(f'{lane}: {len(items)} of {base}, {ticks} ticks')
+        with open(os.path.join(tree, 'tools/checks/test-times.tsv'), 'a') as f:
+            f.writelines(times)
+        shards = shards or runners(sorted(t for _, _, t in plan.values()), a.lane_ticks)
+    else:
+        props.append(f'-Dopenrsc.test.world={worlds.pop()}')
+        named = collections.defaultdict(set)
+        for r in its:
+            named[find_class(r['base'])].add(r['item'])
+        for fq, members in sorted(named.items()):
+            if None in members:
+                tests += ['--tests', fq]
+            else:
+                tests += [x for m in sorted(members) for x in ('--tests', f'{fq}.{m}')]
+        print(f'{len(named)} IT classes, {len(its)} files, {sum(r["ticks"] for r in its)} ticks')
+    if shards and not 1 <= shards <= 19:
+        die(f'{shards} shards: a run takes 1 to 19 (--lane-ticks)')
+    cmd = [os.path.join(tree, 'tools/checks/gh-check'), 'full', '--no-cache', '--timeout', str(a.timeout),
+           '--fetch', f'{INPUTS}/out']
+    if shards:
+        cmd += ['--shards', str(shards)]
+    if a.no_watch:
+        cmd.append('--no-watch')
+    cmd += ['--', IT_TASK, *tests, *props]
+    with open(os.path.join(work, 'command.json'), 'w') as f:
+        json.dump(cmd, f, indent=1)
+    print(f'work: {work}')
+    if a.dry_run:
+        print(' '.join(cmd))
+        return
+    sys.exit(subprocess.run(cmd, cwd=tree, check=False).returncode)
+
+
+def same(test, world):
+    """A test's key across recordings: its name with the world's name at its end (a uranium test's name has none in
+    some corpora)."""
+    return test if test.endswith(']') else f'{test}[{world}]'
+
+
+def sweep_of(test):
+    """The sweep a lease's test belongs to, its class and world, or None."""
+    m = re.fullmatch(r'(\w+)#lease\d+(\[[^\]]*\])', test)
+    return (m.group(1), m.group(2)) if m else None
+
+
+def place(a):
+    corpus = corpus_dir()
+    rows = classify(read_list(a.list, corpus), corpus)
+    want = collections.defaultdict(list)
+    # A sweep's leases (<Class>#lease<n>, its whole class run): recorded again, it may cut its work into more leases or
+    # fewer, so each new one goes where the old ones were, and every old one goes out.
+    sweeps = collections.defaultdict(list)
+    for r in rows:
+        want[same(r['test'], r['world'])].append(r)
+        if r['item'] is None:
+            sweeps[sweep_of(same(r['test'], r['world']))].append(r)
+    work = os.path.realpath(a.work)
+    rrec = os.environ.get('FASTRSC_RREC') or os.path.join(top(), 'harness/build/install/rrec/bin/rrec')
+    if a.apply and any(r['corpus'].endswith('.zst') for r in rows) and not os.access(rrec, os.X_OK):
+        die(f'no rrec at {rrec} for the .zst corpora (FASTRSC_RREC)')
+    # gh-check puts each shard's fetched copy into the tree it ran from.
+    outs = [d for d in [os.path.join(work, 'tree', INPUTS, 'out')] if os.path.isdir(d)]
+    runs = {}
+    for base in outs:
+        for run_dir in sorted(os.listdir(base)):
+            runs.setdefault(run_dir, os.path.join(base, run_dir))
+    logged = []
+    placed, moved, skipped, recompress = [], [], collections.Counter(), set()
+    for run_dir, src in sorted(runs.items()):
+        index = {}
+        if os.path.exists(os.path.join(src, 'index.jsonl')):
+            for line in lines(os.path.join(src, 'index.jsonl')):
+                e = json.loads(line)
+                if 'name' in e:
+                    index[e['name']] = line
+        by = collections.defaultdict(list)
+        for f in sorted(os.listdir(src)):
+            if f.endswith('.rrec'):
+                if f[:-5] not in index:
+                    skipped['no index line (a lease cut short)'] += 1
+                    continue
+                by[same(re.sub(r'\.\d+$', '', f[:-5]), json.loads(index[f[:-5]])['lease']['world'])].append(f)
+        for test, files in sorted(by.items()):
+            groups = collections.defaultdict(list)
+            for r in want.get(test, []):
+                groups[(r['corpus'], r['sub'])].append(r)
+            for r in sweeps.get(sweep_of(test), []):
+                groups.setdefault((r['corpus'], r['sub']), [])
+            if not groups:
+                skipped['not in the list'] += len(files)
+                continue
+            for (c, sub), olds in sorted(groups.items()):
+                dst = os.path.join(corpus, c, sub, run_dir) if sub else os.path.join(corpus, c, run_dir)
+                if any(os.path.exists(os.path.join(dst, f)) for f in files):
+                    skipped['placed already'] += len(files)
+                    continue
+                if c.endswith('.zst'):
+                    recompress.add(dst)
+                for f in files:
+                    placed.append(os.path.join(dst, f))
+                    if a.apply:
+                        os.makedirs(dst, exist_ok=True)
+                        shutil.copy2(os.path.join(src, f), os.path.join(dst, f))
+                        with open(os.path.join(dst, 'index.jsonl'), 'a') as out:
+                            out.write(index[f[:-5]])
+                        logged.append(f'NEW {os.path.join(dst, f)}\n')
+                swept = [r for r in sweeps.get(sweep_of(test), []) if (r['corpus'], r['sub']) == (c, sub)]
+                for r in olds + swept:
+                    if not os.path.exists(r['path']) or r['path'] in moved:
+                        continue
+                    moved.append(r['path'])
+                    if a.apply:
+                        keep = os.path.join(work, 'old', os.path.relpath(r['path'], corpus))
+                        os.makedirs(os.path.dirname(keep), exist_ok=True)
+                        shutil.move(r['path'], keep)
+                        oi = os.path.join(os.path.dirname(r['path']), 'index.jsonl')
+                        if os.path.exists(oi):
+                            ki = os.path.join(os.path.dirname(keep), 'index.jsonl')
+                            if not os.path.exists(ki):
+                                shutil.copy2(oi, ki)
+                            name = os.path.basename(r['path'])[:-5]
+                            kept = [x for x in lines(oi) if json.loads(x).get('name') != name]
+                            with open(oi, 'w') as out:
+                                out.writelines(kept)
+                        logged.append(f'OLD {r["path"]} -> {keep}\n')
+    done = {same(r['test'], r['world']) for r in rows if r['path'] in moved}
+    left = sorted({r['test'] for r in rows if same(r['test'], r['world']) not in done})
+    verb = ('placed', 'moved') if a.apply else ('would place', 'would move')
+    print(f'{verb[0]} {len(placed)} new, {verb[1]} {len(moved)} old; skipped {dict(skipped)}; '
+          f'{len(left)} of the list\'s {len({r["test"] for r in rows})} tests have no new recording')
+    for t in left:
+        print(f'  no new recording: {t}')
+    if a.apply:
+        with open(os.path.join(work, 'place.log'), 'a') as f:
+            f.writelines(logged)
+        with open(os.path.join(work, 'new.list'), 'a') as f:
+            f.writelines(p + '\n' for p in placed)
+        if recompress:
+            subprocess.run([rrec, 'recompress', '--level', '19', *sorted(recompress)], check=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    r = sub.add_parser('run')
+    r.add_argument('list')
+    r.add_argument('--lane-ticks', type=int, default=240000)
+    r.add_argument('--seconds-per-tick', type=float, default=0.03)
+    r.add_argument('--timeout', type=int, default=300)
+    r.add_argument('--shards', type=int)
+    r.add_argument('--zone', default='Europe/Amsterdam')
+    r.add_argument('--locale', default='en-US')
+    r.add_argument('--commit', default='HEAD')
+    r.add_argument('--work')
+    r.add_argument('--no-watch', action='store_true')
+    r.add_argument('--dry-run', action='store_true')
+    p = sub.add_parser('place')
+    p.add_argument('list')
+    p.add_argument('work')
+    p.add_argument('--apply', action='store_true')
+    a = ap.parse_args()
+    {'run': run, 'place': place}[a.cmd](a)
+
+
+if __name__ == '__main__':
+    main()

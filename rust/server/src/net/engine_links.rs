@@ -11,6 +11,7 @@ use super::engine_link::{EngineLink, Peer};
 use super::engine_world::{EngineWorld, Hooks};
 use super::hosted_memory_asks::HostedMemoryAsks;
 use super::hosted_users::HostedUsers;
+use fastrsc_engine_link::waits::{Slots, Waiter};
 use fastrsc_net::event::Sink;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
@@ -128,6 +129,8 @@ struct Inner {
     /// the order first put, a LinkedHashMap's.
     stopped: HashMap<i64, Wanted>,
     stopped_order: VecDeque<i64>,
+    /// Each world's last tick, which its waiters' waits are counted in.
+    ticks: HashMap<i32, i32>,
     /// Closed: a link opened from now on is closed at once.
     closed: bool,
 }
@@ -172,6 +175,9 @@ pub struct EngineLinks {
     templates: Mutex<TemplatesKept>,
     /// Each world's wanted bots by their characters' names as [`bot_watch::fold`] folds them, a copy made at each change.
     by_name: RwLock<Arc<HashMap<i32, HashMap<String, Wanted>>>>,
+    /// The bots waiting to log in again, in one order with the realm's held hosted-family opens. Taken after the
+    /// hub's lock, never before it.
+    slots: Arc<Slots>,
 }
 
 /// The bots wanted of each world a link serves.
@@ -188,7 +194,13 @@ impl EngineLinks {
             asks: HostedMemoryAsks::new(me.clone()),
             templates: Mutex::new(TemplatesKept::default()),
             by_name: RwLock::new(Arc::new(HashMap::new())),
+            slots: Arc::default(),
         })
+    }
+
+    /// The waits of the realm's worlds, which their bot transport's worlds share ([`fastrsc_engine_link::waits`]).
+    pub fn slots(&self) -> &Arc<Slots> {
+        &self.slots
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -258,6 +270,8 @@ impl EngineLinks {
                 _ => return,
             }
             inner.worlds.remove(&w.number);
+            self.slots.world_gone(w.number);
+            inner.ticks.remove(&w.number);
             inner.links.clone()
         };
         for l in to {
@@ -265,9 +279,15 @@ impl EngineLinks {
         }
     }
 
-    /// A link whose frames go to `peer`, served every world attached when its HELLO comes, or world `only` alone
-    /// where it is not -1; `ordinal` its number, or -1 for the hub's next.
-    pub fn open(self: &Arc<EngineLinks>, peer: Box<dyn Peer>, only: i32, ordinal: i32) -> Arc<EngineLink> {
+    /// A trusted link (`grant`) whose messages go to `peer`, served every world attached when its HELLO comes, or world
+    /// `only` alone where it is not -1; `ordinal` its number, or -1 for the hub's next.
+    pub fn open(
+        self: &Arc<EngineLinks>,
+        grant: fastrsc_engine_link::wire::Trusted,
+        peer: Box<dyn Peer>,
+        only: i32,
+        ordinal: i32,
+    ) -> Arc<EngineLink> {
         let mut inner = self.lock();
         let ordinal = if ordinal >= 0 {
             ordinal
@@ -275,7 +295,7 @@ impl EngineLinks {
             inner.next_ordinal += 1;
             inner.next_ordinal - 1
         };
-        let l = EngineLink::new(self, peer, only, ordinal);
+        let l = EngineLink::new(self, grant, peer, only, ordinal);
         if inner.closed {
             drop(inner);
             l.close();
@@ -349,6 +369,7 @@ impl EngineLinks {
     /// `s` to where statuses go, with `last`, the status its bot last set (bot_lang's notes.rs bytes, none for none),
     /// read with its templates' fixed parts in place ([`bot_notes::status_with`]) and its defs named by `names`.
     pub(super) fn status(&self, mut s: Status, last: &[u8], names: bot_notes::Names) -> Result<(), ef::Malformed> {
+        self.waited(&s);
         if !last.is_empty() {
             let b = {
                 let inner = self.lock();
@@ -367,6 +388,98 @@ impl EngineLinks {
         let to = self.statuses.read().unwrap_or_else(PoisonError::into_inner).clone();
         to(s);
         Ok(())
+    }
+
+    /// What `s` makes of its bot's wait ([`fastrsc_engine_link::waits`]): one wanted and held back waits, or tries once
+    /// more; one in, or stopped for good, waits no more. One that was in the world and left it frees a slot of its
+    /// owner's online limit, which wakes the earliest of theirs it holds.
+    fn waited(&self, s: &Status) {
+        let hold = ef::holds(s.state, s.end, s.code, &s.why);
+        if s.state == ef::STATE_STOPPED
+            && s.end == ef::END_REFUSED
+            && s.code == i32::from(fastrsc_engine_link::hold::ANSWER_MEMBERS_ONLY)
+        {
+            (self.log)(&format!(
+                "SERVER FAULT: world {} refused hosted bot {} as members only: a hosted bot's world is a members' \
+                 world, so the world's conf is wrong; the bot waits and tries again",
+                s.world, s.id
+            ));
+        }
+        let (wanted, user, tick) = {
+            let inner = self.lock();
+            let wanted =
+                inner.wanted.get(&s.world).and_then(|v| v.iter().find(|b| b.id == s.id)).map(|b| b.user.clone());
+            let Some(user) = wanted.clone().or_else(|| inner.stopped.get(&s.id).map(|b| b.user.clone())) else {
+                return;
+            };
+            (wanted, user, inner.ticks.get(&s.world).copied().unwrap_or(0))
+        };
+        let id = Waiter::Bot(s.id);
+        let mut slots = self.slots.lock();
+        let was = slots.waits(id);
+        let left = s.state != ef::STATE_RUNNING && s.end != ef::END_REFUSED && !was;
+        let began = match hold {
+            // An idle logout's back-off is its row's to wait out, its realm's reader's to end.
+            Some(h) if wanted.is_some() && h != fastrsc_engine_link::Hold::Idle => {
+                slots.wait(id, s.world, &user, h, tick)
+            }
+            _ => {
+                slots.done(id);
+                false
+            }
+        };
+        if left {
+            slots.left(&user);
+        }
+        drop(slots);
+        if began {
+            (self.log)(&format!("hosted bot {} of world {}: waiting ({})", s.id, s.world, s.reason()));
+        }
+    }
+
+    /// World `world`'s tick `tick` ended, `free` the slots a hosted login may take there: the bots whose wait is over,
+    /// and a slot's worth of those waiting for one, are run again on each link serving it, which logs each in again.
+    pub fn wake(&self, world: i32, tick: i32, free: i64) {
+        let (w, runs, live, to) = {
+            let mut inner = self.lock();
+            inner.ticks.insert(world, tick);
+            let ids = self.slots.woken(world, tick, free, Waiter::is_bot);
+            if ids.is_empty() {
+                return;
+            }
+            let Some(w) = inner.worlds.get(&world).cloned() else { return };
+            let all = inner.wanted.get(&world).cloned().unwrap_or_default();
+            let mut runs = Vec::new();
+            for waiter in ids {
+                let Waiter::Bot(id) = waiter else { continue };
+                match all.iter().find(|b| b.id == id) {
+                    Some(b) => runs.push(b.clone()),
+                    None => {
+                        self.slots.lock().done(waiter);
+                    }
+                }
+            }
+            let live: HashSet<String> = all.iter().map(|b| b.program.clone()).collect();
+            let to: Vec<_> = inner.links.clone();
+            (w, runs, live, to)
+        };
+        // Outside the hub's lock: a link takes its own first, then the hub's.
+        for l in to {
+            if l.serves(world) {
+                l.send_bots(&w, &runs, &[], &live);
+            }
+        }
+    }
+
+    /// What bot `id` waits for, and its tries; none for none.
+    pub fn waiting(&self, id: i64) -> Option<(fastrsc_engine_link::Hold, u32)> {
+        self.slots.lock().of(Waiter::Bot(id))
+    }
+
+    /// World `world`'s `idle_timer`, in ms, as its hooks say; none where it is not attached.
+    pub fn idle_ms(&self, world: i32) -> Option<i64> {
+        let w = self.lock().worlds.get(&world).cloned()?;
+        Some(w.hooks.idle_ms())
     }
 
     /// The numbers of the worlds attached.
@@ -403,6 +516,7 @@ impl EngineLinks {
                 if !now.iter().any(|b| b.id == id) {
                     stops.push(id);
                     inner.stopped_put(id, was[&id].clone());
+                    self.slots.lock().done(Waiter::Bot(id));
                 }
             }
             for b in &now {

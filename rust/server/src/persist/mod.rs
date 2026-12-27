@@ -19,6 +19,7 @@ pub mod hosted_memory;
 pub mod login_history;
 pub mod memory;
 pub mod new_character;
+pub mod socials;
 pub mod staff_edit_done;
 pub mod staff_index;
 

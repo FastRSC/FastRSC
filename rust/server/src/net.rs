@@ -51,8 +51,12 @@ pub trait BotWorld {
     /// The tick's updates start: what the world writes to a channel now waits for the flush point.
     fn tick_started(&self);
 
-    /// After the updates: every link sends what the world wrote as one batch.
-    fn flush_point(&self);
+    /// The world's tick is `tick` from now on.
+    fn at_tick(&self, _tick: i64) {}
+
+    /// After the updates: each hosted-family channel sent its SEAT, of what `seats` says of its player; then every
+    /// link sends what the world wrote as one batch.
+    fn flush_point(&self, seats: &mut dyn crate::net::hosted_engine::TickHooks);
 
     /// A player of `hash` joined the world: a takeover's map controls control it from now on.
     /// A deliberate deviation (design §2, D-map-control).
@@ -153,10 +157,17 @@ pub trait Connection {
         false
     }
 
-    /// Whether the connection is a hosted bot's seat (docs/hosted-engine.md): a bot channel to the login, opened by a
-    /// hosted token alone and held to no per-IP count, whose bytes are typed records to the engine and typed commands
-    /// from it, and whose player has no view sent. A deliberate deviation (design §2, D-hosted-engine).
+    /// Whether the connection speaks the hosted protocol (docs/hosted-engine.md, docs/self-hosted-bots.md §3): its
+    /// bytes are typed records to an engine and typed commands from it, and its player is sent no client's view.
+    /// A deliberate deviation (design §2, D-hosted-engine).
     fn hosted(&self) -> bool {
+        false
+    }
+
+    /// Whether it is a hosted seat of a trusted link, our own engine's (docs/self-hosted-bots.md §3.4): a bot channel
+    /// to the login opened by a hosted token alone, held to no per-IP count and to no packet filter, whose engine makes
+    /// its views. A hosted-family channel of the launcher link is hosted and not trusted. D-hosted-engine.
+    fn trusted(&self) -> bool {
         false
     }
 

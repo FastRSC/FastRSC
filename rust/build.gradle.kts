@@ -144,6 +144,9 @@ fun Exec.rustTests(cratePackages: List<String>, needs: Set<String>) {
         "../net/src/testFixtures/resources/fastrsc/server/net", "../launcher-rs/resources",
         "../backbone/src/main/resources/fastrsc/backbone/db", "../backbone/src/main/resources/fastrsc/backbone/importer",
         "../backbone/deployment.example.properties", "../ops/test-inputs.properties",
+        // The hosted link's frames and their wire as the Java server writes them (engine-link's tests).
+        "../server/src/test/resources/fastrsc/server/net/engine-link-vectors.txt",
+        "../server/src/test/resources/fastrsc/server/net/hosted-link-vectors.txt",
     ).withPropertyName("javaModules").withPathSensitivity(PathSensitivity.RELATIVE)
     // The map renderer's: the drop tables the map bake writes, the item, NPC and scenery ids game-data's tables are held
     // to and the transports nav's golden test freezes; the server conf tree its tests read, found as the Java tests
@@ -201,10 +204,34 @@ fun Exec.rustTests(cratePackages: List<String>, needs: Set<String>) {
     fastrsc.gradle.Cargo.cachedTest(this)
 }
 
+// The game server crate's tests in two cargo runs, which a check deals to two runners: the test binaries that replay the
+// Java server's vectors at length (serverVectorTests: on a runner, about 575 s with their build, of the two runs'
+// 1,450 s), and its library's tests with every other binary (a test file or a tests/<dir>/main.rs). The crate has no
+// doc-tests, which neither run would run.
+val serverVectorTests = listOf("combat", "exchange", "magic")
+val serverTestTargets = file("server/tests").listFiles().orEmpty().mapNotNull { f ->
+    when {
+        f.isFile && f.name.endsWith(".rs") -> f.name.removeSuffix(".rs")
+        f.isDirectory && f.resolve("main.rs").isFile -> f.name
+        else -> null
+    }
+}.sorted()
+check(serverTestTargets.containsAll(serverVectorTests)) { "no server/tests/ binary of ${serverVectorTests - serverTestTargets}" }
+fun serverTestRuns(name: String, needs: Set<String>): List<TaskProvider<Exec>> = listOf(
+    tasks.register<Exec>("${name}Main") {
+        description = "the game server crate's library tests and its test binaries but the vectors', by cargo"
+        rustTests(listOf("-p", "fastrsc-server", "--lib") + (serverTestTargets - serverVectorTests).flatMap { listOf("--test", it) }, needs)
+    },
+    tasks.register<Exec>("${name}Vectors") {
+        description = "the game server crate's test binaries over the Java server's vectors, by cargo"
+        rustTests(listOf("-p", "fastrsc-server") + serverVectorTests.flatMap { listOf("--test", it) }, needs)
+    },
+)
+
 // The tests in three parts, each a cargo run of its own, which a check deals to three runners: the game server's crate
-// (its tests a third of the whole run's time, its test binaries a third of the build), the website's, the admin's and
-// the tools' crates, and every other crate. Each crate is in exactly one part; each part has every input of the whole
-// run but the Java image dumps, which only the world crate's tests read.
+// (its tests a third of the whole run's time, its test binaries a third of the build: two runs of its own above), the
+// website's, the admin's and the tools' crates, and every other crate. Each crate is in exactly one part; each part has
+// every input of the whole run but the Java image dumps, which only the world crate's tests read.
 val packageNames = packages.windowed(2, 2).map { it[1] }
 val serverCrates = listOf("fastrsc-server")
 val toolCrates = listOf(
@@ -218,10 +245,20 @@ val testParts = mapOf(
     "cargoCoreTest" to ("the Rust server's other crates' tests, by cargo" to packageNames - serverCrates - toolCrates),
 )
 val cargoTests = testParts.map { (name, part) ->
-    tasks.register<Exec>(name) {
-        description = part.first
-        val golden = if ("fastrsc-world" in part.second) setOf("golden") else emptySet()
-        rustTests(part.second.flatMap { listOf("-p", it) }, prerequisites.values.toSet() - "golden" + golden)
+    val golden = if ("fastrsc-world" in part.second) setOf("golden") else emptySet()
+    val needs = prerequisites.values.toSet() - "golden" + golden
+    if (part.second == serverCrates) {
+        val runs = serverTestRuns(name, needs)
+        tasks.register(name) {
+            description = part.first + ": its two runs'"
+            group = "verification"
+            dependsOn(runs)
+        }
+    } else {
+        tasks.register<Exec>(name) {
+            description = part.first
+            rustTests(part.second.flatMap { listOf("-p", it) }, needs)
+        }
     }
 }
 
@@ -275,9 +312,18 @@ fun buildsOn(name: String): Set<String> {
 fun taskSuffix(name: String) = name.removePrefix("fastrsc-").split('-').joinToString("") { it.replaceFirstChar(Char::uppercase) }
 for (name in crateDirs.values.sorted()) {
     val needs = ownNeeds.getValue(name) + buildsOn(name).flatMap { libraryNeeds.getValue(it) }
-    tasks.register<Exec>("cargoTest${taskSuffix(name)}") {
-        description = "$name's tests, by cargo"
-        rustTests(listOf("-p", name), needs)
+    if (name in serverCrates) {
+        val runs = serverTestRuns("cargoTest${taskSuffix(name)}", needs)
+        tasks.register("cargoTest${taskSuffix(name)}") {
+            description = "$name's tests, by cargo: its two runs'"
+            group = "verification"
+            dependsOn(runs)
+        }
+    } else {
+        tasks.register<Exec>("cargoTest${taskSuffix(name)}") {
+            description = "$name's tests, by cargo"
+            rustTests(listOf("-p", name), needs)
+        }
     }
     tasks.register<Exec>("cargoClippy${taskSuffix(name)}") {
         description = "clippy over $name and its tests, every warning an error"
@@ -407,7 +453,7 @@ tasks.register<Exec>("deploymentProcess") {
 }
 
 // The deployment's released binaries, in one cargo build: into build/deployment/, the operator commands the box runs
-// beside the process (fastrsc-ctl, fastrsc-frec, crash-tool, inbound-tool, fastrsc-users); into
+// beside the process (fastrsc-ctl, fastrsc-frec, crash-tool, inbound-tool, fastrsc-users, fastrsc-accounts); into
 // build/deployment-released/, what the deployment's build runs or ships apart: the website (rust/web's fastrsc-web,
 // web's rustWeb), the map bakes' tools (rust/realm-bake's realm-bake and planner-inputs, rust/map-bake's world3d-bake,
 // web's -Pfastrsc.mapBake.tool=rust) and the bakes' spawns (npc-spawns-tool, server's npcSpawns). The other tools are
@@ -437,8 +483,9 @@ tasks.register<Exec>("deploymentBinaries") {
     val bins = (deploymentBins.keys + deploymentReleasedBins.keys).distinct().flatMap { p ->
         listOf("-p", p) + (deploymentBins[p].orEmpty() + deploymentReleasedBins[p].orEmpty()).flatMap { listOf("--bin", it) }
     }
-    // fastrsc-users is behind the admin's cli feature.
-    val admin = listOf("-p", "fastrsc-admin", "--features", "fastrsc-admin/cli", "--bin", "fastrsc-users")
+    // fastrsc-users and fastrsc-accounts are behind the admin's cli feature.
+    val adminBins = listOf("fastrsc-users", "fastrsc-accounts")
+    val admin = listOf("-p", "fastrsc-admin", "--features", "fastrsc-admin/cli") + adminBins.flatMap { listOf("--bin", it) }
     // Line tables, as a backtrace needs: the release profile's full debug information doubles these builds' links.
     commandLine(listOf("cargo", "build", "--locked", "--release", "--config", "profile.release.debug=\"line-tables-only\"") +
         bins + admin)
@@ -454,7 +501,7 @@ tasks.register<Exec>("deploymentBinaries") {
         .map { File(it) }.getOrElse(rootProject.file("target"))
     val out = deploymentDir.get().asFile
     val released = deploymentReleasedDir.get().asFile
-    val names = deploymentBins.values.flatten() + "fastrsc-users"
+    val names = deploymentBins.values.flatten() + adminBins
     val releasedNames = deploymentReleasedBins.values.flatten()
     doLast {
         for ((dir, ns) in listOf(out to names, released to releasedNames)) {

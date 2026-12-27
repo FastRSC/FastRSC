@@ -66,6 +66,9 @@ final class FakeBotServer implements AutoCloseable {
 
     final boolean webSocket;
 
+    private final Thread acceptor;
+    private volatile boolean closing;
+
     FakeBotServer() throws IOException {
         this(false);
     }
@@ -75,7 +78,7 @@ final class FakeBotServer implements AutoCloseable {
         this.webSocket = webSocket;
         server = new ServerSocket();
         server.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
-        Thread.ofVirtual().start(this::acceptLoop);
+        acceptor = Thread.ofVirtual().start(this::acceptLoop);
     }
 
     URI uri() {
@@ -95,6 +98,10 @@ final class FakeBotServer implements AutoCloseable {
         while (!server.isClosed()) {
             try {
                 Socket s = server.accept();
+                if (closing) {
+                    s.close();
+                    return;
+                }
                 Conn c = new Conn(s);
                 conns.add(c);
                 Thread.ofVirtual().start(c::run);
@@ -105,8 +112,19 @@ final class FakeBotServer implements AutoCloseable {
     }
 
     @Override
+    /**
+     * Stops listening and drops every link. A virtual thread's accept can still take a connection the kernel queued
+     * after the server socket's close returned: the accept loop ends first, dropping any such, so no link outlives it.
+     */
     public void close() throws IOException {
+        closing = true;
         server.close();
+        try {
+            acceptor.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("interrupted", e);
+        }
         for (Conn c : conns) {
             c.drop();
         }

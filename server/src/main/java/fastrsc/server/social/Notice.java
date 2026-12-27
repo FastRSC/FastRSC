@@ -86,5 +86,14 @@ public sealed interface Notice {
 
         /** Applies {@code n} to the player of this world with hash {@code to}, if it is here. */
         void one(long to, Notice n);
+
+        /**
+         * A change to the name's socials at {@code at} on the bus, which this world's session numbered {@code session} made,
+         * null for another world's (D-socials-every-realm).
+         */
+        default void social(long usernameHash, long at, Long session, SocialChange change) {}
+
+        /** The bus lost changes this world had yet to read (D-socials-every-realm). */
+        default void socialsLost() {}
     }
 }

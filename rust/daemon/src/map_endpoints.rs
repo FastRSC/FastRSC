@@ -314,7 +314,7 @@ impl Twin {
         let deployment = self.deployment.clone();
         let keys: Arc<map_endpoint::Keys> = Arc::new(move |id: i64, then: KeyThen| {
             let deployment = deployment.lock().unwrap_or_else(PoisonError::into_inner).clone();
-            std::thread::spawn(move || match deployment {
+            fastrsc_bot_transport::link_io::blocking(move || match deployment {
                 None => then(Err("the game process's settings are not given yet".to_string())),
                 Some(d) => then(d.map_token_secret(id).map_err(|e| e.to_string())),
             });

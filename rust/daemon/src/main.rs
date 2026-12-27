@@ -135,6 +135,30 @@ impl Target for Daemon {
         Ok(self.running()?.log_file())
     }
 
+    fn link_open(&mut self) -> Call<i32> {
+        self.running()?.link_open()
+    }
+
+    fn link_write(&mut self, ordinal: i32, bytes: &[u8]) -> Call<()> {
+        self.running()?.link_write(ordinal, bytes)
+    }
+
+    fn link_read(&mut self, ordinal: i32) -> Call<Option<Vec<u8>>> {
+        self.running()?.link_read(ordinal)
+    }
+
+    fn link_close(&mut self, ordinal: i32) -> Call<()> {
+        self.running()?.link_close(ordinal)
+    }
+
+    fn link_fences(&mut self, ordinal: i32) -> Call<[i64; 3]> {
+        self.running()?.link_fences(ordinal)
+    }
+
+    fn link_token(&mut self, username: &str, token: &str) -> Call<bool> {
+        self.running()?.link_token(username, token)
+    }
+
     fn stop(&mut self) -> Call<()> {
         if let Some(r) = self.running.take() {
             r.stop();

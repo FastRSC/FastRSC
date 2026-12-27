@@ -442,11 +442,71 @@ class ItTierTest(unittest.TestCase):
         for p in ('rsc-map-renderer/nav/src/main/java/openrsc/nav/Pathfinder.java', 'bot-lang-rs/walk/src/lib.rs'):
             classes, why = self.pick(p)
             self.assertIn('openrsc.it.TransportEntryIT', classes, p)
-            self.assertIn('openrsc.it.ColeslawTransportEntryIT', classes, p)
             self.assertNotIn('openrsc.it.CombatCampSweepIT', classes, p)
+            # The Coleslaw twin is the weekly check's.
+            self.assertNotIn('openrsc.it.ColeslawTransportEntryIT', classes, p)
+            self.assertIn('the weekly check runs it', why['openrsc.it.ColeslawTransportEntryIT'])
         classes, _ = self.pick('hbj/core/src/main/java/openrsc/bot/api/behavior/EngageOps.java')
-        for c in ('TransportEntryIT', 'ColeslawTransportEntryIT', 'CombatCampSweepIT', 'ColeslawCombatCampSweepIT'):
+        for c in ('TransportEntryIT', 'CombatCampSweepIT'):
             self.assertIn('openrsc.it.' + c, classes)
+        for c in ('ColeslawTransportEntryIT', 'ColeslawCombatCampSweepIT'):
+            self.assertNotIn('openrsc.it.' + c, classes)
+
+    def test_a_weekly_it_runs_for_its_own_file(self):
+        classes, why = self.pick('hbj/integration-tests/src/test/java/openrsc/it/ColeslawTransportEntryIT.java')
+        self.assertIn('openrsc.it.ColeslawTransportEntryIT', classes)
+        self.assertEqual('its own file', why['openrsc.it.ColeslawTransportEntryIT'])
+
+    def test_the_weekly_table_names_tasks_and_its_of_the_tree(self):
+        tasks, its = checks.weekly(TREE)
+        self.assertIn(':bot-lang-rs:walkWorst', tasks)
+        self.assertEqual(['bot-lang-rs/walk/'], tasks[':bot-lang-rs:walkWorst'])
+        for t, prefixes in tasks.items():
+            for g in prefixes:
+                self.assertTrue(os.path.exists(os.path.join(TREE, g)), f'{t}: {g}')
+        self.assertTrue(its <= set(checks.integration_tests(TREE)))
+        # The fast list holds no weekly IT.
+        self.assertFalse(its & set(checks.fast_list(TREE, checks.integration_tests(TREE))))
+
+    def test_a_change_keeps_the_weekly_tasks_its_paths_reach(self):
+        keep = lambda *p: subprocess.run([sys.executable, '-I', SCRIPT, 'weekly-keep', TREE], input='\n'.join(p) + '\n',
+                                         capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(':bot-lang-rs:straightWalk,:bot-lang-rs:walkWorst,:nav-rust:test,:web:frontend:worldTest',
+                         keep('bot-lang-rs/walk/src/lib.rs'))
+        self.assertEqual('', keep('server/src/main/java/fastrsc/server/X.java', 'docs/checks.md'))
+
+    def test_the_estimate_leaves_out_the_weekly_tasks(self):
+        args = ['--continue', ':bot-lang-rs:build']
+        left, _ = checks.estimate(TREE, args)
+        kept, _ = checks.estimate(TREE, args + ['-Pchecks.keep=:bot-lang-rs:walkWorst,:bot-lang-rs:cargoLongTest'])
+        weekly, _ = checks.estimate(TREE, args + ['-Pchecks.weekly=true'])
+        named, _ = checks.estimate(TREE, args + [':bot-lang-rs:walkWorst'])
+        self.assertLess(left, kept)
+        self.assertLess(kept, weekly)
+        self.assertLess(left, named)
+
+    def test_the_its_that_name_a_class_many_name_stop_at_their_budget(self):
+        tree = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tree)
+        its_dir = os.path.join(tree, checks.IT_SOURCES, 'openrsc/it')
+        os.makedirs(its_dir)
+        os.makedirs(os.path.join(tree, 'tools/checks'))
+        with open(os.path.join(its_dir, 'FastIntegrationTestList.java'), 'w') as f:
+            f.write('package openrsc.it;\n@SelectClasses({FastIT.class})\nclass FastIntegrationTestList {}\n')
+        names = [f'Wide{i}IT' for i in range(6)] + ['Fast']
+        for n in names:
+            with open(os.path.join(its_dir, (n if n.endswith('IT') else n + 'IT') + '.java'), 'w') as f:
+                f.write('package openrsc.it;\nimport openrsc.bot.Shared;\nclass X { Shared s; }\n')
+        os.makedirs(os.path.join(tree, 'hbj/core/src/main/java/openrsc/bot'))
+        with open(os.path.join(tree, 'hbj/core/src/main/java/openrsc/bot/Shared.java'), 'w') as f:
+            f.write('package openrsc.bot;\nclass Shared {}\n')
+        with open(os.path.join(tree, 'tools/checks/test-times.tsv'), 'w') as f:
+            for i in range(6):
+                f.write(f'{checks.IT_TASK}\topenrsc.it.Wide{i}IT\t{checks.IT_NAMED_SECONDS / 4:.1f}\n')
+        classes, why = checks.it_selection(tree, ['hbj/core/src/main/java/openrsc/bot/Shared.java'])
+        picked = [c for c in classes if c.startswith('openrsc.it.Wide')]
+        self.assertEqual([f'openrsc.it.Wide{i}IT' for i in range(4)], picked)
+        self.assertIn('the weekly check runs it', why['openrsc.it.Wide5IT'])
 
     def test_affected_names_the_tier_after_the_task_when_the_its_are_reached(self):
         run = lambda p: subprocess.run([sys.executable, '-I', SCRIPT, 'affected', TREE], input=p + '\n',

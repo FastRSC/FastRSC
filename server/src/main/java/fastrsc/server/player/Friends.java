@@ -60,8 +60,9 @@ public final class Friends implements Notice.Receiver {
         }
     }
 
-    /** {@code p} joined the world list. */
+    /** {@code p} joined the world list, numbered for the changes it makes to its socials. */
     public void entered(Player p) {
+        p.socialsSession = ++world.socialSessions;
         index.entered(p, p.index, p.friends.keySet());
         restoreDelayedIgnores(p);
     }
@@ -321,8 +322,8 @@ public final class Friends implements Notice.Receiver {
 
     /** The attribute holding the player's waiting delayed ignores, by the ignored name's hash. */
     private static final String DELAYED_IGNORES = "delayed_ignores";
-    /** The cache key that keeps them across sessions: {@code hash:expiry:adds} entries, the expiry wall time in ms. */
-    private static final String DELAYED_IGNORES_KEPT = "delayed_ignores";
+    /** The cache key that keeps them across sessions. */
+    private static final String DELAYED_IGNORES_KEPT = fastrsc.server.persist.Socials.DELAYED_IGNORES_KEPT;
     private static final long DELAYED_IGNORE_MS = 150000;
 
     /** A waiting delayed ignore: its event, how many adds of the name it takes off, and when, in wall time. */
@@ -451,9 +452,8 @@ public final class Friends implements Notice.Receiver {
                     p.ignores.remove(hash);
                 }
                 world.socialsChanged.accept(p.usernameHash);
-                sendIgnoreList(p);
                 // Each session of the name takes its own listing off at the same wall time.
-                world.saveSocials.accept(p);
+                sendIgnoreList(p);
             }
         };
         world.events.add(d.event);
@@ -721,6 +721,9 @@ public final class Friends implements Notice.Receiver {
         long oldHash = Logins.usernameToHash(formerName);
         long newHash = Logins.usernameToHash(newName);
         for (Player other : worldList.get()) {
+            if (other.ordered != null) {
+                other.ordered.socials.renamed(formerName, newName, oldHash, newHash, released);
+            }
             if (other.friends.containsKey(oldHash)) {
                 boolean held = shownFriends(other).contains(oldHash);
                 other.friends.remove(oldHash);
@@ -904,6 +907,7 @@ public final class Friends implements Notice.Receiver {
         }
     }
 
+    /** A notice for the player with the hash, if it is online here. */
     @Override
     public void one(long to, Notice n) {
         Player other = world.onlinePlayer.apply(to);
@@ -945,12 +949,108 @@ public final class Friends implements Notice.Receiver {
     // ---- the name's sessions in the other realms (D-socials-every-realm) ----
 
     /**
-     * A change {@code p} made to its socials, to the name's sessions in the other realms, and written at once, so a
-     * session of the name that logs in later reads it.
+     * A login of the name is about to read its socials, on a world whose bus keeps them: each change to them this world
+     * applies from now is kept for its join ({@link #joined}). A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    public static void keep(GameWorld world, Backbone backbone, long hash) {
+        if (backbone == null || backbone.readThrough().isEmpty()) {
+            return;
+        }
+        world.keeping.putIfAbsent(hash, new fastrsc.server.social.Keeping(world.wallTime()));
+    }
+
+    /** The login of the name let go before its join. */
+    public static void notJoining(GameWorld world, long hash) {
+        if (!world.keeping.isEmpty()) {
+            world.keeping.remove(hash);
+        }
+    }
+
+    /** The logins kept past {@link fastrsc.server.social.Keeping#KEEPING_MS}: not coming. */
+    public static void sweepKeeping(GameWorld world) {
+        if (world.keeping.isEmpty()) {
+            return;
+        }
+        long now = world.wallTime();
+        world.keeping.values().removeIf(k -> now - k.sinceMs >= fastrsc.server.social.Keeping.KEEPING_MS);
+    }
+
+    /**
+     * {@code p} has joined: the changes to its socials kept since its claim read them that they do not hold, made now, in
+     * the bus's order. A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    public void joined(Player p) {
+        if (world.keeping.isEmpty()) {
+            return;
+        }
+        fastrsc.server.social.Keeping k = world.keeping.remove(p.usernameHash);
+        if (k != null) {
+            for (fastrsc.server.social.Keeping.Kept c : k.changes) {
+                changedElsewhere(p, c.at(), c.change());
+            }
+        }
+    }
+
+    /**
+     * A change to the name's socials at {@code at} on the bus, which {@code session} of this world's made, null for another
+     * world's: kept for a login of the name here, and made by its player here where its own session did not make it
+     * already. A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    @Override
+    public void social(long hash, long at, Long session, Notice.SocialChange change) {
+        fastrsc.server.social.Keeping k = world.keeping.get(hash);
+        if (k != null) {
+            k.changes.add(new fastrsc.server.social.Keeping.Kept(at, change));
+        }
+        Player p = world.onlinePlayer.apply(hash);
+        if (p == null) {
+            return;
+        }
+        if (session == null || session != p.socialsSession) {
+            changedElsewhere(p, at, change);
+            return;
+        }
+        fastrsc.server.social.Ordered o = p.ordered;
+        if (o != null && at > o.at) {
+            o.socials.apply(change, world.wallTime());
+            o.at = at;
+        }
+    }
+
+    /** Another session's change at {@code at}, made by {@code p} unless its socials hold it already. */
+    private void changedElsewhere(Player p, long at, Notice.SocialChange change) {
+        fastrsc.server.social.Ordered o = p.ordered;
+        if (o != null) {
+            if (at <= o.at) {
+                return;
+            }
+            o.socials.apply(change, world.wallTime());
+            o.at = at;
+        }
+        twinChanged(p, change);
+    }
+
+    /**
+     * The bus lost changes this world had yet to read: no player here stores its socials again, the bus keeping every
+     * change for its next login. A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    @Override
+    public void socialsLost() {
+        world.log("the bus lost changes to the socials of this world's players: none of them stores its socials again");
+        world.keeping.clear();
+        for (Player p : worldList.get()) {
+            p.ordered = null;
+        }
+    }
+
+    /**
+     * A change {@code p} made to its socials, to every world, the name's sessions in the other realms making it; its own
+     * socials as the bus orders them make it once it comes back. It is saved with the player.
      */
     private void twins(Player p, Notice.SocialChange change) {
-        backbone.twins(p.usernameHash, new Notice.Socials(p.usernameHash, change));
-        world.saveSocials.accept(p);
+        if (!backbone.twins(p.usernameHash, p.socialsSession, change) && p.ordered != null) {
+            p.ordered.socials.apply(change, world.wallTime());
+        }
     }
 
     /** {@code p}'s privacy setting {@code setting} changed, which every session of the name has. */
@@ -996,7 +1096,6 @@ public final class Friends implements Notice.Receiver {
             }
             case Notice.SocialChange.PrivacyChanged c -> entry.twinPrivacy(p, c.setting(), c.value());
         }
-        world.saveSocials.accept(p);
     }
 
     /** {@code Social.alertOfLogin} (Social.java:121-133), for {@code other} as the one alerted. */

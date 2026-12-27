@@ -72,6 +72,27 @@ public sealed interface Target extends AutoCloseable permits TargetServer, Proce
      */
     long[] fences(int clientPort);
 
+    /**
+     * Opens a launcher link the server holds in memory (bot-transport §6.5): its number, the server's next accept ordinal
+     * ({@code linkOpen() → int}, a fastrsc call).
+     */
+    int linkOpen();
+
+    /** The client's bytes on link {@code ordinal}, handed to the world before this returns. */
+    void linkWrite(int ordinal, byte[] bytes);
+
+    /** What the server wrote on link {@code ordinal} since the last call; null once it ended and all was read. */
+    byte[] linkRead(int ordinal);
+
+    /** The client closes link {@code ordinal}. */
+    void linkClose(int ordinal);
+
+    /** Link {@code ordinal}'s fences of the last finished tick, as {@link #fences} gives a connection's. */
+    long[] linkFences(int ordinal);
+
+    /** Keeps {@code token} as a launcher's session token of {@code username}'s user: false for no such account. */
+    boolean linkToken(String username, String token);
+
     /** Stops the running server, if any; the target can then start another. */
     void stop();
 

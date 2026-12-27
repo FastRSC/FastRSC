@@ -327,7 +327,7 @@ public final class Relabel {
     /** Opens the link and says HELLO: the world serves it from its WELCOME, before the first connection. */
     void start() {
         link = target.engineRelabelOpen();
-        target.engineWrite(link, frame(1, new byte[] {(byte) (PROTOCOL >> 8), (byte) PROTOCOL}));
+        write(frame(1, new byte[] {(byte) (PROTOCOL >> 8), (byte) PROTOCOL}));
         ByteBuffer b = ByteBuffer.wrap(read());
         int len = b.getInt();
         if (b.get() != 1) {
@@ -371,7 +371,7 @@ public final class Relabel {
         int ordinal = target.engineRelabelSeat(link, s.id, why != null);
         if (why != null && config.interests() != ALL_INTERESTS) {
             // A seat with no OPEN is told its interests before its player joins.
-            target.engineWrite(link, commands(new Out().u8(6).u32(s.id).u16(2).u16(config.interests()).bytes()));
+            write(commands(new Out().u8(6).u32(s.id).u16(2).u16(config.interests()).bytes()));
         }
         seats.put(s.conn, s);
         byId.put(s.id, s);
@@ -454,7 +454,7 @@ public final class Relabel {
             }
         }
         byte[] body = new Out().str(s.player).str(s.token).str("").u16(config.interests()).bytes();
-        target.engineWrite(link, commands(new Out().u8(1).u32(s.id).u16(body.length).raw(body).bytes()));
+        write(commands(new Out().u8(1).u32(s.id).u16(body.length).raw(body).bytes()));
         return found;
     }
 
@@ -506,7 +506,7 @@ public final class Relabel {
             return;
         }
         s.closed = true;
-        target.engineWrite(link, commands(new Out().u8(2).u32(s.id).u16(0).bytes()));
+        write(commands(new Out().u8(2).u32(s.id).u16(0).bytes()));
     }
 
     /**
@@ -760,9 +760,15 @@ public final class Relabel {
         return seats.size();
     }
 
+    /** What the world wrote since the last read, as the frames its link's wire carries. */
     private byte[] read() {
         byte[] b = target.engineRead(link);
-        return b == null ? new byte[0] : b;
+        return b == null ? new byte[0] : target.engineDecode(link, b);
+    }
+
+    /** The engine's {@code frame}, on the link's wire. */
+    private void write(byte[] frame) {
+        target.engineWrite(link, target.engineEncode(link, frame));
     }
 
     private byte[] commands(byte[] entry) {

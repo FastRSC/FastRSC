@@ -14,7 +14,6 @@ use crate::protocol::outbound::{
     StopSleep, UnlockedAppearances, WelcomeInfo, WorldInfo,
 };
 use fastrsc_java::{number, string as jstr};
-use fastrsc_prelogin::usernames;
 use fastrsc_world::config::ServerConfig;
 use fastrsc_world::defs::ItemDef;
 
@@ -858,14 +857,8 @@ pub fn send_ignore_list(world: &mut GameWorld, p: PlayerId) -> Result<(), Fault>
 
 pub fn ignore_list(p: &Player) -> Result<IgnoreList, Fault> {
     let shown = crate::player::friends::ignores_sent(p);
-    let mut names = Vec::with_capacity(shown);
-    let mut former_names = Vec::with_capacity(shown);
-    for hash in p.ignores.iter().take(shown) {
-        let name = usernames::hash_to_username(*hash);
-        let former = usernames::hash_to_username(*p.ignore_former_hashes.get(hash).ok_or_else(Fault::null_pointer)?);
-        former_names.push(if jstr::equals_ignore_case(&former, &name) { String::new() } else { former });
-        names.push(name);
-    }
+    let (names, former_names) =
+        p.ignores.names(shown, |hash| p.ignore_former_hashes.get(&hash).copied()).ok_or_else(Fault::null_pointer)?;
     Ok(IgnoreList { names, former_names })
 }
 

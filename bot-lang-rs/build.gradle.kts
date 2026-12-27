@@ -13,6 +13,14 @@ plugins {
 val rustToolchain = ":launcher-rs:rustToolchain"
 val target = rootProject.layout.projectDirectory.dir(providers.environmentVariable("CARGO_TARGET_DIR").getOrElse("target"))
 
+/** The walker's open crates, which it and the engine build on: the view a host fills, a realm's inputs, and the trait
+ * over the walker's calls with the data they carry. */
+fun openWalkerData() =
+    listOf(
+        fileTree("view/src"), file("view/Cargo.toml"), fileTree("inputs/src"), file("inputs/Cargo.toml"),
+        fileTree("walker/src"), file("walker/Cargo.toml"),
+    )
+
 /** The runtime's and the compiler's tests by cargo, ARGS after the two crates: what they read is every one's inputs. */
 fun botLangTest(name: String, what: String, vararg args: String) = tasks.register<Exec>(name) {
     description = what
@@ -25,6 +33,7 @@ fun botLangTest(name: String, what: String, vararg args: String) = tasks.registe
         fileTree("compile/examples"),
         fileTree("fuzz/src"), fileTree("fuzz/seeds"), fileTree("harness/scripts"),
         "compile/build.rs", "compile/Cargo.toml", "build.rs", "Cargo.toml",
+        fileTree("view/tests"), openWalkerData(),
         "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
         "../web/frontend/src/lab/bots/scripts",
         "../backbone/src/main/java/fastrsc/backbone/admin/HostedBots.java",
@@ -38,7 +47,11 @@ fun botLangTest(name: String, what: String, vararg args: String) = tasks.registe
 // The long runs, which the crates' manifests leave out of `cargo test` (test = false) and the quick check leaves to the
 // full check (tools/checks/quick.tsv): the runtime against the interpreter's recorded ticks, memory, text against
 // node's vectors, and the fuzz target over its seeds; cargoTest the rest.
-val cargoTest = botLangTest("cargoTest", "the bot runtime's and compiler's tests, by cargo, but the long runs")
+// With the view a bot host fills the walker (view/), open beside the closed walker.
+val cargoTest = botLangTest(
+    "cargoTest", "the bot runtime's, compiler's and the walker's open crates' tests, by cargo, but the long runs",
+    "-p", "fastrsc-bot-view", "-p", "fastrsc-bot-inputs", "-p", "fastrsc-bot-walker",
+)
 val cargoLongTest = botLangTest(
     "cargoLongTest", "the bot runtime's and compiler's long runs, by cargo",
     "--test", "equivalence", "--test", "memory", "--test", "text", "--test", "fuzz_seeds",
@@ -57,7 +70,7 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
         val walk = file("walk")
         workingDir = walk
         commandLine("cargo", "test", "--locked")
-        inputs.files(fileTree("walk") { exclude("target/**") })
+        inputs.files(fileTree("walk") { exclude("target/**") }, openWalkerData())
             .withPropertyName("walker").withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
         fastrsc.gradle.Cargo.cachedTest(this)
@@ -74,13 +87,21 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
         dependsOn(rustToolchain)
         val walker = file("walk/Cargo.toml")
         workingDir = file("engine")
-        commandLine("cargo", "test", "--locked", "-p", "fastrsc-bot-engine", "--features", "socket")
+        // With the self-hosted mode (src/selfhosted), whose links are the launcher's, and both walkers: the one linked
+        // in and its module in the sandbox (src/walker), held to the same commands (fleet/tests/walkers.rs).
+        commandLine("cargo", "test", "--locked", "-p", "fastrsc-bot-engine", "--features", "selfhosted,native-walker")
+        dependsOn("walkerWasm")
+        val module = target.file("wasm32-unknown-unknown/wasm/walk.wasm")
+        inputs.file(module).withPropertyName("walkerModule").withPathSensitivity(PathSensitivity.NONE)
         inputs.files(
-            fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "build.rs", "Cargo.toml",
+            fileTree("engine/src"), fileTree("engine/tests"), "engine/Cargo.toml", fileTree("src"), "build.rs",
+            "Cargo.toml",
+            // The engine's dependency graph by build (engine/tests/no_walker.rs).
+            "../Cargo.toml", "../Cargo.lock",
             // fastrsc-hosted compiles its script (the socket feature).
             fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
             "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/scripts",
-            fileTree("walk") { exclude("target/**") },
+            fileTree("walk") { exclude("target/**") }, openWalkerData(),
             "../web/frontend/src/lab/bots/gamedata/defs.ts",
             // The link's frames as the server's side makes them (engine/src/link/frames.rs).
             "../server/src/test/resources/fastrsc/server/net/engine-link-vectors.txt",
@@ -88,6 +109,12 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
             "../server/src/test/resources/fastrsc/server/view/engine-crowd-vectors.txt",
             // A seat's link beside what its client was shown (engine/src/fleet/tests/shown.rs).
             "../server/src/test/resources/fastrsc/server/hosted-shown-vectors.txt.gz",
+            "../server/src/test/resources/fastrsc/server/hosted-crowd-vectors.txt.gz",
+            // The link's wire as the server's side writes it (rust/engine-link's wire, engine/src/link/frames.rs).
+            "../rust/engine-link/src",
+            // The self-hosted mode's links and the launcher's sign-in and control port (engine/src/selfhosted).
+            "../rust/botlink/src", "../rust/botlink/Cargo.toml",
+            fileTree("../launcher-rs/src"), "../launcher-rs/Cargo.toml",
         )
             .withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
@@ -96,6 +123,7 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
             if (!walker.isFile) {
                 throw GradleException("no bot-lang-rs/walk/: a snapshot has no walker")
             }
+            environment("FASTRSC_WALK_WASM", module.asFile.absolutePath)
         }
     }
     // The deployment's process with the engine beside its worlds (engine/deploy): built on the engine, the daemon and
@@ -111,7 +139,7 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
             fileTree("engine") { exclude("target/**", "lab/**") }, fileTree("src"), "build.rs", "Cargo.toml",
             fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
             "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/scripts",
-            fileTree("walk") { exclude("target/**") },
+            fileTree("walk") { exclude("target/**") }, openWalkerData(),
             fileTree("../rust") { exclude("**/target/**", "build/**", "**/tests/**") },
             "../Cargo.toml", "../Cargo.lock",
             // Its tests' defs (engine/deploy/src/lib.rs).
@@ -189,7 +217,7 @@ val walkerWasm = if (hasWalker) {
             "ffi,routes",
         )
         inputs.files(
-            fileTree("walk/src"), "walk/Cargo.toml",
+            fileTree("walk/src"), openWalkerData(), "walk/Cargo.toml",
         ).withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
         outputs.file(walkerWasmFile)
@@ -235,6 +263,7 @@ val engineWasm = if (hasEngine) {
         inputs.files(
             fileTree("src"), "build.rs", "Cargo.toml", fileTree("engine/src"), "engine/Cargo.toml",
             fileTree("engine/lab/src"), "engine/lab/Cargo.toml", fileTree("walk/src"), "walk/Cargo.toml",
+            openWalkerData(),
             "../web/frontend/src/lab/bots/gamedata/defs.ts", "../web/frontend/src/lab/bots/scripts/bot.d.ts",
             "../web/frontend/src/lab/bots/scripts/kimchi.d.ts", "../web/frontend/src/lab/bots/scripts/defs",
         ).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -280,7 +309,7 @@ val walkerTools = if (hasWalker) {
             "cargo", "build", "--locked", "--release", "--features", "ffi,labplan", "--example", "table",
         )
         inputs.files(
-            fileTree("walk/src"), fileTree("walk/examples"), "walk/Cargo.toml",
+            fileTree("walk/src"), openWalkerData(), fileTree("walk/examples"), "walk/Cargo.toml",
         ).withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
         outputs.dir(walkerToolsDir)
@@ -346,8 +375,8 @@ fun engineTask(name: String, what: String, cpu: String, dir: Provider<Directory>
             else listOf("--config", "target.x86_64-unknown-linux-gnu.rustflags=[\"-C\", \"target-cpu=$cpu\"]")
         // Relative to the project, so that the command, which the task's cache key holds, is the same in every checkout.
         val into = targetDir?.let { listOf("--target-dir", it.asFile.relativeTo(projectDir).path) } ?: listOf()
-        commandLine(listOf("cargo", "build", "--locked", "--release", "-p", "fastrsc-bot-engine", "--features", "socket",
-            "--bin", "fastrsc-hosted") + into + flags)
+        commandLine(listOf("cargo", "build", "--locked", "--release", "-p", "fastrsc-bot-engine", "--features",
+            "socket,native-walker", "--bin", "fastrsc-hosted") + into + flags)
         inputs.property("cpu", cpu)
         inputs.files(
             fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "build.rs", "Cargo.toml",
@@ -356,7 +385,7 @@ fun engineTask(name: String, what: String, cpu: String, dir: Provider<Directory>
             "../web/frontend/src/lab/bots/scripts/library.ts", "../web/frontend/src/lab/bots/scripts/bot.d.ts",
             "../web/frontend/src/lab/bots/scripts/language.d.ts", "../web/frontend/src/lab/bots/scripts/kimchi.d.ts",
             "../web/frontend/src/lab/bots/scripts/config.d.ts", "../web/frontend/src/lab/bots/scripts/defs",
-            fileTree("walk") { exclude("target/**") },
+            fileTree("walk") { exclude("target/**") }, openWalkerData(),
         ).withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
         outputs.dir(dir)
@@ -425,7 +454,7 @@ if (hasWalker) {
         inputs.files(
             fileTree("engine") { exclude("target/**", "lab/**") }, fileTree("src"), "build.rs", "Cargo.toml",
             fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
-            fileTree("walk") { exclude("target/**") },
+            fileTree("walk") { exclude("target/**") }, openWalkerData(),
             fileTree("../rust") { exclude("**/target/**", "build/**", "**/tests/**") },
             "../Cargo.toml", "../Cargo.lock",
         ).withPropertyName("deployment").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -507,7 +536,7 @@ if (hasWalker) {
         workingDir = walk
         commandLine("cargo", "test", "--locked", "--release", "--lib", "--", "--ignored", "tests::realm::")
         environment("WALK_LAB_NAV", layout.buildDirectory.dir("lab-nav").get().asFile.path)
-        inputs.files(fileTree("walk/src"), fileTree("walk/tests"), "walk/Cargo.toml")
+        inputs.files(fileTree("walk/src"), openWalkerData(), fileTree("walk/tests"), "walk/Cargo.toml")
             .withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
         inputs.files(fleetNav).withPropertyName("nav").withPathSensitivity(PathSensitivity.RELATIVE)

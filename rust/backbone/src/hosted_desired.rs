@@ -5,8 +5,9 @@
 //! for each generation and again every [`ROTATE_MS`], held in memory alone: a process started again mints them
 //! afresh. What became of each bot ([`Status`]) is written back to its row, of the generation it ran, with why in its
 //! owner's words ([`Status::reason`]); a bot wanted on a world no engine's link serves is `starting` for
-//! [`ENGINE_UNAVAILABLE`]. A bot faulted, or stopped by anything but its world's stop, is wanted running no more: one its world logged out (idle, its own
-//! logout, a kick) stops with it, its script gone, as only the lab's bots are kept (docs/hosted-engine.md §9). A lost
+//! [`ENGINE_UNAVAILABLE`]. A bot held back waits, wanted running still; one the game logged out idle waits out a
+//! back-off its row keeps, which the read passes over until it ends (docs/hosted-engine.md §12.5). One its owner, its
+//! script or the game ended (its stop, its logout, a fault, a ban, a kick) is wanted running no more. A lost
 //! connection is listened on again. A bot whose program is of another bot API than this build's engine runs
 //! ([`API`]) is not run: the website compiles it again, migrated, as a deploy raises the API
 //! (docs/hosted-engine.md §12.4).
@@ -20,7 +21,7 @@ use crate::sql::{Conn, P, SqlError, get};
 use crate::store::session_token_rows;
 use fastrsc_java::map::HashMap as JavaHashMap;
 use fastrsc_server::net::engine_frames::{
-    CLOSED_SERVER_RESTART, CLOSED_SERVER_STOP, END_CLOSED, STATE_FAULTED, STATE_RUNNING, STATE_STOPPED, status_reason,
+    END_CLOSED, END_REFUSED, STATE_FAULTED, STATE_RUNNING, STATE_STOPPED, holds, status_reason,
 };
 use fastrsc_server::persist::StoreError;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -48,6 +49,27 @@ const CLOSED_LOGOUT: i32 = 1;
 pub const ENGINE_UNAVAILABLE: &str = "Engine unavailable";
 /// The most characters' names a RUN carries of a user (its `u16` count).
 const MINE_MOST: usize = 0xFFFF;
+/// The login answer of a token not taken: the bot's next RUN carries a token minted afresh.
+const ANSWER_INVALID_CREDENTIALS: i32 = 3;
+/// The CLOSED code of the game's idle logout (`EngineFrames.closedCode`).
+const CLOSED_IDLE: i32 = 2;
+/// A world's `idle_timer` where its hub does not say: the conf's default.
+pub const IDLE_MS: i64 = 300_000;
+/// The idle logout's back-off, shared with the self-hosted engine (`fastrsc_engine_link::hold`).
+pub use fastrsc_server::net::engine_frames::el::{IDLE_MOST_MS, idle_wait_ms};
+
+/// A wait as its owner reads it, to the minute up: `5m`, `1h20m`, `4h` (`HostedDesired.span`).
+pub fn span(ms: i64) -> String {
+    let m = (ms.max(0) + 59_999) / 60_000;
+    match (m / 60, m % 60) {
+        (0, m) => format!("{m}m"),
+        (h, 0) => format!("{h}h"),
+        (h, m) => format!("{h}h{m}m"),
+    }
+}
+
+/// The bots whose token a login refused, to be minted afresh at the next read.
+pub type Remint = Arc<Mutex<HashSet<i64>>>;
 
 /// A bot a world wants run (`EngineLinks.Wanted`): the world's number for it (its character's id), its user as the
 /// engine groups its bots, its character's name, the character's hosted token, its program: the SHA-256 of its IR, in
@@ -111,6 +133,12 @@ pub trait Hub: Send + Sync {
 
     /// `EngineLinks.served`: whether a link welcomed and open serves world `world`.
     fn served(&self, world: i32) -> bool;
+
+    /// `EngineLinks.idleMs`: world `world`'s `idle_timer`, [`IDLE_MS`] where it is not attached.
+    fn idle_ms(&self, world: i32) -> i64 {
+        let _ = world;
+        IDLE_MS
+    }
 }
 
 fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -188,20 +216,30 @@ pub struct Sweeper {
     programs: HashMap<String, Arc<str>>,
     generations: Generations,
     mint: Mint,
+    remint: Remint,
 }
 
 impl Sweeper {
     pub fn new(realm: i16, links: Arc<dyn Hub>, generations: Generations, mint: Mint) -> Sweeper {
-        Sweeper { realm, links, known: HashMap::new(), programs: HashMap::new(), generations, mint }
+        let remint = Remint::default();
+        Sweeper { realm, links, known: HashMap::new(), programs: HashMap::new(), generations, mint, remint }
+    }
+
+    /// Where a login's refusal of a bot's token is put: its next read mints it another.
+    pub fn remint(&self) -> Remint {
+        self.remint.clone()
     }
 
     /// The realm's bots wanted running read, the new tokens minted, and each world served told its bots.
     pub fn sweep(&mut self, c: &mut Conn) -> Result<(), SqlError> {
+        for id in std::mem::take(&mut *locked(&self.remint)) {
+            self.known.remove(&id);
+        }
         let served_order = self.links.world_numbers();
         let served: HashSet<i32> = served_order.iter().copied().collect();
         let mut rows = Vec::new();
         for r in c.query(
-            "SELECT h.character_id, h.user_id, a.username, h.world, h.generation, h.ir_sha256, h.address FROM hosted_bots h JOIN characters ch ON ch.id = h.character_id JOIN accounts a ON a.id = ch.account_id WHERE h.realm = ? AND h.desired = 'running' AND h.api = ? ORDER BY h.character_id",
+            "SELECT h.character_id, h.user_id, a.username, h.world, h.generation, h.ir_sha256, h.address FROM hosted_bots h JOIN characters ch ON ch.id = h.character_id JOIN accounts a ON a.id = ch.account_id WHERE h.realm = ? AND h.desired = 'running' AND h.api = ? AND (h.idle_until IS NULL OR h.idle_until <= now() OR h.idle_generation <> h.generation) ORDER BY h.character_id",
             &[P::Short(self.realm), P::Int(API)],
         )? {
             if served.contains(&get::int(&r, 4)?) {
@@ -295,7 +333,7 @@ impl Sweeper {
             return Ok(());
         }
         c.update(
-            "UPDATE hosted_bots SET state = 'starting', reason = ?, state_at = now() WHERE realm = ? AND desired = 'running' AND world = ANY(?) AND (state <> 'starting' OR reason <> ?)",
+            "UPDATE hosted_bots SET state = 'starting', reason = ?, state_at = now() WHERE realm = ? AND desired = 'running' AND world = ANY(?) AND (state <> 'starting' OR reason <> ?) AND (idle_until IS NULL OR idle_until <= now() OR idle_generation <> generation)",
             &[P::str(ENGINE_UNAVAILABLE), P::Short(self.realm), P::Ints(none), P::str(ENGINE_UNAVAILABLE)],
         )?;
         Ok(())
@@ -330,28 +368,54 @@ fn characters(c: &mut Conn, rows: &[Row]) -> Result<HashMap<i64, Vec<i64>>, SqlE
     Ok(out)
 }
 
-/// `s` written to its bot's row, of generation `generation`.
-pub fn written(c: &mut Conn, s: &Status, generation: i64) -> Result<(), SqlError> {
+/// `s` written to its bot's row, of generation `generation`, on a world whose `idle_timer` is `idle_ms`. A bot held
+/// back (`el::hold`: the server's trouble, a full world, its owner's online limit) is wanted running still, `starting`
+/// for why it waits, while its hub wakes it (docs/hosted-engine.md §12.5); one its owner stopped meanwhile is stopped.
+/// One the game logged out idle waits out its back-off ([`idle_wait_ms`]) in its row, which the reader reads past
+/// once it ends: its `n`th idle logout in a row of its generation, the run broken by a stay in its world of twice
+/// `idle_ms`. Any other stop or fault is for good.
+pub fn written(c: &mut Conn, s: &Status, generation: i64, idle_ms: i64) -> Result<(), SqlError> {
+    let waits = holds(s.state, s.end, s.code, &s.why).is_some();
     let state = match s.state {
         STATE_RUNNING => "running",
+        _ if waits => "starting",
         STATE_FAULTED => "faulted",
         _ => "stopped",
     };
-    let stays = s.state == STATE_RUNNING
-        || s.end == END_CLOSED && (s.code == CLOSED_SERVER_STOP || s.code == CLOSED_SERVER_RESTART);
-    // A logout its owner asked for, by a stop, is no reason they need told.
-    let asked = s.state == STATE_STOPPED && s.end == END_CLOSED && s.code == CLOSED_LOGOUT;
-    let why = cut(&s.reason(), 1000);
+    let stays = s.state == STATE_RUNNING || waits;
+    // A logout its owner asked for, by a stop, is no reason they need told; nor what it waited for as they stopped it.
+    let asked = s.state == STATE_STOPPED && s.end == END_CLOSED && s.code == CLOSED_LOGOUT || waits;
+    let idle = s.state == STATE_STOPPED && s.end == END_CLOSED && s.code == CLOSED_IDLE;
+    let mut why = s.reason();
+    let (mut n, mut wait) = (0, 0);
+    if idle {
+        let rows = c.query(
+            "SELECT CASE WHEN idle_generation = generation AND online_at > now() - ?::bigint * interval '1 millisecond' THEN idle_logouts ELSE 0 END FROM hosted_bots WHERE character_id = ? AND generation = ?",
+            &[P::Long(2 * idle_ms.clamp(0, i64::from(i32::MAX))), P::Long(s.id), P::Long(generation)],
+        )?;
+        let Some(r) = rows.first() else { return Ok(()) };
+        n = get::int(r, 1)?.saturating_add(1);
+        wait = idle_wait_ms(idle_ms, n);
+        why = format!("{why} (retry in {})", span(wait));
+    }
+    let why = cut(&why, 1000);
     // The status its script last set stays with a bot stopped, until it runs again.
     let last = if s.state == STATE_RUNNING { None } else { s.notes.clone() };
     c.update(
-        "UPDATE hosted_bots SET state = ?, reason = CASE WHEN ? AND desired = 'stopped' THEN '' ELSE ? END, state_at = now(), desired = CASE WHEN ? THEN desired ELSE 'stopped' END, last_status = ? WHERE character_id = ? AND generation = ?",
+        "UPDATE hosted_bots SET state = CASE WHEN ? AND desired = 'stopped' THEN 'stopped' ELSE ? END, reason = CASE WHEN ? AND desired = 'stopped' THEN '' ELSE ? END, state_at = now(), desired = CASE WHEN ? THEN desired ELSE 'stopped' END, last_status = ?, online_at = CASE WHEN ? AND state <> 'running' THEN now() ELSE online_at END, idle_logouts = CASE WHEN ? THEN ? ELSE idle_logouts END, idle_until = CASE WHEN ? THEN now() + ?::bigint * interval '1 millisecond' ELSE idle_until END, idle_generation = CASE WHEN ? THEN generation ELSE idle_generation END WHERE character_id = ? AND generation = ?",
         &[
+            P::Bool(waits),
             P::str(state),
             P::Bool(asked),
             P::Str(Some(why)),
             P::Bool(stays),
             P::Str(last),
+            P::Bool(s.state == STATE_RUNNING),
+            P::Bool(idle),
+            P::Int(n),
+            P::Bool(idle),
+            P::Long(wait),
+            P::Bool(idle),
             P::Long(s.id),
             P::Long(generation),
         ],
@@ -382,7 +446,9 @@ struct Queue {
 
 struct Shared {
     db: Database,
+    links: Arc<dyn Hub>,
     realm: i16,
+    remint: Remint,
     log: Arc<dyn Fn(&str) + Send + Sync>,
     generations: Generations,
     statuses: Queue,
@@ -414,9 +480,12 @@ impl HostedDesired {
         mint: Mint,
     ) -> Result<HostedDesired, std::io::Error> {
         let generations: Generations = Arc::new(Mutex::new(HashMap::new()));
+        let sweeper = Sweeper::new(realm, links.clone(), generations.clone(), mint);
         let shared = Arc::new(Shared {
             db,
+            links: links.clone(),
             realm,
+            remint: sweeper.remint(),
             log,
             generations: generations.clone(),
             statuses: Queue { waiting: Mutex::new(VecDeque::new()), changed: Condvar::new() },
@@ -424,7 +493,6 @@ impl HostedDesired {
         });
         let to = shared.clone();
         links.statuses(Arc::new(move |s| to.status(s)));
-        let sweeper = Sweeper::new(realm, links, generations, mint);
         let reader = shared.clone();
         std::thread::Builder::new().name(format!("hosted bots {realm}")).spawn(move || reader.read(sweeper))?;
         let writer = shared.clone();
@@ -452,6 +520,9 @@ impl Shared {
     }
 
     fn status(&self, s: Status) {
+        if s.state == STATE_STOPPED && s.end == END_REFUSED && s.code == ANSWER_INVALID_CREDENTIALS {
+            locked(&self.remint).insert(s.id);
+        }
         let mut waiting = locked(&self.statuses.waiting);
         if waiting.len() >= STATUSES {
             drop(waiting);
@@ -516,7 +587,7 @@ impl Shared {
     }
 
     fn write_status(&self, s: &Status) {
-        if let Err(e) = write_status(&self.db, &self.generations, s) {
+        if let Err(e) = write_status(&self.db, &self.generations, s, self.links.idle_ms(s.world)) {
             (self.log)(&format!("hosted bots: the status of bot {} not written: {e}", s.id));
         }
     }
@@ -530,12 +601,12 @@ pub fn sweep_once(db: &Database, sweeper: &mut Sweeper) -> Result<(), SqlError> 
     sweeper.sweep(&mut c)
 }
 
-/// The writer's one status: written for the generation the bot was handed to the hub at (`generations`); none of
-/// a bot never handed or gone long since, false.
-pub fn write_status(db: &Database, generations: &Generations, s: &Status) -> Result<bool, StoreError> {
+/// The writer's one status, of a bot on a world whose `idle_timer` is `idle_ms`: written for the generation the bot
+/// was handed to the hub at (`generations`); none of a bot never handed or gone long since, false.
+pub fn write_status(db: &Database, generations: &Generations, s: &Status, idle_ms: i64) -> Result<bool, StoreError> {
     let Some(g) = locked(generations).get(&s.id).copied() else {
         return Ok(false);
     };
-    db.idempotent(|c| Ok(written(c, s, g[0])?))?;
+    db.idempotent(|c| Ok(written(c, s, g[0], idle_ms)?))?;
     Ok(true)
 }

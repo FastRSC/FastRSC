@@ -174,12 +174,16 @@ fn longer(a: i64, b: i64) -> i64 {
 pub struct Holds(HashMap<String, i64>);
 
 impl Holds {
+    /// None at once while nothing is held: a packet's test on a world with no bans works out no key.
     pub fn get(&self, host: &str) -> Option<i64> {
+        if self.0.is_empty() {
+            return None;
+        }
         self.0.get(&key(host)).copied()
     }
 
     pub fn contains_key(&self, host: &str) -> bool {
-        self.0.contains_key(&key(host))
+        !self.0.is_empty() && self.0.contains_key(&key(host))
     }
 
     pub fn get_or_default(&self, host: &str, otherwise: i64) -> i64 {
@@ -699,7 +703,7 @@ impl PacketFilter {
     }
 
     pub fn is_host_admin(&self, host: &str) -> bool {
-        self.admin_hosts.contains(&host.to_string())
+        !self.admin_hosts.is_empty() && self.admin_hosts.contains(&host.to_string())
     }
 
     /// A wrong password for the account of username hash `account`. Past `ACCOUNT_GUESSES` of them in five

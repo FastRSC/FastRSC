@@ -67,10 +67,11 @@ class EngineLinkTest {
 
         public void log(String line) {}
     });
-    private final EngineFrames.Reader reader = new EngineFrames.Reader();
-    private final EngineLink link = hub.open(new EngineLink.Peer() {
-        public void write(byte[] frame) {
-            reader.feed(frame, 0, frame.length, sent::add);
+    /** The engine's end of the link's wire: its frames written, the world's read back. */
+    private final HostedWire.EngineEnd engine = new HostedWire.EngineEnd();
+    private final EngineLink link = hub.open(HostedWire.Trusted.grant(), new EngineLink.Peer() {
+        public void write(byte[] bytes) {
+            engine.feed(bytes, 0, bytes.length, sent::add);
         }
 
         public void close() {
@@ -79,7 +80,7 @@ class EngineLinkTest {
     }, -1, -1);
 
     private void feed(int type, EngineFrames.Out body) {
-        byte[] f = EngineFrames.frame(type, body.toByteArray());
+        byte[] f = engine.write(EngineFrames.frame(type, body.toByteArray()));
         // In two pieces, as a stream may bring it.
         link.feed(f, 0, 3);
         link.feed(f, 3, f.length - 3);
@@ -248,7 +249,8 @@ class EngineLinkTest {
     }
 
     private void feed(byte[] frame) {
-        link.feed(frame, 0, frame.length);
+        byte[] b = engine.write(frame);
+        link.feed(b, 0, b.length);
     }
 
     private static Inbound command(NetEvent e) {
@@ -320,13 +322,21 @@ class EngineLinkTest {
     void a_status_is_worded_for_its_bots_owner() {
         java.util.function.Function<EngineLinks.Status, String> r = EngineLinks.Status::reason;
         assertEquals("", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_RUNNING, EngineFrames.END_NONE, 0, "")));
-        assertEquals("Login refused: character in use", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
+        assertEquals("Waiting: character in use", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
                 EngineFrames.END_REFUSED, 4, "refused: answer 4")));
-        assertEquals("Login refused: banned", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
+        assertEquals("Banned", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
                 EngineFrames.END_REFUSED, 12, "refused: answer 12")));
-        assertEquals("Login refused: online limit reached", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
+        assertEquals("Waiting: online limit", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
                 EngineFrames.END_REFUSED, 6, "refused: answer 6")));
-        assertEquals("Logged out: idle", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED, EngineFrames.END_CLOSED, 2,
+        assertEquals("Waiting: world full", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
+                EngineFrames.END_REFUSED, 14, "refused: answer 14")));
+        assertEquals("Waiting: server fault", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
+                EngineFrames.END_REFUSED, 15, "refused: answer 15")));
+        assertEquals("Reconnecting", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED, EngineFrames.END_CLOSED, 3,
+                "logged out: client time-out")));
+        assertEquals("Waiting: world restarting", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED,
+                EngineFrames.END_CLOSED, 10, "logged out: the world restarted")));
+        assertEquals("Waiting: idle", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED, EngineFrames.END_CLOSED, 2,
                 "logged out: idle")));
         assertEquals("Banned", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_STOPPED, EngineFrames.END_CLOSED, 6,
                 "logged out: banned")));
@@ -337,8 +347,8 @@ class EngineLinkTest {
                 EngineFrames.END_NONE, 0, "tick 41: x is undefined")));
         assertEquals("Out of CPU: a loop that never ends?", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_FAULTED,
                 EngineFrames.END_CLOSED, 1, "tick 9: " + EngineLinks.Status.RUNAWAY)));
-        assertEquals("Engine error", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_FAULTED, EngineFrames.END_NONE, 0,
-                "tick 3: engine error: index out of bounds")));
+        assertEquals("Waiting: engine error", r.apply(new EngineLinks.Status(1, 1, EngineFrames.STATE_FAULTED,
+                EngineFrames.END_NONE, 0, "tick 3: engine error: index out of bounds")));
         assertEquals("Stuck at bot API version 0: bot.wallAt not called", r.apply(new EngineLinks.Status(1, 1,
                 EngineFrames.STATE_FAULTED, EngineFrames.END_NONE, 0, "Stuck at bot API version 0: bot.wallAt not called")),
                 "a fault of no tick as it was said");

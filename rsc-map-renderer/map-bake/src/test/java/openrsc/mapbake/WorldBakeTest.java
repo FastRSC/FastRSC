@@ -26,7 +26,8 @@ import tools.jackson.databind.JsonNode;
 class WorldBakeTest {
 
     @Test
-    @Timeout(value = 4, unit = TimeUnit.MINUTES)
+    // A hang guard: the world's bake takes 2 to 4 minutes on a runner beside its other test JVMs.
+    @Timeout(value = 10, unit = TimeUnit.MINUTES)
     void bakesBothAudiencesOnceAndOpensAsAHostNeedsIt(@TempDir Path dir) throws Exception {
         // The spawns a server that spawns its own way runs: Baraek roaming a square of 6, a spawn that never spawns.
         List<NpcLocs.Spawn> spawns = new ArrayList<>(RealDefs.serverData().npcLocs());

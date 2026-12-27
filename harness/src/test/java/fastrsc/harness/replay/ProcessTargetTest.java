@@ -40,14 +40,14 @@ class ProcessTargetTest {
     @Test
     void aChildThatPrintsOnItsOutputIsNoTarget() {
         ProcessTarget.Gone e = assertThrows(ProcessTarget.Gone.class, () -> launch("prints", QUICK));
-        assertTrue(e.getMessage().startsWith("the target process java answered the handshake with 53657276, not 52525401:"
+        assertTrue(e.getMessage().startsWith("the target process java answered the handshake with 53657276, not 52525402:"
                 + " it does not speak the control protocol on its standard output: killed"), e.getMessage());
     }
 
     @Test
     void aChildOfAnotherVersionIsNoTarget() {
         ProcessTarget.Gone e = assertThrows(ProcessTarget.Gone.class, () -> launch("newer", QUICK));
-        assertTrue(e.getMessage().startsWith("the target process java speaks version 9 of the control protocol, the harness version 1: killed"),
+        assertTrue(e.getMessage().startsWith("the target process java speaks version 10 of the control protocol, the harness version 2: killed"),
                 e.getMessage());
     }
 

@@ -1,5 +1,5 @@
-// The build run's part of shard.init.gradle (its settings and outputs there): the deal, the test processes' memory, the quick
-// check's deadline and each task's times. -Pchecks.forceShard=N -Pchecks.forceShards=M: shard N of an M-shard deal,
+// The build run's part of shard.init.gradle (its settings and outputs there): the weekly check's tasks left out, the deal,
+// the test processes' memory, the quick check's deadline and each task's times. -Pchecks.forceShard=N -Pchecks.forceShards=M: shard N of an M-shard deal,
 // in place of the runner's own, for one shard of a run again on a runner of its own (docs/checks.md §3).
 import org.gradle.api.tasks.testing.Test
 import org.gradle.build.event.BuildEventsListenerRegistry
@@ -35,6 +35,34 @@ double OWN_UNIT = 60.0d
 long SLOT = 256L
 long RESERVE = 2048L
 def ext = gradle.extensions.extraProperties
+
+// The weekly check's tasks (the tree's tools/checks/weekly.tsv, docs/checks.md §2): every other check leaves each out
+// with what only it needs, as Gradle's -x does, unless the run names it, the change reaches it (-Pchecks.keep, by
+// gh-check: comma-separated task paths) or the run is the weekly check (-Pchecks.weekly=true). A task this tree lacks
+// is passed over.
+if (gradle.parent == null && !ext.has('checksWeekly')) {
+    ext.set('checksWeekly', true)
+    gradle.projectsEvaluated { g ->
+        def table = new File(g.rootProject.projectDir, 'tools/checks/weekly.tsv')
+        if (!table.isFile() || (setting('weekly', 'CHECK_WEEKLY') ?: 'false') != 'false') return
+        def keep = (setting('keep', 'CHECK_KEEP') ?: '').split(',').findAll { it } as Set
+        def named = g.startParameter.taskNames as Set
+        def left = []
+        table.readLines().collect { it.split('#', -1)[0] }.findAll { it.trim() }.each { line ->
+            def f = line.split('\t')
+            if (f[0] != 'task' || f.length < 2) return
+            def path = f[1].trim()
+            if (path in keep || path in named) return
+            int i = path.lastIndexOf(':')
+            def p = g.rootProject.findProject(i > 0 ? path.substring(0, i) : ':')
+            if (p?.tasks?.findByName(path.substring(i + 1)) != null) left << path
+        }
+        if (left) {
+            g.startParameter.excludedTaskNames = g.startParameter.excludedTaskNames + left
+            println "checks: left to the weekly check: ${left.join(' ')}"
+        }
+    }
+}
 
 // The quick check's deadline (gh-check quick): -Pchecks.budget=SECONDS from the start of this shard's job, less
 // -Pchecks.margin (the results' way back), or -Pchecks.deadline, epoch seconds. No task starts after it, and at it every

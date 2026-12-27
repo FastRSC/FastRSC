@@ -70,6 +70,7 @@ enum Value {
     Auction(AuctionNews),
     MapSession(MapSession),
     MapYield(i32, String),
+    Socials(i64, i64, SocialChange),
 }
 
 /// A line of the vectors: what it is, the message kind, its name, then its fields.
@@ -115,6 +116,7 @@ fn write(v: &Value) -> Result<Written, Fault> {
         Value::Auction(a) => (wire::auction(a)?, None),
         Value::MapSession(m) => map(wire::map_session(m)?),
         Value::MapYield(world, name) => map(wire::map_yield(*world, name)?),
+        Value::Socials(hash, session, change) => map(wire::socials(*hash, *session, change)?),
     })
 }
 
@@ -135,6 +137,10 @@ fn read(kind: &str, body: &[u8], world: i32) -> Result<Value, Fault> {
         "auction" => Value::Auction(wire::read_auction(body)?),
         "mapsession" => Value::MapSession(wire::read_map_session(body)?),
         "mapyield" => Value::MapYield(world, wire::read_map_yield(body)?),
+        "socials" => {
+            let (hash, session, change) = wire::read_socials(body)?;
+            Value::Socials(hash, session, change)
+        }
         other => panic!("no message kind {other}"),
     })
 }
@@ -491,6 +497,16 @@ fn values() -> BTreeMap<(String, String), Value> {
             "notice",
             "socials_privacy_changed_negative",
             Value::Notice(0, socials(-9, SocialChange::PrivacyChanged { setting: 3, value: -1 })),
+        ),
+        (
+            "socials",
+            "friend_added",
+            Value::Socials(9, 3, SocialChange::FriendAdded { hash: 10, name: s("Friend é"), former_name: s("Old 😀") }),
+        ),
+        (
+            "socials",
+            "privacy_changed_negative",
+            Value::Socials(-9, -1, SocialChange::PrivacyChanged { setting: 3, value: -1 }),
         ),
         (
             "account",
@@ -1016,7 +1032,7 @@ fn every_value_writes_javas_bytes_and_reads_back_from_them() {
                 assert_eq!(wire::notice_to(&line.bytes).expect("a recipient"), *to, "{}: noticeTo", line.name);
                 assert_eq!(extra(&line.rest, "subject"), wire::subject(n), "{}: the subject", line.name);
             }
-            ("mapsession" | "mapyield", _, Some((to, kind))) => {
+            ("mapsession" | "mapyield" | "socials", _, Some((to, kind))) => {
                 assert_eq!(i64::from(to), extra(&line.rest, "to"), "{}: the destination", line.name);
                 assert_eq!(i64::from(kind), extra(&line.rest, "kind"), "{}: the kind", line.name);
             }
@@ -1026,7 +1042,7 @@ fn every_value_writes_javas_bytes_and_reads_back_from_them() {
     }
     let missing: Vec<_> = values.keys().filter(|k| !seen.contains(*k)).collect();
     assert!(missing.is_empty(), "values the vectors do not hold: {missing:?}");
-    assert_eq!(seen.len(), 94, "the vectors' values");
+    assert_eq!(seen.len(), 96, "the vectors' values");
     assert!(failures.is_empty(), "{} of {} values differ:\n{}", failures.len(), seen.len(), failures.join("\n"));
     assert_eq!(
         ALL_WORLDS,

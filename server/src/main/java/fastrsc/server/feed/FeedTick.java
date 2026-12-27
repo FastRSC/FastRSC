@@ -49,7 +49,11 @@ final class FeedTick {
     /** Its chat line this tick: {@link #LINE} and the rest, 0 for none; and whom it is said to, by index, -1 for none. */
     static final int P_LINE = P_PARTY + 1;
     static final int P_LINE_TO = P_LINE + 1;
-    static final int PLAYER = P_LINE_TO + 1;
+    /** Whom it fights ({@code Mob.opponent}), as {@link FeedRecorder#mobRef} names a mob, 0 for none. */
+    static final int P_OPPONENT = P_LINE_TO + 1;
+    /** The bytes its appearance takes in the custom client's player update ({@code custom.ViewGenerator.appearanceBytes}). */
+    static final int P_LOOK_BYTES = P_OPPONENT + 1;
+    static final int PLAYER = P_LOOK_BYTES + 1;
     /** Its name, its line over its head (none for a muted one), and its chat line's text, muted or not. */
     static final int PLAYER_REFS = 3;
     /** A player's longs, in {@link #playerLong}: its username's hash, and its {@code Mob.lastMove}. */
@@ -71,7 +75,9 @@ final class FeedTick {
     /** Its chat line this tick ({@link #LINE} and the rest, 0 for none), and whom it is said to, -1 for none. */
     static final int N_LINE = 10;
     static final int N_LINE_TO = 11;
-    static final int NPC = 12;
+    /** Whom it fights, as {@link #P_OPPONENT}. */
+    static final int N_OPPONENT = 12;
+    static final int NPC = 13;
     static final int NPC_REFS = 2;
     /** An NPC's long, in {@link #npcLong}: its {@code Mob.lastMove}. */
     static final int NPC_LONGS = 1;

@@ -1,13 +1,14 @@
 //! `fastrsc.server.net.EngineLink`: one hosted engine's link (docs/hosted-engine.md §2): what its engine says handed
-//! to the worlds it is served, and each world's tick told as it ends. A byte stream feeds it frames
-//! ([`EngineLink::feed`]), an engine in the server's process its messages as values ([`EngineLink::take`]), each on one
-//! thread and handled the same way; it tells the engine through its [`Peer`], which writes each message as a frame or
-//! hands it on. A message that breaks the protocol closes the link, after an ERROR.
+//! to the worlds it is served, and each world's tick told as it ends. A byte stream feeds it the launcher link's wire
+//! with the trusted extension ([`EngineLink::feed`], `fastrsc_engine_link::wire`), an engine in the server's process
+//! its messages as values ([`EngineLink::take`]), each on one thread and handled the same way; it tells the engine
+//! through its [`Peer`], which writes each message on the wire or hands it on. A message that breaks the protocol
+//! closes the link, after an ERROR.
 //! A deliberate deviation (design §2, D-hosted-engine).
 
 use super::bot_notes;
 use super::bot_watch;
-use super::engine_frames::{self as ef, FromServer, Malformed, Reader, ToServer, el};
+use super::engine_frames::{self as ef, FromServer, Malformed, ToServer, el};
 use super::engine_links::{EngineLinks, Status, Wanted};
 use super::engine_world::EngineWorld;
 use std::collections::{HashMap, HashSet};
@@ -72,7 +73,7 @@ impl Programs {
 }
 
 struct Inner {
-    reader: Reader,
+    wire: el::wire::ServerEnd,
     served: HashMap<i32, Arc<EngineWorld>>,
     /// Each world's last join on the link, served or left: COMMANDS of an earlier join, or of one that left (LEFT),
     /// were on their way when it left and are let go.
@@ -104,7 +105,13 @@ impl std::fmt::Display for EngineLink {
 }
 
 impl EngineLink {
-    pub(super) fn new(hub: &Arc<EngineLinks>, peer: Box<dyn Peer>, only: i32, ordinal: i32) -> Arc<EngineLink> {
+    pub(super) fn new(
+        hub: &Arc<EngineLinks>,
+        grant: el::wire::Trusted,
+        peer: Box<dyn Peer>,
+        only: i32,
+        ordinal: i32,
+    ) -> Arc<EngineLink> {
         Arc::new_cyclic(|me| EngineLink {
             me: me.clone(),
             hub: Arc::downgrade(hub),
@@ -112,7 +119,7 @@ impl EngineLink {
             only,
             ordinal,
             inner: Mutex::new(Inner {
-                reader: Reader::new(),
+                wire: el::wire::ServerEnd::new(grant),
                 served: HashMap::new(),
                 joins: HashMap::new(),
                 programs: HashMap::new(),
@@ -151,7 +158,7 @@ impl EngineLink {
         self.closing.load(Ordering::SeqCst)
     }
 
-    /// Bytes as they arrived.
+    /// The wire's bytes as they arrived.
     pub fn feed(&self, b: &[u8]) {
         let error = {
             let mut inner = self.lock();
@@ -159,19 +166,19 @@ impl EngineLink {
                 return;
             }
             let mut frames = Vec::new();
-            inner.reader.feed(b, &mut |f| frames.push(f));
+            let read = inner.wire.feed(b, &mut |kind, body| frames.push((kind, body)));
             let mut error = None;
-            for f in frames {
+            for (kind, body) in frames {
                 if self.closing() {
                     break;
                 }
-                if let Err(e) = self.frame(&mut inner, f.kind, &f.body) {
+                if let Err(e) = self.frame(&mut inner, i32::from(kind), &body) {
                     error = Some(e);
                     break;
                 }
             }
-            if error.is_none() && inner.reader.broken() {
-                error = Some(Malformed("a frame's length out of bounds".to_string()));
+            if error.is_none() {
+                error = read.err();
             }
             error
         };

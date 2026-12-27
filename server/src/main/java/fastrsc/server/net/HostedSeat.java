@@ -250,6 +250,11 @@ final class HostedSeat implements Connection, fastrsc.server.persist.HostedMemor
     }
 
     @Override
+    public boolean trusted() {
+        return true;
+    }
+
+    @Override
     public void closingFor(int code) {
         closingFor = code;
     }

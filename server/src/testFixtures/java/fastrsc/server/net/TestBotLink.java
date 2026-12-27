@@ -51,6 +51,8 @@ public final class TestBotLink implements AutoCloseable {
     private final Set<Integer> open = ConcurrentHashMap.newKeySet();
     /** Each channel's framing, by the version its last OPEN named. */
     private final Map<Integer, fastrsc.server.protocol.Codecs.Framing> framings = new ConcurrentHashMap<>();
+    /** The hosted-family channels, whose DATA is a hosted seat's messages, each read as a frame of its type. */
+    private final Set<Integer> hosted = ConcurrentHashMap.newKeySet();
     private final AtomicInteger batches = new AtomicInteger();
     private final AtomicInteger compressedBytes = new AtomicInteger();
     /** Over a WebSocket: whether the upgrade granted permessage-deflate. */
@@ -102,7 +104,22 @@ public final class TestBotLink implements AutoCloseable {
                 o.flush();
             }
         });
-        l.hello(session, zstdWindowLog, protocol);
+        l.hello(session, zstdWindowLog, protocol, 0);
+        return l;
+    }
+
+    /** As {@link #tcp(int, String, String)}, its HELLO asking for {@code capabilities} too. */
+    public static TestBotLink tcpAsking(int port, String from, String session, int capabilities) throws IOException {
+        Socket s = new Socket(InetAddress.getByName("127.0.0.1"), port, InetAddress.getByName(from), 0);
+        s.setTcpNoDelay(true);
+        OutputStream o = s.getOutputStream();
+        TestBotLink l = new TestBotLink(s, s.getInputStream(), b -> {
+            synchronized (o) {
+                o.write(b);
+                o.flush();
+            }
+        });
+        l.hello(session, 0, BotWire.PROTOCOL, capabilities);
         return l;
     }
 
@@ -129,6 +146,16 @@ public final class TestBotLink implements AutoCloseable {
      * {@code permessage-deflate} as a browser does, and compresses what it sends once the upgrade grants it.
      */
     public static TestBotLink webSocket(int port, String path, String client, String session, int zstdWindowLog) throws Exception {
+        return webSocket(port, path, client, session, zstdWindowLog, 0);
+    }
+
+    /** As {@link #webSocket(int, String, String)}, its HELLO asking for {@code capabilities} too. */
+    public static TestBotLink webSocketAsking(int port, String path, String session, int capabilities) throws Exception {
+        return webSocket(port, path, null, session, 0, capabilities);
+    }
+
+    private static TestBotLink webSocket(int port, String path, String client, String session, int zstdWindowLog, int capabilities)
+            throws Exception {
         WebSocketClient ws = new WebSocketClient(port, false);
         java.util.List<String> head = new java.util.ArrayList<>(java.util.List.of("GET " + path + " HTTP/1.1", "Host: localhost",
                 "Upgrade: websocket", "Connection: Upgrade", "Sec-WebSocket-Key: " + WebSocketClient.key(), "Sec-WebSocket-Version: 13",
@@ -190,7 +217,7 @@ public final class TestBotLink implements AutoCloseable {
             }
         }, counts);
         l.deflate = deflate;
-        l.hello(session, zstdWindowLog, BotWire.PROTOCOL);
+        l.hello(session, zstdWindowLog, BotWire.PROTOCOL, capabilities);
         return l;
     }
 
@@ -209,12 +236,12 @@ public final class TestBotLink implements AutoCloseable {
         return plainMessages.get();
     }
 
-    private void hello(String session, int zstdWindowLog, int protocol) throws IOException {
+    private void hello(String session, int zstdWindowLog, int protocol, int capabilities) throws IOException {
         BotWire.Out body = new BotWire.Out(64).str("test/1").str(session);
         if (zstdWindowLog > 0) {
-            body.uv(BotWire.ZSTD).u8(zstdWindowLog);
+            body.uv(BotWire.ZSTD | capabilities).u8(zstdWindowLog);
         } else {
-            body.uv(0);
+            body.uv(capabilities);
         }
         BotWire.Out o = new BotWire.Out(96);
         o.raw(BotWire.PREAMBLE, 0, 4).u8(protocol);
@@ -241,6 +268,44 @@ public final class TestBotLink implements AutoCloseable {
             o.uv(flags);
         }
         send(BotWire.OPEN, o);
+    }
+
+    /** A hosted-family OPEN (docs/self-hosted-bots.md §3.2): version 20001, its limits the seat's {@code interests}. */
+    public void openHosted(int channel, int world, String username, int interests) throws IOException {
+        openWith(channel, world, HostedFamily.VERSION, username, new byte[] {(byte) (interests >> 8), (byte) interests});
+    }
+
+    /** An OPEN of {@code version} whose limits are {@code limits}, as no client of its own would send them. */
+    public void openWith(int channel, int world, int version, String username, byte[] limits) throws IOException {
+        partial.remove(channel);
+        if (version == HostedFamily.VERSION) {
+            hosted.add(channel);
+        }
+        send(BotWire.OPEN, new BotWire.Out(64).uv(channel).uv(world).uv(version).str(username).i64(0).bytes(limits));
+    }
+
+    /** A hosted seat's message on {@code channel}: its u32 length, its type and its body. */
+    public void message(int channel, int type, byte... body) throws IOException {
+        raw(channel, EngineFrames.frame(type, body));
+    }
+
+    /** {@code b} as {@code channel}'s DATA, whatever it holds. */
+    public void raw(int channel, byte[] b) throws IOException {
+        BotWire.Out o = new BotWire.Out(b.length + 8);
+        o.data(channel, b, 0, b.length);
+        out.write(java.util.Arrays.copyOf(o.array(), o.size()));
+    }
+
+    /** A frame of the link's own of {@code type}, its body {@code body}, whatever it holds. */
+    public void control(int type, byte[] body) throws IOException {
+        BotWire.Out o = new BotWire.Out(body.length + 8);
+        o.frame(BotWire.control(type), new BotWire.Out(body.length + 1).raw(body, 0, body.length));
+        out.write(java.util.Arrays.copyOf(o.array(), o.size()));
+    }
+
+    /** {@code b} on the link as it is. */
+    public void bytes(byte[] b) throws IOException {
+        out.write(b);
     }
 
     public void closeChannel(int channel) throws IOException {
@@ -460,6 +525,22 @@ public final class TestBotLink implements AutoCloseable {
         ByteArrayOutputStream buf = partial.computeIfAbsent(channel, c -> new ByteArrayOutputStream());
         buf.writeBytes(b);
         byte[] all = buf.toByteArray();
+        if (hosted.contains(channel)) {
+            int at = 0;
+            while (all.length - at >= 4) {
+                int n = (all[at] & 0xFF) << 24 | (all[at + 1] & 0xFF) << 16 | (all[at + 2] & 0xFF) << 8 | all[at + 3] & 0xFF;
+                if (all.length - at - 4 < n) {
+                    break;
+                }
+                order.add("DATA " + channel + " " + (all[at + 4] & 0xFF));
+                frames.computeIfAbsent(channel, c -> new LinkedBlockingQueue<>())
+                        .add(new GameFrame(all[at + 4] & 0xFF, java.util.Arrays.copyOfRange(all, at + 5, at + 4 + n)));
+                at += 4 + n;
+            }
+            buf.reset();
+            buf.write(all, at, all.length - at);
+            return;
+        }
         fastrsc.server.protocol.Codecs.Framing framing = framings.getOrDefault(channel, fastrsc.server.protocol.Codecs.Framing.CUSTOM);
         int at = 0;
         while (all.length - at >= 2) {
@@ -504,7 +585,9 @@ public final class TestBotLink implements AutoCloseable {
             while (!ended) {
                 Thread.sleep(1000);
                 for (int c : open) {
-                    if (framings.getOrDefault(c, fastrsc.server.protocol.Codecs.Framing.CUSTOM) == fastrsc.server.protocol.Codecs.Framing.CUSTOM) {
+                    if (hosted.contains(c)) {
+                        message(c, HostedFamily.COMMAND, (byte) fastrsc.server.protocol.HostedDecoder.HEARTBEAT);
+                    } else if (framings.getOrDefault(c, fastrsc.server.protocol.Codecs.Framing.CUSTOM) == fastrsc.server.protocol.Codecs.Framing.CUSTOM) {
                         packet(c, 67);
                     }
                 }

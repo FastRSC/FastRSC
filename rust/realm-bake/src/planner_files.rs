@@ -63,7 +63,7 @@ pub fn overlay_from(sector: impl Fn(i32, i32, i32) -> io::Result<Option<Box<RawS
     Ok(out)
 }
 
-/// The sites a player can act on, a line each (the walker's `Site::parse_list`): each scenery, `scenery id x y dir`,
+/// The sites a player can act on, a line each (the walker's `sites::parse_list`): each scenery, `scenery id x y dir`,
 /// and each wall where the world keeps it ([`ruler_world::registered`]), `wall id x y dir`, whose def has a first action
 /// other than walking there or a second other than examining it, the menu the client offers; and each wall def of that
 /// menu, `walldef id`, which a wall the world puts in a placed one's place (a door opened or shut) may be.

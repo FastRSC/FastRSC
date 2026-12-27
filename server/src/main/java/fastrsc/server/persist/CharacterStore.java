@@ -65,17 +65,6 @@ public interface CharacterStore extends AutoCloseable {
     }
 
     /**
-     * The friends, ignores and four stored privacy settings (chat, private, trade, duel) of the character {@code id}
-     * replaced with these, the rest of its row left as stored; the privacy settings of the account's characters in the
-     * other realms with them. A store that keeps none apart writes them with the next save.
-     */
-    @CheckResult
-    default CompletableFuture<Void> saveSocials(long id, java.util.List<CharacterRow.Friend> friends,
-            java.util.List<CharacterRow.Ignore> ignores, int[] privacy) {
-        return CompletableFuture.completedFuture(null);
-    }
-
-    /**
      * The session claim (design §8), once {@code loaded}'s password has checked: the character as stored when the
      * claim took hold, which the login goes on with, or empty while a claim of the identity is pending or joined on this
      * world, or held by any other ("already logged in"), deliberate deviations (design §2, U1, U2). A session this world
@@ -292,11 +281,20 @@ public interface CharacterStore extends AutoCloseable {
 
     /**
      * What a login token whose SHA-256 is {@code token} opens now, {@code NONE} once revoked or lapsed: a bot link's
-     * session (docs/bot-transport.md §12.2). A store that keeps no tokens finds none.
+     * session (docs/bot-transport.md §12.2), and its user's number. A store that keeps no tokens finds none.
      */
     @CheckResult
-    default CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] token) {
-        return CompletableFuture.completedFuture(fastrsc.server.login.SessionTokens.Kind.NONE);
+    default CompletableFuture<fastrsc.server.login.SessionTokens.Opens> tokenKind(byte[] token) {
+        return CompletableFuture.completedFuture(fastrsc.server.login.SessionTokens.Opens.of(fastrsc.server.login.SessionTokens.Kind.NONE));
+    }
+
+    /**
+     * Keeps {@code token} as a session token of {@code username}'s user, for every realm and bound to no website session,
+     * opening a link and a login for {@code unusedMs} from now and {@code idleMs} after each use: a host's, under the test
+     * capability. False for no such account.
+     */
+    default CompletableFuture<Boolean> keepLinkToken(String username, String token, long unusedMs, long idleMs) {
+        return CompletableFuture.completedFuture(false);
     }
 
     /**

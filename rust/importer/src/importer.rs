@@ -1082,6 +1082,7 @@ fn translate(
         account_banned: 0,
         user_flags: fastrsc_server::persist::UserFlags::NONE,
         recovery_change_set: 0,
+        socials: Default::default(),
     };
     Ok(Translated { row, leftovers })
 }

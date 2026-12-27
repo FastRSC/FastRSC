@@ -2,15 +2,15 @@
 
 #![allow(dead_code)]
 
-use fastrsc_bot_transport::session::Kind;
+use fastrsc_bot_transport::session::{Kind, Opens};
 use fastrsc_bot_transport::wire::{self, Frame, Out};
-use fastrsc_bot_transport::{BotChannel, BotLink, BotSettings, Carrier, Hooks, Pipe, World};
+use fastrsc_bot_transport::{BotChannel, BotLink, BotSettings, Carrier, Fed, Hooks, Pipe, World};
 use fastrsc_net::event::Connection;
 use std::collections::VecDeque;
 use std::io;
 use std::net::IpAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 /// A session token of a login token's shape, for a transport whose hooks take every one.
@@ -51,8 +51,10 @@ impl Hooks for TestHooks {
         (self.reattach)(c, done);
     }
 
-    fn token_kind(&self, _hash: &[u8], then: Box<dyn FnOnce(Result<Kind, String>) + Send>) {
-        then(Ok(Kind::Session));
+    /// Every token a session's, its user numbered by its digest's first bytes: a token a user.
+    fn token_kind(&self, hash: &[u8], then: Box<dyn FnOnce(Result<Opens, String>) + Send>) {
+        let user = i64::from_be_bytes(hash[..8].try_into().expect("a digest's 32 bytes")) & i64::MAX;
+        then(Ok(Opens { kind: Kind::Session, user }));
     }
 
     /// No player to ask: the connection closed.
@@ -66,6 +68,10 @@ impl Hooks for TestHooks {
 
     fn client_version(&self) -> i32 {
         10009
+    }
+
+    fn idle_ms(&self) -> i32 {
+        300_000
     }
 
     fn map_limits(&self) -> Vec<u8> {
@@ -204,17 +210,14 @@ impl<T> Queue<T> {
     }
 }
 
-/// One link's pipe: what the test hands it to read, an empty piece its end, and each write the link made, one for
-/// each flush. `idle` counts the times its reader found nothing to read.
+/// One link's pipe: what the test hands it to read, handed to the link, and each write the link made.
 #[derive(Default)]
 pub struct FakePipe {
-    pub to_read: Queue<Vec<u8>>,
     pub writes: Queue<Vec<u8>>,
-    writing: Mutex<Vec<u8>>,
-    cur: Mutex<(Vec<u8>, usize)>,
+    to: Mutex<Option<Weak<dyn Fed>>>,
+    /// What was sent before the link started, an empty piece its end.
+    early: Mutex<Vec<Vec<u8>>>,
     pub closed: AtomicBool,
-    idle: Mutex<u32>,
-    idled: Condvar,
 }
 
 impl FakePipe {
@@ -230,29 +233,34 @@ impl FakePipe {
         self.writes.poll_within(Duration::from_secs(5)).expect("a write in time")
     }
 
-    pub fn drain_idle(&self) {
-        *self.idle.lock().unwrap() = 0;
+    fn link(&self) -> Option<Arc<dyn Fed>> {
+        self.to.lock().unwrap().as_ref().and_then(Weak::upgrade)
     }
 
-    /// Whether the reader came to wait for more within `within`.
-    pub fn await_idle(&self, within: Duration) -> bool {
-        let deadline = Instant::now() + within;
-        let mut idle = self.idle.lock().unwrap();
-        while *idle == 0 {
-            let now = Instant::now();
-            if now >= deadline {
-                return false;
+    /// Hands `b` to the link, an empty piece the stream's end, not waiting for it to be read.
+    pub fn send(&self, b: Vec<u8>) {
+        match self.link() {
+            Some(l) if b.is_empty() => l.input_ended(),
+            Some(l) => {
+                l.input(&b);
             }
-            idle = self.idled.wait_timeout(idle, deadline - now).unwrap().0;
+            None => self.early.lock().unwrap().push(b),
         }
-        *idle -= 1;
-        true
     }
 
-    /// Hands `b` to the reader; true once it has read it all and asks for more.
+    /// The stream's end.
+    pub fn end(&self) {
+        self.send(Vec::new());
+    }
+
+    /// Whether the link had read all it was handed within `within`.
+    pub fn await_idle(&self, within: Duration) -> bool {
+        until(within, || self.link().is_none_or(|l| l.idle()))
+    }
+
+    /// Hands `b` to the link; true once it has read it all.
     pub fn feed(&self, b: Vec<u8>) -> bool {
-        self.drain_idle();
-        self.to_read.add(b);
+        self.send(b);
         self.await_idle(Duration::from_secs(10))
     }
 }
@@ -261,43 +269,21 @@ impl FakePipe {
 pub struct Piped(pub Arc<FakePipe>);
 
 impl Pipe for Piped {
-    fn read(&self, buf: &mut [u8]) -> io::Result<usize> {
-        let p = &self.0;
-        let mut cur = p.cur.lock().unwrap();
-        while cur.1 >= cur.0.len() {
-            let next = match p.to_read.poll() {
-                Some(next) => next,
-                None => {
-                    *p.idle.lock().unwrap() += 1;
-                    p.idled.notify_all();
-                    p.to_read.take()
-                }
-            };
-            *cur = (next, 0);
-            if cur.0.is_empty() {
-                return Ok(0);
-            }
+    fn start(&self, to: Weak<dyn Fed>) {
+        *self.0.to.lock().unwrap() = Some(to);
+        for b in std::mem::take(&mut *self.0.early.lock().unwrap()) {
+            self.0.send(b);
         }
-        let n = buf.len().min(cur.0.len() - cur.1);
-        buf[..n].copy_from_slice(&cur.0[cur.1..cur.1 + n]);
-        cur.1 += n;
-        Ok(n)
     }
 
     fn write(&self, b: &[u8]) -> io::Result<()> {
-        self.0.writing.lock().unwrap().extend_from_slice(b);
-        Ok(())
-    }
-
-    fn flush(&self) -> io::Result<()> {
-        let written = std::mem::take(&mut *self.0.writing.lock().unwrap());
-        self.0.writes.add(written);
+        self.0.writes.add(b.to_vec());
         Ok(())
     }
 
     fn close(&self) {
         self.0.closed.store(true, Ordering::SeqCst);
-        self.0.to_read.add(Vec::new());
+        self.0.end();
     }
 }
 

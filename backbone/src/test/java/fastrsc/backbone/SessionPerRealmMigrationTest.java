@@ -68,6 +68,9 @@ class SessionPerRealmMigrationTest {
             assertEquals("1 2 1 0|1 2 1 0|1 2 1 0|1 2 1 0|0 0 2 0", Pg.text(url, "SELECT string_agg(c.block_chat || ' ' || c.block_private"
                     + " || ' ' || c.block_trade || ' ' || c.block_duel, '|' ORDER BY a.username <> 'One' DESC, c.id) FROM characters c"
                     + " JOIN accounts a ON a.id = c.account_id"), "Kimchi's privacy settings in every realm");
+            assertEquals("1 2 1 0|1 2 1 0|0 0 2 0", Pg.text(url, "SELECT string_agg(block_chat || ' ' || block_private || ' '"
+                    + " || block_trade || ' ' || block_duel, '|' ORDER BY username <> 'One' DESC, id) FROM accounts"),
+                    "the account's, which V45 takes from its characters");
             assertEquals("true", Pg.text(url, "SELECT online_admits(a.id, r.id, 30)::text FROM accounts a, realms r WHERE a.username = 'Held'"
                     + " AND r.name = 'kimchi'"));
             assertEquals("300 1", Pg.text(url, "SELECT p.default_online_limit || ' ' || u.online_limit FROM signup_policy p, users u"

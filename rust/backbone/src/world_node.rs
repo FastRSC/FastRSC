@@ -47,6 +47,8 @@ pub struct Metrics {
     /// `fastrsc_bus_lag_messages` and `fastrsc_bus_lag_seconds`, at the last heartbeat.
     pub bus_lag_messages: i64,
     pub bus_lag_seconds: f64,
+    /// `fastrsc_bus_backlog_bytes`: what the world has posted that its bus writer has not written ([`Endpoint::backlog`]).
+    pub bus_backlog_bytes: usize,
 }
 
 /// What runs after each beat.
@@ -618,6 +620,7 @@ fn metrics(state: &State, endpoint: &dyn Endpoint) -> Metrics {
         worlds_reaped_total: state.reaped_total.load(Ordering::SeqCst),
         bus_lag_messages: state.bus_lag_messages.load(Ordering::SeqCst),
         bus_lag_seconds: *lock(&state.bus_lag_seconds),
+        bus_backlog_bytes: endpoint.backlog(),
     }
 }
 
@@ -672,6 +675,12 @@ impl Source for NodeSource {
             "How long the oldest of them had waited, at its last heartbeat.",
             l,
             m.bus_lag_seconds,
+        );
+        out.gauge(
+            "fastrsc_bus_backlog_bytes",
+            "Bytes the world has posted to the bus that its writer has not written yet.",
+            l,
+            m.bus_backlog_bytes as f64,
         );
     }
 }

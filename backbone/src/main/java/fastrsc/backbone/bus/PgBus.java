@@ -190,7 +190,9 @@ public final class PgBus implements Endpoint.Bus {
     }
 
     /**
-     * Prunes every message posted longer than {@code keep} ago. A reader still behind them starts over from a snapshot.
+     * Prunes every message posted longer than {@code keep} ago, but a change to a name's socials that its account's stored
+     * ones do not hold, which a login of the name makes on top of them:
+     * a deliberate deviation (design §2, D-socials-every-realm). A reader still behind them starts over from a snapshot.
      *
      * @return the messages pruned
      */
@@ -208,7 +210,9 @@ public final class PgBus implements Endpoint.Bus {
             return 0;
         }
         int n;
-        try (PreparedStatement p = c.prepareStatement("DELETE FROM bus_messages WHERE id <= ?")) {
+        try (PreparedStatement p = c.prepareStatement("DELETE FROM bus_messages m WHERE m.id <= ? AND NOT (m.kind = 15 AND EXISTS"
+                + " (SELECT 1 FROM accounts a WHERE a.username_hash = ('x' || encode(substring(m.body FROM 1 FOR 8), 'hex'))::bit(64)::bigint"
+                + " AND a.socials_version < m.id))")) {
             p.setLong(1, cut);
             n = p.executeUpdate();
         }

@@ -21,7 +21,7 @@ use crate::player::word_filter::WordFilter;
 use backbone::{Backbone, LocalBackbone};
 use fastrsc_world::config::ServerConfig;
 use friend_index::FriendIndex;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 
 /// What the socials keep for a world.
 pub struct Social {
@@ -44,27 +44,39 @@ pub struct Social {
     pub baby_mode_level_threshold: Option<i32>,
     pub global_message_cooldown: Option<i32>,
     pub global_message_total_level_req: Option<i32>,
-    /// `GameWorld.saveSocials`: a player's friends, ignores and privacy settings written at once; none writes them
-    /// with the player's next save.
-    pub save_socials: Option<SaveSocials>,
-    /// The socials a server's `save_socials` took, each as it stood then, for the logins to hand the store before
-    /// any save asked after it.
-    pub socials_to_save: Vec<SocialsSave>,
+    /// The logins of a name here, by the name's hash: the changes to its socials this world reads before it joins
+    /// ([`Keeping`]). A deliberate deviation (design §2, D-socials-every-realm).
+    pub keeping: HashMap<i64, Keeping>,
+    /// How many sessions this world has numbered for the changes they make to their socials.
+    pub sessions: i64,
     /// `Packets.clans`: the clans as this world's players hold them.
     pub clans: crate::player::clans::Clans,
 }
 
-/// A player's friends, ignores and four stored privacy settings as they stood when they were to be written.
-pub struct SocialsSave {
-    pub player: PlayerId,
-    pub id: i64,
-    pub friends: Vec<crate::persist::Friend>,
-    pub ignores: Vec<crate::persist::Ignore>,
-    pub privacy: [i32; 4],
+/// A login of a name on this world, from before its claim reads the name's socials until it joins: every change to them
+/// this world applies meanwhile, with its place on the bus. The claim reads the stored ones with every change after
+/// them on the bus up to its head; the player makes the kept ones past that once it has joined.
+/// A deliberate deviation (design §2, D-socials-every-realm).
+#[derive(Clone, Debug, Default)]
+pub struct Keeping {
+    /// When the login's claim was asked, wall time in ms: one that has not joined past [`KEEPING_MS`] is let go.
+    pub since_ms: i64,
+    pub changes: Vec<(i64, notice::SocialChange)>,
 }
 
-/// A player's socials written at once.
-pub type SaveSocials = Box<dyn FnMut(&mut GameWorld, PlayerId)>;
+/// A player's friends, ignores and four stored privacy settings as the bus orders the changes to them, beside the lists
+/// the player plays with, which make its own changes at once: what its saves store, each of its own changes made once
+/// the bus hands it back, in the bus's order with every other session's.
+/// A deliberate deviation (design §2, D-socials-every-realm).
+#[derive(Clone, Debug)]
+pub struct Ordered {
+    pub socials: crate::persist::socials::Socials,
+    /// The place on the bus of the last change they hold: every change of the name up to it and none after.
+    pub at: i64,
+}
+
+/// How long a login's kept changes wait for its join: past the client's socket timeout, that login is not coming.
+pub const KEEPING_MS: i64 = 60_000;
 
 /// `GameLogWriter`: where a world's game log rows go.
 pub trait GameLogs {
@@ -132,8 +144,8 @@ impl Default for Social {
             baby_mode_level_threshold: None,
             global_message_cooldown: None,
             global_message_total_level_req: None,
-            save_socials: None,
-            socials_to_save: Vec::new(),
+            keeping: HashMap::new(),
+            sessions: 0,
             clans: crate::player::clans::Clans::default(),
         }
     }

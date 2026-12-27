@@ -65,10 +65,10 @@ class HostedMemoryEditTest {
 
         public void log(String line) {}
     });
-    private final EngineFrames.Reader reader = new EngineFrames.Reader();
-    private final EngineLink link = hub.open(new EngineLink.Peer() {
-        public void write(byte[] frame) {
-            reader.feed(frame, 0, frame.length, sent::add);
+    private final HostedWire.EngineEnd engine = new HostedWire.EngineEnd();
+    private final EngineLink link = hub.open(HostedWire.Trusted.grant(), new EngineLink.Peer() {
+        public void write(byte[] bytes) {
+            engine.feed(bytes, 0, bytes.length, sent::add);
         }
 
         public void close() {}
@@ -126,7 +126,7 @@ class HostedMemoryEditTest {
     }
 
     private void feed(int type, EngineFrames.Out body) {
-        byte[] f = EngineFrames.frame(type, body.toByteArray());
+        byte[] f = engine.write(EngineFrames.frame(type, body.toByteArray()));
         link.feed(f, 0, f.length);
     }
 

@@ -89,6 +89,23 @@ public final class SessionTokenRows {
     }
 
     /**
+     * Keeps {@code token} as a session token of {@code username}'s user, for every realm and bound to no website session,
+     * opening a link and a login for {@code unusedMs} from now and {@code idleMs} after each use: a host's, under the test
+     * capability. False for no such account.
+     */
+    public static boolean keepLink(Connection c, String username, String token, long unusedMs, long idleMs) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO session_tokens (token_hash, kind, account_id, user_id,"
+                + " created_ms, expires_ms, idle_ms) SELECT ?, 'browser', a.id, a.user_id, n.ms, n.ms + ?, ? FROM accounts a, "
+                + ONE_NOW + " WHERE lower(a.username) = lower(?)")) {
+            p.setBytes(1, SessionTokens.digest(token));
+            p.setLong(2, unusedMs);
+            p.setLong(3, idleMs);
+            p.setString(4, username);
+            return p.executeUpdate() == 1;
+        }
+    }
+
+    /**
      * A new login token of account {@code account} of user {@code user}, for every realm and bound to no website session,
      * opening a login for {@code unusedMs} from now and {@code idleMs} after each use; its text. The operator's, for bots
      * that open their channels with a token (docs/bot-transport.md §4) until the launcher's sign-in mints them: of the
@@ -241,14 +258,18 @@ public final class SessionTokenRows {
      * session in use never lapses, {@link #IN_USE}, even where a world out of reach of {@link #keepOpen} for a while left
      * its expiry past, so its links' players are not logged out for it); {@code BROWSER} for a browser token the website
      * minted for one of its sessions ({@link #mintBrowser}); else {@code SESSION}, a launcher's or a runner's sign-in, or a
-     * token the operator minted ({@link #mintFor}).
+     * token the operator minted ({@link #mintFor}). With its user's number, 0 for nothing.
      */
-    public static SessionTokens.Kind kind(Connection c, byte[] hash) throws SQLException {
-        try (PreparedStatement p = c.prepareStatement("SELECT t.kind = 'browser' AND t.website_session IS NOT NULL FROM session_tokens t"
-                + " WHERE t.token_hash = ? AND t.kind <> 'hosted' AND (t.expires_ms > " + NOW_MS + " OR " + IN_USE + ")")) {
+    public static SessionTokens.Opens kind(Connection c, byte[] hash) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT t.kind = 'browser' AND t.website_session IS NOT NULL, coalesce(t.user_id, 0)"
+                + " FROM session_tokens t WHERE t.token_hash = ? AND t.kind <> 'hosted' AND (t.expires_ms > " + NOW_MS + " OR " + IN_USE
+                + ")")) {
             p.setBytes(1, hash);
             try (java.sql.ResultSet rs = p.executeQuery()) {
-                return !rs.next() ? SessionTokens.Kind.NONE : rs.getBoolean(1) ? SessionTokens.Kind.BROWSER : SessionTokens.Kind.SESSION;
+                if (!rs.next()) {
+                    return SessionTokens.Opens.of(SessionTokens.Kind.NONE);
+                }
+                return new SessionTokens.Opens(rs.getBoolean(1) ? SessionTokens.Kind.BROWSER : SessionTokens.Kind.SESSION, rs.getLong(2));
             }
         }
     }

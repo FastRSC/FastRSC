@@ -178,6 +178,19 @@ public final class Embedded implements AutoCloseable {
     }
 
     /**
+     * The engine's {@code frame} (docs/hosted-engine.md §2) on link {@code ordinal}'s wire, for a host that plays the
+     * engine to write ({@link #engineWrite}): the link's engine end keeps the wire's state.
+     */
+    public byte[] engineEncode(int ordinal, byte[] frame) {
+        return server.engineEncode(ordinal, frame);
+    }
+
+    /** What the world wrote on link {@code ordinal}'s wire ({@link #engineRead}) as the frames it carries, one after another. */
+    public byte[] engineDecode(int ordinal, byte[] bytes) {
+        return server.engineDecode(ordinal, bytes);
+    }
+
+    /**
      * The relabel replay's link (docs/hosted-engine.md §4): as {@link #engineOpen}, taking no accept ordinal; its negative
      * number. A deliberate deviation (design §2, D-hosted-engine).
      */
@@ -221,6 +234,39 @@ public final class Embedded implements AutoCloseable {
     /** What {@link #engineFeedDump} kept since the last call ({@code GameServer.engineFeedRead}). */
     public byte[] engineFeedRead() {
         return server.engineFeedRead();
+    }
+
+    /**
+     * Opens a launcher link to this JVM in memory (bot-transport §6.5): its accept ordinal, which {@link #linkWrite},
+     * {@link #linkRead}, {@link #linkClose} and {@link #linkFences} take.
+     */
+    public int linkOpen() {
+        return server.linkOpen();
+    }
+
+    /** The client's {@code bytes} on link {@code ordinal}, handed to the world before this returns. */
+    public void linkWrite(int ordinal, byte[] bytes) {
+        server.linkWrite(ordinal, bytes);
+    }
+
+    /** What the server wrote on link {@code ordinal} since the last call; null once it ended and all was read. */
+    public byte[] linkRead(int ordinal) {
+        return server.linkRead(ordinal);
+    }
+
+    /** The client closes link {@code ordinal}. */
+    public void linkClose(int ordinal) {
+        server.linkClose(ordinal);
+    }
+
+    /** Link {@code ordinal}'s fences of the last finished tick, as {@link #fences} gives a connection's. */
+    public long[] linkFences(int ordinal) {
+        return server.linkFences(ordinal);
+    }
+
+    /** Keeps {@code token} as a launcher's session token of {@code username}'s user: false for no such account. */
+    public boolean linkToken(String username, String token) throws TimeoutException {
+        return server.linkToken(username, token);
     }
 
     /** Keeps {@code token} as a hosted bot's token for {@code username}'s character: false for no such account. */

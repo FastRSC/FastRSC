@@ -12,7 +12,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.Consumer;
 
 /**
- * The hosted engine's links on a Unix domain socket ({@code hosted_engine_socket}, docs/hosted-engine.md §1): a link a
+ * The hosted engine's links on a Unix domain socket ({@code hosted_engine_socket}, docs/hosted-engine.md §1), the trusted
+ * acceptor: each link speaks the launcher link's wire with the trusted extension ({@link HostedWire}), a link a
  * connection, taken only from a process of the JVM's own user ({@code SO_PEERCRED}). Each link has a reader thread that
  * feeds it and a writer thread that drains what it is sent, so the game thread never waits on the engine; a link with more
  * than {@link #MAX_QUEUED} bytes waiting is closed. A deliberate deviation (design §2, D-hosted-engine).
@@ -26,17 +27,25 @@ public final class EngineSocket implements AutoCloseable {
     private final ServerSocketChannel server;
     private final Path path;
     private final Consumer<String> log;
+    /** The user whose processes alone it takes links from. */
+    private final String owner;
     private volatile boolean closed;
 
-    private EngineSocket(EngineLinks hub, ServerSocketChannel server, Path path, Consumer<String> log) {
+    private EngineSocket(EngineLinks hub, ServerSocketChannel server, Path path, Consumer<String> log, String owner) {
         this.hub = hub;
         this.server = server;
         this.path = path;
         this.log = log;
+        this.owner = owner;
     }
 
-    /** Listens at {@code path}, a socket a stopped JVM left there taken over. */
+    /** Listens at {@code path}, a socket a stopped JVM left there taken over, for the JVM's own user's processes. */
     public static EngineSocket listen(EngineLinks hub, Path path, Consumer<String> log) throws IOException {
+        return listen(hub, path, log, System.getProperty("user.name"));
+    }
+
+    /** Listens at {@code path} for {@code owner}'s processes alone. */
+    static EngineSocket listen(EngineLinks hub, Path path, Consumer<String> log, String owner) throws IOException {
         if (Files.exists(path) && !Files.isDirectory(path)) {
             boolean live;
             try (SocketChannel probe = SocketChannel.open(StandardProtocolFamily.UNIX)) {
@@ -51,13 +60,13 @@ public final class EngineSocket implements AutoCloseable {
         }
         ServerSocketChannel server = ServerSocketChannel.open(StandardProtocolFamily.UNIX);
         server.bind(UnixDomainSocketAddress.of(path));
-        EngineSocket s = new EngineSocket(hub, server, path, log);
+        EngineSocket s = new EngineSocket(hub, server, path, log, owner);
         Thread.ofPlatform().daemon().name("hosted engine accept").start(s::accept);
         return s;
     }
 
     private void accept() {
-        String me = System.getProperty("user.name");
+        String me = owner;
         while (!closed) {
             SocketChannel ch;
             try {
@@ -81,7 +90,7 @@ public final class EngineSocket implements AutoCloseable {
                 continue;
             }
             Writer w = new Writer(ch);
-            EngineLink link = hub.open(w, -1, -1);
+            EngineLink link = hub.open(HostedWire.Trusted.grant(), w, -1, -1);
             w.link = link;
             log.accept(link + " opened");
             Thread.ofPlatform().daemon().name(link + " writer").start(w::run);
@@ -110,7 +119,7 @@ public final class EngineSocket implements AutoCloseable {
         closeQuietly(ch);
     }
 
-    /** A link's frames, written in order on a thread of their own. */
+    /** A link's bytes, written in order on a thread of their own. */
     private final class Writer implements EngineLink.Peer {
         private static final byte[] END = new byte[0];
         private final SocketChannel ch;
@@ -123,14 +132,14 @@ public final class EngineSocket implements AutoCloseable {
         }
 
         @Override
-        public void write(byte[] frame) {
-            if (queued.addAndGet(frame.length) > MAX_QUEUED) {
+        public void write(byte[] bytes) {
+            if (queued.addAndGet(bytes.length) > MAX_QUEUED) {
                 log.accept(link + " has more than " + MAX_QUEUED + " B waiting: closing it");
                 queue.add(END);
                 closeQuietly(ch);
                 return;
             }
-            queue.add(frame);
+            queue.add(bytes);
         }
 
         @Override

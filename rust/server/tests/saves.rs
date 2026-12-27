@@ -864,3 +864,165 @@ fn a_save_refused_as_its_session_lost_logs_the_player_out_unsaved() {
     }
     assert_eq!(store.asked.lock().unwrap().len(), 2, "{:?}", store.asked.lock().unwrap());
 }
+
+/// A store that keeps each character's ignores as its last save's row left them, and counts the writes of a character
+/// other than its saves.
+#[derive(Default)]
+struct Socials {
+    rows: fastrsc_server::persist::memory::MemoryStore,
+    /// Each write of a character but a save: the character's id.
+    alone: Mutex<Vec<i64>>,
+    /// Each save: the character's id, and whether it released the session.
+    saves: Mutex<Vec<(i64, bool)>>,
+    /// Each character's ignored hashes as stored, in the list's order.
+    stored: Mutex<BTreeMap<i64, Vec<i64>>>,
+}
+
+impl Socials {
+    fn alone(&self) -> usize {
+        self.alone.lock().unwrap().len()
+    }
+
+    fn stored(&self, id: i64) -> Vec<i64> {
+        self.stored.lock().unwrap().get(&id).cloned().unwrap_or_default()
+    }
+
+    fn row(&self, row: &RowRef, release: bool) -> Completion<()> {
+        self.saves.lock().unwrap().push((row.id, release));
+        self.stored.lock().unwrap().insert(row.id, row.ignores.iter().map(|i| i.hash).collect());
+        Completion::done(())
+    }
+}
+
+impl CharacterStore for Socials {
+    fn load(&self, username: &str) -> Completion<Option<RowRef>> {
+        self.rows.load(username)
+    }
+
+    fn create(&self, n: NewCharacter) -> Completion<RowRef> {
+        self.rows.create(n)
+    }
+
+    fn registered_since(&self, ip: &str, since_sec: i64) -> Completion<i32> {
+        self.rows.registered_since(ip, since_sec)
+    }
+
+    fn usernames(&self) -> Completion<Vec<String>> {
+        self.rows.usernames()
+    }
+
+    fn accounts(&self) -> Completion<Vec<Account>> {
+        self.rows.accounts()
+    }
+
+    fn save(&self, row: RowRef) -> Completion<()> {
+        self.row(&row, false)
+    }
+
+    fn save_and_release(&self, row: RowRef) -> Completion<()> {
+        self.row(&row, true)
+    }
+
+    fn save_max_skill(&self, id: i64, _skill: i32, _max: i32) -> Completion<()> {
+        self.alone.lock().unwrap().push(id);
+        Completion::done(())
+    }
+
+    fn save_cache(&self, id: i64, _cache: fastrsc_server::persist::CacheMap) -> Completion<()> {
+        self.alone.lock().unwrap().push(id);
+        Completion::done(())
+    }
+
+    fn close(&self) {}
+}
+
+/// `p`'s ignore packets as its client sends them: `+name` a delayed ignore (194), `-name` a removal (241).
+fn ignores(server: &mut GameServer, p: PlayerId, ops: &[&str]) {
+    use fastrsc_server::protocol::inbound::Op;
+    for op in ops {
+        let (kind, name) = match op.split_at(1) {
+            ("+", name) => (Op::SocialAddDelayedIgnore, name),
+            ("-", name) => (Op::SocialRemoveIgnore, name),
+            _ => panic!("not an ignore op: {op}"),
+        };
+        let mut seams = fastrsc_server::player::packets::NotBuilt;
+        let mut cx = fastrsc_server::player::packets::Cx { packets: &server.packets, seams: &mut seams };
+        fastrsc_server::player::friends::handle(&mut server.world, p, kind, name, &mut cx).expect("the packet");
+    }
+}
+
+fn pass(server: &mut GameServer) {
+    server.logins_continue(|logins, cx| logins.run_between_ticks(cx)).expect("the pass");
+}
+
+fn listed(server: &GameServer, p: PlayerId) -> Vec<i64> {
+    server.world.player(p).ignores.iter().copied().collect()
+}
+
+/// A player spamming its ignore list, as the load test's stressor does, 50 packets a tick for 40 ticks: nothing of it
+/// is written until a save, which stores the list as it stands.
+/// A deliberate deviation (design §2, D-socials-every-realm).
+#[test]
+fn socials_spam_is_written_by_the_saves_alone() {
+    let lines: Lines = Arc::default();
+    let store = Arc::new(Socials::default());
+    let Some(mut server) = boot_on(store.clone(), &lines) else { return };
+    let alice = admitted(&mut server, "alice", 0);
+    let id = server.world.player(alice).database_id();
+    let holds = server.world.player_holds(alice);
+    let mut sent = 0;
+    for _ in 0..40 {
+        // Each name but the tick's last two taken off again at once: the list grows by two a tick.
+        let ops: Vec<String> = (0..50)
+            .map(|k| {
+                if k % 2 == 1 && k < 48 {
+                    return format!("-zq{sent}");
+                }
+                sent += 1;
+                format!("+zq{sent}")
+            })
+            .collect();
+        ignores(&mut server, alice, &ops.iter().map(String::as_str).collect::<Vec<_>>());
+        pass(&mut server);
+    }
+    assert_eq!(store.alone(), 0, "nothing of alice written but by a save");
+    assert!(store.saves.lock().unwrap().is_empty(), "no save asked");
+    let waiting = fastrsc_server::player::friends::kept_delayed_ignores(server.world.player(alice))
+        .map_or(0, |kept| kept.split(';').count() as u32);
+    assert_eq!(server.world.player_holds(alice), holds + waiting, "nothing written holds alice");
+
+    fastrsc_server::login::saves::queue_save(&mut server.world, alice, false);
+    pass(&mut server);
+    assert_eq!(store.saves.lock().unwrap().as_slice(), &[(id, false)], "the save");
+    assert_eq!(store.stored(id), listed(&server, alice), "the save's row has the list as it stands");
+    assert_eq!(store.alone(), 0);
+}
+
+/// Changes to the socials after the last save when the player logs out: the logout's final save stores the lists as
+/// they are then, and nothing is written of them alone. A deliberate deviation (design §2, D-socials-every-realm).
+#[test]
+fn the_logouts_save_stores_the_socials_as_they_stand() {
+    let lines: Lines = Arc::default();
+    let store = Arc::new(Socials::default());
+    let Some(mut server) = boot_on(store.clone(), &lines) else { return };
+    let alice = admitted(&mut server, "alice", 0);
+    let id = server.world.player(alice).database_id();
+    ignores(&mut server, alice, &["+first", "+second"]);
+    fastrsc_server::login::saves::queue_save(&mut server.world, alice, false);
+    pass(&mut server);
+    assert_eq!(store.stored(id), listed(&server, alice));
+
+    ignores(&mut server, alice, &["+third", "-first", "+fourth", "-fourth"]);
+    pass(&mut server);
+    let list = listed(&server, alice);
+    assert_ne!(store.stored(id), list, "the change waits for a save");
+    fastrsc_server::login::saves::queue_save(&mut server.world, alice, true);
+    pass(&mut server);
+    assert_eq!(*store.saves.lock().unwrap().last().unwrap(), (id, true), "the logout's final save");
+    assert_eq!(store.stored(id), list, "the final save's row has the lists as they stood");
+    for _ in 0..4 {
+        pass(&mut server);
+    }
+    assert_eq!(store.alone(), 0, "nothing written alone");
+    assert!(!server.world.player(alice).membership.in_world(), "alice left");
+}

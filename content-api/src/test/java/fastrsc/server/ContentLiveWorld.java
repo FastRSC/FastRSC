@@ -46,6 +46,8 @@ public final class ContentLiveWorld implements AutoCloseable {
 
     private static final String PASSWORD = "password1";
     private static final int CUSTOM_CLIENT = 10010;
+    /** The highest NPC id the late authentic clients hold, the limit {@link #loginFrame} declares on an authentic world. */
+    private static final int AUTHENTIC_MAX_NPC_ID = 793;
 
     /** A character to make before the boot: its name, group, tile, and the address it was made and last logged in from. */
     public record Character(String name, int group, int x, int y, String ip) {
@@ -84,6 +86,8 @@ public final class ContentLiveWorld implements AutoCloseable {
     private final PrintStream savedErr;
     private final ByteArrayOutputStream err;
     private final Database.Config database;
+    /** The highest NPC id this world's clients declare: a client of a world with custom NPCs holds them (design §2, U260). */
+    private final int maxNpcId;
 
     private ContentLiveWorld(GameServer server, RsaKeys keys, PrintStream savedErr, ByteArrayOutputStream err, Database.Config database) {
         this.server = server;
@@ -91,6 +95,7 @@ public final class ContentLiveWorld implements AutoCloseable {
         this.savedErr = savedErr;
         this.err = err;
         this.database = database;
+        this.maxNpcId = Math.max(AUTHENTIC_MAX_NPC_ID, server.world().image.definitions().npcs().size() - 1);
     }
 
     public static ContentLiveWorld boot(Path dir, String conf, Map<String, String> overrides, Character... characters) throws IOException {
@@ -183,7 +188,7 @@ public final class ContentLiveWorld implements AutoCloseable {
 
     /** {@link #logIn} from the loopback address {@code host}, which the world sees as the player's. */
     public Client logInFrom(String name, String host) throws Exception {
-        Client c = taken(connect(host), keys, name);
+        Client c = taken(connect(host), keys, name, maxNpcId);
         waitFor(() -> of(name, p -> true) != null, name + " in the world");
         return c;
     }
@@ -193,18 +198,18 @@ public final class ContentLiveWorld implements AutoCloseable {
         Socket s = new Socket("127.0.0.1", port);
         s.setTcpNoDelay(true);
         s.setSoTimeout(15_000);
-        return taken(s, keys, name);
+        return taken(s, keys, name, AUTHENTIC_MAX_NPC_ID);
     }
 
     /** {@link #connect} from the loopback address {@code host}, which the world sees as the player's. */
     static Client connectFrom(int port, RsaKeys keys, String name, String host) throws IOException {
-        return taken(socketFrom(port, host), keys, name);
+        return taken(socketFrom(port, host), keys, name, AUTHENTIC_MAX_NPC_ID);
     }
 
     /** The answer of the world on {@code port} to a login from the loopback address {@code host}, the connection then closed. */
     static int loginAnswerOn(int port, RsaKeys keys, String name, String host) throws IOException {
         try (Socket s = socketFrom(port, host)) {
-            return loginAnswer(s, keys, name);
+            return loginAnswer(s, keys, name, AUTHENTIC_MAX_NPC_ID);
         }
     }
 
@@ -217,8 +222,8 @@ public final class ContentLiveWorld implements AutoCloseable {
         return s;
     }
 
-    private static Client taken(Socket s, RsaKeys keys, String name) throws IOException {
-        int answer = loginAnswer(s, keys, name);
+    private static Client taken(Socket s, RsaKeys keys, String name, int maxNpcId) throws IOException {
+        int answer = loginAnswer(s, keys, name, maxNpcId);
         assertTrue((answer & 0x40) != 0, name + " logged in: " + answer);
         s.setSoTimeout(0);
         return new Client(s);
@@ -227,7 +232,7 @@ public final class ContentLiveWorld implements AutoCloseable {
     /** The world's answer to a login from the loopback address {@code host}, the connection then closed. */
     public int loginAnswerFrom(String name, String host) throws Exception {
         try (Socket s = connect(host)) {
-            return loginAnswer(s, keys, name);
+            return loginAnswer(s, keys, name, maxNpcId);
         }
     }
 
@@ -235,18 +240,18 @@ public final class ContentLiveWorld implements AutoCloseable {
         return socketFrom(server.port(), host);
     }
 
-    private static int loginAnswer(Socket s, RsaKeys keys, String name) throws IOException {
+    private static int loginAnswer(Socket s, RsaKeys keys, String name, int maxNpcId) throws IOException {
         new DataInputStream(s.getInputStream()).readFully(new byte[4]);
-        s.getOutputStream().write(loginFrame(name, keys));
+        s.getOutputStream().write(loginFrame(name, keys, maxNpcId));
         s.getOutputStream().flush();
         return s.getInputStream().read();
     }
 
     /**
      * The custom client's login (LoginPacketHandler.java:476-535): the password in an RSA block, the details block, the
-     * uid, and the limits the bot's client sends on Uranium (:509-534).
+     * uid, and the limits the bot's client sends on Uranium (:509-534), but for the highest NPC id, {@code maxNpcId}.
      */
-    private static byte[] loginFrame(String name, RsaKeys keys) throws IOException {
+    private static byte[] loginFrame(String name, RsaKeys keys, int maxNpcId) throws IOException {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         DataOutputStream d = new DataOutputStream(b);
         d.writeByte(0);
@@ -264,7 +269,7 @@ public final class ContentLiveWorld implements AutoCloseable {
         d.writeLong(0);
         d.writeShort(228);
         d.writeInt(1289);
-        d.writeInt(793);
+        d.writeInt(maxNpcId);
         d.writeInt(1188);
         d.writeShort(13);
         d.writeShort(47);

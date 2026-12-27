@@ -1,6 +1,7 @@
 # Every asset of a FastRSC release on GitHub Releases, by a name that stays the same from release to release, so
 # releases/latest/download/<name> always names the current one. .github/workflows/release.yml drafts the `build` and
-# `launcher` rows and refuses any other file; the owner's signing adds the `signed` rows before the draft is published.
+# `launcher` rows and refuses any other file; the owner's signing (tools/release) adds the `signed` rows before the
+# draft is published: walk.wasm, built there from the lab's tree, then the manifest that names it and its signature.
 #
 # name                               os       arch   from      contents
 fastrsc-launcher-linux-x64.tar.gz    linux    x64    launcher  the launcher's window alone: FastRSC
@@ -18,6 +19,12 @@ fastrsc-cli-macos-arm64.tar.gz       macos    arm64  launcher  the same, for App
 fastrsc-cli-macos-x64.tar.gz         macos    x64    launcher  the same, for Intel Macs
 fastrsc-cli-windows-x64.zip          windows  x64    launcher  the same, for Windows x64: fastrsc-cli.exe
 fastrsc-cli-windows-arm64.zip        windows  arm64  launcher  the same, for Windows on Arm
+fastrsc-bots-linux-x64.zip           linux    x64    launcher  the bot engine on a player's machine, one native program, static (musl): fastrsc-bots
+fastrsc-bots-linux-arm64.zip         linux    arm64  launcher  the same, for 64-bit Arm
+fastrsc-bots-macos-arm64.zip         macos    arm64  launcher  the same, for Apple Silicon, ad-hoc signed
+fastrsc-bots-macos-x64.zip           macos    x64    launcher  the same, for Intel Macs
+fastrsc-bots-windows-x64.zip         windows  x64    launcher  the same, for Windows x64: fastrsc-bots.exe
+fastrsc-bots-windows-arm64.zip       windows  arm64  launcher  the same, for Windows on Arm
 runtime-linux-x64.zip                linux    x64    launcher  the clients' Java runtime (jlinked JDK 27): bin/java
 runtime-linux-arm64.zip              linux    arm64  launcher  the clients' Java runtime: bin/java
 runtime-windows-x64.zip              windows  x64    launcher  the clients' Java runtime: bin/javaw.exe
@@ -37,5 +44,6 @@ rsc-c-windows-x64.zip                windows  x64    build     rsc-c, as above (
 rsc-c-macos-arm64.zip                macos    arm64  build     rsc-c, as above, beside SDL2.framework
 rsc-c-macos-x64.zip                  macos    x64    build     rsc-c, as above, beside SDL2.framework
 SHA256SUMS                           any      any    build     the SHA-256 of every file above, as sha256sum writes it
+walk.wasm                            any      any    signed    the walker's module, which fastrsc-bots runs in its sandbox (docs/self-hosted-bots.md §4.5)
 release.json                         any      any    signed    the release manifest the launcher reads (docs/launcher.md §6.2)
 release.json.sig                     any      any    signed    its Ed25519 signature by the release key (§6.3)

@@ -61,6 +61,8 @@ pub struct Control {
     stop: Notify,
     stopping: AtomicBool,
     signout: AtomicBool,
+    /// The token the website last turned away: a sign-in takes no store's token that is it.
+    refused: Mutex<Option<String>>,
     places: crate::places::Places,
 }
 
@@ -73,6 +75,7 @@ impl Control {
             stop: Notify::new(),
             stopping: AtomicBool::new(false),
             signout: AtomicBool::new(false),
+            refused: Mutex::new(None),
             places: places.clone(),
         })
     }
@@ -234,11 +237,11 @@ pub async fn run(h: &Headless, c: Arc<Control>, started: impl FnOnce(Arc<Tunnel>
     while !c.stopping.load(Ordering::SeqCst) {
         if c.signout.swap(false, Ordering::SeqCst) {
             let m = session.locked().take();
-            if let Some(m) = m {
+            if let Some(m) = &m {
                 // Signed out here all the same when the website cannot be told: its list still shows the session to revoke.
                 let _ = h.api.sign_out(&m.token).await;
             }
-            forget(&c, &store, &t).await;
+            forget(&c, &store, &t, m.map(|m| m.token)).await;
         }
         let refreshed = tokio::select! {
             r = t.refresh() => r,
@@ -254,8 +257,8 @@ pub async fn run(h: &Headless, c: Arc<Control>, started: impl FnOnce(Arc<Tunnel>
             }
             Err(SiteError::Failed { status: 401, .. }) if session.locked().is_some() => {
                 crate::say("Signed out by the website.");
-                session.locked().take();
-                forget(&c, &store, &t).await;
+                let m = session.locked().take();
+                forget(&c, &store, &t, m.map(|m| m.token)).await;
                 continue;
             }
             Err(e) => c.site_failed(&e),
@@ -273,9 +276,15 @@ pub async fn run(h: &Headless, c: Arc<Control>, started: impl FnOnce(Arc<Tunnel>
     Ok(())
 }
 
-/// The session forgotten: the sign-in's file cleared, the user's characters and links let go.
-async fn forget(c: &Control, store: &MachineStore, t: &Tunnel) {
-    let failure = store.clear().err().map(|m| format!("Your sign-in could not be removed: {}", m));
+/// The session forgotten: the sign-in's file cleared while it still holds `token` (the bot engine may have signed in
+/// since), the user's characters and links let go; the next sign-in takes no store's token that is `token`.
+async fn forget(c: &Control, store: &MachineStore, t: &Tunnel, token: Option<String>) {
+    let cleared = match &token {
+        Some(k) => store.forget(k),
+        None => store.clear(),
+    };
+    let failure = cleared.err().map(|m| format!("Your sign-in could not be removed: {}", m));
+    *c.refused.locked() = token;
     t.signed_out().await;
     let d = t.directory();
     c.change(|s| {
@@ -319,7 +328,8 @@ fn sign_in(
             }
             SignInNews::Approved => crate::say("Signed in."),
         };
-        let m = h.sign_in(&store, &news).await;
+        let refused = c.refused.locked().clone();
+        let m = h.sign_in(&store, refused.as_deref(), &news).await;
         *session.locked() = Some(m);
         signing_in.store(false, Ordering::SeqCst);
         c.signed_in(true);

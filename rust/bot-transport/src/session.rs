@@ -1,5 +1,5 @@
 //! What the transport knows of a session token (the world's `SessionTokens`): its shape, its digest, and what the
-//! store says it opens. The store itself is the world's, asked through [`crate::Hooks::token_kind`].
+//! store says it opens and for whom. The store itself is the world's, asked through [`crate::Hooks::token_kind`].
 
 use sha2::{Digest, Sha256};
 
@@ -19,6 +19,20 @@ pub enum Kind {
     Session,
     /// A browser token the website minted: one character. A deliberate deviation (design §2, D-browser-link).
     Browser,
+}
+
+/// What a token opens, and whose it is: its user's number, 0 where the store keeps none. A hosted-family channel's held
+/// OPEN waits as its user's (D-hosted-family).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Opens {
+    pub kind: Kind,
+    pub user: i64,
+}
+
+impl Opens {
+    pub fn of(kind: Kind) -> Opens {
+        Opens { kind, user: 0 }
+    }
 }
 
 /// Whether `token` has a token's shape: 20 letters and digits.

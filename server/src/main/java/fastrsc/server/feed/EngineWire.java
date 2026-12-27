@@ -85,9 +85,9 @@ public final class EngineWire {
 
     /**
      * A mob's fields as written: x, y, sprite, state (flags, and a player's group and iron man mode above them), hits
-     * (packed), a player's party.
+     * (packed), a player's party, its opponent, a player's appearance's bytes.
      */
-    private static final int W = 6;
+    private static final int W = 8;
 
     /** What was last written of each player and NPC by index, of each ground item by key, and of each place. */
     private static final class Mobs {
@@ -204,6 +204,7 @@ public final class EngineWire {
         ground(o, t);
         scenery(o, t);
         chat(o, t);
+        projectiles(o, t);
         hasDelta = lastTick >= 0;
         if (t.full) {
             snapshot(t);
@@ -281,6 +282,8 @@ public final class EngineWire {
         f[3] = playerFlags(r[o + FeedTick.P_BITS]) | (r[o + FeedTick.P_GROUP] & 0xFF) << 8 | u8(r[o + FeedTick.P_IRON_MAN]) << 16;
         f[4] = u8(r[o + FeedTick.P_HITS]) | u8(r[o + FeedTick.P_MAX_HITS]) << 8 | (combat < 0 ? 255 : u8(combat)) << 16;
         f[5] = r[o + FeedTick.P_PARTY];
+        f[6] = r[o + FeedTick.P_OPPONENT];
+        f[7] = r[o + FeedTick.P_LOOK_BYTES];
     }
 
     private static void npc(FeedTick t, int k, int[] f) {
@@ -292,6 +295,8 @@ public final class EngineWire {
         f[3] = npcFlags(r[o + FeedTick.N_BITS]);
         f[4] = u8(r[o + FeedTick.N_HITS]) | u8(r[o + FeedTick.N_MAX_HITS]) << 8;
         f[5] = 0;
+        f[6] = r[o + FeedTick.N_OPPONENT];
+        f[7] = 0;
     }
 
     private final int[] f = new int[W];
@@ -306,7 +311,7 @@ public final class EngineWire {
         tile(out, parts);
         if ((parts & STATE) != 0) {
             int events = playerEvents(t.player[k * FeedTick.PLAYER + FeedTick.P_BITS]);
-            out.var((f[3] & 0xFF) | events).u8(f[3] >>> 8 & 0xFF).u8(f[3] >>> 16).var(f[5] & 0xFFFFFFFFL);
+            out.var((f[3] & 0xFF) | events).u8(f[3] >>> 8 & 0xFF).u8(f[3] >>> 16).var(f[5] & 0xFFFFFFFFL).var(f[6]).u16(f[7]);
         }
         if ((parts & HITS) != 0) {
             out.u8(f[4] & 0xFF).u8(f[4] >>> 8 & 0xFF).u8(f[4] >>> 16);
@@ -331,7 +336,7 @@ public final class EngineWire {
         }
         tile(out, parts);
         if ((parts & STATE) != 0) {
-            out.u8(f[3]);
+            out.u8(f[3]).var(f[6]);
         }
         if ((parts & HITS) != 0) {
             out.u8(f[4] & 0xFF).u8(f[4] >>> 8);
@@ -366,7 +371,7 @@ public final class EngineWire {
         int b = i * W;
         int[] l = m.last;
         return (l[b] != f[0] || l[b + 1] != f[1] ? TILE : 0) | (l[b + 2] != f[2] ? SPRITE : 0)
-                | (l[b + 3] != f[3] || l[b + 5] != f[5] ? STATE : 0) | (l[b + 4] != f[4] ? HITS : 0) | (m.move[i] != move ? MOVE : 0);
+                | (l[b + 3] != f[3] || l[b + 5] != f[5] || l[b + 6] != f[6] || l[b + 7] != f[7] ? STATE : 0) | (l[b + 4] != f[4] ? HITS : 0) | (m.move[i] != move ? MOVE : 0);
     }
 
     private void keep(Mobs m, int i, long move) {
@@ -626,6 +631,16 @@ public final class EngineWire {
         o.var(n);
         rec.appendTo(o);
         chat(o, t);
+        projectiles(o, t);
+    }
+
+    /** The tick's projectiles whose caster and victim are both in the world: each its kinds, caster and victim. */
+    private static void projectiles(EngineFrames.Out o, FeedTick t) {
+        o.var(t.projectiles);
+        for (int k = 0; k < t.projectiles; k++) {
+            int b = k * FeedTick.PROJECTILE;
+            o.u8(t.projectile[b + FeedTick.R_KINDS]).u16(t.projectile[b + FeedTick.R_FROM]).u16(t.projectile[b + FeedTick.R_TO]);
+        }
     }
 
     private static String text(Object s) {

@@ -51,16 +51,17 @@ class BotWatchCostTest {
 
             public void log(String line) {}
         });
-        EngineLink link = hub.open(new EngineLink.Peer() {
-            public void write(byte[] frame) {}
+        EngineLink link = hub.open(HostedWire.Trusted.grant(), new EngineLink.Peer() {
+            public void write(byte[] bytes) {}
 
             public void close() {}
         }, -1, -1);
-        feed(link, EngineFrames.HELLO, new EngineFrames.Out().u16(EngineFrames.PROTOCOL));
+        HostedWire.EngineEnd engine = new HostedWire.EngineEnd();
+        feed(link, engine, EngineFrames.HELLO, new EngineFrames.Out().u16(EngineFrames.PROTOCOL));
         List<HostedSeat> seats = new ArrayList<>();
         for (int i = 1; i <= SEATS; i++) {
             byte[] open = new EngineFrames.Out().str("bot" + i).str("Token").str("").u16(0xFF).toByteArray();
-            feed(link, EngineFrames.COMMANDS, new EngineFrames.Out().u16(3).u32(1).u32(1).u8(EngineFrames.OPEN).u32(i).u16(open.length)
+            feed(link, engine, EngineFrames.COMMANDS, new EngineFrames.Out().u16(3).u32(1).u32(1).u8(EngineFrames.OPEN).u32(i).u16(open.length)
                     .bytes(open, 0, open.length));
             HostedSeat s = (HostedSeat) ((NetEvent.Accepted) events.get(events.size() - 2)).connection();
             s.write(new byte[] {(byte) 0x40});
@@ -83,7 +84,7 @@ class BotWatchCostTest {
                 s.write(o.take());
             }
             if (watched) {
-                feed(link, EngineFrames.COMMANDS, new EngineFrames.Out().u16(3).u32(1).u32(1).u8(EngineFrames.CPU).u32(7).u16(cpu.length)
+                feed(link, engine, EngineFrames.COMMANDS, new EngineFrames.Out().u16(3).u32(1).u32(1).u8(EngineFrames.CPU).u32(7).u16(cpu.length)
                         .bytes(cpu, 0, cpu.length));
             }
             if (t == TICKS / 2) {
@@ -109,8 +110,8 @@ class BotWatchCostTest {
         return new double[] {took[took.length / 2], gameTook[gameTook.length / 2], bytes.get() / (double) counted};
     }
 
-    private static void feed(EngineLink l, int type, EngineFrames.Out body) {
-        byte[] f = EngineFrames.frame(type, body.toByteArray());
+    private static void feed(EngineLink l, HostedWire.EngineEnd engine, int type, EngineFrames.Out body) {
+        byte[] f = engine.write(EngineFrames.frame(type, body.toByteArray()));
         l.feed(f, 0, f.length);
     }
 

@@ -44,13 +44,15 @@
 # With `installer` (gh-check full --installer), in place of the shards, on the systems `systems` names (default all):
 # the tree's launcher sources, sent from Linux to a Windows and a macOS runner encrypted to the workflow's own key (the
 # recordings key's recipient). Each builds the window and fastrsc-cli for its own system as release.yml does
-# (tools/launcher/gui-build, cli-build), at the latest release's next patch and at the patch after it, and runs them: on
+# (tools/launcher/gui-build, cli-build), at the latest release's next patch and at the patch after it, and runs them,
+# and fastrsc-bots (cli-build --bots) at the first, run (bots-smoke) and put in its zip (package bots): on
 # Windows the installer (tools/launcher/windows-installer) and its smoke test (installer-smoke.ps1), which screenshots
 # the installer's window and upgrades from the latest release when its installer is Inno Setup's, then the install and
 # the window alone updated to the later build, the window from its zip
 # (tools/launcher/verify-update installer, program); on macOS the app (tools/launcher/package) updated to the later app
 # (verify-update app). On Linux, in jobs of their own beside those, which clone the tree themselves: the window alone
-# from its tar.gz, under Xvfb. Each later release is signed by a key of the run's own and served on loopback
+# from its tar.gz, under Xvfb, and fastrsc-bots for linux-x64 and linux-arm64 as the macOS and Windows jobs build theirs,
+# the x64 one run. Each later release is signed by a key of the run's own and served on loopback
 # (tools/launcher/local-release). The launcher's container image is built from the static fastrsc-cli for linux/amd64
 # and linux/arm64, pushed nowhere, and each one run (tools/launcher/docker/image-smoke); Plutonium's too, from the
 # tree's Plutonium builds, each run alone and in the sample compose file beside a stand-in launcher
@@ -806,7 +808,7 @@ jobs:
     needs: plan
     if: ${{ inputs.installer && needs.plan.outputs.linux == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     environment: replays
     env:
       CARGO_PROFILE_DIST_LTO: "false"
@@ -891,7 +893,7 @@ jobs:
         working-directory: ${{ env.TREE }}
         run: |
           tools/launcher/cli-build "$RUNNER_TEMP/cli" linux-x64 linux-arm64 > "$RUNNER_TEMP/cli-build.log" 2>&1 ||
-            { echo "the native fastrsc-cli did not build" >&2; exit 1; }
+            { tail -20 "$RUNNER_TEMP/cli-build.log" >&2; echo "the native fastrsc-cli did not build" >&2; exit 1; }
           for a in x64:amd64 arm64:arm64; do
             mkdir -p "$RUNNER_TEMP/image/linux-${a#*:}"
             cp "$RUNNER_TEMP/cli/fastrsc-cli-linux-${a%%:*}" "$RUNNER_TEMP/image/linux-${a#*:}/fastrsc-cli"
@@ -901,6 +903,16 @@ jobs:
               --build-arg VERSION="$VERSION" -f tools/launcher/docker/Dockerfile "$RUNNER_TEMP/image" > /dev/null
             tools/launcher/docker/image-smoke "fastrsc-launcher:smoke-$arch" "linux/$arch" "$RUNNER_TEMP/image/linux-$arch/fastrsc-cli"
           done
+      # fastrsc-bots for both Linux platforms as release.yml builds them (static, by cargo-zigbuild), the x64 one run, both
+      # in their zips.
+      - name: fastrsc-bots
+        timeout-minutes: 40
+        working-directory: ${{ env.TREE }}
+        run: |
+          tools/launcher/cli-build --bots "$RUNNER_TEMP/cli" linux-x64 linux-arm64 > "$RUNNER_TEMP/bots-build.log" 2>&1 ||
+            { tail -20 "$RUNNER_TEMP/bots-build.log" >&2; exit 1; }
+          tools/launcher/bots-smoke "$RUNNER_TEMP/cli/fastrsc-bots-linux-x64"
+          NATIVE_CLI="$RUNNER_TEMP/cli" OUT="$RUNNER_TEMP/bots-out" tools/launcher/package bots linux-x64 linux-arm64
 
   # Plutonium's container image as release.yml builds it, from `:clients:plutonium:image`'s context, for both platforms,
   # pushed nowhere, each run as a user runs it, alone and in the sample compose file; from the lab's tree, which this job
@@ -977,7 +989,7 @@ jobs:
     needs: [plan, installer-kit]
     if: ${{ needs.plan.outputs.windows == 'true' }}
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     environment: replays
     defaults:
       run:
@@ -994,14 +1006,15 @@ jobs:
         with:
           name: installer-kit
           path: ${{ runner.temp }}/enc
-      # age's release for Windows, pinned by its SHA-256 (GitHub's digest of the asset).
+      # age's release for Windows, pinned by its SHA-256 (GitHub's digest of the asset), unpacked by Windows' own tar (the
+      # runner's Git Bash has no unzip).
       - name: age
         run: |
           temp=$(cygpath -u "$RUNNER_TEMP")
           curl -fsSL --retry 3 -o "$temp/age.zip" \
             https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-windows-amd64.zip
           echo "f48d8f8f9ebe903ab5027ed067652f2cc1db94bc206976430133b905dcd8e8c7  $temp/age.zip" | sha256sum -c --quiet
-          unzip -q "$temp/age.zip" -d "$temp"
+          /c/Windows/System32/tar.exe -xf "$(cygpath -w "$temp/age.zip")" -C "$(cygpath -w "$temp")"
       - name: The kit
         id: kit
         env:
@@ -1042,6 +1055,8 @@ jobs:
           v=$(cat version)
           VERSION=$v tools/launcher/cli-build "b-$v" windows-x64 > "cli-build-$v.log" 2>&1 || { tail -20 "cli-build-$v.log" >&2; exit 1; }
           tools/launcher/cli-smoke "b-$v/fastrsc-cli-windows-x64.exe"
+          VERSION=$v tools/launcher/cli-build --bots "b-$v" windows-x64 > "bots-build-$v.log" 2>&1 || { tail -20 "bots-build-$v.log" >&2; exit 1; }
+          tools/launcher/bots-smoke "b-$v/fastrsc-bots-windows-x64.exe"
       - name: Installer
         working-directory: ${{ runner.temp }}/kit
         run: bash tools/launcher/windows-installer "app-$(cat version)" "$(cat version)" fastrsc-launcher-windows-x64.exe
@@ -1107,7 +1122,7 @@ jobs:
     needs: [plan, installer-kit]
     if: ${{ needs.plan.outputs.macos == 'true' }}
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     environment: replays
     # Every cargo build here as release.yml's programs are built, without its link-time optimisation, in one target
     # folder (launcher-cache.yml builds the same).
@@ -1165,6 +1180,9 @@ jobs:
           v=$(cat version)
           VERSION=$v tools/launcher/cli-build "b-$v" macos-arm64 > "cli-build-$v.log" 2>&1 || { tail -20 "cli-build-$v.log" >&2; exit 1; }
           tools/launcher/cli-smoke "b-$v/fastrsc-cli-macos-arm64"
+          VERSION=$v tools/launcher/cli-build --bots "b-$v" macos-arm64 > "bots-build-$v.log" 2>&1 || { tail -20 "bots-build-$v.log" >&2; exit 1; }
+          tools/launcher/bots-smoke "b-$v/fastrsc-bots-macos-arm64"
+          NATIVE_CLI="b-$v" OUT="p-$v" tools/launcher/package bots macos-arm64
           mkdir bin && ln -s "$PWD/b-$v/fastrsc-cli-macos-arm64" bin/fastrsc-cli-native
           tools/launcher/cli-smoke bin/fastrsc-cli-native
       # The app updated as a whole (tools/launcher/verify-update app): this tree's app, copied out of its disk image as a

@@ -374,7 +374,7 @@ struct MapLinks(Arc<Mutex<Vec<MapSession>>>);
 impl BotWorld for MapLinks {
     fn tick_started(&self) {}
 
-    fn flush_point(&self) {}
+    fn flush_point(&self, _seats: &mut dyn fastrsc_server::net::hosted_engine::TickHooks) {}
 
     fn joined(&self, _hash: i64) {}
 

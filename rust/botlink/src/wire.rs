@@ -16,8 +16,8 @@ pub const MAX_FRAME: usize = 1 << 20;
 pub const ZSTD: u64 = 1;
 /// The least window a client may offer, zstd's own least (`ZSTD_WINDOWLOG_MIN`).
 pub const MIN_WINDOW_LOG: u8 = 10;
-/// The most window a link is compressed with, whatever the client offers: 1 MiB (§7.2).
-pub const MAX_WINDOW_LOG: u8 = 20;
+/// The most window a link is compressed with, whatever the client offers: 64 KiB (§7.4).
+pub const MAX_WINDOW_LOG: u8 = 16;
 /// The window a client of this crate offers.
 pub const ZSTD_WINDOW_LOG: u8 = 20;
 /// The most of a batch a client sends as one WebSocket message.
@@ -37,6 +37,9 @@ pub const ERROR: u64 = 9;
 pub const ACK: u64 = 10;
 /// A client BATCH's flags, an optional `uv` after its sequence number: answer it with ACK.
 pub const ACK_WANTED: u64 = 1;
+/// `uv channel`: a hosted-family OPEN its full world holds in its queue (docs/self-hosted-bots.md §4.2), its OPENED to
+/// come once a slot lets it in; until then it is out of the link's opens in flight (D-hosted-family).
+pub const HELD: u64 = 11;
 
 /// OPEN's flags, an optional `uv` after its limits: a reopen after a lost link, which takes up the account's held
 /// player or is refused, never a fresh login.

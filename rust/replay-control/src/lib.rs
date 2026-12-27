@@ -53,6 +53,12 @@
 //! | 0x11 | `LOG_FILE` | | `string` |
 //! | 0x12 | `STOP` | | |
 //! | 0x13 | `CLOSE` | | |
+//! | 0x14 | `LINK_OPEN` | | `i32` ordinal |
+//! | 0x15 | `LINK_WRITE` | `i32` ordinal, `bytes` | |
+//! | 0x16 | `LINK_READ` | `i32` ordinal | `bool` ended, `bytes` |
+//! | 0x17 | `LINK_CLOSE` | `i32` ordinal | |
+//! | 0x18 | `LINK_FENCES` | `i32` ordinal | `i64` start, `i64` end, `i64` closing |
+//! | 0x19 | `LINK_TOKEN` | `string` username, `string` token | `bool` kept |
 //!
 //! `DESCRIBE` any number of times, `INIT` once, then `START`, the calls on the running server and
 //! `STOP`, over again for each replay the harness gives the child, and `CLOSE`. [`serve`] keeps that
@@ -60,6 +66,11 @@
 //! over a running server are answered FAILED without reaching the [`Target`]; `STOP` with nothing
 //! running is OK. An opcode it does not know and arguments that do not parse are answered FAILED
 //! too, and the conversation goes on.
+//!
+//! The `LINK_` calls carry a launcher link the server holds in memory (bot-transport §6.5), which a
+//! recording holds as a connection from client port 1: [`Target::link_open`] opens one, its number the
+//! server's next accept ordinal, and the others name it by that ordinal. Its bytes travel here, as
+//! the requests' and the answers' `bytes`, not over a socket.
 
 #![forbid(unsafe_code)]
 
@@ -72,7 +83,7 @@ use std::process::ExitCode;
 use wire::{Malformed, Reader, Writer};
 
 /// The protocol's version: the handshake's fourth byte.
-pub const VERSION: u8 = 1;
+pub const VERSION: u8 = 2;
 
 /// The handshake, from either side at this version.
 pub const GREETING: [u8; 4] = [b'R', b'R', b'T', VERSION];
@@ -105,6 +116,12 @@ pub mod opcode {
     pub const LOG_FILE: u8 = 0x11;
     pub const STOP: u8 = 0x12;
     pub const CLOSE: u8 = 0x13;
+    pub const LINK_OPEN: u8 = 0x14;
+    pub const LINK_WRITE: u8 = 0x15;
+    pub const LINK_READ: u8 = 0x16;
+    pub const LINK_CLOSE: u8 = 0x17;
+    pub const LINK_FENCES: u8 = 0x18;
+    pub const LINK_TOKEN: u8 = 0x19;
 
     /// A request's name, as the harness's failure lines have it.
     pub fn name(opcode: u8) -> String {
@@ -128,6 +145,12 @@ pub mod opcode {
             LOG_FILE => "logFile",
             STOP => "stop",
             CLOSE => "close",
+            LINK_OPEN => "linkOpen",
+            LINK_WRITE => "linkWrite",
+            LINK_READ => "linkRead",
+            LINK_CLOSE => "linkClose",
+            LINK_FENCES => "linkFences",
+            LINK_TOKEN => "linkToken",
             other => return format!("opcode 0x{other:02X}"),
         };
         name.to_string()
@@ -262,6 +285,29 @@ pub trait Target {
     /// The running server's own log file. Asked only with [`Capabilities::log_file`].
     fn log_file(&mut self) -> Call<String>;
 
+    /// Opens a launcher link in memory (bot-transport §6.5) and returns its number: the server's next
+    /// accept ordinal, as a connection accepted then would have had.
+    fn link_open(&mut self) -> Call<i32>;
+
+    /// The client's `bytes` on link `ordinal`, preamble and HELLO first: each whole frame handled by the
+    /// world before this returns.
+    fn link_write(&mut self, ordinal: i32, bytes: &[u8]) -> Call<()>;
+
+    /// What the server wrote on link `ordinal` since the last call, frame by frame as written; none once
+    /// the link has ended and all of it was read.
+    fn link_read(&mut self, ordinal: i32) -> Call<Option<Vec<u8>>>;
+
+    /// The client closes link `ordinal`: its channels lost, in id order.
+    fn link_close(&mut self, ordinal: i32) -> Call<()>;
+
+    /// Link `ordinal`'s fences of the last finished tick, as [`Target::fences`] gives a connection's.
+    /// Asked only with [`Capabilities::fences`].
+    fn link_fences(&mut self, ordinal: i32) -> Call<[i64; 3]>;
+
+    /// Keeps `token` as a launcher's session token of `username`'s user, as the launcher's sign-in
+    /// mints one, for every realm and open for a day; false for no such account.
+    fn link_token(&mut self, username: &str, token: &str) -> Call<bool>;
+
     /// Stops the running server and frees its port and its scratch database.
     fn stop(&mut self) -> Call<()>;
 
@@ -361,7 +407,7 @@ impl<T: Target> Session<'_, T> {
         fn not_running(op: u8) -> Answer {
             Answer::Failed(format!("{}: no server runs in this process", opcode::name(op)))
         }
-        let known = (opcode::DESCRIBE..=opcode::CLOSE).contains(&op);
+        let known = (opcode::DESCRIBE..=opcode::LINK_TOKEN).contains(&op);
         if !known {
             return Ok(Answer::Failed(format!("unknown {}", opcode::name(op))));
         }
@@ -512,6 +558,58 @@ impl<T: Target> Session<'_, T> {
                     return Ok(not_running(op));
                 }
                 call(t.log_file(), |w, l| w.string(&l))
+            }
+            opcode::LINK_OPEN => {
+                r.end()?;
+                if !self.running {
+                    return Ok(not_running(op));
+                }
+                call(t.link_open(), Writer::i32)
+            }
+            opcode::LINK_WRITE => {
+                let ordinal = r.i32()?;
+                let bytes = r.bytes()?;
+                r.end()?;
+                if !self.running {
+                    return Ok(not_running(op));
+                }
+                call(t.link_write(ordinal, bytes), |w, ()| w)
+            }
+            opcode::LINK_READ => {
+                let ordinal = r.i32()?;
+                r.end()?;
+                if !self.running {
+                    return Ok(not_running(op));
+                }
+                call(t.link_read(ordinal), |w, read| match read {
+                    Some(b) => w.bool(false).bytes(&b),
+                    None => w.bool(true).bytes(&[]),
+                })
+            }
+            opcode::LINK_CLOSE => {
+                let ordinal = r.i32()?;
+                r.end()?;
+                if !self.running {
+                    return Ok(not_running(op));
+                }
+                call(t.link_close(ordinal), |w, ()| w)
+            }
+            opcode::LINK_FENCES => {
+                let ordinal = r.i32()?;
+                r.end()?;
+                if !self.running {
+                    return Ok(not_running(op));
+                }
+                call(t.link_fences(ordinal), |w, f| w.i64(f[0]).i64(f[1]).i64(f[2]))
+            }
+            opcode::LINK_TOKEN => {
+                let username = r.string()?;
+                let token = r.string()?;
+                r.end()?;
+                if !self.running {
+                    return Ok(not_running(op));
+                }
+                call(t.link_token(&username, &token), Writer::bool)
             }
             _ => unreachable!("every known opcode has an arm"),
         })

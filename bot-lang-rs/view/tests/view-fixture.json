@@ -1,0 +1,80 @@
+[
+  {
+    "name": "every field and list",
+    "state": {
+      "tick": 70000,
+      "at": [122,3295],
+      "flags": 31,
+      "fight": [2,3,69998,-1,69990],
+      "walk": [3,125,3297],
+      "skill": [[10,12],[99,99],[1,1]],
+      "item": [[10,5000000,0],[1,1,1],[546,28,2],[81,1,3]],
+      "worn": [[4,81,1],[0,65534,2000]],
+      "bankSeen": true,
+      "banked": [[373,20],[10,123456789]],
+      "npc": [[3,21,121,648,1],[0,0,0,0,0],[65534,799,123,3296,0]],
+      "player": [[9,130,640,1],[10,131,641,2],[11,132,642,4],[12,133,643,7],[13,134,644,0]],
+      "boundary": [[137,668,1,2],[138,669,3,65534]],
+      "scenery": [[138,1595,5,0],[139,1596,1100,7]],
+      "ground": [[122,3295,10],[65534,65535,65535]],
+      "option": ["Yes please",""],
+      "dialog": [3,2,65534,69998],
+      "line": [[0,"You pay 30 coins"],[1,"Café: crème brûlée ✓ 🐉"]],
+      "lastLine": 69999,
+      "lastServerLine": 69997
+    },
+    "hex": "03701101007a00df0c1f0203006e110100ffffffff6611010003007d00e10c030a0c63630101040a00404b4c00000100010000000122021c0000000251000100000003020451000100000000feffd007000002007501140000000a0015cd5b070300030015007900880201000000000000000000feff1f037b00e00c000500090082008002010a0083008102020b0084008202040c0085008302070d008600840200020089009c020102008a009d0203feff02008a003b060500008b003c064c040702007a00df0c0a00feffffffffff020a0059657320706c656173650000030002feff6e11010002001000596f752070617920333020636f696e73011f00436166c3a93a206372c3a86d65206272c3bb6cc3a96520e29c9320f09f90896f1101006d110100"
+  },
+  {
+    "name": "the bank never seen, every list empty",
+    "state": {
+      "tick": 1,
+      "at": [0,0],
+      "flags": 0,
+      "fight": [0,65535,-1,-1,-1],
+      "walk": [0,0,0],
+      "skill": [],
+      "item": [],
+      "worn": [],
+      "bankSeen": false,
+      "banked": [],
+      "npc": [],
+      "player": [],
+      "boundary": [],
+      "scenery": [],
+      "ground": [],
+      "option": [],
+      "dialog": [-1,0,-1,-1],
+      "line": [],
+      "lastLine": -1,
+      "lastServerLine": -1
+    },
+    "hex": "0301000000000000000000ffffffffffffffffffffffffffff000000000000000000ffff0000000000000000000000ffff00ffffffffffff00ffffffffffffffff"
+  },
+  {
+    "name": "the bank seen open and empty",
+    "state": {
+      "tick": 2,
+      "at": [65535,65535],
+      "flags": 8,
+      "fight": [255,65535,-1,-1,-1],
+      "walk": [1,65534,65535],
+      "skill": [],
+      "item": [],
+      "worn": [],
+      "bankSeen": true,
+      "banked": [],
+      "npc": [],
+      "player": [],
+      "boundary": [],
+      "scenery": [],
+      "ground": [[0,0,0]],
+      "option": [],
+      "dialog": [-1,0,-1,0],
+      "line": [],
+      "lastLine": 0,
+      "lastServerLine": 0
+    },
+    "hex": "0302000000ffffffff08ffffffffffffffffffffffffffffff0100feffffff00000000000000000000000000010000000000000000ffff00ffff00000000000000000000000000"
+  }
+]

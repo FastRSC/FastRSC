@@ -289,6 +289,7 @@ impl Kit {
             account_banned: 0,
             user_flags: fastrsc_server::persist::character_store::UserFlags::NONE,
             recovery_change_set: 0,
+            socials: Default::default(),
         }
     }
 

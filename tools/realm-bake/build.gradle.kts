@@ -49,12 +49,33 @@ dependencies {
     "walkerTools"(project(":bot-lang-rs", "walkerTools"))
 }
 
+// LabNav's classpath: this project's classes and the bake's (:map-bake's) runtime, which hold the game's data and the
+// planner. Without the server and the world, which this project's other tools run with and LabNav never loads, a
+// change to them bakes neither realm again (some 400 s each on a check's runner) for the same files.
+val labNavRuntime = configurations.dependencyScope("labNavRuntime")
+val labNavClasspath = configurations.resolvable("labNavClasspath") {
+    extendsFrom(labNavRuntime.get())
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
+    }
+}
+dependencies {
+    "labNavRuntime"(project(":map-bake")) {
+        exclude(group = "org.springframework.boot", module = "spring-boot-dependencies")
+    }
+    "labNavRuntime"(platform(libs.spring.boot.bom))
+}
+
 // The bot lab's tests' routing files, a realm's walker file and the hosted planner's files of it (LabNav), over the
 // test data root: what the lab's worlds on Node route with (web/frontend's lab/bots/game/nodeWorld.ts), as the page's
 // do with its bake's.
 fun labNav(realm: String, conf: String) = tasks.register<JavaExec>("labNav${realm.replaceFirstChar { it.uppercase() }}") {
     description = "Writes the bot lab's tests' $realm routing files: $conf on the test data root."
-    classpath = sourceSets.main.get().runtimeClasspath
+    classpath = sourceSets.main.get().output + labNavClasspath.get()
     mainClass = "fastrsc.tools.realmbake.LabNav"
     fastrsc.gradle.TestInputs.declare(this, "fastrsc.dataRoot") { withPathSensitivity(PathSensitivity.RELATIVE) }
     val root = fastrsc.gradle.TestInputs.path(project, "fastrsc.dataRoot")

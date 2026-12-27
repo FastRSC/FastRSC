@@ -566,7 +566,7 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
         CharacterRow next = new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
                 r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), level, maxLevel, xp, r.inventory(), r.equipment(), r.bank(), r.cache(),
                 r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(), r.expCaps(),
-                r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
         return new Result(next, before, after, "set " + skills.get(s) + " to " + level[s] + "/" + maxLevel[s], null);
     }
 
@@ -635,7 +635,7 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
         CharacterRow next = new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
                 r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), level, maxLevel, xp, r.inventory(), r.equipment(), r.bank(), r.cache(),
                 r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(), r.expCaps(),
-                r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
         return new Result(next, before, skillJson(level[s], maxLevel[s], xp[s]), experienceLine(skills.get(s), xp[s], level[s], maxLevel[s]),
                 null);
     }
@@ -647,7 +647,7 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
         CharacterRow next = new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), x.x(), x.y(), r.createdAt(), r.lastLogin(),
                 r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(),
-                r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
         return new Result(next, tile(r.x(), r.y()), tile(x.x(), x.y()), "moved to (" + x.x() + ", " + x.y() + ") from (" + r.x() + ", " + r.y() + ")",
                 null);
     }
@@ -666,7 +666,7 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
         CharacterRow next = new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
                 r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), q, r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(),
-                r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
         return new Result(next, stage(was), stage(x.stage()), "set quest " + x.quest() + " to stage " + x.stage(), null);
     }
 
@@ -706,7 +706,7 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
         CharacterRow next = new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
                 r.lastIp(), r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 cache, r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(),
-                r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
         return new Result(next, cacheValue(was), cacheValue(x.value() == null ? null : x.typed()),
                 x.value() == null ? "removed cache key " + x.key() : "set cache key " + x.key() + " to " + x.value(), null);
     }
@@ -728,7 +728,7 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
         CharacterRow next = new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(),
                 r.lastIp(), now, r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), r.inventory(), r.equipment(), r.bank(),
                 r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(), r.ignores(), r.presets(),
-                r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
         return new Result(next, fatigueJson(r.fatigue()), fatigueJson(now), "set fatigue to " + x.percent() + "%", null);
     }
 
@@ -741,6 +741,6 @@ public record StoredEdits(Definitions defs, int bankSize, int restrictItemId, in
         return new CharacterRow(r.id(), r.username(), r.password(), r.groupId(), r.x(), r.y(), r.createdAt(), r.lastLogin(), r.lastIp(),
                 r.fatigue(), r.combatStyle(), r.questPoints(), r.level(), r.maxLevel(), r.xp(), List.copyOf(inventory), List.copyOf(equipment),
                 List.copyOf(bank), r.cache(), r.quests(), r.kills(), r.appearance(), r.counts(), r.settings(), r.ironMan(), r.friends(),
-                r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet());
+                r.ignores(), r.presets(), r.expCaps(), r.accountVersion(), r.accountBanned(), r.userFlags(), r.recoveryChangeSet(), r.socials());
     }
 }

@@ -1,8 +1,8 @@
 //! One link's byte stream (bot-link's `Pipe`): a socket, plain or TLS, or a WebSocket's binary messages, whose
 //! boundaries carry nothing.
 
-use super::wire;
-use crate::http::Url;
+use super::url::Url;
+use crate::wire;
 use futures_util::{SinkExt, StreamExt};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
@@ -79,7 +79,7 @@ async fn tls(
     config: std::sync::Arc<rustls::ClientConfig>,
     timeout: Duration,
 ) -> Result<Box<dyn Io>, ConnectError> {
-    let name = crate::tls::server_name(&u.host).map_err(|m| ConnectError { message: m, refused: false })?;
+    let name = super::tls::server_name(&u.host).map_err(|m| ConnectError { message: m, refused: false })?;
     let c = tokio_rustls::TlsConnector::from(config);
     match tokio::time::timeout(timeout, c.connect(name, s)).await {
         Ok(Ok(t)) => Ok(Box::new(t)),
@@ -101,7 +101,7 @@ pub async fn open(uri: &str, timeout: Duration) -> Result<(Writer, Reader), Conn
             }
             let s = tcp(&u, timeout).await?;
             let io: Box<dyn Io> =
-                if u.scheme == "tls" { tls(&u, s, crate::tls::raw(), timeout).await? } else { Box::new(s) };
+                if u.scheme == "tls" { tls(&u, s, super::tls::raw(), timeout).await? } else { Box::new(s) };
             let (r, w) = tokio::io::split(io);
             Ok((Writer::Raw(w), Reader::Raw(r)))
         }
@@ -111,7 +111,7 @@ pub async fn open(uri: &str, timeout: Duration) -> Result<(Writer, Reader), Conn
                 refused: e.refused,
             })?;
             let io: Box<dyn Io> =
-                if u.scheme == "wss" { tls(&u, s, crate::tls::http(), timeout).await? } else { Box::new(s) };
+                if u.scheme == "wss" { tls(&u, s, super::tls::http(), timeout).await? } else { Box::new(s) };
             use tungstenite::client::IntoClientRequest;
             let mut req =
                 uri.into_client_request().map_err(|e| ConnectError { message: e.to_string(), refused: false })?;

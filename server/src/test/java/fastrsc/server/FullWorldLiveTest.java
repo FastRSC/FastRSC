@@ -33,6 +33,8 @@ class FullWorldLiveTest {
     private static final int ADMIN = 1;
     private static final int WORLD_IS_FULL = 14;
     private static final Pattern ONLINE = Pattern.compile(" online=(\\d+)");
+    /** How long a wait lets the world go without progress: many ticks, a hang and not a slow machine. */
+    private static final long STALL_NANOS = 60_000_000_000L;
 
     @Test
     void aLoginPastTheListsCapacityIsRefusedAsAFullWorld(@TempDir Path dir) throws Exception {
@@ -40,36 +42,34 @@ class FullWorldLiveTest {
         try (LiveWorld live = LiveWorld.boot(dir, "uranium.conf", Map.of("max_players", Integer.toString(slots),
                 "max_logins_per_second", "100000", "max_logins_per_server_per_tick", "5000"), store -> characters(store, slots))) {
             List<LiveWorld.Client> in = new CopyOnWriteArrayList<>();
+            List<Socket> sent = new ArrayList<>();
             Thread keeper = Thread.ofVirtual().start(() -> heartbeats(in));
             try {
                 // Each filler's answer read as it comes, so its heartbeats start once it is in: read in the order sent, one
                 // in late would hold back the heartbeats of those the world took before it.
                 List<Integer> refused = new CopyOnWriteArrayList<>();
-                List<Thread> readers = new ArrayList<>();
                 for (int i = 0; i < slots - 1; i++) {
                     Socket s = live.connect();
+                    sent.add(s);
                     s.getOutputStream().write(live.loginFrame("f" + i));
                     s.getOutputStream().flush();
-                    readers.add(Thread.ofVirtual().start(() -> {
+                    Thread.ofVirtual().start(() -> {
                         try {
-                            s.setSoTimeout(120_000);
                             int answer = s.getInputStream().read();
                             if ((answer & 0x40) == 0) {
                                 refused.add(answer);
                                 return;
                             }
-                            s.setSoTimeout(0);
                             in.add(new LiveWorld.Client(s));
                         } catch (IOException e) {
                             refused.add(-1);
                         }
-                    }));
+                    });
                 }
-                for (Thread t : readers) {
-                    t.join();
-                }
+                // The fill's pace is the machine's: the waits fail when the world stops answering, not after a fixed time.
+                waitFor(live, () -> in.size() + refused.size() == slots - 1, () -> in.size() + refused.size(), "every filler answered");
                 assertTrue(refused.isEmpty(), "every filler logged in: " + refused);
-                waitFor(live, () -> online(live) == slots - 1, "the world list one short of full");
+                waitFor(live, () -> online(live) == slots - 1, () -> online(live), "the world list one short of full");
 
                 // Two logins validated before the next tick: each passes max_players on the 1,999 in the list, and only one
                 // slot is left for their two joins.
@@ -87,7 +87,7 @@ class FullWorldLiveTest {
                 assertEquals(WORLD_IS_FULL, aIn ? answerB : answerA, "the one past the last slot");
                 assertTrue(closes(aIn ? b : a), "the refused racer's connection closes");
                 in.add(new LiveWorld.Client(aIn ? a : b));
-                waitFor(live, () -> online(live) == slots, "the world list full");
+                waitFor(live, () -> online(live) == slots, () -> online(live), "the world list full");
 
                 // An admin, whom max_players never refuses (LoginRequest.java:240), is refused at the capacity.
                 Socket boss = live.connect();
@@ -98,7 +98,7 @@ class FullWorldLiveTest {
 
                 // A slot freed, the admin joins in it.
                 in.removeFirst().close();
-                waitFor(live, () -> online(live) == slots - 1, "a filler logged out");
+                waitFor(live, () -> online(live) == slots - 1, () -> online(live), "a filler logged out");
                 in.add(live.logIn("boss"));
                 live.ticks(3);
                 String log = live.log();
@@ -109,6 +109,9 @@ class FullWorldLiveTest {
                 keeper.interrupt();
                 for (LiveWorld.Client c : in) {
                     c.close();
+                }
+                for (Socket s : sent) {
+                    s.close();
                 }
             }
         }
@@ -172,10 +175,22 @@ class FullWorldLiveTest {
         return n;
     }
 
-    private static void waitFor(LiveWorld live, LiveWorld.Check check, String what) throws Exception {
-        long deadline = System.nanoTime() + 120_000_000_000L;
+    /** What a wait measures its progress by. */
+    private interface Progress {
+        int now() throws Exception;
+    }
+
+    /** Waits until {@code check} holds; fails once {@code progress} has not moved for {@link #STALL_NANOS}. */
+    private static void waitFor(LiveWorld live, LiveWorld.Check check, Progress progress, String what) throws Exception {
+        int last = progress.now();
+        long deadline = System.nanoTime() + STALL_NANOS;
         while (!check.holds()) {
-            assertTrue(System.nanoTime() < deadline, "timed out waiting: " + what + "\n" + tail(live.log()));
+            int now = progress.now();
+            if (now != last) {
+                last = now;
+                deadline = System.nanoTime() + STALL_NANOS;
+            }
+            assertTrue(System.nanoTime() < deadline, "timed out waiting, stalled at " + last + ": " + what + "\n" + tail(live.log()));
             Thread.sleep(50);
         }
     }

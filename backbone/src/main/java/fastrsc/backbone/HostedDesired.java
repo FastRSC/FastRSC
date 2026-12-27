@@ -29,10 +29,10 @@ import org.postgresql.PGConnection;
  * again every {@link #ROTATE_MS}, held in memory alone: a JVM started again mints them afresh. What became of each bot
  * ({@link EngineLinks.Status}) is written back to its row, of the generation it ran, with why in its owner's words
  * ({@link EngineLinks.Status#reason()}); a bot wanted on a world no engine's link serves is {@code starting} for {@link
- * #ENGINE_UNAVAILABLE}. A bot faulted, or stopped by
- * anything but its world's stop, is wanted running no more: one its world logged out (idle, its own logout, a kick)
- * stops with it, its script gone, as only the lab's bots are kept (docs/hosted-engine.md §9). A lost connection is
- * listened on again. A bot whose program is of another bot API than this build's engine runs ({@code HostedBots.API})
+ * #ENGINE_UNAVAILABLE}. A bot held back waits, wanted running still; one the game logged out idle waits out a back-off its
+ * row keeps, which the read passes over until it ends (docs/hosted-engine.md §12.5). One its owner, its script or the
+ * game ended (its stop, its logout, a fault, a ban, a kick) is wanted running no more. A lost connection is listened on
+ * again. A bot whose program is of another bot API than this build's engine runs ({@code HostedBots.API})
  * is not run: the website compiles it again, migrated, as a deploy raises the API (docs/hosted-engine.md §12.4).
  * A deliberate deviation (design §2, D-hosted-engine).
  */
@@ -69,6 +69,28 @@ public final class HostedDesired implements AutoCloseable {
     static final long GONE_MS = 10 * 60_000L;
     /** The CLOSED code of a logout, the bot's own or its stop's ({@code EngineFrames.closedCode}). */
     private static final int CLOSED_LOGOUT = 1;
+    /** The CLOSED code of the game's idle logout. */
+    private static final int CLOSED_IDLE = 2;
+    /** A world's {@code idle_timer} where its hub does not say: the conf's default. */
+    static final long IDLE_MS = 300_000;
+    /** The longest back-off of a bot logged out idle. */
+    static final long IDLE_MOST_MS = 4 * 3600_000L;
+
+    /**
+     * The back-off after a bot's {@code n}th idle logout in a row, from 1, on a world whose {@code idle_timer} is
+     * {@code idleMs}: the idle period, twice as long with each, to {@link #IDLE_MOST_MS}.
+     */
+    static long idleWaitMs(long idleMs, int n) {
+        int shift = Math.clamp(n - 1, 0, 30);
+        return Math.min(Math.clamp(idleMs, 0, Integer.MAX_VALUE) << shift, IDLE_MOST_MS);
+    }
+
+    /** A wait as its owner reads it, to the minute up: {@code 5m}, {@code 1h20m}, {@code 4h}. */
+    static String span(long ms) {
+        long m = (Math.max(ms, 0) + 59_999) / 60_000;
+        long h = m / 60;
+        return h == 0 ? m + "m" : m % 60 == 0 ? h + "h" : h + "h" + m % 60 + "m";
+    }
     private final BlockingQueue<EngineLinks.Status> statuses = new ArrayBlockingQueue<>(STATUSES);
     private final Thread reader;
     private final Thread writer;
@@ -178,7 +200,8 @@ public final class HostedDesired implements AutoCloseable {
         List<Row> rows = new ArrayList<>();
         try (PreparedStatement p = c.prepareStatement("SELECT h.character_id, h.user_id, a.username, h.world, h.generation, h.ir_sha256,"
                 + " h.address FROM hosted_bots h JOIN characters ch ON ch.id = h.character_id JOIN accounts a ON a.id = ch.account_id"
-                + " WHERE h.realm = ? AND h.desired = 'running' AND h.api = ? ORDER BY h.character_id")) {
+                + " WHERE h.realm = ? AND h.desired = 'running' AND h.api = ? AND (h.idle_until IS NULL OR h.idle_until <= now()"
+                + " OR h.idle_generation <> h.generation) ORDER BY h.character_id")) {
             p.setShort(1, realm);
             p.setInt(2, fastrsc.backbone.admin.HostedBots.API);
             try (ResultSet r = p.executeQuery()) {
@@ -270,7 +293,8 @@ public final class HostedDesired implements AutoCloseable {
             return;
         }
         try (PreparedStatement p = c.prepareStatement("UPDATE hosted_bots SET state = 'starting', reason = ?, state_at = now()"
-                + " WHERE realm = ? AND desired = 'running' AND world = ANY(?) AND (state <> 'starting' OR reason <> ?)")) {
+                + " WHERE realm = ? AND desired = 'running' AND world = ANY(?) AND (state <> 'starting' OR reason <> ?)"
+                + " AND (idle_until IS NULL OR idle_until <= now() OR idle_generation <> generation)")) {
             p.setString(1, ENGINE_UNAVAILABLE);
             p.setShort(2, realm);
             p.setArray(3, c.createArrayOf("integer", none.toArray()));
@@ -294,7 +318,7 @@ public final class HostedDesired implements AutoCloseable {
             long generation = g[0];
             try {
                 db.idempotent(c -> {
-                    written(c, s, generation);
+                    written(c, s, generation, links.idleMs(s.world(), IDLE_MS));
                     return null;
                 });
             } catch (RuntimeException e) {
@@ -303,30 +327,68 @@ public final class HostedDesired implements AutoCloseable {
         }
     }
 
-    /** {@code s} written to its bot's row, of generation {@code generation}. */
-    static void written(Connection c, EngineLinks.Status s, long generation) throws SQLException {
-        String state = switch (s.state()) {
-            case EngineFrames.STATE_RUNNING -> "running";
+    /**
+     * {@code s} written to its bot's row, of generation {@code generation}, on a world whose {@code idle_timer} is
+     * {@code idleMs}. One the game logged out idle waits out its back-off ({@link #idleWaitMs}) in its row: its
+     * {@code n}th idle logout in a row of its generation, the run broken by a stay in its world of twice {@code idleMs}.
+     */
+    static void written(Connection c, EngineLinks.Status s, long generation, long idleMs) throws SQLException {
+        // A bot held back is wanted running still, starting for why it waits; one its owner stopped meanwhile is
+        // stopped (docs/hosted-engine.md §12.5). Any other stop or fault is for good.
+        boolean waits = EngineLinks.Status.hold(s.state(), s.end(), s.code(), s.why()) != null;
+        String state = s.state() == EngineFrames.STATE_RUNNING ? "running" : waits ? "starting" : switch (s.state()) {
             case EngineFrames.STATE_FAULTED -> "faulted";
             default -> "stopped";
         };
-        boolean stays = s.state() == EngineFrames.STATE_RUNNING || s.end() == EngineFrames.END_CLOSED
-                && (s.code() == EngineFrames.CLOSED_SERVER_STOP || s.code() == EngineFrames.CLOSED_SERVER_RESTART);
-        // A logout its owner asked for, by a stop, is no reason they need told.
-        boolean asked = s.state() == EngineFrames.STATE_STOPPED && s.end() == EngineFrames.END_CLOSED && s.code() == CLOSED_LOGOUT;
+        boolean stays = s.state() == EngineFrames.STATE_RUNNING || waits;
+        // A logout its owner asked for, by a stop, is no reason they need told; nor what it waited for as they stopped it.
+        boolean asked = s.state() == EngineFrames.STATE_STOPPED && s.end() == EngineFrames.END_CLOSED && s.code() == CLOSED_LOGOUT
+                || waits;
+        boolean idle = s.state() == EngineFrames.STATE_STOPPED && s.end() == EngineFrames.END_CLOSED && s.code() == CLOSED_IDLE;
         String reason = s.reason();
+        int n = 0;
+        long wait = 0;
+        if (idle) {
+            try (PreparedStatement p = c.prepareStatement("SELECT CASE WHEN idle_generation = generation AND online_at > now()"
+                    + " - ?::bigint * interval '1 millisecond' THEN idle_logouts ELSE 0 END FROM hosted_bots WHERE character_id = ?"
+                    + " AND generation = ?")) {
+                p.setLong(1, 2 * Math.clamp(idleMs, 0, Integer.MAX_VALUE));
+                p.setLong(2, s.id());
+                p.setLong(3, generation);
+                try (ResultSet r = p.executeQuery()) {
+                    if (!r.next()) {
+                        return;
+                    }
+                    int was = r.getInt(1);
+                    n = was == Integer.MAX_VALUE ? was : was + 1;
+                }
+            }
+            wait = idleWaitMs(idleMs, n);
+            reason = reason + " (retry in " + span(wait) + ")";
+        }
         // The status its script last set stays with a bot stopped, until it runs again.
         String last = s.state() == EngineFrames.STATE_RUNNING ? null : s.notes();
-        try (PreparedStatement p = c.prepareStatement("UPDATE hosted_bots SET state = ?, reason = CASE WHEN ? AND desired = 'stopped'"
+        try (PreparedStatement p = c.prepareStatement("UPDATE hosted_bots SET state = CASE WHEN ? AND desired = 'stopped'"
+                + " THEN 'stopped' ELSE ? END, reason = CASE WHEN ? AND desired = 'stopped'"
                 + " THEN '' ELSE ? END, state_at = now(), desired = CASE WHEN ? THEN desired ELSE 'stopped' END,"
-                + " last_status = ? WHERE character_id = ? AND generation = ?")) {
-            p.setString(1, state);
-            p.setBoolean(2, asked);
-            p.setString(3, reason.length() > 1000 ? reason.substring(0, 1000) : reason);
-            p.setBoolean(4, stays);
-            p.setString(5, last);
-            p.setLong(6, s.id());
-            p.setLong(7, generation);
+                + " last_status = ?, online_at = CASE WHEN ? AND state <> 'running' THEN now() ELSE online_at END,"
+                + " idle_logouts = CASE WHEN ? THEN ? ELSE idle_logouts END,"
+                + " idle_until = CASE WHEN ? THEN now() + ?::bigint * interval '1 millisecond' ELSE idle_until END,"
+                + " idle_generation = CASE WHEN ? THEN generation ELSE idle_generation END WHERE character_id = ? AND generation = ?")) {
+            p.setBoolean(1, waits);
+            p.setString(2, state);
+            p.setBoolean(3, asked);
+            p.setString(4, reason.length() > 1000 ? reason.substring(0, 1000) : reason);
+            p.setBoolean(5, stays);
+            p.setString(6, last);
+            p.setBoolean(7, s.state() == EngineFrames.STATE_RUNNING);
+            p.setBoolean(8, idle);
+            p.setInt(9, n);
+            p.setBoolean(10, idle);
+            p.setLong(11, wait);
+            p.setBoolean(12, idle);
+            p.setLong(13, s.id());
+            p.setLong(14, generation);
             p.executeUpdate();
         }
     }

@@ -80,6 +80,11 @@ public final class SharedBackbone implements Backbone {
     private java.util.function.Consumer<fastrsc.server.market.AuctionNews> auction = n -> {};
     private java.util.function.Consumer<fastrsc.server.social.MapSession> mapSessions = s -> {};
     private java.util.function.Consumer<String> mapYields = name -> {};
+    /**
+     * The place on the bus of the last message this world has applied, on a bus that keeps its messages; -1 on another
+     * (D-socials-every-realm).
+     */
+    private long through;
     /** The world's log once it has one; standard error before. */
     private java.util.function.Consumer<String> log = System.err::println;
     /** The message kinds passed over as unknown, each logged once. */
@@ -129,6 +134,7 @@ public final class SharedBackbone implements Backbone {
         this.local = local;
         this.localPlayers = localPlayers;
         this.epochOf = epochOf;
+        this.through = endpoint.readThrough() >= 0 ? endpoint.joined().head() : -1;
         for (Account a : stored) {
             put(a);
         }
@@ -392,20 +398,15 @@ public final class SharedBackbone implements Backbone {
     }
 
     @Override
-    public void twins(long usernameHash, Notice n) {
-        refresh(Wire.subject(n));
-        TreeMap<Integer, RemotePeer> of = remote.get(usernameHash);
-        if (of != null) {
-            for (Map.Entry<Integer, RemotePeer> e : of.entrySet()) {
-                if (e.getKey() != realmId) {
-                    // The change reaches only the world of the name's session in another realm, which applies it to its
-                    // own player of the name, the one it reads in place of this world's: it reads nothing this world
-                    // holds, and may pass it.
-                    RemotePeer r = e.getValue();
-                    endpoint.postAheadOfHeld(Message.of(r.world().number(), Wire.NOTICE_ONE, Wire.notice(r.usernameHash(), n)));
-                }
-            }
-        }
+    public boolean twins(long usernameHash, long session, Notice.SocialChange change) {
+        refresh(usernameHash);
+        endpoint.postAheadOfHeld(Wire.socials(usernameHash, session, change));
+        return true;
+    }
+
+    @Override
+    public java.util.OptionalLong readThrough() {
+        return through < 0 ? java.util.OptionalLong.empty() : java.util.OptionalLong.of(through);
     }
 
     /** The tick's held presences, to the bus. */
@@ -433,9 +434,22 @@ public final class SharedBackbone implements Backbone {
         }
         for (Endpoint.Delivery d : endpoint.arrived()) {
             switch (d) {
-                case Endpoint.Delivery.Received r -> received(r.message());
+                case Endpoint.Delivery.Received r -> {
+                    if (through >= 0) {
+                        through = r.message().id();
+                    }
+                    received(r.message());
+                }
                 case Endpoint.Delivery.WorldDown w -> worldDown(w.world(), w.instance());
-                case Endpoint.Delivery.Resync s -> resync(s.snapshot());
+                case Endpoint.Delivery.Resync s -> {
+                    if (through >= 0) {
+                        // Every change to a name's socials between the last message applied and the snapshot's head is
+                        // lost to this world.
+                        through = s.snapshot().head();
+                        world.socialsLost();
+                    }
+                    resync(s.snapshot());
+                }
             }
         }
         if (clans != null) {
@@ -653,6 +667,17 @@ public final class SharedBackbone implements Backbone {
                     return;
                 }
                 mapSessions.accept(s);
+            }
+            case Wire.SOCIALS -> {
+                Wire.Social c;
+                try {
+                    c = Wire.socials(m.body());
+                } catch (java.io.UncheckedIOException e) {
+                    passOver(m);
+                    return;
+                }
+                boolean here = m.from() == self.number() && m.instance() == endpoint.instance();
+                world.social(c.hash(), m.id(), here ? c.session() : null, c.change());
             }
             case Wire.MAP_YIELD -> {
                 String name;

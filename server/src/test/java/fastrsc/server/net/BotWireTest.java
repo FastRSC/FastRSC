@@ -137,7 +137,7 @@ class BotWireTest {
                 Map.of("bot_transport_hold_seconds", "15"))), "the hold is the world's activity time-out, not a switch");
         assertTrue(held.getMessage().contains("activity time-out"), held.getMessage());
         assertTrue(off.compression(), "zstd required by default");
-        assertEquals(1, off.zstdLevel());
+        assertEquals(-1, off.zstdLevel());
         assertTrue(off.compressionRequired("203.0.113.7"));
         assertTrue(off.compressionRequired("2001:db8:0:0:0:0:0:0"));
         assertTrue(!off.compressionRequired("127.0.0.1"), "loopback may go uncompressed");

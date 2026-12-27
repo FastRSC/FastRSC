@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * write into their buffers at once, under one lock. With zstd granted, every byte after WELCOME is one zstd stream,
  * compressed and flushed a batch at a time on the writer's thread (§7).
  */
-final class BotLink implements BotChannel.Carrier {
+final class BotLink implements BotTransport.Opener {
 
     /** The link's byte stream, whichever wire carries it. */
     interface Pipe {
@@ -120,6 +120,8 @@ final class BotLink implements BotChannel.Carrier {
     /** HELLO's session token and its SHA-256, which every channel of the link logs in with; set before WELCOME. */
     volatile String sessionToken;
     volatile byte[] sessionHash;
+    /** The user its session is of, 0 for none: whose a held OPEN of it is (D-hosted-family). */
+    volatile long user;
     /** When the session token was last checked, in {@code System.nanoTime}. */
     volatile long sessionChecked = System.nanoTime();
     /** A check of the session asked within 5 s of the last, which the transport's watch makes once they have passed. */
@@ -206,7 +208,8 @@ final class BotLink implements BotChannel.Carrier {
         Thread.ofVirtual().name("bot-link-" + id + "-write").start(this::writeLoop);
     }
 
-    int channels() {
+    @Override
+    public int channels() {
         return channels.size();
     }
 
@@ -278,8 +281,29 @@ final class BotLink implements BotChannel.Carrier {
         return n;
     }
 
-    int opensInFlight() {
+    @Override
+    public int opensInFlight() {
         return opensInFlight.get();
+    }
+
+    @Override
+    public boolean signingOut() {
+        return signingOut;
+    }
+
+    @Override
+    public String sessionToken() {
+        return sessionToken;
+    }
+
+    @Override
+    public byte[] sessionHash() {
+        return sessionHash;
+    }
+
+    @Override
+    public long user() {
+        return user;
     }
 
     @Override
@@ -292,7 +316,8 @@ final class BotLink implements BotChannel.Carrier {
         opensInFlight.decrementAndGet();
     }
 
-    boolean has(int channel) {
+    @Override
+    public boolean has(int channel) {
         return channels.containsKey(channel);
     }
 
@@ -331,7 +356,8 @@ final class BotLink implements BotChannel.Carrier {
     }
 
     /** An OPEN of {@code channel}: the client has its CLOSED, so what comes for the id from now on is the new channel's. */
-    void reopened(int channel) {
+    @Override
+    public void reopened(int channel) {
         closedByServer.remove(channel);
     }
 
@@ -390,8 +416,9 @@ final class BotLink implements BotChannel.Carrier {
                 }
             }
             byte[] hash = fastrsc.server.login.SessionTokens.digest(session);
-            fastrsc.server.login.SessionTokens.Kind kind = fastrsc.server.login.SessionTokens.shaped(session)
-                    ? transport.sessionKind(hash) : fastrsc.server.login.SessionTokens.Kind.NONE;
+            fastrsc.server.login.SessionTokens.Opens opens = fastrsc.server.login.SessionTokens.shaped(session)
+                    ? transport.sessionKind(hash) : fastrsc.server.login.SessionTokens.Opens.of(fastrsc.server.login.SessionTokens.Kind.NONE);
+            fastrsc.server.login.SessionTokens.Kind kind = opens.kind();
             // A browser has no zstd: its link, one player's, is taken without it from anywhere, compressed by its WebSocket's
             // permessage-deflate, and is held to a cap of its own per host: a deliberate deviation (design §2, D-browser-link).
             if (!offered && kind != fastrsc.server.login.SessionTokens.Kind.BROWSER && transport.settings.compressionRequired(host)) {
@@ -410,6 +437,7 @@ final class BotLink implements BotChannel.Carrier {
             }
             sessionToken = session;
             sessionHash = hash;
+            user = opens.user();
             sessionChecked = System.nanoTime();
             boolean zstd = offered && transport.settings.compression();
             if (zstd) {
@@ -475,8 +503,8 @@ final class BotLink implements BotChannel.Carrier {
         }
     }
 
-    /** WELCOME, uncompressed; with a {@code zstdWindowLog} other than 0, every byte after it compressed with that window. */
-    private void welcome(int zstdWindowLog) {
+    /** WELCOME's body: the realm, its worlds and the link's limits, with zstd's window where it is not 0. */
+    static BotWire.Out welcomeBody(BotTransport transport, int zstdWindowLog) {
         BotSettings s = transport.settings;
         java.util.List<BotTransport.World> worlds = java.util.List.copyOf(transport.worlds());
         BotWire.Out w = new BotWire.Out(512).uv(BotWire.PROTOCOL).uv(zstdWindowLog > 0 ? BotWire.ZSTD : 0).str(transport.realm)
@@ -489,6 +517,12 @@ final class BotLink implements BotChannel.Carrier {
         w.uv(s.maxChannels()).uv(BotWire.MAX_FRAME).uv(s.opensInFlight()).uv(s.heartbeatSeconds())
                 .uv(fastrsc.server.player.PlayerEvents.CLIENT_TIMEOUT_MS / 1000)
                 .bytes(worlds.isEmpty() ? new byte[0] : worlds.getFirst().hooks.configFrame());
+        return w;
+    }
+
+    /** WELCOME, uncompressed; with a {@code zstdWindowLog} other than 0, every byte after it compressed with that window. */
+    private void welcome(int zstdWindowLog) {
+        BotWire.Out w = welcomeBody(transport, zstdWindowLog);
         welcomed = true;
         this.zstdWindowLog = zstdWindowLog;
         transport.log.accept(label() + " from " + host + " up: " + client
@@ -647,6 +681,11 @@ final class BotLink implements BotChannel.Carrier {
         } finally {
             lock.unlock();
         }
+    }
+
+    @Override
+    public void held(BotTransport.World w, int channel) {
+        control(w, BotWire.HELD, new BotWire.Out(8).uv(channel));
     }
 
     @Override

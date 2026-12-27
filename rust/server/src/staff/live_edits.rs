@@ -265,6 +265,7 @@ pub fn row(p: &Player) -> CharacterRow {
         account_banned: 0,
         user_flags: UserFlags::NONE,
         recovery_change_set: 0,
+        socials: Default::default(),
     }
 }
 

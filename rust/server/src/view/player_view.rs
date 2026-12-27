@@ -123,8 +123,9 @@ impl Default for PlayerView {
 }
 
 impl PlayerView {
-    pub fn new() -> PlayerView {
-        PlayerView::default()
+    /// Boxed: the update lends each player's view out and back, two pointers swapped rather than the whole view.
+    pub fn new() -> Box<PlayerView> {
+        Box::default()
     }
 
     pub(super) fn clear(&mut self, x: i32, y: i32) {

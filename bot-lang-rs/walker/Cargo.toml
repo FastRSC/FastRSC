@@ -1,0 +1,16 @@
+[package]
+name = "fastrsc-bot-walker"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+description = "The walker as a bot host calls it: one trait over its plans, steps and searches, the data they take and give, and their wire"
+
+[lib]
+name = "bot_walker"
+path = "src/lib.rs"
+
+[dependencies]
+# The view a host fills, and a realm's walker inputs.
+fastrsc-bot-view = { path = "../view" }
+fastrsc-bot-inputs = { path = "../inputs" }

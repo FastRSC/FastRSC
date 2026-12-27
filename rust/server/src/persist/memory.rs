@@ -75,6 +75,7 @@ impl CharacterStore for MemoryStore {
             account_banned: 0,
             user_flags: Default::default(),
             recovery_change_set: 0,
+            socials: Default::default(),
         });
         rows.push(row.clone());
         Completion::done(row)

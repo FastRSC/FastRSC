@@ -532,6 +532,14 @@ pub const TICK_FEE: u32 = 300 * STEP;
 /// The fault of a tick past `BUDGET`, as the lab's page words it: its 8 shares are 8 ticks' earnings.
 pub const RUNAWAY: &str = "More than 8 shares of work in one tick: a loop that never ends?";
 
+/// The most work one tick may take of a bot with no bucket, the self-hosted engine's (docs/self-hosted-bots.md §4.2):
+/// 1,000 ticks' earnings, some 42 ms of the reference machine's core. Its user's machine pays for its work, so only a
+/// run that never ends is stopped.
+pub const UNBUDGETED: u32 = 1000 * EARN;
+
+/// The fault of a tick past `UNBUDGETED`.
+pub const RUNAWAY_UNBUDGETED: &str = "Out of CPU: a loop that never ends?";
+
 /// A new route's flat price, in units: 500,000 CPU, whatever it plans (the walker's `step::PLAN_PRICE` in its own units,
 /// `NEAREST_WORK_NUM` over `NEAREST_WORK_DEN` a unit, as the ruler's tests check).
 pub const ROUTE_PLAN: u32 = 8_000 * NEAREST_WORK_NUM / NEAREST_WORK_DEN;

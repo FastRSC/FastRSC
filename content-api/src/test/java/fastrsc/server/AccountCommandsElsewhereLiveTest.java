@@ -400,10 +400,13 @@ class AccountCommandsElsewhereLiveTest {
         return server.call(() -> server.world().staffIndex.lowerEquals(name), 10_000);
     }
 
-    /** The connections of this test's database waiting on a lock. */
-    private static int lockWaits(Database db) {
-        return Integer.parseInt(query(db, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()"
-                + " AND wait_event_type = 'Lock'").getFirst());
+    /**
+     * The connections of this test's database waiting on a lock that backend {@code pid} holds: only the changes held, as
+     * the worlds' own writes wait on each other's locks too (the bus's head, a world's row).
+     */
+    private static List<Integer> blockedBy(Database db, int pid) {
+        return query(db, "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND " + pid
+                + " = ANY (pg_blocking_pids(pid))").stream().map(Integer::parseInt).toList();
     }
 
     private interface Issue {
@@ -418,9 +421,14 @@ class AccountCommandsElsewhereLiveTest {
     private static void inOrder(Database db, String name, Issue first, Issue second) throws Exception {
         java.util.concurrent.CountDownLatch held = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        int[] holder = {0};
         java.util.concurrent.CompletableFuture<Void> hold = java.util.concurrent.CompletableFuture.runAsync(() -> db.tx(c -> {
             try (Statement st = c.createStatement()) {
                 st.executeQuery("SELECT 1 FROM accounts WHERE username = '" + name + "' FOR UPDATE").close();
+                try (ResultSet rs = st.executeQuery("SELECT pg_backend_pid()")) {
+                    rs.next();
+                    holder[0] = rs.getInt(1);
+                }
             }
             held.countDown();
             try {
@@ -432,11 +440,11 @@ class AccountCommandsElsewhereLiveTest {
         }));
         held.await();
         try {
-            int waits = lockWaits(db);
             first.run();
-            ContentLiveWorld.waitFor(() -> lockWaits(db) > waits, "the first change waiting behind the hold");
+            ContentLiveWorld.waitFor(() -> !blockedBy(db, holder[0]).isEmpty(), "the first change waiting behind the hold");
+            int firstPid = blockedBy(db, holder[0]).getFirst();
             second.run();
-            ContentLiveWorld.waitFor(() -> lockWaits(db) > waits + 1, "the second change waiting behind the first");
+            ContentLiveWorld.waitFor(() -> !blockedBy(db, firstPid).isEmpty(), "the second change waiting behind the first");
         } finally {
             release.countDown();
         }
@@ -455,14 +463,20 @@ class AccountCommandsElsewhereLiveTest {
                 assertEquals(row, indexed(w, name).banned, w.config().game().serverName() + "'s staff index");
             }
         };
-        ContentLiveWorld.waitFor(() -> {
+        AssertionError last = null;
+        long deadline = System.nanoTime() + 30_000_000_000L;
+        while (true) {
             try {
                 check.run();
-                return true;
+                break;
             } catch (AssertionError e) {
-                return false;
+                last = e;
             }
-        }, name + "'s ban settled on the row and every world");
+            assertTrue(System.nanoTime() < deadline, name + "'s ban settled on the row and every world: " + last.getMessage()
+                    + "; its staff rows (version world action): " + query(db, "SELECT s.version || ' ' || s.world || ' ' || s.action"
+                            + " FROM staff_actions s JOIN accounts a ON a.id = s.account_id WHERE a.username = '" + name + "' ORDER BY s.version"));
+            Thread.sleep(50);
+        }
         Thread.sleep(2_000);
         check.run();
     }

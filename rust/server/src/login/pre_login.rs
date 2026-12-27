@@ -367,7 +367,8 @@ impl PreLogin {
 fn player_packet(filter: &mut PacketFilter, world: &mut GameWorld, s: &mut Session, f: Frame) -> Result<(), Fault> {
     let p = s.player.ok_or_else(Fault::null_pointer)?;
     let host = s.connection.host_address();
-    let hosted = s.connection.hosted();
+    // A hosted-family channel's commands are counted as a client's packets (D-hosted-family).
+    let hosted = s.connection.trusted();
     if !crate::player::packets::queue(world, filter, p, s.connection.ordinal(), &host, hosted, f) {
         s.connection.closing_for(crate::net::engine_frames::CLOSED_FLOOD);
         s.connection.close();

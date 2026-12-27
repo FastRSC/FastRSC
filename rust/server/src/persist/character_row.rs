@@ -196,6 +196,9 @@ pub struct CharacterRow {
     pub account_banned: i64,
     pub user_flags: UserFlags,
     pub recovery_change_set: i64,
+    /// Where its friends, ignores and privacy settings stand among the changes the bus orders; a save writes them as
+    /// it says (D-socials-every-realm).
+    pub socials: super::socials::SocialsAt,
 }
 
 impl CharacterRow {

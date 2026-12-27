@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 /**
  * What a bot link's zstd costs and saves (docs/bot-transport.md §7): each recording under {@code -Dfastrsc.botZstdCorpus}
  * carried as one link, every connection a channel, its OUT bytes of a tick one batch of DATA frames ended by BATCH, through
- * the link's own compressor ({@link BotZstd}, window 2^20) at levels 1 and 3; then every recording at once on one link,
+ * the link's own compressor ({@link BotZstd}, window 2^MAX_WINDOW_LOG) at levels 1 and 3; then every recording at once on one link,
  * their ticks laid side by side. Prints, per link, the bytes a tick raw and compressed and the compressor's CPU a tick,
  * the best of three passes on a fresh stream. Runs only with the property.
  */

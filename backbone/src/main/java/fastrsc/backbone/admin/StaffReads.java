@@ -530,9 +530,10 @@ public final class StaffReads {
                 + " ch.inv_amount, ch.inv_noted, ch.inv_worn, ch.eq_slot, ch.eq_item, ch.eq_amount, ch.eq_noted, ch.skill_cur, ch.skill_max,"
                 + " ch.skill_xp, ch.quest_id, ch.quest_stage, ch.kill_npc, ch.kill_count, ch.pk_kills, ch.pk_deaths, ch.npc_kills,"
                 + " ch.cache_key, ch.cache_type, ch.cache_value, coalesce((extract(epoch FROM ch.saved_at) * 1000)::bigint, 0),"
-                + " ch.block_chat, ch.block_private, ch.block_trade, ch.block_duel, b.item, b.amount, b.noted, ch.hair_colour, ch.top_colour,"
+                + " a.block_chat, a.block_private, a.block_trade, a.block_duel, b.item, b.amount, b.noted, ch.hair_colour, ch.top_colour,"
                 + " ch.trouser_colour, ch.skin_colour, ch.head_sprite, ch.body_sprite, ch.male"
-                + " FROM characters ch LEFT JOIN character_banks b ON b.character_id = ch.id WHERE ch.id = ?")) {
+                + " FROM characters ch JOIN accounts a ON a.id = ch.account_id LEFT JOIN character_banks b ON b.character_id = ch.id"
+                + " WHERE ch.id = ?")) {
             p.setLong(1, character);
             try (ResultSet rs = p.executeQuery()) {
                 rs.next();

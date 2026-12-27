@@ -320,6 +320,7 @@ fn row(id: i64, username: &str, password: &str, last_ip: &str, x: i32, y: i32, l
         account_banned: 0,
         user_flags: Default::default(),
         recovery_change_set: 0,
+        socials: Default::default(),
     })
 }
 

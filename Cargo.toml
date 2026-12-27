@@ -10,6 +10,10 @@ resolver = "3"
 members = [
     "bot-lang-rs",
     "bot-lang-rs/compile",
+    "bot-lang-rs/engine",
+    "bot-lang-rs/inputs",
+    "bot-lang-rs/view",
+    "bot-lang-rs/walker",
     "launcher-rs",
     "launcher-gui-rs",
     "rust/account-data",
@@ -68,6 +72,18 @@ debug = 1
 [profile.release.package.fastrsc-bot-lang]
 codegen-units = 1
 
+[profile.release.package.fastrsc-bot-engine]
+codegen-units = 1
+
+[profile.release.package.fastrsc-bot-view]
+codegen-units = 1
+
+[profile.release.package.fastrsc-bot-inputs]
+codegen-units = 1
+
+[profile.release.package.fastrsc-bot-walker]
+codegen-units = 1
+
 # The launcher's binaries as they ship (tools/launcher/cli-build, gui-build): whole-program optimised, stripped.
 [profile.dist]
 inherits = "release"
@@ -100,6 +116,18 @@ debug = 0
 strip = true
 
 [profile.wasm.package.fastrsc-bot-lang]
+opt-level = 3
+
+[profile.wasm.package.fastrsc-bot-view]
+opt-level = 3
+
+[profile.wasm.package.fastrsc-bot-inputs]
+opt-level = 3
+
+[profile.wasm.package.fastrsc-bot-walker]
+opt-level = 3
+
+[profile.wasm.package.fastrsc-bot-engine]
 opt-level = 3
 
 [profile.bench]

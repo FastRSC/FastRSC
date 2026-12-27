@@ -40,7 +40,11 @@
         are in: of the Rust server's (rust/), each one's own test and clippy tasks, not its `build`.
     checks.py estimate TREE [--share SECONDS] [--max N] ARGS...
         "shards seconds" for a run of ARGS, from TREE's test-times.tsv: one shard with --tests, else about SECONDS
-        (SHARD_SECONDS) of work a shard, at most N (MAX_SHARDS).
+        (SHARD_SECONDS) of work a shard, at most N (MAX_SHARDS). The weekly check's tasks (WEEKLY) count only when
+        ARGS name them, keep them (-Pchecks.keep) or are the weekly check's (-Pchecks.weekly=true).
+    checks.py weekly-keep TREE
+        The weekly check's tasks (TREE's tools/checks/weekly.tsv) that the change, its changed paths on stdin, reaches
+        by their path prefixes, comma-joined: gh-check's -Pchecks.keep, so that its check runs them too.
     checks.py delta TOP BASE TREE OUT [SKIP...]
         The change from the commit BASE to the tree TREE (git objects of the checkout TOP), as a tar at OUT for a run's
         tree (gh-check, tools/gh/lib.sh's send_delta): delta/DELETED, the paths BASE has and TREE has not, each
@@ -841,14 +845,19 @@ def test_filter(patterns):
 # The bot's integration tests (hbj/integration-tests, docs/checks.md §1): which a check runs. Each check that reaches
 # them runs the fast list (FastIntegrationTestList), the ITs whose own files the change changes, the ITs that name a
 # class the change changes (IT_WIDE at most: a class more of them name is a primitive, for which the fast list and the
-# sweeps stand in), and the sweeps its paths call for (IT_SWEEPS); a check that names --all-its, and the day's fresh
-# main check, run every one.
+# sweeps stand in), and the sweeps its paths call for (IT_SWEEPS); the weekly check (WEEKLY), and a check that names
+# --all-its, run every one. Of the ITs that name a changed class, those at most IT_SPECIFIC ITs name each always run
+# (the change's own); the others, most specific first, up to IT_NAMED_SECONDS of their seconds on a runner, the rest
+# left to the weekly check. The weekly check's own ITs (WEEKLY's `it` rows) run only as their own file or as specific.
 IT_TASK = ':integration-tests:integrationTest'
 IT_PROJECT = ':integration-tests'
 IT_SOURCES = 'hbj/integration-tests/src/test/java/'
 IT_FAST_LIST = IT_SOURCES + 'openrsc/it/FastIntegrationTestList.java'
 IT_SWEEPS = 'tools/checks/it-sweeps.tsv'
 IT_WIDE = 40
+IT_SPECIFIC = 3
+IT_NAMED_SECONDS = 3000.0
+WEEKLY = 'tools/checks/weekly.tsv'
 # The JUnit classes its one JVM runs at once (its build file's openrsc.it.parallelism), whose processors it keeps busy
 # (its checks.cpuBound): its seconds on a shard are its classes' over that, or its longest class's.
 IT_PARALLEL = 10.0
@@ -917,11 +926,41 @@ def it_sweeps(tree, its):
     return out
 
 
+def weekly(tree):
+    """(tasks, its) of WEEKLY: {task path: [path prefixes whose change runs it in that change's check]}, and the set of
+    IT class names only the weekly check picks."""
+    tasks, its = {}, set()
+    f = os.path.join(tree, WEEKLY)
+    if os.path.isfile(f):
+        for n, line in enumerate(open(f, encoding='utf-8'), 1):
+            line = line.split('#')[0].rstrip('\n')
+            if not line.strip():
+                continue
+            row = line.split('\t')
+            if row[0] == 'task' and len(row) in (2, 3) and row[1].startswith(':'):
+                tasks[row[1]] = row[2].split() if len(row) == 3 else []
+            elif row[0] == 'it' and len(row) == 2:
+                its.add(row[1])
+            else:
+                sys.exit(f'{WEEKLY}:{n}: a row is `task<TAB>:path[<TAB>prefixes]` or `it<TAB>class`')
+    return tasks, its
+
+
+def weekly_keep(tree, paths):
+    """The weekly check's tasks the change (its changed paths) reaches by their prefixes: its check runs them too."""
+    tasks, _ = weekly(tree)
+    return sorted(t for t, prefixes in tasks.items()
+                  if any(p == g or p.startswith(g) for p in paths for g in prefixes))
+
+
 def it_selection(tree, paths):
     """(classes, why): the ITs a check of the change (its changed paths) runs, by class name, the fast list's first;
     and for each one beyond it, and each changed class that names too many to reach, why."""
     its = integration_tests(tree)
     fast = fast_list(tree, its)
+    _, weekly_its = weekly(tree)
+    for c in sorted(weekly_its - set(its)):
+        sys.exit(f'{WEEKLY}: {c} is no IT of {IT_SOURCES}')
     chosen = {}
     why = {}
 
@@ -937,7 +976,10 @@ def it_selection(tree, paths):
         for prefix, names in sweeps:
             if p == prefix or p.startswith(prefix):
                 for n in names:
-                    add(n, f'a sweep for {prefix}')
+                    if n in weekly_its:
+                        why.setdefault(n, f'a sweep for {prefix}: the weekly check runs it')
+                    else:
+                        add(n, f'a sweep for {prefix}')
     changed = []
     for p in paths:
         f = os.path.join(tree, p)
@@ -952,12 +994,29 @@ def it_selection(tree, paths):
                 full = f'{cpkg}.{name}' if cpkg else name
                 if full in imports or (name in words and (cpkg == pkg or cpkg in wild)):
                     named[p].append(c)
+        # Each IT that names a changed class, by the fewest ITs that name one of the classes it names.
+        narrowest = {}
         for p, _, name in changed:
             if len(named[p]) > IT_WIDE:
-                why[p] = f'named by {len(named[p])} ITs, more than {IT_WIDE}: a primitive: the fast list and the sweeps stand in, the fresh main check runs the rest'
+                why[p] = f'named by {len(named[p])} ITs, more than {IT_WIDE}: a primitive: the fast list and the sweeps stand in, the weekly check runs the rest'
                 continue
             for c in named[p]:
+                if c in fast or c in chosen:
+                    continue
+                if c not in narrowest or len(named[p]) < narrowest[c][0]:
+                    narrowest[c] = (len(named[p]), name)
+        it_seconds = class_times(os.path.join(tree, 'tools/checks/test-times.tsv')).get(IT_TASK, {})
+        spent = 0.0
+        for c, (n, name) in sorted(narrowest.items(), key=lambda kv: (kv[1][0], kv[0])):
+            if n <= IT_SPECIFIC:
                 add(c, f'names {name}')
+            elif c in weekly_its:
+                why.setdefault(c, f'names {name}, as {n - 1} other ITs do: the weekly check runs it')
+            elif spent + it_seconds.get(c, (0.0, 0.0))[0] <= IT_NAMED_SECONDS:
+                spent += it_seconds.get(c, (0.0, 0.0))[0]
+                add(c, f'names {name}')
+            else:
+                why.setdefault(c, f'names {name}, as {n - 1} other ITs do, past the {IT_NAMED_SECONDS:.0f} s of such ITs: the weekly check runs it')
     out = list(fast)
     for c, reason in chosen.items():
         if c not in fast:
@@ -1003,6 +1062,10 @@ def estimate(tree, gradle_args, share=SHARD_SECONDS, most=MAX_SHARDS):
     dirs, users, _ = project_graph(tree)
     known = set(dirs.values())
     excluded = {gradle_args[i + 1] for i, a in enumerate(gradle_args) if a == '-x' and i + 1 < len(gradle_args)}
+    # The weekly check's tasks, which the shards leave out (shard.gradle) unless named, kept or the weekly check's.
+    if '-Pchecks.weekly=true' not in gradle_args:
+        kept = {k for a in gradle_args if a.startswith('-Pchecks.keep=') for k in a.split('=', 1)[1].split(',')}
+        excluded |= {t for t in weekly(tree)[0] if t not in kept and t not in gradle_args}
     filters = {}
     last = None
     for i, a in enumerate(gradle_args):
@@ -1358,6 +1421,9 @@ def main():
         return
     if a[:1] == ['its'] and len(a) == 2:
         print(' '.join(its_args(a[1], [p.strip() for p in sys.stdin])))
+        return
+    if a[:1] == ['weekly-keep'] and len(a) == 2:
+        print(','.join(weekly_keep(a[1], [p.strip() for p in sys.stdin if p.strip()])))
         return
     if a[:1] == ['estimate'] and len(a) >= 2:
         rest, share, most = a[2:], SHARD_SECONDS, MAX_SHARDS

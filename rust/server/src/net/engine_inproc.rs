@@ -33,7 +33,7 @@ pub fn open(hub: &Arc<EngineLinks>, log: Arc<dyn Fn(&str) + Send + Sync>) -> (Ar
     let (to, from) = channel();
     let queued = Arc::new(AtomicI64::new(0));
     let peer = Ends { to: Mutex::new(Some(to)), queued: queued.clone(), log };
-    let link = hub.open(Box::new(peer), -1, -1);
+    let link = hub.open(fastrsc_engine_link::wire::Trusted::grant(), Box::new(peer), -1, -1);
     (link, Incoming { from, queued })
 }
 

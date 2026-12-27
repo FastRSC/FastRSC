@@ -854,6 +854,16 @@ public final class AccountRows {
             p.setLong(1, newHash);
             p.executeUpdate();
         }
+        if (newHash != oldHash) {
+            // The account's changes to its socials that its stored ones do not hold, which a login reads by its name: under
+            // the new one (D-socials-every-realm).
+            try (PreparedStatement p = c.prepareStatement("UPDATE bus_messages SET body = int8send(?) || substring(body FROM 9)"
+                    + " WHERE kind = 15 AND substring(body FROM 1 FOR 8) = int8send(?)")) {
+                p.setLong(1, newHash);
+                p.setLong(2, oldHash);
+                p.executeUpdate();
+            }
+        }
         try (PreparedStatement p = c.prepareStatement("INSERT INTO account_former_names (account_id, ord, former_name, change_type,"
                 + " changed_ws, changed_by, reason) VALUES (?, (SELECT coalesce(max(ord) + 1, 0) FROM account_former_names"
                 + " WHERE account_id = ?), ?, ?, ?, ?, ?)")) {

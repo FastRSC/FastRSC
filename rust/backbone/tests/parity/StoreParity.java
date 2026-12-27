@@ -832,6 +832,15 @@ public final class StoreParity {
         }
     }
 
+    void keepLink(String name, String token, long unusedMs, long idleMs) {
+        String line = "keeplink " + escape(name) + " " + token + " " + unusedMs + " " + idleMs;
+        try {
+            op(line, String.valueOf(store.keepLinkToken(name, token, unusedMs, idleMs).join()));
+        } catch (RuntimeException e) {
+            op(line, kind(e));
+        }
+    }
+
     /** The realm's reader of the bots wanted, its threads never started: each read of the rows run here. */
     HostedDesired desired;
     EngineLinks links;
@@ -894,11 +903,11 @@ public final class StoreParity {
             op(line, "false");
             return;
         }
-        var written = HostedDesired.class.getDeclaredMethod("written", Connection.class, EngineLinks.Status.class, long.class);
+        var written = HostedDesired.class.getDeclaredMethod("written", Connection.class, EngineLinks.Status.class, long.class, long.class);
         written.setAccessible(true);
         db.idempotent(c -> {
             try {
-                written.invoke(null, c, new EngineLinks.Status(world, id, state, end, code, why, notes), g[0]);
+                written.invoke(null, c, new EngineLinks.Status(world, id, state, end, code, why, notes), g[0], 300_000L);
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }
@@ -971,6 +980,8 @@ public final class StoreParity {
         keepHosted("dave", "HostedTokenOfDave000", 1_000, 2_000);
         keepHosted("nobody", "HostedTokenOfNobody0", 1_000, 2_000);
         keepHosted("dave", "HostedTokenOfDave000", 1_000, 2_000);
+        keepLink("Dave", "LinkTokenOfDave00000", 1_000, 2_000);
+        keepLink("nobody", "LinkTokenOfNobody000", 1_000, 2_000);
 
         long bob = claimed.get("Bob 2").id();
         long carol = claimed.get("carol").id();
@@ -1496,10 +1507,6 @@ public final class StoreParity {
         notMade(98, 1, "no such edit");
         CharacterRow cached = played(alice, 3);
         answered("cache alice " + file(cached), store.saveCache(alice.id(), cached.cache()));
-        CharacterRow social = played(alice, 5);
-        answered("socials alice " + file(social), store.saveSocials(alice.id(), social.friends(), social.ignores(),
-                new int[] {social.settings().blockChat(), social.settings().blockPrivate(), social.settings().blockTrade(),
-                        social.settings().blockDuel()}));
         // The game log: lossy rows alone, a chunk a kind and day, across midnight; then records, with what a column's
         // type is not and text Postgres cannot hold.
         {

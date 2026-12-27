@@ -86,6 +86,10 @@ public final class GameServer implements AutoCloseable {
     private final Map<Integer, HostEngine> hostEngines = new java.util.TreeMap<>();
     private Map<Integer, long[]> engineFencing = new HashMap<>();
     private volatile Map<Integer, long[]> engineFenced = Map.of();
+    /** A host's launcher links in memory ({@link #linkOpen}), by ordinal; with their fences ({@link #linkFences}). */
+    private final Map<Integer, fastrsc.server.net.MemoryLink> hostLinks = new java.util.TreeMap<>();
+    private Map<Integer, long[]> linkFencing = new HashMap<>();
+    private volatile Map<Integer, long[]> linkFenced = Map.of();
     /** The WebSocket port; -1 when none listens. */
     private int webSocketPort = -1;
     private final Inbox inbox = new Inbox();
@@ -367,7 +371,6 @@ public final class GameServer implements AutoCloseable {
         world.saveMaxSkill = logins::saveMaxSkill;
         world.queueSave = p -> logins.queueSave(p, false);
         world.saveCache = logins::saveCache;
-        world.saveSocials = logins::saveSocials;
         world.bankPins = logins;
         world.security = logins;
         // The socials: this world's own, or the deployment's (design §8).
@@ -546,10 +549,10 @@ public final class GameServer implements AutoCloseable {
                 s.player.pcap.received(f.opcode(), f.payload());
             }
             // A player's packet past the packet filter's rate closes its connection, the packet dropped
-            // (RSCConnectionHandler.java:110-115). A hosted seat's commands are held to the engine's own rates
-            // (docs/hosted-engine.md §4), not counted here, and never ban its host:
-            // a deliberate deviation (design §2, D-hosted-engine).
-            if (!s.connection.hosted() && !filter.shouldAllowPacket(s.connection, s.connection.hostAddress(), true)) {
+            // (RSCConnectionHandler.java:110-115). A trusted seat's commands are held to the engine's own rates
+            // (docs/hosted-engine.md §4), not counted here, and never ban its host; a hosted-family channel's are counted
+            // as a client's packets: a deliberate deviation (design §2, D-hosted-engine).
+            if (!s.connection.trusted() && !filter.shouldAllowPacket(s.connection, s.connection.hostAddress(), true)) {
                 log.line("Packet " + f.opcode() + " with size " + f.length() + " not allowed for player " + s.player.username + " with IP "
                         + s.connection.hostAddress() + ", closing channel");
                 s.connection.closingFor(fastrsc.server.net.EngineFrames.CLOSED_FLOOD);
@@ -594,13 +597,15 @@ public final class GameServer implements AutoCloseable {
         this.engine = engineLinks.attach(host.worldNumber(config.game().worldNumber()), config.game().gameTick(), this::received,
                 transport::takeOrdinal, new fastrsc.server.net.EngineWorld.Hooks() {
                     public int clientVersion() {
-                        int v = config.game().clientVersion();
-                        return fastrsc.server.protocol.ClientProfile.Family.of(v) == fastrsc.server.protocol.ClientProfile.Family.CUSTOM
-                                ? v : HOSTED_CLIENT_VERSION;
+                        return hostedClientVersion();
                     }
 
                     public byte[] limits() {
                         return mapLimits;
+                    }
+
+                    public long idleMs() {
+                        return config.game().idleTimer();
                     }
 
                     public String defName(int kind, int id) {
@@ -617,16 +622,7 @@ public final class GameServer implements AutoCloseable {
                     }
 
                     public boolean self(Connection c, int[] out) {
-                        Session s = preLogin.session(c);
-                        Player p = s == null ? null : s.player;
-                        if (p == null || !p.loggedIn) {
-                            return false;
-                        }
-                        out[0] = p.index;
-                        out[1] = p.x;
-                        out[2] = p.y;
-                        out[3] = p.walkQueue.isEmpty() ? 0 : fastrsc.server.net.EngineFrames.WALKING;
-                        return true;
+                        return seatSelf(c, out);
                     }
 
                     public int hiddenNpcs(Connection c, int[][] out) {
@@ -652,12 +648,7 @@ public final class GameServer implements AutoCloseable {
                     }
 
                     public void interests(Connection c, int interests) {
-                        Session s = preLogin.session(c);
-                        Player p = s == null ? null : s.player;
-                        fastrsc.server.protocol.Outbox o = p == null ? null : outboxOf(p, s);
-                        if (o != null && c.hosted()) {
-                            o.plain(fastrsc.server.protocol.Codecs.Framing.CUSTOM, fastrsc.server.protocol.HostedGenerator.of(interests));
-                        }
+                        seatInterests(c, interests);
                     }
 
                     public void reattach(Connection c, java.util.function.Consumer<Boolean> done) {
@@ -674,9 +665,7 @@ public final class GameServer implements AutoCloseable {
                     }
 
                     public int closedCode(Connection c) {
-                        Session s = preLogin.session(c);
-                        Player p = s == null ? null : s.player;
-                        return p == null ? 0 : fastrsc.server.net.EngineFrames.closedCode(p.logoutEnd);
+                        return seatClosedCode(c);
                     }
 
                     public void loadMemory(Connection c, java.util.function.Consumer<fastrsc.server.persist.HostedMemory.Loaded> done) {
@@ -700,6 +689,7 @@ public final class GameServer implements AutoCloseable {
                 });
         logins.yieldToLogin = p -> takeOverFromMap(p, false);
         logins.yieldElsewhere = (name, number) -> backbone.mapYield(number, name);
+        logins.socials = backbone;
         platform.opened(this, transport);
         this.gameThread = Thread.ofPlatform().name(config.game().serverName() + " : GameThread").start(this::loop);
         countdown.register();
@@ -956,7 +946,7 @@ public final class GameServer implements AutoCloseable {
                 });
             }
 
-            public java.util.concurrent.CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] hash) {
+            public java.util.concurrent.CompletableFuture<fastrsc.server.login.SessionTokens.Opens> tokenKind(byte[] hash) {
                 return store.tokenKind(hash);
             }
 
@@ -985,6 +975,34 @@ public final class GameServer implements AutoCloseable {
 
             public byte[] mapLimits() {
                 return mapLimits;
+            }
+
+            public int idleMs() {
+                return config.game().idleTimer();
+            }
+
+            public int hostedClientVersion() {
+                return GameServer.this.hostedClientVersion();
+            }
+
+            public boolean self(Connection c, int[] out) {
+                return seatSelf(c, out);
+            }
+
+            public void interests(Connection c, int interests) {
+                seatInterests(c, interests);
+            }
+
+            public int tick() {
+                return (int) world.tick();
+            }
+
+            public long freeSlots() {
+                return logins.freeSlots();
+            }
+
+            public int closedCode(Connection c) {
+                return seatClosedCode(c);
             }
 
             public void onGameThread(Runnable r) {
@@ -1086,6 +1104,44 @@ public final class GameServer implements AutoCloseable {
             out.add(a.session);
         }
         return out;
+    }
+
+    /** The custom client's version a hosted seat logs in at: the world's own, where that is a custom client's. */
+    private int hostedClientVersion() {
+        int v = config.game().clientVersion();
+        return fastrsc.server.protocol.ClientProfile.Family.of(v) == fastrsc.server.protocol.ClientProfile.Family.CUSTOM ? v
+                : HOSTED_CLIENT_VERSION;
+    }
+
+    /** The player of hosted connection {@code c} as a seat's tick names it ({@code EngineWorld.Hooks.self}). */
+    private boolean seatSelf(Connection c, int[] out) {
+        Session s = preLogin.session(c);
+        Player p = s == null ? null : s.player;
+        if (p == null || !p.loggedIn) {
+            return false;
+        }
+        out[0] = p.index;
+        out[1] = p.x;
+        out[2] = p.y;
+        out[3] = p.walkQueue.isEmpty() ? 0 : fastrsc.server.net.EngineFrames.WALKING;
+        return true;
+    }
+
+    /** The CLOSED code of hosted connection {@code c}'s close, as its player's logout gave it ({@code EngineWorld.Hooks.closedCode}). */
+    private int seatClosedCode(Connection c) {
+        Session s = preLogin.session(c);
+        Player p = s == null ? null : s.player;
+        return p == null ? 0 : fastrsc.server.net.EngineFrames.closedCode(p.logoutEnd);
+    }
+
+    /** Hosted connection {@code c}'s records those of {@code interests} from now on ({@code EngineWorld.Hooks.interests}). */
+    private void seatInterests(Connection c, int interests) {
+        Session s = preLogin.session(c);
+        Player p = s == null ? null : s.player;
+        fastrsc.server.protocol.Outbox o = p == null ? null : outboxOf(p, s);
+        if (o != null && c.hosted()) {
+            o.plain(fastrsc.server.protocol.Codecs.Framing.CUSTOM, fastrsc.server.protocol.HostedGenerator.of(interests));
+        }
     }
 
     /** {@code p}'s hosted seat: its first session where that is one, else the first attached; null for none. */
@@ -1243,15 +1299,33 @@ public final class GameServer implements AutoCloseable {
      */
     private void firstSession(Player p, Connection c) {
         p.hosted = c.hosted();
-        p.viewNpcsOnly = p.hosted && !c.viewsChecked();
+        // A trusted seat's engine makes its views; a hosted-family channel's player has the whole view kept, as a socket's.
+        p.viewNpcsOnly = c.trusted() && !c.viewsChecked();
         p.linked = c.botChannel();
         p.hostedMemory = hostedMemory(p);
+        p.viewOut = viewOut(p, c);
+    }
+
+    /**
+     * Where the view updates of {@code c}'s player are made, a hosted-family channel's, as its custom client's within that
+     * client's buffer, for the update to write as VIEW records (docs/self-hosted-bots.md §3.3, D-hosted-family); null for
+     * any other connection.
+     */
+    private fastrsc.server.protocol.Outbox viewOut(Player p, Connection c) {
+        if (!c.hosted() || c.trusted()) {
+            return null;
+        }
+        fastrsc.server.protocol.Outbox o = new fastrsc.server.protocol.Outbox();
+        o.plain(fastrsc.server.protocol.Codecs.Framing.CUSTOM,
+                fastrsc.server.protocol.Codecs.generator(fastrsc.server.protocol.ClientProfile.Family.CUSTOM, world));
+        o.bound(p.profile.maxPacketLength(), oversized(p));
+        return o;
     }
 
     /** The memory of {@code p}'s first seat, which its saves write; null for none. */
     private fastrsc.server.persist.HostedMemory.Source hostedMemory(Player p) {
         for (Session s : sessions(p)) {
-            if (s.connection.hosted() && s.connection instanceof fastrsc.server.persist.HostedMemory.Source m) {
+            if (s.connection.trusted() && s.connection instanceof fastrsc.server.persist.HostedMemory.Source m) {
                 return m;
             }
         }
@@ -1285,8 +1359,11 @@ public final class GameServer implements AutoCloseable {
         p.out = next.out;
         if (next.view != null) {
             p.view = next.view;
-        } else {
+        } else if (next.session.connection.trusted()) {
             p.view.keepNpcsOnly();
+        } else {
+            // A hosted-family channel was written no view while attached: its VIEW begins empty, as a join's.
+            p.view.reset();
         }
         firstSession(p, next.session.connection);
         left(p, s);
@@ -1905,9 +1982,20 @@ public final class GameServer implements AutoCloseable {
                 f[2] = h.link.closing() ? 1 : 0;
             }
         }
+        if (!end) {
+            linkFencing = new HashMap<>();
+        }
+        synchronized (hostLinks) {
+            for (Map.Entry<Integer, fastrsc.server.net.MemoryLink> e : hostLinks.entrySet()) {
+                long[] f = linkFencing.computeIfAbsent(e.getKey(), o -> new long[3]);
+                f[end ? 1 : 0] = e.getValue().bytesWritten();
+                f[2] = e.getValue().closing() ? 1 : 0;
+            }
+        }
         if (end) {
             fences = fencing;
             engineFenced = engineFencing;
+            linkFenced = linkFencing;
         }
     }
 
@@ -2142,6 +2230,7 @@ public final class GameServer implements AutoCloseable {
         } finally {
             admitting = null;
         }
+        playerTick.packets().friends().joined(p);
         if (lostWhileAdmitting) {
             sessionLost(p, false);
         }
@@ -2191,6 +2280,7 @@ public final class GameServer implements AutoCloseable {
         world.events.stopPlayer(p);
         filter.removeLoggedInPlayer(j.session().connection.hostAddress(), p.usernameHash);
         kicksBeforeJoin.remove(p.usernameHash);
+        fastrsc.server.player.Friends.notJoining(world, p.usernameHash);
         log.line("login name=" + p.username + " not joined: " + why);
         logins.notAdmitted(p);
     }
@@ -2256,7 +2346,8 @@ public final class GameServer implements AutoCloseable {
         if (hosted) {
             p.out.plain(fastrsc.server.protocol.Codecs.Framing.CUSTOM, fastrsc.server.protocol.HostedGenerator.of(s.connection.interests()));
             p.hosted = true;
-            p.viewNpcsOnly = !s.connection.viewsChecked();
+            p.viewNpcsOnly = s.connection.trusted() && !s.connection.viewsChecked();
+            p.viewOut = viewOut(p, s.connection);
             if (s.connection instanceof fastrsc.server.persist.HostedMemory.Source memory) {
                 p.hostedMemory = memory;
             }
@@ -3080,13 +3171,15 @@ public final class GameServer implements AutoCloseable {
     private static final class HostEngine {
         final fastrsc.server.net.EngineLink link;
         final java.io.ByteArrayOutputStream written = new java.io.ByteArrayOutputStream();
+        /** The engine's end of the link's wire, for a host that plays the engine ({@link #engineEncode}). */
+        final fastrsc.server.net.HostedWire.EngineEnd engine = new fastrsc.server.net.HostedWire.EngineEnd();
         boolean closed;
 
         HostEngine(fastrsc.server.net.EngineLinks hub, int only, int ordinal) {
-            this.link = hub.open(new fastrsc.server.net.EngineLink.Peer() {
-                public void write(byte[] frame) {
+            this.link = hub.open(fastrsc.server.net.HostedWire.Trusted.grant(), new fastrsc.server.net.EngineLink.Peer() {
+                public void write(byte[] bytes) {
                     synchronized (HostEngine.this) {
-                        written.writeBytes(frame);
+                        written.writeBytes(bytes);
                     }
                 }
 
@@ -3111,6 +3204,15 @@ public final class GameServer implements AutoCloseable {
             hostEngines.put(ordinal, new HostEngine(engineLinks, engine.number(), ordinal));
         }
         return ordinal;
+    }
+
+    /**
+     * The bytes the realm's hosted engine links have read from their engines so far, together: those on
+     * {@code hosted_engine_socket} as they come off it, which a host that steps the world waits for before its tick.
+     */
+    public long engineLinksRead() {
+        requireTestCapability();
+        return engineLinks.bytesRead();
     }
 
     /**
@@ -3224,11 +3326,98 @@ public final class GameServer implements AutoCloseable {
         hostEngine(ordinal).link.lost();
     }
 
+    /** The engine's {@code frame} on link {@code ordinal}'s wire, as the link's engine end writes it. */
+    public byte[] engineEncode(int ordinal, byte[] frame) {
+        requireTestCapability();
+        HostEngine h = hostEngine(ordinal);
+        synchronized (h.engine) {
+            return h.engine.write(frame);
+        }
+    }
+
+    /** The world's {@code bytes} of link {@code ordinal}'s wire as the frames they carry, read by the link's engine end. */
+    public byte[] engineDecode(int ordinal, byte[] bytes) {
+        requireTestCapability();
+        HostEngine h = hostEngine(ordinal);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        synchronized (h.engine) {
+            h.engine.feed(bytes, 0, bytes.length, f -> out.writeBytes(fastrsc.server.net.EngineFrames.frame(f.type(), f.body())));
+        }
+        return out.toByteArray();
+    }
+
     /** The last finished tick's fences of link {@code ordinal}, as {@link #fences} gives a connection's. */
     public long[] engineFences(int ordinal) {
         requireTestCapability();
         long[] f = engineFenced.get(ordinal);
         return f == null ? new long[] {-1, -1, 0} : f.clone();
+    }
+
+    /**
+     * Opens a launcher link in memory (bot-transport §6.5), its number the next accept ordinal: the host writes the
+     * client's bytes ({@link #linkWrite}), preamble and HELLO first, and reads the server's ({@link #linkRead}).
+     */
+    public int linkOpen() {
+        requireTestCapability();
+        if (botTransport == null) {
+            throw new IllegalStateException("no bot transport: bot_transport_enabled is off");
+        }
+        int ordinal = transport.takeOrdinal();
+        synchronized (hostLinks) {
+            hostLinks.put(ordinal, botTransport.transport().memoryLink(ordinal));
+        }
+        return ordinal;
+    }
+
+    private fastrsc.server.net.MemoryLink hostLink(int ordinal) {
+        synchronized (hostLinks) {
+            fastrsc.server.net.MemoryLink l = hostLinks.get(ordinal);
+            if (l == null) {
+                throw new IllegalArgumentException("no memory link " + ordinal);
+            }
+            return l;
+        }
+    }
+
+    /** The client's {@code bytes} on link {@code ordinal}, handed to the world before this returns. */
+    public void linkWrite(int ordinal, byte[] bytes) {
+        requireTestCapability();
+        hostLink(ordinal).feed(bytes);
+    }
+
+    /** What the server wrote on link {@code ordinal} since the last call; null once it ended and all of it was read. */
+    public byte[] linkRead(int ordinal) {
+        requireTestCapability();
+        return hostLink(ordinal).read();
+    }
+
+    /** The client closes link {@code ordinal}: its channels lost, in id order. */
+    public void linkClose(int ordinal) {
+        requireTestCapability();
+        hostLink(ordinal).lost();
+    }
+
+    /** The last finished tick's fences of link {@code ordinal}, as {@link #fences} gives a connection's. */
+    public long[] linkFences(int ordinal) {
+        requireTestCapability();
+        long[] f = linkFenced.get(ordinal);
+        return f == null ? new long[] {-1, -1, 0} : f.clone();
+    }
+
+    /**
+     * Keeps {@code token} as a launcher's session token of {@code username}'s user, as the launcher's sign-in mints one,
+     * for every realm and open for a day: false for no such account.
+     */
+    public boolean linkToken(String username, String token) throws TimeoutException {
+        requireTestCapability();
+        try {
+            return store.keepLinkToken(username, token, 86_400_000L, 86_400_000L).get(60, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw new IllegalStateException("keeping a link token for " + username, e.getCause());
+        }
     }
 
     /**

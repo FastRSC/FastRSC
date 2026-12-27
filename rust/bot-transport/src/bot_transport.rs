@@ -1,16 +1,19 @@
 //! A JVM's bot transport for one realm (docs/bot-transport.md, docs/launcher-tunnel.md §6).
 
-use crate::bot_channel::{BotChannel, Carrier};
+use crate::bot_channel::{Asked, BotChannel, Carrier};
 use crate::bot_link::BotLink;
 use crate::bot_settings::BotSettings;
 use crate::family::Family;
 use crate::map::{MapLinks, NotBuilt};
-use crate::pipes::{ConnPipe, Inbox};
-use crate::session::Kind;
+use crate::memory_link::MemoryLink;
+use crate::pipes::{ConnPipe, Feed};
+use crate::session::{Kind, Opens};
 use crate::timers::Timers;
 use crate::web_sockets::{Listener, Opening, WebSockets};
 use crate::{Locked, wire};
 use fastrsc_botlink::wire::{In, ProtocolError};
+use fastrsc_engine_link::waits::{Slots, Waiter};
+use fastrsc_engine_link::{Hold, hosted_family};
 use fastrsc_java::ConcurrentHashMap;
 use fastrsc_net::Log;
 use fastrsc_net::client_addresses;
@@ -25,7 +28,7 @@ use fastrsc_prelogin::codes;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
-use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak, mpsc};
 use std::time::{Duration, Instant};
 use tokio::io::AsyncReadExt;
@@ -52,9 +55,9 @@ pub trait Hooks: Send + Sync {
     /// views emptied; `done` with whether it was, false for a player leaving or gone.
     fn reattach(&self, c: Arc<dyn Connection>, done: Box<dyn FnOnce(bool) + Send>);
 
-    /// What the login token whose SHA-256 is `hash` opens now, told to `then` on any thread, at once or later; an
-    /// error when the store could not be asked.
-    fn token_kind(&self, hash: &[u8], then: Box<dyn FnOnce(Result<Kind, String>) + Send>);
+    /// What the login token whose SHA-256 is `hash` opens now, and for whom, told to `then` on any thread, at once or
+    /// later; an error when the store could not be asked.
+    fn token_kind(&self, hash: &[u8], then: Box<dyn FnOnce(Result<Opens, String>) + Send>);
 
     /// Between ticks on the game thread: the player of `c` sent an ordinary logout request, then `c` closed once the
     /// logout phase has passed, as its client going away would close it; `c` closed at once without one.
@@ -62,6 +65,14 @@ pub trait Hooks: Send + Sync {
 
     /// A line of the world's log.
     fn log(&self, line: &str);
+
+    /// The custom client's version a hosted-family channel's player logs in at. D-hosted-family.
+    fn hosted_client_version(&self) -> i32 {
+        self.client_version()
+    }
+
+    /// The world's `idle_timer`, in ms: a hosted-family channel's RULES (D-hosted-family).
+    fn idle_ms(&self) -> i32;
 
     /// The world's `client_version`: the custom client's version a map control logs in at
     /// (docs/2026-11-24-world-map.md §7.8). A deliberate deviation (design §2, D-map-control).
@@ -113,21 +124,59 @@ impl Shared {
     }
 }
 
+/// What a world's flush point asks of its game for each hosted-family channel, by the channel's ordinal, on the game
+/// thread (`BotTransport.Hooks.self`, `interests`). D-hosted-family.
+pub trait Seats {
+    /// The channel's player as its SEAT names it, `index, x, y, flags` (WALKING); false while it is not in the world.
+    fn self_of(&mut self, ordinal: u32, out: &mut [i32; 4]) -> bool;
+
+    /// The channel's records those of `interests` from now on.
+    fn interests(&mut self, ordinal: u32, interests: i32);
+
+    /// The slots of the world a login may take now. A world with no limit has every one free.
+    fn free_slots(&mut self) -> i64 {
+        i64::MAX
+    }
+}
+
+/// A world with no game behind it: no channel's player is in it.
+struct NoSeats;
+
+impl Seats for NoSeats {
+    fn self_of(&mut self, _: u32, _: &mut [i32; 4]) -> bool {
+        false
+    }
+
+    fn interests(&mut self, _: u32, _: i32) {}
+}
+
 /// One world of the JVM, as the transport serves it: its channels, its clock, and its slot in each link's batches.
 pub struct World {
     me: Weak<World>,
     transport: Arc<BotTransport>,
     pub hooks: Arc<dyn Hooks>,
     pub sink: Sink,
-    ordinals: Box<dyn Fn() -> u32 + Send + Sync>,
+    pub(crate) ordinals: Box<dyn Fn() -> u32 + Send + Sync>,
     pub number: i32,
     /// Its batch's place in each link, taken from the transport's while attached.
     pub slot: usize,
     /// The channels by account, each the newest opened for it, ended or not.
     pub(crate) by_name: Mutex<ConcurrentHashMap<String, Arc<BotChannel>>>,
+    /// Its hosted-family channels, each sent its SEAT at the flush point (D-hosted-family).
+    pub(crate) hosted: Mutex<Vec<Arc<BotChannel>>>,
+    /// The world's tick, as it last told it.
+    tick: AtomicI32,
     in_tick: AtomicBool,
+    /// The links with frames of the world waiting for its flush point, written while it ticks; its tick's flag read
+    /// and its flush point's taken under its lock.
+    pub(crate) waiting: Mutex<Vec<Weak<BotLink>>>,
     /// `public_clients_only`: which links may take a held channel up.
     public_only: AtomicBool,
+    /// The waits its held OPENs wait in: its own, or its realm's hub's, shared with our engine's bots waiting there
+    /// ([`World::share_slots`]).
+    slots: Mutex<Arc<Slots>>,
+    /// Its hosted-family channels whose OPEN found it full, each waiting for a slot, by the number it waits as.
+    held: Mutex<HashMap<u64, Arc<BotChannel>>>,
 }
 
 impl World {
@@ -152,18 +201,96 @@ impl World {
         self.in_tick.store(true, Ordering::SeqCst);
     }
 
-    /// After the world's update phase: every link sends what the world wrote as one batch, one write each. The JVM's
-    /// worlds tick on threads of their own (design §5), so a batch holds one world's frames.
+    /// The world's tick is `tick` from now on.
+    pub fn at_tick(&self, tick: i32) {
+        self.tick.store(tick, Ordering::SeqCst);
+    }
+
+    pub fn tick(&self) -> i32 {
+        self.tick.load(Ordering::SeqCst)
+    }
+
+    /// [`World::flush_point_with`] for a world with no game behind it.
     pub fn flush_point(&self) {
-        self.in_tick.store(false, Ordering::SeqCst);
+        self.flush_point_with(&mut NoSeats);
+    }
+
+    /// After the world's update phase: each hosted-family channel sent its SEAT, of what `seats` says of its player;
+    /// then every link sends what the world wrote as one batch, one write each. The JVM's worlds tick on threads of
+    /// their own (design §5), so a batch holds one world's frames.
+    pub fn flush_point_with(&self, seats: &mut dyn Seats) {
+        let hosted = self.hosted.locked().clone();
+        for c in hosted {
+            c.tick_end(self.tick(), seats);
+        }
+        self.reopen_woken(seats.free_slots());
+        let waiting = {
+            let mut waiting = self.waiting.locked();
+            self.in_tick.store(false, Ordering::SeqCst);
+            std::mem::take(&mut *waiting)
+        };
         let me = self.me();
-        for l in self.transport.link_list() {
+        for l in waiting.iter().filter_map(Weak::upgrade) {
             l.flush_point(&me);
         }
     }
 
     pub(crate) fn in_tick(&self) -> bool {
         self.in_tick.load(Ordering::SeqCst)
+    }
+
+    /// Its held OPENs wait in `slots` from now on, in one order with whatever else waits there: the realm hub's, whose
+    /// bots of our engine take this world's slots alike. Before any OPEN is held.
+    pub fn share_slots(&self, slots: Arc<Slots>) {
+        *self.slots.locked() = slots;
+    }
+
+    pub fn slots(&self) -> Arc<Slots> {
+        self.slots.locked().clone()
+    }
+
+    /// The hosted-family channels held for a slot, for a test.
+    pub fn held(&self) -> usize {
+        self.held.locked().len()
+    }
+
+    /// `c`, a hosted-family channel whose OPEN found the world full, waits for a slot as its user's, its OPEN
+    /// unanswered: one woken and held again keeps its place. Game thread.
+    /// A deliberate deviation (design §2, D-hosted-family).
+    pub(crate) fn hold(&self, c: &Arc<BotChannel>, user: i64) {
+        let n = match c.waiter.load(Ordering::SeqCst) {
+            0 => {
+                let n = self.transport.next_held.fetch_add(1, Ordering::SeqCst) + 1;
+                c.waiter.store(n, Ordering::SeqCst);
+                n
+            }
+            n => n,
+        };
+        self.held.locked().insert(n, c.clone());
+        self.slots().lock().wait(Waiter::Open(n), self.number, &format!("u{user}"), Hold::Full, self.tick());
+    }
+
+    /// Waiter `n` waits no more: let in, refused, or gone with its link.
+    pub(crate) fn unhold(&self, n: u64) {
+        if n == 0 {
+            return;
+        }
+        self.held.locked().remove(&n);
+        self.slots().lock().done(Waiter::Open(n));
+    }
+
+    /// The held OPENs woken at this tick's end, `free` the slots a login may take: each opened again, logged in as
+    /// a new connection.
+    fn reopen_woken(&self, free: i64) {
+        let woken = self.slots().woken(self.number, self.tick(), free, Waiter::is_open);
+        for w in woken {
+            let Waiter::Open(n) = w else { continue };
+            let c = self.held.locked().remove(&n);
+            match c {
+                Some(c) => self.transport.reopen(&self.me(), &c),
+                None => self.unhold(n),
+            }
+        }
     }
 
     /// The channel `name` is looked up by, for a test.
@@ -184,11 +311,47 @@ impl World {
         for c in channels {
             Connection::close(c.as_ref());
         }
+        // Its held OPENs answered as an OPEN of a world not up: the client opens them again once it is.
+        let held: Vec<Arc<BotChannel>> = self.held.locked().drain().map(|(_, c)| c).collect();
+        for c in held {
+            c.let_go(wire::NO_WORLD, 24);
+        }
+        self.slots().world_gone(self.number);
         for l in self.transport.link_list() {
             l.forget_world(&me);
         }
         self.transport.counts.locked().slots.remove(&self.slot);
     }
+}
+
+/// What opens channels (§4): a launcher link, or a host's link in memory ([`MemoryLink`]), each signed in by a
+/// session.
+pub trait Opener: Carrier {
+    /// An OPEN of `channel`: what comes for the id from now on is the new channel's.
+    fn reopened(&self, channel: i32);
+
+    /// Whether `channel` is open.
+    fn has(&self, channel: i32) -> bool;
+
+    /// Its channels open now.
+    fn channels(&self) -> usize;
+
+    /// Its opens handed to a world, their answer not yet come.
+    fn opens_in_flight(&self) -> i32;
+
+    /// Whether its session opens nothing now.
+    fn signing_out(&self) -> bool;
+
+    /// The session token it was signed in with, and its digest.
+    fn session_token(&self) -> Option<String>;
+
+    fn session_hash(&self) -> Option<Vec<u8>>;
+
+    /// The user whose session signed it in; 0 for none.
+    fn user(&self) -> i64;
+
+    /// Itself as its channels' carrier.
+    fn carrier(&self) -> Arc<dyn Carrier>;
 }
 
 /// Links not yet past HELLO, whose kind is not known.
@@ -272,6 +435,8 @@ pub struct BotTransport {
     /// Bytes every link has read and written, as sent, since the world started.
     pub(crate) read_bytes: AtomicU64,
     pub(crate) written_bytes: AtomicU64,
+    /// The last number a held OPEN waits as.
+    pub(crate) next_held: AtomicU64,
 }
 
 /// How often a link's session token is checked again while it is up.
@@ -426,6 +591,7 @@ impl BotTransport {
                 swept: AtomicI64::new(nanos()),
                 read_bytes: AtomicU64::new(0),
                 written_bytes: AtomicU64::new(0),
+                next_held: AtomicU64::new(0),
                 log,
                 settings,
             }
@@ -498,8 +664,13 @@ impl BotTransport {
             number,
             slot,
             by_name: Mutex::new(ConcurrentHashMap::new()),
+            hosted: Mutex::new(Vec::new()),
+            tick: AtomicI32::new(0),
             in_tick: AtomicBool::new(false),
+            waiting: Mutex::new(Vec::new()),
             public_only: AtomicBool::new(false),
+            slots: Mutex::new(Arc::default()),
+            held: Mutex::new(HashMap::new()),
         });
         let mut worlds = self.worlds.locked();
         if worlds.contains_key(&number) {
@@ -719,8 +890,8 @@ impl BotTransport {
             return;
         };
         let conn = Arc::new(Conn::on_shard(0, peer.port(), trusted::host_address(address), self.log.clone(), shard));
-        let inbox = Arc::new(Inbox::default());
-        let pipe = Box::new(ConnPipe::new(conn.clone(), inbox.clone(), false));
+        let feed = Arc::new(Feed::default());
+        let pipe = Box::new(ConnPipe::new(conn.clone(), feed.clone(), false));
         let l = BotLink::new(&self, pipe, &host, over_tls, false);
         self.add(&l);
         l.start();
@@ -728,9 +899,9 @@ impl BotTransport {
             l.fail(wire::TLS_REQUIRED, "TLS required: connect with TLS, or over WebSocket (wss://)");
         }
         drop(l);
-        let reads = inbox.clone();
+        let reads = feed.clone();
         conn::drive(stream, &conn, None, &first, move |b| reads.push(b)).await;
-        inbox.end();
+        feed.end();
     }
 
     /// A WebSocket the JVM's endpoint upgraded with the subprotocol `fastrsc-bot.1` or `fastrsc-map.1`, its client
@@ -747,10 +918,10 @@ impl BotTransport {
             self.maps().take(link, host, secure);
             return;
         }
-        let inbox = Arc::new(Inbox::default());
-        let (reads, ends) = (inbox.clone(), inbox.clone());
+        let feed = Arc::new(Feed::default());
+        let (reads, ends) = (feed.clone(), feed.clone());
         let conn = link.start(Box::new(move |b| reads.push(b)), Box::new(move || ends.end()));
-        let pipe = Box::new(ConnPipe::new(conn, inbox, true));
+        let pipe = Box::new(ConnPipe::new(conn, feed, true));
         if !self.reserve(&host, true) {
             let refused = BotLink::new(&self.me(), pipe, &host, secure, true);
             refused.counted.store(false, Ordering::SeqCst);
@@ -838,6 +1009,7 @@ impl BotTransport {
                 by_name.remove(&c.name);
             }
         }
+        c.world.hosted.locked().retain(|x| !Arc::ptr_eq(x, c));
         if c.counted.swap(false, Ordering::SeqCst) {
             self.channel_counted(&c.host, -1);
         }
@@ -875,8 +1047,8 @@ impl BotTransport {
     }
 
     /// What the session token whose SHA-256 is `hash` opens now, asked of an attached world's store. Blocks: a link's
-    /// reader alone asks it so.
-    pub(crate) fn session_kind(&self, hash: &[u8]) -> Result<Kind, Unchecked> {
+    /// HELLO alone asks it so, read on a blocking thread ([`crate::link_io::blocking`]).
+    pub(crate) fn session_kind(&self, hash: &[u8]) -> Result<Opens, Unchecked> {
         let Some(w) = self.first() else {
             return Err(Unchecked::Protocol(ProtocolError::new(wire::STOPPING, "no world is up on this JVM")));
         };
@@ -924,10 +1096,15 @@ impl BotTransport {
         w.hooks.token_kind(
             &hash,
             Box::new(move |kind| {
-                if kind == Ok(Kind::None) && !l.signing_out.swap(true, Ordering::SeqCst) {
+                if kind.map(|o| o.kind) == Ok(Kind::None) && !l.signing_out.swap(true, Ordering::SeqCst) {
                     let open = l.channel_list();
                     for c in &open {
-                        c.world.hooks.log_out(c.clone());
+                        if c.held() {
+                            // A held OPEN has no player to log out: refused as the login now refuses the token.
+                            c.let_go(wire::NOT_YOURS, 3);
+                        } else {
+                            c.world.hooks.log_out(c.clone());
+                        }
                     }
                     t.fail_once_closed(l, open, nanos() + SIGN_OUT_BACKSTOP_MS * 1_000_000);
                 }
@@ -957,7 +1134,7 @@ impl BotTransport {
     }
 
     /// An OPEN on `l`: refused, reattached, or handed to its world as its login. Link reader.
-    pub(crate) fn open(&self, l: &BotLink, p: &mut In<'_>) -> Result<(), ProtocolError> {
+    pub(crate) fn open(&self, l: &dyn Opener, p: &mut In<'_>) -> Result<(), ProtocolError> {
         let channel = p.uv_int(i32::MAX >> 1)?;
         let number = p.uv_int(i32::MAX)?;
         let version = p.uv_int(i32::MAX)?;
@@ -969,7 +1146,20 @@ impl BotTransport {
         if l.has(channel) {
             return Err(ProtocolError::new(wire::PROTOCOL_ERROR, format!("a second OPEN of channel {channel}")));
         }
-        let Some(family) = Family::of(version) else {
+        // A hosted-family channel's limits are its u16 interests, and no more: a trusted seat's token or address, which
+        // a launcher link never carries, breaks the link's protocol (D-hosted-family).
+        let hosted = version == hosted_family::VERSION;
+        let interests = match (hosted, &limits[..]) {
+            (false, _) => 0,
+            (true, [hi, lo]) => i32::from(u16::from_be_bytes([*hi, *lo])),
+            (true, l) => {
+                return Err(ProtocolError::new(
+                    wire::PROTOCOL_ERROR,
+                    format!("a hosted-family OPEN with {} bytes of limits", l.len()),
+                ));
+            }
+        };
+        let Some(family) = (if hosted { Some(Family::Custom) } else { Family::of(version) }) else {
             l.opened(None, channel, wire::NOT_TAKEN, 5, 0);
             return Ok(());
         };
@@ -979,7 +1169,7 @@ impl BotTransport {
             return Ok(());
         };
         let world = Some(&w);
-        if l.signing_out.load(Ordering::SeqCst) {
+        if l.signing_out() {
             // Its token opens nothing now (recheck): refused as the world's login refuses it.
             l.opened(world, channel, wire::NOT_YOURS, BotTransport::code(version, 3), 0);
             return Ok(());
@@ -997,9 +1187,9 @@ impl BotTransport {
             l.opened(world, channel, wire::THROTTLED, BotTransport::code(version, 7), 50);
             return Ok(());
         }
-        let exempt = self.settings.exempt(&l.host);
+        let exempt = self.settings.exempt(&l.host());
         if !exempt {
-            let wait = BotTransport::bucket(&self.opens, &l.host, || {
+            let wait = BotTransport::bucket(&self.opens, &l.host(), || {
                 Bucket::new(f64::from(self.settings.open_burst), f64::from(self.settings.open_refill))
             })
             .take();
@@ -1011,14 +1201,14 @@ impl BotTransport {
         }
         let held = w.by_name.locked().get(&name).cloned();
         if let Some(held) = &held
-            && !BotTransport::may_take_up(w.public_only.load(Ordering::SeqCst), &l.host, &held.host)
+            && !BotTransport::may_take_up(w.public_only.load(Ordering::SeqCst), &l.host(), &held.host)
         {
             // Refused as the login would be, and the held channel left the one a reattach finds.
-            self.refund(&l.host);
+            self.refund(&l.host());
             (self.log)(&format!(
                 "{} from {}: refusing the reattach of {}, whose login was from {} (public_clients_only)",
                 l.label(),
-                l.host,
+                l.host(),
                 name,
                 if client_addresses::is_public(&held.host) { "a public address" } else { "an address not public" }
             ));
@@ -1027,44 +1217,92 @@ impl BotTransport {
         }
         let carrier = l.carrier();
         let hash = l.session_hash().unwrap_or_default();
-        if held.is_some_and(|held| held.try_reattach(&carrier, channel, &hash, family)) {
+        if held.is_some_and(|held| held.try_reattach(&carrier, channel, &hash, family, hosted, interests)) {
             return Ok(());
         }
         if reattach_only {
             // No player of the link's to take up: the JVM that held it is gone, or the world let it go at the
             // activity time-out. A direct client's connection would have ended with it, so its relay ends rather than
             // logging in afresh; a code other than 4, which a reopen waits out as the player leaving.
-            self.refund(&l.host);
+            self.refund(&l.host());
             l.opened(world, channel, wire::REFUSED, BotTransport::code(version, 0), 0);
             return Ok(());
         }
         // A browser link's player is held to max_players_per_ip as a socket's is, by the world's login, not to the
         // bot cap.
-        if !l.is_browser() && !exempt && self.bot_channels(&l.host) >= self.settings.max_players_per_ip {
-            self.refund(&l.host);
+        if !l.browser() && !exempt && self.bot_channels(&l.host()) >= self.settings.max_players_per_ip {
+            self.refund(&l.host());
             l.opened(world, channel, wire::BOT_LIMIT, BotTransport::code(version, 6), 0);
             return Ok(());
         }
         let c = BotChannel::new(&w, (w.ordinals)(), carrier, channel, &name, hash, version);
+        c.opened_with(interests);
+        let token = l.session_token().unwrap_or_default();
+        if hosted {
+            c.asked(Asked { username: username.clone(), token: token.clone(), uid, interests, user: l.user() });
+        }
         l.open_sent();
         l.put(channel, &c);
+        if hosted {
+            w.hosted.locked().push(c.clone());
+        }
         // An older channel of the account stays until it leaves; the newer is what a reattach finds, and the world
         // answers it as a second login of the account.
         w.by_name.locked().put(name, c.clone());
-        if l.is_browser() {
+        if l.browser() {
             c.counted.store(false, Ordering::SeqCst);
         } else {
-            self.channel_counted(&l.host, 1);
+            self.channel_counted(&l.host(), 1);
         }
-        let token = l.session_token().unwrap_or_default();
-        c.start(&BotTransport::login_frame(
-            version,
-            &username,
-            &token,
-            uid,
-            if family == Family::Custom { &limits } else { &[] },
-        ));
+        c.start(&if hosted {
+            // Its player the custom client's at the world's own limits, as a trusted seat's (D-hosted-family).
+            BotTransport::login_frame(w.hooks.hosted_client_version(), &username, &token, uid, &w.hooks.map_limits())
+        } else {
+            BotTransport::login_frame(
+                version,
+                &username,
+                &token,
+                uid,
+                if family == Family::Custom { &limits } else { &[] },
+            )
+        });
         Ok(())
+    }
+
+    /// A launcher link in memory, numbered `number`, for a host (bot-transport §6.5).
+    pub fn memory_link(&self, number: u32) -> Arc<MemoryLink> {
+        MemoryLink::new(&self.me(), number)
+    }
+
+    /// A held OPEN of `w` woken by a free slot: opened again as a new connection of its world, a new ordinal its own,
+    /// logged in as its OPEN asked, each try counted as an open in flight and against its host's bot players. Answered
+    /// BOT_LIMIT where its host has taken its bot players meanwhile. Game thread.
+    /// A deliberate deviation (design §2, D-hosted-family).
+    pub(crate) fn reopen(&self, w: &Arc<World>, held: &Arc<BotChannel>) {
+        let Some(carrier) = held.held_by() else { return };
+        let browser = carrier.browser();
+        if !browser
+            && !self.settings.exempt(&held.host)
+            && self.bot_channels(&held.host) >= self.settings.max_players_per_ip
+        {
+            held.let_go(wire::BOT_LIMIT, 6);
+            return;
+        }
+        let Some((c, asked)) = held.reopened() else { return };
+        w.hosted.locked().push(c.clone());
+        w.by_name.locked().put(c.name.clone(), c.clone());
+        if browser {
+            c.counted.store(false, Ordering::SeqCst);
+        } else {
+            self.channel_counted(&c.host, 1);
+        }
+        c.start(&BotTransport::login_frame(
+            w.hooks.hosted_client_version(),
+            &asked.username,
+            &asked.token,
+            asked.uid,
+            &w.hooks.map_limits(),
+        ));
     }
 
     /// A session the map starts (docs/2026-11-24-world-map.md §7.8): a channel carried by `m`, logged in as the

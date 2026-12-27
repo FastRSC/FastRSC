@@ -333,3 +333,44 @@ fn a_list_that_cannot_be_read_is_the_one_read_last() {
     now.store(4 * game_site::FRESH_NANOS, Ordering::SeqCst);
     assert_eq!("[1,2]", site.lists().worlds, "the list read last");
 }
+
+/// An answer of the game process's that is no list, the empty 200 its ports give before its routes are made, is no
+/// read: the list read last stays, and none stays empty.
+#[test]
+fn an_answer_that_is_no_list_is_no_read() {
+    use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bound");
+    let origin = format!("http://{}", listener.local_addr().expect("an address"));
+    let empty = Arc::new(AtomicBool::new(true));
+    let e = empty.clone();
+    std::thread::spawn(move || {
+        let seen = Mutex::new(Vec::new());
+        for conn in listener.incoming() {
+            let Ok(mut conn) = conn else { continue };
+            if e.load(Ordering::SeqCst) {
+                let mut head = [0u8; 1024];
+                let _ = conn.read(&mut head);
+                let _ = conn.write_all(b"HTTP/1.1 200 OK\r\n\r\n");
+            } else {
+                answer(conn, &seen);
+            }
+        }
+    });
+    let now = Arc::new(AtomicI64::new(0));
+    let n = now.clone();
+    let site = game_site::GameSite::new(
+        origin.clone(),
+        origin,
+        Vec::new(),
+        Box::new(|_| None),
+        Box::new(move || n.load(Ordering::SeqCst)),
+    );
+    assert_eq!("[]", site.lists().worlds, "none read yet");
+    assert_eq!("{}", site.lists().realm_players);
+    empty.store(false, Ordering::SeqCst);
+    now.store(2 * game_site::FRESH_NANOS, Ordering::SeqCst);
+    assert_eq!("[1,2]", site.lists().worlds);
+    empty.store(true, Ordering::SeqCst);
+    now.store(4 * game_site::FRESH_NANOS, Ordering::SeqCst);
+    assert_eq!("[1,2]", site.lists().worlds, "the list read last");
+}

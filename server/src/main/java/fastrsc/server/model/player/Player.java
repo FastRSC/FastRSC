@@ -181,6 +181,12 @@ public final class Player extends fastrsc.server.model.Mob {
      */
     public boolean viewNpcsOnly;
     /**
+     * A hosted-family channel's player's view updates, its custom client's frames within that client's buffer, which the
+     * update writes to the seat as VIEW records ({@link fastrsc.server.protocol.HostedView}); null for any other
+     * session. D-hosted-family.
+     */
+    public Outbox viewOut;
+    /**
      * A hosted bot's memory, its seat's, which its saves take and write with it (docs/hosted-engine.md §10); null for
      * any other session. D-hosted-engine.
      */
@@ -252,6 +258,14 @@ public final class Player extends fastrsc.server.model.Mob {
     public final Ignores ignores = new Ignores();
     /** {@code ignoreListFormerNames}: each ignored hash's former name's hash, kept when the hash is unignored. */
     public final TreeMap<Long, Long> ignoreFormerHashes = new TreeMap<>();
+    /**
+     * The name's socials as the bus orders the changes to them, which its saves store, on a world whose bus keeps its
+     * messages; null on another, or once the bus lost changes this world had yet to read.
+     * A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    public fastrsc.server.social.Ordered ordered;
+    /** This session's number on its world, which its changes to its socials carry. */
+    public long socialsSession;
     /** {@code getFormerName}: "" for an account never renamed. */
     public String formerName = "";
     /** {@code privateMessageQueue}: at most two, one delivered a tick (Player.java:2364-2368). */

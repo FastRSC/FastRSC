@@ -158,6 +158,11 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
 
     /** Asks world {@code world} to do as {@link #yieldToLogin} for its player of the name, over the bus. */
     public java.util.function.ObjIntConsumer<String> yieldElsewhere = (name, world) -> {};
+    /**
+     * The deployment's socials: where its bus keeps the changes to them, a login keeps those it reads from before its claim
+     * until its join (D-socials-every-realm).
+     */
+    public fastrsc.server.social.Backbone socials;
 
     /** How long a direct login waits for a map control's player to leave before it is answered as already logged in. */
     public static final long YIELD_MS = 10_000;
@@ -183,6 +188,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     }
 
     private final List<Yield> yielding = new ArrayList<>();
+
     /** The yielding logins in the lane again, by request. */
     private final java.util.Map<LoginRequest, Yield> retrying = new java.util.IdentityHashMap<>();
     /** A privacy setting's cache key per setting (PlayerSettings.java:23-26). */
@@ -693,7 +699,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                     } else {
                         processedThisTick++;
                     }
-                } else if (token && (r.session().connection.hosted() || tokensWaiting < tokenBound)) {
+                } else if (token && (r.session().connection.trusted() || tokensWaiting < tokenBound)) {
                     waiting.add(r);
                     tokensWaiting++;
                 } else if (!token && passwordsWaiting < bound) {
@@ -706,6 +712,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         if (idle && !yielding.isEmpty()) {
             retryYielding();
         }
+        fastrsc.server.player.Friends.sweepKeeping(world);
         drainLane();
         world.metrics.loginQueue(queued.size() + lane.size() + (inFlight ? 1 : 0));
         world.audit.flush();
@@ -795,7 +802,10 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      */
     private CharacterRow lastRow(Player p) {
         CharacterRow row = toRow(p, true);
-        fastrsc.server.player.Friends.keepDelayedIgnores(p, row.cache());
+        // Where the bus orders the socials, their own delayed ignores are the row's.
+        if (row.socials() instanceof fastrsc.server.persist.SocialsAt.Unordered) {
+            fastrsc.server.player.Friends.keepDelayedIgnores(p, row.cache());
+        }
         return row;
     }
 
@@ -2631,12 +2641,29 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
                 presets.add(new CharacterRow.Preset(presetSlots(p.presetInventory[k]), presetSlots(p.presetEquipment[k])));
             }
         }
-        return new CharacterRow(p.databaseId, p.username, p.password, p.groupId, p.x, p.y, p.createdAt, lastLogin, lastIp,
+        CharacterRow row = new CharacterRow(p.databaseId, p.username, p.password, p.groupId, p.x, p.y, p.createdAt, lastLogin, lastIp,
                 p.fatigue, p.combatStyle, questPoints, p.level.clone(), p.maxLevel.clone(), storedXp(p), inv, eq, bank,
                 new java.util.TreeMap<>(cache), questsInMapOrder(p), killsInPutOrder(p),
                 new CharacterRow.Appearance(p.hairColour, p.topColour, p.trouserColour, p.skinColour, p.headSprite, p.bodySprite,
                         p.male), new CharacterRow.Counts(p.pkKills, p.pkDeaths, p.npcKills), settings, ironMan, friends, ignores,
                 presets, p.expCaps.clone(), p.accountVersion, 0);
+        boolean busOrdered = socials != null && socials.readThrough().isPresent();
+        return busOrdered ? ordered(p, row, world.wallTime()) : row;
+    }
+
+    /**
+     * On a world whose bus keeps the changes to the socials, {@code row} with the friends, ignores, four stored privacy
+     * settings and waiting delayed ignores as the bus orders the changes to them, at the place on the bus of the last
+     * change of the name they hold, which the save writes over an older one alone; none for a player whose socials this
+     * world does not hold so. A deliberate deviation (design §2, D-socials-every-realm).
+     */
+    private static CharacterRow ordered(Player p, CharacterRow row, long now) {
+        fastrsc.server.social.Ordered o = p.ordered;
+        if (o == null) {
+            return row.withSocials(fastrsc.server.persist.SocialsAt.KEPT);
+        }
+        o.socials.expire(now);
+        return o.socials.put(row, new fastrsc.server.persist.SocialsAt.At(o.at));
     }
 
     /**
@@ -2711,7 +2738,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * deliberate deviation (design §2, D-hosted-engine).
      */
     private boolean addressRefused(Session s, String username, String what) {
-        if (s.connection.hosted()) {
+        if (s.connection.trusted()) {
             return false;
         }
         String host = s.connection.hostAddress();
@@ -2729,7 +2756,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * admin host, a deliberate deviation (design §2, D-hosted-engine).
      */
     private void adminHost(LoginRequest r, String ip) {
-        if (!r.session().connection.hosted()) {
+        if (!r.session().connection.trusted()) {
             filter.addAdminHost(ip);
         }
     }
@@ -2835,7 +2862,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         fastrsc.server.net.PacketFilter.Guesses guesses = filter.guesses(r.session().connection.hostAddress(), usernameToHash(username));
         // A hosted seat's token is a hosted bot's, which nothing else opens: a deliberate deviation (design §2, D-hosted-engine).
         return store.loadForLogin(username, tokenOnly(r) ? SessionTokens.lookup(r.password()) : null,
-                r.session().connection.hosted()).thenCompose(read -> read.isEmpty()
+                r.session().connection.trusted()).thenCompose(read -> read.isEmpty()
                 ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, false))
                 : read.get().token() ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, true))
                 : noPassword(r) ? java.util.concurrent.CompletableFuture.completedFuture(new Read(read, false))
@@ -2859,7 +2886,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * 4, for the login state and the first view it is sent (about 1.5 ms). D-bot-logins.
      */
     private static int tokenJoinCost(LoginRequest r) {
-        return r.session().connection.hosted() ? 1 : 4;
+        return r.session().connection.trusted() ? 1 : 4;
     }
 
     /**
@@ -3297,6 +3324,15 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
     }
 
     /**
+     * The slots a login may take now: those the world's players and the joins held for it leave, within its
+     * {@code max_players}, past which a login is refused as a full world.
+     */
+    public long freeSlots() {
+        int players = online.count();
+        return Math.min((long) PidOrder.SLOTS - players - held.size(), (long) config.game().maxPlayers() - players);
+    }
+
+    /**
      * A slot in the world list, then the session claim (design §8), the login's last tests: the character as it stood
      * when the claim took hold, or already logged in while a claim of the identity is held, here or on another world.
      */
@@ -3310,6 +3346,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
         }
         long hash = usernameToHash(row.username());
         touch(hash);
+        fastrsc.server.player.Friends.keep(world, socials, hash);
         handoff.then(store.claim(row, mapLogin(r)), (claimed, e) -> {
             touch(hash);
             if (e != null && cause(e) instanceof fastrsc.server.persist.HeldByMap h) {
@@ -3568,6 +3605,7 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
      * {@code response} (before a client's translation of it).
      */
     private void refused(LoginRequest r, int response, CharacterRow row) {
+        fastrsc.server.player.Friends.notJoining(world, usernameToHash(sanitize(r.username())));
         if (world.loginHistory.keeps()) {
             world.loginHistory.add(new LoginHistory.Refused(world.wallTime(), LoginHistory.cut(sanitize(r.username())),
                     row == null ? 0 : row.id(), client(r, r.profile(), r.clientVersion()), r.reconnecting(), response));
@@ -3781,6 +3819,12 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             p.ignores.add(g.hash());
             p.ignoreFormerHashes.put(g.hash(), g.formerHash());
         }
+        // Where the bus keeps the changes to the socials, the login's as the bus orders them, at the place its claim read
+        // them at: a deliberate deviation (design §2, D-socials-every-realm).
+        if (login && socials != null && socials.readThrough().isPresent()
+                && row.socials() instanceof fastrsc.server.persist.SocialsAt.At(long at)) {
+            p.ordered = new fastrsc.server.social.Ordered(fastrsc.server.persist.Socials.of(row), at);
+        }
         return p;
     }
 
@@ -3834,24 +3878,6 @@ public final class Logins implements BankPins, Security, fastrsc.server.market.M
             ignores.add(new CharacterRow.Ignore(hash, p.ignoreFormerHashes.get(hash)));
         }
         return ignores;
-    }
-
-    /**
-     * The player's friends, ignores and four stored privacy settings written at once, as they stand, ahead of any save
-     * queued after it; nothing else of the player. They are the name's in every realm: a session of the name that logs in
-     * elsewhere reads them as this one has them. A deliberate deviation (design §2, D-socials-every-realm).
-     */
-    public void saveSocials(Player p) {
-        int[] privacy = {p.privacySetting(0), p.privacySetting(1), p.privacySetting(2), p.privacySetting(3)};
-        handoff.then(store.saveSocials(p.databaseId, storedFriends(p), storedIgnores(p), privacy), (v, e) -> {
-            if (e != null && cause(e) instanceof fastrsc.server.persist.SessionLost lost && !p.sessionLost) {
-                log.accept("let " + p.username + " go unsaved: " + lost.getMessage());
-                p.saving = true;
-                sessionLost.accept(p, false);
-            } else if (e != null) {
-                log.accept("could not save " + p.username + "'s friends and ignores: " + cause(e));
-            }
-        });
     }
 
     /**

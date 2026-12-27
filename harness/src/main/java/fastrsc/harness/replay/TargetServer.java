@@ -455,6 +455,16 @@ public final class TargetServer implements Target {
         return (long[]) invoke(handle, "engineFences", ordinal);
     }
 
+    /** The engine's {@code frame} on link {@code ordinal}'s wire, by the server's codec ({@code engineEncode}). */
+    public byte[] engineEncode(int ordinal, byte[] frame) {
+        return (byte[]) invoke(handle, "engineEncode", ordinal, frame);
+    }
+
+    /** The world's bytes of link {@code ordinal}'s wire as the frames they carry ({@code engineDecode}). */
+    public byte[] engineDecode(int ordinal, byte[] bytes) {
+        return (byte[]) invoke(handle, "engineDecode", ordinal, bytes);
+    }
+
     /** From the next tick on, the hosted engine's feed and each player's view kept for {@link #engineFeedRead}. */
     public void engineFeedDump() {
         invoke(handle, "engineFeedDump");
@@ -463,6 +473,41 @@ public final class TargetServer implements Target {
     /** What the target kept since the last call: the ticks' WORLD sections and views (GameServer.engineFeedRead). */
     public byte[] engineFeedRead() {
         return (byte[]) invoke(handle, "engineFeedRead");
+    }
+
+    /** Opens a launcher link in memory (bot-transport §6.5): its accept ordinal ({@code linkOpen() → int}). */
+    @Override
+    public int linkOpen() {
+        return (int) invoke(handle, "linkOpen");
+    }
+
+    /** The client's bytes on link {@code ordinal}, handed to the world before this returns. */
+    @Override
+    public void linkWrite(int ordinal, byte[] bytes) {
+        invoke(handle, "linkWrite", ordinal, bytes);
+    }
+
+    /** What the server wrote on link {@code ordinal} since the last call; null once it ended and all was read. */
+    @Override
+    public byte[] linkRead(int ordinal) {
+        return (byte[]) invoke(handle, "linkRead", ordinal);
+    }
+
+    @Override
+    public void linkClose(int ordinal) {
+        invoke(handle, "linkClose", ordinal);
+    }
+
+    /** Link {@code ordinal}'s fences of the last finished tick. */
+    @Override
+    public long[] linkFences(int ordinal) {
+        return (long[]) invoke(handle, "linkFences", ordinal);
+    }
+
+    /** Keeps {@code token} as a launcher's session token of {@code username}'s user. */
+    @Override
+    public boolean linkToken(String username, String token) {
+        return (boolean) invoke(handle, "linkToken", username, token);
     }
 
     /** Keeps {@code token} as a hosted bot's token for {@code username}'s character. */

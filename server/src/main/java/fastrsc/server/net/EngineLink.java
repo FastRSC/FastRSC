@@ -6,16 +6,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One hosted engine's link (docs/hosted-engine.md §2): its byte stream read into frames ({@link EngineFrames}), its
- * commands handed to the worlds it is served, and each world's frame written as its tick ends. Whatever carries the
- * stream feeds it ({@link #feed}) on one thread, and takes what it writes through its {@link Peer}. A frame that breaks
- * the protocol closes the link, after an {@link EngineFrames#ERROR}. A deliberate deviation (design §2, D-hosted-engine).
+ * One hosted engine's link (docs/hosted-engine.md §2): its byte stream, the launcher link's wire with the trusted
+ * extension ({@link HostedWire}), read into frames ({@link EngineFrames}), its commands handed to the worlds it is served,
+ * and each world's frame written as its tick ends. Whatever carries the stream feeds it ({@link #feed}) on one thread,
+ * and takes what it writes through its {@link Peer}. A frame that breaks the protocol closes the link, after an
+ * {@link EngineFrames#ERROR}. A deliberate deviation (design §2, D-hosted-engine).
  */
 public final class EngineLink {
 
-    /** The far end: where the link's frames go, written whole and in order, never blocking. */
+    /** The far end: where the link's bytes go, each frame's whole and in order, never blocking. */
     public interface Peer {
-        void write(byte[] frame);
+        void write(byte[] bytes);
 
         /** Closes the far end once what was written has gone. */
         void close();
@@ -25,7 +26,7 @@ public final class EngineLink {
     private final Peer peer;
     private final int only;
     private final int ordinal;
-    private final EngineFrames.Reader reader = new EngineFrames.Reader();
+    private final HostedWire.ServerEnd wire;
     private final Map<Integer, EngineWorld> served = new HashMap<>();
     /**
      * Each world's last join on the link, served or left: COMMANDS of an earlier join, or of one that left (LEFT), were on
@@ -38,7 +39,8 @@ public final class EngineLink {
     private volatile boolean closing;
     private volatile long written;
 
-    EngineLink(EngineLinks hub, Peer peer, int only, int ordinal) {
+    EngineLink(EngineLinks hub, HostedWire.Trusted grant, Peer peer, int only, int ordinal) {
+        this.wire = new HostedWire.ServerEnd(grant);
         this.hub = hub;
         this.peer = peer;
         this.only = only;
@@ -70,13 +72,12 @@ public final class EngineLink {
             return;
         }
         try {
-            reader.feed(b, off, n, this::frame);
-            if (reader.broken()) {
-                throw new EngineFrames.Malformed("a frame's length out of bounds");
-            }
+            wire.feed(b, off, n, this::frame);
         } catch (EngineFrames.Malformed e) {
             error(e.getMessage());
         }
+        // Counted once handled: what a stepped host waits for before a tick (GameServer's engineLinksRead).
+        hub.read(n);
     }
 
     private void frame(EngineFrames.Frame f) {
@@ -352,13 +353,14 @@ public final class EngineLink {
         }
     }
 
-    /** Writes {@code frame} to the peer, unless the link is closed. */
+    /** Writes {@code frame} to the peer on the wire, unless the link is closed. */
     synchronized void send(byte[] frame) {
         if (closing) {
             return;
         }
-        written += frame.length;
-        peer.write(frame);
+        byte[] b = wire.write(frame);
+        written += b.length;
+        peer.write(b);
     }
 
     private void error(String why) {

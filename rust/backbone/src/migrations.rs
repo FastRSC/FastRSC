@@ -2,7 +2,7 @@
 //! in from where they are, so the two servers migrate from one text.
 
 /// The migrations, in order: each runs once; those a boot finds missing run in one transaction.
-pub const MIGRATIONS: [&str; 42] = [
+pub const MIGRATIONS: [&str; 44] = [
     "V1__schema",
     "V2__map_sessions",
     "V3__handovers_indexes",
@@ -45,6 +45,8 @@ pub const MIGRATIONS: [&str; 42] = [
     "V41__hosted_owner_notify",
     "V42__hosted_bot_status",
     "V43__hosted_bot_updates",
+    "V44__hosted_bot_idle",
+    "V45__socials_versions",
 ];
 
 /// The text of the migration `name`.
@@ -167,6 +169,12 @@ pub fn script(name: &str) -> &'static str {
         }
         "V43__hosted_bot_updates" => {
             include_str!("../../../backbone/src/main/resources/fastrsc/backbone/db/V43__hosted_bot_updates.sql")
+        }
+        "V44__hosted_bot_idle" => {
+            include_str!("../../../backbone/src/main/resources/fastrsc/backbone/db/V44__hosted_bot_idle.sql")
+        }
+        "V45__socials_versions" => {
+            include_str!("../../../backbone/src/main/resources/fastrsc/backbone/db/V45__socials_versions.sql")
         }
         _ => panic!("migration {name} is not built in"),
     }

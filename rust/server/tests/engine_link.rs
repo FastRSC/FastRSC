@@ -12,11 +12,12 @@
 #![forbid(unsafe_code)]
 
 use fastrsc_bot_transport::bot_transport::BotTransport;
+use fastrsc_engine_link::wire;
 use fastrsc_net::event::{Connection, NetEvent, Sink};
 use fastrsc_server::Fault;
 use fastrsc_server::login::message_digest;
 use fastrsc_server::net::bot_watch::{self, Viewer};
-use fastrsc_server::net::engine_frames::{self as ef, FromServer, In, Out, Reader, ToServer};
+use fastrsc_server::net::engine_frames::{self as ef, FromServer, In, Out, ToServer};
 use fastrsc_server::net::engine_link::{EngineLink, Peer};
 use fastrsc_server::net::engine_links::{EngineLinks, Status, Wanted};
 use fastrsc_server::net::engine_world::{self, EngineWorld, Hooks};
@@ -99,20 +100,24 @@ fn rd(b: &[u8]) -> Rd<'_> {
 
 thread_local! {
     /// Whether the engine's messages reach the link as values ([`EngineLink::take`]), as from an engine in the server's
-    /// process, rather than as bytes ([`EngineLink::feed`]).
+    /// process, rather than as bytes on the wire ([`EngineLink::feed`]).
     static VALUES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The engine's end of each link's wire, by the link's address.
+    static ENGINES: std::cell::RefCell<HashMap<usize, wire::EngineEnd>> = std::cell::RefCell::new(HashMap::new());
 }
 
-/// Test `f` over both of the link's transports: bytes off a stream, then values in the process.
+/// Test `f` over both of the link's transports: the wire off a stream, then values in the process.
 fn both(f: fn()) {
     VALUES.set(false);
+    ENGINES.with_borrow_mut(HashMap::clear);
     f();
     VALUES.set(true);
+    ENGINES.with_borrow_mut(HashMap::clear);
     f();
 }
 
-/// A frame the engine sent, handed to `link` as it would come: as bytes, or as its value where the test runs over
-/// values and the frame reads as one (a frame that does not has no value, and comes only as bytes).
+/// A frame the engine sent, handed to `link` as it would come: on the wire, or as its value where the test runs over
+/// values and the frame reads as one (a frame that does not has no value, and comes only on the wire).
 fn deliver(link: &EngineLink, kind: i32, body: &[u8], pieces: bool) {
     if VALUES.get()
         && let Ok(m) = ToServer::decode(kind as u8, body)
@@ -120,34 +125,62 @@ fn deliver(link: &EngineLink, kind: i32, body: &[u8], pieces: bool) {
         link.take(m);
         return;
     }
-    let f = ef::frame(kind, body);
+    let mut f = Vec::new();
+    ENGINES.with_borrow_mut(|e| {
+        e.entry(link as *const EngineLink as usize)
+            .or_default()
+            .write(kind as u8, body, &mut f)
+            .unwrap_or_else(|e| panic!("a frame of type {kind} that goes on no wire: {e}"));
+    });
     if pieces {
         // In two pieces, as a stream may bring it.
-        link.feed(&f[..3]);
-        link.feed(&f[3..]);
+        let (a, b) = f.split_at(f.len().min(3));
+        link.feed(a);
+        link.feed(b);
     } else {
         link.feed(&f);
     }
 }
 
-/// What the link told the engine, as the engine reads it: each value's frame read back to it.
-fn told(m: &FromServer, reader: &Mutex<Reader>, sent: &Mutex<Vec<ef::Frame>>) {
+/// What the link told the engine, as the engine reads it: each value's frame read back to it, through the wire where
+/// the test runs over it.
+fn told(m: &FromServer, wire: &Mutex<(wire::ServerEnd, wire::EngineEnd)>, sent: &Mutex<Vec<ef::Frame>>) {
     let b = m.encode();
     assert_eq!(b.len(), m.size(), "a message's size");
     assert_eq!(FromServer::decode(b[4], &b[5..]).as_ref(), Ok(m), "a message read back from its frame");
     let mut sent = sent.lock().unwrap();
-    reader.lock().unwrap().feed(&b, &mut |f| sent.push(f));
+    if VALUES.get() {
+        sent.push(ef::Frame { kind: i32::from(b[4]), body: b[5..].to_vec() });
+        return;
+    }
+    let mut w = wire.lock().unwrap();
+    let (server, engine) = &mut *w;
+    let mut bytes = Vec::new();
+    server.encode(m, &mut bytes);
+    engine
+        .feed(&bytes, &mut |kind, body| sent.push(ef::Frame { kind: i32::from(kind), body }))
+        .unwrap_or_else(|e| panic!("the server's wire read back: {e}"));
 }
 
 struct TestPeer {
-    reader: Mutex<Reader>,
+    wire: Mutex<(wire::ServerEnd, wire::EngineEnd)>,
     sent: Arc<Mutex<Vec<ef::Frame>>>,
     closed: Arc<AtomicBool>,
 }
 
+impl TestPeer {
+    fn new(sent: Arc<Mutex<Vec<ef::Frame>>>, closed: Arc<AtomicBool>) -> TestPeer {
+        TestPeer {
+            wire: Mutex::new((wire::ServerEnd::new(wire::Trusted::grant()), wire::EngineEnd::new())),
+            sent,
+            closed,
+        }
+    }
+}
+
 impl Peer for TestPeer {
     fn send(&self, m: FromServer) {
-        told(&m, &self.reader, &self.sent);
+        told(&m, &self.wire, &self.sent);
     }
 
     fn close(&self) {
@@ -183,6 +216,7 @@ impl Hooks for WorldHooks {
 struct Ticks {
     ids: HashMap<u32, i32>,
     reads: Option<Reads>,
+    free: i64,
 }
 
 impl TickHooks for Ticks {
@@ -209,6 +243,10 @@ impl TickHooks for Ticks {
             r.lock().unwrap().push(Some(done));
         }
     }
+
+    fn free_slots(&mut self) -> i64 {
+        self.free
+    }
 }
 
 fn seat_of(c: &Arc<dyn Connection>) -> Arc<HostedSeat> {
@@ -228,6 +266,8 @@ struct T {
     hub: Arc<EngineLinks>,
     world: Arc<EngineWorld>,
     link: Arc<EngineLink>,
+    /// The hub's log lines.
+    logged: Arc<Mutex<Vec<String>>>,
 }
 
 impl T {
@@ -236,14 +276,13 @@ impl T {
         let sent: Arc<Mutex<Vec<ef::Frame>>> = Arc::default();
         let peer_closed = Arc::new(AtomicBool::new(false));
         let ordinals = Arc::new(AtomicU32::new(7));
-        let hub = EngineLinks::new(Arc::new(|_| {}));
+        let logged: Arc<Mutex<Vec<String>>> = Arc::default();
+        let to = logged.clone();
+        let hub = EngineLinks::new(Arc::new(move |line: &str| to.lock().unwrap().push(line.to_string())));
         let world = attach(&hub, &events, &ordinals, 3, 640, true);
-        let link = hub.open(
-            Box::new(TestPeer { reader: Mutex::new(Reader::new()), sent: sent.clone(), closed: peer_closed.clone() }),
-            -1,
-            -1,
-        );
-        T { events, reads: Arc::default(), sent, peer_closed, ordinals, hub, world, link }
+        ENGINES.with_borrow_mut(HashMap::clear);
+        let link = hub.open(wire::Trusted::grant(), Box::new(TestPeer::new(sent.clone(), peer_closed.clone())), -1, -1);
+        T { events, reads: Arc::default(), sent, peer_closed, ordinals, hub, world, link, logged }
     }
 
     fn attach(&self, number: i32, tick_ms: i32, reattach: bool) -> Arc<EngineWorld> {
@@ -255,7 +294,7 @@ impl T {
     }
 
     fn feed(&self, frame: &[u8]) {
-        self.link.feed(frame);
+        deliver(&self.link, i32::from(frame[4]), &frame[5..], false);
     }
 
     fn entry(&self, kind: i32, seat: i32, body: &Out) {
@@ -359,7 +398,7 @@ impl T {
 
     /// Tick `tick` of `w` ends with the test's hooks.
     fn tick_of(&self, w: &Arc<EngineWorld>, tick: i32) {
-        let mut hooks = Ticks { ids: self.ids(), reads: Some(self.reads.clone()) };
+        let mut hooks = Ticks { ids: self.ids(), reads: Some(self.reads.clone()), free: i64::MAX };
         w.tick_end(tick, None, &mut hooks);
     }
 
@@ -369,7 +408,50 @@ impl T {
 
     /// Tick `tick` of `w` ends with the hooks of a world with no player in it.
     fn tick_empty(&self, w: &Arc<EngineWorld>, tick: i32) {
-        w.tick_end(tick, None, &mut Ticks { ids: HashMap::new(), reads: None });
+        self.tick_free(w, tick, i64::MAX);
+    }
+
+    /// Tick `tick` of `w` ends with no player in it, `free` the slots a hosted login may take.
+    fn tick_free(&self, w: &Arc<EngineWorld>, tick: i32, free: i64) {
+        w.tick_end(tick, None, &mut Ticks { ids: HashMap::new(), reads: None, free });
+    }
+
+    /// The bots run (RUN) in the frames sent from the `from`th on.
+    fn runs_since(&self, from: usize) -> Vec<i64> {
+        let sent = self.sent.lock().unwrap().clone();
+        let mut out = Vec::new();
+        for f in sent[from..].iter().filter(|f| f.kind == ef::BOTS) {
+            let Ok(FromServer::Bots { bots, .. }) = FromServer::decode(f.kind as u8, &f.body) else {
+                panic!("a BOTS frame that reads")
+            };
+            for b in bots {
+                if let ef::el::Wanted::Run { bot, .. } = b {
+                    out.push(bot as i64);
+                }
+            }
+        }
+        out
+    }
+
+    /// The engine tells what became of bot `bot` (STATUS).
+    fn told(&self, bot: i64, state: i32, end: i32, code: i32, why: &str) {
+        self.entry(
+            ef::STATUS,
+            0,
+            &out(|o| {
+                o.u64(bot).u8(state).u8(end).u8(code).str(why).u16(0);
+            }),
+        );
+    }
+
+    /// The first of ticks `from..to` of the test's world, each with `free` slots, after which a RUN of `bot` went;
+    /// none for none.
+    fn woken_at(&self, bot: i64, from: i32, to: i32, free: i64) -> Option<i32> {
+        (from..to).find(|&n| {
+            let had = self.sent_len();
+            self.tick_free(&self.world, n, free);
+            self.runs_since(had).contains(&bot)
+        })
     }
 
     fn reads_len(&self) -> usize {
@@ -959,10 +1041,21 @@ fn a_status_is_worded_for_its_bots_owner_on() {
         Status { world: 1, id: 1, state, end, code, why: why.to_string(), notes: None }.reason()
     };
     assert_eq!("", r(ef::STATE_RUNNING, ef::END_NONE, 0, ""));
-    assert_eq!("Login refused: character in use", r(ef::STATE_STOPPED, ef::END_REFUSED, 4, "refused: answer 4"));
-    assert_eq!("Login refused: banned", r(ef::STATE_STOPPED, ef::END_REFUSED, 12, "refused: answer 12"));
-    assert_eq!("Login refused: online limit reached", r(ef::STATE_STOPPED, ef::END_REFUSED, 6, "refused: answer 6"));
-    assert_eq!("Logged out: idle", r(ef::STATE_STOPPED, ef::END_CLOSED, 2, "logged out: idle"));
+    assert_eq!("Waiting: character in use", r(ef::STATE_STOPPED, ef::END_REFUSED, 4, "refused: answer 4"));
+    assert_eq!("Banned", r(ef::STATE_STOPPED, ef::END_REFUSED, 12, "refused: answer 12"));
+    assert_eq!("Banned", r(ef::STATE_STOPPED, ef::END_REFUSED, 11, "refused: answer 11"));
+    assert_eq!("Waiting: online limit", r(ef::STATE_STOPPED, ef::END_REFUSED, 6, "refused: answer 6"));
+    assert_eq!("Waiting: world full", r(ef::STATE_STOPPED, ef::END_REFUSED, 14, "refused: answer 14"));
+    assert_eq!("Waiting: server fault", r(ef::STATE_STOPPED, ef::END_REFUSED, 15, "refused: answer 15"));
+    assert_eq!("Reconnecting", r(ef::STATE_STOPPED, ef::END_CLOSED, 3, "logged out: client time-out"));
+    assert_eq!("Reconnecting", r(ef::STATE_STOPPED, ef::END_REFUSED, 16, "refused: answer 16"));
+    assert_eq!(
+        "Waiting: world restarting",
+        r(ef::STATE_STOPPED, ef::END_CLOSED, 10, "logged out: the world restarted")
+    );
+    assert_eq!("Logged out", r(ef::STATE_STOPPED, ef::END_CLOSED, 1, "logged out"));
+    assert_eq!("Kicked", r(ef::STATE_STOPPED, ef::END_CLOSED, 5, "logged out: kicked"));
+    assert_eq!("Waiting: idle", r(ef::STATE_STOPPED, ef::END_CLOSED, 2, "logged out: idle"));
     assert_eq!("Banned", r(ef::STATE_STOPPED, ef::END_CLOSED, 6, "logged out: banned"));
     assert_eq!(
         "Logout refused: stays until it can log out",
@@ -974,7 +1067,10 @@ fn a_status_is_worded_for_its_bots_owner_on() {
         "Out of CPU: a loop that never ends?",
         r(ef::STATE_FAULTED, ef::END_CLOSED, 1, &format!("tick 9: {}", ef::RUNAWAY))
     );
-    assert_eq!("Engine error", r(ef::STATE_FAULTED, ef::END_NONE, 0, "tick 3: engine error: index out of bounds"));
+    assert_eq!(
+        "Waiting: engine error",
+        r(ef::STATE_FAULTED, ef::END_NONE, 0, "tick 3: engine error: index out of bounds")
+    );
     assert_eq!(
         "Stuck at bot API version 0: bot.wallAt not called",
         r(ef::STATE_FAULTED, ef::END_NONE, 0, "Stuck at bot API version 0: bot.wallAt not called"),
@@ -1757,4 +1853,229 @@ fn the_error_is_the_vector_on() {
     let t = T::new();
     t.entry(ef::OPEN, 1, &open_body("alice"));
     assert_eq!(vector("error"), ef::frame(t.last().kind, &t.last().body));
+}
+
+/// A wanted bot of user `user`, its character `name`.
+fn wanted_of(id: i64, user: &str, name: &str, ir: &str) -> Wanted {
+    Wanted { user: user.to_string(), character: name.to_string(), ..wanted(id, ir) }
+}
+
+const IR: &str = "{\"v\":1}";
+
+#[test]
+fn a_bot_whose_seat_a_stall_timed_out_is_run_again_after_a_while_and_waits_no_more_once_in() {
+    both(a_bot_whose_seat_a_stall_timed_out_is_run_again_after_a_while_and_waits_no_more_once_in_on);
+}
+
+fn a_bot_whose_seat_a_stall_timed_out_is_run_again_after_a_while_and_waits_no_more_once_in_on() {
+    use fastrsc_engine_link::waits::AGAIN_FIRST;
+    let t = T::new();
+    t.hub.want(3, &[wanted(0x1234, IR)]);
+    t.hello();
+    t.tick_empty(&t.world, 1);
+    t.told(0x1234, ef::STATE_STOPPED, ef::END_CLOSED, 3, "logged out: client time-out");
+    assert_eq!(Some((ef::el::Hold::Again, 0)), t.hub.waiting(0x1234));
+    let at = t.woken_at(0x1234, 2, 200, i64::MAX).expect("run again");
+    assert!((2 + AGAIN_FIRST / 2 - 1..=2 + AGAIN_FIRST).contains(&at), "after a while, not at once: tick {at}");
+    assert!(t.woken_at(0x1234, at + 1, at + 50, i64::MAX).is_none(), "woken once, its login on its way");
+    t.told(0x1234, ef::STATE_RUNNING, ef::END_NONE, 0, "");
+    assert_eq!(None, t.hub.waiting(0x1234), "in: waiting no more");
+}
+
+#[test]
+fn a_login_refused_for_a_passing_reason_is_tried_again_each_time_after_longer() {
+    both(a_login_refused_for_a_passing_reason_is_tried_again_each_time_after_longer_on);
+}
+
+fn a_login_refused_for_a_passing_reason_is_tried_again_each_time_after_longer_on() {
+    use fastrsc_engine_link::waits::AGAIN_MOST;
+    let t = T::new();
+    t.hub.want(3, &[wanted(0x1234, IR)]);
+    t.hello();
+    let mut tick = 1;
+    let mut waits = Vec::new();
+    for _ in 0..8 {
+        // The login server busy (16): the database's trouble, which passes.
+        t.told(0x1234, ef::STATE_STOPPED, ef::END_REFUSED, 16, "refused: answer 16");
+        let at = t.woken_at(0x1234, tick, tick + 2 * AGAIN_MOST, i64::MAX).expect("tried again, never given up");
+        waits.push(at - tick);
+        tick = at + 1;
+    }
+    assert_eq!(Some((ef::el::Hold::Again, 7)), t.hub.waiting(0x1234));
+    assert!(waits[7] > waits[0] * 4, "backing off: {waits:?}");
+    assert!(waits.iter().all(|&w| w <= AGAIN_MOST), "to a cap: {waits:?}");
+}
+
+#[test]
+fn a_bot_stopped_by_its_owner_or_for_good_is_not_run_again() {
+    both(a_bot_stopped_by_its_owner_or_for_good_is_not_run_again_on);
+}
+
+fn a_bot_stopped_by_its_owner_or_for_good_is_not_run_again_on() {
+    let t = T::new();
+    t.hub.want(3, &[wanted(0x1, IR), wanted(0x2, IR), wanted(0x3, IR), wanted(0x4, IR)]);
+    t.hello();
+    t.told(0x1, ef::STATE_STOPPED, ef::END_REFUSED, 12, "refused: answer 12");
+    t.told(0x2, ef::STATE_STOPPED, ef::END_CLOSED, 6, "logged out: banned");
+    t.told(0x3, ef::STATE_STOPPED, ef::END_CLOSED, 1, "logged out");
+    t.told(0x4, ef::STATE_FAULTED, ef::END_CLOSED, 1, "tick 9: x is not defined");
+    for id in 1..=4 {
+        assert_eq!(None, t.hub.waiting(id), "bot {id} stops for good");
+    }
+    // Its owner stops it as it waits: wanted no more, it waits no more.
+    t.hub.want(3, &[wanted(0x5, IR)]);
+    t.told(0x5, ef::STATE_STOPPED, ef::END_CLOSED, 4, "logged out: connection lost");
+    assert!(t.hub.waiting(0x5).is_some());
+    t.hub.want(3, &[]);
+    assert_eq!(None, t.hub.waiting(0x5));
+    let had = t.sent_len();
+    for n in 1..400 {
+        t.tick_free(&t.world, n, i64::MAX);
+    }
+    assert!(t.runs_since(had).is_empty(), "none run again: {:?}", t.runs_since(had));
+}
+
+#[test]
+fn an_idle_logout_is_left_to_its_row_and_a_members_only_refusal_waits_as_the_servers_fault() {
+    both(an_idle_logout_is_left_to_its_row_and_a_members_only_refusal_waits_as_the_servers_fault_on);
+}
+
+fn an_idle_logout_is_left_to_its_row_and_a_members_only_refusal_waits_as_the_servers_fault_on() {
+    let t = T::new();
+    t.hub.want(3, &[wanted(0x1, IR), wanted(0x2, IR)]);
+    t.hello();
+    t.told(0x1, ef::STATE_STOPPED, ef::END_CLOSED, 2, "logged out: idle");
+    assert_eq!(None, t.hub.waiting(0x1), "its row waits out its back-off, its realm's reader runs it again");
+    t.told(0x2, ef::STATE_STOPPED, ef::END_REFUSED, 15, "refused: answer 15");
+    assert_eq!(Some((ef::el::Hold::Again, 0)), t.hub.waiting(0x2));
+    let logged = t.logged.lock().unwrap().clone();
+    assert!(
+        logged.iter().any(|l| l.starts_with("SERVER FAULT: world 3 refused hosted bot 2 as members only")),
+        "logged as the server's fault: {logged:?}"
+    );
+    let had = t.sent_len();
+    for n in 1..400 {
+        t.tick_free(&t.world, n, i64::MAX);
+    }
+    let runs = t.runs_since(had);
+    assert!(runs.contains(&0x2) && !runs.contains(&0x1), "the refused one tried again, the idle one not: {runs:?}");
+}
+
+#[test]
+fn a_full_worlds_freed_slots_go_round_the_waiting_owners() {
+    both(a_full_worlds_freed_slots_go_round_the_waiting_owners_on);
+}
+
+fn a_full_worlds_freed_slots_go_round_the_waiting_owners_on() {
+    let t = T::new();
+    let many: Vec<Wanted> = (1..=3).map(|i| wanted_of(i, "u1", &format!("a{i}"), IR)).collect();
+    let mut all = many.clone();
+    all.push(wanted_of(101, "u2", "b1", IR));
+    t.hub.want(3, &all);
+    t.hello();
+    for b in &all {
+        t.told(b.id, ef::STATE_STOPPED, ef::END_REFUSED, 14, "refused: answer 14");
+    }
+    assert_eq!(Some((ef::el::Hold::Full, 0)), t.hub.waiting(1));
+    // No slot free: none woken, however long.
+    assert_eq!(None, t.woken_at(1, 1, 2000, 0));
+    assert_eq!(None, t.woken_at(101, 2000, 2100, 0));
+    // A slot a tick: round the owners, each owner's in the order they began to wait.
+    let mut order = Vec::new();
+    for n in 3000..3010 {
+        let had = t.sent_len();
+        t.tick_free(&t.world, n, 1);
+        for id in t.runs_since(had) {
+            t.told(id, ef::STATE_RUNNING, ef::END_NONE, 0, "");
+            order.push(id);
+        }
+    }
+    assert_eq!(vec![1, 101, 2, 3], order);
+}
+
+#[test]
+fn an_owners_bot_leaving_wakes_the_one_their_online_limit_held_back() {
+    both(an_owners_bot_leaving_wakes_the_one_their_online_limit_held_back_on);
+}
+
+fn an_owners_bot_leaving_wakes_the_one_their_online_limit_held_back_on() {
+    let t = T::new();
+    t.hub.want(3, &[wanted_of(1, "u1", "a1", IR), wanted_of(2, "u1", "a2", IR)]);
+    t.hello();
+    t.tick_empty(&t.world, 1);
+    t.told(1, ef::STATE_RUNNING, ef::END_NONE, 0, "");
+    t.told(2, ef::STATE_STOPPED, ef::END_REFUSED, 6, "refused: answer 6");
+    assert_eq!(None, t.woken_at(2, 2, 10, i64::MAX), "not while its owner's limit holds");
+    // Its owner's other bot stops for good: its slot frees, and the one held wakes at the next tick.
+    t.told(1, ef::STATE_STOPPED, ef::END_CLOSED, 1, "logged out");
+    assert_eq!(Some(10), t.woken_at(2, 10, 12, i64::MAX));
+}
+
+#[test]
+fn a_realm_rebooted_runs_its_bots_again_waiting_or_not() {
+    both(a_realm_rebooted_runs_its_bots_again_waiting_or_not_on);
+}
+
+fn a_realm_rebooted_runs_its_bots_again_waiting_or_not_on() {
+    let t = T::new();
+    t.hub.want(4, &[wanted(0x1, IR), wanted(0x2, IR)]);
+    t.hello();
+    let mut four = t.attach(4, 640, false);
+    t.entry_on(
+        4,
+        ef::STATUS,
+        0,
+        &out(|o| {
+            o.u64(0x1).u8(ef::STATE_STOPPED).u8(ef::END_CLOSED).u8(10).str("logged out: the world restarted").u16(0);
+        }),
+    );
+    assert!(t.hub.waiting(0x1).is_some());
+    // The world fails fast and boots again in the process: it leaves the link and joins it again.
+    four.close();
+    assert_eq!(None, t.hub.waiting(0x1), "its waiters gone with it");
+    let had = t.sent_len();
+    four = t.attach(4, 640, false);
+    let mut runs = t.runs_since(had);
+    runs.sort_unstable();
+    assert_eq!(vec![0x1, 0x2], runs, "every bot it wants run again");
+    drop(four);
+}
+
+#[test]
+fn a_link_lost_and_another_come_runs_every_bot_wanted_again() {
+    both(a_link_lost_and_another_come_runs_every_bot_wanted_again_on);
+}
+
+fn a_link_lost_and_another_come_runs_every_bot_wanted_again_on() {
+    let t = T::new();
+    t.hub.want(3, &[wanted(0x1, IR), wanted(0x2, IR)]);
+    t.hello();
+    t.told(0x2, ef::STATE_STOPPED, ef::END_CLOSED, 4, "logged out: connection lost");
+    t.link.lost();
+    assert!(!t.hub.served(3));
+    let sent: Arc<Mutex<Vec<ef::Frame>>> = Arc::default();
+    let again = t.hub.open(wire::Trusted::grant(), Box::new(TestPeer::new(sent.clone(), Arc::default())), -1, -1);
+    deliver(
+        &again,
+        ef::HELLO,
+        out(|o| {
+            o.u16(ef::PROTOCOL);
+        })
+        .as_slice(),
+        false,
+    );
+    assert!(t.hub.served(3));
+    let mut runs: Vec<i64> = sent
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|f| f.kind == ef::BOTS)
+        .flat_map(|f| match FromServer::decode(f.kind as u8, &f.body) {
+            Ok(FromServer::Bots { bots, .. }) => bots,
+            _ => panic!("a BOTS frame that reads"),
+        })
+        .filter_map(|b| if let ef::el::Wanted::Run { bot, .. } = b { Some(bot as i64) } else { None })
+        .collect();
+    runs.sort_unstable();
+    assert_eq!(vec![0x1, 0x2], runs, "the new link told every bot wanted");
 }

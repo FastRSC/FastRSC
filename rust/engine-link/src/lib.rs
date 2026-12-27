@@ -9,8 +9,17 @@
 
 #![forbid(unsafe_code)]
 
+pub mod hold;
+
+pub use hold::{Hold, IDLE_MOST_MS, banned, engine_fault, hold, idle_logouts, idle_wait_ms};
 use std::fmt;
 use std::sync::Arc;
+
+pub mod hosted_family;
+pub mod overheads;
+pub mod view;
+pub mod waits;
+pub mod wire;
 
 pub const PROTOCOL: u16 = 10;
 /// The longest frame either side takes.
@@ -940,7 +949,7 @@ impl<'a> Commands<'a> {
         Ok(Commands { world, join, count, i })
     }
 
-    fn read(body: &'a [u8]) -> Result<Commands<'a>, Malformed> {
+    pub fn read(body: &'a [u8]) -> Result<Commands<'a>, Malformed> {
         let (world, join, i) = Commands::head(body)?;
         Commands::count_read(world, join, i)
     }

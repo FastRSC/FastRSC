@@ -58,9 +58,9 @@ class PaymentAfterAWaitLiveTest {
             live.ticks(3);
             // The swamp's own toads lie about the world too.
             int before = onTheGround(live, SWAMP_TOAD);
-            // One tick: the toad's option (slot 0, its first command), then a drop of it.
-            client.send(90, ByteBuffer.allocate(7).putShort((short) 0).putInt(1).put((byte) 0).array());
-            client.send(246, ByteBuffer.allocate(4).putShort((short) 0).putShort((short) 0).array());
+            // One tick: the toad's option (slot 0, its first command), then a drop of it, in one write.
+            client.sendTogether(ContentLiveWorld.frame(90, ByteBuffer.allocate(7).putShort((short) 0).putInt(1).put((byte) 0).array()),
+                    ContentLiveWorld.frame(246, ByteBuffer.allocate(4).putShort((short) 0).putShort((short) 0).array()));
             ContentLiveWorld.waitFor(() -> client.text().contains("poor toad"), "the plugin past its wait");
             live.ticks(3);
             assertEquals(Map.of(), held(live, "puller"), "no legs: the toad was dropped");

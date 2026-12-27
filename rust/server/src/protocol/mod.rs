@@ -14,6 +14,7 @@ pub mod hosted_decoder;
 pub mod hosted_encoder;
 pub mod hosted_facts;
 pub mod hosted_generator;
+pub mod hosted_view;
 pub mod inbound;
 pub mod jag_words;
 pub mod malformed_packet;

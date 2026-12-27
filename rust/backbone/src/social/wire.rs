@@ -41,6 +41,11 @@ pub const MAP_SESSION: i32 = 10;
 /// A direct login of a character another world holds for a map login, to that world: its player logged out if a map
 /// control plays it (docs/2026-11-24-world-map.md §7.8). A deliberate deviation (design §2, D-map-control).
 pub const MAP_YIELD: i32 = 11;
+/// A change one session made to its name's friends, ignores or privacy, to every world, the sender too: the name's
+/// hash first, so a login reads the name's changes since its stored ones from the bus's table; then the number of the
+/// sender's session that made it, and the change as a notice for the name carries it. Its place on the bus orders it among the name's changes.
+/// A deliberate deviation (design §2, D-socials-every-realm).
+pub const SOCIALS: i32 = 15;
 
 /// A player online on another world, as its world replicates it: what a peer reads, its friends' and ignores' hashes
 /// sorted, whether its world has clans (where it shows online to its clan), and its world's realm, in which its
@@ -896,6 +901,25 @@ pub fn map_yield(world: i32, name: &str) -> Result<Message, Fault> {
 
 pub fn read_map_yield(b: &[u8]) -> Result<String, Unread> {
     read(b, |r| r.utf())
+}
+
+/// A change the sender's session numbered `session` made to the name's socials, for every world, the sender too.
+pub fn socials(hash: i64, session: i64, change: &SocialChange) -> Result<Message, Fault> {
+    let n = notice(hash, &Notice::Socials { username_hash: hash, change: change.clone() })?;
+    let mut out = Out(Vec::with_capacity(16 + n.len()));
+    out.long(hash);
+    out.long(session);
+    out.0.extend_from_slice(&n);
+    Ok(Message::of(ALL_WORLDS, SOCIALS, out.0))
+}
+
+/// A change to a name's socials: the name's hash, the number of the sender's session that made it, the change.
+pub fn read_socials(b: &[u8]) -> Result<(i64, i64, SocialChange), Unread> {
+    let (hash, session) = read(b, |r| Ok((r.long()?, r.long()?)))?;
+    match read_notice(&b[16..])? {
+        Notice::Socials { change, .. } => Ok((hash, session, change)),
+        _ => Err(unchecked(Fault::illegal_argument("not a social change"))),
+    }
 }
 
 pub fn read_map_session(b: &[u8]) -> Result<MapSession, Unread> {

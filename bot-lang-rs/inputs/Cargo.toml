@@ -1,0 +1,11 @@
+[package]
+name = "fastrsc-bot-inputs"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+description = "A realm's walker inputs as the bake writes them, as data: the steps, transports, facts, regions and banks"
+
+[lib]
+name = "bot_inputs"
+path = "src/lib.rs"

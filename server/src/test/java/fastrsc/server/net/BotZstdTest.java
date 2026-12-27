@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A link's zstd (docs/bot-transport.md §3.3, §7) on a link whose pipe the test feeds and reads: WELCOME uncompressed, then
- * one zstd stream flushed a batch at a time, its window the client's offer capped at 1 MiB; a remote HELLO offering no
+ * one zstd stream flushed a batch at a time, its window the client's offer capped at MAX_WINDOW_LOG; a remote HELLO offering no
  * zstd refused with ERROR 10 under {@code required}; loopback taken uncompressed; {@code off} granting none.
  * A deliberate deviation (design §2, D-bot-transport).
  */
@@ -172,7 +172,7 @@ class BotZstdTest {
         assertEquals(0xFD2FB528, ByteBuffer.wrap(first, welcomeEnds, 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(),
                 "a zstd frame follows WELCOME");
         assertEquals(0, first[welcomeEnds + 4] & 0x20, "not one segment: the window is named");
-        assertEquals((BotWire.MAX_WINDOW_LOG - 10) << 3, first[welcomeEnds + 5] & 0xFF, "the window capped at 2^20, past the offered 2^23");
+        assertEquals((BotWire.MAX_WINDOW_LOG - 10) << 3, first[welcomeEnds + 5] & 0xFF, "the window capped at MAX_WINDOW_LOG, past the offered 2^23");
 
         try (ZstdDecompressCtx d = new ZstdDecompressCtx()) {
             List<BotWire.Frame> afterWelcome = frames(inflate(d, first, welcomeEnds));

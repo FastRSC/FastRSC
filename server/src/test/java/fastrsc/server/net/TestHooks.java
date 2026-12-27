@@ -14,9 +14,11 @@ abstract class TestHooks implements BotTransport.Hooks {
         this.log = log;
     }
 
+    /** Every token a sign-in's, its user numbered by its digest's first bytes: a token a user. */
     @Override
-    public CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] hash) {
-        return CompletableFuture.completedFuture(fastrsc.server.login.SessionTokens.Kind.SESSION);
+    public CompletableFuture<fastrsc.server.login.SessionTokens.Opens> tokenKind(byte[] hash) {
+        return CompletableFuture.completedFuture(new fastrsc.server.login.SessionTokens.Opens(fastrsc.server.login.SessionTokens.Kind.SESSION,
+                java.nio.ByteBuffer.wrap(hash).getLong() & Long.MAX_VALUE));
     }
 
     /** No player to ask: the connection closed. */
@@ -33,6 +35,11 @@ abstract class TestHooks implements BotTransport.Hooks {
     @Override
     public int clientVersion() {
         return 10009;
+    }
+
+    @Override
+    public int idleMs() {
+        return 300_000;
     }
 
     @Override

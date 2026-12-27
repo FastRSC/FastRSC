@@ -12,8 +12,8 @@
 #       the budget; and a check over it fails. Its `wait` bounds the whole, the sending and the queue included: the run
 #       is cancelled past it. Prints both times. It fails, too, on what `drift` finds, which it prints first.
 #       Otherwise as `full`.
-#   gh-check full [--shards N] [--fetch PATH]... [--commit [REF]] [--auto | --failed RUN | --main | --save]
-#                 [--all-its | --its-since REF] [--no-cache] [--coverage] [--conclusion tests]
+#   gh-check full [--shards N] [--timeout MIN] [--fetch PATH]... [--commit [REF]] [--auto | --failed RUN | --main | --save]
+#                 [--all-its | --its-since REF | --weekly] [--no-cache] [--coverage] [--conclusion tests]
 #                 [--installer [SYSTEMS]] [--no-inputs] [--no-watch] [--out DIR] [--no-checkout] [--] [GRADLE ARGS...]
 #       A run with no budget: the full check (with no GRADLE ARGS), or what GRADLE ARGS name (a bench, a deployment's
 #       bakes, files to fetch). Sends the checkout as it is (uncommitted changes and untracked files that are not ignored included; with
@@ -34,7 +34,11 @@
 #                    those that name a class it changes, and the sweeps its paths call for (tools/checks/it-sweeps.tsv),
 #                    each class after --tests; why each beyond the fast list runs goes to stderr. Naming the task (or
 #                    its project's build) in GRADLE ARGS runs every IT, unless --tests follows it.
-#       --all-its    every IT, as the day's fresh main check runs them, beside the full check or --auto.
+#                    Every run leaves out the weekly check's tasks (tools/checks/weekly.tsv) that its GRADLE ARGS do not
+#                    name and the change (since its merge base with origin/main, or --its-since REF) does not reach by
+#                    their paths; the tiers leave out its ITs.
+#       --all-its    every IT, beside the full check or --auto.
+#       --weekly     the weekly check (tools/replays/follow-main, each Sunday): every IT, and the weekly check's tasks.
 #       --its-since REF  the ITs of the full check (--main's) by the change since REF, not since the merge base with
 #                    origin/main (tools/replays/follow-main: the commit its last main check checked).
 #       --main       a check of the lab's main that saves the lab's cache (tools/replays/follow-main): the full check of the
@@ -50,6 +54,8 @@
 #       --shards     runners to deal the work out to (shard.init.gradle), 1 to 19: default as many as end the work the
 #                    arguments ask for, by tools/checks/test-times.tsv, in about 4 minutes each (a task with --tests
 #                    counts the classes they select; one with no times, one shard).
+#       --timeout    the minutes a shard may take before GitHub stops it, 1 to 360 (default 75): for work dealt out
+#                    by hand that runs longer (tools/rerecord/gh-bot-its).
 #       --fetch      a file of the tree to bring back, built (backbone/build/libs/fastrsc-deployment.jar), into the
 #                    checkout at its path: of the shards' copies the newest, so a shard that skipped the task, which
 #                    sends the tree's old copy, never overwrites the built one.
@@ -222,6 +228,19 @@ its_args() {
     paths=$(changed "${1:-}") || die "no merge base with origin/main: name the tasks"
   fi
   printf '%s\n' "$paths" | python3 -I "$here/checks.py" its "$top" | tr ' ' '\n' | grep -v '^$'
+}
+
+# weekly_keep [REF] [SINCE]: the weekly check's tasks the change REF (else the checkout as it is) reaches by their paths,
+# since its merge base with origin/main or since the commit SINCE, comma-joined; nothing without a merge base.
+weekly_keep() {
+  local paths top
+  top=$(git rev-parse --show-toplevel)
+  if [ -n "${2:-}" ]; then
+    paths=$(git diff --name-only "$2" "${1:-HEAD}") || return 0
+  else
+    paths=$(changed "${1:-}") || return 0
+  fi
+  printf '%s\n' "$paths" | python3 -I "$here/checks.py" weekly-keep "$top"
 }
 
 # without_its: the Gradle arguments (the array gradle) less the ITs' tier, the task and the --tests after it.
@@ -501,11 +520,13 @@ changed() {
 run() {
   local shards='' fetchp=() installer='' systems='' commit='' watch=1 out=() coverage='' conclusion=machinery gradle=()
   local publish=1 full='' auto='' failed='' fresh='' save='' main='' deploy='' budget='' cancel_at='' share='' most=''
-  local leave=() all_its='' its_since=''
+  local leave=() all_its='' its_since='' timeout='' weekly=''
   while [ $# -gt 0 ]; do
     case $1 in
       --shards) shards=$2; shift 2 ;;
+      --timeout) timeout=$2; shift 2 ;;
       --all-its) all_its=1; shift ;;
+      --weekly) weekly=1; all_its=1; shift ;;
       --its-since) its_since=$2; shift 2 ;;
       --budget) budget=$2; shift 2 ;;
       --share) share=$2; shift 2 ;;
@@ -623,6 +644,15 @@ run() {
     fi
   fi
   [ -z "$fresh" ] || gradle+=(-Pchecks.fresh=true)
+  # The weekly check's tasks: all of them in the weekly check, else those the change reaches (shard.gradle leaves out
+  # the rest, and those named).
+  if [ -n "$weekly" ]; then
+    gradle+=(-Pchecks.weekly=true)
+  elif [ -z "$installer" ]; then
+    local keep
+    keep=$(weekly_keep "$commit" "$its_since")
+    [ -z "$keep" ] || gradle+=("-Pchecks.keep=$keep")
+  fi
   [ -z "$budget" ] || gradle+=("-Pchecks.budget=$budget" "-Pchecks.margin=$MARGIN")
   [ -z "$installer" ] || [ ${#leave[@]} -eq 0 ] || die "--installer runs no Gradle"
   # The whole tree, hbj/ among it, whatever the run names: without it the build has no `bot` version catalog, whose
@@ -639,6 +669,8 @@ run() {
   fi
   [[ $shards =~ ^[1-9][0-9]?$ ]] && [ "$shards" -le 19 ] || die "--shards: 1 to 19"
   [[ $conclusion == machinery || $conclusion == tests ]] || die "--conclusion: machinery or tests"
+  [ -z "$timeout" ] || { [[ $timeout =~ ^[1-9][0-9]{0,2}$ ]] && [ "$timeout" -le 360 ]; } || die "--timeout: 1 to 360 minutes"
+  [ -z "$timeout" ] || [ -z "$budget" ] || die "--timeout is the full check's: the quick check's is its budget"
   for a in "${gradle[@]}"; do
     case $a in -Pfastrsc.public | -Pfastrsc.public=*) die "-Pfastrsc.public skips the tests whose inputs are missing: a check runs them all" ;; esac
   done
@@ -685,6 +717,10 @@ print(json.dumps(a))' "${#gradle[@]}" "${#fetchp[@]}" "${gradle[@]}" ${fetchp[@]
   # copy of the workflow takes the input.
   if [ -n "$budget" ] && grep -q '^      timeout:$' <<< "$published"; then
     extra+=(-f "timeout=$(((budget + 60 + 59) / 60))")
+  fi
+  if [ -n "$timeout" ]; then
+    grep -q '^      timeout:$' <<< "$published" || die "--timeout: GitHub's copy of $WF takes no timeout"
+    extra+=(-f "timeout=$timeout")
   fi
   [ "$conclusion" = machinery ] || options+=" · tests"
   title="Checks · $name · $sha$options · $tag"

@@ -1,0 +1,14 @@
+[package]
+name = "fastrsc-bot-view"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+description = "What a bot host tells the walker each tick, as data: the bot, what it holds and what it sees, and its bytes"
+
+[lib]
+name = "bot_view"
+path = "src/lib.rs"
+
+[dev-dependencies]
+serde_json = "1"

@@ -393,5 +393,6 @@ pub fn parse(dump: &str) -> Result<CharacterRow, Fault> {
         account_banned,
         user_flags,
         recovery_change_set,
+        socials: Default::default(),
     })
 }

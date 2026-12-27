@@ -22,6 +22,8 @@ import java.util.Map;
  * @param userFlags the user's mutes and map opt-out as the row read them; no save writes them
  * @param recoveryChangeSet the wall second the account's pending change of its recovery questions was asked at, as the
  *     row read it, 0 for none ({@code loadPlayerLastRecoveryChangeRequest}, PlayerService.java:388-395); no save writes it
+ * @param socials where its friends, ignores and privacy settings stand among the changes the bus orders; a save writes them
+ *     as it says (D-socials-every-realm)
  */
 public record CharacterRow(
         long id,
@@ -56,7 +58,33 @@ public record CharacterRow(
         long accountVersion,
         long accountBanned,
         CharacterStore.UserFlags userFlags,
-        long recoveryChangeSet) {
+        long recoveryChangeSet,
+        SocialsAt socials) {
+
+    /** This row with these friends, ignores, settings, cache and place among the changes the bus orders. */
+    public CharacterRow withSocials(List<Friend> friends, List<Ignore> ignores, Settings settings, Map<String, Object> cache,
+            SocialsAt socials) {
+        return new CharacterRow(id, username, password, groupId, x, y, createdAt, lastLogin, lastIp, fatigue, combatStyle, questPoints,
+                level, maxLevel, xp, inventory, equipment, bank, cache, quests, kills, appearance, counts, settings, ironMan, friends,
+                ignores, presets, expCaps, accountVersion, accountBanned, userFlags, recoveryChangeSet, socials);
+    }
+
+    /** This row at {@code socials} among the changes the bus orders. */
+    public CharacterRow withSocials(SocialsAt socials) {
+        return withSocials(friends, ignores, settings, cache, socials);
+    }
+
+    /** A row no bus orders the socials of. */
+    public CharacterRow(long id, String username, String password, int groupId, int x, int y, long createdAt, long lastLogin,
+            String lastIp, int fatigue, int combatStyle, int questPoints, int[] level, int[] maxLevel, long[] xp, List<Slot> inventory,
+            List<Slot> equipment, List<Slot> bank, Map<String, Object> cache, Map<Integer, Integer> quests, Map<Integer, Integer> kills,
+            Appearance appearance, Counts counts, Settings settings, IronMan ironMan, List<Friend> friends, List<Ignore> ignores,
+            List<Preset> presets, long[] expCaps, long accountVersion, long accountBanned, CharacterStore.UserFlags userFlags,
+            long recoveryChangeSet) {
+        this(id, username, password, groupId, x, y, createdAt, lastLogin, lastIp, fatigue, combatStyle, questPoints, level, maxLevel, xp,
+                inventory, equipment, bank, cache, quests, kills, appearance, counts, settings, ironMan, friends, ignores, presets, expCaps,
+                accountVersion, accountBanned, userFlags, recoveryChangeSet, SocialsAt.UNORDERED);
+    }
 
     /** A row of an account whose pending recovery change is not known: none. */
     public CharacterRow(long id, String username, String password, int groupId, int x, int y, long createdAt, long lastLogin,

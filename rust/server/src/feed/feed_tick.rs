@@ -92,6 +92,11 @@ pub struct PlayerRow {
     /// Its chat line this tick: [`LINE`] and the rest, 0 for none; and whom it is said to, by index, -1 for none.
     pub line: i32,
     pub line_to: i32,
+    /// Whom it fights, as [`crate::feed::feed_recorder::mob_ref`] names a mob, 0 for none.
+    pub opponent: i32,
+    /// The bytes its appearance takes in the custom client's player update
+    /// ([`crate::protocol::custom::appearance_bytes`]).
+    pub look_bytes: i32,
     /// Its username's hash, and its [`crate::model::Mob::last_move`].
     pub hash: i64,
     pub last_move: i64,
@@ -119,6 +124,8 @@ pub struct NpcRow {
     /// Its chat line this tick ([`LINE`] and the rest, 0 for none), and whom it is said to, -1 for none.
     pub line: i32,
     pub line_to: i32,
+    /// Whom it fights, as [`PlayerRow::opponent`].
+    pub opponent: i32,
     pub last_move: i64,
     /// Its definition's name.
     pub name: Option<String>,

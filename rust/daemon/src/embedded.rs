@@ -6,6 +6,7 @@
 //! default zone), a host names them in its [`Environment`].
 
 use crate::store;
+use fastrsc_bot_transport::MemoryLink;
 use fastrsc_net::event::Transport;
 use fastrsc_net::socket::SocketTransport;
 use fastrsc_server::countdown;
@@ -121,6 +122,8 @@ pub struct Embedded {
     wrote: HashMap<u16, u64>,
     /// The connections the host has closed, by client port: the next tick waits for each close.
     closing: Vec<u16>,
+    /// The host's launcher links in memory ([`Embedded::link_open`]), by ordinal.
+    links: BTreeMap<i32, Arc<MemoryLink>>,
 }
 
 impl Embedded {
@@ -131,7 +134,14 @@ impl Embedded {
             return Err("a world a host drives runs with test_capability".to_string());
         }
         let transport = world.transport().clone();
-        Ok(Embedded { world: Some(world), transport, store: None, wrote: HashMap::new(), closing: Vec::new() })
+        Ok(Embedded {
+            world: Some(world),
+            transport,
+            store: None,
+            wrote: HashMap::new(),
+            closing: Vec::new(),
+            links: BTreeMap::new(),
+        })
     }
 
     /// `Embedded.start`: boots `conf` with `overrides` on top, as [`settings`] lays them, its rows in a scratch
@@ -188,7 +198,14 @@ impl Embedded {
             return Err(format!("the store: {e}"));
         }
         let transport = world.transport().clone();
-        Ok(Embedded { world: Some(world), transport, store: Some(rows), wrote: HashMap::new(), closing: Vec::new() })
+        Ok(Embedded {
+            world: Some(world),
+            transport,
+            store: Some(rows),
+            wrote: HashMap::new(),
+            closing: Vec::new(),
+            links: BTreeMap::new(),
+        })
     }
 
     /// `GameServer.viewChecks` (GameServer.java:804-808).
@@ -333,6 +350,65 @@ impl Embedded {
         match rx.recv_timeout(STORE_CALL) {
             Ok(Ok(kept)) => Ok(kept),
             Ok(Err(e)) => Err(format!("keeping a hosted token for {username}: {e}")),
+            Err(_) => Err("java.util.concurrent.TimeoutException".to_string()),
+        }
+    }
+
+    /// Opens a launcher link in memory (bot-transport §6.5), its number the next accept ordinal: the host writes the
+    /// client's bytes ([`Embedded::link_write`]), preamble and HELLO first, and reads the server's
+    /// ([`Embedded::link_read`]) (GameServer.java:3318-3332).
+    pub fn link_open(&mut self) -> Result<i32, String> {
+        self.server().require_test_capability()?;
+        let Some(bots) = self.server().bot_transport().cloned() else {
+            return Err("java.lang.IllegalStateException: no bot transport: bot_transport_enabled is off".to_string());
+        };
+        let ordinal = self.transport.take_ordinal();
+        self.links.insert(ordinal as i32, bots.memory_link(ordinal));
+        Ok(ordinal as i32)
+    }
+
+    fn link(&self, ordinal: i32) -> Result<&Arc<MemoryLink>, String> {
+        self.links.get(&ordinal).ok_or_else(|| format!("java.lang.IllegalArgumentException: no memory link {ordinal}"))
+    }
+
+    /// The client's `bytes` on link `ordinal`, handed to the world before this returns.
+    pub fn link_write(&self, ordinal: i32, bytes: &[u8]) -> Result<(), String> {
+        self.server().require_test_capability()?;
+        self.link(ordinal)?.feed(bytes);
+        Ok(())
+    }
+
+    /// What the server wrote on link `ordinal` since the last call; none once it ended and all of it was read.
+    pub fn link_read(&self, ordinal: i32) -> Result<Option<Vec<u8>>, String> {
+        self.server().require_test_capability()?;
+        Ok(self.link(ordinal)?.read())
+    }
+
+    /// The client closes link `ordinal`: its channels lost, in id order.
+    pub fn link_close(&self, ordinal: i32) -> Result<(), String> {
+        self.server().require_test_capability()?;
+        self.link(ordinal)?.lost();
+        Ok(())
+    }
+
+    /// The last finished tick's fences of link `ordinal`, as [`Embedded::fences`] gives a connection's: not built, as
+    /// a connection's are not.
+    pub fn link_fences(&self, _ordinal: i32) -> Result<[i64; 3], String> {
+        Err("linkFences: the outbound fences are not built".to_string())
+    }
+
+    /// Keeps `token` as a launcher's session token of `username`'s user, as the launcher's sign-in mints one, for every
+    /// realm and open for a day: false for no such account (GameServer.java:3370-3384).
+    pub fn link_token(&self, username: &str, token: &str) -> Result<bool, String> {
+        self.server().require_test_capability()?;
+        let store = self.server().call(|server| Ok(server.logins.store().clone()))?;
+        let (tx, rx) = std::sync::mpsc::channel();
+        store.keep_link_token(username, token, 86_400_000, 86_400_000).when_complete(move |r| {
+            let _ = tx.send(r);
+        });
+        match rx.recv_timeout(STORE_CALL) {
+            Ok(Ok(kept)) => Ok(kept),
+            Ok(Err(e)) => Err(format!("keeping a link token for {username}: {e}")),
             Err(_) => Err("java.util.concurrent.TimeoutException".to_string()),
         }
     }

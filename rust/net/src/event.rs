@@ -102,6 +102,24 @@ pub trait Connection: Send + Sync {
         false
     }
 
+    /// Whether the connection is a hosted-family channel (docs/self-hosted-bots.md §3): a bot channel whose bytes are
+    /// a seat's typed records and commands. A deliberate deviation (design §2, D-hosted-family).
+    fn hosted(&self) -> bool {
+        false
+    }
+
+    /// What a hosted-family channel's bot cares about of the world, a bit each; every bit for any other connection.
+    fn interests(&self) -> i32 {
+        0xFF
+    }
+
+    /// A hosted-family channel's close that follows is for `code`, the CLOSED control's; nothing for any other.
+    fn closing_for(&self, _code: i32) {}
+
+    /// The CLOSED code of its player's logout, which a hosted-family channel reads as it closes unless
+    /// [`Connection::closing_for`] gave one; nothing for any other connection.
+    fn closes_with(&self, _code: Arc<std::sync::atomic::AtomicI32>) {}
+
     /// Whether the connection came over WebSocket.
     fn web_socket(&self) -> bool {
         false

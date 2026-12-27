@@ -53,7 +53,7 @@ public final class BotTransport implements AutoCloseable {
         void reattach(Connection c, Consumer<Boolean> done);
 
         /** What the login token whose SHA-256 is {@code hash} opens now. */
-        java.util.concurrent.CompletableFuture<fastrsc.server.login.SessionTokens.Kind> tokenKind(byte[] hash);
+        java.util.concurrent.CompletableFuture<fastrsc.server.login.SessionTokens.Opens> tokenKind(byte[] hash);
 
         /**
          * Between ticks on the game thread: the player of {@code c} sent an ordinary logout request, then {@code c} closed
@@ -63,6 +63,9 @@ public final class BotTransport implements AutoCloseable {
 
         /** A line of the world's log. */
         void log(String line);
+
+        /** The world's {@code idle_timer}, in ms: a hosted-family channel's RULES (D-hosted-family). */
+        int idleMs();
 
         /**
          * The world's {@code client_version}: the custom client's version a map control logs in at
@@ -78,6 +81,37 @@ public final class BotTransport implements AutoCloseable {
 
         /** {@code r} on the world's game thread, after what its inbox holds: how a map control reaches the world. */
         void onGameThread(Runnable r);
+
+        /** The custom client's version a hosted-family channel's player logs in at. D-hosted-family. */
+        default int hostedClientVersion() {
+            return clientVersion();
+        }
+
+        /**
+         * On the game thread: the player of hosted connection {@code c} as its SEAT names it, {@code index, x, y, flags}
+         * ({@link EngineFrames#WALKING}); false while it is not in the world. D-hosted-family.
+         */
+        default boolean self(Connection c, int[] out) {
+            return false;
+        }
+
+        /** On the game thread: hosted connection {@code c}'s records those of {@code interests} from now on. */
+        default void interests(Connection c, int interests) {}
+
+        /** The world's tick. */
+        default int tick() {
+            return 0;
+        }
+
+        /** The slots of the world a login may take now. A world with no limit has every one free. */
+        default long freeSlots() {
+            return Long.MAX_VALUE;
+        }
+
+        /** The CLOSED code of hosted connection {@code c}'s close, as its player's logout gave it; 0 for none. */
+        default int closedCode(Connection c) {
+            return 0;
+        }
 
         /**
          * The connection of the session of the character of {@code hash} in the world, a player logged in and not leaving;
@@ -122,17 +156,23 @@ public final class BotTransport implements AutoCloseable {
     public final class World implements AutoCloseable {
         final Hooks hooks;
         final Consumer<NetEvent> sink;
-        private final IntSupplier ordinals;
+        final IntSupplier ordinals;
         final int number;
         /** Its batch's place in each link ({@code BotLink}), taken from the transport's while attached. */
         final int slot;
         /** The channels by account, each the newest opened for it, ended or not. */
         final Map<String, BotChannel> byName = new ConcurrentHashMap<>();
+        /** Its hosted-family channels, each sent its SEAT at the flush point (D-hosted-family). */
+        final java.util.Set<BotChannel> hosted = ConcurrentHashMap.newKeySet();
         private volatile boolean inTick;
         /** {@code public_clients_only} ({@link ClientAddresses#publicOnly}): which links may take a held channel up. */
         volatile boolean publicOnly;
         /** Its map controls (docs/2026-11-24-world-map.md §7.8): a deliberate deviation (design §2, D-map-control). */
         final MapControls controls = new MapControls(this);
+        /** Its held OPENs' queue for a slot. */
+        final SlotWaits waits = new SlotWaits();
+        /** Its hosted-family channels whose OPEN found it full, each waiting for a slot, by the number it waits as. */
+        private final Map<Long, BotChannel> held = new ConcurrentHashMap<>();
 
         private World(Hooks hooks, Consumer<NetEvent> sink, IntSupplier ordinals, int slot) {
             this.hooks = hooks;
@@ -172,6 +212,10 @@ public final class BotTransport implements AutoCloseable {
          */
         public void flushPoint() {
             inTick = false;
+            for (BotChannel c : hosted) {
+                c.tickEnd(hooks);
+            }
+            reopenWoken(hooks.freeSlots());
             for (BotLink l : links) {
                 l.flushPoint(this);
             }
@@ -181,6 +225,45 @@ public final class BotTransport implements AutoCloseable {
             return inTick;
         }
 
+        /** The hosted-family channels held for a slot, for a test. */
+        int held() {
+            return held.size();
+        }
+
+        /**
+         * {@code c}, a hosted-family channel whose OPEN found the world full, waits for a slot as {@code user}'s, its OPEN
+         * unanswered: one woken and held again keeps its place. Under {@code c}.
+         * A deliberate deviation (design §2, D-hosted-family).
+         */
+        void hold(BotChannel c, long user) {
+            if (c.waiter == 0) {
+                c.waiter = nextHeld.incrementAndGet();
+            }
+            held.put(c.waiter, c);
+            waits.waitFor(c.waiter, "u" + user);
+        }
+
+        /** Waiter {@code n} waits no more: let in, refused, or gone with its link. */
+        void unhold(long n) {
+            if (n == 0) {
+                return;
+            }
+            held.remove(n);
+            waits.done(n);
+        }
+
+        /** The held OPENs woken at this tick's end, {@code free} the slots a login may take: each opened again. */
+        private void reopenWoken(long free) {
+            for (long n : waits.wake(hooks.tick(), free)) {
+                BotChannel c = held.remove(n);
+                if (c != null) {
+                    reopen(this, c);
+                } else {
+                    unhold(n);
+                }
+            }
+        }
+
         /** The world stops: its channels closed by the server, and opens of it answered NO_WORLD from now on. */
         @Override
         public void close() {
@@ -188,6 +271,12 @@ public final class BotTransport implements AutoCloseable {
             for (BotChannel c : java.util.List.copyOf(byName.values())) {
                 c.close();
             }
+            // Its held OPENs answered as an OPEN of a world not up: the client opens them again once it is.
+            for (BotChannel c : java.util.List.copyOf(held.values())) {
+                c.letGo(BotWire.NO_WORLD, 24);
+            }
+            held.clear();
+            waits.clear();
             for (BotLink l : links) {
                 l.forgetWorld(this);
             }
@@ -232,6 +321,8 @@ public final class BotTransport implements AutoCloseable {
     private final Map<String, Bucket> handshakes = new ConcurrentHashMap<>();
     private final Bucket jvmHandshakes;
     private volatile boolean closing;
+    /** The last number a held OPEN waits as. */
+    private final java.util.concurrent.atomic.AtomicLong nextHeld = new java.util.concurrent.atomic.AtomicLong();
     private ServerSocket server;
     /** The JVM's WebSocket endpoint, once {@link #listenWebSocket} opened it; guarded by this. */
     private SocketTransport webSockets;
@@ -665,6 +756,7 @@ public final class BotTransport implements AutoCloseable {
     /** A channel ended: its host's count down, and it no longer the one its account is looked up by. */
     void ended(BotChannel c) {
         c.world.byName.remove(c.name, c);
+        c.world.hosted.remove(c);
         if (c.counted.compareAndSet(true, false)) {
             channelCounted(c.host, -1);
         }
@@ -707,7 +799,7 @@ public final class BotTransport implements AutoCloseable {
      * What the session token whose SHA-256 is {@code hash} opens now, asked of an attached world's store. Blocks: a link's
      * reader alone asks it so.
      */
-    fastrsc.server.login.SessionTokens.Kind sessionKind(byte[] hash) throws IOException {
+    fastrsc.server.login.SessionTokens.Opens sessionKind(byte[] hash) throws IOException {
         World w = first();
         if (w == null) {
             throw new BotWire.ProtocolException(BotWire.STOPPING, "no world is up on this JVM");
@@ -750,11 +842,16 @@ public final class BotTransport implements AutoCloseable {
             return;
         }
         w.hooks.tokenKind(l.sessionHash).whenComplete((kind, e) -> {
-            if (e == null && kind == fastrsc.server.login.SessionTokens.Kind.NONE && !l.signingOut) {
+            if (e == null && kind.kind() == fastrsc.server.login.SessionTokens.Kind.NONE && !l.signingOut) {
                 l.signingOut = true;
                 java.util.List<BotChannel> open = l.channelList();
                 for (BotChannel c : open) {
-                    c.world.hooks.logOut(c);
+                    if (c.held()) {
+                        // A held OPEN has no player to log out: refused as the login now refuses the token.
+                        c.letGo(BotWire.NOT_YOURS, 3);
+                    } else {
+                        c.world.hooks.logOut(c);
+                    }
                 }
                 failOnceClosed(l, open, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(SIGN_OUT_BACKSTOP_MS));
             }
@@ -787,8 +884,37 @@ public final class BotTransport implements AutoCloseable {
                 : fastrsc.server.login.Logins.legacyCode(response);
     }
 
+    /**
+     * What opens channels (§4): a launcher link, or a host's link in memory ({@link MemoryLink}), each signed in by a
+     * session.
+     */
+    interface Opener extends BotChannel.Carrier {
+        /** An OPEN of {@code channel}: what comes for the id from now on is the new channel's. */
+        void reopened(int channel);
+
+        /** Whether {@code channel} is open. */
+        boolean has(int channel);
+
+        /** Its channels open now. */
+        int channels();
+
+        /** Its opens handed to a world, their answer not yet come. */
+        int opensInFlight();
+
+        /** Whether its session opens nothing now. */
+        boolean signingOut();
+
+        /** The session token it was signed in with, and its digest. */
+        String sessionToken();
+
+        byte[] sessionHash();
+
+        /** The user whose session signed it in; 0 for none. */
+        long user();
+    }
+
     /** An OPEN on {@code l}: refused, reattached, or handed to its world as its login. Link reader. */
-    void open(BotLink l, BotWire.In p) throws BotWire.ProtocolException {
+    void open(Opener l, BotWire.In p) throws BotWire.ProtocolException {
         int channel = p.uvInt(Integer.MAX_VALUE >> 1);
         int number = p.uvInt(Integer.MAX_VALUE);
         int version = p.uvInt(Integer.MAX_VALUE);
@@ -800,7 +926,15 @@ public final class BotTransport implements AutoCloseable {
         if (l.has(channel)) {
             throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "a second OPEN of channel " + channel);
         }
-        fastrsc.server.protocol.ClientProfile.Family family = fastrsc.server.protocol.ClientProfile.Family.of(version);
+        // A hosted-family channel's limits are its u16 interests, and no more: a trusted seat's token or address, which a
+        // launcher link never carries, is the link's protocol error (D-hosted-family).
+        boolean hosted = version == HostedFamily.VERSION;
+        if (hosted && limits.length != 2) {
+            throw new BotWire.ProtocolException(BotWire.PROTOCOL_ERROR, "a hosted-family OPEN with " + limits.length + " bytes of limits");
+        }
+        int interests = hosted ? ((limits[0] & 0xFF) << 8) | (limits[1] & 0xFF) : 0;
+        fastrsc.server.protocol.ClientProfile.Family family = hosted ? fastrsc.server.protocol.ClientProfile.Family.CUSTOM
+                : fastrsc.server.protocol.ClientProfile.Family.of(version);
         if (family == null) {
             l.opened(null, channel, BotWire.NOT_TAKEN, 5, 0);
             return;
@@ -811,7 +945,7 @@ public final class BotTransport implements AutoCloseable {
             l.opened(null, channel, BotWire.NO_WORLD, code(version, 24), 0);
             return;
         }
-        if (l.signingOut) {
+        if (l.signingOut()) {
             // Its token opens nothing now (recheck): refused as the world's login refuses it.
             l.opened(w, channel, BotWire.NOT_YOURS, code(version, 3), 0);
             return;
@@ -829,53 +963,100 @@ public final class BotTransport implements AutoCloseable {
             l.opened(w, channel, BotWire.THROTTLED, code(version, 7), 50);
             return;
         }
-        boolean exempt = settings.exempt(l.host);
+        boolean exempt = settings.exempt(l.host());
         if (!exempt) {
-            long wait = opens.computeIfAbsent(l.host, h -> new Bucket(settings.openBurst(), settings.openRefill())).take();
+            long wait = opens.computeIfAbsent(l.host(), h -> new Bucket(settings.openBurst(), settings.openRefill())).take();
             if (wait > 0) {
                 l.opened(w, channel, BotWire.THROTTLED, code(version, 7), (int) Math.min(wait, Integer.MAX_VALUE));
                 return;
             }
         }
         BotChannel held = w.byName.get(name);
-        if (held != null && !mayTakeUp(w.publicOnly, l.host, held.host)) {
+        if (held != null && !mayTakeUp(w.publicOnly, l.host(), held.host)) {
             // Refused as the login would be, and the held channel left the one a reattach finds.
-            refund(l.host);
-            log.accept(l.label() + " from " + l.host + ": refusing the reattach of " + name + ", whose login was from "
+            refund(l.host());
+            log.accept(l.label() + " from " + l.host() + ": refusing the reattach of " + name + ", whose login was from "
                     + (ClientAddresses.isPublic(held.host) ? "a public address" : "an address not public") + " (public_clients_only)");
             l.opened(w, channel, BotWire.REFUSED, code(version, 8), 0);
             return;
         }
-        if (held != null && held.tryReattach(l, channel, l.sessionHash, family)) {
+        if (held != null && held.tryReattach(l, channel, l.sessionHash(), family, hosted, interests)) {
             return;
         }
         if (reattachOnly) {
             // No player of the link's to take up: the JVM that held it is gone, or the world let it go at the activity
             // time-out. A direct client's connection would have ended with it, so its relay ends rather than logging in
             // afresh; a code other than 4, which a reopen waits out as the player leaving.
-            refund(l.host);
+            refund(l.host());
             l.opened(w, channel, BotWire.REFUSED, code(version, 0), 0);
             return;
         }
         // A browser link's player is held to max_players_per_ip as a socket's is, by the world's login, not to the bot cap.
-        if (!l.browser && !exempt && botChannels(l.host) >= settings.maxPlayersPerIp()) {
-            refund(l.host);
+        if (!l.browser() && !exempt && botChannels(l.host()) >= settings.maxPlayersPerIp()) {
+            refund(l.host());
             l.opened(w, channel, BotWire.BOT_LIMIT, code(version, 6), 0);
             return;
         }
-        BotChannel c = new BotChannel(w, w.ordinals.getAsInt(), l, channel, name, l.sessionHash, version);
+        BotChannel c = new BotChannel(w, w.ordinals.getAsInt(), l, channel, name, l.sessionHash(), version, interests);
+        if (hosted) {
+            c.asked(new BotChannel.Asked(username, l.sessionToken(), uid, interests, l.user()));
+        }
         l.openSent();
         l.put(channel, c);
+        if (hosted) {
+            w.hosted.add(c);
+        }
         // An older channel of the account stays until it leaves; the newer is what a reattach finds, and the world answers
         // it as a second login of the account.
         w.byName.put(name, c);
-        if (l.browser) {
+        if (l.browser()) {
             c.counted.set(false);
         } else {
-            channelCounted(l.host, 1);
+            channelCounted(l.host(), 1);
         }
-        c.start(loginFrame(version, username, l.sessionToken, uid,
-                family == fastrsc.server.protocol.ClientProfile.Family.CUSTOM ? limits : new byte[0]));
+        if (hosted) {
+            // Its player the custom client's at the world's own limits, as a trusted seat's (D-hosted-family).
+            c.start(loginFrame(w.hooks.hostedClientVersion(), username, l.sessionToken(), uid, w.hooks.mapLimits()));
+        } else {
+            c.start(loginFrame(version, username, l.sessionToken(), uid,
+                    family == fastrsc.server.protocol.ClientProfile.Family.CUSTOM ? limits : new byte[0]));
+        }
+    }
+
+    /** A launcher link in memory, numbered {@code number}, for a host (bot-transport §6.5). */
+    public MemoryLink memoryLink(int number) {
+        return new MemoryLink(this, number);
+    }
+
+    /**
+     * A held OPEN of {@code w} woken by a free slot: opened again as a new connection of its world, a new ordinal its own,
+     * logged in as its OPEN asked, each try counted as an open in flight and against its host's bot players. Answered
+     * BOT_LIMIT where its host has taken its bot players meanwhile. Game thread.
+     * A deliberate deviation (design §2, D-hosted-family).
+     */
+    void reopen(World w, BotChannel held) {
+        BotChannel.Carrier carrier = held.heldBy();
+        if (carrier == null) {
+            return;
+        }
+        boolean browser = carrier.browser();
+        if (!browser && !settings.exempt(held.host) && botChannels(held.host) >= settings.maxPlayersPerIp()) {
+            held.letGo(BotWire.BOT_LIMIT, 6);
+            return;
+        }
+        BotChannel c = held.reopened();
+        if (c == null) {
+            return;
+        }
+        BotChannel.Asked asked = c.opening();
+        w.hosted.add(c);
+        w.byName.put(c.name, c);
+        if (browser) {
+            c.counted.set(false);
+        } else {
+            channelCounted(c.host, 1);
+        }
+        c.start(loginFrame(w.hooks.hostedClientVersion(), asked.username(), asked.token(), asked.uid(), w.hooks.mapLimits()));
     }
 
     /**

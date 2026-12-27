@@ -123,14 +123,14 @@ impl WorldsEndpoint {
         site.route(&["GET"], &["/api/realms/players"], move |_, _| me.players())
     }
 
+    /// An empty list, of a process that names no world, is kept by no shared cache either.
     fn worlds(&self) -> Result<Reply, Failure> {
-        let body = Value::Array(self.listing());
-        Ok(Reply::Entity(
-            Entity::new(200)
-                .header("Cache-Control", "no-store")
-                .header(shared_cache::HEADER, &shared_cache::keep(SHARED_S))
-                .body(Body::Json(body.to_json())),
-        ))
+        let listing = self.listing();
+        let mut e = Entity::new(200).header("Cache-Control", "no-store");
+        if !listing.is_empty() {
+            e = e.header(shared_cache::HEADER, &shared_cache::keep(SHARED_S));
+        }
+        Ok(Reply::Entity(e.body(Body::Json(Value::Array(listing).to_json()))))
     }
 
     /// The `/api/worlds` answer now.

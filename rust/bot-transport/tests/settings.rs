@@ -82,7 +82,7 @@ fn the_switches_are_off_unless_set_and_refuse_values_out_of_range() {
     let held = refused(&[("bot_transport_hold_seconds", "15")]);
     assert!(held.contains("activity time-out"), "the hold is the world's activity time-out, not a switch: {held}");
     assert!(off.compression, "zstd required by default");
-    assert_eq!(1, off.zstd_level);
+    assert_eq!(-1, off.zstd_level);
     assert!(off.compression_required("203.0.113.7"));
     assert!(off.compression_required("2001:db8:0:0:0:0:0:0"));
     assert!(!off.compression_required("127.0.0.1"), "loopback may go uncompressed");

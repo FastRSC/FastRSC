@@ -60,7 +60,8 @@ class StaffAuctionDeleteLiveTest {
             return null;
         });
         act(world, c, 1, PICKAXE, 1, 10);
-        assertEquals(1, world.one("SELECT count(*) FROM auctions WHERE NOT sold_out"), "listed");
+        // The listing is written on the store's lane, as many ticks after the action as the database takes.
+        LiveWorld.waitFor(() -> world.one("SELECT count(*) FROM auctions WHERE NOT sold_out") == 1, "listed");
     }
 
     /** The house open, over 100 total levels, past the exchange wait (InterfaceOptionHandler.java:266-335); the action sent. */

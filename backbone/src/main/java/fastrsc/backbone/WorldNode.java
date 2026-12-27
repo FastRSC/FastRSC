@@ -362,6 +362,8 @@ public final class WorldNode implements AutoCloseable {
         out.gauge("fastrsc_bus_lag_messages", "Messages for the world on the bus past what its reader has read, at its last heartbeat.",
                 l, busLagMessages);
         out.gauge("fastrsc_bus_lag_seconds", "How long the oldest of them had waited, at its last heartbeat.", l, busLagSeconds);
+        out.gauge("fastrsc_bus_backlog_bytes", "Bytes the world has posted to the bus that its writer has not written yet.", l,
+                endpoint.backlog());
     }
 
     /**

@@ -35,7 +35,7 @@ import java.util.Optional;
  * @param compression {@code bot_transport_compression}: {@code required} (true, the default), a link from any host but
  *     loopback refused unless its HELLO offers zstd, which every link offering it is granted; {@code off} (false), zstd
  *     granted to none and every link taken uncompressed, a switch for a fault in the compressor or a box short of CPU
- * @param zstdLevel {@code bot_transport_zstd_level}: zstd's level for a link's stream, -7 to 19
+ * @param zstdLevel {@code bot_transport_zstd_level}: zstd's level for a link's stream, -7 to 19 (-1 unset)
  * @param maxBrowserLinksPerIp {@code bot_transport_max_browser_links_per_ip}: a host's browser links, each signed in by a
  *     browser token the website minted (one character's), counted apart from {@code maxLinksPerIp}; unset, the world's
  *     {@code max_connections_per_ip} (20), which caps a host's game WebSockets.
@@ -57,7 +57,7 @@ public record BotSettings(boolean enabled, int port, int maxChannels, int opensI
         int heartbeatSeconds, int queueKibPerPlayer, List<String> exemptHosts, boolean compression, int zstdLevel,
         int maxBrowserLinksPerIp, boolean upstreamWebSocket, int maxDeflateLinks, int endpointPort, String endpointName) {
 
-    public static final BotSettings OFF = new BotSettings(false, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, 1, 20,
+    public static final BotSettings OFF = new BotSettings(false, 0, 256, 32, 600, 10, 1000, 4, 2, 4, 50, 15, 64, List.of(), true, -1, 20,
             true, 1000);
 
     /** A JVM endpoint's name: lower-case letters, digits and inner {@code -}, at most 32. */

@@ -13,6 +13,7 @@ use super::engine_links::EngineLinks;
 use super::engine_world::{self, Copy, Owner};
 use crate::persist::character_store::CharacterStore;
 use crate::persist::hosted_memory::{Kept, Loaded, User};
+use fastrsc_bot_transport::link_io;
 use fastrsc_map::json::Node;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
@@ -124,18 +125,16 @@ impl HostedMemoryAsks {
         self.rows.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
-    /// `then` run on a thread of its own after `ms`, while the asks stand.
+    /// `then` run after `ms`, while the asks stand, on a thread that may wait on the store.
     fn after(&self, ms: u64, then: impl FnOnce(&HostedMemoryAsks) + Send + 'static) {
         let me = self.me.clone();
-        std::thread::Builder::new()
-            .name("hosted-memory-ask".into())
-            .spawn(move || {
-                std::thread::sleep(Duration::from_millis(ms));
+        link_io::after(Duration::from_millis(ms), move || {
+            link_io::blocking(move || {
                 if let Some(me) = me.upgrade() {
                     then(&me);
                 }
-            })
-            .expect("a memory ask's timer");
+            });
+        });
     }
 
     /// The website's ask `msg`, whose `id` its answer carries; `answer` takes the `memory` event's data.

@@ -1,0 +1,44 @@
+# What only the weekly check runs (docs/checks.md §2): the slow, broad runs that rarely fail. A tab-separated row is
+#   task	<task path>	[<path prefixes, space-separated>]
+#       every other check leaves the task out, with what only it needs (shard.gradle, as Gradle's -x), unless its
+#       arguments name the task or the change (since its merge base with origin/main, or the main check's since the
+#       commit it last checked) changes a path under one of the prefixes (gh-check's -Pchecks.keep); or
+#   it	<IT class name>
+#       the bot's IT tier (checks.py it_selection) never picks it for the sweeps or for naming a class another IT names
+#       too; the change that edits its own file, or a class at most IT_SPECIFIC ITs name, still runs it.
+# The weekly check (gh-check full --weekly) runs them all, and every IT.
+#
+# The walker's sweeps over both realms' maps: each kind of query's worst case, and the straight walk against the search.
+task	:bot-lang-rs:walkWorst	bot-lang-rs/walk/
+task	:bot-lang-rs:straightWalk	bot-lang-rs/walk/
+# The bot's binding to the walker, whose tests compare its planner with the Java one and the quoted times with the walked
+# ones over many trips.
+task	:nav-rust:test	hbj/nav-rust/ bot-lang-rs/walk/ rsc-map-renderer/nav/ rsc-map-renderer/game-data/
+# The bot language's long runs: the runtime against the interpreter's ticks, memory, text, the fuzz seeds.
+task	:bot-lang-rs:cargoLongTest	bot-lang-rs/src/ bot-lang-rs/compile/ bot-lang-rs/engine/ bot-lang-rs/tests/ bot-lang-rs/fuzz/ bot-lang-rs/Cargo.toml
+# The deployment's hosted process, and the hosted fleet on the radium realm.
+task	:bot-lang-rs:deploymentHostedTest	bot-lang-rs/src/ bot-lang-rs/engine/
+task	:harness:hostedFleetTest	bot-lang-rs/engine/ harness/src/main/java/fastrsc/harness/deployment/ harness/src/test/java/fastrsc/harness/deployment/
+# The website's node tests that boot the lab's world (the sandbox's), or read the walker or the hosted engine.
+task	:web:frontend:worldTest	web/frontend/ bot-lang-rs/ sandbox/
+#
+# The bot's ITs of 300 s or more on a runner, and the Coleslaw twins of the transport and camp sweeps (the authentic
+# world's, TransportEntryIT and CombatCampSweepIT, stay the sweeps of it-sweeps.tsv).
+it	openrsc.it.ColeslawTransportEntryIT
+it	openrsc.it.ColeslawCombatCampSweepIT
+it	openrsc.it.WatchtowerV2IT
+it	openrsc.it.UndergroundPassV2IT
+it	openrsc.it.LegendsQuestV2IT
+it	openrsc.it.LumbridgeCarolV2IT
+it	openrsc.it.RuniteCyclerIT
+it	openrsc.it.HolidayDropSweepSwarmIT
+it	openrsc.it.DragonSlayerIT
+it	openrsc.it.RunecraftTrainingRateColeslawIT
+it	openrsc.it.ShiloVillageIT
+it	openrsc.it.PeelingTheOnionV2IT
+it	openrsc.it.DigsiteV2IT
+it	openrsc.it.FamilyCrestIT
+it	openrsc.it.DoorCrowdProbeIT
+it	openrsc.it.ErnestTheChickenIT
+it	openrsc.it.ArmyOfObscurityV2IT
+it	openrsc.it.PkInterceptIT

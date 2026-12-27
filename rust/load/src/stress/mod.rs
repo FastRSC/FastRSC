@@ -7,7 +7,7 @@
 //! ```text
 //! fastrsc-stress --plan <tsv> --tokens <tsv> --realms <name>=<data root>:<conf>:<world>+<world>…,…
 //!     [--control <file>] [--knobs <file>] [--threads 2] [--logins-per-second 20] [--status-seconds 30]
-//!     [--csv <file>] [--zstd-window 0] [--version 10010] [--read-buffer 4096]
+//!     [--csv <file>] [--zstd-window 0] [--version 10010] [--read-buffer 4096] [--dump <dir> --dump-bots 8]
 //! ```
 //!
 //! - The plan: `account<TAB>job<TAB>bank<TAB>url<TAB>world` a line (hbj's `StressPlan`; the bank is not read), the url
@@ -25,6 +25,8 @@
 //!   only public clients and the link goes to the endpoint the tunnel serves.
 //! - `--zstd-window N` (10 to 20) offers zstd with that window, as a launcher off the server's machine does; 0 (the
 //!   default) offers none, as one on the server's machine does.
+//! - `--dump <dir>` writes the first `--dump-bots` (8) bots' compressed streams, decoded, to `<dir>`, a file a
+//!   session (`<bot>-<name>.link`): the bytes a link's compressor took, to measure it on.
 //! - Every `--status-seconds` a line a world and one for the process: bots wanted, online and opening; logins,
 //!   refusals, links ended and lost since the last line; the share of the online bots' ticks that came and were
 //!   acted on; the CPU and memory the process used. `--csv` gets the same as a row a world.
@@ -104,6 +106,9 @@ pub struct Global {
     pub client_base: Option<u32>,
     pub zstd_window: u8,
     pub read_buffer: usize,
+    /// `--dump <dir>`: the first `--dump-bots` bots' streams, decoded, a file a session.
+    pub dump: Option<std::path::PathBuf>,
+    pub dump_bots: u32,
     pub chat_rate: AtomicI32,
     next_login: Mutex<Instant>,
     login_gap: Duration,
@@ -229,6 +234,8 @@ pub fn main(args: &[String]) -> Res<()> {
     }
     let version = num("version", 10010)? as i32;
     let read_buffer = num("read-buffer", 4096)? as usize;
+    let dump = o.get("dump").map(std::path::PathBuf::from);
+    let dump_bots = num("dump-bots", 8)? as u32;
     let client_base = o
         .get("client-addresses")
         .map(|a| a.parse::<std::net::Ipv4Addr>().map(u32::from))
@@ -344,6 +351,8 @@ pub fn main(args: &[String]) -> Res<()> {
         version,
         client_base,
         zstd_window,
+        dump,
+        dump_bots,
         read_buffer,
         chat_rate: AtomicI32::new(100),
         next_login: Mutex::new(Instant::now()),

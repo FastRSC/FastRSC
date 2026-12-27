@@ -70,11 +70,12 @@ public final class GameWorld {
         throw new fastrsc.server.Unreachable("the server sets the cache write at boot; only a world alone in a test has none");
     };
     /**
-     * The friends, ignores and the four stored privacy settings written at once, as they stand: they are the name's in
-     * every realm, and a session of the name that logs in elsewhere reads them (D-socials-every-realm). Set by the
-     * server; a world alone in a test writes them with its saves.
+     * The logins of a name here, by the name's hash: the changes to its socials this world reads before it joins
+     * ({@link fastrsc.server.social.Keeping}). A deliberate deviation (design §2, D-socials-every-realm).
      */
-    public java.util.function.Consumer<fastrsc.server.model.player.Player> saveSocials = p -> {};
+    public final java.util.Map<Long, fastrsc.server.social.Keeping> keeping = new java.util.HashMap<>();
+    /** How many sessions this world has numbered for the changes they make to their socials. */
+    public long socialSessions;
     /**
      * The save passes so far: what a player changes before a pass is in that pass's row of it, what it changes after
      * is not.

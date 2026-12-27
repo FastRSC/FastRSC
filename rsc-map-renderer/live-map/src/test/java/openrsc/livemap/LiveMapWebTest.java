@@ -86,7 +86,7 @@ class LiveMapWebTest {
 
     // The world's bake, as BakedWorldTest's and WorldBakeTest's: past the default hang timeout on a busy machine.
     @BeforeAll
-    @Timeout(value = 4, unit = TimeUnit.MINUTES)
+    @Timeout(value = 10, unit = TimeUnit.MINUTES)
     static void start() {
         ServerData env = RealDefs.serverData();
         Pathfinder pathfinder = RealDefs.pathfinder();

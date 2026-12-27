@@ -1,8 +1,9 @@
 //! One bot transport link (docs/bot-transport.md §3, §12.2).
 
 use crate::bot_channel::{BotChannel, Carrier};
-use crate::bot_transport::{self, BotTransport, LinkStats, Unchecked, World, nanos};
+use crate::bot_transport::{self, BotTransport, LinkStats, Opener, Unchecked, World, nanos};
 use crate::bot_zstd::BotZstd;
+use crate::link_io::{self, Inlet, Read, Reads, Sched, Served};
 use crate::session::{self, Kind};
 use crate::{Locked, wire};
 use fastrsc_botlink::wire::{Frame, In, Out, ProtocolError, ReadError};
@@ -10,17 +11,34 @@ use fastrsc_java::ConcurrentHashMap;
 use fastrsc_net::conn::MAX_QUEUED;
 use fastrsc_net::ws::{self, Handshake};
 use std::collections::HashSet;
-use std::io::{self, BufReader, Read};
-use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+use std::io;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64, AtomicU32, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
-/// The link's byte stream, whichever wire carries it.
-pub trait Pipe: Send + Sync {
-    /// Some bytes into `buf`, waiting for them; 0 at the end.
-    fn read(&self, buf: &mut [u8]) -> io::Result<usize>;
+/// What a pipe hands the link it carries: what it read, its end, and that it has written all it was handed.
+pub trait Fed: Send + Sync {
+    /// More of the link's bytes; false once the link reads no more of them.
+    fn input(&self, b: &[u8]) -> bool;
 
+    /// The stream has ended.
+    fn input_ended(&self);
+
+    /// Everything handed to the pipe may be written.
+    fn drained(&self);
+
+    /// Whether everything given is read, for a test.
+    fn idle(&self) -> bool;
+}
+
+/// The link's byte stream, whichever wire carries it. Nothing of it blocks: what it reads it hands to the link it
+/// was started for, and what it is handed it writes as its wire takes it.
+pub trait Pipe: Send + Sync {
+    /// From now on what is read is handed to `to`, as is the stream's end and each drain.
+    fn start(&self, to: Weak<dyn Fed>);
+
+    /// `b` handed over, to be written in order: one message of a WebSocket's.
     fn write(&self, b: &[u8]) -> io::Result<()>;
 
     /// [`Pipe::write`] of `buf[from..to]`, `buf` lent: given to `sent` once written, on any thread.
@@ -36,7 +54,11 @@ pub trait Pipe: Send + Sync {
         wrote
     }
 
-    fn flush(&self) -> io::Result<()>;
+    /// Whether everything handed over is written, as a blocking socket's flush would have it: when not, the link is
+    /// told [`Fed::drained`] once it may be.
+    fn written(&self) -> io::Result<bool> {
+        Ok(true)
+    }
 
     /// Closes at once: the peer is gone, or does not keep up.
     fn close(&self);
@@ -66,8 +88,10 @@ struct Pending {
     first: i64,
     flush_asked: bool,
     generation: u64,
-    /// Whether the writer was woken for what waits.
+    /// Whether the link's timer was armed for what waits, or it was listed for its world's flush point.
     woke: bool,
+    /// Listed for its world's flush point.
+    listed: bool,
     /// Where WELCOME ends, in the link's own: the bytes before it go uncompressed.
     plain_until: usize,
 }
@@ -81,6 +105,7 @@ impl Pending {
             flush_asked: false,
             generation: 0,
             woke: false,
+            listed: false,
             plain_until: 0,
         }
     }
@@ -164,19 +189,66 @@ impl Guarded {
         self.by_world.iter().position(|p| p.as_ref().is_some_and(|p| p.due(now))).map(Which::World)
     }
 
-    /// How long until a buffer not yet due is due by its 5 ms, at least 1 ms; `otherwise` with none waiting.
-    fn until_due(&self, now: i64, otherwise: i64) -> i64 {
-        let mut least = i64::MAX;
-        if self.own.out.size() > 0 {
-            least = BETWEEN_TICKS_NANOS - (now - self.own.first);
-        }
-        for p in self.by_world.iter().flatten() {
-            if p.out.size() > 0 {
-                least = least.min(BETWEEN_TICKS_NANOS - (now - p.first));
+    /// When a buffer not yet due is due by its 5 ms; none while none waits but those whose world ticks, listed for
+    /// its flush point, which sends them.
+    fn next_due(&mut self, link: &Weak<BotLink>) -> Option<i64> {
+        let mut least: Option<i64> = None;
+        let mut take = |p: &mut Pending| {
+            if p.out.size() > 0 && !p.awaits_flush(link) {
+                let at = p.first + BETWEEN_TICKS_NANOS;
+                least = Some(least.map_or(at, |l| l.min(at)));
             }
+        };
+        take(&mut self.own);
+        for p in self.by_world.iter_mut().flatten() {
+            take(p);
         }
-        if least == i64::MAX { otherwise } else { least.max(1_000_000) }
+        least
     }
+}
+
+impl Pending {
+    /// Whether its world ticks: then it waits for the world's flush point, the link listed for it. Under the link's
+    /// lock.
+    fn awaits_flush(&mut self, link: &Weak<BotLink>) -> bool {
+        let Some(w) = &self.world else { return false };
+        let mut waiting = w.waiting.locked();
+        if !w.in_tick() {
+            return false;
+        }
+        if !self.listed {
+            self.listed = true;
+            waiting.push(link.clone());
+        }
+        true
+    }
+}
+
+/// A batch handed to the pipe and not yet written.
+struct Flight {
+    size: usize,
+    /// It ends with the link's ERROR: the link closes once it is written.
+    close_after: bool,
+    fail_code: u64,
+    /// Which buffer the pipe was lent: the compressed one, or the batch's own.
+    lent_compressed: Option<bool>,
+}
+
+/// What the link's writing keeps between its turns; one I/O thread at a time.
+struct Writer {
+    zstd: Option<BotZstd>,
+    compressed: Out,
+    flight: Option<Flight>,
+    /// It has ended: nothing more is written.
+    done: bool,
+}
+
+/// How a batch in flight ended.
+enum Finished {
+    InFlight,
+    Written,
+    /// The link has closed.
+    Ended,
 }
 
 /// Called with a channel's id once the link's table has let it go by its conditional removal; for a test.
@@ -205,7 +277,17 @@ pub struct BotLink {
     closed_by_server: Mutex<HashSet<i32>>,
 
     lock: Mutex<Guarded>,
-    wake: Condvar,
+    sched: Sched,
+    inlet: Inlet,
+    writer: Mutex<Writer>,
+    /// The buffer the pipe was lent, once it gives it back.
+    returned: Arc<Mutex<Option<Vec<u8>>>>,
+    /// A batch handed to the pipe is not yet written: nothing more is written until it is.
+    in_flight: AtomicBool,
+    /// Its first frame read, which its HELLO is to be.
+    hello_read: AtomicBool,
+    /// Started: until then it writes nothing, and what is queued waits.
+    started: AtomicBool,
     /// The window zstd was granted with, as a log.
     zstd_window_log: AtomicI32,
     last_read: AtomicI64,
@@ -214,6 +296,8 @@ pub struct BotLink {
     /// HELLO's session token and its SHA-256, which every channel of the link logs in with; set before WELCOME.
     session_token: Mutex<Option<String>>,
     session_hash: Mutex<Option<Vec<u8>>>,
+    /// The user its session is of, 0 for none: whose a held OPEN of it is (D-hosted-family).
+    user: AtomicI64,
     /// When the session token was last checked.
     pub(crate) session_checked: AtomicI64,
     /// A check of the session asked within 5 s of the last, which the transport's watch makes once they have passed.
@@ -283,30 +367,6 @@ fn printable(s: &str) -> String {
     s.chars().map(|c| if (' '..='~').contains(&c) { c } else { '?' }).collect()
 }
 
-/// The link's bytes as its reader takes them, counted.
-struct Counted<'a>(&'a BotLink);
-
-impl Read for Counted<'_> {
-    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        if buf.is_empty() {
-            return Ok(0);
-        }
-        let n = self.0.pipe.read(buf)?;
-        self.0.bytes_in.fetch_add(n as u64, Ordering::SeqCst);
-        self.0.transport.read_bytes.fetch_add(n as u64, Ordering::SeqCst);
-        Ok(n)
-    }
-}
-
-/// Tells the link lost when its reader ends, however it does.
-struct Lost<'a>(&'a BotLink);
-
-impl Drop for Lost<'_> {
-    fn drop(&mut self) {
-        self.0.lost();
-    }
-}
-
 impl BotLink {
     pub fn new(
         transport: &Arc<BotTransport>,
@@ -351,13 +411,20 @@ impl BotLink {
                 fail_code: 0,
                 last_sent: now,
             }),
-            wake: Condvar::new(),
+            sched: Sched::default(),
+            inlet: Inlet::default(),
+            writer: Mutex::new(Writer { zstd: None, compressed: Out::with_capacity(4096), flight: None, done: false }),
+            returned: Arc::default(),
+            in_flight: AtomicBool::new(false),
+            hello_read: AtomicBool::new(false),
+            started: AtomicBool::new(false),
             zstd_window_log: AtomicI32::new(0),
             last_read: AtomicI64::new(now),
             opened: now,
             welcomed: AtomicBool::new(false),
             session_token: Mutex::new(None),
             session_hash: Mutex::new(None),
+            user: AtomicI64::new(0),
             session_checked: AtomicI64::new(now),
             recheck_due: AtomicBool::new(false),
             signing_out: AtomicBool::new(false),
@@ -384,14 +451,24 @@ impl BotLink {
         self.me()
     }
 
-    /// Its reader and its writer, a thread each.
+    /// Read and written from now: its pipe hands it what it reads, and the I/O threads serve it ([`link_io`]).
     pub fn start(&self) {
-        let (reader, writer) = (self.me(), self.me());
-        let spawn = |name: String, run: Box<dyn FnOnce() + Send>| {
-            std::thread::Builder::new().name(name).stack_size(256 * 1024).spawn(run).expect("a bot link's thread")
-        };
-        spawn(format!("bot-link-{}-read", self.id), Box::new(move || reader.read_loop()));
-        spawn(format!("bot-link-{}-write", self.id), Box::new(move || writer.write_loop()));
+        let me: Weak<dyn Fed> = self.me.clone();
+        self.pipe.start(me);
+        self.started.store(true, Ordering::SeqCst);
+        self.schedule();
+    }
+
+    /// Served soon by an I/O thread.
+    fn schedule(&self) {
+        link_io::schedule(&self.me());
+    }
+
+    /// Served soon, unless a batch is in flight, whose end serves it if anything waits.
+    fn wake(&self) {
+        if !self.in_flight.load(Ordering::SeqCst) {
+            self.schedule();
+        }
     }
 
     fn locked(&self) -> MutexGuard<'_, Guarded> {
@@ -425,6 +502,11 @@ impl BotLink {
 
     pub(crate) fn session_token(&self) -> Option<String> {
         self.session_token.locked().clone()
+    }
+
+    /// The user its session is of, 0 for none.
+    pub(crate) fn user(&self) -> i64 {
+        self.user.load(Ordering::SeqCst)
     }
 
     pub(crate) fn is_browser(&self) -> bool {
@@ -515,32 +597,36 @@ impl BotLink {
 
     // ---- reading ----
 
-    fn read_loop(&self) {
-        let _lost = Lost(self);
-        match self.read() {
-            Err(ReadEnd::Protocol(e)) => self.fail(e.code, &e.message),
-            // A close by either side; the server's names its cause first.
-            Err(ReadEnd::Failed(e)) => self.ended_by(format!("read failed: {e}")),
-            Err(ReadEnd::Ended) | Ok(()) => {}
+    /// One step of the link's stream: whether it reads on. Its last ends the link, as its reader's end did.
+    fn step(&self, r: Read) -> Result<bool, ReadEnd> {
+        match r {
+            Read::Preamble(p) => self.preamble(&p).map(|()| true),
+            Read::Short => {
+                self.ended_by("closed by the client before its preamble");
+                Err(ReadEnd::Ended)
+            }
+            Read::Frame(f) if !self.hello_read.swap(true, Ordering::SeqCst) => self.hello(&f).map(|()| true),
+            Read::Frame(f) => {
+                self.last_read.store(nanos(), Ordering::SeqCst);
+                self.frame(&f)?;
+                if !f.data() && f.kind() == wire::ERROR {
+                    return Err(ReadEnd::Ended);
+                }
+                Ok(true)
+            }
+            Read::End if self.hello_read.load(Ordering::SeqCst) => {
+                self.ended_by("closed by the client");
+                Err(ReadEnd::Ended)
+            }
+            Read::End => {
+                self.ended_by("closed by the client before its HELLO");
+                Err(ReadEnd::Ended)
+            }
+            Read::Broken(e) => Err(e.into()),
         }
     }
 
-    fn read(&self) -> Result<(), ReadEnd> {
-        let mut input = BufReader::with_capacity(16 * 1024, Counted(self));
-        let mut preamble = [0u8; 5];
-        let mut got = 0;
-        while got < 5 {
-            match input.read(&mut preamble[got..]) {
-                Ok(0) => break,
-                Ok(n) => got += n,
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
-                Err(e) => return Err(ReadEnd::Failed(format!("java.io.IOException: {e}"))),
-            }
-        }
-        if got < 5 {
-            self.ended_by("closed by the client before its preamble");
-            return Err(ReadEnd::Ended);
-        }
+    fn preamble(&self, preamble: &[u8; 5]) -> Result<(), ReadEnd> {
         if preamble[..4] != wire::PREAMBLE[..4] {
             return Err(ProtocolError::new(wire::BAD_PREAMBLE, "not a bot transport link").into());
         }
@@ -551,10 +637,11 @@ impl BotLink {
             )
             .into());
         }
-        let Some(hello) = wire::read(&mut input, wire::MAX_FRAME)? else {
-            self.ended_by("closed by the client before its HELLO");
-            return Err(ReadEnd::Ended);
-        };
+        Ok(())
+    }
+
+    /// The link's first frame, its HELLO: its session token checked, a wait on the store, on a blocking thread.
+    fn hello(&self, hello: &Frame) -> Result<(), ReadEnd> {
         if hello.data() || hello.kind() != wire::HELLO {
             return Err(ProtocolError::new(wire::PROTOCOL_ERROR, "HELLO first").into());
         }
@@ -575,7 +662,12 @@ impl BotLink {
             }
         }
         let hash = session::digest(&session);
-        let kind = if session::shaped(&session) { self.transport.session_kind(&hash)? } else { Kind::None };
+        let opens = if session::shaped(&session) {
+            self.transport.session_kind(&hash)?
+        } else {
+            session::Opens::of(Kind::None)
+        };
+        let kind = opens.kind;
         // A browser has no zstd: its link, one player's, is taken without it from anywhere, compressed by its
         // WebSocket's permessage-deflate, and is held to a cap of its own per host:
         // a deliberate deviation (design §2, D-browser-link).
@@ -610,23 +702,14 @@ impl BotLink {
         }
         *self.session_token.locked() = Some(session);
         *self.session_hash.locked() = Some(hash);
+        self.user.store(opens.user, Ordering::SeqCst);
         self.session_checked.store(nanos(), Ordering::SeqCst);
         let zstd = offered && self.transport.settings.compression;
         if zstd {
             self.pipe.stop_deflating();
         }
         self.welcome(if zstd { i32::from(window.min(wire::MAX_WINDOW_LOG)) } else { 0 });
-        loop {
-            let Some(f) = wire::read(&mut input, wire::MAX_FRAME)? else {
-                self.ended_by("closed by the client");
-                return Err(ReadEnd::Ended);
-            };
-            self.last_read.store(nanos(), Ordering::SeqCst);
-            self.frame(&f)?;
-            if !f.data() && f.kind() == wire::ERROR {
-                return Err(ReadEnd::Ended);
-            }
-        }
+        Ok(())
     }
 
     /// One frame of a welcomed link's client.
@@ -637,7 +720,11 @@ impl BotLink {
             if c.is_none() && self.closed_by_server(channel) {
                 return Ok(());
             }
-            if !c.is_some_and(|c| c.received(self, channel, &f.payload)) {
+            let taken = match c {
+                Some(c) => c.received(self, channel, &f.payload)?,
+                None => false,
+            };
+            if !taken {
                 return Err(
                     ProtocolError::new(wire::PROTOCOL_ERROR, format!("DATA on channel {channel}, not open")).into()
                 );
@@ -688,27 +775,31 @@ impl BotLink {
         Ok(())
     }
 
-    /// WELCOME, uncompressed; with a `zstd_window_log` other than 0, every byte after it compressed with that window.
-    fn welcome(&self, zstd_window_log: i32) {
-        let s = &self.transport.settings;
-        let worlds = self.transport.worlds();
+    /// WELCOME's body: the realm, its worlds and the link's limits, with zstd's window where it is not 0.
+    pub(crate) fn welcome_body(transport: &BotTransport, zstd_window_log: i32) -> Out {
+        let s = &transport.settings;
+        let worlds = transport.worlds();
         let mut w = Out::with_capacity(512)
             .uv(u64::from(wire::PROTOCOL))
             .uv(if zstd_window_log > 0 { wire::ZSTD } else { 0 })
-            .str(&self.transport.realm)
+            .str(&transport.realm)
             .uv(worlds.len() as u64);
         for x in &worlds {
             w = w.uv(x.number as i64 as u64);
         }
         // The JVM's worlds are one realm's, whose configs are one (docs/launcher-tunnel.md §6). The hold is the
         // activity time-out, the most a lost channel's player stays with no packet.
-        let w = w
-            .uv(s.max_channels as u64)
+        w.uv(s.max_channels as u64)
             .uv(wire::MAX_FRAME as u64)
             .uv(s.opens_in_flight as u64)
             .uv(s.heartbeat_seconds as u64)
             .uv(session::CLIENT_TIMEOUT_MS / 1000)
-            .bytes(&worlds.first().map(|x| x.hooks.config_frame()).unwrap_or_default());
+            .bytes(&worlds.first().map(|x| x.hooks.config_frame()).unwrap_or_default())
+    }
+
+    /// WELCOME, uncompressed; with a `zstd_window_log` other than 0, every byte after it compressed with that window.
+    fn welcome(&self, zstd_window_log: i32) {
+        let w = BotLink::welcome_body(&self.transport, zstd_window_log);
         self.welcomed.store(true, Ordering::SeqCst);
         self.zstd_window_log.store(zstd_window_log, Ordering::SeqCst);
         (self.transport.log)(&format!(
@@ -729,7 +820,8 @@ impl BotLink {
         }
         self.queued(&mut g, Which::Own);
         g.own.flush_asked = true;
-        self.wake.notify_all();
+        drop(g);
+        self.wake();
     }
 
     /// Whether the link's bytes after WELCOME are compressed, for a test.
@@ -758,8 +850,8 @@ impl BotLink {
             }
             g.own.out.frame(wire::control(wire::ERROR), &e);
             g.own.flush_asked = true;
-            self.wake.notify_all();
         }
+        self.wake();
         self.ended_by(format!("ERROR {code} {text}"));
         let link = self.me();
         self.transport.timers.schedule(Duration::from_secs(5), move || link.kill());
@@ -783,8 +875,7 @@ impl BotLink {
             None => self.pipe.close(),
             Some(status) => self.pipe.close_with(status),
         }
-        let _g = self.locked();
-        self.wake.notify_all();
+        self.schedule();
     }
 
     /// The link has ended: its channels detached in id order, as every socket lost at once.
@@ -858,15 +949,19 @@ impl BotLink {
         g.own.out.frame(wire::control(kind), &body);
         g.own.flush_asked = true;
         self.queued(&mut g, Which::Own);
-        self.wake.notify_all();
+        drop(g);
+        self.wake();
     }
 
-    /// `which` written to; the writer woken for its first frame. Under the lock.
+    /// `which` written to; its first frame arms the link's timer for its 5 ms, unless its world ticks, whose flush
+    /// point sends it. Under the lock, which orders the world's tick against its flush point.
     fn queued(&self, g: &mut MutexGuard<'_, Guarded>, which: Which) {
         let p = g.pending(which);
         if !p.woke {
             p.woke = true;
-            self.wake.notify_all();
+            if !p.awaits_flush(&self.me) {
+                link_io::arm(&self.me(), p.first + BETWEEN_TICKS_NANOS);
+            }
         }
         let waiting = g.waiting();
         self.queue_peak.fetch_max(waiting, Ordering::SeqCst);
@@ -881,14 +976,10 @@ impl BotLink {
                 x.out.reset();
             }
             let link = self.me();
-            std::thread::Builder::new()
-                .name(format!("bot-link-{}-drop", self.id))
-                .stack_size(256 * 1024)
-                .spawn(move || {
-                    link.pipe.close();
-                    link.lost();
-                })
-                .expect("a bot link's thread");
+            link_io::execute(move || {
+                link.pipe.close();
+                link.lost();
+            });
         }
     }
 
@@ -897,20 +988,37 @@ impl BotLink {
         let mut g = self.locked();
         if let Some(p) = g.by_world.get_mut(w.slot).and_then(Option::as_mut)
             && p.of(w)
-            && p.out.size() > 0
         {
-            p.flush_asked = true;
-            self.wake.notify_all();
+            p.listed = false;
+            if p.out.size() > 0 {
+                p.flush_asked = true;
+                drop(g);
+                self.wake();
+            }
         }
     }
 
-    fn write_loop(&self) {
-        match catch_unwind(AssertUnwindSafe(|| self.write())) {
+    /// The link's writing, one turn: batches handed to the pipe one at a time, each once the last is written, while
+    /// any is due; else its timer armed for the next. Whatever ends it ends the link: a link that reads on and never
+    /// writes holds its players unseen.
+    fn serve_writes(&self) {
+        if !self.started.load(Ordering::SeqCst) {
+            return;
+        }
+        let mut w = self.writer.locked();
+        if w.done {
+            return;
+        }
+        match catch_unwind(AssertUnwindSafe(|| self.write(&mut w))) {
             Ok(Ok(())) => {}
-            Ok(Err(e)) => self.kill_for(&format!("write failed: {e}")),
+            Ok(Err(e)) => {
+                w.done = true;
+                drop(w);
+                self.kill_for(&format!("write failed: {e}"));
+            }
             Err(panic) => {
-                // Whatever ends the writer ends the link: a link that reads on and never writes holds its players
-                // unseen.
+                w.done = true;
+                drop(w);
                 let what = panic
                     .downcast_ref::<&str>()
                     .map(|s| s.to_string())
@@ -918,34 +1026,45 @@ impl BotLink {
                     .unwrap_or_else(|| "a panic".into());
                 self.ended_by(format!("the writer failed: {what}"));
                 self.end(Some(ws::INTERNAL_ERROR));
-                resume_unwind(panic);
             }
         }
     }
 
-    fn write(&self) -> io::Result<()> {
+    fn write(&self, w: &mut Writer) -> io::Result<()> {
         let heartbeat = i64::from(self.transport.settings.heartbeat_seconds) * 1_000_000_000;
-        let mut zstd: Option<BotZstd> = None;
-        let mut compressed = Out::with_capacity(4096);
         loop {
+            if self.dead() {
+                self.let_go(w);
+                return Ok(());
+            }
+            if w.flight.is_some() {
+                match self.finish(w)? {
+                    Finished::InFlight | Finished::Ended => return Ok(()),
+                    Finished::Written => {}
+                }
+            }
             let (mut out, close_after, plain, fail_code) = {
                 let mut g = self.locked();
-                let which = loop {
-                    if self.dead() {
-                        return Ok(());
-                    }
-                    let now = nanos();
-                    if let Some(which) = g.due(now) {
-                        break which;
-                    }
-                    if g.waiting() == 0 && self.welcomed() && now - g.last_sent >= heartbeat {
+                let now = nanos();
+                let which = match g.due(now) {
+                    Some(which) => which,
+                    None if g.waiting() == 0 && self.welcomed() && now - g.last_sent >= heartbeat => {
                         let ping = Out::with_capacity(10).uv((now & 0x7FFF_FFFF) as u64);
                         g.own.out.frame(wire::control(wire::PING), &ping);
-                        break Which::Own;
+                        Which::Own
                     }
-                    let wait_nanos = g.until_due(now, heartbeat - (now - g.last_sent));
-                    let wait = Duration::from_millis((wait_nanos / 1_000_000).max(1) as u64);
-                    g = self.wake.wait_timeout(g, wait).unwrap_or_else(std::sync::PoisonError::into_inner).0;
+                    None => {
+                        let at = if g.waiting() > 0 {
+                            g.next_due(&self.me)
+                        } else {
+                            self.welcomed().then(|| g.last_sent + heartbeat)
+                        };
+                        drop(g);
+                        if let Some(at) = at {
+                            link_io::arm(&self.me(), at);
+                        }
+                        return Ok(());
+                    }
                 };
                 let batch = Out::with_capacity(10).uv(g.seq);
                 g.seq += 1;
@@ -965,66 +1084,216 @@ impl BotLink {
                 g.last_sent = nanos();
                 (out, close_after, plain, fail_code)
             };
-            let zstd_on = plain.is_some();
-            let b = match plain {
-                Some(plain) => {
-                    let z = match &mut zstd {
-                        Some(z) => z,
-                        None => zstd.insert(BotZstd::new(
-                            self.transport.settings.zstd_level,
-                            self.zstd_window_log.load(Ordering::SeqCst),
-                        )?),
-                    };
-                    compressed.reset();
-                    compressed.extend(&out.array()[..plain]);
-                    z.compress(&out.array()[plain..], &mut compressed)?;
-                    compressed.array()
-                }
-                None => out.array(),
-            };
+            if let Some(plain) = plain {
+                let z = match &mut w.zstd {
+                    Some(z) => z,
+                    None => w.zstd.insert(BotZstd::new(
+                        self.transport.settings.zstd_level,
+                        self.zstd_window_log.load(Ordering::SeqCst),
+                    )?),
+                };
+                w.compressed.reset();
+                w.compressed.extend(&out.array()[..plain]);
+                z.compress(&out.array()[plain..], &mut w.compressed)?;
+            }
+            let b = if plain.is_some() { w.compressed.array() } else { out.array() };
             let size = b.len();
+            self.in_flight.store(true, Ordering::SeqCst);
             self.write_started.store(nanos(), Ordering::SeqCst);
-            if self.web_socket && size > CHUNK {
+            let lent_compressed = if self.web_socket && size > CHUNK {
                 for chunk in b.chunks(CHUNK) {
                     self.pipe.write(chunk)?;
-                    self.pipe.flush()?;
                 }
+                None
             } else {
                 // The batch's buffer is lent to the connection, which writes it as it is, and comes back once written:
                 // one buffer from the batch to the socket.
-                let back: Arc<Mutex<Option<Vec<u8>>>> = Arc::default();
-                let given = back.clone();
-                let lent = if zstd_on { compressed.take() } else { out.take() };
+                let given = self.returned.clone();
+                let lent = if plain.is_some() { w.compressed.take() } else { out.take() };
                 self.pipe.write_lent(
                     lent,
                     0,
                     size,
                     Box::new(move |b| *given.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(b)),
                 )?;
-                self.pipe.flush()?;
-                let b = back.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
-                let b = b.map_or_else(|| Out::with_capacity(4096), Out::of);
-                if zstd_on {
-                    compressed = b;
-                } else {
-                    out = b;
+                Some(plain.is_some())
+            };
+            if lent_compressed != Some(false) {
+                out.reset();
+                self.locked().spare = if out.capacity() > 1 << 20 { Out::with_capacity(4096) } else { out };
+            }
+            w.flight = Some(Flight { size, close_after, fail_code, lent_compressed });
+        }
+    }
+
+    /// The batch in flight, once the pipe has written it: counted, its buffers kept for the next, and the link closed
+    /// after its ERROR.
+    fn finish(&self, w: &mut Writer) -> io::Result<Finished> {
+        if !self.pipe.written()? {
+            return Ok(Finished::InFlight);
+        }
+        let Some(f) = w.flight.take() else { return Ok(Finished::Written) };
+        self.last_written.store(nanos(), Ordering::SeqCst);
+        self.write_started.store(0, Ordering::SeqCst);
+        self.bytes_out.fetch_add(f.size as u64, Ordering::SeqCst);
+        self.transport.written_bytes.fetch_add(f.size as u64, Ordering::SeqCst);
+        let back = self.returned.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+        match f.lent_compressed {
+            Some(true) => w.compressed = back.map_or_else(|| Out::with_capacity(4096), Out::of),
+            Some(false) => {
+                let mut out = back.map_or_else(|| Out::with_capacity(4096), Out::of);
+                out.reset();
+                self.locked().spare = if out.capacity() > 1 << 20 { Out::with_capacity(4096) } else { out };
+            }
+            None => {}
+        }
+        if w.compressed.capacity() > 1 << 20 {
+            w.compressed = Out::with_capacity(4096);
+        }
+        self.in_flight.store(false, Ordering::SeqCst);
+        if f.close_after {
+            w.done = true;
+            self.let_go(w);
+            self.ended_by("its ERROR written");
+            self.end(Some(if f.fail_code == wire::STOPPING { ws::GOING_AWAY } else { ws::NORMAL }));
+            return Ok(Finished::Ended);
+        }
+        Ok(Finished::Written)
+    }
+
+    /// What the writing holds let go, its zstd stream's memory first: the link has ended.
+    fn let_go(&self, w: &mut Writer) {
+        w.zstd = None;
+        w.compressed = Out::default();
+        w.done = true;
+    }
+}
+
+impl Served for BotLink {
+    fn sched(&self) -> &Sched {
+        &self.sched
+    }
+
+    /// What the link's client sent read, then what waits for it written.
+    fn serve(self: Arc<Self>) {
+        Inlet::pump(&self, wire::MAX_FRAME);
+        self.serve_writes();
+    }
+}
+
+impl Reads for BotLink {
+    fn inlet(&self) -> &Inlet {
+        &self.inlet
+    }
+
+    fn read(&self, r: Read) -> bool {
+        match self.step(r) {
+            Ok(true) => true,
+            ended => {
+                match ended {
+                    Err(ReadEnd::Protocol(e)) => self.fail(e.code, &e.message),
+                    // A close by either side; the server's names its cause first.
+                    Err(ReadEnd::Failed(e)) => self.ended_by(format!("read failed: {e}")),
+                    Err(ReadEnd::Ended) | Ok(_) => {}
                 }
-            }
-            self.last_written.store(nanos(), Ordering::SeqCst);
-            self.write_started.store(0, Ordering::SeqCst);
-            self.bytes_out.fetch_add(size as u64, Ordering::SeqCst);
-            self.transport.written_bytes.fetch_add(size as u64, Ordering::SeqCst);
-            out.reset();
-            if compressed.capacity() > 1 << 20 {
-                compressed = Out::with_capacity(4096);
-            }
-            self.locked().spare = if out.capacity() > 1 << 20 { Out::with_capacity(4096) } else { out };
-            if close_after {
-                self.ended_by("its ERROR written");
-                self.end(Some(if fail_code == wire::STOPPING { ws::GOING_AWAY } else { ws::NORMAL }));
-                return Ok(());
+                self.lost();
+                false
             }
         }
+    }
+
+    /// HELLO waits for the store's answer to its session token.
+    fn blocks(&self, _f: &Frame) -> bool {
+        !self.hello_read.load(Ordering::SeqCst)
+    }
+}
+
+impl Fed for BotLink {
+    fn input(&self, b: &[u8]) -> bool {
+        self.bytes_in.fetch_add(b.len() as u64, Ordering::SeqCst);
+        self.transport.read_bytes.fetch_add(b.len() as u64, Ordering::SeqCst);
+        let reads_on = self.inlet.push(b);
+        self.schedule();
+        reads_on
+    }
+
+    fn input_ended(&self) {
+        self.inlet.end();
+        self.schedule();
+    }
+
+    /// The batch in flight finished here, on the pipe's thread, when its writing is not under way elsewhere; the
+    /// link served for what waits, or its heartbeat armed.
+    fn drained(&self) {
+        let Ok(mut w) = self.writer.try_lock() else {
+            self.schedule();
+            return;
+        };
+        if w.done || w.flight.is_none() {
+            return;
+        }
+        match self.finish(&mut w) {
+            Ok(Finished::Written) => {}
+            Ok(Finished::InFlight | Finished::Ended) => return,
+            Err(_) => {
+                drop(w);
+                self.schedule();
+                return;
+            }
+        }
+        drop(w);
+        let (waiting, at) = {
+            let g = self.locked();
+            let heartbeat = i64::from(self.transport.settings.heartbeat_seconds) * 1_000_000_000;
+            (g.waiting() > 0 || self.dead(), g.last_sent + heartbeat)
+        };
+        if waiting {
+            self.schedule();
+        } else if self.welcomed() {
+            link_io::arm(&self.me(), at);
+        }
+    }
+
+    fn idle(&self) -> bool {
+        self.inlet.idle()
+    }
+}
+
+impl Opener for BotLink {
+    fn reopened(&self, channel: i32) {
+        BotLink::reopened(self, channel);
+    }
+
+    fn has(&self, channel: i32) -> bool {
+        BotLink::has(self, channel)
+    }
+
+    fn channels(&self) -> usize {
+        BotLink::channels(self)
+    }
+
+    fn opens_in_flight(&self) -> i32 {
+        BotLink::opens_in_flight(self)
+    }
+
+    fn signing_out(&self) -> bool {
+        self.signing_out.load(Ordering::SeqCst)
+    }
+
+    fn session_token(&self) -> Option<String> {
+        BotLink::session_token(self)
+    }
+
+    fn session_hash(&self) -> Option<Vec<u8>> {
+        BotLink::session_hash(self)
+    }
+
+    fn user(&self) -> i64 {
+        BotLink::user(self)
+    }
+
+    fn carrier(&self) -> Arc<dyn Carrier> {
+        BotLink::carrier(self)
     }
 }
 
@@ -1057,6 +1326,10 @@ impl Carrier for BotLink {
         if self.remove(channel, c) {
             self.control(Some(&c.world), wire::CLOSED, Out::with_capacity(8).uv(channel as u64).u8(reason));
         }
+    }
+
+    fn held(&self, w: &Arc<World>, channel: i32) {
+        self.control(Some(w), wire::HELD, Out::with_capacity(8).uv(channel as u64));
     }
 
     fn opened(&self, w: Option<&Arc<World>>, channel: i32, status: u8, code: i32, retry_after_ms: i32) {

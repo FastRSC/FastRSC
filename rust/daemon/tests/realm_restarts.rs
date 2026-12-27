@@ -87,8 +87,27 @@ fn held() -> Held {
     }
 }
 
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+/// The process's threads by name, each name's count.
+fn threads() -> std::collections::BTreeMap<String, usize> {
+    let mut by_name = std::collections::BTreeMap::new();
+    for task in std::fs::read_dir("/proc/self/task").into_iter().flatten().flatten() {
+        // A thread gone between the listing and the read has no name to count.
+        if let Ok(name) = std::fs::read_to_string(task.path().join("comm")) {
+            *by_name.entry(name.trim_end().to_string()).or_default() += 1;
+        }
+    }
+    by_name
+}
+
+/// The names of which `now` has more threads than `most`, each with both counts.
+fn over(
+    now: &std::collections::BTreeMap<String, usize>,
+    most: &std::collections::BTreeMap<String, usize>,
+) -> Vec<String> {
+    now.iter()
+        .filter(|&(name, &n)| n > most.get(name).copied().unwrap_or(0))
+        .map(|(name, n)| format!("{name}: {} then {n}", most.get(name).copied().unwrap_or(0)))
+        .collect()
 }
 
 fn wait_for(what: &str, mut holds: impl FnMut() -> bool) {
@@ -149,7 +168,8 @@ fn ten_restarts_of_a_realm_rebind_its_ports_and_leak_nothing() {
         dir.join("sleep").join("words").display(),
         dir.join("sleep").join("cache").display()
     );
-    let (game, bots, shared) = (free_port(), free_port(), free_port());
+    let taken = [common::HeldPort::take(), common::HeldPort::take(), common::HeldPort::take()];
+    let (game, bots, shared) = (taken[0].number, taken[1].number, taken[2].number);
     let mut props = vec![
         format!("database.url=jdbc:postgresql://{}/{}", pg.host(), made.database),
         "database.user=postgres".to_string(),
@@ -214,6 +234,8 @@ fn ten_restarts_of_a_realm_rebind_its_ports_and_leak_nothing() {
         }
     };
     let mut warm: Option<Held> = None;
+    // Each name's most threads over boots 2 to 6: a boot's thread left behind adds to its name's at every boot.
+    let mut warm_threads = std::collections::BTreeMap::<String, usize>::new();
     for boot in 1..=10u64 {
         wait_for("radium up", || up(boot));
         let w = worlds.worlds().into_iter().find(|w| w.config.number == 1).unwrap();
@@ -224,6 +246,10 @@ fn ten_restarts_of_a_realm_rebind_its_ports_and_leak_nothing() {
         assert_eq!("HTTP/1.1 101 Switching Protocols", upgraded(shared, "/ws/kimchi-1"), "boot {boot}");
         if (2..=6).contains(&boot) {
             let now = settled();
+            for (name, n) in threads() {
+                let most = warm_threads.entry(name).or_default();
+                *most = (*most).max(n);
+            }
             warm = Some(warm.map_or(now, |w| Held {
                 threads: w.threads.max(now.threads),
                 files: w.files.max(now.files),
@@ -239,7 +265,17 @@ fn ten_restarts_of_a_realm_rebind_its_ports_and_leak_nothing() {
     let last = settled();
     let warm = warm.unwrap();
     eprintln!("the most over boots 2 to 6 {warm:?}, after the eleventh {last:?}");
-    assert!(last.threads <= warm.threads, "threads: {} then {}", warm.threads, last.threads);
+    // A thread of a short task (a heartbeat's follow-up, a listener's reconnect) ends within the bound; a boot's
+    // thread left behind does not.
+    let until = Instant::now() + Duration::from_secs(30);
+    loop {
+        let left = over(&threads(), &warm_threads);
+        if left.is_empty() {
+            break;
+        }
+        assert!(Instant::now() < until, "threads past boots 2 to 6's after the eleventh, by name: {left:?}");
+        std::thread::sleep(Duration::from_millis(200));
+    }
     assert!(last.files <= warm.files, "open files: {} then {}", warm.files, last.files);
     assert!(
         last.allocations - warm.allocations < 20_000,

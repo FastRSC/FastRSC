@@ -217,6 +217,12 @@ pub fn status_reason(state: i32, end: i32, code: i32, why: &str) -> String {
     if state == STATE_RUNNING {
         return String::new();
     }
+    if let Some(h) = holds(state, end, code, why) {
+        return waiting(h, state, end, code).to_string();
+    }
+    if el::banned(state as u8, end as u8, code as u8) {
+        return "Banned".to_string();
+    }
     if state == STATE_FAULTED {
         return fault(why);
     }
@@ -226,6 +232,34 @@ pub fn status_reason(state: i32, end: i32, code: i32, why: &str) -> String {
         // Let go of where its leaving's logout was refused (a fight) or unanswered: the character stays a while.
         END_DETACHED => "Logout refused: stays until it can log out".to_string(),
         _ => why.to_string(),
+    }
+}
+
+/// What holds back a bot of this STATUS, which waits to log in again (`el::hold`); none where it stops for good or
+/// runs.
+pub fn holds(state: i32, end: i32, code: i32, why: &str) -> Option<el::Hold> {
+    let byte = |v: i32| u8::try_from(v).unwrap_or(u8::MAX);
+    el::hold(byte(state), byte(end), byte(code), why)
+}
+
+/// A waiting bot's state as its owner reads it.
+fn waiting(h: el::Hold, state: i32, end: i32, code: i32) -> &'static str {
+    match h {
+        el::Hold::Full => "Waiting: world full",
+        el::Hold::Limit => "Waiting: online limit",
+        el::Hold::Again if state == STATE_FAULTED => "Waiting: engine error",
+        el::Hold::Again if end == END_REFUSED && code == 4 => "Waiting: character in use",
+        el::Hold::Again if end == END_REFUSED && code == i32::from(el::hold::ANSWER_MEMBERS_ONLY) => {
+            "Waiting: server fault"
+        }
+        el::Hold::Again
+            if end == END_CLOSED && (code == CLOSED_SERVER_STOP || code == CLOSED_SERVER_RESTART)
+                || end == END_REFUSED && code == 24 =>
+        {
+            "Waiting: world restarting"
+        }
+        el::Hold::Again => "Reconnecting",
+        el::Hold::Idle => "Waiting: idle",
     }
 }
 

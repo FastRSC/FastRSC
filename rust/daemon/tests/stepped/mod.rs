@@ -78,6 +78,8 @@ pub struct Stepped {
     store: Option<store::WorldStore>,
     pg: pg::Postgres,
     link: Arc<EngineLink>,
+    /// The engine's end of the link's wire.
+    wire: Mutex<el::wire::EngineEnd>,
     pub links: Arc<EngineLinks>,
     told: Arc<Mutex<Told>>,
     /// Each seat's character by its id on the link, in the order opened.
@@ -176,12 +178,13 @@ impl Stepped {
         let number = links.world_numbers()[0];
         let told = Arc::new(Mutex::new(Told::default()));
         let ordinal = world.transport().take_ordinal() as i32;
-        let link = links.open(Box::new(LinkPeer(told.clone())), number, ordinal);
+        let link = links.open(el::wire::Trusted::grant(), Box::new(LinkPeer(told.clone())), number, ordinal);
         let s = Stepped {
             world,
             store: Some(opened),
             pg,
             link,
+            wire: Mutex::new(el::wire::EngineEnd::new()),
             links,
             told,
             seats: Vec::new(),
@@ -190,7 +193,7 @@ impl Stepped {
             count: 0,
             _shared: shared,
         };
-        s.link.feed(&ef::frame(ef::HELLO, el::Out::default().u16(el::PROTOCOL).0.as_slice()));
+        s.feed(ef::HELLO as u8, el::Out::default().u16(el::PROTOCOL).0.as_slice());
         Some(s)
     }
 
@@ -224,7 +227,14 @@ impl Stepped {
     fn write_commands(&self, entries: &[u8], count: u32) {
         let mut body = el::Out::default();
         body.u16(1).u32(1).u32(count).bytes(entries);
-        self.link.feed(&ef::frame(ef::COMMANDS, &body.0));
+        self.feed(ef::COMMANDS as u8, &body.0);
+    }
+
+    /// The engine's frame of `kind` and `body`, on the link's wire.
+    fn feed(&self, kind: u8, body: &[u8]) {
+        let mut b = Vec::new();
+        self.wire.lock().unwrap().write(kind, body, &mut b).expect("a frame the wire carries");
+        self.link.feed(&b);
     }
 
     /// The seat's keepalive, HEARTBEAT, with the next step's commands.

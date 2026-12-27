@@ -124,6 +124,10 @@ class HostedEngineReplayTest {
     /** A stand-in engine on one link: the frames of docs/hosted-engine.md §2, written and read by hand. */
     private static final class Engine {
         final Recorder.Conn conn;
+        /** The link's two ends of the wire: the engine's frames written, the world's read back into frames. */
+        private final fastrsc.server.net.HostedWire.EngineEnd wire = new fastrsc.server.net.HostedWire.EngineEnd();
+        private int fed;
+        private final ByteArrayOutputStream frames = new ByteArrayOutputStream();
         private int parsed;
         boolean welcomed;
         final List<Integer> worlds = new ArrayList<>();
@@ -144,7 +148,7 @@ class HostedEngineReplayTest {
         void hello() throws IOException {
             int protocol = fastrsc.server.net.EngineFrames.PROTOCOL;
             assertEquals(protocol, fastrsc.harness.replay.Relabel.PROTOCOL, "the relabel link's protocol the server's");
-            conn.write(frame(1, new byte[] {(byte) (protocol >> 8), (byte) protocol}));
+            conn.write(wire.write(frame(1, new byte[] {(byte) (protocol >> 8), (byte) protocol})));
         }
 
         void open(int seat, String username, String token) throws IOException {
@@ -185,7 +189,7 @@ class HostedEngineReplayTest {
             b.write(body.length >> 8);
             b.write(body.length);
             b.writeBytes(body);
-            conn.write(frame(2, b.toByteArray()));
+            conn.write(wire.write(frame(2, b.toByteArray())));
         }
 
         int[] self(int seat) {
@@ -198,7 +202,10 @@ class HostedEngineReplayTest {
 
         /** Reads every frame the world wrote since the last read. */
         void read() {
-            byte[] b = conn.received();
+            byte[] got = conn.received();
+            wire.feed(got, fed, got.length - fed, f -> frames.writeBytes(fastrsc.server.net.EngineFrames.frame(f.type(), f.body())));
+            fed = got.length;
+            byte[] b = frames.toByteArray();
             while (b.length - parsed >= 4) {
                 int len = u32(b, parsed);
                 if (b.length - parsed - 4 < len) {

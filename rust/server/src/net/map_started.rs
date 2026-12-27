@@ -122,6 +122,9 @@ impl Carrier for MapStarted {
         });
     }
 
+    /// Never: a map's session is not of the hosted family.
+    fn held(&self, _w: &Arc<World>, _id: i32) {}
+
     /// Dropped: every controller reads the character's own stream.
     fn data(&self, _c: &Arc<BotChannel>, _id: i32, _b: &[u8]) {}
 

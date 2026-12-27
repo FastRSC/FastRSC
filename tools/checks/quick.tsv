@@ -3,7 +3,8 @@
 #   budget  seconds from a runner's start to its result, the runners' setup and the fetch included: a check that
 #           takes longer fails, and each shard's Gradle stops starting tasks (and stops its test JVMs) MARGIN seconds
 #           before it, counted from that shard's own start (tools/checks/gh-check, shard.init.gradle), so that its
-#           results still come back
+#           results still come back. A runner spends about 90 s before its Gradle starts (the tree, the inputs,
+#           the dependencies) and Gradle about 45 s configuring: the budget leaves some 4 minutes of work
 #   shards  the most runners it deals its work out to
 #   share   seconds of work (tools/checks/test-times.tsv's weights, checks.py estimate) a shard takes: the shards are
 #           as many as end the work in that, at least one, at most `shards`; each pays its own setup
@@ -12,9 +13,9 @@
 #   leave   a task the quick check leaves to the full check, one a row
 #   cargo   a cargo task whose builds of the crates.io packages a check of main caches for every check that runs cargo
 #           (tools/checks/cargo-deps), one a row
-budget	300
+budget	420
 shards	16
-share	120
+share	180
 wait	1800
 leave	:integration-tests:integrationTest
 leave	:web:frontend:worldTest
@@ -27,7 +28,8 @@ cargo	:bot-lang-rs:walkTest
 cargo	:bot-lang-rs:engineWasm
 cargo	:bot-lang-rs:walkerWasm
 cargo	:bot-lang-rs:botCompiler
-cargo	:rust:cargoServerTest
+cargo	:rust:cargoServerTestMain
+cargo	:rust:cargoServerTestVectors
 cargo	:rust:cargoCoreTest
 cargo	:rust:cargoToolsTest
 cargo	:rust:cargoClippy

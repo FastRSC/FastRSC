@@ -471,6 +471,55 @@ public final class ProcessTarget implements Target {
     }
 
     @Override
+    public int linkOpen() {
+        needRunning(ControlProtocol.LINK_OPEN);
+        return result(ControlProtocol.LINK_OPEN, call(ControlProtocol.LINK_OPEN, request(ControlProtocol.LINK_OPEN), timeouts.callMs()),
+                ControlProtocol.In::i32);
+    }
+
+    @Override
+    public void linkWrite(int ordinal, byte[] bytes) {
+        needRunning(ControlProtocol.LINK_WRITE);
+        plain(ControlProtocol.LINK_WRITE, request(ControlProtocol.LINK_WRITE).i32(ordinal).bytes(bytes), timeouts.callMs());
+    }
+
+    @Override
+    public byte[] linkRead(int ordinal) {
+        needRunning(ControlProtocol.LINK_READ);
+        return result(ControlProtocol.LINK_READ,
+                call(ControlProtocol.LINK_READ, request(ControlProtocol.LINK_READ).i32(ordinal), timeouts.callMs()), in -> {
+                    boolean ended = in.bool();
+                    byte[] read = in.bytes();
+                    return ended ? null : read;
+                });
+    }
+
+    @Override
+    public void linkClose(int ordinal) {
+        needRunning(ControlProtocol.LINK_CLOSE);
+        plain(ControlProtocol.LINK_CLOSE, request(ControlProtocol.LINK_CLOSE).i32(ordinal), timeouts.callMs());
+    }
+
+    @Override
+    public long[] linkFences(int ordinal) {
+        needRunning(ControlProtocol.LINK_FENCES);
+        if ((capabilities & ControlProtocol.HAS_FENCES) == 0) {
+            throw new IllegalStateException("the target has no linkFences/1");
+        }
+        return result(ControlProtocol.LINK_FENCES,
+                call(ControlProtocol.LINK_FENCES, request(ControlProtocol.LINK_FENCES).i32(ordinal), timeouts.callMs()),
+                in -> new long[] {in.i64(), in.i64(), in.i64()});
+    }
+
+    @Override
+    public boolean linkToken(String username, String token) {
+        needRunning(ControlProtocol.LINK_TOKEN);
+        return result(ControlProtocol.LINK_TOKEN,
+                call(ControlProtocol.LINK_TOKEN, request(ControlProtocol.LINK_TOKEN).string(username).string(token), timeouts.callMs()),
+                ControlProtocol.In::bool);
+    }
+
+    @Override
     public void stop() {
         if (!started || gone != null) {
             started = false;

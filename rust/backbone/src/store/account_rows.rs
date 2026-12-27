@@ -1101,6 +1101,14 @@ pub fn rename(c: &mut Conn, account: i64, r: &Rename, world: i32, post: Post<'_>
         ],
     )?;
     c.update("UPDATE account_ignores SET nth = -1 - nth WHERE hash = ? AND nth < 0", &[P::Long(new_hash)])?;
+    if new_hash != old_hash {
+        // The account's changes to its socials that its stored ones do not hold, which a login reads by its name:
+        // under the new one (D-socials-every-realm).
+        c.update(
+            "UPDATE bus_messages SET body = int8send(?) || substring(body FROM 9) WHERE kind = 15 AND substring(body FROM 1 FOR 8) = int8send(?)",
+            &[P::Long(new_hash), P::Long(old_hash)],
+        )?;
+    }
     c.update(
         "INSERT INTO account_former_names (account_id, ord, former_name, change_type, changed_ws, changed_by, reason) VALUES (?, (SELECT coalesce(max(ord) + 1, 0) FROM account_former_names WHERE account_id = ?), ?, ?, ?, ?, ?)",
         &[

@@ -11,6 +11,8 @@ use crate::jstr;
 use crate::places::{self, Places};
 use crate::props::Props;
 use crate::running;
+use crate::signin;
+pub use crate::signin::SignInNews;
 use crate::site::{Realm, SiteApi, SiteError};
 use crate::store::{Machine, MachineStore};
 use crate::sync::Locked;
@@ -19,15 +21,11 @@ use crate::tunnel::{self, Fix, Tunnel};
 use crate::updater;
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 pub const COMMANDS: [&str; 7] = ["tunnel", "token", "characters", "world", "ports", "connection", "version"];
 
 pub const USAGE: &str = "usage: fastrsc-cli tunnel [--no-update] | token [--regenerate] | characters | world <character> <realm> <n|default> | ports [<realm> <port>] | connection <realm> [<character>] | version";
-
-/// The first wait after a sign-in that failed other than by its code lapsing or being refused; the longest.
-pub const FIRST_WAIT_MS: u64 = 2_000;
-pub const MAX_WAIT_MS: u64 = 60_000;
 
 fn out(s: &str) {
     crate::say(s);
@@ -305,17 +303,17 @@ impl Headless {
             if c.take_signout() {
                 // Asked by a window attached: signed out, and a new code follows.
                 let m = session.locked().take();
-                if let Some(m) = m {
+                if let Some(m) = &m {
                     let _ = self.api.sign_out(&m.token).await;
+                    let _ = store.forget(&m.token);
                 }
-                let _ = store.clear();
                 t.signed_out().await;
                 c.signed_in(false);
                 c.read(&t);
                 out("Signed out.");
                 let news = self.news(&c);
                 let m = tokio::select! {
-                    m = self.sign_in(&store, &news) => m,
+                    m = self.sign_in(&store, m.as_ref().map(|m| m.token.as_str()), &news) => m,
                     _ = c.stopped() => break,
                 };
                 *session.locked() = Some(m);
@@ -329,7 +327,9 @@ impl Headless {
                 Ok(()) => c.read(&t),
                 Err(SiteError::Failed { status: 401, .. }) => {
                     err("Signed out by the website: run it again to sign in.");
-                    let _ = store.clear();
+                    if let Some(m) = session.locked().take() {
+                        let _ = store.forget(&m.token);
+                    }
                     t.close().await;
                     return Ok(1);
                 }
@@ -380,9 +380,10 @@ impl Headless {
                 Err(e) => c.site_failed(&e),
             }
         }
+        let mut refused: Option<String> = None;
         loop {
             if session.locked().is_none() {
-                let m = self.sign_in(store, &self.news(c)).await;
+                let m = self.sign_in(store, refused.as_deref(), &self.news(c)).await;
                 *session.locked() = Some(m);
                 c.signed_in(true);
             }
@@ -393,8 +394,10 @@ impl Headless {
                 }
                 Err(SiteError::Failed { status: 401, .. }) => {
                     out("Signed out by the website.");
-                    store.clear()?;
-                    *session.locked() = None;
+                    if let Some(m) = session.locked().take() {
+                        store.forget(&m.token)?;
+                        refused = Some(m.token);
+                    }
                     c.signed_in(false);
                 }
                 Err(e) => return Err(e.to_string()),
@@ -420,62 +423,15 @@ impl Headless {
         Ok(true)
     }
 
-    /// Sign-ins one after another until one is approved: each code told with the page to enter it on, a lapsed or
-    /// refused one replaced at once, a failure told and tried again.
-    pub async fn sign_in(&self, store: &MachineStore, news: &(dyn Fn(SignInNews) + Send + Sync)) -> Machine {
-        let mut wait = FIRST_WAIT_MS;
-        loop {
-            let mut shown = false;
-            match self.sign_in_once(store, &mut shown, news).await {
-                Ok(m) => {
-                    news(SignInNews::Approved);
-                    return m;
-                }
-                Err(SignInError::Lapsed | SignInError::Denied) => wait = FIRST_WAIT_MS,
-                Err(SignInError::Failed(m)) => {
-                    if shown {
-                        wait = FIRST_WAIT_MS;
-                    }
-                    news(SignInNews::Failed(&m));
-                    tokio::time::sleep(Duration::from_millis(wait)).await;
-                    wait = std::cmp::min(MAX_WAIT_MS, wait * 2);
-                }
-            }
-        }
-    }
-
-    async fn sign_in_once(
+    /// Signed in, sharing the machine's one sign-in with the bot engine (`signin`): `refused` the token the website
+    /// turned away, if any.
+    pub async fn sign_in(
         &self,
         store: &MachineStore,
-        shown: &mut bool,
+        refused: Option<&str>,
         news: &(dyn Fn(SignInNews) + Send + Sync),
-    ) -> Result<Machine, SignInError> {
-        let d = self.api.device(&self.label).await.map_err(|e| SignInError::Failed(e.to_string()))?;
-        *shown = true;
-        news(SignInNews::Code(&d.user_code));
-        let deadline =
-            Instant::now() + std::cmp::min(Duration::from_secs(600), Duration::from_secs(d.expires_in.max(0) as u64));
-        let mut interval = std::cmp::max(1, d.interval) as u64 * 1000;
-        loop {
-            tokio::time::sleep(Duration::from_millis(interval)).await;
-            match self.api.poll(&d.device_code).await {
-                Ok(m) => {
-                    store.save(&m).map_err(SignInError::Failed)?;
-                    return Ok(m);
-                }
-                Err(SiteError::Failed { code, status, message }) => match code.as_str() {
-                    "authorization_pending" => {}
-                    "slow_down" => interval += 5000,
-                    "expired_token" => return Err(SignInError::Lapsed),
-                    "access_denied" => return Err(SignInError::Denied),
-                    _ => return Err(SignInError::Failed(SiteError::Failed { code, status, message }.to_string())),
-                },
-                Err(e) => return Err(SignInError::Failed(e.to_string())),
-            }
-            if Instant::now() > deadline {
-                return Err(SignInError::Lapsed);
-            }
-        }
+    ) -> Machine {
+        signin::sign_in(&self.api, store, &self.label, refused, news).await
     }
 
     /// What a client connects with, once the ports are bound.
@@ -547,21 +503,6 @@ impl Headless {
             }
         }
     }
-}
-
-/// What a sign-in has to tell, as it goes.
-pub enum SignInNews<'a> {
-    /// A code to enter on the website's `/link` page.
-    Code(&'a str),
-    /// A try that failed other than by its code lapsing or being refused, and is tried again.
-    Failed(&'a str),
-    Approved,
-}
-
-enum SignInError {
-    Lapsed,
-    Denied,
-    Failed(String),
 }
 
 /// The window's settings, the realms' ports among them; none when they cannot be read.

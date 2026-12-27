@@ -1,7 +1,8 @@
 //! A deployment's rows as text, the form `EmbeddedDeployment.rows` hashes for a replay's SAVED record: every table
 //! of the schema but `schema_migrations`, a partitioned table whole under its own name and its partitions not
-//! apart (they are named by date), each row's columns but its timestamps (the database's clock) and the public
-//! handles of users and session tokens (its random draws) as text, tab-separated with `\N` for null, the rows
+//! apart (they are named by date), each row's columns but its timestamps (the database's clock), an account's place
+//! on the bus its socials stand at (the bus's ids) and the public handles of users and session tokens (its random
+//! draws) as text, tab-separated with `\N` for null, the rows
 //! sorted by every column in order byte by byte. A cache key is its name: `cache_keys`' ids are taken in the order
 //! the worlds' store lanes first write each key, which they race for, so that table's ids are left out too; as are
 //! those of `staff_actions` and `abuse_reports`. `game_log_chunks` is its lines, as the view `game_log` gives
@@ -18,6 +19,8 @@ const LINES: &str = "game_log";
 const LINE_COLUMNS: [&str; 7] = ["at_ws", "world", "kind", "actor", "target", "message", "detail"];
 const UNDIGESTED: [&str; 3] = ["game_session_log", "login_refusals", "character_last_world"];
 const RANDOM_COLUMNS: [(&str, &str); 2] = [("users", "handle"), ("session_tokens", "handle")];
+/// Columns that hold a place on the bus, an id of its messages: what the bus's tables are, apart.
+const BUS_COLUMNS: [(&str, &str); 1] = [("accounts", "socials_version")];
 
 /// One table's rows: its name, the columns read, and a line a row, without its line feed.
 pub struct Table {
@@ -76,7 +79,13 @@ pub fn tables_text(db: &Database, without: &[(&str, &str)]) -> Result<Vec<Table>
             if RACED_IDS.contains(&table.as_str()) {
                 read.retain(|name| name != "id");
             }
-            read.retain(|name| !RANDOM_COLUMNS.iter().chain(without).any(|(t, column)| *t == table && column == name));
+            read.retain(|name| {
+                !RANDOM_COLUMNS
+                    .iter()
+                    .chain(&BUS_COLUMNS)
+                    .chain(without)
+                    .any(|(t, column)| *t == table && column == name)
+            });
             let mut lines = Vec::new();
             if !read.is_empty() {
                 let selected: Vec<String> =

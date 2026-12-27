@@ -74,11 +74,29 @@ pub struct Opening {
 #[derive(Default)]
 pub struct WebSockets {
     by_port: Mutex<HashMap<u16, Weak<Listener>>>,
+    /// The prefixes every port awaits a service for ([`WebSockets::await_http`]).
+    awaited: Mutex<Vec<String>>,
 }
 
 impl WebSockets {
     pub fn new() -> Arc<WebSockets> {
         Arc::new(WebSockets::default())
+    }
+
+    /// Each port, open now or opened later, answers the plain requests under `prefixes` with a 503 no cache keeps
+    /// while no service serves them there ([`Routes::await_http`]): a port opens with the first endpoint on it, before
+    /// the services routed beside the endpoints are made.
+    pub fn await_http(&self, prefixes: &[&str]) {
+        let by_port = self.by_port.locked();
+        let mut awaited = self.awaited.locked();
+        for p in prefixes {
+            if !awaited.iter().any(|a| a == p) {
+                awaited.push(p.to_string());
+            }
+            for l in by_port.values().filter_map(Weak::upgrade) {
+                l.routes.await_http(p);
+            }
+        }
     }
 
     /// The port `o` names: the process's listener there when one is open, else one opened now. Port 0 opens one on
@@ -103,6 +121,9 @@ impl WebSockets {
         sockets.trust(o.peers);
         sockets.bind_to(o.address);
         let routes = Arc::new(Routes::default());
+        for p in self.awaited.locked().iter() {
+            routes.await_http(p);
+        }
         let mut options = Options::new("/", &[], &[]);
         options.kept_headers = o.headers.iter().map(|h| fastrsc_java::string::to_lower_case(h)).collect();
         options.origins = o.origins.iter().map(|h| fastrsc_java::string::to_lower_case(h)).collect();

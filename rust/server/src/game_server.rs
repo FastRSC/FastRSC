@@ -349,8 +349,6 @@ impl GameServer {
             "world",
             &config.game.server_name,
         ));
-        // `GameWorld.saveSocials`: taken as they stand, for the logins' next pass to hand the store.
-        world.social.save_socials = Some(Box::new(socials_taken));
         // AuditLog.java:190: the numbers start from the boot's distance to 2026-01-01T00:00:00Z, so a later boot's
         // are all higher.
         let now =
@@ -904,8 +902,19 @@ impl GameServer {
         if let Some(w) = &self.wakes {
             w.wake_held();
         }
-        if let Some(b) = &self.world.bot_transport {
-            b.flush_point();
+        if let Some(b) = self.world.bot_transport.take() {
+            let mut hooks = EngineHooks {
+                world: &mut self.world,
+                pre: &mut self.pre_login,
+                logins: &self.logins,
+                hideable: &mut self.hideable,
+                world_number: self.config.game.world_number,
+                failed: None,
+            };
+            b.flush_point(&mut hooks);
+            let failed = hooks.failed;
+            self.world.bot_transport = Some(b);
+            failed.map_or(Ok(()), Err)?;
         }
         updated?;
         self.split(&mut timing, |e| &mut e.updates);
@@ -1029,7 +1038,7 @@ impl GameServer {
         use crate::social::clan_book::ClanEvent;
         match a {
             Arrival::Everyone(n) => crate::player::friends::everyone(&mut self.world, &n),
-            Arrival::One { to, notice } => crate::player::friends::one(&mut self.world, to, &notice),
+            Arrival::One { to, notice, .. } => crate::player::friends::one(&mut self.world, to, &notice),
             Arrival::Staff(o) => self.staff_order(o),
             Arrival::Auction(n) => {
                 if self.world.market.is_some() {
@@ -1053,6 +1062,13 @@ impl GameServer {
             }
             Arrival::ClanElsewhere { username, online } => {
                 crate::player::clans::elsewhere(&mut self.world, &username, online)
+            }
+            Arrival::Social { hash, at, session, change } => {
+                crate::player::friends::social(&mut self.world, hash, at, session, &change)
+            }
+            Arrival::SocialsLost => {
+                crate::player::friends::socials_lost(&mut self.world);
+                Ok(())
             }
             Arrival::Fault(e) => Err(e),
         }
@@ -1672,7 +1688,7 @@ impl GameServer {
             self.logins_continue(|logins, cx| logins.depart_at_once(cx, p))?;
             return self.join_failed(p, e);
         }
-        Ok(())
+        crate::player::friends::joined(&mut self.world, p)
     }
 
     fn join_failed(&mut self, p: PlayerId, e: Fault) -> Result<(), Fault> {
@@ -1694,6 +1710,7 @@ impl GameServer {
         self.world.player_mut(p).membership.ended();
         self.world.stop_player_events(p);
         let hash = self.world.player(p).username_hash;
+        crate::player::friends::not_joining(&mut self.world, hash);
         let host = match host {
             Some(h) => Some(h.to_string()),
             None => self.pre_login.session(j.session).map(|s| s.connection.host_address()),
@@ -1783,7 +1800,11 @@ impl GameServer {
                 crate::protocol::hosted_generator::HostedGenerator::of(s.connection.interests()),
             );
             player.hosted = true;
-            player.view_npcs_only = !s.connection.views_checked();
+            // A trusted seat's engine makes its views; a hosted-family channel's player has the whole view kept, as a
+            // socket's.
+            player.view_npcs_only = s.connection.trusted() && !s.connection.views_checked();
+            player.view_out =
+                crate::login::sessions::view_out(!s.connection.trusted(), player.profile.max_packet_length);
             #[cfg(feature = "host")]
             if let Some(memory) = s.connection.hosted_memory() {
                 player.hosted_memory = Some(memory);
@@ -2479,13 +2500,16 @@ impl GameServer {
         Ok(())
     }
 
-    /// A frame past `p`'s client buffer, in its outbox or an attached one's, dropped unsent: a programming bug, as
-    /// every writer keeps within it, a deliberate deviation (design §2, U258).
+    /// A frame past `p`'s client buffer, in its outbox, an attached one's or its view outbox, dropped unsent: a
+    /// programming bug, as every writer keeps within it, a deliberate deviation (design §2, U258).
     fn oversized(&mut self, p: PlayerId) -> Result<(), Fault> {
         let player = self.world.player_mut(p);
         let mut why = player.out.take_oversized();
         for a in &mut player.attached {
             why = why.or(a.out.take_oversized());
+        }
+        if let Some(o) = &mut player.view_out {
+            why = why.or(o.take_oversized());
         }
         if let Some(why) = why {
             let why = format!("{why}, for {}", self.world.player(p).username);
@@ -3745,22 +3769,6 @@ impl packets::Seams for AtDeath {
     }
 }
 
-/// `Logins.saveSocials`'s reading of the player: its friends, ignores and four stored privacy settings as they
-/// stand.
-fn socials_taken(world: &mut GameWorld, p: PlayerId) {
-    let player = world.player(p);
-    let custom = player.profile.custom_privacy_options;
-    let privacy = std::array::from_fn(|i| player.privacy_setting(i, custom));
-    match crate::login::saves::stored_ignores(player) {
-        Ok(ignores) => {
-            let friends = crate::login::saves::stored_friends(player);
-            let id = player.database_id();
-            world.social.socials_to_save.push(crate::social::SocialsSave { player: p, id, friends, ignores, privacy });
-        }
-        Err(e) => world.log_line(&format!("could not save {}'s friends and ignores: {e}", player.username)),
-    }
-}
-
 /// What world entry reaches that a world on its own answers itself; the rest refuse as not built.
 struct Entry<'a> {
     view: &'a std::cell::RefCell<crate::view::ViewUpdater>,
@@ -4045,6 +4053,10 @@ impl EngineHooks<'_> {
 }
 
 impl crate::net::hosted_engine::TickHooks for EngineHooks<'_> {
+    fn free_slots(&mut self) -> i64 {
+        self.logins.free_slots(self.world)
+    }
+
     fn self_of(&mut self, seat: u32, out: &mut [i32; 4]) -> bool {
         let Some(p) = self.player(seat) else { return false };
         let player = self.world.player(p);

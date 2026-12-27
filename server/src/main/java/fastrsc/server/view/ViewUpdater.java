@@ -172,6 +172,8 @@ public final class ViewUpdater {
             if (p.viewNpcsOnly) {
                 zone(p);
                 updateNpcs(p, NO_VIEW);
+            } else if (p.viewOut != null) {
+                hostedView(p, () -> update(p, g));
             } else {
                 fastrsc.server.protocol.Outbox.Mark mark = p.out.mark();
                 update(p, g);
@@ -185,6 +187,22 @@ public final class ViewUpdater {
         if (!p.attached.isEmpty()) {
             attachedUpdates(p, g);
         }
+    }
+
+    /**
+     * A hosted-family channel's view update: {@code update} writes its custom client's frames, which then go to the seat
+     * as VIEW records (D-hosted-family).
+     */
+    private void hostedView(Player p, Runnable update) {
+        writing = p.viewOut;
+        try {
+            update.run();
+        } finally {
+            writing = p.out;
+        }
+        int interests = p.out.generator() instanceof fastrsc.server.protocol.HostedGenerator h ? h.interests()
+                : fastrsc.server.protocol.HostedGenerator.ALL;
+        fastrsc.server.protocol.HostedView.write(p.viewOut.take(), p.out, interests, p.index, world.config.bank().wantBankNotes());
     }
 
     private void own(Player p) {
@@ -241,7 +259,9 @@ public final class ViewUpdater {
         world.viewEpoch++;
         ViewGenerator g = generators.of(p.profile);
         own(p);
-        if (!p.viewNpcsOnly) {
+        if (p.viewOut != null) {
+            hostedView(p, () -> updatePlayerAppearances(p, g));
+        } else if (!p.viewNpcsOnly) {
             fastrsc.server.protocol.Outbox.Mark mark = p.hosted ? p.out.mark() : null;
             updatePlayerAppearances(p, g);
             // A hosted bot's view moves as a socket's, what it writes dropped (D-hosted-engine).
@@ -259,7 +279,9 @@ public final class ViewUpdater {
         world.viewEpoch++;
         ViewGenerator g = generators.of(p.profile);
         own(p);
-        if (!p.viewNpcsOnly) {
+        if (p.viewOut != null) {
+            hostedView(p, () -> updateNpcAppearances(p, g));
+        } else if (!p.viewNpcsOnly) {
             fastrsc.server.protocol.Outbox.Mark mark = p.hosted ? p.out.mark() : null;
             updateNpcAppearances(p, g);
             if (mark != null) {
@@ -885,10 +907,11 @@ public final class ViewUpdater {
     }
 
     /**
-     * The overheads of {@code viewing}, which a hosted bot's has none of: no client draws them. Null for none.
+     * The overheads of {@code viewing}, which a trusted seat's has none of: no client draws them. A hosted-family
+     * channel's has its custom client's, as its VIEW is that client's (D-hosted-family). Null for none.
      */
     private Overheads overheads(Player p) {
-        return p.hosted ? null : viewing.overheads();
+        return p.hosted && p.viewOut == null ? null : viewing.overheads();
     }
 
     /** Whether {@code m} fights {@code viewer}: its opponent, or the one whose opponent it is. */

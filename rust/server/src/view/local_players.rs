@@ -69,11 +69,11 @@ impl LocalPlayers {
         self.index_of[i]
     }
 
-    /// Adds `p`, which is not here and whose index is `k`, at the end, its appearance not known. `name` is its
-    /// username, for the fault.
-    pub fn add(&mut self, p: PlayerId, k: i32, name: &str) -> Result<(), Fault> {
+    /// Adds `p`, which is not here and whose index is `k`, at the end, its appearance not known. `name` gives its
+    /// username, for the fault, read only then.
+    pub fn add(&mut self, p: PlayerId, k: i32, name: impl FnOnce() -> String) -> Result<(), Fault> {
         if k < 0 {
-            return Err(Fault::illegal_argument(format!("{name} has no index")));
+            return Err(Fault::illegal_argument(format!("{} has no index", name())));
         }
         if self.order.len() == CAPACITY {
             return Err(Fault::illegal_state(format!("more than {CAPACITY} players in view")));
@@ -84,7 +84,7 @@ impl LocalPlayers {
         }
         if self.at[k] != 0 {
             // Two players hold an index only while one has logged out, and the view drops it before it adds again.
-            return Err(Fault::illegal_state(format!("{name} shares index {k} with another in view")));
+            return Err(Fault::illegal_state(format!("{} shares index {k} with another in view", name())));
         }
         self.order.push(Some(p));
         self.index_of.push(k as i32);

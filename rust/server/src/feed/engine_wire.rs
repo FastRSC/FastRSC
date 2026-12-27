@@ -72,8 +72,8 @@ pub const CHAT_CLAN: i32 = 2;
 pub const CHAT_GLOBAL: i32 = 3;
 
 /// A mob's fields as written: x, y, sprite, state (flags, and a player's group and iron man mode above them), hits
-/// (packed), a player's party.
-const W: usize = 6;
+/// (packed), a player's party, its opponent, a player's appearance's bytes.
+const W: usize = 8;
 
 /// What was last written of each player and NPC by index.
 #[derive(Default)]
@@ -252,6 +252,7 @@ impl EngineWire {
         self.ground(&mut o, t);
         self.scenery(&mut o, t);
         self.write_chat(&mut o, t);
+        write_projectiles(&mut o, t);
         self.delta = o;
         self.has_delta = self.last_tick >= 0;
         if t.full {
@@ -284,6 +285,8 @@ impl EngineWire {
         f[3] = player_flags(r.bits) | (r.group & 0xFF) << 8 | u8(r.iron_man) << 16;
         f[4] = u8(r.hits) | u8(r.max_hits) << 8 | (if combat < 0 { 255 } else { u8(combat) }) << 16;
         f[5] = r.party;
+        f[6] = r.opponent;
+        f[7] = r.look_bytes;
     }
 
     fn npc(r: &NpcRow, f: &mut [i32; W]) {
@@ -293,6 +296,8 @@ impl EngineWire {
         f[3] = npc_flags(r.bits);
         f[4] = u8(r.hits) | u8(r.max_hits) << 8;
         f[5] = 0;
+        f[6] = r.opponent;
+        f[7] = 0;
     }
 
     fn write_player(out: &mut Out, f: &[i32; W], r: &PlayerRow, parts: i32, r#move: i64) {
@@ -305,7 +310,7 @@ impl EngineWire {
         if parts & STATE != 0 {
             out.var(i64::from((f[3] & 0xFF) | player_events(r.bits)));
             out.u8(((f[3] as u32) >> 8) as i32 & 0xFF).u8(((f[3] as u32) >> 16) as i32);
-            out.var(i64::from(f[5] as u32));
+            out.var(i64::from(f[5] as u32)).var(i64::from(f[6])).u16(f[7]);
         }
         if parts & HITS != 0 {
             out.u8(f[4] & 0xFF).u8(((f[4] as u32) >> 8) as i32 & 0xFF).u8(((f[4] as u32) >> 16) as i32);
@@ -328,7 +333,7 @@ impl EngineWire {
         }
         tile(out, f, parts);
         if parts & STATE != 0 {
-            out.u8(f[3]);
+            out.u8(f[3]).var(i64::from(f[6]));
         }
         if parts & HITS != 0 {
             out.u8(f[4] & 0xFF).u8(((f[4] as u32) >> 8) as i32);
@@ -533,7 +538,16 @@ impl EngineWire {
         o.var(n);
         self.rec.append_to(&mut o);
         self.write_chat(&mut o, t);
+        write_projectiles(&mut o, t);
         self.snapshot = o;
+    }
+}
+
+/// The tick's projectiles whose caster and victim are both in the world: each its kinds, caster and victim.
+fn write_projectiles(o: &mut Out, t: &FeedTick) {
+    o.var(t.projectiles.len() as i64);
+    for p in &t.projectiles {
+        o.u8(p[ft::R_KINDS]).u16(p[ft::R_FROM]).u16(p[ft::R_TO]);
     }
 }
 
@@ -605,7 +619,7 @@ fn parts(m: &Mobs, f: &[i32; W], i: usize, fresh: bool, r#move: i64) -> i32 {
     let l = &m.last;
     (if l[b] != f[0] || l[b + 1] != f[1] { TILE } else { 0 })
         | (if l[b + 2] != f[2] { SPRITE } else { 0 })
-        | (if l[b + 3] != f[3] || l[b + 5] != f[5] { STATE } else { 0 })
+        | (if l[b + 3] != f[3] || l[b + 5] != f[5] || l[b + 6] != f[6] || l[b + 7] != f[7] { STATE } else { 0 })
         | (if l[b + 4] != f[4] { HITS } else { 0 })
         | (if m.r#move[i] != r#move { MOVE } else { 0 })
 }

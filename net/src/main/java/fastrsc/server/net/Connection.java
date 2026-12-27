@@ -105,11 +105,20 @@ public interface Connection {
     }
 
     /**
-     * Whether the connection is a hosted bot's seat (docs/hosted-engine.md): a bot channel to the login, opened by a hosted
-     * token alone and held to no per-IP count, whose bytes are typed records to the engine and typed commands from it, and
-     * whose player has no view sent. A deliberate deviation (design §2, D-hosted-engine).
+     * Whether the connection speaks the hosted protocol (docs/hosted-engine.md, docs/self-hosted-bots.md §3): its bytes are
+     * typed records to an engine and typed commands from it, and its player is sent no client's view.
+     * A deliberate deviation (design §2, D-hosted-engine).
      */
     default boolean hosted() {
+        return false;
+    }
+
+    /**
+     * Whether it is a hosted seat of a trusted link, our own engine's (docs/self-hosted-bots.md §3.4): a bot channel to the
+     * login opened by a hosted token alone, held to no per-IP count and to no packet filter, whose engine makes its views.
+     * A hosted-family channel of the launcher link is hosted and not trusted. D-hosted-engine.
+     */
+    default boolean trusted() {
         return false;
     }
 

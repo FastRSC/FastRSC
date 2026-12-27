@@ -4,7 +4,7 @@
 //! makes for its users (`/api/realms/{realm}/memory`), with the realm's own map token of the website's (`site`).
 //! Pages read the lists from the game process themselves, at [`GameSite::origin`]; the website reads them for what it
 //! writes into its own pages and answers, at its own origin of the game process's (`game_origin_local`). A list that
-//! cannot be read is the one read last, empty where none was. A request at the website's origin for a path the game
+//! cannot be read, or that the game process gave as no list, is the one read last, empty where none was. A request at the website's origin for a path the game
 //! process serves ([`game_paths::PREFIXES`]) is handed on to it as it came ([`GameSite::forward`]).
 
 use std::sync::{Arc, Mutex, PoisonError};
@@ -136,8 +136,10 @@ impl GameSite {
             old.as_ref().map_or_else(|| none.to_string(), |o| list(o).clone())
         };
         let lists = Arc::new(Lists {
-            worlds: self.get("/api/worlds").unwrap_or_else(|| kept(|l| &l.worlds, "[]")),
-            realm_players: self.get("/api/realms/players").unwrap_or_else(|| kept(|l| &l.realm_players, "{}")),
+            worlds: self.get("/api/worlds", Node::is_array).unwrap_or_else(|| kept(|l| &l.worlds, "[]")),
+            realm_players: self
+                .get("/api/realms/players", Node::is_object)
+                .unwrap_or_else(|| kept(|l| &l.realm_players, "{}")),
         });
         *self.read.lock().unwrap_or_else(PoisonError::into_inner) = Some(((self.nanos)(), lists.clone()));
         lists
@@ -263,11 +265,15 @@ impl GameSite {
         }
     }
 
-    fn get(&self, path: &str) -> Option<String> {
+    /// The list at `path`, where the game process gave one `shaped` says is its: a 200 of anything else (the empty
+    /// one its ports give while their routes are still to come) is no read.
+    fn get(&self, path: &str, shaped: fn(&Node) -> bool) -> Option<String> {
         let uri = Uri::parse(&format!("{}{path}", self.local)).ok()?;
         let request = Request { method: "GET", uri: &uri, headers: Vec::new(), body: None, timeout: READ };
         let a = http_client::send(&request, ANSWER_MOST).ok()?;
-        (a.status == 200 && a.body.len() <= ANSWER_MOST).then(|| String::from_utf8_lossy(&a.body).into_owned())
+        let text =
+            (a.status == 200 && a.body.len() <= ANSWER_MOST).then(|| String::from_utf8_lossy(&a.body).into_owned())?;
+        Node::parse(&text).is_ok_and(|n| shaped(&n)).then_some(text)
     }
 }
 

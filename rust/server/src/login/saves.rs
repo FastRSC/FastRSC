@@ -27,6 +27,7 @@ use crate::persist::completion::Completion;
 use crate::persist::errors::StoreError;
 use crate::persist::handover::Handover;
 use crate::persist::login_history::{self, Closed, End, Event};
+use crate::persist::socials::SocialsAt;
 use crate::player::xp;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
@@ -106,7 +107,6 @@ impl Logins {
     pub(super) fn save_pass(&mut self, cx: &mut Cx<'_>) -> Result<(), Fault> {
         self.save_max_skills(cx)?;
         self.save_caches(cx)?;
-        self.save_socials(cx)?;
         self.commits_durable(cx.world);
         self.retry_unreached(cx.world);
         self.retry_failed(cx.world);
@@ -468,7 +468,10 @@ impl Logins {
     /// a deliberate deviation (design §2, D-delayed-ignore-expires).
     fn last_row(&mut self, world: &mut GameWorld, p: PlayerId) -> Result<CharacterRow, Fault> {
         let mut row = self.to_row(world, p, true)?;
-        if let Some(kept) = crate::player::friends::kept_delayed_ignores(world.player(p)) {
+        // Where the bus orders the socials, their own delayed ignores are the row's.
+        if row.socials == SocialsAt::Unordered
+            && let Some(kept) = crate::player::friends::kept_delayed_ignores(world.player(p))
+        {
             row.cache.insert(JavaKey(crate::player::friends::DELAYED_IGNORES_KEPT.to_string()), CacheValue::Str(kept));
         }
         Ok(row)
@@ -822,6 +825,7 @@ impl Logins {
         // (GameDatabase.java:817, Player.java:1401-1410), whatever the quests' rewards added.
         let quest_points = calculate_quest_points(world, id);
         let custom_privacy = world.player(id).profile.custom_privacy_options;
+        let (bus_ordered, now) = (world.social.backbone.read_through().is_some(), world.wall_time());
         let p = world.player_mut(id);
         // PlayerService.savePlayerCache (PlayerService.java:431-434): the OpenPK points, then the spell timer, into
         // the cache with every save.
@@ -868,7 +872,7 @@ impl Logins {
                 })
                 .collect()
         });
-        Ok(CharacterRow {
+        let mut row = CharacterRow {
             id: p.database_id(),
             username: p.username.clone(),
             password: p.password.clone().ok_or_else(Fault::null_pointer)?,
@@ -914,7 +918,12 @@ impl Logins {
             account_banned: 0,
             user_flags: UserFlags::NONE,
             recovery_change_set: 0,
-        })
+            socials: Default::default(),
+        };
+        if bus_ordered {
+            ordered(world.player_mut(id), &mut row, now);
+        }
+        Ok(row)
     }
 
     /// `World.registerPlayer`'s `PlayerOnlineFlagQuery` (World.java:678): the login's wall seconds and the client's IP
@@ -984,35 +993,6 @@ impl Logins {
                     }
                     Err(e) => {
                         let line = format!("could not save {}'s maximum {skill}: {e}", cx.world.player(p).username);
-                        cx.world.log_line(&line);
-                        Ok(())
-                    }
-                };
-                cx.world.release_player(p);
-                done
-            })?;
-        }
-        Ok(())
-    }
-
-    /// `Logins.saveSocials`: the friends, ignores and four stored privacy settings `GameWorld.saveSocials` took,
-    /// each written as it stood then, ahead of any save asked after it; nothing else of the player. They are the
-    /// name's in every realm: a session of the name that logs in elsewhere reads them as this one has them. A
-    /// deliberate deviation (design §2, D-socials-every-realm).
-    pub fn save_socials(&mut self, cx: &mut Cx<'_>) -> Result<(), Fault> {
-        for s in std::mem::take(&mut cx.world.social.socials_to_save) {
-            let p = s.player;
-            cx.world.hold_player(p);
-            let asked = self.store.save_socials(s.id, s.friends, s.ignores, s.privacy);
-            self.then(cx, asked, move |logins, cx, answer| {
-                let done = match answer {
-                    Ok(()) => Ok(()),
-                    Err(StoreError::SessionLost(lost)) => {
-                        logins.let_go(cx.world, p, &lost);
-                        Ok(())
-                    }
-                    Err(e) => {
-                        let line = format!("could not save {}'s friends and ignores: {e}", cx.world.player(p).username);
                         cx.world.log_line(&line);
                         Ok(())
                     }
@@ -1470,6 +1450,20 @@ pub(crate) fn stored_friends(p: &Player) -> Vec<Friend> {
             former_name: p.friend_former_names.get(hash).cloned(),
         })
         .collect()
+}
+
+/// On a world whose bus keeps the changes to the socials, `row`'s friends, ignores, four stored privacy settings and
+/// waiting delayed ignores as the bus orders the changes to them, at the place on the bus of the last change of the name
+/// they hold, which the save writes over an older one alone; none for a player whose socials this world does not hold
+/// so. A deliberate deviation (design §2, D-socials-every-realm).
+fn ordered(p: &mut Player, row: &mut CharacterRow, now: i64) {
+    let Some(o) = &mut p.ordered else {
+        row.socials = SocialsAt::Kept;
+        return;
+    };
+    o.socials.expire(now);
+    o.socials.put(row);
+    row.socials = SocialsAt::At(o.at);
 }
 
 pub(crate) fn stored_ignores(p: &Player) -> Result<Vec<Ignore>, Fault> {

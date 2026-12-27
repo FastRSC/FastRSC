@@ -14,6 +14,7 @@ use crate::bus::Message;
 use crate::database::{Database, Own};
 use crate::deployment::{Node, seconds};
 use crate::outage::Outage;
+use crate::social::wire as social_wire;
 use crate::sql::{Conn, Failure, P, SqlError, get};
 use crate::store::account_rows;
 use crate::store::auction_ops::{self, AuctionOps, Refused};
@@ -34,8 +35,9 @@ use fastrsc_server::persist::character_store::{
     FormerNameLogin, LoginData, NoAudit, Recovery, SecurityChange, ToSave, TokenKind, with_slots,
 };
 use fastrsc_server::persist::hosted_memory;
+use fastrsc_server::persist::socials::{self, Socials, SocialsAt};
 use fastrsc_server::persist::{
-    CacheMap, CharacterRow, Completer, Completion, Counts, Friend, Handover, Ignore, NewCharacter, RowRef, Settings,
+    CacheMap, CharacterRow, Completer, Completion, Counts, Handover, JavaKey, NewCharacter, RowRef, Settings,
     StoreError,
 };
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
@@ -166,9 +168,24 @@ struct Write {
     /// The commit of the character's group queued before this write, which a write alone waits for; taken when the
     /// write is queued, as a group queued after it waits for it in turn.
     after: Option<Arc<Latch>>,
+    /// The fields a write alone sets, for which a later write alone of them takes its place while it is queued
+    /// ([`Lane::submit`]); none for a save.
+    alone: Option<Alone>,
     done: Option<Completer<()>>,
     /// Once the commit that wrote it is in the log on disk; failed once that can no longer be known.
     durable: Option<Completer<()>>,
+    /// The answers of the later writes alone it took on ([`Write::take_on`]), given as its own.
+    taken_done: Vec<Completer<()>>,
+    taken_durable: Vec<Completer<()>>,
+}
+
+/// What of a held character a write alone sets, each kind fields no other kind sets: a later write of a kind sets
+/// every field an earlier one of it set.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Alone {
+    Stamp,
+    Cache,
+    MaxSkill(i32),
 }
 
 impl Write {
@@ -187,8 +204,11 @@ impl Write {
             joint: 0,
             audit_flush: 0,
             after: None,
+            alone: None,
             done: Some(done),
             durable: Some(durable),
+            taken_done: Vec::new(),
+            taken_durable: Vec::new(),
         };
         (w, done_read, durable_read)
     }
@@ -197,10 +217,32 @@ impl Write {
         self.done.is_none()
     }
 
+    /// `later`, a write alone of the same kind asked after this one, in this one's place: its fields as `later`
+    /// sets them, and its answer this one's.
+    fn take_on(&mut self, mut later: Write) {
+        self.change = later.change;
+        self.taken_done.extend(later.done.take());
+        self.taken_done.append(&mut later.taken_done);
+        self.taken_durable.extend(later.durable.take());
+        self.taken_durable.append(&mut later.taken_durable);
+    }
+
+    /// The answers of its durability, its own and those of the writes it took on.
+    fn durables(&mut self) -> Vec<Completer<()>> {
+        let mut all: Vec<Completer<()>> = self.durable.take().into_iter().collect();
+        all.append(&mut self.taken_durable);
+        all
+    }
+
     /// Committed; durable at once when its commit waited for the log, else once the lane finds the log holds it.
     fn succeed(&mut self, waited: bool) {
-        if waited && let Some(durable) = self.durable.take() {
-            durable.complete(Ok(()));
+        if waited {
+            for durable in self.durables() {
+                durable.complete(Ok(()));
+            }
+        }
+        for done in self.taken_done.drain(..) {
+            done.complete(Ok(()));
         }
         if let Some(done) = self.done.take() {
             done.complete(Ok(()));
@@ -208,8 +250,11 @@ impl Write {
     }
 
     fn fail(&mut self, e: &StoreError) {
-        if let Some(durable) = self.durable.take() {
+        for durable in self.durables() {
             durable.complete(Err(e.clone()));
+        }
+        for done in self.taken_done.drain(..) {
+            done.complete(Err(e.clone()));
         }
         if let Some(done) = self.done.take() {
             done.complete(Err(e.clone()));
@@ -263,6 +308,99 @@ struct Lazy {
 struct Queue {
     tasks: VecDeque<Task>,
     closing: bool,
+    /// How many tasks the lane has taken: a queued task's number less this is its place in `tasks`.
+    taken: u64,
+    /// The numbers of each character's queued writes alone, by kind, of those queued after its last other task here.
+    alone: HashMap<i64, Vec<(Alone, u64)>>,
+}
+
+/// A queue holding more than this many tasks lets its room go once it has emptied: a spike's room is not kept.
+const KEPT_ROOM: usize = 1024;
+
+impl Queue {
+    fn new() -> Queue {
+        Queue { tasks: VecDeque::new(), closing: false, taken: 0, alone: HashMap::new() }
+    }
+
+    /// `task` queued, or a write alone taken on by the queued write alone of its kind and character, which then sets
+    /// what `task` sets. That write is the character's last task queued here and waits for the same group, so
+    /// what it writes in its place is what the two would have left, in the order they were asked. A character's
+    /// other task, a save or a group's, or a group's marker ([`Lane::submit_naming`]), comes after its writes alone
+    /// queued before it.
+    fn push(&mut self, task: Task) {
+        let number = self.taken + self.tasks.len() as u64;
+        match &task {
+            Task::Write(w) => match w.alone {
+                Some(kind) => {
+                    let id = w.id;
+                    let Task::Write(w) = task else { unreachable!("matched as a write") };
+                    let Some(w) = self.take_on(w, kind) else { return };
+                    self.tasks.push_back(Task::Write(w));
+                    let queued = self.alone.entry(id).or_default();
+                    queued.retain(|q| q.0 != kind);
+                    queued.push((kind, number));
+                    return;
+                }
+                None => self.forget(&[w.id]),
+            },
+            Task::Group(g) => {
+                let ids: Vec<i64> = g.writes.iter().map(|w| w.id).collect();
+                self.forget(&ids);
+            }
+            Task::Call(_) => {}
+        }
+        self.tasks.push_back(task);
+    }
+
+    /// `w` taken on by the queued write alone of `kind` of its character, if there is one; else `w` as it was.
+    fn take_on(&mut self, w: Box<Write>, kind: Alone) -> Option<Box<Write>> {
+        let Some(&(_, number)) = self.alone.get(&w.id).and_then(|q| q.iter().find(|q| q.0 == kind)) else {
+            return Some(w);
+        };
+        let Some(Task::Write(queued)) = self.tasks.get_mut((number - self.taken) as usize) else {
+            unreachable!("a write alone named queued is in the queue");
+        };
+        let same_group = match (&queued.after, &w.after) {
+            (None, None) => true,
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            _ => false,
+        };
+        if queued.id != w.id || !same_group {
+            return Some(w);
+        }
+        queued.take_on(*w);
+        None
+    }
+
+    /// The writes alone queued of `ids` are no more taken on: a task of theirs is queued after them.
+    fn forget(&mut self, ids: &[i64]) {
+        for id in ids {
+            self.alone.remove(id);
+        }
+    }
+
+    /// The task at the queue's head, taken; the queue's room let go once a spike has emptied it.
+    fn pop(&mut self) -> Option<Task> {
+        let task = self.tasks.pop_front()?;
+        let number = self.taken;
+        self.taken += 1;
+        if let Task::Write(w) = &task
+            && let Some(kind) = w.alone
+            && let Some(queued) = self.alone.get_mut(&w.id)
+        {
+            queued.retain(|q| *q != (kind, number));
+            if queued.is_empty() {
+                self.alone.remove(&w.id);
+            }
+        }
+        if self.tasks.is_empty() && self.tasks.capacity() > KEPT_ROOM {
+            self.tasks = VecDeque::new();
+        }
+        if self.alone.is_empty() && self.alone.capacity() > KEPT_ROOM {
+            self.alone = HashMap::new();
+        }
+        Some(task)
+    }
 }
 
 /// One thread taking its queue in order. A run of writes at the queue's head, as many as are waiting there, commits
@@ -288,7 +426,7 @@ impl Lane {
         let line = db.own(&name, if lazy { Some("SET synchronous_commit = off") } else { None });
         Arc::new(Lane {
             name,
-            queue: Mutex::new(Queue { tasks: VecDeque::new(), closing: false }),
+            queue: Mutex::new(Queue::new()),
             more: Condvar::new(),
             thread: Mutex::new(None),
             line: Mutex::new(line),
@@ -307,15 +445,28 @@ impl Lane {
         if locked(&self.queue).closing { Err(self.closed()) } else { Ok(()) }
     }
 
-    /// Queues `tasks` together, so a run of writes among them is taken at once.
+    /// Queues `tasks` together, so a run of writes among them is taken at once ([`Queue::push`]).
     fn submit(&self, tasks: Vec<Task>) -> Result<(), StoreError> {
+        self.submit_naming(tasks, &[])
+    }
+
+    /// [`Lane::submit`], the tasks about the characters `names` as well: a group's marker.
+    fn submit_naming(&self, tasks: Vec<Task>, names: &[i64]) -> Result<(), StoreError> {
         let mut queue = locked(&self.queue);
         if queue.closing {
             return Err(self.closed());
         }
-        queue.tasks.extend(tasks);
+        queue.forget(names);
+        for task in tasks {
+            queue.push(task);
+        }
         self.more.notify_one();
         Ok(())
+    }
+
+    /// How many tasks are queued.
+    fn depth(&self) -> usize {
+        locked(&self.queue).tasks.len()
     }
 
     /// Takes the queue until the lane is let go. A task that panics is a programming bug: what it held is answered
@@ -334,11 +485,11 @@ impl Lane {
                     }
                     queue = self.more.wait(queue).unwrap_or_else(|e| e.into_inner());
                 }
-                match queue.tasks.pop_front().expect("not empty") {
+                match queue.pop().expect("not empty") {
                     Task::Write(w) => {
                         writes.push(*w);
                         while writes.len() < MOST_WRITES && matches!(queue.tasks.front(), Some(Task::Write(_))) {
-                            if let Some(Task::Write(next)) = queue.tasks.pop_front() {
+                            if let Some(Task::Write(next)) = queue.pop() {
                                 writes.push(*next);
                             }
                         }
@@ -378,6 +529,9 @@ impl Lane {
         while let Some(l) = unflushed.pop_front() {
             let known = l.opened == line.opened();
             durable(l, known);
+        }
+        if unflushed.capacity() > KEPT_ROOM {
+            *unflushed = VecDeque::new();
         }
         self.any_lazy.store(false, Ordering::SeqCst);
     }
@@ -494,6 +648,56 @@ const READ_IGNORES: usize = READ_FRIENDS + 3;
 const READ_PRESETS: usize = READ_IGNORES + 2;
 const READ_RECOVERY_CHANGE: usize = READ_PRESETS + 6;
 const READ_TOKEN: usize = READ_RECOVERY_CHANGE + 1;
+
+/// `image` with its account's friends, ignores, four stored privacy settings and waiting delayed ignores as they stand
+/// at the bus's head: the stored ones and every change to them on the bus after the place they hold, made in the bus's
+/// order, all read in one snapshot, a deliberate deviation (design §2, D-socials-every-realm). The bus commits its
+/// messages in the order of their ids, so the snapshot holds every change up to its head.
+fn socials_now(c: &mut Conn, account: i64, image: &CharacterRow) -> Result<CharacterRow, Failure> {
+    let found = c.query(
+        &format!(
+            "SELECT a.socials_version, a.block_chat, a.block_private, a.block_trade, a.block_duel, a.delayed_ignores, fr.h, fr.n, fr.f, ig.h, ig.f, h.last_id, m.body FROM accounts a CROSS JOIN bus_head h {} LEFT JOIN bus_messages m ON m.kind = 15 AND substring(m.body FROM 1 FOR 8) = int8send(a.username_hash) AND m.id > a.socials_version WHERE a.id = ? ORDER BY m.id",
+            rows::SOCIALS
+        ),
+        &[P::Long(account)],
+    )?;
+    let Some(first) = found.first() else {
+        return Err(illegal(format!("no account {account} under its claim")));
+    };
+    let mut row = image.clone();
+    row.friends = rows::friends(first, 7)?;
+    row.ignores = rows::ignores(first, 10)?;
+    row.settings.block_chat = get::int(first, 2)?;
+    row.settings.block_private = get::int(first, 3)?;
+    row.settings.block_trade = get::int(first, 4)?;
+    row.settings.block_duel = get::int(first, 5)?;
+    if get::long(first, 1)? > 0 {
+        let key = JavaKey(socials::DELAYED_IGNORES_KEPT.to_string());
+        match get::string(first, 6)? {
+            kept if kept.is_empty() => row.cache.remove(&key),
+            kept => row.cache.insert(key, CacheValue::Str(kept)),
+        };
+    }
+    // With no change on the bus, the stored lists in their stored order.
+    let mut changes = Vec::new();
+    for rs in &found {
+        if let Some(body) = get::bytes(rs, 13)? {
+            changes.push(body);
+        }
+    }
+    if !changes.is_empty() {
+        let mut now = Socials::of(&row);
+        for body in &changes {
+            let (_, _, change) = social_wire::read_socials(body)
+                .map_err(|e| illegal(format!("a change to the socials of account {account} the bus holds: {e}")))?;
+            // A delayed ignore due comes off as the player's join takes it.
+            now.apply(&change, i64::MIN);
+        }
+        now.put(&mut row);
+    }
+    row.socials = SocialsAt::At(get::long(first, 12)?);
+    Ok(row)
+}
 
 /// Every row of an account in one statement, one snapshot: the account, its session, its character in the realm
 /// with its bank and presets, its friends and ignores gathered into arrays in the order a login puts them back,
@@ -674,6 +878,7 @@ pub fn registered(n: &NewCharacter) -> CharacterRow {
         account_banned: 0,
         user_flags: api::UserFlags::NONE,
         recovery_change_set: 0,
+        socials: Default::default(),
     }
 }
 
@@ -1139,6 +1344,11 @@ impl PgCharacterStore {
                 break;
             }
         }
+    }
+
+    /// How many tasks each character lane holds queued.
+    pub fn lane_depths(&self) -> Vec<usize> {
+        self.shared.lanes.iter().map(|l| l.depth()).collect()
     }
 
     pub fn cache_keys(&self) -> &CacheKeys {
@@ -1750,6 +1960,15 @@ impl Shared {
         let Some(mut h) = taken else {
             return Ok(None);
         };
+        let account = h.account;
+        let image = h.image.clone();
+        match logins.line.auto_commit(|c| socials_now(c, account, &image)) {
+            Ok(now) => h.image = Arc::new(now),
+            Err(e) => {
+                locked(&self.doubtful).insert(loaded.username.clone());
+                return Err(e);
+            }
+        }
         let mut opener = true;
         if let Some(token) = &token {
             h.token = Some(token.clone());
@@ -2149,23 +2368,29 @@ impl Shared {
                 // reached.
                 let here = Latch::new();
                 before.push(here.clone());
-                markers.push((lane, Task::Call(Box::new(move || here.complete()))));
+                markers.push((lane, self.on_lane(&writes, lane), Task::Call(Box::new(move || here.complete()))));
             }
             self.lanes[first].submit(vec![Task::Group(Group { writes, op: None, before, committed })])?;
-            for (lane, marker) in markers {
-                self.lanes[lane].submit(vec![marker])?;
+            for (lane, names, marker) in markers {
+                self.lanes[lane].submit_naming(vec![marker], &names)?;
             }
         }
         Ok(Asked { saves: out, durable })
     }
 
-    /// One of a held character's writes alone, on its lane; refused at once when this world holds no session for
-    /// it.
-    fn write_alone(&self, id: i64, change: Edit) -> Completion<()> {
+    /// The characters of `writes` on lane `lane`.
+    fn on_lane(&self, writes: &[Write], lane: usize) -> Vec<i64> {
+        writes.iter().filter(|w| self.lane_of(w.hash) == lane).map(|w| w.id).collect()
+    }
+
+    /// One of a held character's writes alone, of the fields `kind` names, on its lane; refused at once when this
+    /// world holds no session for it. One still queued of the same kind takes it on ([`Queue::push`]).
+    fn write_alone(&self, id: i64, kind: Alone, change: Edit) -> Completion<()> {
         let Some(known) = self.held(id) else {
             return Completion::failed(self.not_held(id));
         };
         let (mut w, done, _durable) = Write::new(id, change, false);
+        w.alone = Some(kind);
         let hash = {
             let known = locked(&known);
             w.after = known.pending.clone();
@@ -2502,7 +2727,7 @@ impl Shared {
         // On the connection the commit ran on, before the release's transaction may open another.
         if lazy {
             let lasting: Vec<Completer<()>> =
-                committed.iter_mut().flat_map(|ch| &mut ch.writes).filter_map(|w| w.durable.take()).collect();
+                committed.iter_mut().flat_map(|ch| &mut ch.writes).flat_map(|w| w.durables()).collect();
             if !lasting.is_empty() {
                 lane.committed_lazily(line, lasting);
             }
@@ -2621,12 +2846,12 @@ impl Shared {
         for &lane in on.iter().skip(1) {
             let here = Latch::new();
             before.push(here.clone());
-            markers.push((lane, Task::Call(Box::new(move || here.complete()))));
+            markers.push((lane, self.on_lane(&writes, lane), Task::Call(Box::new(move || here.complete()))));
         }
         let group = Group { writes, op: Some(OpAsked { op, answer }), before, committed };
         self.lanes[first].submit(vec![Task::Group(group)])?;
-        for (lane, marker) in markers {
-            self.lanes[lane].submit(vec![marker])?;
+        for (lane, names, marker) in markers {
+            self.lanes[lane].submit_naming(vec![marker], &names)?;
         }
         Ok(market::Submitted { answer: read, rows: written })
     }
@@ -3376,7 +3601,7 @@ impl CharacterStore for PgCharacterStore {
         })
     }
 
-    fn token_kind(&self, token: &[u8]) -> Completion<TokenKind> {
+    fn token_kind(&self, token: &[u8]) -> Completion<(TokenKind, i64)> {
         let token = token.to_vec();
         self.shared.login(move |_, logins| logins.line.auto_commit(|c| Ok(tokens::kind(c, &token)?)))
     }
@@ -3386,6 +3611,13 @@ impl CharacterStore for PgCharacterStore {
         self.shared.login(move |store, logins| {
             let realm = store.realm_id;
             logins.line.auto_commit(|c| Ok(tokens::keep_hosted(c, &username, realm, &token, unused_ms, idle_ms)?))
+        })
+    }
+
+    fn keep_link_token(&self, username: &str, token: &str, unused_ms: i64, idle_ms: i64) -> Completion<bool> {
+        let (username, token) = (username.to_string(), token.to_string());
+        self.shared.login(move |_, logins| {
+            logins.line.auto_commit(|c| Ok(tokens::keep_link(c, &username, &token, unused_ms, idle_ms)?))
         })
     }
 
@@ -3709,6 +3941,7 @@ impl CharacterStore for PgCharacterStore {
     fn save_max_skill(&self, id: i64, skill: i32, max: i32) -> Completion<()> {
         self.shared.write_alone(
             id,
+            Alone::MaxSkill(skill),
             Edit::With(Box::new(move |r| {
                 let mut next = r.clone();
                 if skill >= 0 && (skill as usize) < next.max_level.len() {
@@ -3724,6 +3957,7 @@ impl CharacterStore for PgCharacterStore {
         let ip = ip.to_string();
         self.shared.write_alone(
             id,
+            Alone::Stamp,
             Edit::With(Box::new(move |r| CharacterRow {
                 last_login: login_date_sec,
                 last_ip: ip.clone(),
@@ -3734,7 +3968,11 @@ impl CharacterStore for PgCharacterStore {
 
     fn save_cache(&self, id: i64, cache: CacheMap) -> Completion<()> {
         let next = text_cache(&cache);
-        self.shared.write_alone(id, Edit::With(Box::new(move |r| CharacterRow { cache: next.clone(), ..r.clone() })))
+        self.shared.write_alone(
+            id,
+            Alone::Cache,
+            Edit::With(Box::new(move |r| CharacterRow { cache: next.clone(), ..r.clone() })),
+        )
     }
 
     /// As a save writes them, at once, on the character's lane: the friends and ignores the account's, the privacy
@@ -3800,24 +4038,6 @@ impl CharacterStore for PgCharacterStore {
 
     fn login_history(&self) -> Option<Arc<dyn fastrsc_server::persist::login_history::Sink>> {
         Some(Arc::new(HistorySink(self.shared.clone())))
-    }
-
-    fn save_socials(&self, id: i64, friends: Vec<Friend>, ignores: Vec<Ignore>, privacy: [i32; 4]) -> Completion<()> {
-        self.shared.write_alone(
-            id,
-            Edit::With(Box::new(move |r| CharacterRow {
-                settings: Settings {
-                    block_chat: privacy[0],
-                    block_private: privacy[1],
-                    block_trade: privacy[2],
-                    block_duel: privacy[3],
-                    ..r.settings
-                },
-                friends: friends.clone(),
-                ignores: ignores.clone(),
-                ..r.clone()
-            })),
-        )
     }
 
     /// Lets the lanes go once every call already asked for has run.

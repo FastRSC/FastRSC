@@ -136,6 +136,9 @@ pub struct SharedBackbone {
     /// The boundary under way: what arrived, still to apply, and what the last one applied brought.
     boundary: Option<VecDeque<Delivery>>,
     out: VecDeque<Arrival>,
+    /// The place on the bus of the last message this world has applied, on a bus that keeps its messages; none on
+    /// another (D-socials-every-realm).
+    through: Option<i64>,
 }
 
 fn lower(name: &str) -> String {
@@ -179,6 +182,7 @@ impl SharedBackbone {
             listed: HashMap::new(),
             private_messages_sent: 0,
             dropped: 0,
+            through: (endpoint.read_through() >= 0).then(|| endpoint.joined().head),
             clans_here,
             boundary: None,
             out: VecDeque::new(),
@@ -362,12 +366,25 @@ impl SharedBackbone {
     /// One delivery, as Java's `tickBoundary` applies it, its arrivals queued in order.
     fn delivered(&mut self, d: Delivery, local: &dyn LocalPlayers) -> Result<(), Fault> {
         match d {
-            Delivery::Received(m) => self.received(m, local),
+            Delivery::Received(m) => {
+                if self.through.is_some() {
+                    self.through = Some(m.id);
+                }
+                self.received(m, local)
+            }
             Delivery::WorldDown { world, instance } => {
                 self.world_down(world, instance, local);
                 Ok(())
             }
-            Delivery::Resync(s) => self.resync(&s, local),
+            Delivery::Resync(s) => {
+                if self.through.is_some() {
+                    // Every change to a name's socials between the last message applied and the snapshot's head is
+                    // lost to this world.
+                    self.through = Some(s.head);
+                    self.out.push_back(Arrival::SocialsLost);
+                }
+                self.resync(&s, local)
+            }
         }
     }
 
@@ -396,7 +413,7 @@ impl SharedBackbone {
             wire::NOTICE_ONE => {
                 if let Some(n) = self.arrived(wire::read_notice(&m.body)?, m.from, local) {
                     let to = wire::notice_to(&m.body)?;
-                    self.out.push_back(Arrival::One { to, notice: n });
+                    self.out.push_back(Arrival::One { to, notice: n, from: m.from, at: m.id });
                 }
             }
             wire::ACCOUNT => {
@@ -434,6 +451,14 @@ impl SharedBackbone {
             }
             wire::MAP_SESSION => match wire::read_map_session(&m.body) {
                 Ok(s) => self.out.push_back(Arrival::MapSession(s)),
+                Err(e) if e.exception == "java.io.UncheckedIOException" => self.pass_over(&m),
+                Err(e) => return Err(e),
+            },
+            wire::SOCIALS => match wire::read_socials(&m.body) {
+                Ok((hash, session, change)) => {
+                    let here = m.from == self.world.number && m.instance == self.endpoint.instance();
+                    self.out.push_back(Arrival::Social { hash, at: m.id, session: here.then_some(session), change });
+                }
                 Err(e) if e.exception == "java.io.UncheckedIOException" => self.pass_over(&m),
                 Err(e) => return Err(e),
             },
@@ -715,7 +740,7 @@ impl SharedBackbone {
         if again {
             self.endpoint.hold(m)
         } else {
-            self.post(m)
+            self.post(m);
         }
         Ok(())
     }
@@ -808,30 +833,31 @@ impl Backbone for SharedBackbone {
         }
     }
 
-    fn twins(&mut self, username_hash: i64, n: Notice, subject: Option<Presence>) {
-        if let Err(e) = self.refresh(n.subject(), subject.as_ref()) {
+    fn twins(
+        &mut self,
+        username_hash: i64,
+        session: i64,
+        change: &fastrsc_server::social::notice::SocialChange,
+        subject: Option<Presence>,
+    ) -> bool {
+        if let Err(e) = self.refresh(username_hash, subject.as_ref()) {
             self.fail(e);
-            return;
+            return false;
         }
-        let others: Vec<Rc<Presence>> = self
-            .remote
-            .borrow()
-            .by_hash
-            .get(&username_hash)
-            .map(|of| of.iter().filter(|(realm, _)| **realm != self.realm_id).map(|(_, r)| r.peer.clone()).collect())
-            .unwrap_or_default();
-        // The change reaches only the world of the name's session in another realm, which applies it to its own
-        // player of the name, the one it reads in place of this world's: it reads nothing this world holds, and may
-        // pass it.
-        for session in others {
-            match wire::notice(session.username_hash, &n) {
-                Ok(body) => self.endpoint.post_ahead_of_held(Message::of(session.world.number, wire::NOTICE_ONE, body)),
-                Err(e) => {
-                    self.fail(e);
-                    return;
-                }
+        match wire::socials(username_hash, session, change) {
+            Ok(m) => {
+                self.endpoint.post_ahead_of_held(m);
+                true
+            }
+            Err(e) => {
+                self.fail(e);
+                false
             }
         }
+    }
+
+    fn read_through(&self) -> Option<i64> {
+        self.through
     }
 
     /// The tick's held presences, to the bus.

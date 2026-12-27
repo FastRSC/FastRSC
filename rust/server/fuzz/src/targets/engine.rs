@@ -59,7 +59,8 @@ impl TickHooks for Ticks {
 }
 
 /// An engine's bytes on a link to a hub serving worlds 3 and 4: raw, or a HELLO of the protocol first and then the
-/// input as frames, each a kind byte, a u16 length and its body; a world's tick ended between them and at the end.
+/// input as frames on the link's wire, each a kind byte, a u16 length and its body; a world's tick ended between them
+/// and at the end.
 pub fn engine_link(data: &[u8]) {
     if data.len() < 2 {
         return;
@@ -71,19 +72,25 @@ pub fn engine_link(data: &[u8]) {
         .iter()
         .filter_map(|&n| hub.attach(n, 640, Arc::new(|_| {}), Box::new(|| 1), Box::new(WorldHooks)).ok())
         .collect();
-    let link = hub.open(Box::new(NoPeer), if mode & 4 != 0 { 3 } else { -1 }, -1);
+    let link = hub.open(ef::el::wire::Trusted::grant(), Box::new(NoPeer), if mode & 4 != 0 { 3 } else { -1 }, -1);
     let mut stream = Vec::new();
+    let mut engine = ef::el::wire::EngineEnd::new();
     if mode & 1 == 0 {
         let mut hello = Out::new();
         hello.u16(ef::PROTOCOL);
-        stream.extend_from_slice(&ef::frame(ef::HELLO, hello.as_slice()));
+        engine.write(ef::HELLO as u8, hello.as_slice(), &mut stream).expect("a HELLO");
     }
     if mode & 2 == 0 {
         let mut at = 0;
         while rest.len() - at >= 3 {
-            let kind = i32::from(rest[at]);
+            let kind = rest[at];
             let n = (usize::from(rest[at + 1]) << 8 | usize::from(rest[at + 2])).min(rest.len() - at - 3);
-            stream.extend_from_slice(&ef::frame(kind, &rest[at + 3..at + 3 + n]));
+            // A frame the wire cannot carry goes as its bytes alone, which the wire reads as it reads any.
+            let mut f = Vec::new();
+            if engine.write(kind, &rest[at + 3..at + 3 + n], &mut f).is_err() {
+                f = ef::frame(i32::from(kind), &rest[at + 3..at + 3 + n]);
+            }
+            stream.extend_from_slice(&f);
             at += 3 + n;
         }
     } else {

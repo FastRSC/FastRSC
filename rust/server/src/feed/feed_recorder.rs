@@ -125,10 +125,11 @@ pub const TAB_SLOT: [usize; 14] = [0, 4, 6, 5, 3, 0, 4, 6, 7, 8, 2, 1, 10, 9];
 /// The `skill_table` index of hits.
 const SKILL_HITS: usize = crate::login::skill_table::HITS;
 
-/// Per player index: x, y, sprite, hits, max hits, group, bits, the sample it was last seen in, iron man, party.
-const PL: usize = 10;
-/// Per NPC index: x, y, sprite, hits, max hits, bits.
-const NL: usize = 6;
+/// Per player index: x, y, sprite, hits, max hits, group, bits, the sample it was last seen in, iron man, party,
+/// opponent, appearance's bytes.
+const PL: usize = 12;
+/// Per NPC index: x, y, sprite, hits, max hits, bits, opponent.
+const NL: usize = 7;
 
 /// A line said since the last sample: kind, speaker, speaker's index, to whom, the line.
 struct Said {
@@ -680,6 +681,8 @@ impl FeedRecorder {
         let e = i * 2 * EQUIP_SLOTS;
         let gear = self.full || fresh || self.equip[..] != self.p_equip[e..e + 2 * EQUIP_SLOTS];
         let line = overhead(&p.mob);
+        let opponent = mob_ref(world, p.mob.opponent);
+        let look_bytes = crate::protocol::custom::appearance_bytes(world, id);
         let last = &mut self.p_last;
         let changed = look
             || gear
@@ -697,7 +700,9 @@ impl FeedRecorder {
             || last[b + 8] != p.iron_man
             || last[b + 9] != party
             || p.hp_update >= 0
-            || p.mob.projectile.is_some();
+            || p.mob.projectile.is_some()
+            || last[b + 10] != opponent
+            || last[b + 11] != look_bytes;
         last[b + 7] = self.sample;
         self.projectile(world, &p.mob, p.index, false);
         if !changed {
@@ -720,6 +725,8 @@ impl FeedRecorder {
         last[b + 6] = bits;
         last[b + 8] = p.iron_man;
         last[b + 9] = party;
+        last[b + 10] = opponent;
+        last[b + 11] = look_bytes;
         self.p_move[i] = p.mob.last_move;
         if gear {
             self.p_equip[e..e + 2 * EQUIP_SLOTS].copy_from_slice(&self.equip);
@@ -747,6 +754,8 @@ impl FeedRecorder {
             party,
             line: line_bits(&p.mob, Some(p)),
             line_to: line_to(world, &p.mob),
+            opponent,
+            look_bytes,
             hash: p.username_hash,
             last_move: p.mob.last_move,
             name: Some(p.username.clone()),
@@ -797,6 +806,7 @@ impl FeedRecorder {
         let b = i * NL;
         let last = &mut self.n_last;
         let line = overhead(&n.mob);
+        let opponent = mob_ref(world, n.mob.opponent);
         if !self.full
             && !fresh
             && last[b] == n.mob.x
@@ -808,6 +818,7 @@ impl FeedRecorder {
             && n.mob.damage_update == NO_DAMAGE
             && n.mob.chat.is_none()
             && self.n_move[i] == n.mob.last_move
+            && last[b + 6] == opponent
         {
             return;
         }
@@ -819,6 +830,7 @@ impl FeedRecorder {
         last[b + 3] = hits;
         last[b + 4] = max_hits;
         last[b + 5] = bits;
+        last[b + 6] = opponent;
         let def = world.npc_def(id);
         t.npcs.push(NpcRow {
             index: i as i32,
@@ -833,6 +845,7 @@ impl FeedRecorder {
             damage: n.mob.damage_update,
             line: line_bits(&n.mob, None),
             line_to: line_to(world, &n.mob),
+            opponent,
             last_move: n.mob.last_move,
             name: def.name.clone(),
             overhead: line,
@@ -1665,6 +1678,14 @@ fn line_bits(m: &Mob, player: Option<&Player>) -> i32 {
 }
 
 /// The index of whom `m`'s chat line this tick is said to, -1 for none.
+/// `FeedRecorder.mobRef`: a mob as the engine's feed names it, 0 for none or one out of the world, else its index plus
+/// one, doubled, plus one for an NPC.
+pub fn mob_ref(world: &GameWorld, m: Option<MobRef>) -> i32 {
+    let Some(m) = m else { return 0 };
+    let index = world.mob_index(m);
+    if index < 0 { 0 } else { (index + 1) << 1 | i32::from(matches!(m, MobRef::Npc(_))) }
+}
+
 fn line_to(world: &GameWorld, m: &Mob) -> i32 {
     match m.chat.as_ref().and_then(|c| c.recipient) {
         None => -1,

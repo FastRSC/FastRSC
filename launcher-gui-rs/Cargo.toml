@@ -49,6 +49,8 @@ crc32fast = "1"
 
 [target.'cfg(unix)'.dev-dependencies]
 libc = "0.2"
+# The tunnel's tests' ports, held by an fcntl lock (../rust/backbone/tests/common/held_port.rs).
+rustix = { version = "1", default-features = false, features = ["std", "fs"] }
 
 [build-dependencies]
 slint-build = "=1.19.1"

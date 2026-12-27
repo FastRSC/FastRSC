@@ -1,0 +1,56 @@
+[package]
+name = "fastrsc-bot-engine"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-only"
+description = "The hosted bot engine's core: bots running their scripts on the runtime within their CPU, walking with the walker, against a world and a seat of any host's"
+
+[lib]
+name = "engine"
+path = "src/lib.rs"
+
+[features]
+# The link on a Unix domain socket (src/link/socket.rs) and the fastrsc-hosted binary, which compiles the scripts it
+# runs; a WebAssembly host carries the link's bytes itself.
+socket = ["dep:bot_lang_compile"]
+# The self-hosted mode (src/selfhosted) and the fastrsc-bots binary: bots on hosted-family channels of launcher links,
+# signed in by the launcher's session, walking with the walker's module (`wasm-walker`).
+selfhosted = ["socket", "wasm-walker", "dep:fastrsc-botlink", "dep:fastrsc-cli", "dep:tokio"]
+# The walker's WebAssembly module run in a Wasmtime sandbox (src/walker/wasm.rs): the self-hosted engine's.
+wasm-walker = ["dep:wasmtime", "dep:sha2"]
+
+# The public tree's engine has no walker: its manifest there drops the walker and the features that need it
+# (tools/cargo/prune.py), whose cfgs stay in the code.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("native-walker", "measure", "nodes"))'] }
+
+[[bin]]
+name = "fastrsc-bots"
+path = "src/bin/fastrsc-bots/main.rs"
+required-features = ["selfhosted"]
+
+[dependencies]
+bot_lang = { package = "fastrsc-bot-lang", path = ".." }
+bot_lang_compile = { package = "fastrsc-bot-lang-compile", path = "../compile", optional = true }
+bot_walker = { package = "fastrsc-bot-walker", path = "../walker" }
+bot_view = { package = "fastrsc-bot-view", path = "../view" }
+bot_inputs = { package = "fastrsc-bot-inputs", path = "../inputs" }
+fastrsc-engine-link = { path = "../../rust/engine-link" }
+# The realm's defs arrive as the lab's defs.ts, a row of JSON a line (data.rs).
+serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip"] }
+# The self-hosted mode's links, and the launcher's sign-in, data folder and control port rules.
+fastrsc-botlink = { path = "../../rust/botlink", features = ["client"], optional = true }
+fastrsc-cli = { path = "../../launcher-rs", optional = true }
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "net", "time", "sync", "io-util", "macros"], optional = true }
+# The walker's module, run with no imports, its memory and each call's time capped; taken only at the SHA-256 asked for.
+wasmtime = { version = "52.0.1", default-features = false, features = ["cranelift", "runtime", "std", "parallel-compilation"], optional = true }
+sha2 = { version = "0.10", optional = true }
+# `bot.heardAt`'s search of the lines heard (heard.rs).
+memchr = { version = "2", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+# The fleet's tests compile the scripts their bots run.
+bot_lang_compile = { package = "fastrsc-bot-lang-compile", path = "../compile" }
+# HostedShownTest's vectors, gzipped (fleet/tests/shown.rs).
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

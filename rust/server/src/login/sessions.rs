@@ -62,7 +62,7 @@ pub fn hosted_memory(
     #[cfg(feature = "host")]
     for s in sessions(world, pre, p) {
         if let Some(session) = pre.session(s)
-            && session.connection.hosted()
+            && session.connection.trusted()
             && let Some(m) = session.connection.hosted_memory()
         {
             return Some(m);
@@ -76,16 +76,30 @@ pub fn hosted_memory(
 /// `p`'s session `s` is its first now: the player is a seat's, its view kept of its NPCs and its zone alone, or a
 /// client's, its view whole.
 pub fn first_session(world: &mut GameWorld, pre: &PreLogin, p: PlayerId, s: u32) {
-    let (hosted, checked, linked) = match pre.session(s) {
-        Some(s) => (s.connection.hosted(), s.connection.views_checked(), s.connection.bot_channel()),
-        None => (false, false, false),
+    let (hosted, trusted, checked, linked) = match pre.session(s) {
+        Some(s) => {
+            (s.connection.hosted(), s.connection.trusted(), s.connection.views_checked(), s.connection.bot_channel())
+        }
+        None => (false, false, false, false),
     };
     let memory = hosted_memory(world, pre, p);
     let player = world.player_mut(p);
     player.hosted = hosted;
-    player.view_npcs_only = hosted && !checked;
+    player.view_npcs_only = trusted && !checked;
     player.linked = linked;
     player.hosted_memory = memory;
+    player.view_out = view_out(hosted && !trusted, player.profile.max_packet_length);
+}
+
+/// Where the view updates of a hosted-family channel's player are made, as its custom client's within that client's
+/// buffer of `limit`, for the update to write as VIEW records (docs/self-hosted-bots.md §3.3, D-hosted-family); none
+/// for any other connection.
+pub fn view_out(family: bool, limit: i32) -> Option<Box<crate::protocol::outbox::Outbox>> {
+    family.then(|| {
+        let mut o = Box::new(crate::protocol::outbox::Outbox::new());
+        o.bound(limit);
+        o
+    })
 }
 
 /// `s`, one of its player's sessions, closed: one attached beside the first is let go of; the first, with others
@@ -125,7 +139,9 @@ pub fn detached(world: &mut GameWorld, pre: &mut PreLogin, p: PlayerId, s: u32) 
             // The first session's view, let go of with it.
             world.release_view(&mut view);
         }
-        None => world.keep_npcs_only_view(p),
+        None if pre.session(next.session).is_none_or(|n| n.connection.trusted()) => world.keep_npcs_only_view(p),
+        // A hosted-family channel was written no view while attached: its VIEW begins empty, as a join's.
+        None => world.reset_view(p),
     }
     first_session(world, pre, p, next.session);
     left(world, pre, p, s);

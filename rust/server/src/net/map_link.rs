@@ -5,7 +5,8 @@
 //! names it may play, each a control ([`MapControl`], §7.8): CONTROL, COMMAND and CONTROLLED.
 //! A deliberate deviation (design §2, D-map-control).
 //!
-//! Its reader is a thread of its own; its writer is its connection's task. What it is sent waits as whole WebSocket
+//! It is read on the I/O threads ([`link_io`]), a frame that waits on the store on a blocking one; its writer is its
+//! connection's task. What it is sent waits as whole WebSocket
 //! frames, a frame of the hub's made once for every link it goes to ([`MapLink::frame`]), in a queue of at most
 //! [`QUEUE_BYTES`]; an offer past it drops what waits and every offer after it until the connection has written the
 //! rest, which then has the hub seed the link afresh, so a slow page costs the hub, the world and the other links
@@ -14,9 +15,10 @@
 use super::bot_watch::{self, BotWatch};
 use super::map_control::{self, MapControl};
 use super::map_links::MapLinks;
-use fastrsc_bot_transport::pipes::{ConnPipe, Inbox};
-use fastrsc_bot_transport::wire::{self, In, Out, ProtocolError, ReadError};
-use fastrsc_bot_transport::{BotTransport, Bucket, Pipe};
+use fastrsc_bot_transport::link_io::{self, Inlet, Read, Reads, Sched, Served};
+use fastrsc_bot_transport::pipes::Feed;
+use fastrsc_bot_transport::wire::{self, Frame, In, Out, ProtocolError, ReadError};
+use fastrsc_bot_transport::{BotTransport, Bucket, Fed};
 use fastrsc_map::chat_line;
 use fastrsc_map::json::{Node, Value};
 use fastrsc_map::map_hub::{self, Sink, Thrown, WatcherId};
@@ -27,7 +29,6 @@ use fastrsc_net::conn::Conn;
 use fastrsc_net::socket::PendingLink;
 use fastrsc_net::ws::{self, Handshake};
 use std::cell::RefCell;
-use std::io::{self, BufReader, Read};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant};
@@ -117,7 +118,11 @@ pub struct MapLink {
     pub id: u32,
     links: Arc<MapLinks>,
     conn: Arc<Conn>,
-    pipe: ConnPipe,
+    feed: Arc<Feed>,
+    sched: Sched,
+    inlet: Inlet,
+    /// Its first frame read, which its HELLO is to be.
+    hello_read: AtomicBool,
     upgrade: Arc<Handshake>,
     pub host: String,
     pub opened: i64,
@@ -200,17 +205,19 @@ thread_local! {
 impl MapLink {
     pub(crate) fn new(links: &Arc<MapLinks>, pending: PendingLink, host: String) -> Arc<MapLink> {
         let upgrade = pending.handshake().clone();
-        let inbox = Arc::new(Inbox::default());
-        let (reads, ends) = (inbox.clone(), inbox.clone());
+        let feed = Arc::new(Feed::default());
+        let (reads, ends) = (feed.clone(), feed.clone());
         let conn = pending.start(Box::new(move |b| reads.push(b)), Box::new(move || ends.end()));
-        let pipe = ConnPipe::new(conn.clone(), inbox, true);
         let opened = nanos();
         let l = Arc::new_cyclic(|me: &Weak<MapLink>| MapLink {
             me: me.clone(),
             id: IDS.fetch_add(1, Ordering::SeqCst) + 1,
             links: links.clone(),
             conn: conn.clone(),
-            pipe,
+            feed,
+            sched: Sched::default(),
+            inlet: Inlet::default(),
+            hello_read: AtomicBool::new(false),
             upgrade,
             host,
             opened,
@@ -254,17 +261,16 @@ impl MapLink {
     /// A link refused before it is read: its ERROR and Close sent as [`MapLink::fail`] sends them, with no reader,
     /// what the page sends let go as it comes, as a reader of a failed link takes it and does nothing with it.
     pub(crate) fn refuse_unread(&self, code: u64, text: &str) {
-        self.pipe.inbox().discard();
+        self.inlet.discard();
+        self.start();
         self.fail(code, text);
         self.lost();
     }
 
+    /// Read from now: its connection hands it what it reads, and the I/O threads read it.
     pub(crate) fn start(&self) {
-        let me = self.me();
-        std::thread::Builder::new()
-            .name(format!("map-link-{}-read", self.id))
-            .spawn(move || me.read_loop())
-            .expect("a map link's reader");
+        let me: Weak<dyn Fed> = self.me.clone();
+        self.feed.attach(me);
     }
 
     pub(crate) fn transport(&self) -> Option<Arc<BotTransport>> {
@@ -435,31 +441,32 @@ impl MapLink {
 
     // ---- the reader ----
 
-    fn read_loop(&self) {
-        match self.read() {
-            Err(ReadEnd::Protocol(e)) => self.fail(e.code, &e.message),
-            Err(ReadEnd::Failed(e)) => self.ended_by(format!("read failed: {e}")),
-            Err(ReadEnd::Ended) | Ok(()) => {}
+    /// One step of the page's stream: whether it reads on. Its last ends the link, as its reader's end did.
+    fn step(&self, r: Read) -> Result<bool, ReadEnd> {
+        match r {
+            Read::Preamble(p) => self.preamble(&p).map(|()| true),
+            Read::Short => {
+                self.ended_by("closed by the page before its preamble".into());
+                Err(ReadEnd::Ended)
+            }
+            Read::Frame(f) if !self.hello_read.swap(true, Ordering::SeqCst) => self.hello(&f).map(|()| true),
+            Read::Frame(f) => {
+                self.last_read.store(nanos(), Ordering::SeqCst);
+                self.frame(&f).map(|()| true)
+            }
+            Read::End if self.hello_read.load(Ordering::SeqCst) => {
+                self.ended_by("closed by the page".into());
+                Err(ReadEnd::Ended)
+            }
+            Read::End => {
+                self.ended_by("closed by the page before its HELLO".into());
+                Err(ReadEnd::Ended)
+            }
+            Read::Broken(e) => Err(e.into()),
         }
-        self.lost();
     }
 
-    fn read(&self) -> Result<(), ReadEnd> {
-        let mut input = BufReader::with_capacity(8 * 1024, Counted(self));
-        let mut preamble = [0u8; 5];
-        let mut got = 0;
-        while got < 5 {
-            match input.read(&mut preamble[got..]) {
-                Ok(0) => break,
-                Ok(n) => got += n,
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
-                Err(e) => return Err(ReadEnd::Failed(format!("java.io.IOException: {e}"))),
-            }
-        }
-        if got < 5 {
-            self.ended_by("closed by the page before its preamble".into());
-            return Err(ReadEnd::Ended);
-        }
+    fn preamble(&self, preamble: &[u8; 5]) -> Result<(), ReadEnd> {
         if preamble[..4] != wire::PREAMBLE[..4] {
             return Err(ProtocolError::new(wire::BAD_PREAMBLE, "not a bot transport link").into());
         }
@@ -470,10 +477,11 @@ impl MapLink {
             )
             .into());
         }
-        let Some(hello) = wire::read(&mut input, MAX_FRAME)? else {
-            self.ended_by("closed by the page before its HELLO".into());
-            return Err(ReadEnd::Ended);
-        };
+        Ok(())
+    }
+
+    /// The page's first frame, its HELLO: its token verified, which may wait on the store.
+    fn hello(&self, hello: &Frame) -> Result<(), ReadEnd> {
         if hello.data() || hello.kind() != wire::HELLO {
             return Err(ProtocolError::new(wire::PROTOCOL_ERROR, "HELLO first").into());
         }
@@ -487,12 +495,12 @@ impl MapLink {
         *lock(&self.token) = Some(t.clone());
         self.refuse(&t)?;
         self.welcome();
-        loop {
-            let Some(f) = wire::read(&mut input, MAX_FRAME)? else {
-                self.ended_by("closed by the page".into());
-                return Err(ReadEnd::Ended);
-            };
-            self.last_read.store(nanos(), Ordering::SeqCst);
+        Ok(())
+    }
+
+    /// One frame of a welcomed page's.
+    fn frame(&self, f: &Frame) -> Result<(), ReadEnd> {
+        {
             if f.data() {
                 return Err(ProtocolError::new(wire::PROTOCOL_ERROR, "DATA on a map link").into());
             }
@@ -555,6 +563,7 @@ impl MapLink {
                 }
             }
         }
+        Ok(())
     }
 
     /// Ends the link when its session's news came as `t` was verified ([`MapLinks::refusal`]).
@@ -917,10 +926,7 @@ impl MapLink {
             s.seeding = true;
         }
         let me = self.me();
-        std::thread::Builder::new()
-            .name(format!("map-link-{}-seed", self.id))
-            .spawn(move || me.seed())
-            .expect("a map link's seed");
+        link_io::blocking(move || me.seed());
     }
 
     /// The link seeded afresh: the streams the drop broke ended, its world's hello and seed, its owner taps' streams,
@@ -1016,7 +1022,8 @@ impl MapLink {
 
     fn end(&self) {
         self.dead.store(true, Ordering::SeqCst);
-        self.pipe.close();
+        self.conn.abort();
+        self.feed.end();
     }
 
     /// The link's session ended (§7.2): its controls ended, CONTROLLED 2, 2, a session the map started that no other
@@ -1085,18 +1092,63 @@ impl Sink for MapLink {
     }
 }
 
-/// The link's bytes as its reader takes them, counted as the transport's read.
-struct Counted<'a>(&'a MapLink);
+impl Served for MapLink {
+    fn sched(&self) -> &Sched {
+        &self.sched
+    }
 
-impl Read for Counted<'_> {
-    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let n = self.0.pipe.read(buf)?;
-        if n > 0
-            && let Some(t) = self.0.transport()
-        {
-            t.count_read(n as u64);
+    fn serve(self: Arc<Self>) {
+        Inlet::pump(&self, MAX_FRAME);
+    }
+}
+
+impl Reads for MapLink {
+    fn inlet(&self) -> &Inlet {
+        &self.inlet
+    }
+
+    fn read(&self, r: Read) -> bool {
+        match self.step(r) {
+            Ok(true) => true,
+            ended => {
+                match ended {
+                    Err(ReadEnd::Protocol(e)) => self.fail(e.code, &e.message),
+                    Err(ReadEnd::Failed(e)) => self.ended_by(format!("read failed: {e}")),
+                    Err(ReadEnd::Ended) | Ok(_) => {}
+                }
+                self.lost();
+                false
+            }
         }
-        Ok(n)
+    }
+
+    /// HELLO and TOKEN verify a token, whose key may be asked of the store.
+    fn blocks(&self, f: &Frame) -> bool {
+        !self.hello_read.load(Ordering::SeqCst) || !f.data() && f.kind() == TOKEN
+    }
+}
+
+/// The link's bytes as its connection reads them, counted as the transport's read.
+impl Fed for MapLink {
+    fn input(&self, b: &[u8]) -> bool {
+        if let Some(t) = self.transport() {
+            t.count_read(b.len() as u64);
+        }
+        let reads_on = self.inlet.push(b);
+        link_io::schedule(&self.me());
+        reads_on
+    }
+
+    fn input_ended(&self) {
+        self.inlet.end();
+        link_io::schedule(&self.me());
+    }
+
+    /// Its connection tells it of a drain itself ([`MapLink::new`]).
+    fn drained(&self) {}
+
+    fn idle(&self) -> bool {
+        self.inlet.idle()
     }
 }
 

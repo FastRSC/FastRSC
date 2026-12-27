@@ -188,7 +188,7 @@ class BotLinkCrossingTest {
     }
 
     @Test
-    void data_on_an_open_channel_is_read() {
+    void data_on_an_open_channel_is_read() throws Exception {
         BotLink a = link();
         BotChannel c = open(a, 3);
         assertTrue(c.received(a, 3, new byte[] {0, 1, 67}));
@@ -196,11 +196,11 @@ class BotLinkCrossingTest {
     }
 
     @Test
-    void data_crossing_a_reattach_to_another_link_is_dropped_on_the_old_one() {
+    void data_crossing_a_reattach_to_another_link_is_dropped_on_the_old_one() throws Exception {
         BotLink a = link();
         BotLink b = link();
         BotChannel c = open(a, 3);
-        assertTrue(c.tryReattach(b, 7, new byte[32], fastrsc.server.protocol.ClientProfile.Family.CUSTOM));
+        assertTrue(c.tryReattach(b, 7, new byte[32], fastrsc.server.protocol.ClientProfile.Family.CUSTOM, false, 0));
         assertFalse(a.has(3), "gone from the old link");
         assertTrue(c.received(a, 3, new byte[] {0, 1, 67}), "the old link's reader looked it up first: dropped, not an error");
         assertEquals(0, reads());
@@ -213,7 +213,7 @@ class BotLinkCrossingTest {
     }
 
     @Test
-    void data_crossing_a_server_close_is_dropped() {
+    void data_crossing_a_server_close_is_dropped() throws Exception {
         BotLink a = link();
         BotChannel c = open(a, 3);
         c.close();
@@ -273,7 +273,7 @@ class BotLinkCrossingTest {
     }
 
     @Test
-    void data_before_the_login_is_answered_is_not_open() {
+    void data_before_the_login_is_answered_is_not_open() throws Exception {
         BotLink a = link();
         BotChannel c = new BotChannel(world, 5, a, 5, "bot", new byte[32], 10010);
         a.put(5, c);

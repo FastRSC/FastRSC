@@ -41,12 +41,20 @@ public sealed interface Rec {
 
     /**
      * A connection accepted; one from {@link #ENGINE} is no socket's but a link to the world as the hosted engine's
-     * ({@code engineOpen}), its bytes the link's frames.
+     * ({@code engineOpen}), its bytes the link's frames; one from {@link #LINK} a launcher link in memory
+     * ({@code linkOpen}), its bytes the launcher link's frames, unbatched and plain (bot-transport §6.5).
      */
     record ConnOpen(int conn, int clientPort, long tick, boolean inTick) implements Rec {
 
         /** The client port of a hosted engine's link, which no socket has. */
         public static final int ENGINE = 0;
+        /** The client port of a launcher link in memory, which no socket has. */
+        public static final int LINK = 1;
+
+        /** Whether it is a link the target carries in memory, no socket. */
+        public boolean memory() {
+            return clientPort == ENGINE || clientPort == LINK;
+        }
 
         public RecordType type() {
             return RecordType.CONN_OPEN;

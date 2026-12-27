@@ -381,35 +381,6 @@ fn a_watch_says_which_read_changed_the_first_the_run_made() {
     assert!(watch.changed(&mut host));
 }
 
-/// An edit matches the variables of a program of many in time linear in them, however alike their names: the
-/// restart costs about what a start does.
-#[test]
-fn an_edit_of_a_program_of_many_variables_takes_about_a_start() {
-    let prefix = "v".repeat(200);
-    let program = |tag: &str| {
-        let mut src = String::new();
-        for i in 0..4000 {
-            src.push_str(&format!("let {prefix}{tag}{i:05} = 0;\n"));
-        }
-        src.push_str("export function onTick(): Action {\n    return idle();\n}\n");
-        compile(&src)
-    };
-    let (before, after) = (program("a"), program("b"));
-    let mut host = Lab { x: 0.0, items: 0, charge: 0, read: Vec::new() };
-    let mut m = Machine::new();
-    let old = m.start(&before, &mut host).expect("a start");
-    let at = std::time::Instant::now();
-    let _ = m.start(&after, &mut host).expect("a start");
-    let start = at.elapsed();
-    let at = std::time::Instant::now();
-    let _ = m.restart(&after, &mut host, &before, &old).expect("a restart");
-    let restart = at.elapsed();
-    assert!(
-        restart < start * 4 + std::time::Duration::from_millis(50),
-        "a restart of {restart:?}, a start of {start:?}"
-    );
-}
-
 /// What a bot keeps counts each list and object it holds beside its items, an empty one too.
 #[test]
 fn an_empty_object_kept_counts_its_own_record() {

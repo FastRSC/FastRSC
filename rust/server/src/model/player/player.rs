@@ -89,7 +89,7 @@ pub type UsernameChange = Rc<dyn Fn(&mut GameWorld) -> Result<(), Fault>>;
 pub struct Attached {
     pub session: u32,
     pub out: Outbox,
-    pub view: Option<PlayerView>,
+    pub view: Option<Box<PlayerView>>,
 }
 
 pub struct Player {
@@ -224,6 +224,10 @@ pub struct Player {
     /// A hosted bot whose views are not checked: its view keeps its NPCs and its zone alone, what content reads of it
     /// (the cannon's targets, the zone change); its engine makes the rest from the world's feed. D-hosted-engine.
     pub view_npcs_only: bool,
+    /// A hosted-family channel's player's view updates, its custom client's frames within that client's buffer, which
+    /// the update writes to the seat as VIEW records ([`crate::protocol::hosted_view`]); none for any other session.
+    /// D-hosted-family.
+    pub view_out: Option<Box<Outbox>>,
     /// A hosted bot's memory, its seat's, which its saves take and write with it (docs/hosted-engine.md §10); none for
     /// any other session. D-hosted-engine.
     pub hosted_memory: Option<std::sync::Arc<dyn crate::persist::hosted_memory::Source>>,
@@ -295,14 +299,21 @@ pub struct Player {
     pub ignores: Ignores,
     /// `ignoreListFormerNames`: each ignored hash's former name's hash, kept when the hash is unignored.
     pub ignore_former_hashes: BTreeMap<i64, i64>,
+    /// The name's socials as the bus orders the changes to them, which its saves store, on a world whose bus keeps its
+    /// messages; none on another, or once the bus lost changes this world had yet to read.
+    /// A deliberate deviation (design §2, D-socials-every-realm).
+    pub ordered: Option<Box<crate::social::Ordered>>,
+    /// This session's number on its world, which its changes to its socials carry.
+    pub socials_session: i64,
     /// `getFormerName`: "" for an account never renamed.
     pub former_name: String,
     /// `privateMessageQueue`: at most two, one delivered a tick (Player.java:2364-2368).
     pub private_messages: VecDeque<PrivateMessage>,
     /// The friends this session's client holds, by hash, as `friends::shown_friends` keeps them.
     pub shown_friends: Option<BTreeSet<i64>>,
-    /// The ignores it holds, by hash; both none until it is sent its first list, neither past its profile's limit.
-    pub shown_ignores: Option<BTreeSet<i64>>,
+    /// The ignores it holds, by hash, a hash at least once; both none until it is sent its first list, neither past
+    /// its profile's limit.
+    pub shown_ignores: Option<Vec<i64>>,
 
     pub logged_in: bool,
     /// The client's version: the profile's at login, which `::setversion` may change (RegularPlayer.java:1293).
@@ -508,7 +519,7 @@ pub struct Player {
     pub profile: Rc<ClientProfile>,
     /// What the client has been told is around it: its first session's, which content reads. Another session that
     /// becomes the first brings its own ([`Player::attached`]).
-    pub view: PlayerView,
+    pub view: Box<PlayerView>,
     /// What its first session is sent, written by the game thread and taken by the flush.
     pub out: Outbox,
     /// `Player.incomingPackets`: the packets read since the player's last turn, handled in its next
@@ -653,6 +664,7 @@ impl Player {
             hosted: false,
             view_checked: false,
             view_npcs_only: false,
+            view_out: None,
             hosted_memory: None,
             sleep_picture: None,
             attached: Vec::new(),
@@ -687,6 +699,8 @@ impl Player {
             friend_former_names: BTreeMap::new(),
             ignores: Ignores::new(),
             ignore_former_hashes: BTreeMap::new(),
+            ordered: None,
+            socials_session: 0,
             former_name: String::new(),
             private_messages: VecDeque::new(),
             shown_friends: None,

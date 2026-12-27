@@ -8,7 +8,21 @@ pub fn current(headless: bool) -> String {
 }
 
 pub fn of(os_name: &str, host: Option<&str>, headless: bool) -> String {
-    let label = format!("{} launcher{}", system(os_name), if headless { " (headless)" } else { "" });
+    on(format!("{} launcher{}", system(os_name), if headless { " (headless)" } else { "" }), host)
+}
+
+/// The label of a session the bot engine signs in itself (docs/self-hosted-bots.md §8.2): `<system> bot engine on
+/// <host>`.
+pub fn engine() -> String {
+    engine_of(&crate::platform::os_name(), crate::platform::host_name().as_deref())
+}
+
+pub fn engine_of(os_name: &str, host: Option<&str>) -> String {
+    on(format!("{} bot engine", system(os_name)), host)
+}
+
+/// `label` on the host, as much of its name as fits.
+fn on(label: String, host: Option<&str>) -> String {
     let max = MAX as i64 - format!("{} on ", label).encode_utf16().count() as i64;
     match clean(host, max) {
         Some(n) => format!("{} on {}", label, n),

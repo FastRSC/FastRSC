@@ -198,22 +198,27 @@ impl Connection for Adapter {
         })
     }
     fn hosted(&self) -> bool {
+        self.1.is_some() || self.0.hosted()
+    }
+    fn trusted(&self) -> bool {
         self.1.is_some()
     }
     fn views_checked(&self) -> bool {
         self.1.as_ref().is_some_and(|s| s.views_checked())
     }
     fn interests(&self) -> i32 {
-        self.1.as_ref().map_or(0, |s| s.interests())
+        self.1.as_ref().map_or_else(|| if self.0.hosted() { self.0.interests() } else { 0 }, |s| s.interests())
     }
     fn closing_for(&self, code: i32) {
-        if let Some(s) = &self.1 {
-            s.closing_for(code);
+        match &self.1 {
+            Some(s) => s.closing_for(code),
+            None => self.0.closing_for(code),
         }
     }
     fn closes_with(&self, code: Arc<std::sync::atomic::AtomicI32>) {
-        if let Some(s) = &self.1 {
-            s.closes_with(code);
+        match &self.1 {
+            Some(s) => s.closes_with(code),
+            None => self.0.closes_with(code),
         }
     }
     fn hosted_memory(&self) -> Option<Arc<dyn crate::persist::hosted_memory::Source>> {
@@ -460,6 +465,15 @@ pub type HostedOwners =
 /// hosted bot speaks the custom client's protocol on every realm (D-hosted-engine).
 const HOSTED_CLIENT_VERSION: i32 = 10009;
 
+/// The custom client's version a hosted seat logs in at: the world's own `version`, where that is a custom client's.
+fn hosted_client_version(version: i32) -> i32 {
+    if crate::protocol::client_profile::Family::of(version) == Some(crate::protocol::client_profile::Family::Custom) {
+        version
+    } else {
+        HOSTED_CLIENT_VERSION
+    }
+}
+
 /// What the hosted engine's links ask of a world off the game thread (`EngineWorld.Hooks`, GameServer's).
 struct EngineHooks {
     inbox: Arc<Inbox<Item>>,
@@ -467,11 +481,16 @@ struct EngineHooks {
     limits: Vec<u8>,
     log: Arc<ServerLog>,
     image: Arc<fastrsc_world::WorldImage>,
+    idle_ms: i64,
 }
 
 impl engine_world::Hooks for EngineHooks {
     fn client_version(&self) -> i32 {
         self.client_version
+    }
+
+    fn idle_ms(&self) -> i64 {
+        self.idle_ms
     }
 
     fn limits(&self) -> Vec<u8> {
@@ -544,20 +563,14 @@ fn engine_links(
     if let Some(hub) = &boot.engine_hub {
         hub(&links, line.clone());
     }
-    let version = b.config.game.client_version;
-    let client_version = if crate::protocol::client_profile::Family::of(version)
-        == Some(crate::protocol::client_profile::Family::Custom)
-    {
-        version
-    } else {
-        HOSTED_CLIENT_VERSION
-    };
+    let client_version = hosted_client_version(b.config.game.client_version);
     let hooks = EngineHooks {
         inbox: inbox.clone(),
         client_version,
         limits: b.limits.clone(),
         log: log.clone(),
         image: b.image.clone(),
+        idle_ms: i64::from(b.config.game.idle_timer),
     };
     let ordinals = transport.clone();
     let world = links.attach(
@@ -1293,6 +1306,8 @@ impl WorldThread {
                 inbox: inbox.clone(),
                 log: boot.log.clone(),
                 client_version: b.config.game.client_version,
+                hosted_client_version: hosted_client_version(b.config.game.client_version),
+                idle_ms: b.config.game.idle_timer,
                 config_frame: b.config_frame.clone(),
                 map_limits: b.limits.clone(),
                 tls: tls.clone(),
@@ -1308,6 +1323,10 @@ impl WorldThread {
         let web_socket_port = (b.config.game.want_feature_websockets && b.bot_transport.upstream_web_socket)
             .then(|| listen_web_socket(&transport, &b.config, &b.host, tls.clone(), &boot.log, &tls_slot))
             .flatten();
+        if let (Some(bots), Some((links, _, _))) = (&bot_links, &engine_links) {
+            // One order for a world's slots: its held hosted-family OPENs wait with the hub's bots.
+            bots.world.share_slots(links.slots().clone());
+        }
         if let Some(bots) = &bot_links {
             let opened = bots.listen_endpoint(&b.bot_transport, &b.host, tls.is_some(), &boot.log).and_then(|()| {
                 let engine = engine_links.as_ref().map(|(links, _, _)| links);
@@ -1385,6 +1404,11 @@ impl WorldThread {
     /// a bot transport.
     pub fn map_links(&self) -> Option<&Arc<crate::net::map_links::MapLinks>> {
         self.bot_links.as_ref().map(|b| &b.maps)
+    }
+
+    /// The world's bot transport; none unless `fastrsc_websocket`.
+    pub fn bot_transport(&self) -> Option<&Arc<fastrsc_bot_transport::BotTransport>> {
+        self.bot_links.as_ref().map(|b| &b.transport)
     }
 
     /// The world's own WebSocket port; none when it serves none.

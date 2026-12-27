@@ -81,6 +81,10 @@ final class MapStarted implements BotChannel.Carrier {
         world.hooks.onGameThread(() -> owner.closed(this));
     }
 
+    /** Never: a map's session is not of the hosted family. */
+    @Override
+    public void held(BotTransport.World w, int id) {}
+
     @Override
     public void opened(BotTransport.World w, int id, int status, int code, int retryAfterMs) {
         boolean ok = status == BotWire.OK;

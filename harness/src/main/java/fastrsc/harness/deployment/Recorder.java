@@ -278,6 +278,58 @@ public final class Recorder implements AutoCloseable {
     }
 
     /**
+     * A launcher link to world {@code number}'s JVM, which the world carries in memory (bot-transport §6.5): what is
+     * written on it, preamble and HELLO first, reaches the world at the next {@link #step}, as a socket's bytes do.
+     */
+    public Conn link(int number) throws IOException {
+        WorldState w = world(number);
+        int ordinal = w.target.linkOpen();
+        TargetServer t = w.target;
+        Conn c = new Conn(w, ordinal, Rec.ConnOpen.LINK, new Io() {
+            private byte[] got = new byte[0];
+            private int at;
+
+            public void write(byte[] b) {
+                t.linkWrite(ordinal, b);
+            }
+
+            public int read(byte[] buf, int max, int waitMs) {
+                if (at == got.length) {
+                    byte[] more = t.linkRead(ordinal);
+                    if (more == null) {
+                        return -1;
+                    }
+                    got = more;
+                    at = 0;
+                }
+                int n = Math.min(max, got.length - at);
+                System.arraycopy(got, at, buf, 0, n);
+                at += n;
+                return n;
+            }
+
+            public void close() {
+                t.linkClose(ordinal);
+            }
+        });
+        w.conns.put(ordinal, c);
+        w.emit(new Rec.ConnOpen(ordinal, Rec.ConnOpen.LINK, tick, false));
+        return c;
+    }
+
+    /**
+     * A host call {@code linkToken(username, token)}: {@code token} kept as a launcher's session token of
+     * {@code username}'s user, recorded for the replay to make again.
+     */
+    public void linkToken(int number, String username, String token) throws IOException {
+        WorldState w = world(number);
+        if (!w.target.linkToken(username, token)) {
+            throw new IOException("world " + number + " has no account " + username);
+        }
+        w.emit(new Rec.Host("linkToken", List.of(username, token), tick, false, Thread.currentThread().getName()));
+    }
+
+    /**
      * A host call {@code hostedToken(username, token)}: {@code token} kept as a hosted bot's token for {@code username}'s
      * character on world {@code number}, recorded for the replay to make again.
      */
@@ -339,7 +391,7 @@ public final class Recorder implements AutoCloseable {
             for (Conn c : w.conns.values()) {
                 if (c.written > c.delivered) {
                     w.emit(new Rec.Deliver(c.ordinal, k, c.written));
-                    if (c.engine()) {
+                    if (c.memory()) {
                         c.io.write(c.pending.toByteArray());
                         c.pending.reset();
                     } else {
@@ -351,7 +403,7 @@ public final class Recorder implements AutoCloseable {
             for (Conn c : w.conns.values()) {
                 if (c.clientClosed && !c.closeNoted) {
                     w.emit(new Rec.ClientClose(c.ordinal, k));
-                    if (c.engine()) {
+                    if (c.memory()) {
                         c.io.close();
                     } else {
                         w.target.closedOn(c.clientPort);
@@ -376,7 +428,8 @@ public final class Recorder implements AutoCloseable {
                 if (c.clientClosed || c.serverClosed) {
                     continue;
                 }
-                long[] f = c.engine() ? w.target.engineFences(c.ordinal) : w.target.fences(c.clientPort);
+                long[] f = c.clientPort == Rec.ConnOpen.LINK ? w.target.linkFences(c.ordinal)
+                        : c.memory() ? w.target.engineFences(c.ordinal) : w.target.fences(c.clientPort);
                 long pre = Math.max(0, f[0]);
                 long end = Math.max(0, f[1]);
                 c.readTo(end, READ_TIMEOUT_MS);
@@ -438,7 +491,7 @@ public final class Recorder implements AutoCloseable {
     public void close() {
         for (WorldState w : worlds) {
             for (Conn c : w.conns.values()) {
-                if (c.engine()) {
+                if (c.memory()) {
                     continue;
                 }
                 try {
@@ -480,9 +533,9 @@ public final class Recorder implements AutoCloseable {
             this.io = io;
         }
 
-        /** Whether this is a hosted engine's link: written at the next step, read as the world writes. */
-        boolean engine() {
-            return clientPort == Rec.ConnOpen.ENGINE;
+        /** Whether this is a link in memory, a hosted engine's or a launcher's: written at the next step, read as the world writes. */
+        boolean memory() {
+            return clientPort == Rec.ConnOpen.ENGINE || clientPort == Rec.ConnOpen.LINK;
         }
 
         public int world() {
@@ -499,7 +552,7 @@ public final class Recorder implements AutoCloseable {
                 throw new IllegalStateException("conn #" + ordinal + " of world " + world() + " is closed");
             }
             world.emit(new Rec.In(ordinal, received.size(), bytes.clone()));
-            if (engine()) {
+            if (memory()) {
                 pending.writeBytes(bytes);
             } else {
                 io.write(bytes);
@@ -528,7 +581,7 @@ public final class Recorder implements AutoCloseable {
             if (!clientClosed) {
                 emitTo(received.size());
                 clientClosed = true;
-                if (!engine()) {
+                if (!memory()) {
                     io.close();
                 }
             }
@@ -543,12 +596,12 @@ public final class Recorder implements AutoCloseable {
                     throw new IOException("conn #" + ordinal + " of world " + world() + ": " + received.size() + " of " + n
                             + " bytes within " + timeoutMs + " ms");
                 }
-                int r = io.read(buf, engine() ? buf.length : (int) Math.min(buf.length, n - received.size()), (int) Math.max(1, left));
+                int r = io.read(buf, memory() ? buf.length : (int) Math.min(buf.length, n - received.size()), (int) Math.max(1, left));
                 if (r < 0) {
                     eof = true;
                 } else if (r > 0) {
                     received.write(buf, 0, r);
-                } else if (engine()) {
+                } else if (memory()) {
                     // What the world wrote is all there: there is nothing to wait for.
                     throw new IOException("conn #" + ordinal + " of world " + world() + ": " + received.size() + " of " + n + " bytes");
                 }

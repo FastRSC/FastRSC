@@ -99,18 +99,7 @@ pub fn read_string(p: &Path) -> io::Result<String> {
     String::from_utf8(std::fs::read(p)?).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "Input length = 1"))
 }
 
-/// Eight bytes from the system's random source.
-pub fn random_u64() -> u64 {
-    let mut b = [0u8; 8];
-    random_bytes(&mut b);
-    u64::from_le_bytes(b)
-}
-
-#[allow(deprecated)]
-pub fn random_bytes(b: &mut [u8]) {
-    use rustls::crypto::ring::default_provider;
-    default_provider().secure_random.fill(b).expect("the system's random source");
-}
+pub use fastrsc_botlink::client::{random_bytes, random_u64};
 
 /// An I/O error's message as Java's `IOException.getMessage` gives it for a file: the path, or the path and why.
 pub fn message(e: &io::Error, p: &Path) -> String {

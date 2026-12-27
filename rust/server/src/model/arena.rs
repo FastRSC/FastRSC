@@ -32,10 +32,12 @@ impl Slot {
     }
 }
 
+/// Its object boxed: the entries stay small, so a handle's test reads the entry alone, not a line of a large object
+/// that the caller may not read.
 struct Entry<T> {
     generation: u32,
     holds: u32,
-    value: Option<T>,
+    value: Option<Box<T>>,
 }
 
 pub struct Arena<T> {
@@ -61,11 +63,11 @@ impl<T> Arena<T> {
                 let e = &mut self.entries[index as usize];
                 e.generation += 1;
                 e.holds = 0;
-                e.value = Some(value);
+                e.value = Some(Box::new(value));
                 Slot { index, generation: e.generation }
             }
             None => {
-                self.entries.push(Entry { generation: 0, holds: 0, value: Some(value) });
+                self.entries.push(Entry { generation: 0, holds: 0, value: Some(Box::new(value)) });
                 Slot { index: self.entries.len() as u32 - 1, generation: 0 }
             }
         };
@@ -83,7 +85,7 @@ impl<T> Arena<T> {
     }
 
     pub fn try_get(&self, s: Slot) -> Option<&T> {
-        self.entry(s).and_then(|e| e.value.as_ref())
+        self.entry(s).and_then(|e| e.value.as_deref())
     }
 
     pub fn get(&self, s: Slot) -> &T {
@@ -94,7 +96,7 @@ impl<T> Arena<T> {
         self.entries
             .get_mut(s.index as usize)
             .filter(|e| e.generation == s.generation)
-            .and_then(|e| e.value.as_mut())
+            .and_then(|e| e.value.as_deref_mut())
             .unwrap_or_else(|| panic!("{s:?} was taken back: its holder did not hold it"))
     }
 
@@ -104,7 +106,8 @@ impl<T> Arena<T> {
         assert!(self.has(a) && self.has(b), "{a:?} or {b:?} was taken back: its holder did not hold it");
         let (lo, hi) = if a.index < b.index { (a.index, b.index) } else { (b.index, a.index) };
         let (left, right) = self.entries.split_at_mut(hi as usize);
-        let (x, y) = (left[lo as usize].value.as_mut().expect("checked"), right[0].value.as_mut().expect("checked"));
+        let (x, y) =
+            (left[lo as usize].value.as_deref_mut().expect("checked"), right[0].value.as_deref_mut().expect("checked"));
         if a.index < b.index { (x, y) } else { (y, x) }
     }
 

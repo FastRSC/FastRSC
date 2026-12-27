@@ -122,6 +122,7 @@ class EngineWireTest {
         int a = player(t, 3, "alice", ALICE, 120, 648, 2, FeedTick.NEW, 5);
         t.player[a + FeedTick.P_IRON_MAN] = 1;
         t.player[a + FeedTick.P_PARTY] = 1;
+        t.player[a + FeedTick.P_LOOK_BYTES] = 40;
         says(t, a, 0, -1, "hi");
         player(t, 7, "bob", BOB, 122, 650, 4, FeedTick.NEW | FeedTick.IN_COMBAT, 6);
         int n = npc(t, 0, 11, 130, 640, 1, FeedTick.NEW, 3);
@@ -137,17 +138,21 @@ class EngineWireTest {
         assertEquals(false, w.hasDelta());
         check("world-snapshot", snapshot(w));
 
-        // Tick 11: alice stepped east, bob took 3 damage and joined her party, sharing its loot, NPC 0 fights and took 2,
-        // item 2 taken, item 3 a pile its killer sees and no one else ever.
+        // Tick 11: alice stepped east, bob took 3 damage and joined her party, sharing its loot, NPC 0 fights bob, took 2
+        // and is shot at by him, item 2 taken, item 3 a pile its killer sees and no one else ever.
         t = sample(11, false);
         a = player(t, 3, "alice", ALICE, 121, 648, 2, FeedTick.MOVED, 9);
         t.player[a + FeedTick.P_IRON_MAN] = 1;
         t.player[a + FeedTick.P_PARTY] = 1;
+        t.player[a + FeedTick.P_LOOK_BYTES] = 40;
         int b = player(t, 7, "bob", BOB, 122, 650, 4, FeedTick.IN_COMBAT | FeedTick.SHARES_LOOT, 6);
         t.player[b + FeedTick.P_PARTY] = 1;
         t.player[b + FeedTick.P_DAMAGE] = 3;
+        t.player[b + FeedTick.P_OPPONENT] = 1 << 1 | 1;
         n = npc(t, 0, 11, 130, 640, 8, FeedTick.IN_COMBAT, 3);
         t.npc[n + FeedTick.N_DAMAGE] = 2;
+        t.npc[n + FeedTick.N_OPPONENT] = 8 << 1;
+        t.projectile(2, 7, 0, 5);
         t.itemGone(2);
         item(t, 3, 30, 124, 650, 1, BOB, ALICE, BOB, 1_007_040, Long.MAX_VALUE, true);
         w.sample(t);
@@ -161,6 +166,7 @@ class EngineWireTest {
         a = player(t, 3, "alice", ALICE, 121, 648, 2, FeedTick.HIDDEN, 9);
         t.player[a + FeedTick.P_IRON_MAN] = 1;
         t.player[a + FeedTick.P_PARTY] = 1;
+        t.player[a + FeedTick.P_LOOK_BYTES] = 40;
         t.playerGone(7);
         int c = player(t, 9, "carol", CAROL, 140, 660, 0, FeedTick.NEW | FeedTick.TELEPORTING | FeedTick.LOGGED_OUT, 12);
         says(t, c, FeedTick.LINE_MUTED | FeedTick.LINE_PLUGIN | FeedTick.LINE_TO_NPC, 0, "Can I come?");
@@ -178,6 +184,7 @@ class EngineWireTest {
         a = player(t, 3, "alice", ALICE, 122, 648, 2, FeedTick.HIDDEN, 10);
         t.player[a + FeedTick.P_IRON_MAN] = 1;
         t.player[a + FeedTick.P_PARTY] = 1;
+        t.player[a + FeedTick.P_LOOK_BYTES] = 40;
         player(t, 9, "carol", CAROL, 140, 660, 0, FeedTick.TELEPORTING | FeedTick.LOGGED_OUT, 12);
         npc(t, 0, 11, 130, 640, 9, FeedTick.IN_COMBAT | FeedTick.TELEPORTING, 3);
         item(t, 3, 30, 124, 650, 1, BOB, ALICE, BOB, 1_007_040, Long.MAX_VALUE, true);
@@ -225,16 +232,16 @@ class EngineWireTest {
             public void log(String line) {}
         });
         java.util.List<byte[]> bodies = new java.util.ArrayList<>();
-        EngineFrames.Reader reader = new EngineFrames.Reader();
-        fastrsc.server.net.EngineLink link = hub.open(new fastrsc.server.net.EngineLink.Peer() {
-            public void write(byte[] frame) {
-                reader.feed(frame, 0, frame.length, f -> bodies.add(f.body()));
+        fastrsc.server.net.HostedWire.EngineEnd engine = new fastrsc.server.net.HostedWire.EngineEnd();
+        fastrsc.server.net.EngineLink link = hub.open(fastrsc.server.net.HostedWire.Trusted.grant(), new fastrsc.server.net.EngineLink.Peer() {
+            public void write(byte[] bytes) {
+                engine.feed(bytes, 0, bytes.length, f -> bodies.add(f.body()));
             }
 
             public void close() {}
         }, -1, -1);
         assertEquals(false, world.served());
-        byte[] hello = EngineFrames.frame(EngineFrames.HELLO, new EngineFrames.Out().u16(EngineFrames.PROTOCOL).toByteArray());
+        byte[] hello = engine.write(EngineFrames.frame(EngineFrames.HELLO, new EngineFrames.Out().u16(EngineFrames.PROTOCOL).toByteArray()));
         link.feed(hello, 0, hello.length);
         assertEquals(true, world.served());
         assertEquals(true, world.wantsSnapshot());
@@ -264,8 +271,8 @@ class EngineWireTest {
         world.tickEnd(5, w);
         assertEquals(EngineWire.DELTA, worldKind(bodies.getLast()));
 
-        byte[] ask = EngineFrames.frame(EngineFrames.COMMANDS,
-                new EngineFrames.Out().u16(3).u32(1).u32(1).u8(EngineFrames.SNAPSHOT).u32(0).u16(0).toByteArray());
+        byte[] ask = engine.write(EngineFrames.frame(EngineFrames.COMMANDS,
+                new EngineFrames.Out().u16(3).u32(1).u32(1).u8(EngineFrames.SNAPSHOT).u32(0).u16(0).toByteArray()));
         link.feed(ask, 0, ask.length);
         assertEquals(true, world.wantsSnapshot());
         t = sample(6, false);

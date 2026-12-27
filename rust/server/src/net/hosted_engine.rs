@@ -45,4 +45,10 @@ pub trait TickHooks {
     /// The memory of the hosted bot of `seat`, its player in the world, as kept: to `done`, on the game thread, none
     /// where it could not be read.
     fn load_memory(&mut self, seat: u32, done: Box<dyn FnOnce(Option<Loaded>) + Send>);
+
+    /// The slots of the world a login may take now: those its players and the joins held for it leave. A host with no
+    /// limit takes any.
+    fn free_slots(&mut self) -> i64 {
+        i64::MAX
+    }
 }

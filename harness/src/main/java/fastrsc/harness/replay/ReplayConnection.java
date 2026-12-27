@@ -29,18 +29,18 @@ final class ReplayConnection implements Closeable {
     final int conn;
     private final Pipe pipe;
     private final int localPort;
-    private final boolean engine;
+    private final boolean memory;
     private final StreamWindow read = new StreamWindow(1 << 12);
     private final byte[] buf = new byte[1 << 16];
     private long written;
     private boolean eof;
     private boolean closed;
 
-    private ReplayConnection(int conn, Pipe pipe, int localPort, boolean engine) {
+    private ReplayConnection(int conn, Pipe pipe, int localPort, boolean memory) {
         this.conn = conn;
         this.pipe = pipe;
         this.localPort = localPort;
-        this.engine = engine;
+        this.memory = memory;
     }
 
     /** A plain TCP socket to the target's game port, connected now. */
@@ -76,17 +76,32 @@ final class ReplayConnection implements Closeable {
      * is there by the end of the call that wrote it, so a read waits for nothing.
      */
     static ReplayConnection engine(int conn, TargetServer target, int ordinal) {
+        return memory(conn, ordinal, b -> target.engineWrite(ordinal, b), () -> target.engineRead(ordinal),
+                () -> target.engineClose(ordinal));
+    }
+
+    /**
+     * A launcher link to {@code target} in memory (bot-transport §6.5), opened now: its ordinal is the target's. What the
+     * server writes on it is there by the end of the call that wrote it, so a read waits for nothing.
+     */
+    static ReplayConnection link(int conn, Target target, int ordinal) {
+        return memory(conn, ordinal, b -> target.linkWrite(ordinal, b), () -> target.linkRead(ordinal),
+                () -> target.linkClose(ordinal));
+    }
+
+    private static ReplayConnection memory(int conn, int ordinal, java.util.function.Consumer<byte[]> write,
+            java.util.function.Supplier<byte[]> read, Runnable close) {
         return new ReplayConnection(conn, new Pipe() {
             private byte[] pending = new byte[0];
             private int at;
 
             public void write(byte[] b) {
-                target.engineWrite(ordinal, b);
+                write.accept(b);
             }
 
             public int read(byte[] into, int max, long waitMs) {
                 if (at == pending.length) {
-                    byte[] got = target.engineRead(ordinal);
+                    byte[] got = read.get();
                     if (got == null) {
                         return -1;
                     }
@@ -100,19 +115,19 @@ final class ReplayConnection implements Closeable {
             }
 
             public void close() {
-                target.engineClose(ordinal);
+                close.run();
             }
         }, ordinal, true);
     }
 
-    /** The client port: a socket's own, or an engine link's ordinal, which the target knows it by. */
+    /** The client port: a socket's own, or a link in memory's ordinal, which the target knows it by. */
     int localPort() {
         return localPort;
     }
 
-    /** Whether this is a hosted engine's link, which the target reads as it is written and closes as it is told. */
-    boolean engine() {
-        return engine;
+    /** Whether this is a link in memory, which the target reads as it is written and closes as it is told. */
+    boolean memory() {
+        return memory;
     }
 
     long written() {
@@ -163,7 +178,7 @@ final class ReplayConnection implements Closeable {
                 return false;
             }
             if (n == 0) {
-                if (engine) {
+                if (memory) {
                     return false;
                 }
                 continue;
@@ -191,7 +206,7 @@ final class ReplayConnection implements Closeable {
                 return got;
             }
             if (n == 0) {
-                if (engine) {
+                if (memory) {
                     return got;
                 }
                 continue;

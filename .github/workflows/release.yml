@@ -283,8 +283,9 @@ jobs:
   # the same. On Windows x64 the window's installer too (tools/launcher/windows-installer, Inno Setup), then its smoke
   # test (tools/launcher/installer-smoke.ps1): install, reinstall over a running FastRSC, uninstall, and the upgrade from
   # the latest published release while it runs; checks.yml runs the same two on a lab tree (gh-check full
-  # --installer). fastrsc-cli goes up as `cli-<system>`, which the packages job's archives and, the Linux ones, the
-  # container image take; the window as `gui-<system>`, which the packages job's packages take.
+  # --installer). fastrsc-bots, the bot engine on a player's machine, is built beside fastrsc-cli as it is (cli-build
+  # --bots) and run (tools/launcher/bots-smoke). Both go up as `cli-<system>`, which the packages job's archives and, the
+  # Linux fastrsc-cli, the container image take; the window as `gui-<system>`, which the packages job's packages take.
   programs:
     name: Programs (${{ matrix.system }})
     needs: tag
@@ -301,7 +302,7 @@ jobs:
           - os: windows-11-arm
             system: windows-arm64
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
     defaults:
@@ -332,6 +333,11 @@ jobs:
           CACHE: ${{ runner.temp }}
           CARGO_TARGET_DIR: ${{ runner.temp }}/cargo
         run: tools/launcher/cli-build cli "$SYSTEM"
+      - name: fastrsc-bots
+        env:
+          CACHE: ${{ runner.temp }}
+          CARGO_TARGET_DIR: ${{ runner.temp }}/cargo
+        run: tools/launcher/cli-build --bots cli "$SYSTEM"
       - name: Window
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/cargo
@@ -340,6 +346,7 @@ jobs:
         run: |
           exe=; [[ $RUNNER_OS == Windows ]] && exe=.exe
           tools/launcher/cli-smoke "cli/fastrsc-cli-$SYSTEM$exe"
+          tools/launcher/bots-smoke "cli/fastrsc-bots-$SYSTEM$exe"
           out=$("gui/fastrsc-gui-$SYSTEM$exe" --version | tr -d '\r')
           [ "$out" = "FastRSC $VERSION" ] || { echo "gui/fastrsc-gui-$SYSTEM$exe --version printed '$out'" >&2; exit 1; }
       - name: Launcher installer
@@ -378,16 +385,16 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  # Everything for both Macs, on one Apple Silicon runner, at the release's version: fastrsc-cli and the window
-  # (tools/launcher/cli-build, gui-build), sharing one cargo target folder; rsc-c; the apps, signed ad hoc by codesign,
-  # each in its zip (the app's update) and its disk image (tools/launcher/package); and fastrsc-cli's archives
-  # (package cli). Each program is run, the Intel ones under Rosetta 2, and each disk image opened as a player opens it
+  # Everything for both Macs, on one Apple Silicon runner, at the release's version: fastrsc-cli, fastrsc-bots and the
+  # window (tools/launcher/cli-build, cli-build --bots, gui-build), sharing one cargo target folder; rsc-c; the apps,
+  # signed ad hoc by codesign, each in its zip (the app's update) and its disk image (tools/launcher/package); and
+  # fastrsc-cli's and fastrsc-bots' archives (package cli, package bots). Each program is run, the Intel ones under Rosetta 2, and each disk image opened as a player opens it
   # (tools/launcher/dmg-open), its app's program the zip's and run. The clients' macOS runtimes are the packages job's.
   macos:
     name: macOS
     needs: tag
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
     env:
@@ -426,6 +433,10 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/cargo
         run: tools/launcher/cli-build cli macos-arm64 macos-x64
+      - name: fastrsc-bots
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/cargo
+        run: tools/launcher/cli-build --bots cli macos-arm64 macos-x64
       - name: Window
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/cargo
@@ -434,6 +445,7 @@ jobs:
         run: |
           for t in macos-arm64 macos-x64; do
             tools/launcher/cli-smoke "cli/fastrsc-cli-$t"
+            tools/launcher/bots-smoke "cli/fastrsc-bots-$t"
             out=$("gui/fastrsc-gui-$t" --version)
             [ "$out" = "FastRSC $VERSION" ] || { echo "gui/fastrsc-gui-$t --version printed '$out'" >&2; exit 1; }
           done
@@ -452,13 +464,15 @@ jobs:
           hdiutil detach "$RUNNER_TEMP/sdl2-dmg"
           ./gradlew "-Prsc-c.sdl2Framework=$RUNNER_TEMP/sdl2" :clients:rsc-c:dist
           cp clients/native/rsc-c/build/dist/rsc-c-*.zip dist/
-      - name: Apps, disk images and fastrsc-cli's archives
+      - name: Apps, disk images, and fastrsc-cli's and fastrsc-bots' archives
         env:
           OUT: ${{ runner.temp }}/launcher-out
         run: |
           NATIVE_GUI=gui tools/launcher/package macos-arm64 macos-x64
           NATIVE_CLI=cli tools/launcher/package cli macos-arm64 macos-x64
-          cp "$OUT"/fastrsc-launcher-macos-*.zip "$OUT"/fastrsc-launcher-macos-*.dmg "$OUT"/fastrsc-cli-macos-*.tar.gz dist/
+          NATIVE_CLI=cli tools/launcher/package bots macos-arm64 macos-x64
+          cp "$OUT"/fastrsc-launcher-macos-*.zip "$OUT"/fastrsc-launcher-macos-*.dmg "$OUT"/fastrsc-cli-macos-*.tar.gz \
+            "$OUT"/fastrsc-bots-macos-*.zip dist/
           for t in macos-arm64 macos-x64; do
             tools/launcher/dmg-open "dist/fastrsc-launcher-$t.dmg" "$RUNNER_TEMP/open-$t"
             program=$RUNNER_TEMP/open-$t/FastRSC.app/Contents/MacOS/FastRSC
@@ -474,7 +488,8 @@ jobs:
 
   # Put together on Linux x64 from the programs job's builds: the Linux and Windows packages (tools/launcher/package),
   # every system's runtime for the clients (jlinked by a Linux JDK from each target's jmods, so the same bytes every
-  # release; the macOS ones signed ad hoc by rcodesign), fastrsc-cli's Linux and Windows archives (package cli), rsc-c
+  # release; the macOS ones signed ad hoc by rcodesign), fastrsc-cli's and fastrsc-bots' Linux and Windows archives
+  # (package cli, package bots), rsc-c
   # for Linux and Windows (its Makefile.windows cross-builds with mingw-w64), and the Flatpak bundle of the Linux x64
   # window.
   packages:
@@ -540,7 +555,8 @@ jobs:
           tools/launcher/package linux-x64 linux-arm64 windows-x64 windows-arm64
           tools/launcher/package runtime macos-arm64 macos-x64
           tools/launcher/package cli linux-x64 linux-arm64 windows-x64 windows-arm64
-          cp "$OUT"/runtime-*.zip "$OUT"/fastrsc-launcher-*.* "$OUT"/fastrsc-cli-*.* dist/
+          tools/launcher/package bots linux-x64 linux-arm64 windows-x64 windows-arm64
+          cp "$OUT"/runtime-*.zip "$OUT"/fastrsc-launcher-*.* "$OUT"/fastrsc-cli-*.* "$OUT"/fastrsc-bots-*.zip dist/
       # The Linux x64 window as a Flatpak bundle (tools/launcher/flatpak), on the Freedesktop runtime from Flathub:
       # not a release asset, the artifact flatpak-bundle, attested by the draft job, which tools/release commits into the
       # launcher's Flatpak repository, signed (docs/launcher.md §7.1).

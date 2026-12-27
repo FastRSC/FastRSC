@@ -32,6 +32,7 @@ final class Client implements AutoCloseable {
     static final int LOGOUT = 102;
     static final int PRIVATE_MESSAGE = 218;
     static final int ADD_FRIEND = 195;
+    static final int REMOVE_FRIEND = 167;
     /** Outbound: a friend's update, a private message sent and received, the logout's confirm (SEND_LOGOUT_REQUEST_CONFIRM). */
     static final int FRIEND_UPDATE = 149;
     static final int MESSAGE_SENT = 87;
@@ -490,6 +491,10 @@ final class Client implements AutoCloseable {
 
     void addFriend(String friend) throws IOException {
         send(ADD_FRIEND, (friend + "\n").getBytes(StandardCharsets.ISO_8859_1));
+    }
+
+    void removeFriend(String friend) throws IOException {
+        send(REMOVE_FRIEND, (friend + "\n").getBytes(StandardCharsets.ISO_8859_1));
     }
 
     /** 218 with the friend's name and the enciphered line (ChatCipher), as the custom client sends it. */

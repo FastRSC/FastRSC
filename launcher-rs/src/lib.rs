@@ -21,6 +21,7 @@ pub mod props;
 pub mod release;
 pub mod running;
 pub mod signals;
+pub mod signin;
 pub mod site;
 pub mod store;
 pub mod sync;

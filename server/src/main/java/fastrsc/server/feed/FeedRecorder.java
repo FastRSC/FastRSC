@@ -128,8 +128,11 @@ public final class FeedRecorder {
 
     // ---- by player index: who held it at the last sample, and what was copied of it ----
     private Player[] pWho = new Player[2048];
-    /** Per index: x, y, sprite, hits, max hits, group, bits, the sample it was last seen in. */
-    private static final int PL = 10;
+    /**
+     * Per index: x, y, sprite, hits, max hits, group, bits, the sample it was last seen in, iron man mode, party,
+     * opponent, appearance's bytes.
+     */
+    private static final int PL = 12;
     private int[] pLast = new int[2048 * PL];
     /** Per index: its {@code Mob.lastMove} at the last sample it was copied in. */
     private long[] pMove = new long[2048];
@@ -190,8 +193,8 @@ public final class FeedRecorder {
 
     // ---- by NPC index ----
     private final Npc[] nWho = new Npc[GameWorld.NPC_CAPACITY];
-    /** Per index: x, y, sprite, hits, max hits, bits. */
-    private static final int NL = 6;
+    /** Per index: x, y, sprite, hits, max hits, bits, opponent. */
+    private static final int NL = 7;
     private final int[] nLast = new int[GameWorld.NPC_CAPACITY * NL];
     private final long[] nMove = new long[GameWorld.NPC_CAPACITY];
 
@@ -544,10 +547,12 @@ public final class FeedRecorder {
         int e = i * 2 * FeedTick.EQUIP_SLOTS;
         boolean gear = full || fresh || !Arrays.equals(equip, 0, equip.length, pEquip, e, e + equip.length);
         String line = overhead(p);
+        int opponent = mobRef(p.opponent);
+        int lookBytes = fastrsc.server.protocol.custom.ViewGenerator.appearanceBytes(world, p);
         boolean changed = look || gear || last[b] != p.x || last[b + 1] != p.y || last[b + 2] != p.sprite || last[b + 3] != hits
                 || last[b + 4] != maxHits || last[b + 5] != p.groupId || last[b + 6] != bits || p.damageUpdate != Mob.NO_DAMAGE
                 || p.actionBubble >= 0 || p.chat != null || pMove[i] != p.lastMove || last[b + 8] != p.ironMan || last[b + 9] != party
-                || p.hpUpdate >= 0 || p.projectile != null;
+                || p.hpUpdate >= 0 || p.projectile != null || last[b + 10] != opponent || last[b + 11] != lookBytes;
         last[b + 7] = sample;
         projectile(p, false);
         if (!changed) {
@@ -567,6 +572,8 @@ public final class FeedRecorder {
         last[b + 6] = bits;
         last[b + 8] = p.ironMan;
         last[b + 9] = party;
+        last[b + 10] = opponent;
+        last[b + 11] = lookBytes;
         pMove[i] = p.lastMove;
         int o = t.addPlayer();
         int[] r = t.player;
@@ -588,6 +595,8 @@ public final class FeedRecorder {
         r[o + FeedTick.P_PARTY] = party;
         r[o + FeedTick.P_LINE] = lineBits(p, true);
         r[o + FeedTick.P_LINE_TO] = lineTo(p);
+        r[o + FeedTick.P_OPPONENT] = opponent;
+        r[o + FeedTick.P_LOOK_BYTES] = lookBytes;
         r[o + FeedTick.P_LOOK] = look ? 1 : 0;
         if (look) {
             fastrsc.server.player.Look.of(p, r, o + FeedTick.P_WORN);
@@ -626,6 +635,11 @@ public final class FeedRecorder {
         return FeedTick.LINE | (c.muted() ? FeedTick.LINE_MUTED : 0) | (m.pluginChat ? FeedTick.LINE_PLUGIN : 0)
                 | (to == null ? 0 : to.isPlayer() ? FeedTick.LINE_TO_PLAYER : FeedTick.LINE_TO_NPC)
                 | (player && fastrsc.server.protocol.custom.ViewGenerator.tutorialPlayer((Player) m) ? FeedTick.LINE_TUTORIAL : 0);
+    }
+
+    /** A mob as the engine's feed names it: 0 for none or one out of the world, else its index plus one, doubled, plus one for an NPC. */
+    static int mobRef(Mob m) {
+        return m == null || m.index() < 0 ? 0 : (m.index() + 1) << 1 | (m.isNpc() ? 1 : 0);
     }
 
     /** The index of whom {@code m}'s chat line this tick is said to, -1 for none. */
@@ -932,9 +946,10 @@ public final class FeedRecorder {
         int b = i * NL;
         int[] last = nLast;
         String line = overhead(n);
+        int opponent = mobRef(n.opponent);
         if (!full && !fresh && last[b] == n.x && last[b + 1] == n.y && last[b + 2] == n.sprite && last[b + 3] == hits
                 && last[b + 4] == maxHits && last[b + 5] == bits && n.damageUpdate == Mob.NO_DAMAGE && n.chat == null
-                && nMove[i] == n.lastMove) {
+                && nMove[i] == n.lastMove && last[b + 6] == opponent) {
             return;
         }
         nMove[i] = n.lastMove;
@@ -945,6 +960,7 @@ public final class FeedRecorder {
         last[b + 3] = hits;
         last[b + 4] = maxHits;
         last[b + 5] = bits;
+        last[b + 6] = opponent;
         int o = t.addNpc();
         int[] r = t.npc;
         t.npcLong[(o / FeedTick.NPC) * FeedTick.NPC_LONGS] = n.lastMove;
@@ -960,6 +976,7 @@ public final class FeedRecorder {
         r[o + FeedTick.N_DAMAGE] = n.damageUpdate;
         r[o + FeedTick.N_LINE] = lineBits(n, false);
         r[o + FeedTick.N_LINE_TO] = lineTo(n);
+        r[o + FeedTick.N_OPPONENT] = opponent;
         int refs = (o / FeedTick.NPC) * FeedTick.NPC_REFS;
         t.npcRefs[refs] = n.def.name();
         t.npcRefs[refs + 1] = line;

@@ -127,7 +127,14 @@ pub struct Routes {
     by_path: std::sync::RwLock<std::collections::HashMap<String, Arc<Route>>>,
     /// Prefix and service, longest prefix first.
     http: std::sync::RwLock<Vec<(String, Arc<dyn HttpService>)>>,
+    /// The prefixes whose service is to come ([`Routes::await_http`]).
+    awaited: std::sync::RwLock<Vec<String>>,
 }
+
+/// The answer to a plain request under an awaited prefix with no service yet: an error no cache keeps, so that no
+/// cache in front of the port holds an empty answer for the list the service gives once it is there.
+pub const STARTING: &str =
+    "HTTP/1.1 503 Service Unavailable\r\ncache-control: no-store\r\nretry-after: 1\r\ncontent-length: 0\r\n\r\n";
 
 impl Routes {
     /// Serves `path` by `route`; refused for a path served already.
@@ -172,6 +179,24 @@ impl Routes {
     pub fn http_for(&self, uri: &str) -> Option<Arc<dyn HttpService>> {
         let http = self.http.read().unwrap_or_else(std::sync::PoisonError::into_inner);
         http.iter().find(|(p, _)| uri.starts_with(p.as_str())).map(|(_, s)| s.clone())
+    }
+
+    /// Answers the plain requests under `prefix` with [`STARTING`] while no service serves them: before
+    /// [`Routes::add_http`] routes one there, and after [`Routes::remove_http`] takes it away.
+    pub fn await_http(&self, prefix: &str) {
+        let mut awaited = self.awaited.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !awaited.iter().any(|p| p == prefix) {
+            awaited.push(prefix.to_string());
+        }
+    }
+
+    /// Whether `uri`'s path starts with an awaited prefix.
+    pub fn awaits_http(&self, uri: &str) -> bool {
+        self.awaited
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .any(|p| uri.starts_with(p.as_str()))
     }
 
     fn any(&self) -> bool {
@@ -345,15 +370,19 @@ pub fn upgrade(options: &Options, lines: Option<&[String]>, tls: bool) -> Answer
     };
     let (method, uri, version) = (request[0], request[1], request[2]);
     // HttpRequestHandler.java:18-28: any other path is a 200 with no body, then a close.
-    if let Some(service) =
-        options.routes.as_ref().filter(|_| !asks_upgrade(&lines[1..])).and_then(|routes| routes.http_for(uri))
-    {
-        return Answer::Http { service };
+    if let Some(routes) = options.routes.as_ref().filter(|_| !asks_upgrade(&lines[1..])) {
+        if let Some(service) = routes.http_for(uri) {
+            return Answer::Http { service };
+        }
+        if routes.awaits_http(uri) {
+            return refused(STARTING);
+        }
     }
     let route = match &options.routes {
+        // A routed port's is kept by no cache: a cache in front of it would hold it for whatever the path serves later.
         Some(routes) => match routes.get(uri) {
             Some(route) => Some(route),
-            None => return refused(&format!("{} 200 OK\r\n\r\n", version)),
+            None => return refused(&format!("{} 200 OK\r\ncache-control: no-store\r\n\r\n", version)),
         },
         None if !jstr::equals_ignore_case(&options.path, uri) => {
             return refused(&format!("{} 200 OK\r\n\r\n", version));

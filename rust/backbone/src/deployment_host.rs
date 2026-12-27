@@ -242,6 +242,10 @@ impl hosted_desired::Hub for LinksHub {
         self.0.upgrade().is_some_and(|l| l.served(world))
     }
 
+    fn idle_ms(&self, world: i32) -> i64 {
+        self.0.upgrade().and_then(|l| l.idle_ms(world)).unwrap_or(hosted_desired::IDLE_MS)
+    }
+
     fn statuses(&self, to: Arc<dyn Fn(hosted_desired::Status) + Send + Sync>) {
         let Some(links) = self.0.upgrade() else { return };
         links.statuses(Arc::new(move |s: engine_links::Status| {

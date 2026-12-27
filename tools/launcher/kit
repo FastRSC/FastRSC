@@ -1,17 +1,31 @@
 #!/usr/bin/env bash
 # kit DIR: the launcher's sources for the installer builds (.github/workflows/checks.yml, Installer kit): its two
-# crates, the game server's crates they build on (rust/: java, addresses, prelogin, net, botlink), the tools that build
-# them, and the cargo workspace cut down to those (tools/cargo/prune.py).
+# crates, the game server's crates they build on (rust/: java, addresses, prelogin, net, botlink), fastrsc-bots' (the
+# bot engine, bot-lang-rs/engine's `selfhosted` build: the bot language, its compiler, the walker's open crates, the
+# engine link, the lab's declarations they read, and the files of the targets their manifests name), the tools that
+# build them, and the cargo workspace cut down to those (tools/cargo/prune.py), which leaves the walker out, with the
+# crates its [patch] tables take (rust/vendor).
 set -euo pipefail
 out=$1
 cd "$(dirname "$0")/../.."
 mkdir -p "$out"
-tar -cf - tools/launcher tools/lab-env.sh tools/lab_env.py rust-toolchain.toml .cargo/config.toml \
+tar -cf - --exclude=bot-lang-rs/engine/src/bin/fastrsc-hosted --exclude=bot-lang-rs/engine/src/walker/native.rs \
+  tools/launcher tools/lab-env.sh tools/lab_env.py rust-toolchain.toml .cargo/config.toml \
   launcher-rs/Cargo.toml launcher-rs/src launcher-rs/resources \
   launcher-gui-rs/Cargo.toml launcher-gui-rs/build.rs launcher-gui-rs/src launcher-gui-rs/ui launcher-gui-rs/windows \
   launcher-gui-rs/icons rust/rustfmt.toml \
   rust/java/Cargo.toml rust/java/src rust/addresses/Cargo.toml rust/addresses/src \
   rust/prelogin/Cargo.toml rust/prelogin/src rust/net/Cargo.toml rust/net/src \
-  rust/botlink/Cargo.toml rust/botlink/src | tar -xf - -C "$out"
+  rust/botlink/Cargo.toml rust/botlink/LICENSE rust/botlink/src \
+  rust/engine-link/Cargo.toml rust/engine-link/src rust/vendor \
+  bot-lang-rs/Cargo.toml bot-lang-rs/build.rs bot-lang-rs/src bot-lang-rs/compile/Cargo.toml \
+  bot-lang-rs/compile/build.rs bot-lang-rs/compile/src \
+  bot-lang-rs/tests/equivalence.rs bot-lang-rs/tests/memory.rs bot-lang-rs/tests/text.rs bot-lang-rs/benches/tick.rs \
+  bot-lang-rs/benches/skip.rs bot-lang-rs/benches/nodes.rs bot-lang-rs/compile/tests/fuzz_seeds.rs bot-lang-rs/engine/Cargo.toml bot-lang-rs/engine/src \
+  bot-lang-rs/inputs/Cargo.toml bot-lang-rs/inputs/src bot-lang-rs/view/Cargo.toml bot-lang-rs/view/src \
+  bot-lang-rs/walker/Cargo.toml bot-lang-rs/walker/src \
+  web/frontend/src/lab/bots/lang web/frontend/src/lab/bots/gamedata/defs.ts web/frontend/src/lab/bots/scripts |
+  tar -xf - -C "$out"
 python3 -I tools/cargo/prune.py --keep launcher-rs launcher-gui-rs rust/java rust/addresses rust/prelogin rust/net \
-  rust/botlink --out "$out"
+  rust/botlink rust/engine-link bot-lang-rs bot-lang-rs/compile bot-lang-rs/engine bot-lang-rs/inputs bot-lang-rs/view \
+  bot-lang-rs/walker --out "$out"
