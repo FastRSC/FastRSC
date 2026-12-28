@@ -5,7 +5,7 @@
 # engine link, the lab's declarations and defs and Plutonium's sleep words they read, and the files of the targets their
 # manifests name), the tools that build them, and the cargo workspace cut down to those (tools/cargo/prune.py), which
 # leaves the walker out, with the crates its [patch] tables take (rust/vendor); and rsc-c's sources with SDL2's build
-# (tools/clients/sdl2), for its macOS clients.
+# (tools/clients/sdl2), for its macOS clients; and the release's asset list, which tools/launcher/local-release reads.
 set -euo pipefail
 out=$1
 cd "$(dirname "$0")/../.."
@@ -13,7 +13,7 @@ mkdir -p "$out"
 tar -cf - --exclude=bot-lang-rs/engine/src/bin/fastrsc-hosted --exclude=bot-lang-rs/engine/src/walker/native.rs \
   tools/launcher tools/lab-env.sh tools/lab_env.py tools/rustup-init tools/toolbox/pins rust-toolchain.toml \
   tools/clients/sdl2 tools/clients/keys clients/rsc-c/Makefile clients/rsc-c/src \
-  .cargo/config.toml \
+  .cargo/config.toml .github/release-assets.txt \
   launcher-rs/Cargo.toml launcher-rs/build.rs launcher-rs/THIRD-PARTY.txt launcher-rs/src launcher-rs/resources \
   launcher-gui-rs/Cargo.toml launcher-gui-rs/build.rs launcher-gui-rs/THIRD-PARTY.txt launcher-gui-rs/src launcher-gui-rs/ui launcher-gui-rs/windows \
   launcher-gui-rs/icons rust/rustfmt.toml \
