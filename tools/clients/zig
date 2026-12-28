@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# zig ARGS...: tools/launcher/cli-build's zig (its version and SHA-256, ziglang.org's tarball for this Linux's
+# processor), run with ARGS: the C compiler, archiver and resource compiler of rsc-c's Windows build and of SDL2's for
+# it (tools/clients/sdl2). The tarball is fetched once into $CACHE (as cli-build and the toolbox's zig component place it;
+# default ~/.cache/fastrsc), under a lock, so the parallel jobs of a make share one download.
+# zig --check: both of cli-build's tarballs (x86_64 and aarch64) downloaded and checked against their pins and against
+# the Zig Software Foundation's minisign signature beside each, by the key ziglang.org/download publishes (MINISIGN_KEY),
+# as tools/checks/pins runs it.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+cli=$here/../launcher/cli-build
+version=$(sed -n 's/^ZIG_VERSION=//p' "$cli")
+MINISIGN_KEY=RWSGOq2NVecA2UPNdBUZykf1CCb147pkmdtYxgb3Ti+JO/wCYvhbAb/U
+if [ "${1:-}" = --check ]; then
+  tmp=$(mktemp -d)
+  trap 'rm -rf "${tmp:?}"' EXIT
+  for a in x86_64:X64 aarch64:ARM64; do
+    sha=$(sed -n "s/^ZIG_SHA256_${a#*:}=//p" "$cli")
+    file=zig-${a%%:*}-linux-$version.tar.xz
+    curl -fsSL --retry 3 -o "$tmp/$file" "https://ziglang.org/download/$version/$file"
+    curl -fsSL --retry 3 -o "$tmp/$file.minisig" "https://ziglang.org/download/$version/$file.minisig"
+    echo "$sha  $tmp/$file" | sha256sum -c --quiet
+    python3 -I "$here/minisign-verify" "$tmp/$file" "$tmp/$file.minisig" "$MINISIGN_KEY" > /dev/null
+    echo "zig: $file as pinned and as signed"
+  done
+  exit 0
+fi
+case $(uname -m) in
+  x86_64) arch=x86_64 sha=$(sed -n 's/^ZIG_SHA256_X64=//p' "$cli") ;;
+  aarch64) arch=aarch64 sha=$(sed -n 's/^ZIG_SHA256_ARM64=//p' "$cli") ;;
+  *) echo "zig: no zig for $(uname -m)" >&2; exit 1 ;;
+esac
+[ -n "$version" ] && [ -n "$sha" ] || { echo "zig: no pins in $cli" >&2; exit 1; }
+cache=${CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/fastrsc}
+zig=$cache/zig-$arch-linux-$version/zig
+if [ ! -x "$zig" ]; then
+  mkdir -p "$cache"
+  (
+    flock 9
+    if [ ! -x "$zig" ]; then
+      tmp=$(mktemp -d "$cache/zig.XXXXXX")
+      trap 'rm -rf "${tmp:?}"' EXIT
+      curl -fsSL --retry 3 -o "$tmp/zig.tar.xz" "https://ziglang.org/download/$version/zig-$arch-linux-$version.tar.xz"
+      echo "$sha  $tmp/zig.tar.xz" | sha256sum -c --quiet
+      tar -xJf "$tmp/zig.tar.xz" -C "$tmp"
+      mv "$tmp/zig-$arch-linux-$version" "$cache/"
+    fi
+  ) 9> "$cache/zig.lock"
+fi
+exec "$zig" "$@"

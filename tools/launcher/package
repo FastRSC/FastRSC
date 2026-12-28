@@ -2,10 +2,10 @@
 # The launcher's packages, fastrsc-cli's archives and the clients' Java runtimes, for every system, put together on Linux
 # x64 (docs/launcher.md §7): a GitHub runner (ubuntu-latest) or a workstation; the macOS apps, their disk images and
 # fastrsc-cli's macOS archives also on macOS, where the release makes them. It needs bash, curl, sha256sum, zip, unzip
-# and GNU tar (gtar on macOS), and no secret. Nothing is compiled here: the programs are the native builds of each
-# system's own runner.
+# and GNU tar (gtar on macOS), and no secret, and to sign the macOS runtimes on Linux, cargo. Nothing else is compiled
+# here: the programs are the native builds of each system's own runner.
 #
-#   tools/launcher/package fetch                    download and check the JDKs and rcodesign (once; cached)
+#   tools/launcher/package fetch                    download and check the JDKs (once; cached)
 #   tools/launcher/package [<target>...]            build the targets: linux-x64 linux-arm64 windows-x64 windows-arm64
 #                                                   macos-arm64 macos-x64 (all six when none is named); on macOS the
 #                                                   macOS ones alone, signed by codesign, with no runtime, and each
@@ -46,7 +46,8 @@
 # certificate, so macOS asks the player to allow the app once (docs/launcher.md §7).
 #
 # Every download is checked against the SHA-256 pinned below (Adoptium's and Azul's published sums, the same as the
-# .sha256.txt beside each Temurin release asset).
+# .sha256.txt beside each Temurin release asset). rcodesign is built from its crate (crates.io's checksums, its own
+# Cargo.lock), once, into $CACHE.
 set -euo pipefail
 export JAVA_TOOL_OPTIONS=
 
@@ -68,7 +69,7 @@ BOTS=fastrsc-bots
 TEMURIN=https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4
 # name, url, sha256: Temurin 27.0.1.1+4 (the host JDK that runs jlink, and each target's jmods); Zulu 27.0.1.1+4 for
 # Intel Macs and Windows on Arm, which Temurin does not build 27 for (its JDK carries its jmods, and jlink links only its own vendor's
-# build, so Zulu's Linux JDK links it); rcodesign 0.29.0.
+# build, so Zulu's Linux JDK links it).
 DOWNLOADS=(
   "jdk-linux-x64.tar.gz $TEMURIN/OpenJDK27U-jdk_x64_linux_hotspot_27.0.1.1_4.tar.gz 005e57ee860978acfeeff1be2b30f770664fe2b941e9b803c61c76992086d107"
   "jmods-linux-x64.tar.gz $TEMURIN/OpenJDK27U-jmods_x64_linux_hotspot_27.0.1.1_4.tar.gz 1dca533664464a38d6a780107053ecc79035ff324f925bfba7efdf6c1f465126"
@@ -78,7 +79,6 @@ DOWNLOADS=(
   "jdk-windows-arm64.zip https://cdn.azul.com/zulu/bin/zulu27.30.201-ca-jdk27.0.1.1-win_aarch64.zip 699459a58243a296af0d6beb03e03a58e4a3706f27ac5abd96256f0858a704b2"
   "jdk-macos-x64.tar.gz https://cdn.azul.com/zulu/bin/zulu27.30.201-ca-jdk27.0.1.1-macosx_x64.tar.gz 271f8d1bb2f692bdc981799e8f251133c854cc5c1edafa80298a461bb8909dec"
   "zulu-linux-x64.tar.gz https://cdn.azul.com/zulu/bin/zulu27.30.201-ca-jdk27.0.1.1-linux_x64.tar.gz c4d7bf4c80a21e935187ecdcb111e4b2f14e1fdd18364974fe7f7da54b12bea0"
-  "rcodesign.tar.gz https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002"
 )
 
 # What the clients need: Swing and AWT, java.net.http, JNA's (discord-rpc's) unsafe, SQL and XML for
@@ -120,7 +120,7 @@ fetch() {
   for row in "${DOWNLOADS[@]}"; do
     read -r name url sum <<<"$row"
     [[ -f $CACHE/$name ]] && continue
-    [[ -n ${NO_RUNTIME:-} && $name != rcodesign.tar.gz ]] && continue
+    [[ -n ${NO_RUNTIME:-} ]] && continue
     say "fetching $name"
     curl -fsSL --retry 3 -o "$CACHE/$name.part" "$url"
     echo "$sum  $CACHE/$name.part" | sha256sum -c --quiet - || { rm -f "$CACHE/$name.part"; say "$name: wrong SHA-256"; exit 1; }
@@ -200,9 +200,23 @@ EOF
 }
 
 
+# rcodesign (apple-codesign), built from its crate at this version once into $CACHE; its path.
+RCODESIGN_VERSION=0.29.0
+rcodesign() {
+  local root=$CACHE/rcodesign-$RCODESIGN_VERSION
+  if [[ ! -x $root/bin/rcodesign ]]; then
+    say "building rcodesign $RCODESIGN_VERSION"
+    (cd "$CACHE" && cargo install --quiet --locked --root "$root.part" apple-codesign --version "$RCODESIGN_VERSION" \
+      --bin rcodesign) >&2
+    rm -rf "$root" && mv "$root.part" "$root"
+  fi
+  echo "$root/bin/rcodesign"
+}
+
 # $1 signed ad hoc: by rcodesign on Linux, by Apple's codesign on macOS.
 sign_one() {
-  if [[ -n ${RCODESIGN:-} ]]; then
+  if [[ $(uname -s) == Linux ]]; then
+    RCODESIGN=${RCODESIGN:-$(rcodesign)}
     "$RCODESIGN" sign "$1" >/dev/null 2>&1 || { say "rcodesign failed on $1"; "$RCODESIGN" sign "$1"; exit 1; }
   else
     codesign --force --sign - "$1"
@@ -374,7 +388,7 @@ fetch
 [[ ${1:-} == fetch ]] && exit 0
 runtimes_only=
 [[ ${1:-} == runtime ]] && { runtimes_only=1; shift; }
-RCODESIGN=$(find "$(unpacked rcodesign.tar.gz)" -name rcodesign -type f -print -quit)
+RCODESIGN=
 mkdir -p "$OUT"
 targets=("$@")
 [[ ${#targets[@]} -eq 0 ]] && targets=("${ALL[@]}")

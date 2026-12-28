@@ -2,15 +2,21 @@ CC = i686-w64-mingw32-gcc
 DEBUG = 1
 SRC = $(wildcard src/*.c src/lib/*.c src/lib/rsa/*.c src/ui/*.c src/custom/*.c)
 OBJ = $(SRC:.c=.o) ./win/icon.res ./win/meta.res
-CFLAGS = -std=gnu99 -fwrapv -I ./cglm/include -I ./glew-2.1.0/include
+# fastrsc: SDL2's flags and the resource compiler can be given (clients/native/rsc-c: SDL2 built from source, linked
+# in, by zig); glew is the OpenGL renderer's, which RENDER_SW does not build.
+WINDRES ?= i686-w64-mingw32-windres -O coff -o
+SDL2_CFLAGS ?= -I ./SDL2-2.0.20/i686-w64-mingw32/include/SDL2
+SDL2_LIBS ?= -L ./SDL2-2.0.20/i686-w64-mingw32/lib -lmingw32 -lSDL2main -lSDL2
+GL_CFLAGS ?= -I ./glew-2.1.0/include
+GL_LIBS ?= -L ./glew-2.1.0/lib/Release/Win32/ -lopengl32 -lglu32 -lglew32
+CFLAGS = -std=gnu99 -fwrapv -I ./cglm/include $(GL_CFLAGS)
 CFLAGS += -DRENDER_SW
-CFLAGS += -I ./SDL2-2.0.20/i686-w64-mingw32/include/SDL2 #-fPIE
+CFLAGS += $(SDL2_CFLAGS) #-fPIE
 CFLAGS += -D SDL2
 # Target Windows XP
 CFLAGS += -D_WIN32_WINNT=0x0501
-LDFLAGS = -lm -L ./SDL2-2.0.20/i686-w64-mingw32/lib -lmingw32
-LDFLAGS += -L ./glew-2.1.0/lib/Release/Win32/ -lopengl32 -lglu32 -lglew32
-LDFLAGS += -lSDL2main -lSDL2 -lwsock32 -lws2_32
+LDFLAGS = -lm $(GL_LIBS)
+LDFLAGS += $(SDL2_LIBS) -lwsock32 -lws2_32
 
 # fastrsc's launcher (src/launcher): the Worlds panel filled from its API
 ifeq ($(WITH_LAUNCHER), 1)
@@ -28,10 +34,10 @@ endif
 all: mudclient.exe
 
 ./win/icon.res: ./win/icon.rc
-	i686-w64-mingw32-windres ./win/icon.rc -O coff -o ./win/icon.res
+	$(WINDRES) ./win/icon.res ./win/icon.rc
 
 ./win/meta.res: ./win/meta.rc
-	i686-w64-mingw32-windres ./win/meta.rc -O coff -o ./win/meta.res
+	$(WINDRES) ./win/meta.res ./win/meta.rc
 
 mudclient.exe: $(OBJ)
 	$(CC) -o $@ $^ $(LDFLAGS)

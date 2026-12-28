@@ -995,10 +995,10 @@ jobs:
           trap 'rm -f "$scratch" "$identity"' EXIT
           (umask 077 && printf '%s\n' "$SCRATCH_KEY" > "$scratch" && printf '%s\n' "$AGE_KEY" > "$identity")
           tools/checks/open-tree "$SOURCE" "$scratch" "$identity" "$RUNNER_TEMP"
-      - name: JDK and Go
+      - name: JDK, Go and Rust
         env:
           GH_TOKEN: ${{ github.token }}
-        run: tools/toolbox/toolbox get --tree "$TREE" jdk jdk21 go
+        run: tools/toolbox/toolbox get --tree "$TREE" jdk jdk21 go rust
       - name: Dependencies (ci.yml's)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -1028,6 +1028,21 @@ jobs:
             -Porg.gradle.java.installations.auto-download=false "${tasks[@]}" :clients:idlersc:idlersc --rerun \
             > "$RUNNER_TEMP/gradle-clients.log" 2>&1 || { tail -60 "$RUNNER_TEMP/gradle-clients.log" >&2; exit 1; }
           ls -l clients/java/idlersc/build/dist/client-idlersc.zip clients/java/apos/build/apos/lib
+      # rsc-c for Linux and Windows as release.yml's packages job builds it (SDL2 from its release's source and zig for
+      # Windows), and a macOS runtime signed by rcodesign built from its crate, as the packages job signs them.
+      - name: rsc-c and a macOS runtime
+        timeout-minutes: 30
+        working-directory: ${{ env.TREE }}
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libsdl2-dev make cmake
+          ./gradlew --no-configuration-cache :clients:rsc-c:dist > "$RUNNER_TEMP/gradle-rsc-c.log" 2>&1 ||
+            { tail -60 "$RUNNER_TEMP/gradle-rsc-c.log" >&2; exit 1; }
+          unzip -l clients/native/rsc-c/build/dist/rsc-c-windows-x64.zip | grep -E 'mudclient.exe|LICENSE-SDL2.txt'
+          file clients/native/rsc-c/build/rsc-c/windows/mudclient.exe | grep -q 'PE32+ executable.*(GUI), x86-64' ||
+            { file clients/native/rsc-c/build/rsc-c/windows/mudclient.exe >&2; exit 1; }
+          OUT="$RUNNER_TEMP/runtime" tools/launcher/package runtime macos-arm64
+          ls -l "$RUNNER_TEMP/runtime"
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         # QEMU for the arm64 build, by digest (tools/toolbox/pins BINFMT).
         with:
@@ -1229,6 +1244,22 @@ jobs:
       - name: rustup
         working-directory: ${{ runner.temp }}/kit
         run: tools/rustup-init
+      # rsc-c's macOS clients as :clients:rsc-c:dist makes them in release.yml's macOS job: SDL2 built universal from
+      # its release's source (tools/clients/sdl2) and linked into each architecture's client.
+      - name: rsc-c
+        working-directory: ${{ runner.temp }}/kit
+        run: |
+          tools/clients/sdl2 macos "$RUNNER_TEMP/sdl2"
+          for a in arm64 x86_64; do
+            cp -R clients/rsc-c "$RUNNER_TEMP/rsc-c-$a"
+            make -C "$RUNNER_TEMP/rsc-c-$a" -j4 DEBUG=0 WITH_OPENSSL=0 WITH_LAUNCHER=1 "CC=clang -arch $a" \
+              "SDL2_CFLAGS=$("$RUNNER_TEMP/sdl2/bin/sdl2-config" --cflags)" \
+              "SDL2_LIBS=$("$RUNNER_TEMP/sdl2/bin/sdl2-config" --static-libs)" > "$RUNNER_TEMP/rsc-c-$a.log" 2>&1 ||
+              { tail -40 "$RUNNER_TEMP/rsc-c-$a.log" >&2; exit 1; }
+            lipo -archs "$RUNNER_TEMP/rsc-c-$a/mudclient" | grep -qx "$a"
+            ! otool -L "$RUNNER_TEMP/rsc-c-$a/mudclient" | grep -i sdl ||
+              { echo "rsc-c for $a links SDL2 dynamically" >&2; exit 1; }
+          done
       # Saved by launcher-cache.yml from main's public tree, the same paths each; never saved here.
       - name: Cargo's cache (launcher-cache.yml's)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""minisign-verify FILE SIGNATURE PUBLIC-KEY: FILE against its minisign signature (.minisig) by the minisign public key
+given in its base64 form (as ziglang.org publishes zig's). The signature's key id must be the key's; its signature,
+Ed25519 over the file's BLAKE2b-512 (algorithm ED, prehashed) or over the file itself (Ed), and its global signature
+over that signature and its trusted comment, must both verify (openssl). Prints the trusted comment; exits 1, saying
+why, on any difference."""
+import base64
+import hashlib
+import os
+import subprocess
+import sys
+import tempfile
+
+
+def fail(msg):
+    sys.exit(f'minisign-verify: {msg}')
+
+
+def ed25519(tmp, key, message, signature):
+    der = bytes.fromhex('302a300506032b6570032100') + key
+    paths = {}
+    for name, data in (('key.der', der), ('message', message), ('sig', signature)):
+        paths[name] = os.path.join(tmp, name)
+        with open(paths[name], 'wb') as f:
+            f.write(data)
+    r = subprocess.run(['openssl', 'pkeyutl', '-verify', '-pubin', '-keyform', 'DER', '-inkey', paths['key.der'],
+                        '-rawin', '-in', paths['message'], '-sigfile', paths['sig']], capture_output=True)
+    return r.returncode == 0
+
+
+def main():
+    if len(sys.argv) != 4:
+        fail('minisign-verify FILE SIGNATURE PUBLIC-KEY')
+    path, sig_path, public = sys.argv[1:]
+    pk = base64.b64decode(public)
+    if len(pk) != 42 or pk[:2] != b'Ed':
+        fail('the public key is not a minisign Ed25519 key')
+    key_id, key = pk[2:10], pk[10:]
+    with open(sig_path, encoding='utf-8') as f:
+        lines = f.read().splitlines()
+    if len(lines) < 4 or not lines[2].startswith('trusted comment: '):
+        fail(f'{sig_path} is not a minisign signature')
+    sig = base64.b64decode(lines[1])
+    trusted = lines[2][len('trusted comment: '):]
+    global_sig = base64.b64decode(lines[3])
+    if len(sig) != 74 or sig[2:10] != key_id:
+        fail(f'{sig_path} is by another key')
+    with open(path, 'rb') as f:
+        data = f.read()
+    if sig[:2] == b'ED':
+        message = hashlib.blake2b(data, digest_size=64).digest()
+    elif sig[:2] == b'Ed':
+        message = data
+    else:
+        fail(f'{sig_path}: no such algorithm {sig[:2]!r}')
+    with tempfile.TemporaryDirectory() as tmp:
+        if not ed25519(tmp, key, message, sig[10:]):
+            fail(f'{os.path.basename(path)}: the signature does not verify')
+        if not ed25519(tmp, key, sig[10:] + trusted.encode('utf-8'), global_sig):
+            fail(f'{os.path.basename(path)}: the trusted comment\'s signature does not verify')
+    print(f'minisign-verify: {os.path.basename(path)}: signed ({trusted})')
+
+
+if __name__ == '__main__':
+    main()

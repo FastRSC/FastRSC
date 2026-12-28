@@ -41,9 +41,9 @@ plutonium-windows-x64.zip            windows  x64    build     Plutonium, as abo
 plutonium-macos-arm64.zip            macos    arm64  build     Plutonium, as above
 plutonium-macos-x64.zip              macos    x64    build     Plutonium, as above
 rsc-c-linux-x64.zip                  linux    x64    build     rsc-c: mudclient beside its cache/ (needs the system's SDL2)
-rsc-c-windows-x64.zip                windows  x64    build     rsc-c, as above (mudclient.exe, 32-bit, beside SDL2.dll)
-rsc-c-macos-arm64.zip                macos    arm64  build     rsc-c, as above, beside SDL2.framework
-rsc-c-macos-x64.zip                  macos    x64    build     rsc-c, as above, beside SDL2.framework
+rsc-c-windows-x64.zip                windows  x64    build     rsc-c, as above (mudclient.exe, SDL2 linked in)
+rsc-c-macos-arm64.zip                macos    arm64  build     rsc-c, as above, SDL2 linked in
+rsc-c-macos-x64.zip                  macos    x64    build     rsc-c, as above, SDL2 linked in
 SHA256SUMS                           any      any    build     the SHA-256 of every file above, as sha256sum writes it
 walker.zip                           any      any    signed    the walker's module and each realm's files, which fastrsc-bots walks with (docs/self-hosted-bots.md §10)
 release.json                         any      any    signed    the release manifest the launcher reads (docs/launcher.md §6.2)

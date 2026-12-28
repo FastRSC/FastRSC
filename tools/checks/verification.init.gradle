@@ -1,0 +1,53 @@
+// A task writeVerificationMetadata (the root project's): Gradle's dependency verification metadata written as a plain
+// build resolves its dependencies, as GitHub's CI, the release's jobs and a workstation do, and not as the checks'
+// shards do (their init scripts and mirror change how the build scripts' classpaths resolve). It copies the tree, with
+// no build output, into a temporary folder and runs the tree's Gradle there with a Gradle home of its own (no init
+// scripts, nothing cached) and `--write-verification-metadata sha256` over every configuration (resolve.init.gradle),
+// the tasks that resolve late (Spotless, the Node.js setup) and the release's and the desktop deployment's clients,
+// IdleRSC's own build included;
+// then copies both metadata files back into the tree. On a runner:
+//   tools/checks/gh-check full --fetch gradle/verification-metadata.xml \
+//     --fetch clients/idlersc/gradle/verification-metadata.xml -- --init-script tools/checks/verification.init.gradle \
+//     writeVerificationMetadata
+// The entries it adds come from the first download: check them against the publishers' checksums where published.
+rootProject { root ->
+    if (root.gradle.parent != null) return
+    root.tasks.register('writeVerificationMetadata') {
+        doLast {
+            def tree = root.rootDir
+            def work = File.createTempDir('verification', '')
+            def copy = new File(work, 'tree')
+            def log = new File(work, 'build.log')
+            def run = { List<String> cmd, File dir, Map<String, String> env ->
+                def pb = new ProcessBuilder(cmd*.toString()).directory(dir).redirectErrorStream(true)
+                        .redirectOutput(ProcessBuilder.Redirect.appendTo(log))
+                pb.environment().remove('CHECK_SHARDS')
+                pb.environment().putAll(env)
+                pb.start().waitFor()
+            }
+            def rc = run(['rsync', '-a', '--exclude=build/', '--exclude=.gradle/', '--exclude=node_modules/', '--exclude=target/',
+                 '--exclude=.kotlin/', "${tree}/", "${copy}/"], tree, [:])
+            def java21 = System.getenv('JAVA_HOME_21_X64')
+            def args = ['./gradlew', '--no-daemon', '--no-configuration-cache', '--continue',
+                        '--write-verification-metadata=sha256', '--init-script', 'tools/checks/resolve.init.gradle',
+                        'resolveDependencies', 'spotlessCheck', 'nodeSetup',
+                        ':clients:desktop:jar', ':clients:browser:assemble', ':clients:apos:assemble',
+                        ':clients:idlersc:dist', ':clients:plutonium:dist', ':clients:plutonium:plutoniumZip-linux-x64',
+                        ':clients:rsc-c:rscCZip-linux-x64',
+                        '-Pidlersc.writeVerificationMetadata', '-Porg.gradle.java.installations.auto-download=false']
+            if (java21) args += "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64"
+            if (rc != 0) throw new GradleException("rsync exited $rc: ${log.text}")
+            // --continue: a task that fails here (a native toolchain the runner lacks) has resolved what it declares.
+            rc = run(args, copy, [GRADLE_USER_HOME: new File(work, 'gradle-home').path])
+            ['gradle/verification-metadata.xml', 'clients/idlersc/gradle/verification-metadata.xml'].each { f ->
+                new File(tree, f).bytes = new File(copy, f).bytes
+            }
+            def failed = log.readLines().findAll { it.endsWith(' FAILED') || it.contains('Could not resolve') }
+            root.delete(work)
+            if (rc != 0) {
+                logger.warn("writeVerificationMetadata: the build exited $rc; the metadata holds what it resolved")
+                failed.each { logger.warn("  $it") }
+            }
+        }
+    }
+}

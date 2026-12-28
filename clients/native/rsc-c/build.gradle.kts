@@ -2,15 +2,14 @@
 // file lands in the vendored tree. Every build has fastrsc's Worlds panel in it (WITH_LAUNCHER, src/launcher: the
 // launcher's API on 127.0.0.1) and rsc-c's own RSA (src/lib/rsa/rsa-tiny.c) in place of OpenSSL's, so the client needs
 // SDL2 alone:
-// - `mudclient`: this system's client, build/rsc-c/native/mudclient beside its cache/ (Linux; macOS needs
-//   -Prsc-c.sdl2Framework=<the folder holding SDL2.framework>, from SDL2's release dmg);
-// - `mudclientWindows`: the Windows client, cross-built by its Makefile.windows with mingw-w64 (32-bit, on the SDL2
-//   2.0.20 beside it), build/rsc-c/windows/mudclient.exe;
+// - `mudclient`: this system's client, build/rsc-c/native/mudclient beside its cache/: on Linux on the system's SDL2
+//   (sdl2-config); on macOS on SDL2 built from its release's source and linked in (tools/clients/sdl2, universal);
+// - `mudclientWindows`: the Windows x64 client, cross-built by its Makefile.windows with zig (tools/clients/zig) on SDL2
+//   built from source the same way and linked in, build/rsc-c/windows/mudclient.exe;
 // - `dist`: this system's release assets, build/dist/rsc-c-<system>.zip: linux-x64 and windows-x64 on Linux,
 //   macos-arm64 and macos-x64 on macOS.
-// It needs make, a C compiler and SDL2's development files (sdl2-config), and for Windows i686-w64-mingw32-gcc, which
-// this build does not provide; apart from `assemble` for that reason. Its other targets (the web, the consoles) are its
-// Makefile.* and build-*.sh, by hand.
+// It needs make, a C compiler, cmake (SDL2's build) and on Linux SDL2's development files; apart from `assemble` for
+// that reason. Its other targets (the web, the consoles) are its Makefile.* and build-*.sh, by hand.
 
 plugins {
     base
@@ -56,10 +55,39 @@ fun Exec.cachedMake(work: Provider<Directory>, binary: String, args: List<String
 }
 
 val macos = System.getProperty("os.name").startsWith("Mac")
-val sdl2Framework = providers.gradleProperty("rsc-c.sdl2Framework")
+val tools = rootDir.resolve("tools/clients")
+/** cli-build's zig pins, which tools/clients/zig takes. */
+val zigPins = providers.fileContents(layout.settingsDirectory.file("tools/launcher/cli-build")).asText
+    .map { text -> text.lines().filter { it.startsWith("ZIG_") }.joinToString("\n") }
+
+/**
+ * SDL2 built from its release's source for a target of tools/clients/sdl2, into build/sdl2/<target>: restored from the
+ * build cache while the script (its pinned tarball and flags), its key and, for Windows, zig's pins are unchanged.
+ */
+fun sdl2(target: String, toolchain: Map<String, Provider<String>>): TaskProvider<Exec> =
+    tasks.register<Exec>("sdl2-$target") {
+        description = "SDL2 from its release's source, static, for $target: build/sdl2/$target."
+        val out = layout.buildDirectory.dir("sdl2/$target")
+        inputs.files(tools.resolve("sdl2"), tools.resolve("keys")).withPropertyName("script")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        toolchain.forEach { (name, value) -> inputs.property(name, value) }
+        outputs.dir(out).withPropertyName("sdl2")
+        outputs.cacheIf { true }
+        doFirst { delete(out) }
+        commandLine(tools.resolve("sdl2").path, target, out.get().asFile.path)
+    }
+
+/**
+ * Make's arguments that link the SDL2 installed in `prefix` in, its path relative to the make's folder `work`, and
+ * `libs` after its libraries.
+ */
+fun linkedSdl2(work: Provider<Directory>, prefix: Provider<Directory>, libs: String = ""): List<String> {
+    val config = work.get().asFile.toPath().relativize(prefix.get().asFile.toPath()).resolve("bin/sdl2-config")
+    return listOf("SDL2_CFLAGS=\$(shell $config --cflags)", "SDL2_LIBS=\$(shell $config --static-libs) $libs".trim())
+}
 
 /** This system's client for one architecture: make in build/rsc-c/<target>, `cc` there given as cc. */
-fun native(target: String, cc: String): TaskProvider<Exec> {
+fun native(target: String, cc: String, sdl2: TaskProvider<Exec>? = null): TaskProvider<Exec> {
     val copy = sources(target)
     val work = layout.buildDirectory.dir("rsc-c/$target")
     val make = tasks.register<Exec>("mudclient-$target") {
@@ -68,12 +96,10 @@ fun native(target: String, cc: String): TaskProvider<Exec> {
         workingDir(work)
         val args = mutableListOf("make", "-j4", "DEBUG=0", "WITH_OPENSSL=0", "WITH_LAUNCHER=1", "CC=$cc")
         val toolchain = mutableMapOf("cc" to printed(cc.split(' ')[0], "--version"))
-        if (macos) {
-            val frameworks = sdl2Framework.orNull
-                ?: throw GradleException("rsc-c on macOS needs -Prsc-c.sdl2Framework=<the folder holding SDL2.framework>")
-            args += "SDL2_CFLAGS=-F$frameworks -I$frameworks/SDL2.framework/Headers"
-            args += "SDL2_LIBS=-F$frameworks -framework SDL2 -Wl,-rpath,@executable_path"
-            inputs.dir(frameworks).withPropertyName("sdl2Framework").withPathSensitivity(PathSensitivity.RELATIVE)
+        if (sdl2 != null) {
+            dependsOn(sdl2)
+            args += linkedSdl2(work, layout.buildDirectory.dir("sdl2/macos"))
+            inputs.files(sdl2).withPropertyName("sdl2").withPathSensitivity(PathSensitivity.RELATIVE)
         } else {
             toolchain["sdl2"] = printed("sdl2-config", "--version", "--cflags", "--libs")
             toolchain["libc"] = printed("getconf", "GNU_LIBC_VERSION")
@@ -108,11 +134,14 @@ fun zip(system: String, build: TaskProvider<Exec>, binary: String, extra: CopySp
 }
 
 if (macos) {
-    // SDL2.framework is universal: each architecture links it, and it goes beside each, found by the rpath.
+    // SDL2 is built universal: each architecture links it in.
+    val sdl2 = sdl2("macos", mapOf("cc" to printed("clang", "--version")))
     for ((system, arch) in listOf("macos-arm64" to "arm64", "macos-x64" to "x86_64")) {
-        val build = native(system, "clang -arch $arch")
+        val build = native(system, "clang -arch $arch", sdl2)
         zip(system, build, "mudclient") {
-            from(sdl2Framework.map { file(it) }) { include("SDL2.framework/**") }
+            from(sdl2.map { layout.buildDirectory.file("sdl2/macos/share/licenses/SDL2/LICENSE.txt") }) {
+                rename { "LICENSE-SDL2.txt" }
+            }
         }
     }
     tasks.register("mudclient") {
@@ -130,31 +159,32 @@ if (macos) {
     }
     zip("linux-x64", build, "mudclient") {}
 
-    val mingw = "i686-w64-mingw32"
-    val windowsPaths = listOf("Makefile.windows", "win/**", "SDL2-2.0.20/$mingw/**", "glew-2.1.0/include/**",
-        "glew-2.1.0/lib/Release/Win32/**", "cglm/include/**")
+    val sdl2Windows = sdl2("windows-x64", mapOf("zig" to zigPins))
+    // The resource scripts, not the compiled .res beside them, which make would take as built.
+    val windowsPaths = listOf("Makefile.windows", "win/*.rc", "win/*.ico", "cglm/include/**")
     val windowsCopy = sources("windows", *windowsPaths.toTypedArray())
     val windows = tasks.register<Exec>("mudclientWindows") {
-        description = "rsc-c's Windows client, cross-built with mingw-w64: build/rsc-c/windows/mudclient.exe."
+        description = "rsc-c's Windows x64 client, cross-built with zig: build/rsc-c/windows/mudclient.exe."
         group = "build"
-        dependsOn(windowsCopy)
+        dependsOn(windowsCopy, sdl2Windows)
         val work = layout.buildDirectory.dir("rsc-c/windows")
         workingDir(work)
-        // DEBUG empty: Makefile.windows's release flags (stripped, no console window). GCC 14 made its pointer-type
-        // warnings errors, which upstream's packet-stream.c trips on Windows. No link time in the executable's header,
-        // so the same sources link the same bytes.
+        val zig = work.get().asFile.toPath().relativize(tools.resolve("zig").toPath())
+        // DEBUG empty: Makefile.windows's release flags (stripped). zig takes no -mwindows: the subsystem that opens no
+        // console window is the linker's. Upstream's packet-stream.c trips clang's pointer-type errors on Windows. zig
+        // links the same bytes from the same sources (no link time). No OpenGL: the software renderer.
         val args = listOf("make", "-f", "Makefile.windows", "-j4", "DEBUG=", "WITH_LAUNCHER=1",
-            "CC=$mingw-gcc -Wno-error=incompatible-pointer-types -Wl,--no-insert-timestamp")
+            "CC=$zig cc -target x86_64-windows-gnu -Wno-error=incompatible-pointer-types", "WINDRES=$zig rc /fo",
+            "GL_CFLAGS=", "GL_LIBS=") +
+            linkedSdl2(work, layout.buildDirectory.dir("sdl2/windows-x64"), "-Wl,--subsystem,windows")
         commandLine(args)
-        cachedMake(work, "mudclient.exe", args, windowsPaths, mapOf(
-            "cc" to printed("$mingw-gcc", "--version"),
-            "windres" to printed("$mingw-windres", "--version")))
-        // mingw-w64's own libraries, which the executable links statically: their folder, by content.
-        inputs.dir(printed("$mingw-gcc", "-print-file-name=libmingwex.a").map { File(it.trim()).parentFile })
-            .withPropertyName("crt").withPathSensitivity(PathSensitivity.RELATIVE)
+        cachedMake(work, "mudclient.exe", args, windowsPaths, mapOf("zig" to zigPins))
+        inputs.files(sdl2Windows).withPropertyName("sdl2").withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.file(tools.resolve("zig")).withPropertyName("zigScript").withPathSensitivity(PathSensitivity.NONE)
     }
     zip("windows-x64", windows, "mudclient.exe") {
-        from(rscC.dir("SDL2-2.0.20/$mingw/bin")) { include("SDL2.dll") }
-        from(rscC.file("SDL2-2.0.20/COPYING.txt")) { rename { "LICENSE-SDL2.txt" } }
+        from(sdl2Windows.map { layout.buildDirectory.file("sdl2/windows-x64/share/licenses/SDL2/LICENSE.txt") }) {
+            rename { "LICENSE-SDL2.txt" }
+        }
     }
 }

@@ -10,3 +10,5 @@ root=$(cd "$here/../.." && pwd)
 "$here/image-pins"
 "$root/tools/launcher/windows-installer" --check
 python3 -I "$root/tools/clients/discord_rpc_check.py" "$root"
+"$root/tools/clients/zig" --check
+"$root/tools/clients/sdl2" --check

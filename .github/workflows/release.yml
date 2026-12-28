@@ -488,20 +488,12 @@ jobs:
             out=$("gui/fastrsc-gui-$t" --version)
             [ "$out" = "FastRSC $VERSION" ] || { echo "gui/fastrsc-gui-$t --version printed '$out'" >&2; exit 1; }
           done
-      # rsc-c (:clients:rsc-c:dist, which fetches and checks mbedTLS): both macOS clients, on SDL2's universal framework
-      # from its release, checked against its SHA-256.
+      # rsc-c (:clients:rsc-c:dist): both macOS clients, SDL2 linked in, built universal from its release's source
+      # (tools/clients/sdl2, by its pinned SHA-256).
       - name: rsc-c
-        env:
-          SDL2_DMG: https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.dmg
-          SDL2_SHA256: 4a7ac31640d70214e848f994be8a12849c0f97918a7e6c2e27a40036166d1a7f
         run: |
-          curl -sSfL -o "$RUNNER_TEMP/SDL2.dmg" "$SDL2_DMG"
-          echo "$SDL2_SHA256  $RUNNER_TEMP/SDL2.dmg" | shasum -a 256 -c
-          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/sdl2-dmg" "$RUNNER_TEMP/SDL2.dmg"
-          mkdir -p "$RUNNER_TEMP/sdl2" dist
-          cp -R "$RUNNER_TEMP/sdl2-dmg/SDL2.framework" "$RUNNER_TEMP/sdl2/"
-          hdiutil detach "$RUNNER_TEMP/sdl2-dmg"
-          ./gradlew "-Prsc-c.sdl2Framework=$RUNNER_TEMP/sdl2" :clients:rsc-c:dist
+          mkdir -p dist
+          ./gradlew :clients:rsc-c:dist
           cp clients/native/rsc-c/build/dist/rsc-c-*.zip dist/
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -534,8 +526,8 @@ jobs:
   # every system's runtime for the clients (jlinked by a Linux JDK from each target's jmods, so the same bytes every
   # release; the macOS ones signed ad hoc by rcodesign), fastrsc-cli's and fastrsc-bots' Linux and Windows archives
   # (package cli, package bots), rsc-c
-  # for Linux and Windows (its Makefile.windows cross-builds with mingw-w64), and the Flatpak bundle of the Linux x64
-  # window.
+  # for Linux and Windows (its Makefile.windows cross-builds the x64 client with zig, on SDL2 built from source), and the
+  # Flatpak bundle of the Linux x64 window.
   packages:
     name: Packages and runtimes
     needs: [tag, programs, page]
@@ -552,12 +544,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The JDK of .tool-versions and Gradle's distribution, from the toolbox (as the java job).
+      # The JDK of .tool-versions and Gradle's distribution, from the toolbox (as the java job), and the tree's Rust,
+      # which builds rcodesign for the macOS runtimes (tools/launcher/package).
       - name: Toolbox
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tools/toolbox/toolbox get --tree . jdk
+          tools/toolbox/toolbox get --tree . jdk rust
           tools/toolbox/toolbox get --tree . --no-env gradle
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
@@ -587,7 +580,7 @@ jobs:
       - name: rsc-c
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q libsdl2-dev gcc-mingw-w64-i686 binutils-mingw-w64-i686 make
+          sudo apt-get install -y -q libsdl2-dev make cmake
           ./gradlew :clients:rsc-c:dist
           cp clients/native/rsc-c/build/dist/rsc-c-*.zip dist/
       - name: Launcher packages

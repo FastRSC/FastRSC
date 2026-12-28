@@ -61,7 +61,7 @@ jobs:
           - name: jmods-windows-arm64
             platform: windows-aarch64
             runs-on: windows-11-arm
-            configure: --with-msvc-toolset-version=14.44
+            configure: --with-toolchain-version=2026 --with-msvc-toolset-version=14.44
           - name: jmods-macos-x64
             platform: macos-x64
             runs-on: macos-15-intel
@@ -105,13 +105,14 @@ jobs:
         if: runner.os == 'Windows'
         shell: env /usr/bin/bash --login -eo pipefail {0}
         run: rm -f /etc/config.site
+      # The runner's Visual Studio is 2026 (18), with MSVC 14.44's ARM64 tools among its components.
       - name: MSVC 14.44 for ARM64
         if: runner.os == 'Windows'
         run: |
-          vs='C:\Program Files\Microsoft Visual Studio\2022\Enterprise'
-          if ! "/c/Program Files/Microsoft Visual Studio/2022/Enterprise/vc/auxiliary/build/vcvarsarm64.bat" -vcvars_ver=14.44; then
+          vs='C:\Program Files\Microsoft Visual Studio\18\Enterprise'
+          if ! "/c/Program Files/Microsoft Visual Studio/18/Enterprise/vc/auxiliary/build/vcvarsarm64.bat" -vcvars_ver=14.44; then
             '/c/Program Files (x86)/Microsoft Visual Studio/Installer/vs_installer.exe' modify --quiet --installPath "$vs" \
-              --add Microsoft.VisualStudio.Component.VC.14.44.ARM64
+              --add Microsoft.VisualStudio.Component.VC.14.44.17.14.ARM64
           fi
 
       - name: Xcode 16.4, autoconf and GNU make
