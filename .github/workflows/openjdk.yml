@@ -228,6 +228,11 @@ jobs:
         run: |
           tools/openjdk/image --ci "$RUNNER_TEMP/builds"
           echo "digest=$(cat "$RUNNER_TEMP/openjdk/digest")" >> "$GITHUB_OUTPUT"
+      # The attestation is pushed beside the image with docker's credentials.
+      - name: Registry login
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
       - name: Attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
