@@ -11,7 +11,7 @@ out=$1
 cd "$(dirname "$0")/../.."
 mkdir -p "$out"
 tar -cf - --exclude=bot-lang-rs/engine/src/bin/fastrsc-hosted --exclude=bot-lang-rs/engine/src/walker/native.rs \
-  tools/launcher tools/lab-env.sh tools/lab_env.py tools/rustup-init tools/toolbox/pins rust-toolchain.toml \
+  tools/launcher tools/lab-env.sh tools/lab_env.py tools/rustup-init tools/toolbox/pins tools/toolbox/oci.sh rust-toolchain.toml \
   tools/clients/sdl2 tools/clients/keys clients/rsc-c/Makefile clients/rsc-c/src \
   .cargo/config.toml .github/release-assets.txt \
   launcher-rs/Cargo.toml launcher-rs/build.rs launcher-rs/THIRD-PARTY.txt launcher-rs/src launcher-rs/resources \
