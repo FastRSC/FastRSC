@@ -356,7 +356,7 @@ fn settle_then_show(app: &Shared, s: State) {
 }
 
 /// The splash closed and the window shown: the state applied, what the start has to say on its status line, the tray,
-/// the look for a later release begun, the characters' files watched.
+/// the look for a later release begun, the bot engine and the characters' files watched.
 pub fn show_main(app: &Shared, s: State) {
     let note = s.port_failure.clone();
     {
@@ -395,6 +395,7 @@ pub fn show_main(app: &Shared, s: State) {
         }
     }
     release_checks(app);
+    crate::bots::watch(app.borrow().places.clone(), |engine| ui(move |app| app.borrow_mut().engine_heard(engine)));
     let (characters, watched) = {
         let a = app.borrow();
         (fastrsc_cli::characters::Characters::new(&a.places.folders), a.watched.clone())
@@ -600,8 +601,13 @@ pub fn play(app: &Shared) {
     });
 }
 
-/// Folder: the client's folder in the realm's, readied as Play readies it, opened; `~/FastRSC` for Custom or no realm.
+/// Folder: the client's folder in the realm's, readied as Play readies it, opened; `~/FastRSC` for Custom or no realm;
+/// the scripts folder for Bots.
 pub fn folder(app: &Shared) {
+    if app.borrow().client().is_some_and(|c| c.0 == crate::bots::ID) {
+        crate::bots::panel::folder(app);
+        return;
+    }
     let a = app.borrow_mut();
     let client = a.client().filter(|c| c.0 != app::CUSTOM).and_then(|c| client_of(&a, &c.0));
     let realm = a.realm.clone();

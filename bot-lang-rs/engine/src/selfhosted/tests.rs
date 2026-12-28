@@ -3,7 +3,8 @@
 //! commands come; the link lost, its channel is opened again, reattach only, and its seat is made anew, the state it
 //! held gone with the old; its world restarting closes it, and it logs in again by itself; a kick stops it for good,
 //! marked not running in `bots.json`, and nothing opens it again. A bot whose session the website refused logs in again
-//! as soon as the machine signs in again, its wait cut short.
+//! as soon as the machine signs in again, its wait cut short. A server that refuses the engine's protocol (ERROR 2) stops
+//! its bots, each still wanted running for the next engine, and the engine says it is out of date.
 
 use super::driver::{Config, Engine};
 use super::keep::{Keep, Wanted};
@@ -38,6 +39,8 @@ struct Seen {
     /// The only session HELLO takes, where set: any other is answered ERROR 11. The HELLOs refused so.
     accept: Option<String>,
     rejected: usize,
+    /// HELLO is answered ERROR 2, the protocol not spoken.
+    unsupported: bool,
 }
 
 /// A world JVM's bot transport on loopback: WELCOME of world 1, each OPEN answered OK, a SEAT of the player in the
@@ -131,6 +134,11 @@ async fn stand_in(seen: Arc<Mutex<Seen>>) -> u16 {
                             wire::HELLO => {
                                 let _client = i.str(64)?;
                                 let session = i.str(256)?;
+                                if s.unsupported {
+                                    let e = Out::new().uv(wire::UNSUPPORTED).str("protocol not spoken").control(wire::ERROR);
+                                    let _ = tx.send(e);
+                                    return Ok(());
+                                }
                                 if s.accept.as_ref().is_some_and(|a| *a != session) {
                                     s.rejected += 1;
                                     let e = Out::new().uv(wire::SESSION_REJECTED).str("no such session").control(wire::ERROR);
@@ -309,6 +317,51 @@ fn a_bot_whose_session_was_refused_logs_in_at_once_when_the_machine_signs_in_aga
     let took = signed_in.elapsed();
     assert!(took < Duration::from_millis(1500), "it waited out its back-off: {took:?}");
     assert!(!seen.lock().unwrap().opens[0].3, "a fresh OPEN");
+
+    engine.quit();
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_server_that_refuses_the_engines_protocol_stops_its_bots_wanted_running_still() {
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let seen = Arc::new(Mutex::new(Seen { unsupported: true, ..Seen::default() }));
+    let port = rt.block_on(stand_in(seen.clone()));
+    let dir = std::env::temp_dir().join(format!("fastrsc-selfhosted-outdated-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("says.ts"),
+        "export const scriptConfig: ScriptConfig = {};\nexport function onTick(): Action {\n    return idle();\n}\n",
+    )
+    .unwrap();
+    let wren =
+        Wanted { character: "Wren".into(), realm: "test".into(), world: 1, script: "says.ts".into(), running: true };
+    Keep::of(&dir).save_bots(std::slice::from_ref(&wren)).unwrap();
+    let cfg = Config {
+        folder: dir.clone(),
+        session: "session".into(),
+        user: "user".into(),
+        realms: HashMap::from([("test".into(), crate::fleet::tests::realm())]),
+        links: HashMap::from([(("test".into(), 1), format!("tcp://127.0.0.1:{port}"))]),
+        sleep_words: None,
+        link: Options::defaults("selfhosted-test"),
+        compile: Arc::new(crate::serve::compile_in),
+    };
+    let engine = Engine::start(cfg, rt.handle().clone()).unwrap();
+    assert!(!engine.outdated());
+
+    let end = Instant::now() + WAIT;
+    while engine.list()[0].1.state != "stopped" {
+        assert!(Instant::now() < end, "not stopped: {:?}", engine.list());
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(engine.outdated());
+    assert_eq!(engine.list()[0].1.why, super::driver::OUT_OF_DATE);
+    assert!(engine.list()[0].0.running && Keep::of(&dir).bots().unwrap()[0].running, "still wanted running");
+    let conns = seen.lock().unwrap().conns;
+    std::thread::sleep(TICK * 40);
+    assert_eq!(seen.lock().unwrap().conns, conns, "nothing connected again");
+    assert!(seen.lock().unwrap().opens.is_empty());
 
     engine.quit();
     std::fs::remove_dir_all(&dir).unwrap();

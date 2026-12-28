@@ -41,7 +41,7 @@ use fastrsc_engine_link::hosted_family::VERSION;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -50,6 +50,8 @@ use std::time::{Duration, Instant};
 pub const GATHER_WAIT: Duration = Duration::from_millis(150);
 /// How often the memory changed is written.
 pub const SAVE_EVERY: Duration = Duration::from_secs(10);
+/// Why a bot stopped when a server refused the engine's protocol (ERROR 2): an engine of a later release is wanted.
+pub const OUT_OF_DATE: &str = "This bot engine is out of date";
 /// The most links to one JVM (`bot_transport_max_links_per_user`, D6).
 pub const MAX_LINKS: usize = 4;
 /// How long an OPEN waits for its answer: a full world holds it in its queue for as long as it is full.
@@ -96,6 +98,8 @@ struct Shared {
     /// The sign-ins since the engine started (`Engine::set_session`): an open made before the latest is of a session
     /// since replaced.
     signins: AtomicU64,
+    /// A server refused the engine's protocol (ERROR 2).
+    outdated: AtomicBool,
 }
 
 impl Shared {
@@ -109,9 +113,13 @@ impl Shared {
         self.shown.lock().unwrap_or_else(|e| e.into_inner()).insert(character.to_ascii_lowercase(), s);
     }
 
-    /// Bot `character` stopped for good, why: not wanted running any more.
+    /// Bot `character` stopped for good, why: not wanted running any more. One stopped because a server refused the
+    /// engine's protocol stays wanted running, so the next engine's start runs it again.
     fn stopped(&self, character: &str, why: &str) {
         self.show(character, "stopped", why);
+        if why == OUT_OF_DATE {
+            return;
+        }
         let mut w = self.wanted.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(b) = w.iter_mut().find(|b| b.character.eq_ignore_ascii_case(character)) {
             b.running = false;
@@ -178,6 +186,7 @@ impl Engine {
             user_saved: Mutex::new(1),
             rejected: tokio::sync::Notify::new(),
             signins: AtomicU64::new(0),
+            outdated: AtomicBool::new(false),
         });
         let session = Mutex::new(cfg.session.clone());
         let e = Arc::new(Engine { cfg, shared, rt, session, pools: Mutex::default(), worlds: Mutex::default() });
@@ -271,6 +280,11 @@ impl Engine {
         }
     }
 
+    /// Whether a server refused the engine's protocol (ERROR 2): its bots stopped, wanted running still.
+    pub fn outdated(&self) -> bool {
+        self.shared.outdated.load(Ordering::SeqCst)
+    }
+
     /// Completes once a link meets the website's refusal of the machine's session, after this is called.
     pub async fn rejected(&self) {
         self.shared.rejected.notified().await
@@ -323,6 +337,11 @@ impl Engine {
 /// The website turned the machine's session away.
 fn rejects_the_session(e: &LinkErr) -> bool {
     matches!(e, LinkErr::Server { code, .. } if *code == fastrsc_botlink::wire::SESSION_REJECTED as i64)
+}
+
+/// Whether `e` is a server's refusal of the engine's protocol (ERROR 2).
+fn refuses_the_protocol(e: &LinkErr) -> bool {
+    matches!(e, LinkErr::Server { code, .. } if *code == fastrsc_botlink::wire::UNSUPPORTED as i64)
 }
 
 /// A seat of the world's: its bot's character and channel.
@@ -516,6 +535,10 @@ impl World {
                             s.refused_with = Some(s.opened_with);
                             self.shared.rejected.notify_waiters();
                         }
+                        if refuses_the_protocol(&e) {
+                            s.fatal = Some(OUT_OF_DATE.into());
+                            self.shared.outdated.store(true, Ordering::SeqCst);
+                        }
                         eprintln!("fastrsc-bots: {}: {}", s.character, e.message());
                         self.gather.control(Control { kind: REFUSED, seat: id, code });
                     }
@@ -546,6 +569,10 @@ impl World {
                     if rejects_the_session(&e) {
                         s.refused_with = Some(s.opened_with);
                         self.shared.rejected.notify_waiters();
+                    }
+                    if refuses_the_protocol(&e) {
+                        s.fatal = Some(OUT_OF_DATE.into());
+                        self.shared.outdated.store(true, Ordering::SeqCst);
                     }
                     eprintln!("fastrsc-bots: {}: {}", s.character, e.message());
                 }

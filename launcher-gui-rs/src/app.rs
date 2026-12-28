@@ -116,6 +116,14 @@ pub struct App {
     /// The realms whose characters' folders are watched.
     pub watched: Arc<Mutex<Vec<String>>>,
     pub timers: Vec<Timer>,
+    /// The bot engine running on this machine, and its bots; None while none answers.
+    pub engine: Option<(fastrsc_cli::running::Running, crate::bots::Listing)>,
+    /// The launcher is starting the engine, or restarting it.
+    pub engine_starting: bool,
+    /// The scripts the picker offers.
+    pub scripts: Vec<String>,
+    /// The character and its bot's script the picker was last set for.
+    pub script_for: Option<(String, Option<String>)>,
 }
 
 pub fn cap(k: &str) -> String {
@@ -279,6 +287,10 @@ impl App {
             tray: None,
             watched: Arc::new(Mutex::new(Vec::new())),
             timers: Vec::new(),
+            engine: None,
+            engine_starting: false,
+            scripts: Vec::new(),
+            script_for: None,
         }))
     }
 
@@ -315,7 +327,7 @@ impl App {
         let _ = fastrsc_cli::files::replace(&f, text.as_bytes(), ".settings", false);
     }
 
-    fn keep(&mut self, key: &str, value: &str) {
+    pub fn keep(&mut self, key: &str, value: &str) {
         if self.settings.get(key) != Some(value) {
             self.settings.set(key, value);
             self.save_settings();
@@ -392,7 +404,8 @@ impl App {
     }
 
     /// The manifest's clients the realm takes: one whose realms are none, every realm; one that names `authentic`, a
-    /// realm whose worlds take the authentic clients. Then Custom.
+    /// realm whose worlds take the authentic clients. Then Bots, where the release has the bot engine for this system,
+    /// and Custom.
     pub fn show_clients(&mut self) {
         let authentic =
             self.state.directory.realms.iter().any(|r| Some(r.key.to_lowercase()) == self.realm && r.authentic);
@@ -403,6 +416,9 @@ impl App {
                     offered.push((c.id.clone(), c.name.clone()));
                 }
             }
+        }
+        if crate::bots::offered(self.release.as_ref(), &self.places.os, &self.places.arch) {
+            offered.push((crate::bots::ID.into(), "Bots".into()));
         }
         offered.push((CUSTOM.into(), "Custom".into()));
         if offered != self.offered {
@@ -450,6 +466,7 @@ impl App {
                 .collect();
             self.main.set_details(model(rows));
         }
+        self.show_bots();
     }
 
     /// Custom's value `i` whole, as Copy copies it.
@@ -730,51 +747,71 @@ pub fn wire(app: &Shared) {
         let said = format!("Open {} in your browser.", link);
         crate::open::open_later(link, move || crate::ui(move |app| app.borrow_mut().say(&said)));
     });
-    on!(on_sign_out, |_app| {
-        crate::work(|| {
-            let Some(t) = crate::tunnel() else { return };
-            let r = t.sign_out();
-            crate::ui(move |app| match r {
-                Ok(()) => app.borrow_mut().say(" "),
-                Err(e) => app.borrow_mut().fail(&format!("Not signed out: {}", e)),
-            });
-        })
+    on!(on_sign_out, |app| {
+        let at_work = app.borrow().engine.as_ref().map(|e| e.1.at_work()).unwrap_or(0);
+        match crate::bots::sign_out_question(at_work) {
+            Some(q) => confirm(app, "Sign out", &q, "Sign out", sign_out),
+            None => sign_out(app),
+        }
     });
+    crate::bots::panel::wire(app);
     on!(on_settings, |app| settings_window(app));
     on!(on_restart_to_update, |app| restart_to_update(app));
 }
 
-/// Set all, once its question is answered yes: Cancel is the default, and Esc says no.
+/// Signed out: the session ended on the website and forgotten; the next code follows in the tunnel's state.
+fn sign_out(_app: &Shared) {
+    crate::work(|| {
+        let Some(t) = crate::tunnel() else { return };
+        let r = t.sign_out();
+        crate::ui(move |app| match r {
+            Ok(()) => app.borrow_mut().say(" "),
+            Err(e) => app.borrow_mut().fail(&format!("Not signed out: {}", e)),
+        });
+    })
+}
+
+/// A question asked in a dialog of its own, `caption` its title and `yes` its button; `then` once it is answered yes.
+/// Cancel is the default, and Esc says no.
+pub fn confirm(app: &Shared, caption: &str, question: &str, yes: &str, then: fn(&Shared)) {
+    if let Some(old) = app.borrow_mut().confirm.take() {
+        let _ = old.hide();
+    }
+    let w = ConfirmWindow::new().expect("the dialog");
+    w.set_question(question.into());
+    w.set_caption(caption.into());
+    w.set_yes(yes.into());
+    let weak = Rc::downgrade(app);
+    let ww = w.as_weak();
+    w.on_answer(move |answer| crate::guard(|| {
+        if let Some(d) = ww.upgrade() {
+            let _ = d.hide();
+        }
+        let Some(app) = weak.upgrade() else { return };
+        app.borrow_mut().confirm = None;
+        if answer {
+            then(&app);
+        }
+    }));
+    let _ = w.show();
+    crate::window::centre_on(w.window(), app.borrow().main.window());
+    app.borrow_mut().confirm = Some(w);
+}
+
+/// Set all, once its question is answered yes.
 pub fn confirm_set_all(app: &Shared) {
     let (count, c) = {
         let a = app.borrow();
         let Some(c) = a.chosen_world() else { return };
         (a.names.len(), c)
     };
-    if let Some(old) = app.borrow_mut().confirm.take() {
-        let _ = old.hide();
-    }
-    let w = ConfirmWindow::new().expect("the dialog");
-    w.set_question(set_all_question(count, &c).into());
-    let weak = Rc::downgrade(app);
-    let ww = w.as_weak();
-    w.on_answer(move |yes| crate::guard(|| {
-        if let Some(d) = ww.upgrade() {
-            let _ = d.hide();
-        }
-        let Some(app) = weak.upgrade() else { return };
+    confirm(app, "Set all", &set_all_question(count, &c), "Set all", |app| {
         let mut a = app.borrow_mut();
-        if yes {
-            let rows: Vec<usize> = (0..a.names.len()).collect();
-            if let Some(v) = a.chosen_world() {
-                a.set_worlds(&rows, &v.value);
-            }
+        let rows: Vec<usize> = (0..a.names.len()).collect();
+        if let Some(v) = a.chosen_world() {
+            a.set_worlds(&rows, &v.value);
         }
-        a.confirm = None;
-    }));
-    let _ = w.show();
-    crate::window::centre_on(w.window(), app.borrow().main.window());
-    app.borrow_mut().confirm = Some(w);
+    });
 }
 
 /// Start at login as the system has it now, shown: the box, or Turn on and Turn off where the system cannot say; and

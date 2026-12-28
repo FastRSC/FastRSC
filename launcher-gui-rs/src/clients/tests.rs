@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 const T1: &str = "abcdefghij0123456789";
 const T2: &str = "bcdefghij0123456789a";
 
-fn temp(name: &str) -> PathBuf {
+pub(crate) fn temp(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!(
         "fastrsc-gui-test-{}-{}-{}",
         name,
@@ -34,7 +34,7 @@ fn write(p: &Path, text: &str) {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn client(
+pub(crate) fn client(
     id: &str,
     name: &str,
     runtime: Option<&str>,
@@ -585,7 +585,7 @@ fn the_stock_scripts_sources_are_laid_out_and_updated_without_undoing_the_users_
 // ---- zips, checks and progress ----
 
 /// A zip of `entries` (name, bytes, Unix mode or none), each deflated.
-fn zip(entries: &[(&str, &[u8], Option<u32>)]) -> Vec<u8> {
+pub(crate) fn zip(entries: &[(&str, &[u8], Option<u32>)]) -> Vec<u8> {
     let mut out = Vec::new();
     let mut central = Vec::new();
     for (name, data, mode) in entries {
@@ -635,7 +635,7 @@ fn zip(entries: &[(&str, &[u8], Option<u32>)]) -> Vec<u8> {
     out
 }
 
-fn artifact(asset: &str, bytes: &[u8]) -> Artifact {
+pub(crate) fn artifact(asset: &str, bytes: &[u8]) -> Artifact {
     use sha2::Digest;
     Artifact {
         os: "any".into(),
@@ -741,12 +741,12 @@ fn a_file_not_the_one_signed_and_an_archive_reaching_out_are_refused() {
 
 /// A website on loopback serving `files` by path: `/moved/<x>` answers 302 to `/release/<x>`, `/chunked/<x>` its file
 /// chunked, an unknown path 404. The paths asked, in order.
-struct Site {
-    base: String,
+pub(crate) struct Site {
+    pub(crate) base: String,
     asked: Arc<Mutex<Vec<String>>>,
 }
 
-fn serve(files: Vec<(String, Vec<u8>)>) -> Site {
+pub(crate) fn serve(files: Vec<(String, Vec<u8>)>) -> Site {
     let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
     let asked = Arc::new(Mutex::new(Vec::new()));

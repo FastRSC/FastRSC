@@ -158,6 +158,12 @@ fn install_client(cx: &Context, client: &Client, events: Events) -> Result<PathB
     })?)
 }
 
+/// `client` installed for this system, as Play installs it: its folder; where it fails, why in a sentence.
+pub fn install_one(cx: &Context, client: &Client, events: Events) -> Result<PathBuf, String> {
+    install_client(cx, client, events)
+        .map_err(|f| f.said(|m| format!("{} could not be installed: {}", client.name, m)))
+}
+
 /// The Java `client` runs on: `--client-java`, else the release's runtime for this system, installed first; None for a
 /// native client.
 fn runtime_for(cx: &Context, client: &Client, release: &Release, events: Events) -> Result<Option<PathBuf>, Failure> {
@@ -323,4 +329,4 @@ pub fn open_folder(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

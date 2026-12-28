@@ -7,6 +7,7 @@
 
 pub mod app;
 pub mod bar;
+pub mod bots;
 pub mod clients;
 #[cfg(target_os = "linux")]
 pub mod flatpak;

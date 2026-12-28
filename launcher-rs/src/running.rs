@@ -21,6 +21,8 @@ pub struct Kind {
 
 pub const TUNNEL: Kind = Kind { name: "tunnel", probe: "/control/state" };
 pub const WINDOW: Kind = Kind { name: "window", probe: "/window" };
+/// The bot engine on this machine, `fastrsc-bots` (docs/self-hosted-bots.md §4.1).
+pub const ENGINE: Kind = Kind { name: "engine", probe: "/bots" };
 /// How long a port is given to answer before what holds it is taken for gone.
 pub const ANSWER: Duration = Duration::from_secs(2);
 
@@ -123,12 +125,31 @@ pub fn claim(places: &Places, kind: Kind, port: u16, secret: &str) -> Result<Cla
 /// A call to a control port on this machine: the answer's status and body. A plain HTTP/1.1 request on a socket of its
 /// own, which the tunnel closes after its answer.
 pub fn call(port: u16, secret: &str, method: &str, path: &str, timeout: Duration) -> io::Result<(u16, String)> {
+    call_with(port, secret, method, path, None, timeout)
+}
+
+/// `call` with a JSON body, where there is one.
+pub fn call_with(
+    port: u16,
+    secret: &str,
+    method: &str,
+    path: &str,
+    json: Option<&str>,
+    timeout: Duration,
+) -> io::Result<(u16, String)> {
     let mut s = TcpStream::connect_timeout(&SocketAddr::from((Ipv4Addr::LOCALHOST, port)), timeout)?;
     s.set_read_timeout(Some(timeout))?;
     s.set_write_timeout(Some(timeout))?;
+    let body = json.unwrap_or("");
     let request = format!(
-        "{} {} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nAuthorization: Bearer {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-        method, path, port, secret
+        "{} {} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nAuthorization: Bearer {}\r\n{}Content-Length: {}\r\nConnection: close\r\n\r\n{}",
+        method,
+        path,
+        port,
+        secret,
+        if json.is_some() { "Content-Type: application/json\r\n" } else { "" },
+        body.len(),
+        body
     );
     s.write_all(request.as_bytes())?;
     let mut answer = Vec::new();

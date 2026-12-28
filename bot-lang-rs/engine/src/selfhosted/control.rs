@@ -3,8 +3,9 @@
 //! launcher-tunnel.md §7), one request a connection. The engine records itself in the data folder as the launcher's
 //! tunnel does (`fastrsc_cli::running`, `engine.properties`), so the launcher and a second start find it.
 //!
-//! - `GET /bots`: `{"bots": [{character, realm, world, script, running, state, why}]}`, `state` one of `starting`,
-//!   `running`, `waiting` and `stopped`.
+//! - `GET /bots`: `{"version", "outdated", "bots": [{character, realm, world, script, running, state, why}]}`: the
+//!   engine's release version (`fastrsc_cli::VERSION`), whether a server refused its protocol (ERROR 2), and each bot,
+//!   `state` one of `starting`, `running`, `waiting` and `stopped`.
 //! - `POST /bots/run`, `{character, realm, world, script}`: runs it, or runs it on with its script compiled afresh.
 //! - `POST /bots/stop`, `{character}`: its owner's Stop.
 //! - `POST /engine/stop`: the engine lets its bots go and ends.
@@ -20,7 +21,7 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::{TcpListener, TcpStream};
 
 /// What runs: the engine, its port answering `GET /bots` while it does.
-pub const ENGINE: Kind = Kind { name: "engine", probe: "/bots" };
+pub const ENGINE: Kind = fastrsc_cli::running::ENGINE;
 
 /// The control port's calls answered, each on a task of its own, until the listener fails.
 pub async fn serve(listener: TcpListener, engine: Arc<Engine>, secret: String) {
@@ -80,7 +81,8 @@ pub fn answer(e: &Engine, secret: &str, q: &Request) -> Response {
                     })
                 })
                 .collect();
-            resp(200, json!({ "bots": bots }).to_string())
+            let about = json!({ "version": fastrsc_cli::VERSION, "outdated": e.outdated(), "bots": bots });
+            resp(200, about.to_string())
         }
         "/bots/run" if method("POST") => {
             let Some(b) = body() else { return resp(400, http_api::error("bad_request", "a JSON object is wanted")) };

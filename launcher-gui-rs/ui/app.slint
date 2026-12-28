@@ -656,6 +656,108 @@ component Details inherits Rectangle {
     }
 }
 
+// The Bots panel, with Bots the client: the engine's state, Restart bots where an update or a server's refusal offers it,
+// Open bots page and Edit scripts; the script picker and the selected character's bot in a line.
+component BotsPanel inherits Rectangle {
+    in property <string> engine-line;
+    in property <bool> restart-shown;
+    in property <bool> restart-enabled;
+    in property <[Choice]> scripts;
+    in-out property <int> script-current;
+    in property <string> bot-line;
+    callback script-chosen(int);
+    callback restart();
+    callback open-page();
+    callback edit();
+    property <length> label-w: max(engine-w.preferred-width, script-w.preferred-width);
+    engine-w := Text {
+        visible: false;
+        text: "Engine";
+    }
+
+    script-w := Text {
+        visible: false;
+        text: "Script";
+    }
+
+    VerticalLayout {
+        padding-top: 10px;
+        padding-left: 8px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                min-width: root.label-w;
+                text: "Engine";
+                color: Theme.text-2;
+                vertical-alignment: center;
+            }
+
+            Text {
+                text: root.engine-line;
+                color: Theme.text;
+                vertical-alignment: center;
+                accessible-role: text;
+            }
+
+            if root.restart-shown: Btn {
+                text: "Restart bots";
+                enabled: root.restart-enabled;
+                clicked => {
+                    root.restart();
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            Btn {
+                text: "Open bots page";
+                clicked => {
+                    root.open-page();
+                }
+            }
+
+            Btn {
+                text: "Edit scripts";
+                clicked => {
+                    root.edit();
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                min-width: root.label-w;
+                text: "Script";
+                color: Theme.text-2;
+                vertical-alignment: center;
+            }
+
+            Combo {
+                width: 180px;
+                height: 32px;
+                label: "Script";
+                choices: root.scripts;
+                current <=> root.script-current;
+                chosen(i) => {
+                    root.script-chosen(i);
+                }
+            }
+
+            Text {
+                horizontal-stretch: 1;
+                text: root.bot-line;
+                color: Theme.text;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: text;
+            }
+        }
+    }
+}
+
 export component MainWindow inherits Window {
     in property <bool> signed-in;
     in property <string> account;
@@ -670,6 +772,16 @@ export component MainWindow inherits Window {
     in property <[Choice]> clients;
     in-out property <int> client-current;
     in property <bool> custom;
+    // Bots the client: its panel, and Run or Stop in Play's place.
+    in property <bool> bots;
+    in property <string> engine-line;
+    in property <bool> restart-shown;
+    in property <bool> restart-enabled: true;
+    in property <[Choice]> scripts;
+    in-out property <int> script-current;
+    in property <string> bot-line;
+    in property <bool> bot-running;
+    in property <bool> bots-enabled: true;
     in property <[Detail]> details;
     in property <bool> reveal;
     in property <string> status: " ";
@@ -700,6 +812,12 @@ export component MainWindow inherits Window {
     callback detail(int) -> string;
     callback toggle-reveal();
     callback restart-to-update();
+    callback script-chosen(int);
+    callback restart-bots();
+    callback open-bots-page();
+    callback edit-scripts();
+    callback run-bot();
+    callback stop-bot();
     title: "FastRSC";
     icon: @image-url("../icons/icon-256.png");
     preferred-width: max(760px, self.min-width);
@@ -925,6 +1043,26 @@ export component MainWindow inherits Window {
                                 root.toggle-reveal();
                             }
                         }
+                        if root.bots: BotsPanel {
+                            engine-line: root.engine-line;
+                            restart-shown: root.restart-shown;
+                            restart-enabled: root.restart-enabled;
+                            scripts: root.scripts;
+                            script-current <=> root.script-current;
+                            bot-line: root.bot-line;
+                            script-chosen(i) => {
+                                root.script-chosen(i);
+                            }
+                            restart => {
+                                root.restart-bots();
+                            }
+                            open-page => {
+                                root.open-bots-page();
+                            }
+                            edit => {
+                                root.edit-scripts();
+                            }
+                        }
                     }
                     VerticalLayout {
                         padding-top: 16px;
@@ -965,11 +1103,17 @@ export component MainWindow inherits Window {
 
                             Btn {
                                 width: 96px;
-                                text: "Play";
+                                text: !root.bots ? "Play" : root.bot-running ? "Stop" : "Run";
                                 primary: true;
-                                enabled: root.play-enabled && !root.custom;
+                                enabled: root.bots ? root.bots-enabled : root.play-enabled && !root.custom;
                                 clicked => {
-                                    root.play();
+                                    if (!root.bots) {
+                                        root.play();
+                                    } else if (root.bot-running) {
+                                        root.stop-bot();
+                                    } else {
+                                        root.run-bot();
+                                    }
                                 }
                             }
                         }
