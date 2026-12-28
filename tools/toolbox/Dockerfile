@@ -68,12 +68,15 @@ RUN get rustup-init "$RUSTUP_URL" "$RUSTUP_SHA256" && chmod +x rustup-init && \
 
 # The Rust of rust-toolchain.toml (its minimal profile) with the WebAssembly target, as the checks' shards had it; then
 # the launcher's static Linux targets, a layer of their own that holds only what they add to the same toolchain.
+# rustup installs components concurrently and lists them in lib/rustlib/components in the order they finished: sorted,
+# so the same toolchain makes the same layer.
 FROM rustup AS rust
 ARG RUST
 RUN rustup -q toolchain install "$RUST" --profile minimal --target wasm32-unknown-unknown --no-self-update && \
-    tc=/rustup/toolchains/$RUST-x86_64-unknown-linux-gnu && \
+    tc=/rustup/toolchains/$RUST-x86_64-unknown-linux-gnu && sort -o "$tc/lib/rustlib/components" "$tc/lib/rustlib/components" && \
     mark rust && cp -a "$tc" /out/rust/opt/toolbox/rust && \
     rustup -q target add --toolchain "$RUST" x86_64-unknown-linux-musl aarch64-unknown-linux-musl && \
+    sort -o "$tc/lib/rustlib/components" "$tc/lib/rustlib/components" && \
     mark rust-musl && mkdir -p /out/rust-musl/opt/toolbox/rust && \
     (cd /out/rust/opt/toolbox/rust && find . -type f | while read -r f; do [ -e "$tc/$f" ] || { echo "gone: $f" >&2; exit 1; }; done) && \
     cd "$tc" && find . -type f -o -type l | while read -r f; do \
@@ -83,7 +86,8 @@ RUN rustup -q toolchain install "$RUST" --profile minimal --target wasm32-unknow
 FROM rustup AS nightly
 ARG NIGHTLY
 RUN rustup -q toolchain install "$NIGHTLY" --profile minimal --no-self-update && mark nightly && \
-    cp -a "/rustup/toolchains/$NIGHTLY-x86_64-unknown-linux-gnu" /out/nightly/opt/toolbox/nightly
+    tc=/rustup/toolchains/$NIGHTLY-x86_64-unknown-linux-gnu && sort -o "$tc/lib/rustlib/components" "$tc/lib/rustlib/components" && \
+    cp -a "$tc" /out/nightly/opt/toolbox/nightly
 
 # tools/launcher/cli-build's zig and cargo-zigbuild, at the paths it looks for them under its cache.
 FROM rust AS zig
