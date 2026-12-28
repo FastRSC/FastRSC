@@ -5,7 +5,11 @@
 pub mod channels;
 pub mod control;
 pub mod driver;
+pub mod folder;
+pub mod hub;
 pub mod keep;
+pub mod local;
+pub mod page;
 pub mod scripts;
 pub mod signin;
 pub mod waits;

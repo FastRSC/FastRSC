@@ -1,0 +1,248 @@
+# OpenJDK: the JDK the clients' runtimes for Windows on Arm and Intel Macs are jlinked from, which Temurin does not build,
+# built from source (tools/openjdk/pins: openjdk/jdk27u at its release tag's commit) on GitHub's runners, as the
+# source's own workflows build it (its .github/workflows/main.yml, build-windows.yml, build-macos.yml, build-linux.yml):
+# windows-aarch64 on windows-11-arm with MSVC 14.44 and MSYS2, macos-x64 on macos-15-intel with Xcode 16.4, and the
+# Linux x64 JDK whose jlink links them on ubuntu-24.04 with gcc 10; each on the boot JDK the source's
+# make/conf/github-actions.conf names, checked against its SHA-256 there. Every build is configured alike
+# (tools/openjdk/image --plan: the version, the vendor, the source date), so jlink takes the other two's java.base for
+# its own. Then the image, ghcr.io/fastrsc/openjdk, a layer for each (tools/openjdk/image --ci), pushed with the job's
+# own token and attested (actions/attest-build-provenance, the attestation pushed beside it). tools/launcher/package
+# verifies that attestation before it fetches a layer, by the lock the run hands back as its artifact `openjdk-lock`
+# (tools/checks/gh-check openjdk), which goes into the tree with the change that needed it.
+#
+# On dispatch only: the builds take an hour or more.
+name: OpenJDK
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: openjdk
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      repository: ${{ steps.plan.outputs.repository }}
+      commit: ${{ steps.plan.outputs.commit }}
+      configure: ${{ steps.plan.outputs.configure }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Plan
+        id: plan
+        run: |
+          tools/openjdk/image --plan | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: plan
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: jdk-linux-x64
+            platform: linux-x64
+            runs-on: ubuntu-24.04
+            configure: --with-zlib=system
+          - name: jmods-windows-arm64
+            platform: windows-aarch64
+            runs-on: windows-11-arm
+            configure: --with-msvc-toolset-version=14.44
+          - name: jmods-macos-x64
+            platform: macos-x64
+            runs-on: macos-15-intel
+            configure: --with-zlib=system --without-macosx-codesign
+    env:
+      # MSYS2's bash, as the source's Windows build runs it.
+      MSYS2_PATH_TYPE: minimal
+      CHERE_INVOKING: 1
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: The source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.plan.outputs.repository }}
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+      - name: The source's commit
+        env:
+          COMMIT: ${{ needs.plan.outputs.commit }}
+        run: test "$(git rev-parse HEAD)" = "$COMMIT"
+
+      - name: MSYS2
+        id: msys2
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@cafece8e6baf9247cf9b1bf95097b0b983cc558d # v2.31.0
+        with:
+          install: autoconf tar unzip zip make
+          path-type: minimal
+          release: true
+          location: ${{ runner.tool_cache }}/msys2
+      - name: MSYS2 on the PATH
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
+        run: echo "$env:MSYS2_LOCATION/usr/bin" >> $env:GITHUB_PATH
+      # MSYS2's own config.site would have config.guess misread the host.
+      - name: MSYS2's config.site
+        if: runner.os == 'Windows'
+        shell: env /usr/bin/bash --login -eo pipefail {0}
+        run: rm -f /etc/config.site
+      - name: MSVC 14.44 for ARM64
+        if: runner.os == 'Windows'
+        run: |
+          vs='C:\Program Files\Microsoft Visual Studio\2022\Enterprise'
+          if ! "/c/Program Files/Microsoft Visual Studio/2022/Enterprise/vc/auxiliary/build/vcvarsarm64.bat" -vcvars_ver=14.44; then
+            '/c/Program Files (x86)/Microsoft Visual Studio/Installer/vs_installer.exe' modify --quiet --installPath "$vs" \
+              --add Microsoft.VisualStudio.Component.VC.14.44.ARM64
+          fi
+
+      - name: Xcode 16.4, autoconf and GNU make
+        if: runner.os == 'macOS'
+        run: |
+          brew install autoconf make
+          sudo xcode-select --switch /Applications/Xcode_16.4.app/Contents/Developer
+          echo "$(brew --prefix)/opt/make/libexec/gnubin" >> "$GITHUB_PATH"
+
+      - name: gcc 10 and the libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q gcc-10 g++-10 libasound2-dev libcups2-dev libfontconfig1-dev libx11-dev libxext-dev \
+            libxrandr-dev libxrender-dev libxt-dev libxtst-dev
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-10 100 --slave /usr/bin/g++ g++ /usr/bin/g++-10
+
+      # The source's boot JDK for this platform, checked against the SHA-256 its make/conf/github-actions.conf gives.
+      - name: Boot JDK
+        id: bootjdk
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          prefix=$(echo "$PLATFORM" | tr 'a-z-' 'A-Z_')
+          conf() { sed -n "s/^${prefix}_BOOT_JDK_$1=//p" make/conf/github-actions.conf | tr -d '\r'; }
+          url=$(conf URL) sum=$(conf SHA256) ext=$(conf EXT)
+          [ -n "$url" ] && [ -n "$sum" ] && [ -n "$ext" ] || { echo "github-actions.conf has no boot JDK for $PLATFORM" >&2; exit 1; }
+          curl -fsSL --retry 5 --retry-all-errors -o "bootjdk.$ext" "$url"
+          if command -v sha256sum > /dev/null; then have=$(sha256sum "bootjdk.$ext"); else have=$(shasum -a 256 "bootjdk.$ext"); fi
+          [ "${have%% *}" = "$sum" ] || { echo "$url: SHA-256 ${have%% *}, github-actions.conf says $sum" >&2; exit 1; }
+          mkdir bootjdk
+          if [ "$ext" = zip ]; then unzip -q "bootjdk.$ext" -d bootjdk; else tar -xzf "bootjdk.$ext" -C bootjdk; fi
+          javac=$(find bootjdk -type f \( -name javac -o -name javac.exe \) | head -1)
+          echo "path=$PWD/$(dirname "$(dirname "$javac")")" >> "$GITHUB_OUTPUT"
+
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        # A PATH of GITHUB_PATH's alone, in MSYS2's login shell, as the source's Windows build configures.
+        shell: env /usr/bin/bash --login -eo pipefail {0}
+        env:
+          PATH: ''
+          PLATFORM: ${{ matrix.platform }}
+          BOOT_JDK: ${{ steps.bootjdk.outputs.path }}
+          CONFIGURE: ${{ needs.plan.outputs.configure }} ${{ matrix.configure }}
+        run: |
+          # shellcheck disable=SC2086
+          bash configure --with-conf-name="$PLATFORM" --with-boot-jdk="$BOOT_JDK" $CONFIGURE || { cat config.log; exit 1; }
+      - name: Configure
+        if: runner.os != 'Windows'
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          BOOT_JDK: ${{ steps.bootjdk.outputs.path }}
+          CONFIGURE: ${{ needs.plan.outputs.configure }} ${{ matrix.configure }}
+        run: |
+          # shellcheck disable=SC2086
+          bash configure --with-conf-name="$PLATFORM" --with-boot-jdk="$BOOT_JDK" $CONFIGURE || { cat config.log; exit 1; }
+
+      # The JDK image and its jmods.
+      - name: Build
+        run: make images
+
+      # The JDK run once, then this build's part of the image (tools/openjdk/image): the Linux JDK less its jmods, or the
+      # jmods with the JDK's release file; and java.base's signature, which jlink compares.
+      - name: Pack
+        env:
+          NAME: ${{ matrix.name }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          images=build/$PLATFORM/images
+          "$images/jdk/bin/java" -XshowSettings:properties -version 2>&1 | grep -E '^ *java\.(vendor|runtime\.version|version\.date) '
+          mkdir -p "pack/$NAME" dist
+          if [[ $NAME == jdk-* ]]; then
+            cp -a "$images/jdk/." "pack/$NAME/"
+            rm -rf "pack/$NAME/jmods"
+          else
+            cp -a "$images/jmods" "pack/$NAME/jmods"
+            cp "$images/jdk/release" "pack/$NAME/release"
+          fi
+          tr -d '\r\n' < "build/$PLATFORM/support/gensrc/java.base/jdk/internal/misc/resources/release.txt" > "dist/$NAME.signature"
+          echo "java.base: $(cat "dist/$NAME.signature")"
+          tar -cf "dist/$NAME.tar" -C "pack/$NAME" .
+          ls -l dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openjdk-${{ matrix.name }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Push and attest
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: openjdk-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/builds
+      - name: The image
+        id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tools/openjdk/image --ci "$RUNNER_TEMP/builds"
+          echo "digest=$(cat "$RUNNER_TEMP/openjdk/digest")" >> "$GITHUB_OUTPUT"
+      - name: Attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/fastrsc/openjdk
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+      - name: Lock
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openjdk-lock
+          path: ${{ runner.temp }}/openjdk/openjdk.lock
+          if-no-files-found: error
+      - name: Summary
+        run: |
+          {
+            echo '```'
+            cat "$RUNNER_TEMP/openjdk/openjdk.lock"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -41,7 +41,7 @@ public final class Database implements AutoCloseable {
             "V34__map_control", "V35__hosted_tokens", "V36__hosted_memory", "V37__hosted_bots",
             "V38__hosted_migrations", "V39__hosted_bot_address", "V40__operator_session_label",
             "V41__hosted_owner_notify", "V42__hosted_bot_status", "V43__hosted_bot_updates", "V44__hosted_bot_idle",
-            "V45__socials_versions", "V46__hosted_memory_kept");
+            "V45__socials_versions", "V46__hosted_memory_kept", "V47__bus_partitions");
     /** The advisory lock key migrations take, so JVMs booting together migrate once. */
     static final long MIGRATION_LOCK = 0x6661_7374_7273_6331L;
     private static final int RETRIES = 3;

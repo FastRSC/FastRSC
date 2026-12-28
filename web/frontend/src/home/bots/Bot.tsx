@@ -4,7 +4,6 @@ import {Icon} from "@rsc-map-renderer/world3d/ui/icons.tsx";
 import {setAssetRoot} from "@rsc-map-renderer/world3d/api.ts";
 import {ALL_TRAITS} from "../../character/traits";
 import {useItemFacts} from "../../itemFacts";
-import {watchBotOnSite} from "../../live/mapLink";
 import {isViewAsTab} from "../../viewAs";
 import {fetchCharacter, type CharacterDetail, type Me, type Realm} from "../api";
 import {useSite} from "../boot";
@@ -37,6 +36,7 @@ import {
     type Watched,
 } from "./logic";
 import {useHosted, useHostedLive} from "./useHosted";
+import {useBotsSource} from "./source";
 import "./bots.css";
 import {Empty} from "../../ui/Empty";
 import {BackLink, PageHead} from "../../ui/PageHead";
@@ -47,8 +47,9 @@ const EmbeddedMap = lazy(() => import("../../world/Embedded"));
 /** How often the variables are asked for while they are shown: the watch's bound. */
 const VARS_EVERY_MS = 1000;
 
-/** The bot's watch on its realm's links while the page shows it: its follow's records and its `bot` events. */
+/** The bot's watch while the page shows it: its follow's records and its `bot` events. */
 function useWatch(realm: string, name: string): {live: LiveRecords | null; watched: Watched; askVars: () => void} {
+    const {watchBot} = useBotsSource();
     const key = `${realm}\n${name}`;
     const [state, setState] = useState<{key: string; live: LiveRecords | null; watched: Watched}>({
         key,
@@ -57,7 +58,7 @@ function useWatch(realm: string, name: string): {live: LiveRecords | null; watch
     });
     const askRef = useRef<() => void>(() => undefined);
     useEffect(() => {
-        const w = watchBotOnSite(
+        const w = watchBot(
             realm,
             name,
             (s) =>
@@ -81,7 +82,7 @@ function useWatch(realm: string, name: string): {live: LiveRecords | null; watch
             askRef.current = () => undefined;
             w.end();
         };
-    }, [key, realm, name]);
+    }, [key, realm, name, watchBot]);
     const shown = state.key === key ? state : {live: null, watched: NOTHING_WATCHED};
     return {live: shown.live, watched: shown.watched, askVars: () => askRef.current()};
 }
@@ -208,6 +209,7 @@ export const BotPage = memo(function BotPage({
 }) {
     const hosted = useHosted();
     useHostedLive(hosted, realm);
+    const {local} = useBotsSource();
     const readOnly = isViewAsTab();
     const shownRealm = realms.find((r) => r.key === realm) ?? null;
     const row = useMemo(
@@ -219,11 +221,11 @@ export const BotPage = memo(function BotPage({
     );
     const bot = row?.bot ?? null;
     const shownName = row?.name ?? name;
-    const saved = useOnce(() => fetchCharacter(realm, shownName), row ? `${realm}\n${shownName}` : null);
+    const saved = useOnce(() => fetchCharacter(realm, shownName), row && !local ? `${realm}\n${shownName}` : null);
     const {live, watched, askVars} = useWatch(realm, shownName);
     const [assigning, setAssigning] = useState(false);
     const [tab, setTab] = useState<Tab>("stats");
-    const root = shownRealm?.root ?? null;
+    const root = local ? null : (shownRealm?.root ?? null);
     useEffect(() => {
         if (root != null) setAssetRoot(root, true);
     }, [root]);
@@ -315,10 +317,12 @@ export const BotPage = memo(function BotPage({
                         onRemoved={() => hosted.patch(realm, shownName, null)}
                     />
                 )}
-                <a className="btn" href={memoryHref(realm, {kind: "bot", character: shownName})} onClick={follow}>
-                    <PageIcon name="layers" size={14} />
-                    Memory
-                </a>
+                {!local && (
+                    <a className="btn" href={memoryHref(realm, {kind: "bot", character: shownName})} onClick={follow}>
+                        <PageIcon name="layers" size={14} />
+                        Memory
+                    </a>
+                )}
                 {bot && (
                     <a className="btn" href={labHref(bot.entry)}>
                         <PageIcon name="external" size={14} />
@@ -346,20 +350,22 @@ export const BotPage = memo(function BotPage({
             )}
             <div className="bt-grid">
                 <div className="bt-main">
-                    <section className="card bt-map cd-map">
-                        {shownRealm && world != null && opensAt ? (
-                            <BotMap
-                                key={`${realm}\n${shownName}\n${world}`}
-                                realms={realms}
-                                realm={shownRealm}
-                                world={world}
-                                name={shownName}
-                                at={opensAt}
-                            />
-                        ) : (
-                            <SkFill />
-                        )}
-                    </section>
+                    {!local && (
+                        <section className="card bt-map cd-map">
+                            {shownRealm && world != null && opensAt ? (
+                                <BotMap
+                                    key={`${realm}\n${shownName}\n${world}`}
+                                    realms={realms}
+                                    realm={shownRealm}
+                                    world={world}
+                                    name={shownName}
+                                    at={opensAt}
+                                />
+                            ) : (
+                                <SkFill />
+                            )}
+                        </section>
+                    )}
                     <section className="card bt-status" aria-label="Bot">
                         <dl className="bt-facts">
                             <div>
@@ -383,7 +389,13 @@ export const BotPage = memo(function BotPage({
                                 <dt>World</dt>
                                 <dd className="num">{bot ? bot.world : "—"}</dd>
                             </div>
-                            {cpu && (
+                            {cpu && local && (
+                                <div>
+                                    <dt>CPU</dt>
+                                    <dd className="num">{num(cpu.taken)}</dd>
+                                </div>
+                            )}
+                            {cpu && !local && (
                                 <>
                                     <div>
                                         <dt>Turn</dt>
@@ -397,13 +409,13 @@ export const BotPage = memo(function BotPage({
                                         <dt>Bucket</dt>
                                         <dd className="num">{num(cpu.bucket)}</dd>
                                     </div>
-                                    {watched.tick != null && (
-                                        <div>
-                                            <dt>Tick</dt>
-                                            <dd className="num">{num(watched.tick)}</dd>
-                                        </div>
-                                    )}
                                 </>
+                            )}
+                            {cpu && watched.tick != null && (
+                                <div>
+                                    <dt>Tick</dt>
+                                    <dd className="num">{num(watched.tick)}</dd>
+                                </div>
                             )}
                         </dl>
                     </section>
@@ -417,18 +429,20 @@ export const BotPage = memo(function BotPage({
                     </section>
                 </div>
                 <div className="bt-side">
-                    <section className="card bt-panels cd">
-                        <PanelTabs tab={tab} onPick={setTab} />
-                        <div className="cd-panes">
-                            <Panes
-                                d={detail && facts ? detail : null}
-                                tab={tab}
-                                facts={facts}
-                                skillCount={skillCount}
-                                traits={traits}
-                            />
-                        </div>
-                    </section>
+                    {!local && (
+                        <section className="card bt-panels cd">
+                            <PanelTabs tab={tab} onPick={setTab} />
+                            <div className="cd-panes">
+                                <Panes
+                                    d={detail && facts ? detail : null}
+                                    tab={tab}
+                                    facts={facts}
+                                    skillCount={skillCount}
+                                    traits={traits}
+                                />
+                            </div>
+                        </section>
+                    )}
                     <section className="card bt-log-card" aria-label="Log">
                         <h2 className="card-title">Log</h2>
                         <LogList entries={watched.log} templates={watched.templates} />

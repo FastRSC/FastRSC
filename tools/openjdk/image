@@ -1,0 +1,138 @@
+#!/bin/bash
+# image: the OpenJDK builds of .github/workflows/openjdk.yml (tools/openjdk/pins' source, built on GitHub's runners) as
+# one image, ghcr.io/fastrsc/openjdk, a layer for each build:
+#
+#   jdk-linux-x64        the Linux x64 JDK, its jmods left out: its jlink links the other two (tools/launcher/package)
+#   jmods-windows-arm64  the jmods of Windows on Arm, and the release file of the JDK they came with
+#   jmods-macos-x64      the jmods of Intel Macs, likewise
+#
+# each under opt/openjdk/<name>/, a tar sorted by name, owned by no one, every file stamped with the source's version
+# date, compressed by zstd. The workflow pushes and attests it; tools/launcher/package fetches each layer by its digest
+# in the lock this writes (tools/openjdk/openjdk.lock), once the image's attestation is verified.
+#
+#   tools/openjdk/image --plan         the build's parameters, key=value lines for the workflow's outputs: the image's
+#                                      tag, the source's repository and commit (checked against the tag), and configure's
+#                                      arguments every build shares
+#   tools/openjdk/image --ci BUILDS    the workflow's: the image from BUILDS (each build's <name>.tar and
+#                                      <name>.signature), pushed as its tag, with the job's token; the lock and the
+#                                      manifest's digest into RUNNER_TEMP/openjdk
+#
+# The tag is the version, then the first 12 digits of the SHA-256 of pins, this script and the workflow. The signature
+# is java.base's jdk/internal/misc/resources/release.txt, `<vendor>-<version>-<version date>`, which jlink requires to be
+# its own: the three builds must carry the same one.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+root=$(cd "$here/../.." && pwd)
+IMAGE=ghcr.io/fastrsc/openjdk
+NAMES=(jdk-linux-x64 jmods-windows-arm64 jmods-macos-x64)
+SITE=https://github.com/FastRSC/FastRSC
+
+say() { printf 'openjdk: %s\n' "$*" >&2; }
+die() { say "$*"; exit 1; }
+
+# shellcheck source=pins
+. "$here/pins"
+version=${OPENJDK_TAG#jdk-}
+[[ $version =~ ^[0-9]+(\.[0-9]+)*\+[0-9]+$ ]] || die "pins: the tag $OPENJDK_TAG is not jdk-<version>+<build>"
+tag=${version/+/_}-$(cat "$here/pins" "$here/image" "$root/.github/workflows/openjdk.yml" | sha256sum | cut -c1-12)
+
+case ${1:-} in
+  --plan)
+    commit=$(git ls-remote "https://github.com/$OPENJDK_REPOSITORY" "refs/tags/$OPENJDK_TAG^{}" | cut -f1)
+    [ "$commit" = "$OPENJDK_COMMIT" ] || die "$OPENJDK_REPOSITORY's $OPENJDK_TAG is ${commit:-not there}, pins say $OPENJDK_COMMIT"
+    # Every part of the version fixed (no pre-release, no opt), the vendor ours, every file's time the version date.
+    configure=(
+      "--with-version-string=$version"
+      "--with-vendor-name=$OPENJDK_VENDOR"
+      "--with-vendor-url=$SITE"
+      "--with-vendor-bug-url=$SITE/issues"
+      "--with-vendor-vm-bug-url=$SITE/issues"
+      --with-source-date=version
+      --with-native-debug-symbols=none
+    )
+    printf '%s\n' "tag=$tag" "repository=$OPENJDK_REPOSITORY" "commit=$OPENJDK_COMMIT" "configure=${configure[*]}"
+    ;;
+  --ci)
+    builds=${2:?name the folder of the builds}
+    [ "${GITHUB_ACTIONS:-}" = true ] || die "--ci is the workflow's (.github/workflows/openjdk.yml)"
+    : "${GH_TOKEN:?the token of the job, with packages: write}" "${GITHUB_ACTOR:?}" "${RUNNER_TEMP:?}"
+    work=$RUNNER_TEMP/openjdk
+    rm -rf "${work:?}"
+    mkdir -p "$work/layout/blobs/sha256"
+    signature=
+    for n in "${NAMES[@]}"; do
+      s=$(tr -d '\r\n' < "$builds/$n.signature")
+      [ -z "$signature" ] || [ "$s" = "$signature" ] || die "$n's java.base is $s, the others' $signature"
+      signature=$s
+    done
+    date=${signature#"$OPENJDK_VENDOR-$version-"}
+    [[ $date =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "the builds' java.base is $signature, not $OPENJDK_VENDOR-$version-<date>"
+    epoch=$(date -u -d "${date}T00:00:00Z" +%s)
+    : > "$work/layers.tsv"
+    for n in "${NAMES[@]}"; do
+      tree=$work/tree-$n
+      mkdir -p "$tree/opt/openjdk/$n"
+      tar -xf "$builds/$n.tar" -C "$tree/opt/openjdk/$n" --no-same-owner
+      (cd "$tree" && find opt -print0 | LC_ALL=C sort -z |
+        tar --null --no-recursion -T - --format=posix --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
+          --mtime="@$epoch" --owner=0 --group=0 --numeric-owner -cf "$work/$n.tar")
+      rm -rf "${tree:?}"
+      diff_id=sha256:$(sha256sum "$work/$n.tar" | cut -d' ' -f1)
+      zstd -q -19 -T0 --rm "$work/$n.tar" -o "$work/$n.tar.zst"
+      digest=sha256:$(sha256sum "$work/$n.tar.zst" | cut -d' ' -f1)
+      printf '%s\t%s\t%s\t%s\n' "$n" "$digest" "$(stat -c %s "$work/$n.tar.zst")" "$diff_id" >> "$work/layers.tsv"
+      mv "$work/$n.tar.zst" "$work/layout/blobs/sha256/${digest#sha256:}"
+      say "$n: $(awk -F'\t' -v n="$n" '$1 == n { print int($3 / 1048576) }' "$work/layers.tsv") MB, $digest"
+    done
+    manifest=$(python3 -I - "$work/layout" "$work/layers.tsv" "$tag" "$signature" "$date" "$SITE" <<'EOF'
+import hashlib, json, os, sys
+layout, layers_tsv, tag, signature, date, site = sys.argv[1:]
+layers = [line.rstrip("\n").split("\t") for line in open(layers_tsv)]
+
+def blob(data):
+    digest = hashlib.sha256(data).hexdigest()
+    with open(os.path.join(layout, "blobs", "sha256", digest), "wb") as f:
+        f.write(data)
+    return "sha256:" + digest, len(data)
+
+def dump(o):
+    return json.dumps(o, sort_keys=True, separators=(",", ":")).encode()
+
+labels = {"org.opencontainers.image.source": site, "org.opencontainers.image.version": signature,
+          "org.opencontainers.image.description": "OpenJDK " + signature + ": " + ", ".join(l[0] for l in layers)}
+config = {"architecture": "amd64", "os": "linux", "created": date + "T00:00:00Z", "config": {"Labels": labels},
+          "rootfs": {"type": "layers", "diff_ids": [l[3] for l in layers]}}
+config_digest, config_size = blob(dump(config))
+manifest = {
+    "schemaVersion": 2,
+    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+    "config": {"mediaType": "application/vnd.oci.image.config.v1+json", "digest": config_digest, "size": config_size},
+    "layers": [{"mediaType": "application/vnd.oci.image.layer.v1.tar+zstd", "digest": d, "size": int(size),
+                "annotations": {"org.opencontainers.image.title": name}} for name, d, size, _ in layers],
+    "annotations": labels,
+}
+manifest_digest, manifest_size = blob(dump(manifest))
+index = {"schemaVersion": 2, "manifests": [{"mediaType": "application/vnd.oci.image.manifest.v1+json",
+         "digest": manifest_digest, "size": manifest_size,
+         "annotations": {"org.opencontainers.image.ref.name": tag}}]}
+with open(os.path.join(layout, "index.json"), "wb") as f:
+    f.write(dump(index))
+with open(os.path.join(layout, "oci-layout"), "wb") as f:
+    f.write(dump({"imageLayoutVersion": "1.0.0"}))
+print(manifest_digest)
+EOF
+)
+    skopeo copy -q --preserve-digests --dest-creds "$GITHUB_ACTOR:$GH_TOKEN" --digestfile "$work/digest" \
+      "oci:$work/layout:$tag" "docker://$IMAGE:$tag"
+    [ "$(cat "$work/digest")" = "$manifest" ] || die "pushed $(cat "$work/digest"), built $manifest"
+    {
+      echo "# The OpenJDK builds (tools/openjdk/image, built, pushed and attested by .github/workflows/openjdk.yml): each"
+      echo "# build's layer, which tools/launcher/package fetches by its digest, and the java.base signature all three carry."
+      echo "# Written by the workflow and brought back by gh-check openjdk: never by hand."
+      printf 'image\t%s:%s\t%s\n' "$IMAGE" "$tag" "$manifest"
+      awk -F'\t' -v s="$signature" '{ printf "%s\t%s\t%s\t%s\n", $1, s, $2, $3 }' "$work/layers.tsv"
+    } > "$work/openjdk.lock"
+    say "pushed $IMAGE:$tag ($manifest); wrote $work/openjdk.lock"
+    ;;
+  *) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

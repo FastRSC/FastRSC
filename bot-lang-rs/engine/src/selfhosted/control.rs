@@ -1,31 +1,28 @@
-//! The engine's control port (docs/self-hosted-bots.md §4.1): on loopback, each call with its secret as a bearer, a
-//! loopback `Host` and no `Origin`, by the launcher's control port's rules (`fastrsc_cli::control`, docs/
-//! launcher-tunnel.md §7), one request a connection. The engine records itself in the data folder as the launcher's
+//! The engine's control API (docs/self-hosted-bots.md §4.1), on its port beside the local page (`page`, whose access
+//! rules it is under: each call with the port's secret). The engine records itself in the data folder as the launcher's
 //! tunnel does (`fastrsc_cli::running`, `engine.properties`), so the launcher and a second start find it.
 //!
-//! - `GET /bots`: `{"version", "outdated", "bots": [{character, realm, world, script, running, state, why}], "sync"}`:
-//!   the engine's release version (`fastrsc_cli::VERSION`), whether a server refused its protocol (ERROR 2), each bot,
-//!   `state` one of `starting`, `running`, `waiting` and `stopped`, and the scripts folder's sync with the account
-//!   (`fastrsc_cli::lab::sync`): `{state, conflicts: [{path, copy}], local: [{path, why}]}`, `state` one of `on`,
-//!   `off`, `waiting` (for the website) and `signed out`; each conflict's path paused until its copy is deleted, and
-//!   each file that stays in the folder alone.
+//! - `GET /bots`: `{"version", "outdated", "bots": [{character, realm, world, script, running, state, why, status}],
+//!   "sync"}`: the engine's release version (`fastrsc_cli::VERSION`), whether a server refused its protocol (ERROR 2),
+//!   each bot, `state` one of `starting`, `running`, `waiting` and `stopped`, `status` its script's last status as the
+//!   website keeps a bot's (`Hub::last_status`: `{"md", "lines": [{"parts", "v"} | {"text"}]}`), null for none, and the
+//!   scripts folder's sync with the account (`fastrsc_cli::lab::sync`): `{state, conflicts: [{path, copy}], local:
+//!   [{path, why}]}`, `state` one of `on`, `off`, `waiting` (for the website) and `signed out`; each conflict's path
+//!   paused until its copy is deleted, and each file that stays in the folder alone.
 //! - `POST /scripts/copy`, `{entry}`: example `entry` (`examples/<name>.ts`) copied into the scripts folder, where no
 //!   file of its name is: `{path}`.
 //! - `POST /bots/run`, `{character, realm, world, script}`: runs it, or runs it on with its script compiled afresh.
 //! - `POST /bots/stop`, `{character}`: its owner's Stop.
-//! - `POST /engine/stop`: the engine lets its bots go and ends.
+//! - `POST /engine/stop`: each bot logs out, wanted running still, and the engine ends.
 
 use super::driver::Engine;
 use super::keep::Wanted;
 use fastrsc_cli::lab::sync::Shown;
 use fastrsc_cli::running::Kind;
 use fastrsc_cli::tunnel::http_api::{self, Request, Response};
-use fastrsc_cli::tunnel::port::Socket;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
-use tokio::io::AsyncWriteExt;
-use tokio::net::{TcpListener, TcpStream};
 
 /// What runs: the engine, its port answering `GET /bots` while it does.
 pub const ENGINE: Kind = fastrsc_cli::running::ENGINE;
@@ -44,29 +41,6 @@ pub fn keep_lab(lab: Lab) {
     let _ = LAB.set(lab);
 }
 
-/// The control port's calls answered, each on a task of its own, until the listener fails.
-pub async fn serve(listener: TcpListener, engine: Arc<Engine>, secret: String) {
-    let secret = Arc::new(secret);
-    while let Ok((s, _)) = listener.accept().await {
-        let (e, secret) = (engine.clone(), secret.clone());
-        tokio::spawn(async move { answer_on(s, &e, &secret).await });
-    }
-}
-
-async fn answer_on(mut s: TcpStream, e: &Arc<Engine>, secret: &str) {
-    let r = {
-        let mut src = Socket::new(Vec::new(), &mut s);
-        match http_api::read(&mut src).await {
-            Ok(Some(q)) => answer(e, secret, &q),
-            Ok(None) => resp(400, http_api::error("bad_request", "not an HTTP request")),
-            Err(http_api::ReadError::TooLarge(m)) => resp(413, http_api::error("too_large", &m)),
-            Err(http_api::ReadError::Io) => return,
-        }
-    };
-    let _ = s.write_all(&http_api::bytes(&r)).await;
-    let _ = s.flush().await;
-}
-
 fn resp(status: u16, json: String) -> Response {
     Response { status, json, world: None }
 }
@@ -82,19 +56,8 @@ fn sync_shown() -> Value {
     })
 }
 
-/// The answer to `q`.
-pub fn answer(e: &Engine, secret: &str, q: &Request) -> Response {
-    let header = |n: &str| q.headers.iter().find(|h| h.0 == n).map(|h| h.1.as_str());
-    if header("origin").is_some() {
-        return resp(403, http_api::error("origin", "a request from a web page is refused"));
-    }
-    if !header("host").is_some_and(http_api::loopback_host) {
-        return resp(421, http_api::error("host", "Host must be 127.0.0.1, [::1] or localhost, with a port"));
-    }
-    let offered = header("authorization").and_then(|a| a.strip_prefix("Bearer ")).unwrap_or("");
-    if !fastrsc_cli::token::equal(Some(offered), Some(secret)) {
-        return resp(401, http_api::error("token", "the control port's secret is wanted"));
-    }
+/// The answer to `q`, a call already let in.
+pub fn route(e: &Engine, q: &Request) -> Response {
     let method = |m: &str| q.method == m;
     let body = || serde_json::from_slice::<Value>(&q.body).ok().filter(Value::is_object);
     let done = |r: Result<(), String>| match r {
@@ -110,6 +73,7 @@ pub fn answer(e: &Engine, secret: &str, q: &Request) -> Response {
                     json!({
                         "character": w.character, "realm": w.realm, "world": w.world, "script": w.script,
                         "running": w.running, "state": s.state, "why": s.why,
+                        "status": e.hub().last_status(&w.character),
                     })
                 })
                 .collect();

@@ -121,6 +121,9 @@
 #       The toolbox lock a run of toolbox.yml built (its artifact toolbox-lock; default the newest), once the image it
 #       names is verified as that workflow's (gh attestation verify), into this checkout's tools/toolbox/toolbox.lock:
 #       prints its difference from the lock there, then `toolbox check`'s comparison with the checkout's pins. Commit it.
+#   gh-check openjdk [RUN]
+#       Likewise the lock of a run of openjdk.yml (its artifact openjdk-lock), the OpenJDK builds' image verified as that
+#       workflow's, into tools/openjdk/openjdk.lock. Commit it.
 #   gh-check clean
 #       Deletes the scratch repository's src/ and sel/ branches older than a day, and the recordings repository's ref/
 #       branches older than 7 days.
@@ -928,25 +931,25 @@ times() {
   echo "$top/gradle/long-test-classes.txt: $(grep -vc '^#' "$top/gradle/long-test-classes.txt") classes"
 }
 
-# toolbox_lock [RUN]: the lock of a run of toolbox.yml, verified, into the checkout.
-toolbox_lock() {
-  local run=${1:-} top dir digest
+# image_lock NAME LOCK [RUN]: the lock of a run of NAME.yml (its artifact NAME-lock), the image it names verified as
+# that workflow's, into the checkout's LOCK.
+image_lock() {
+  local name=$1 lock=$2 run=${3:-} top dir digest
   top=$(git rev-parse --show-toplevel)
   if [ -z "$run" ]; then
-    run=$(gh api "repos/$REPO/actions/artifacts?name=toolbox-lock&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')
-    [ -n "$run" ] || die "no run of toolbox.yml kept a toolbox-lock"
+    run=$(gh api "repos/$REPO/actions/artifacts?name=$name-lock&per_page=1" --jq '.artifacts[0].workflow_run.id // empty')
+    [ -n "$run" ] || die "no run of $name.yml kept a $name-lock"
   fi
-  dir=$SCRATCH/toolbox-$run
-  gh run download "$run" -R "$REPO" -n toolbox-lock -D "$dir" || die "run $run kept no toolbox-lock"
-  digest=$(awk -F'\t' '$1 == "image" { print $3 }' "$dir/toolbox.lock")
+  dir=$SCRATCH/$name-$run
+  gh run download "$run" -R "$REPO" -n "$name-lock" -D "$dir" || die "run $run kept no $name-lock"
+  digest=$(awk -F'\t' '$1 == "image" { print $3 }' "$dir/$name.lock")
   [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || die "run $run's lock names no image digest"
-  gh attestation verify "oci://ghcr.io/fastrsc/toolbox@$digest" --repo "$REPO" \
-    --signer-workflow "$REPO/.github/workflows/toolbox.yml" --source-ref refs/heads/main > "$dir/verify.txt" 2>&1 ||
-    { cat "$dir/verify.txt" >&2; die "the image $digest is not attested by toolbox.yml"; }
-  echo "$TOOL: ghcr.io/fastrsc/toolbox@$digest: attested by $REPO/.github/workflows/toolbox.yml (run $run)" >&2
-  diff -u "$top/tools/toolbox/toolbox.lock" "$dir/toolbox.lock" || true
-  cp "$dir/toolbox.lock" "$top/tools/toolbox/toolbox.lock"
-  "$top/tools/toolbox/toolbox" check "$top"
+  gh attestation verify "oci://ghcr.io/fastrsc/$name@$digest" --repo "$REPO" \
+    --signer-workflow "$REPO/.github/workflows/$name.yml" --source-ref refs/heads/main > "$dir/verify.txt" 2>&1 ||
+    { cat "$dir/verify.txt" >&2; die "the image $digest is not attested by $name.yml"; }
+  echo "$TOOL: ghcr.io/fastrsc/$name@$digest: attested by $REPO/.github/workflows/$name.yml (run $run)" >&2
+  diff -u "$top/$lock" "$dir/$name.lock" || true
+  cp "$dir/$name.lock" "$top/$lock"
 }
 
 cmd=${1:-}
@@ -964,7 +967,11 @@ case $cmd in
   times) times "$@" ;;
   deploy-files) deploy_files "$@" ;;
   clean) clean ;;
-  toolbox) toolbox_lock "$@" ;;
+  toolbox)
+    image_lock toolbox tools/toolbox/toolbox.lock "$@"
+    "$(git rev-parse --show-toplevel)/tools/toolbox/toolbox" check "$(git rev-parse --show-toplevel)"
+    ;;
+  openjdk) image_lock openjdk tools/openjdk/openjdk.lock "$@" ;;
   snapshot-files)
     [ $# -eq 2 ] && [[ $1 =~ ^[0-9a-f]{40}$ ]] && [ -f "$2" ] || usage
     push_private "src/snap-${1:0:12}" "The files snapshot $1 leaves out" "tree.tar=$2"

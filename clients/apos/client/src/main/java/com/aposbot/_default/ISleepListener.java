@@ -8,7 +8,6 @@ public interface ISleepListener {
 	enum OCRType {
 		HASH(0, "Image Hashes (OpenRSC)"),
 		NUM3(1, "Num3l (cross-platform)"),
-		JOKER(2, "Joker (Windows only)"),
 		EXTERNAL(3, "External (HC.BMP + slword.txt)"),
 		MANUAL(4, "Manual");
 
@@ -30,6 +29,17 @@ public interface ISleepListener {
 			}
 
 			return null;
+		}
+
+		/** The type of a saved index, or HASH, the default, for an index no type has. */
+		public static OCRType fromIndex(final int index) {
+			for (final OCRType ocrType : VALUES) {
+				if (ocrType.index == index) {
+					return ocrType;
+				}
+			}
+
+			return HASH;
 		}
 
 		public int getIndex() {

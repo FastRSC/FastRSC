@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync} from "node:fs";
-import {tmpdir} from "node:os";
-import {request} from "node:http";
-import {join} from "node:path";
 import {describe, test} from "node:test";
-import {serve} from "../../sdk/serve.ts";
-import {browserFolder, type Folder, httpFolder, type Store} from "./folder.ts";
+import {browserFolder, type Folder, type Store} from "./folder.ts";
 import {Workspace} from "./workspace.ts";
 
 /** localStorage's interface over a map, and a target for its storage events. */
@@ -137,159 +132,79 @@ void describe("a folder in the browser's storage", () => {
     });
 });
 
-/** A folder on disk holding STARTER, served as `fastrsc run` serves it. */
-async function onDisk() {
-    const root = mkdtempSync(join(tmpdir(), "fastrsc-folder-"));
-    const dir = join(root, "bots");
-    const page = join(root, "page");
-    mkdirSync(join(dir, "lib"), {recursive: true});
-    mkdirSync(join(dir, "node_modules/@fastrsc/bot"), {recursive: true});
-    mkdirSync(page);
-    for (const [p, t] of STARTER) writeFileSync(join(dir, p), t);
-    writeFileSync(join(dir, "node_modules/@fastrsc/bot/index.ts"), "");
-    writeFileSync(join(dir, "types.d.ts"), "");
-    writeFileSync(join(dir, "notes.txt"), "");
-    writeFileSync(join(page, "index.html"), "<p>lab</p>");
-    const served = await serve({dir, page, open: null, port: 0});
+/**
+ * A folder holding STARTER that another editor changes as the workspace has it open: a folder in the browser's storage,
+ * the other editor another tab, its every change told as the browser tells a storage event. The folder over HTTP, the
+ * engine's scripts folder, is its own test's (bot-lang-rs/engine/src/selfhosted/folder.rs) and the local page's.
+ */
+function edited() {
+    const store = new MemoryStore();
+    const events = new EventTarget();
+    const folder = browserFolder(store, STARTER, {events});
+    const told = (key: string) => events.dispatchEvent(Object.assign(new Event("storage"), {key}));
     return {
-        root,
-        dir,
-        url: served.url,
-        folder: httpFolder(served.url, {elsewhere: "on disk"}),
-        done: async () => {
-            await served.close();
-            rmSync(root, {recursive: true, force: true});
+        folder,
+        text: (path: string) => store.getItem(`fastrsc.lab.file:${path}`),
+        write: (path: string, text: string) => {
+            store.setItem(`fastrsc.lab.file:${path}`, text);
+            told(`fastrsc.lab.file:${path}`);
+        },
+        remove: (path: string) => {
+            store.removeItem(`fastrsc.lab.file:${path}`);
+            told(`fastrsc.lab.file:${path}`);
         },
     };
 }
 
-void describe("a folder on disk, as fastrsc run serves it", () => {
-    contract(onDisk);
-
-    void test("hears a change made on disk, and refuses a write over it, which keeps the disk's text", async () => {
-        const {dir, folder, done} = await onDisk();
-        let heard = 0;
-        const stop = folder.watch(() => heard++);
-        try {
-            const read = await folder.read("woodcutter.ts");
-            assert.ok(read);
-            await eventually("the stream opened", () => heard > 0);
-            const before = heard;
-            writeFileSync(join(dir, "woodcutter.ts"), "// another editor\n");
-            await eventually("the change heard", () => heard > before);
-            const theirs = await folder.read("woodcutter.ts");
-            assert.equal(theirs?.text, "// another editor\n");
-            assert.deepEqual(await folder.write("woodcutter.ts", "// the page\n", read.rev), {
-                ok: false,
-                theirs,
-            });
-            assert.equal(readFileSync(join(dir, "woodcutter.ts"), "utf8"), "// another editor\n");
-            const after = heard;
-            mkdirSync(join(dir, "new"));
-            writeFileSync(join(dir, "new/fisher.ts"), "");
-            await eventually("a file in a new folder heard", () => heard > after);
-            await eventually("a file in a new folder listed", async () =>
-                (await folder.list()).files.some((f) => f.path === "new/fisher.ts"),
-            );
-            const later = heard;
-            writeFileSync(join(dir, "new/fisher.ts"), "// fish\n");
-            await eventually("a change in the new folder heard", () => heard > later);
-        } finally {
-            stop();
-            await done();
-        }
-    });
-
-    void test("changes nothing for a page of another address, or outside the folder", async () => {
-        const {url, dir, done} = await onDisk();
-        try {
-            const put = (path: string, headers: Record<string, string>) =>
-                fetch(new URL(path, url), {method: "PUT", headers: {"if-none-match": "*", ...headers}, body: "x"});
-            assert.equal((await put("files/a.ts", {})).status, 403, "no x-fastrsc");
-            assert.equal(
-                (await put("files/a.ts", {"x-fastrsc": "1", origin: "http://example.com"})).status,
-                403,
-                "another origin",
-            );
-            assert.equal((await put("files/..%2Fsecret.ts", {"x-fastrsc": "1"})).status, 400, "outside");
-            assert.equal((await put("files/node_modules%2Fx.ts", {"x-fastrsc": "1"})).status, 400, "node_modules");
-            assert.equal((await fetch(new URL("files/..%2F..%2Fetc%2Fpasswd", url))).status, 404);
-            assert.equal((await fetch(new URL("files/notes.txt", url))).status, 404);
-            const rebound = await new Promise<number>((resolve, reject) =>
-                request(new URL("files", url), {headers: {host: "evil.example"}}, (r) => {
-                    r.resume();
-                    resolve(r.statusCode ?? 0);
-                })
-                    .on("error", reject)
-                    .end(),
-            );
-            assert.equal(rebound, 421, "a name rebound to this machine");
-            assert.equal((await put("files/a.ts", {"x-fastrsc": "1"})).status, 201);
-            assert.equal(readFileSync(join(dir, "a.ts"), "utf8"), "x");
-            const l = (await (await fetch(new URL("files", url))).json()) as {files: {path: string}[]};
-            assert.deepEqual(
-                l.files.map((f) => f.path),
-                ["a.ts", "lib/walk.ts", "woodcutter.ts"],
-                "no declarations, notes or node_modules",
-            );
-        } finally {
-            await done();
-        }
-    });
-});
-
 void describe("the workspace", () => {
     const open = async (saveMs = 10) => {
-        const disk = await onDisk();
-        const w = await Workspace.open(disk.folder, saveMs);
-        return {...disk, w};
+        const other = edited();
+        const w = await Workspace.open(other.folder, saveMs);
+        return {...other, w};
     };
 
-    void test("saves an edit to disk, and takes in a disk change while it has no edit of the file", async () => {
-        const {dir, w, done} = await open();
+    void test("saves an edit to the folder, and takes in another editor's change while it has no edit of the file", async () => {
+        const {text, write, remove, w} = await open();
         try {
             w.edit("woodcutter.ts", "// edited in the page\n");
             assert.ok(w.dirty("woodcutter.ts"));
             await w.flush();
-            assert.equal(readFileSync(join(dir, "woodcutter.ts"), "utf8"), "// edited in the page\n");
+            assert.equal(text("woodcutter.ts"), "// edited in the page\n");
             assert.ok(!w.dirty("woodcutter.ts"));
-            writeFileSync(join(dir, "woodcutter.ts"), "// edited on disk\n");
-            await eventually("the disk's text taken", () => w.all.get("woodcutter.ts") === "// edited on disk\n");
-            unlinkSync(join(dir, "lib/walk.ts"));
-            await eventually("a file deleted on disk gone", () => !w.files.has("lib/walk.ts"));
+            write("woodcutter.ts", "// edited elsewhere\n");
+            await eventually("the other text taken", () => w.all.get("woodcutter.ts") === "// edited elsewhere\n");
+            remove("lib/walk.ts");
+            await eventually("a file deleted elsewhere gone", () => !w.files.has("lib/walk.ts"));
         } finally {
             w.close();
-            await done();
         }
     });
 
-    void test("keeps both sides when the disk changes a file with unsaved edits, until one is chosen", async () => {
-        const {dir, w, done} = await open(60_000);
+    void test("keeps both sides when another editor changes a file with unsaved edits, until one is chosen", async () => {
+        const {text, write, w} = await open(60_000);
         try {
-            const at = join(dir, "woodcutter.ts");
-            // Unsaved: the save is not due before the disk's change is heard.
+            // Unsaved: the save is not due before the other change is heard.
             w.edit("woodcutter.ts", "// mine\n");
-            writeFileSync(at, "// theirs\n");
+            write("woodcutter.ts", "// theirs\n");
             await eventually("the conflict", () => w.files.get("woodcutter.ts")?.conflict !== undefined);
             await w.flush();
-            assert.equal(readFileSync(at, "utf8"), "// theirs\n", "the disk's kept");
+            assert.equal(text("woodcutter.ts"), "// theirs\n", "the other's kept");
             assert.equal(w.all.get("woodcutter.ts"), "// mine\n", "the page's kept");
             assert.equal(w.files.get("woodcutter.ts")?.conflict?.theirs?.text, "// theirs\n");
             await w.resolve("woodcutter.ts", "mine");
             await w.flush();
-            assert.equal(readFileSync(at, "utf8"), "// mine\n");
+            assert.equal(text("woodcutter.ts"), "// mine\n");
 
             w.edit("woodcutter.ts", "// mine again\n");
-            writeFileSync(at, "// theirs again\n");
+            write("woodcutter.ts", "// theirs again\n");
             await eventually("the second conflict", () => w.files.get("woodcutter.ts")?.conflict !== undefined);
             await w.resolve("woodcutter.ts", "theirs");
             await w.flush();
             assert.equal(w.all.get("woodcutter.ts"), "// theirs again\n");
-            assert.equal(readFileSync(at, "utf8"), "// theirs again\n");
+            assert.equal(text("woodcutter.ts"), "// theirs again\n");
             assert.ok(!w.dirty("woodcutter.ts"));
         } finally {
             w.close();
-            await done();
         }
     });
 

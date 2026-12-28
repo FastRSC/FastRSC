@@ -247,14 +247,19 @@ impl Node {
     pub fn heartbeat(&self) -> Result<Vec<i32>, StoreError> {
         let (number, instance) = (self.number, self.instance);
         let live = lock(&self.state.every).is_some();
+        // Where this world's bus reader has read to, which holds back the prune's drops (`pg_bus::prune`).
+        let read = match self.endpoint.read_through() {
+            through if through >= 0 => P::Long(through),
+            _ => P::NullLong,
+        };
         let beat = lock(&self.state.beat);
         let up = beat.line.lock().tx(|c| {
             // A beat lost to a crash of the database is a second older, against an expiry of many (docs/schema.md
             // §5, decision 5): it commits without waiting for the flush.
             c.update("SET LOCAL synchronous_commit = off", &[])?;
             Ok(c.update(
-                "UPDATE worlds SET heartbeat = now() WHERE number = ? AND instance = ? AND up",
-                &[P::Int(number), P::Long(instance)],
+                "UPDATE worlds SET heartbeat = now(), bus_read = ? WHERE number = ? AND instance = ? AND up",
+                &[read.clone(), P::Int(number), P::Long(instance)],
             )? == 1)
         })?;
         if !up {

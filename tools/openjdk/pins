@@ -1,0 +1,9 @@
+# shellcheck shell=bash
+# The OpenJDK that .github/workflows/openjdk.yml builds from source for the clients' runtimes Temurin does not build
+# (windows-arm64, macos-x64), and the Linux x64 JDK whose jlink links them (tools/launcher/package): the source's
+# repository, its release tag and the commit the tag names (checked against the tag before a build), and the vendor
+# name every build carries, which jlink compares between itself and the java.base it links.
+OPENJDK_REPOSITORY=openjdk/jdk27u
+OPENJDK_TAG=jdk-27.0.1.1+4
+OPENJDK_COMMIT=03d8fb0da157ce832839b05c99f2c9f78de25cb8
+OPENJDK_VENDOR=FastRSC

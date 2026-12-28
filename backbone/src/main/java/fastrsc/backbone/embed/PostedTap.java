@@ -113,6 +113,11 @@ final class PostedTap implements Endpoint {
     }
 
     @Override
+    public long readThrough() {
+        return inner.readThrough();
+    }
+
+    @Override
     public void close() {
         inner.close();
     }

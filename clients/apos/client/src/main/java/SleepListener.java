@@ -103,16 +103,6 @@ final class SleepListener implements ISleepListener {
 				if (client.getSleepFatigue() == 0)
 					onSleepFatigueUpdate(0);
 				break;
-			case JOKER:
-				try (final FileOutputStream out = new FileOutputStream(hc)) {
-					saveBitmap(out, convertImage(data));
-					sleepWord = Joker.getInstance().getGuess();
-					if (client.getSleepFatigue() == 0) onSleepFatigueUpdate(0);
-				} catch (final IOException ex) {
-					ex.printStackTrace();
-					sleepWord = null;
-				}
-				break;
 			case EXTERNAL:
 				try (final FileOutputStream out = new FileOutputStream(hc)) {
 					saveBitmap(out, convertImage(data));
@@ -395,15 +385,6 @@ final class SleepListener implements ISleepListener {
 					hashes.load(fs);
 				} catch (final IOException e) {
 					e.printStackTrace();
-					this.ocrType = OCRType.MANUAL;
-				}
-				break;
-			case JOKER:
-				hc = new File(HC_BMP);
-				final Joker joker = Joker.getInstance();
-				if (joker.loadNativeLibrary()) {
-					joker.setFilePaths(MODEL_TXT, DICT_TXT);
-				} else {
 					this.ocrType = OCRType.MANUAL;
 				}
 				break;

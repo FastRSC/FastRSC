@@ -12,6 +12,4 @@ public interface IClientInit {
 	IPaintListener getPaintListener();
 
 	IStaticAccess getStaticAccess();
-
-	IJokerFOCR getJoker();
 }

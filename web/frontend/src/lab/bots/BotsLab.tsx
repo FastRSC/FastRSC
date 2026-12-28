@@ -1,4 +1,4 @@
-import {memo, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore} from "react";
+import {memo, type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {
     fetchFloorComponents,
     type SharedCamera,
@@ -55,7 +55,7 @@ import {FIRST} from "./scriptSources.ts";
 import {freeName, isExample} from "./examples.ts";
 import type {AccountFiles, SyncState} from "./account.ts";
 import {loginHref, SiteBrand, SiteNav, SiteTabBar, SiteUser, StaffLink} from "../../home/SiteBar";
-import {UseOnBot} from "../../home/bots/UseOnBot";
+import {UseOnBot, type BotAct} from "../../home/bots/UseOnBot";
 import {useMe, useSite} from "../../home/boot";
 import {RealmSwitch} from "../../home/RealmSwitch";
 import {PageIcon} from "../../home/icons";
@@ -236,28 +236,34 @@ function typeErrorsOf(check: TypeCheck | null, path: string | null): FileError[]
 /**
  * The lab: the files of `folder`, a tree of them beside the editor, a script of them running a bot in the real world of
  * a realm of `roots`, each the root its bake is at, in a worker of its own. A run is in the realm picked, the first the
- * lab has to start. `upgrade` is what the page rewrote of the folder for the current bot API as it loaded.
+ * lab has to start. `upgrade` is what the page rewrote of the folder for the current bot API as it loaded. `local` the
+ * engine's page's (docs/self-hosted-bots.md §5.1): its own top bar, and no world in the page: the folder's scripts, its
+ * own alone, run on the user's machine.
  */
 export function BotsLab({
     folder,
     roots,
     upgrade = null,
     account = null,
+    local = null,
 }: {
     folder: Folder;
     roots: Partial<Record<Realm, string>>;
     upgrade?: UpgradeNoticeOf | null;
     /** The signed-in user's files, which `folder` holds: their sync with the account. Null signed out. */
     account?: AccountFiles | null;
+    local?: {bar: ReactNode; does: BotAct} | null;
 }) {
     const realms = REALMS.filter((r) => roots[r] !== undefined);
+    const alone = local !== null;
     const {data: me, signedOut} = useMe();
     const site = useSite();
     const sync = useSyncExternalStore(account?.subscribe ?? NO_SUBSCRIBE, account?.state ?? noSync);
     const [ws, setWs] = useState<Workspace | null>(null);
     // The workspace and the world as the handlers see them, before the page has drawn them.
     const wsRef = useRef<Workspace | null>(null);
-    const bootedRef = useRef(false);
+    // With no world in the page (`local`), the first script opens once the folder is read.
+    const bootedRef = useRef(alone);
     // The files' texts as the page has them.
     const [files, setFiles] = useState<Files>(() => new Map());
     // The files open in the editor, in their order, by path or by the lab's names, and the one shown.
@@ -280,7 +286,7 @@ export function BotsLab({
     const [inspect, setInspect] = useState<Looked | null>(null);
     const [quests, setQuests] = useState<readonly QuestRow[]>([]);
     const [traits, setTraits] = useState<Traits>(ALL_TRAITS);
-    const [booted, setBooted] = useState(false);
+    const [booted, setBooted] = useState(alone);
     const [failed, setFailed] = useState<string | null>(null);
     // The build has no engine (`nobots`): the page runs no bots.
     const [noBots, setNoBots] = useState(false);
@@ -360,6 +366,7 @@ export function BotsLab({
     // is passed over, so the pause shows with the next snapshot drawn.
     const pausingRef = useRef(false);
     const tell = (m: ToWorker) => {
+        if (alone) return;
         if (m.k === "run" || m.k === "open") pausingRef.current = m.k === "run" && !m.on;
         worker.postMessage(m);
     };
@@ -414,7 +421,7 @@ export function BotsLab({
             if (m.at && !cameraRef.current) cameraRef.current = {x: m.at.x, z: m.at.y % FLOOR_ROWS, zoom: ZOOM};
             setLatest(take(m));
         } else if (m.k === "listening") {
-            worker.postMessage({k: "boot", realm, root: roots[realm] ?? ""} satisfies ToWorker);
+            if (!alone) worker.postMessage({k: "boot", realm, root: roots[realm] ?? ""} satisfies ToWorker);
         } else if (m.k === "nobots") {
             setNoBots(true);
         } else if (m.k === "booted") {
@@ -1051,19 +1058,25 @@ export function BotsLab({
     };
 
     // "Use on a bot": the script Run would run, an example as shipped or the user's own once it is on their account.
-    const usable = target !== null && (isExample(target) || (sync.state !== "out" && !sync.refused.has(target)));
+    const usable =
+        target !== null &&
+        (local ? !isExample(target) : isExample(target) || (sync.state !== "out" && !sync.refused.has(target)));
     const runLocked =
         !snap || (phase !== "running" && phase !== "ended" && (target === null || targetBlocked || targetElsewhere));
 
     return (
         <div className="ov bl">
-            <header className="topbar surface bl-site">
-                <SiteBrand inApp={false} />
-                <SiteNav tab="bots" inApp={false} />
-                <span className="spacer" />
-                {me?.session.staff && <StaffLink on={false} inApp={false} />}
-                <SiteUser me={me} signedOut={signedOut} on={false} inApp={false} />
-            </header>
+            {local ? (
+                local.bar
+            ) : (
+                <header className="topbar surface bl-site">
+                    <SiteBrand inApp={false} />
+                    <SiteNav tab="bots" inApp={false} />
+                    <span className="spacer" />
+                    {me?.session.staff && <StaffLink on={false} inApp={false} />}
+                    <SiteUser me={me} signedOut={signedOut} on={false} inApp={false} />
+                </header>
+            )}
             <div className="bl-bar" role="toolbar" aria-label="Run">
                 <div className="bl-group">
                     {realms.length > 1 && (
@@ -1096,93 +1109,105 @@ export function BotsLab({
                         ))}
                     </Select>
                 </div>
-                <div className="bl-group">
-                    <button
-                        type="button"
-                        className="btn primary bl-primary"
-                        disabled={runLocked}
-                        onClick={() => {
-                            if (running) tell({k: "run", on: false});
-                            else if (phase === "ended") restartRun();
-                            else if (target === null || targetElsewhere) return;
-                            else if (target === runEntry) whenClean(target, () => tell({k: "run", on: true}));
-                            else restart(target, realm, true);
-                        }}
-                    >
-                        <PageIcon name={PRIMARY[phase].icon} />
-                        {PRIMARY[phase].label}
-                    </button>
-                    <button
-                        type="button"
-                        className="btn"
-                        disabled={running || !snap || entryBlocked || stuck || target !== runEntry}
-                        onClick={() => {
-                            if (entry !== null) whenClean(entry, () => tell({k: "step"}));
-                        }}
-                    >
-                        Step
-                    </button>
-                    <button
-                        type="button"
-                        className={`btn${configEdited ? " bl-due" : ""}`}
-                        disabled={!started}
-                        onClick={restartRun}
-                    >
-                        Restart
-                    </button>
-                </div>
-                <span className={`bl-phase ${phase}`} role="status">
-                    {phase === "stopped" || phase === "ended"
-                        ? (snap?.parked ?? (snap?.stopped != null ? `Stopped: ${snap.stopped}` : "Ended"))
-                        : PHASE_TEXT[phase]}
-                </span>
-                <span className="bl-clock">{clock(snap?.tick ?? 0, TICK_MS)}</span>
-                <span className="seg bl-speed" role="group" aria-label="Speed">
-                    {SPEEDS.map((x) => (
+                {!alone && (
+                    <div className="bl-group">
                         <button
                             type="button"
-                            key={x}
-                            aria-pressed={x === speed}
+                            className="btn primary bl-primary"
+                            disabled={runLocked}
                             onClick={() => {
-                                setSpeed(x);
-                                tell({k: "speed", times: x});
+                                if (running) tell({k: "run", on: false});
+                                else if (phase === "ended") restartRun();
+                                else if (target === null || targetElsewhere) return;
+                                else if (target === runEntry) whenClean(target, () => tell({k: "run", on: true}));
+                                else restart(target, realm, true);
                             }}
                         >
-                            {x}×
+                            <PageIcon name={PRIMARY[phase].icon} />
+                            {PRIMARY[phase].label}
                         </button>
-                    ))}
-                </span>
-                <label className="field bl-seed">
-                    <span>Seed</span>
-                    <input
-                        value={seedText}
-                        placeholder={snap?.seed ?? "random"}
-                        spellCheck={false}
-                        onChange={(e) => setSeedText(e.target.value)}
-                    />
-                </label>
+                        <button
+                            type="button"
+                            className="btn"
+                            disabled={running || !snap || entryBlocked || stuck || target !== runEntry}
+                            onClick={() => {
+                                if (entry !== null) whenClean(entry, () => tell({k: "step"}));
+                            }}
+                        >
+                            Step
+                        </button>
+                        <button
+                            type="button"
+                            className={`btn${configEdited ? " bl-due" : ""}`}
+                            disabled={!started}
+                            onClick={restartRun}
+                        >
+                            Restart
+                        </button>
+                    </div>
+                )}
+                {!alone && (
+                    <>
+                        <span className={`bl-phase ${phase}`} role="status">
+                            {phase === "stopped" || phase === "ended"
+                                ? (snap?.parked ?? (snap?.stopped != null ? `Stopped: ${snap.stopped}` : "Ended"))
+                                : PHASE_TEXT[phase]}
+                        </span>
+                        <span className="bl-clock">{clock(snap?.tick ?? 0, TICK_MS)}</span>
+                        <span className="seg bl-speed" role="group" aria-label="Speed">
+                            {SPEEDS.map((x) => (
+                                <button
+                                    type="button"
+                                    key={x}
+                                    aria-pressed={x === speed}
+                                    onClick={() => {
+                                        setSpeed(x);
+                                        tell({k: "speed", times: x});
+                                    }}
+                                >
+                                    {x}×
+                                </button>
+                            ))}
+                        </span>
+                        <label className="field bl-seed">
+                            <span>Seed</span>
+                            <input
+                                value={seedText}
+                                placeholder={snap?.seed ?? "random"}
+                                spellCheck={false}
+                                onChange={(e) => setSeedText(e.target.value)}
+                            />
+                        </label>
+                    </>
+                )}
                 {editState && <span className={`bl-editstate ${editState}`}>{EDIT_TEXT[editState]}</span>}
                 <span className="spacer" />
-                <UseOnBot
-                    entry={target}
-                    me={account === null || signedOut ? null : (me ?? undefined)}
-                    signIn={loginHref(site)}
-                    ready={usable}
-                />
-                <span className="seg bl-panes" role="group" aria-label="Pane">
-                    {(
-                        [
-                            ["prog", "Script"],
-                            ["world", "World"],
-                        ] as const
-                    ).map(([k, label]) => (
-                        <button key={k} type="button" aria-pressed={pane === k} onClick={() => setPane(k)}>
-                            {label}
-                        </button>
-                    ))}
-                </span>
+                {local ? (
+                    <UseOnBot entry={target} me={me ?? undefined} signIn="/" ready={usable} does={local.does} />
+                ) : (
+                    <UseOnBot
+                        entry={target}
+                        me={account === null || signedOut ? null : (me ?? undefined)}
+                        signIn={loginHref(site)}
+                        ready={usable}
+                    />
+                )}
+                {!alone && (
+                    <span className="seg bl-panes" role="group" aria-label="Pane">
+                        {(
+                            [
+                                ["prog", "Script"],
+                                ["world", "World"],
+                            ] as const
+                        ).map(([k, label]) => (
+                            <button key={k} type="button" aria-pressed={pane === k} onClick={() => setPane(k)}>
+                                {label}
+                            </button>
+                        ))}
+                    </span>
+                )}
             </div>
-            <main className={`bl-main pane-${pane}`}>
+            <main className={`bl-main pane-${alone ? "prog" : pane}${alone ? " bl-alone" : ""}`}>
                 <section className="bl-prog">
                     <FileTree
                         hidden={!treeOpen}
@@ -1195,6 +1220,7 @@ export function BotsLab({
                         library={LIBRARY_TAB}
                         conflicts={conflicts}
                         sync={account ? sync : null}
+                        kept={alone ? "On disk" : undefined}
                         onDismiss={account ? (copy) => account.dismiss(copy) : undefined}
                         error={ws?.error ?? null}
                         onOpen={stableOpenTab}
@@ -1244,73 +1270,77 @@ export function BotsLab({
                                 after={() => wsRef.current?.refresh() ?? Promise.resolve()}
                             />
                         )}
-                        <section className={`bl-diag ${diagSize}`} aria-label="Diagnostics">
-                            <div className="bl-diag-head">
-                                <button
-                                    type="button"
-                                    className="bl-diag-toggle"
-                                    aria-label="Diagnostics"
-                                    aria-expanded={diagSize !== "closed"}
-                                    onClick={() => sizeDiag(diagSize === "closed" ? "compact" : "closed")}
-                                >
-                                    <Icon name="chev" />
-                                </button>
-                                <EvalStrip
-                                    evals={snap?.evals ?? []}
-                                    looked={looked ? {tick: looked.tick, record} : null}
-                                    edited={record?.run != null && record.runSource !== entryText}
-                                    onLive={() => look(null)}
-                                />
-                                {diagSize === "closed" && <QuotaLine uses={snap?.uses ?? NO_USES} pinned={lookedUse} />}
-                                <span className="spacer" />
-                                <button
-                                    type="button"
-                                    className={`bl-diag-more${wakeOpen ? " on" : ""}`}
-                                    aria-expanded={wakeOpen}
-                                    onClick={() => setWakeOpen(!wakeOpen)}
-                                >
-                                    Woken by
-                                </button>
-                                {diagSize !== "closed" && (
+                        {!alone && (
+                            <section className={`bl-diag ${diagSize}`} aria-label="Diagnostics">
+                                <div className="bl-diag-head">
                                     <button
                                         type="button"
-                                        className={`bl-diag-more${diagSize === "full" ? " on" : ""}`}
-                                        aria-expanded={diagSize === "full"}
-                                        onClick={() => sizeDiag(diagSize === "full" ? "compact" : "full")}
+                                        className="bl-diag-toggle"
+                                        aria-label="Diagnostics"
+                                        aria-expanded={diagSize !== "closed"}
+                                        onClick={() => sizeDiag(diagSize === "closed" ? "compact" : "closed")}
                                     >
-                                        {diagSize === "full" ? "Less" : "More"}
+                                        <Icon name="chev" />
                                     </button>
+                                    <EvalStrip
+                                        evals={snap?.evals ?? []}
+                                        looked={looked ? {tick: looked.tick, record} : null}
+                                        edited={record?.run != null && record.runSource !== entryText}
+                                        onLive={() => look(null)}
+                                    />
+                                    {diagSize === "closed" && (
+                                        <QuotaLine uses={snap?.uses ?? NO_USES} pinned={lookedUse} />
+                                    )}
+                                    <span className="spacer" />
+                                    <button
+                                        type="button"
+                                        className={`bl-diag-more${wakeOpen ? " on" : ""}`}
+                                        aria-expanded={wakeOpen}
+                                        onClick={() => setWakeOpen(!wakeOpen)}
+                                    >
+                                        Woken by
+                                    </button>
+                                    {diagSize !== "closed" && (
+                                        <button
+                                            type="button"
+                                            className={`bl-diag-more${diagSize === "full" ? " on" : ""}`}
+                                            aria-expanded={diagSize === "full"}
+                                            onClick={() => sizeDiag(diagSize === "full" ? "compact" : "full")}
+                                        >
+                                            {diagSize === "full" ? "Less" : "More"}
+                                        </button>
+                                    )}
+                                </div>
+                                {diagSize !== "closed" && (
+                                    <QuotaStrip
+                                        uses={snap?.uses ?? NO_USES}
+                                        pinned={lookedUse}
+                                        onPick={stableLook}
+                                        compact={diagSize === "compact"}
+                                    />
                                 )}
-                            </div>
-                            {diagSize !== "closed" && (
-                                <QuotaStrip
-                                    uses={snap?.uses ?? NO_USES}
-                                    pinned={lookedUse}
-                                    onPick={stableLook}
-                                    compact={diagSize === "compact"}
-                                />
-                            )}
-                            {wakeOpen && (
-                                <WakeView
-                                    wake={looked ? (record?.wake ?? null) : (snap?.wake ?? null)}
-                                    why={looked ? (record?.why ?? null) : (snap?.evals.at(-1)?.why ?? null)}
-                                    slots={snap?.slots ?? NO_SLOTS}
-                                    evals={snap?.evals ?? NO_EVALS}
-                                    program={program}
-                                    onGo={goToPlace}
-                                />
-                            )}
-                            {looked && lookedUse && (
-                                <TickProfile
-                                    use={lookedUse}
-                                    step={step}
-                                    onLook={stableLook}
-                                    profile={record?.profile ?? null}
-                                    program={program}
-                                    onGo={goToPlace}
-                                />
-                            )}
-                        </section>
+                                {wakeOpen && (
+                                    <WakeView
+                                        wake={looked ? (record?.wake ?? null) : (snap?.wake ?? null)}
+                                        why={looked ? (record?.why ?? null) : (snap?.evals.at(-1)?.why ?? null)}
+                                        slots={snap?.slots ?? NO_SLOTS}
+                                        evals={snap?.evals ?? NO_EVALS}
+                                        program={program}
+                                        onGo={goToPlace}
+                                    />
+                                )}
+                                {looked && lookedUse && (
+                                    <TickProfile
+                                        use={lookedUse}
+                                        step={step}
+                                        onLook={stableLook}
+                                        profile={record?.profile ?? null}
+                                        program={program}
+                                        onGo={goToPlace}
+                                    />
+                                )}
+                            </section>
+                        )}
                         {scriptView === "chart" && program && (
                             <ScriptChart program={program} opened={openedFn} onOpen={setOpenedFn} run={run} />
                         )}
@@ -1348,210 +1378,219 @@ export function BotsLab({
                         />
                     </div>
                 </section>
-                <section className="bl-world">
-                    <div className="bl-map" ref={mapRef}>
-                        {snap && (
-                            <div className="bl-fleet" role="group" aria-label="Bots">
-                                {snap.fleet.map((b) => (
-                                    <span
-                                        key={b.name}
-                                        className={`bl-chip${b.name === snap.name ? " on" : ""}${b.stopped ? " stopped" : ""}`}
-                                    >
-                                        <button type="button" onClick={() => select(b.name)}>
-                                            {b.name}
-                                        </button>
+                {!alone && (
+                    <>
+                        <section className="bl-world">
+                            <div className="bl-map" ref={mapRef}>
+                                {snap && (
+                                    <div className="bl-fleet" role="group" aria-label="Bots">
+                                        {snap.fleet.map((b) => (
+                                            <span
+                                                key={b.name}
+                                                className={`bl-chip${b.name === snap.name ? " on" : ""}${b.stopped ? " stopped" : ""}`}
+                                            >
+                                                <button type="button" onClick={() => select(b.name)}>
+                                                    {b.name}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    aria-label={`Remove ${b.name}`}
+                                                    onClick={() => removeBot(b.name)}
+                                                >
+                                                    ×
+                                                </button>
+                                            </span>
+                                        ))}
+                                        {adding ? (
+                                            <form
+                                                onSubmit={(e) => {
+                                                    e.preventDefault();
+                                                    addBot({name: adding.name.trim(), entry: adding.entry});
+                                                }}
+                                            >
+                                                <input
+                                                    aria-label="Name"
+                                                    value={adding.name}
+                                                    maxLength={12}
+                                                    spellCheck={false}
+                                                    onChange={(e) => setAdding({...adding, name: e.target.value})}
+                                                />
+                                                <Select
+                                                    sm
+                                                    className="bl-add-script"
+                                                    label="Script"
+                                                    value={adding.entry}
+                                                    onChange={(entry) => setAdding({...adding, entry})}
+                                                >
+                                                    {scripts.map((p) => (
+                                                        <option key={p} value={p}>
+                                                            {p}
+                                                        </option>
+                                                    ))}
+                                                </Select>
+                                                <button type="submit" disabled={!files.has(adding.entry)}>
+                                                    Add
+                                                </button>
+                                                <button type="button" onClick={() => setAdding(null)}>
+                                                    Cancel
+                                                </button>
+                                            </form>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                disabled={snap.fleet.length >= MAX_BOTS || scripts.length === 0}
+                                                onClick={() =>
+                                                    setAdding({name: nextName(), entry: target ?? scripts[0]})
+                                                }
+                                            >
+                                                Add bot
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                                {snap?.at && (
+                                    <World3DView
+                                        ref={viewRef}
+                                        key={realm}
+                                        world={snap.world}
+                                        worldReady
+                                        follow={pinned ? snap.name : null}
+                                        onFollowBreak={() => setPinned(false)}
+                                        tileMenu={tileMenu}
+                                        npcRespawns={npcRespawns}
+                                        spawnGhosts="respawning"
+                                        sharedView={cameraRef}
+                                        tickMs={TICK_MS / speed}
+                                        toolbar={false}
+                                        writeUrl={false}
+                                        rail={false}
+                                        plainLabels
+                                        toggles={toggles}
+                                        onPickEntity={() => undefined}
+                                        route={routeOpen && routeShown?.route ? routePoints(routeShown.route) : null}
+                                        plan={routeOpen && routeShown?.hover ? routePoints(routeShown.hover) : null}
+                                        overlays={[
+                                            ...(routeOpen && routeShown
+                                                ? [overlay("route-marks", routeMarks, routeShown.marks)]
+                                                : []),
+                                        ]}
+                                        pickTool={routeOpen && picking !== null}
+                                        onTilePick={(tile) => {
+                                            if (!routeOpen || picking === null) return;
+                                            setRouteEnds((e) => ({...e, [picking]: {x: tile.x, y: tile.z}}));
+                                            // The first click on an unset trip goes on to its goal.
+                                            setPicking(picking === "from" && routeEnds.to === null ? "to" : null);
+                                        }}
+                                    />
+                                )}
+                                {snap &&
+                                    (routeOpen ? (
+                                        <RoutePanel
+                                            from={routeEnds.from}
+                                            to={routeEnds.to}
+                                            hint={routeHint}
+                                            onLive={() => setRouteHint(null)}
+                                            picking={picking}
+                                            onPick={setPicking}
+                                            onSet={(end, tile) => setRouteEnds((e) => ({...e, [end]: tile}))}
+                                            onShow={showRoute}
+                                            onGo={showTransport}
+                                            onClose={() => {
+                                                setRouteOpen(false);
+                                                setPicking(null);
+                                            }}
+                                            ask={(from, to) =>
+                                                new Promise((resolve, reject) => {
+                                                    const id = routeAsksRef.current.next++;
+                                                    routeAsksRef.current.waiting.set(id, [resolve, reject]);
+                                                    tell({k: "route", id, from, to, hint: routeHint?.n ?? null});
+                                                })
+                                            }
+                                        />
+                                    ) : (
                                         <button
                                             type="button"
-                                            aria-label={`Remove ${b.name}`}
-                                            onClick={() => removeBot(b.name)}
+                                            className="btn surface bl-route-open"
+                                            onClick={() => setRouteOpen(true)}
                                         >
-                                            ×
+                                            Route
                                         </button>
-                                    </span>
-                                ))}
-                                {adding ? (
-                                    <form
-                                        onSubmit={(e) => {
-                                            e.preventDefault();
-                                            addBot({name: adding.name.trim(), entry: adding.entry});
+                                    ))}
+                                {!snap && (
+                                    <p
+                                        className={`bl-booting${failed !== null || noBots ? " failed" : ""}`}
+                                        role="status"
+                                    >
+                                        {failed === null && !noBots && <span className="spin" aria-hidden="true" />}
+                                        {noBots
+                                            ? "No bots in this build"
+                                            : (failed ?? (booted ? "Logging in" : "Booting the world"))}
+                                    </p>
+                                )}
+                                {snap && spawnAt && (
+                                    <NpcPicker
+                                        realm={realm}
+                                        onClose={closePicker}
+                                        onPick={(id) => {
+                                            poke({k: "spawnNpc", id, x: spawnAt.x, y: spawnAt.y});
+                                            setSpawnAt(null);
                                         }}
-                                    >
-                                        <input
-                                            aria-label="Name"
-                                            value={adding.name}
-                                            maxLength={12}
-                                            spellCheck={false}
-                                            onChange={(e) => setAdding({...adding, name: e.target.value})}
-                                        />
-                                        <Select
-                                            sm
-                                            className="bl-add-script"
-                                            label="Script"
-                                            value={adding.entry}
-                                            onChange={(entry) => setAdding({...adding, entry})}
-                                        >
-                                            {scripts.map((p) => (
-                                                <option key={p} value={p}>
-                                                    {p}
-                                                </option>
-                                            ))}
-                                        </Select>
-                                        <button type="submit" disabled={!files.has(adding.entry)}>
-                                            Add
-                                        </button>
-                                        <button type="button" onClick={() => setAdding(null)}>
-                                            Cancel
-                                        </button>
-                                    </form>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        disabled={snap.fleet.length >= MAX_BOTS || scripts.length === 0}
-                                        onClick={() => setAdding({name: nextName(), entry: target ?? scripts[0]})}
-                                    >
-                                        Add bot
-                                    </button>
+                                    />
+                                )}
+                                {snap?.screens && (
+                                    <BotWindows
+                                        windows={snap.screens.windows}
+                                        pack={snap.screens.pack}
+                                        bank={snap.screens.bank}
+                                        bankCapacity={snap.screens.bankCapacity}
+                                        defs={itemNames}
+                                    />
+                                )}
+                                {snap && !pinned && (
+                                    <div className="bl-recenter">
+                                        <Recenter compact onClick={() => setPinned(true)} />
+                                    </div>
                                 )}
                             </div>
-                        )}
-                        {snap?.at && (
-                            <World3DView
-                                ref={viewRef}
-                                key={realm}
-                                world={snap.world}
-                                worldReady
-                                follow={pinned ? snap.name : null}
-                                onFollowBreak={() => setPinned(false)}
-                                tileMenu={tileMenu}
-                                npcRespawns={npcRespawns}
-                                spawnGhosts="respawning"
-                                sharedView={cameraRef}
-                                tickMs={TICK_MS / speed}
-                                toolbar={false}
-                                writeUrl={false}
-                                rail={false}
-                                plainLabels
-                                toggles={toggles}
-                                onPickEntity={() => undefined}
-                                route={routeOpen && routeShown?.route ? routePoints(routeShown.route) : null}
-                                plan={routeOpen && routeShown?.hover ? routePoints(routeShown.hover) : null}
-                                overlays={[
-                                    ...(routeOpen && routeShown
-                                        ? [overlay("route-marks", routeMarks, routeShown.marks)]
-                                        : []),
-                                ]}
-                                pickTool={routeOpen && picking !== null}
-                                onTilePick={(tile) => {
-                                    if (!routeOpen || picking === null) return;
-                                    setRouteEnds((e) => ({...e, [picking]: {x: tile.x, y: tile.z}}));
-                                    // The first click on an unset trip goes on to its goal.
-                                    setPicking(picking === "from" && routeEnds.to === null ? "to" : null);
-                                }}
-                            />
-                        )}
-                        {snap &&
-                            (routeOpen ? (
-                                <RoutePanel
-                                    from={routeEnds.from}
-                                    to={routeEnds.to}
-                                    hint={routeHint}
-                                    onLive={() => setRouteHint(null)}
-                                    picking={picking}
-                                    onPick={setPicking}
-                                    onSet={(end, tile) => setRouteEnds((e) => ({...e, [end]: tile}))}
-                                    onShow={showRoute}
-                                    onGo={showTransport}
-                                    onClose={() => {
-                                        setRouteOpen(false);
-                                        setPicking(null);
-                                    }}
-                                    ask={(from, to) =>
-                                        new Promise((resolve, reject) => {
-                                            const id = routeAsksRef.current.next++;
-                                            routeAsksRef.current.waiting.set(id, [resolve, reject]);
-                                            tell({k: "route", id, from, to, hint: routeHint?.n ?? null});
-                                        })
-                                    }
-                                />
-                            ) : (
-                                <button
-                                    type="button"
-                                    className="btn surface bl-route-open"
-                                    onClick={() => setRouteOpen(true)}
-                                >
-                                    Route
-                                </button>
-                            ))}
-                        {!snap && (
-                            <p className={`bl-booting${failed !== null || noBots ? " failed" : ""}`} role="status">
-                                {failed === null && !noBots && <span className="spin" aria-hidden="true" />}
-                                {noBots
-                                    ? "No bots in this build"
-                                    : (failed ?? (booted ? "Logging in" : "Booting the world"))}
-                            </p>
-                        )}
-                        {snap && spawnAt && (
-                            <NpcPicker
-                                realm={realm}
-                                onClose={closePicker}
-                                onPick={(id) => {
-                                    poke({k: "spawnNpc", id, x: spawnAt.x, y: spawnAt.y});
-                                    setSpawnAt(null);
-                                }}
-                            />
-                        )}
-                        {snap?.screens && (
-                            <BotWindows
-                                windows={snap.screens.windows}
-                                pack={snap.screens.pack}
-                                bank={snap.screens.bank}
-                                bankCapacity={snap.screens.bankCapacity}
-                                defs={itemNames}
-                            />
-                        )}
-                        {snap && !pinned && (
-                            <div className="bl-recenter">
-                                <Recenter compact onClick={() => setPinned(true)} />
+                            <div
+                                className={`bl-status${snap?.stopped || failed !== null || saidBroken.length > 0 || saidTypes.length > 0 || saidElsewhere ? " stopped" : running ? " running" : ""}`}
+                            >
+                                {snap?.stopped
+                                    ? (snap.parked ?? `Stopped: ${snap.stopped}`)
+                                    : saidBroken.length > 0
+                                      ? errorText(saidBroken, files)
+                                      : types && saidTypes.length > 0
+                                        ? errorText(saidTypes, types.files)
+                                        : saidElsewhere
+                                          ? onlyText(targetRealms)
+                                          : (menuSaid ?? failed ?? doing)}
                             </div>
-                        )}
-                    </div>
-                    <div
-                        className={`bl-status${snap?.stopped || failed !== null || saidBroken.length > 0 || saidTypes.length > 0 || saidElsewhere ? " stopped" : running ? " running" : ""}`}
-                    >
-                        {snap?.stopped
-                            ? (snap.parked ?? `Stopped: ${snap.stopped}`)
-                            : saidBroken.length > 0
-                              ? errorText(saidBroken, files)
-                              : types && saidTypes.length > 0
-                                ? errorText(saidTypes, types.files)
-                                : saidElsewhere
-                                  ? onlyText(targetRealms)
-                                  : (menuSaid ?? failed ?? doing)}
-                    </div>
-                    <div className="bl-side">
-                        <NotesPanel snap={snap} />
-                        <VarsPanel state={(record ?? snap)?.state ?? null} />
-                        <MemoryPanel shown={snap?.memory?.shown ?? null} onClear={forget} />
-                        <section className="bl-log-part" aria-label="Log">
-                            <h3 className="bl-label">Log</h3>
-                            <LogList log={snap?.log ?? NO_LOG} onHint={stableOpenHint} />
+                            <div className="bl-side">
+                                <NotesPanel snap={snap} />
+                                <VarsPanel state={(record ?? snap)?.state ?? null} />
+                                <MemoryPanel shown={snap?.memory?.shown ?? null} onClear={forget} />
+                                <section className="bl-log-part" aria-label="Log">
+                                    <h3 className="bl-label">Log</h3>
+                                    <LogList log={snap?.log ?? NO_LOG} onHint={stableOpenHint} />
+                                </section>
+                            </div>
                         </section>
-                    </div>
-                </section>
-                <section className="bl-char">
-                    <CharacterPanel
-                        key={realm}
-                        root={roots[realm] ?? ""}
-                        character={snap?.character ?? null}
-                        equipmentTab={snap?.held.equipment != null}
-                        quests={quests}
-                        traits={traits}
-                        answers={snap?.answers ?? NO_ANSWERS}
-                        send={editCharacter}
-                    />
-                </section>
+                        <section className="bl-char">
+                            <CharacterPanel
+                                key={realm}
+                                root={roots[realm] ?? ""}
+                                character={snap?.character ?? null}
+                                equipmentTab={snap?.held.equipment != null}
+                                quests={quests}
+                                traits={traits}
+                                answers={snap?.answers ?? NO_ANSWERS}
+                                send={editCharacter}
+                            />
+                        </section>
+                    </>
+                )}
             </main>
-            <SiteTabBar tab="bots" inApp={false} />
+            {!local && <SiteTabBar tab="bots" inApp={false} />}
         </div>
     );
 }

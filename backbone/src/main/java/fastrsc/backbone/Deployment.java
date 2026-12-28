@@ -128,7 +128,7 @@ public final class Deployment implements AutoCloseable {
             try (PreparedStatement p = c.prepareStatement("INSERT INTO worlds (number, name, realm, instance, up, heartbeat, booted_at,"
                     + " staff_edits, staff_auction) VALUES (?, ?, ?, ?, true, now(), now(), ?, ?) ON CONFLICT (number) DO UPDATE SET"
                     + " name = EXCLUDED.name, realm = EXCLUDED.realm, instance = EXCLUDED.instance, up = true, heartbeat = now(),"
-                    + " booted_at = now(), bus_batch = 0, clan_item = 0, link = NULL, staff_edits = EXCLUDED.staff_edits,"
+                    + " booted_at = now(), bus_batch = 0, bus_read = NULL, clan_item = 0, link = NULL, staff_edits = EXCLUDED.staff_edits,"
                     + " staff_auction = EXCLUDED.staff_auction")) {
                 p.setInt(1, number);
                 p.setString(2, name);

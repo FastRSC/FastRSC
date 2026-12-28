@@ -1,5 +1,5 @@
-// The paths a folder of bot files holds, the same in the page and in `fastrsc run`'s server: relative to the folder,
-// with no leading slash.
+// The paths a folder of bot files holds, the same in the page and in `fastrsc run`: relative to the folder, with no
+// leading slash.
 
 /** A path within a folder: segments of letters, digits, `.`, `_`, `-`, brackets and spaces, none hidden, no `..`. */
 export function isPath(path: string): boolean {

@@ -190,37 +190,162 @@ public final class PgBus implements Endpoint.Bus {
     }
 
     /**
-     * Prunes every message posted longer than {@code keep} ago, but a change to a name's socials that its account's stored
-     * ones do not hold, which a login of the name makes on top of them:
-     * a deliberate deviation (design §2, D-socials-every-realm). A reader still behind them starts over from a snapshot.
-     *
-     * @return the messages pruned
+     * The ids a partition of {@code bus_messages} holds: partition k, {@code bus_messages_<k>}, holds those from k times
+     * this (V47__bus_partitions.sql).
      */
-    public static int prune(Connection c, Duration keep) throws SQLException {
-        long cut;
-        try (PreparedStatement p = c.prepareStatement(
-                "SELECT coalesce(max(id), 0) FROM bus_messages WHERE posted_at < now() - make_interval(secs => ?)")) {
-            p.setDouble(1, keep.toMillis() / 1000.0);
-            try (ResultSet rs = p.executeQuery()) {
-                rs.next();
-                cut = rs.getLong(1);
+    public static final long PARTITION_IDS = 1L << 32;
+    /** The advisory lock a prune holds in each of its transactions, so that one runs at a time across the deployment. */
+    static final long PRUNE_LOCK = 0x6661_7374_7273_6362L;
+    /** How long a prune waits for the bus's table to drop and make partitions before it leaves them to the next prune. */
+    private static final String PRUNE_LOCK_TIMEOUT = "2s";
+    /** Postgres's lock_not_available. */
+    private static final String LOCK_NOT_AVAILABLE = "55P03";
+
+    /** The partitions of {@code bus_messages} by number, in order. */
+    private static List<Long> partitions(Connection c) throws SQLException {
+        List<Long> out = new ArrayList<>();
+        try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery("SELECT c.relname FROM pg_inherits i JOIN pg_class c ON"
+                + " c.oid = i.inhrelid WHERE i.inhparent = 'bus_messages'::regclass ORDER BY length(c.relname), c.relname")) {
+            while (rs.next()) {
+                String name = rs.getString(1);
+                if (name.matches("bus_messages_[0-9]+")) {
+                    out.add(Long.parseLong(name.substring("bus_messages_".length())));
+                }
             }
         }
-        if (cut == 0) {
+        return out;
+    }
+
+    /**
+     * The prune, every hundred beats of a world, in two transactions on {@code c}, whose open one it commits first; it
+     * drops whole partitions and deletes no message.
+     *
+     * <ul>
+     *   <li>The first, under the head's row lock: when the next partition is made and the first message of the one written
+     *       now was posted more than a quarter of {@code keep} ago, the head moves to the id before the next partition's
+     *       first, so the writes that follow go there. Then, from the oldest, each partition before the one written now
+     *       whose last message was posted longer than {@code keep} ago is to be dropped, unless a world up has yet to read
+     *       through it ({@code worlds.bus_read}, which each beat reports) and that message is not twice {@code keep} old;
+     *       and the head's prune mark moves past its last message: a reader behind it starts over from a snapshot, before
+     *       the partition goes. So every message stays {@code keep} at least, and a world that falls further behind loses
+     *       none for another {@code keep}.
+     *   <li>The second keeps what a dropped partition holds of a change to a name's socials that its account's stored ones
+     *       do not hold, which a login of the name makes on top of them, under the account in {@code bus_socials} (a
+     *       deliberate deviation, design §2, D-socials-every-realm), drops the partitions, and makes the one after the one
+     *       written now. Its locks wait {@link #PRUNE_LOCK_TIMEOUT} for the bus's readers and writers, which wait for it in
+     *       turn; past that, the drops wait for the next prune. It ends by deleting what {@code bus_socials} keeps that a
+     *       save has stored since.
+     * </ul>
+     *
+     * @return the messages dropped, those kept in {@code bus_socials} not counted
+     */
+    public static int prune(Connection c, Duration keep) throws SQLException {
+        String lock = "SELECT pg_try_advisory_xact_lock(" + PRUNE_LOCK + ")";
+        double keepSeconds = keep.toMillis() / 1000.0;
+        if (!locked(c, lock)) {
             return 0;
         }
-        int n;
-        try (PreparedStatement p = c.prepareStatement("DELETE FROM bus_messages m WHERE m.id <= ? AND NOT (m.kind = 15 AND EXISTS"
-                + " (SELECT 1 FROM accounts a WHERE a.username_hash = ('x' || encode(substring(m.body FROM 1 FOR 8), 'hex'))::bit(64)::bigint"
-                + " AND a.socials_version < m.id))")) {
-            p.setLong(1, cut);
-            n = p.executeUpdate();
+        long last;
+        try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery("SELECT last_id FROM bus_head FOR UPDATE")) {
+            rs.next();
+            last = rs.getLong(1);
         }
-        try (PreparedStatement p = c.prepareStatement("UPDATE bus_head SET pruned_below = greatest(pruned_below, ?)")) {
-            p.setLong(1, cut + 1);
-            p.executeUpdate();
+        List<Long> have = partitions(c);
+        long now = (last + 1) / PARTITION_IDS;
+        long head = last;
+        if (have.contains(now + 1)) {
+            try (PreparedStatement p = c.prepareStatement("SELECT posted_at < now() - make_interval(secs => ?) FROM bus_messages"
+                    + " WHERE id >= ? AND id < ? ORDER BY id LIMIT 1")) {
+                p.setDouble(1, keepSeconds / 4.0);
+                p.setLong(2, now * PARTITION_IDS);
+                p.setLong(3, (now + 1) * PARTITION_IDS);
+                try (ResultSet rs = p.executeQuery()) {
+                    if (rs.next() && rs.getBoolean(1)) {
+                        now++;
+                        head = now * PARTITION_IDS - 1;
+                    }
+                }
+            }
         }
-        return n;
+        long mark = 0;
+        List<Long> dropped = new ArrayList<>();
+        for (long k : have) {
+            if (k >= now) {
+                break;
+            }
+            try (PreparedStatement p = c.prepareStatement("SELECT id, posted_at < now() - make_interval(secs => ?) AND (posted_at < now()"
+                    + " - make_interval(secs => ?) OR NOT EXISTS (SELECT 1 FROM worlds w WHERE w.up AND w.bus_read < m.id)) FROM bus_messages m"
+                    + " WHERE id >= ? AND id < ? ORDER BY id DESC LIMIT 1")) {
+                p.setDouble(1, keepSeconds);
+                p.setDouble(2, keepSeconds * 2.0);
+                p.setLong(3, k * PARTITION_IDS);
+                p.setLong(4, (k + 1) * PARTITION_IDS);
+                try (ResultSet rs = p.executeQuery()) {
+                    if (rs.next()) {
+                        if (!rs.getBoolean(2)) {
+                            break;
+                        }
+                        mark = rs.getLong(1) + 1;
+                    }
+                }
+            }
+            dropped.add(k);
+        }
+        if (head != last || mark > 0) {
+            try (PreparedStatement p = c.prepareStatement("UPDATE bus_head SET last_id = ?, pruned_below = greatest(pruned_below, ?)")) {
+                p.setLong(1, head);
+                p.setLong(2, mark);
+                p.executeUpdate();
+            }
+        }
+        c.commit();
+        if (!locked(c, lock)) {
+            return 0;
+        }
+        have = partitions(c);
+        dropped.retainAll(have);
+        int pruned = 0;
+        try (Statement s = c.createStatement()) {
+            for (long k : dropped) {
+                int kept = s.executeUpdate("INSERT INTO bus_socials (account_id, id, body) SELECT a.id, m.id, m.body FROM bus_messages_" + k
+                        + " m JOIN accounts a ON int8send(a.username_hash) = substring(m.body FROM 1 FOR 8) AND a.socials_version < m.id"
+                        + " WHERE m.kind = 15 ON CONFLICT DO NOTHING");
+                try (ResultSet rs = s.executeQuery("SELECT count(*) FROM bus_messages_" + k)) {
+                    rs.next();
+                    pruned += rs.getInt(1) - kept;
+                }
+            }
+            boolean make = !have.contains(now + 1);
+            if (!dropped.isEmpty() || make) {
+                s.execute("SET LOCAL lock_timeout = '" + PRUNE_LOCK_TIMEOUT + "'");
+                try {
+                    s.execute("LOCK TABLE bus_messages IN ACCESS EXCLUSIVE MODE");
+                } catch (SQLException e) {
+                    if (!LOCK_NOT_AVAILABLE.equals(e.getSQLState())) {
+                        throw e;
+                    }
+                    c.rollback();
+                    return 0;
+                }
+                if (!dropped.isEmpty()) {
+                    s.execute("DROP TABLE " + String.join(", ", dropped.stream().map(k -> "bus_messages_" + k).toList()));
+                }
+                if (make) {
+                    s.execute("CREATE TABLE bus_messages_" + (now + 1) + " PARTITION OF bus_messages FOR VALUES FROM ("
+                            + (now + 1) * PARTITION_IDS + ") TO (" + (now + 2) * PARTITION_IDS + ")");
+                }
+            }
+            s.executeUpdate("DELETE FROM bus_socials s USING accounts a WHERE a.id = s.account_id AND a.socials_version >= s.id");
+        }
+        return pruned;
+    }
+
+    /** Whether {@code lock}, a try of an advisory lock, took it. */
+    private static boolean locked(Connection c, String lock) throws SQLException {
+        try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery(lock)) {
+            rs.next();
+            return rs.getBoolean(1);
+        }
     }
 
     /**

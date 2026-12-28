@@ -84,6 +84,8 @@ export const FileTree = memo(function FileTree(props: {
     conflicts: ReadonlySet<string>;
     /** The files' sync with the user's account; null signed out, the files this browser's alone. */
     sync?: SyncState | null;
+    /** Where the files are kept, said in place of the sync's state: a folder on disk the page's server reads. */
+    kept?: string;
     /** A sync conflict's note put away, by its copy. */
     onDismiss?: (copy: string) => void;
     error: string | null;
@@ -490,7 +492,13 @@ export const FileTree = memo(function FileTree(props: {
                 </p>
             )}
             <div className="bl-tree-foot">
-                <SyncChip sync={props.sync ?? null} />
+                {props.kept !== undefined ? (
+                    <span className="bl-sync local" role="status">
+                        {props.kept}
+                    </span>
+                ) : (
+                    <SyncChip sync={props.sync ?? null} />
+                )}
             </div>
         </aside>
     );

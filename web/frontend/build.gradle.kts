@@ -195,11 +195,10 @@ worldTest.configure {
 val checks = listOf(lint, typecheck, test, worldTest)
 tasks.check { dependsOn(checks) }
 
-// target/pages/<page>/: index.html and assets/, which :web puts in its jar under fastrsc/web/pages/.
-val pagesDir = layout.buildDirectory.dir("pages")
-val bundles = pages.map { (page, path) ->
-    tasks.register<PnpmTask>("bundle${page.replaceFirstChar(Char::uppercase)}") {
-        description = "The $page page's production bundle, served at $path."
+/** Page `page`'s production bundle at `base`, into `out`. */
+fun bundleTask(name: String, page: String, base: String, out: Provider<Directory>, what: String) =
+    tasks.register<PnpmTask>(name) {
+        description = what
         group = "build"
         usesService(nodeSlots())
         dependsOn(PNPM_INSTALL, stockAssets)
@@ -209,9 +208,9 @@ val bundles = pages.map { (page, path) ->
         args.set(listOf("exec", "vite", "build"))
         environment.putAll(npmQuiet)
         environment.put("PAGE", page)
-        environment.put("BASE", if (path == "/") path else "$path/")
+        environment.put("BASE", base)
         // Relative, as the environment is the task's input: a bundle built in another checkout is reused.
-        environment.put("STATIC_OUT", pagesDir.map { it.dir(page).asFile.relativeTo(projectDir).path })
+        environment.put("STATIC_OUT", out.map { it.asFile.relativeTo(projectDir).path })
         inputs.property("node", nodeVersion)
         inputs.files(sources).withPropertyName("sources").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(pnpmManifests()).withPropertyName("manifests").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -219,9 +218,17 @@ val bundles = pages.map { (page, path) ->
         inputs.files(compilerWasm).withPropertyName("compiler").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(walkerWasm).withPropertyName("walker").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(engineWasm).withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
-        outputs.dir(pagesDir.map { it.dir(page) }).withPropertyName("bundle")
+        outputs.dir(out).withPropertyName("bundle")
         outputs.cacheIf { true }
     }
+
+// target/pages/<page>/: index.html and assets/, which :web puts in its jar under fastrsc/web/pages/.
+val pagesDir = layout.buildDirectory.dir("pages")
+val bundles = pages.map { (page, path) ->
+    bundleTask(
+        "bundle${page.replaceFirstChar(Char::uppercase)}", page, if (path == "/") path else "$path/",
+        pagesDir.map { it.dir(page) }, "The $page page's production bundle, served at $path.",
+    )
 }
 val bundle = tasks.register("bundle") {
     description = "Every page's production bundle."
@@ -233,4 +240,18 @@ tasks.assemble { dependsOn(bundle) }
 configurations.consumable("pages")
 artifacts {
     add("pages", pagesDir) { builtBy(bundles) }
+}
+
+// target/local-page/: the page the bot engine on a player's machine serves on its control port (src/local,
+// docs/self-hosted-bots.md §5), which the release puts beside fastrsc-bots in its zip, as page/.
+val localPageDir = layout.buildDirectory.dir("local-page")
+val bundleLocal = bundleTask(
+    "bundleLocal", "local", "/", localPageDir,
+    "The page the bot engine on a player's machine serves, its bots and its lab.",
+)
+tasks.assemble { dependsOn(bundleLocal) }
+
+configurations.consumable("localPage")
+artifacts {
+    add("localPage", localPageDir) { builtBy(bundleLocal) }
 }

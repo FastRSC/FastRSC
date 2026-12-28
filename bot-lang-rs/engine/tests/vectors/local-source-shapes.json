@@ -1,0 +1,17 @@
+{
+  "about": "The website's answers and hub events the local page reads, one of each, as the website makes them: the engine's local source (selfhosted/local.rs, hub.rs) is held to their shapes (selfhosted/tests.rs), and the website to this file (web's LocalSourceShapesTest). A shape is each object's keys and each value's JSON type; status, log entries, templates and vars are the notes' and the script's own JSON, held to by their own tests, and a bot's files are by path: each of these by its kind alone.",
+  "hosted": {"bots": [], "running": 0},
+  "hostedBot": {
+    "realm": "kimchi", "character": "Wren", "world": 1, "entry": "woodcutter.ts", "files": {"woodcutter.ts": 3},
+    "program": "p1", "running": true, "generation": 2, "state": "running", "reason": "", "stateMs": 1700000000000,
+    "api": 4, "updateError": "", "lastStatus": null
+  },
+  "scripts": {"files": [], "bytes": 120, "fileMost": 131072, "userMost": 2097152, "userFiles": 256},
+  "scriptFile": {"path": "woodcutter.ts", "version": 3, "bytes": 120, "updatedMs": 1700000000000, "api": 4, "stuck": ""},
+  "bot": {
+    "name": "Wren", "world": 1, "tick": 10, "full": true, "state": "running", "why": "",
+    "cpu": {"turn": "ran", "taken": 5, "bucket": 100}, "lines": [{"kind": "public", "from": "Ann", "text": "hi"}],
+    "status": {}, "program": "p1", "templates": [], "log": {"whole": true, "entries": []}, "vars": {}
+  },
+  "botStatus": {"name": "Wren", "world": 1, "status": {}, "program": "p1", "templates": []}
+}

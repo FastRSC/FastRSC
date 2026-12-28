@@ -8,12 +8,29 @@
 # release's; checks.yml, a lab tree's for its smoke test (installer-smoke.ps1).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-[ $# -eq 3 ] || { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
-app=$1 version=$2 out=$3
-# Inno Setup's 64-bit edition, its release on GitHub pinned by its SHA-256 (GitHub's digest of the asset).
+# Inno Setup's 64-bit edition, its release on GitHub pinned by its SHA-256 (GitHub's digest of the asset), and checked
+# against the signature jrsoftware publishes beside it (.issig, by the key keys/inno-setup-def02.ispublickey, the
+# def02.ispublickey of jrsoftware/issrc's tree; issig-verify).
 INNO_VERSION=7.1.1
 INNO_SHA256=8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
 INNO_URL=https://github.com/jrsoftware/issrc/releases/download/is-${INNO_VERSION//./_}/innosetup-$INNO_VERSION-x64.exe
+INNO_KEY=$here/keys/inno-setup-def02.ispublickey
+
+# windows-installer --check: Inno Setup's installer downloaded and checked as a build checks it, on any system
+# (tools/checks/pins).
+if [[ ${1:-} == --check ]]; then
+  temp=$(mktemp -d)
+  trap 'rm -rf "${temp:?}"' EXIT
+  curl -fsSL --retry 3 -o "$temp/innosetup-$INNO_VERSION-x64.exe" "$INNO_URL"
+  curl -fsSL --retry 3 -o "$temp/innosetup-$INNO_VERSION-x64.exe.issig" "$INNO_URL.issig"
+  echo "$INNO_SHA256  $temp/innosetup-$INNO_VERSION-x64.exe" | sha256sum -c --quiet
+  python3 -I "$here/issig-verify" "$temp/innosetup-$INNO_VERSION-x64.exe" "$temp/innosetup-$INNO_VERSION-x64.exe.issig" "$INNO_KEY"
+  echo "windows-installer: Inno Setup $INNO_VERSION as pinned and as signed"
+  exit 0
+fi
+
+[ $# -eq 3 ] || { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+app=$1 version=$2 out=$3
 
 # A path as Windows programs take it.
 win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
@@ -21,13 +38,19 @@ win() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1";
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "windows-installer: the version is not x.y.z: '$version'" >&2; exit 1; }
 [[ -f $app/FastRSC.exe ]] || { echo "windows-installer: $app holds no FastRSC.exe" >&2; exit 1; }
 
+# The runner's Python: python on Windows (where python3 may be the Store's stub), python3 elsewhere.
+python=python3
+command -v cygpath > /dev/null && python=python
 # Installed once a machine, portable (nothing in the registry or the Start menu), into the temp folder.
 temp=${RUNNER_TEMP:-${TEMP:-/tmp}}
 command -v cygpath > /dev/null && temp=$(cygpath -u "$temp")
 inno=$temp/innosetup-$INNO_VERSION
 if [[ ! -f $inno/ISCC.exe ]]; then
   curl -fsSL --retry 3 -o "$temp/innosetup-$INNO_VERSION-x64.exe" "$INNO_URL"
+  curl -fsSL --retry 3 -o "$temp/innosetup-$INNO_VERSION-x64.exe.issig" "$INNO_URL.issig"
   echo "$INNO_SHA256  $temp/innosetup-$INNO_VERSION-x64.exe" | sha256sum -c --quiet
+  "$python" -I "$(win "$here/issig-verify")" "$(win "$temp/innosetup-$INNO_VERSION-x64.exe")" \
+    "$(win "$temp/innosetup-$INNO_VERSION-x64.exe.issig")" "$(win "$INNO_KEY")"
   # Setup's options start with /, which Git Bash would take for paths to convert.
   log=$temp/innosetup-$INNO_VERSION.log
   rc=0

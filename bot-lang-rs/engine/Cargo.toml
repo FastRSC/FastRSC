@@ -16,7 +16,10 @@ path = "src/lib.rs"
 socket = ["dep:bot_lang_compile"]
 # The self-hosted mode (src/selfhosted) and the fastrsc-bots binary: bots on hosted-family channels of launcher links,
 # signed in by the launcher's session, walking with the walker's module (`wasm-walker`).
-selfhosted = ["socket", "wasm-walker", "dep:fastrsc-botlink", "dep:fastrsc-cli", "dep:tokio"]
+selfhosted = [
+    "socket", "wasm-walker", "dep:fastrsc-botlink", "dep:fastrsc-cli", "dep:tokio", "dep:tokio-tungstenite",
+    "dep:futures-util",
+]
 # The walker's WebAssembly module run in a Wasmtime sandbox (src/walker/wasm.rs): the self-hosted engine's.
 wasm-walker = ["dep:wasmtime", "dep:sha2"]
 
@@ -43,6 +46,9 @@ serde_json = { version = "1", default-features = false, features = ["std", "floa
 fastrsc-botlink = { path = "../../rust/botlink", features = ["client"], optional = true }
 fastrsc-cli = { path = "../../launcher-rs", optional = true }
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "net", "time", "sync", "io-util", "macros"], optional = true }
+# The local page's WebSocket (selfhosted/page.rs).
+tokio-tungstenite = { version = "0.28", default-features = false, features = ["handshake"], optional = true }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"], optional = true }
 # The walker's module, run with no imports, its memory and each call's time capped; taken only at the SHA-256 asked for.
 wasmtime = { version = "52.0.1", default-features = false, features = ["cranelift", "runtime", "std", "parallel-compilation"], optional = true }
 sha2 = { version = "0.10", optional = true }

@@ -2232,13 +2232,15 @@ public final class PgCharacterStore implements WorldStore {
      * {@code image} with its account's friends, ignores, four stored privacy settings and waiting delayed ignores as they
      * stand at the bus's head: the stored ones and every change to them on the bus after the place they hold, made in the
      * bus's order, all read in one snapshot, a deliberate deviation (design §2, D-socials-every-realm). The bus commits its
-     * messages in the order of their ids, so the snapshot holds every change up to its head.
+     * messages in the order of their ids, so the snapshot holds every change up to its head; those of a partition the
+     * prune has dropped are in {@code bus_socials}, which the prune fills in the transaction that drops it.
      */
     private static CharacterRow socialsNow(Connection c, long account, CharacterRow image) throws SQLException {
         try (PreparedStatement p = c.prepareStatement("SELECT a.socials_version, a.block_chat, a.block_private, a.block_trade,"
                 + " a.block_duel, a.delayed_ignores, fr.h, fr.n, fr.f, ig.h, ig.f, h.last_id, m.body FROM accounts a"
-                + " CROSS JOIN bus_head h " + CharacterRows.SOCIALS + " LEFT JOIN bus_messages m ON m.kind = " + Wire.SOCIALS
-                + " AND substring(m.body FROM 1 FOR 8) = int8send(a.username_hash) AND m.id > a.socials_version WHERE a.id = ?"
+                + " CROSS JOIN bus_head h " + CharacterRows.SOCIALS + " LEFT JOIN LATERAL (SELECT id, body FROM bus_messages WHERE kind = "
+                + Wire.SOCIALS + " AND substring(body FROM 1 FOR 8) = int8send(a.username_hash) AND id > a.socials_version UNION ALL"
+                + " SELECT id, body FROM bus_socials WHERE account_id = a.id AND id > a.socials_version) m ON true WHERE a.id = ?"
                 + " ORDER BY m.id")) {
             p.setLong(1, account);
             try (ResultSet rs = p.executeQuery()) {

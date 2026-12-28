@@ -2274,10 +2274,12 @@ dependencies = [
  "fastrsc-cli",
  "fastrsc-engine-link",
  "flate2",
+ "futures-util",
  "memchr",
  "serde_json",
  "sha2 0.10.9",
  "tokio",
+ "tokio-tungstenite",
  "wasmtime",
 ]
 

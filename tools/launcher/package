@@ -18,6 +18,8 @@
 #   $NATIVE_GUI  a folder of the window's builds (tools/launcher/gui-build): fastrsc-gui-<target> (.exe on Windows)
 #   $NATIVE_CLI  a folder of the native fastrsc-cli builds (tools/launcher/cli-build): fastrsc-cli-<target> (.exe), for
 #                `cli`, and of fastrsc-bots' (cli-build --bots): fastrsc-bots-<target> (.exe), for `bots`
+#   $BOTS_PAGE   for `bots`, the page fastrsc-bots serves (:web:frontend:bundleLocal's target/local-page): its
+#                index.html and assets/
 #   $VERSION     the release's version (x.y.z), which the macOS app's Info.plist says; none for a build of no release
 #   $NO_RUNTIME  set to anything, no runtime is built (a check of the packages alone)
 #   $OUT    where the packages go (launcher-gui-rs/target/dist)
@@ -35,8 +37,9 @@
 #   fastrsc-cli-<target>.<tar.gz|zip>       fastrsc-cli alone: in a tar.gz on Linux and macOS, fastrsc-cli.exe in a zip
 #                                         on Windows
 # and with `bots`:
-#   fastrsc-bots-<target>.zip             fastrsc-bots alone (fastrsc-bots.exe on Windows), in a zip on every system,
-#                                         which the launcher unpacks as it does a client's (docs/launcher.md §6.6)
+#   fastrsc-bots-<target>.zip             fastrsc-bots (fastrsc-bots.exe on Windows) and beside it page/, the page it
+#                                         serves, in a zip on every system, which the launcher unpacks as it does a
+#                                         client's (docs/launcher.md §6.6)
 #
 # The runtime is jlinked by a Linux JDK 27 from the target's own jmods, which jlink links for any system. Every macOS
 # Mach-O file and the app are signed ad hoc by rcodesign: Apple Silicon runs no unsigned code. There is no paid
@@ -326,6 +329,8 @@ bots() {
   rm -f "$OUT/$BOTS-$target".*
   [[ $target == windows-* ]] && exe=.exe
   native "$BOTS" "$target" "${NATIVE_CLI:-}" "$work/$BOTS$exe"
+  [[ -f ${BOTS_PAGE:-}/index.html ]] || { say "no page for fastrsc-bots: BOTS_PAGE=<:web:frontend:bundleLocal's target/local-page>"; exit 2; }
+  cp -R "$BOTS_PAGE" "$work/page"
   normalize "$work"
   zip_tree "$OUT/$BOTS-$target.zip" "$work" .
 }

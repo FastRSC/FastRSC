@@ -89,7 +89,10 @@ Kept small, so pulls merge cleanly: new files and small hooks rather than rewrit
   it (assets, lib, the compiled scripts) read from `bot.jar`'s folder (`Constants.PATH_INSTALL`), the user's own files
   from the working directory, and scripts from both, sources anywhere in the user's `script` compiled (`UserScripts`)
   when the script list opens and at its Compile Scripts, in place of upstream's `compile_scripts` files, which the
-  install does not have.
+  install does not have. The Joker sleep solver gone, with its Windows DLLs (`lib/Joker.dll`, a JNI loader, and
+  `FOCREngine.dll`, its OCR engine; prebuilt, no source anywhere, origin and licence unknown): Num3l (`com.stormy.ocrlib`)
+  is the open solver on the same model and dictionary, and the default stays the image hashes. The other solvers keep
+  their indices; a saved `default_ocr` no solver has (Joker's 2) reads as the default (`OCRType.fromIndex`).
 - `rsc-c/`: the Worlds panel (`ui/worldlist.c`) filled from the launcher's API (`src/launcher/worlds-api.c`,
   `WITH_LAUNCHER`, plain sockets), the login screen's Worlds button, the chosen world asked for on the game socket
   (`mudclient_login`), and the password from `options.ini`, never blanked; the launch's login

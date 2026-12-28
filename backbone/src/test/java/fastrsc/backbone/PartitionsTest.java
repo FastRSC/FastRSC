@@ -328,24 +328,24 @@ class PartitionsTest {
         assertEquals(List.of(), lines);
     }
 
-    /** {@code game_log_retention_days}: unset keeps every day; a day at least. */
+    /** {@code game_log_retention_days} and {@code login_history_retention_days}: unset keep 365 days; a day at least. */
     @Test
-    void the_retention_is_unset_by_default_and_a_day_at_least() throws Exception {
+    void the_retentions_keep_a_year_by_default_and_a_day_at_least() throws Exception {
         java.util.Properties p = new java.util.Properties();
         p.putAll(java.util.Map.of("database.url", "jdbc:postgresql://localhost/x", "database.user", "x", "realms", "radium",
                 "world.1.name", "One", "world.1.realm", "radium", "world.1.data_root", "/srv", "world.1.conf", "a.conf"));
         java.nio.file.Path base = java.nio.file.Path.of("/");
-        assertEquals(OptionalInt.empty(), DeploymentConfig.of(p, base).gameLogRetentionDays());
+        assertEquals(OptionalInt.of(365), DeploymentConfig.of(p, base).gameLogRetentionDays());
         p.setProperty("game_log_retention_days", " 90 ");
         assertEquals(OptionalInt.of(90), DeploymentConfig.of(p, base).gameLogRetentionDays());
         p.setProperty("game_log_retention_days", "0");
         IllegalArgumentException refused = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> DeploymentConfig.of(p, base));
-        assertEquals("game_log_retention_days is at least 1, not 0; unset keeps every day", refused.getMessage());
+        assertEquals("game_log_retention_days is at least 1, not 0; unset keeps 365 days", refused.getMessage());
         p.setProperty("game_log_retention_days", "90");
-        assertEquals(OptionalInt.empty(), DeploymentConfig.of(p, base).loginHistoryRetentionDays());
-        p.setProperty("login_history_retention_days", "365");
         assertEquals(OptionalInt.of(365), DeploymentConfig.of(p, base).loginHistoryRetentionDays());
+        p.setProperty("login_history_retention_days", "30");
+        assertEquals(OptionalInt.of(30), DeploymentConfig.of(p, base).loginHistoryRetentionDays());
     }
 
     private Partitions.Pass pass(long day, OptionalInt retention) throws Exception {

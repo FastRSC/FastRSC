@@ -278,6 +278,16 @@ body {
     }
 }
 
+/* The engine's page's lab: the script's column alone, the world being the engine's. */
+.bl-main.bl-alone {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "prog";
+}
+.bl-main.bl-alone > .bl-prog {
+    width: auto;
+}
+
 /* The panes: each a card of the site's. */
 .bl-tree,
 .bl-diag,

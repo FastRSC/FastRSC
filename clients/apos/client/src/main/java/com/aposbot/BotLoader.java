@@ -1,6 +1,7 @@
 package com.aposbot;
 
 import com.aposbot._default.IClientInit;
+import com.aposbot._default.ISleepListener.OCRType;
 import com.aposbot.gui.BotFrame;
 import com.aposbot.gui.EntryFrame;
 
@@ -107,7 +108,7 @@ public final class BotLoader {
 				log_captcha = Boolean.parseBoolean(p.getProperty("captcha_logging", "true"));
 
 				final String str = p.getProperty("default_ocr");
-				defaultOCR = str == null ? 0 : Integer.parseInt(str);
+				defaultOCR = str == null ? 0 : OCRType.fromIndex(Integer.parseInt(str)).getIndex();
 			} catch (final Throwable t) {
 				System.out.println("Settings error:");
 				t.printStackTrace();

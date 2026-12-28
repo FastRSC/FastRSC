@@ -1,22 +1,17 @@
 // `npm create @fastrsc/bot`, then `fastrsc run`, as a person runs them: the packages built and served by local.ts's
-// registry on this machine, nothing fetched from or published to any other.
+// registry on this machine, nothing fetched from or published to any other; the bot engine the launcher installs, a
+// stand-in of its port.
 
 import assert from "node:assert/strict";
-import {type ChildProcess, spawn} from "node:child_process";
-import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {spawn} from "node:child_process";
+import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {test} from "node:test";
 import {fileURLToPath} from "node:url";
-import {gzipSync} from "node:zlib";
-import {httpFolder} from "../lab/bots/folder.ts";
-import {worldTest} from "../lab/bots/game/nodeWorld.ts";
-import {checkWalkFiles, type WalkFiles} from "../lab/planner/walker.ts";
 import {LIBRARY_SOURCE} from "../lab/bots/lang/compiler.ts";
 import {compileModules} from "../lab/bots/lang/modules.ts";
-import {Workspace} from "../lab/bots/workspace.ts";
-import {bakeApi, pack, registry} from "./local.ts";
-import {serve} from "./serve.ts";
+import {pack, registry} from "./local.ts";
 
 const FRONTEND = fileURLToPath(new URL("../../", import.meta.url));
 const SCRIPTS = join(FRONTEND, "src/lab/bots/scripts");
@@ -41,136 +36,45 @@ function npm(args: string[], cwd: string, env: Record<string, string>): Promise<
     return cli?.endsWith(".js") ? ran(process.execPath, [cli, ...args], cwd, env) : ran("npm", args, cwd, env);
 }
 
-/** The first line `child` prints that `match` finds, its match. */
-function printed(child: ChildProcess, match: RegExp): Promise<RegExpExecArray> {
-    return new Promise((resolve, reject) => {
-        let out = "";
-        child.stdout?.on("data", (d: Buffer) => {
-            out += d.toString();
-            const m = match.exec(out);
-            if (m) resolve(m);
-        });
-        child.on("exit", (code) =>
-            reject(new Error(`exited ${String(code)} before printing ${String(match)}: ${out}`)),
-        );
-    });
-}
-
-/** A condition that comes true within a few seconds. */
-async function eventually(what: string, check: () => boolean): Promise<void> {
-    const end = Date.now() + 5000;
-    while (!check()) {
-        if (Date.now() > end) assert.fail(`never: ${what}`);
-        await new Promise((r) => setTimeout(r, 20));
-    }
-}
-
-void test("a bake without the lab's world is refused, naming the realm, the folder and what it lacks", () => {
-    const folder = mkdtempSync(join(tmpdir(), "fastrsc-bake-"));
-    try {
-        assert.throws(() => bakeApi("radium", folder), /--bake radium=.*fastrsc-bake-.*: not a bake folder/);
-        writeFileSync(join(folder, "bake.json"), JSON.stringify({hash: "b1"}));
-        const lab = join(folder, "b1", "api", "lab");
-        mkdirSync(lab, {recursive: true});
-        writeFileSync(join(lab, "world.json"), "{}");
-        writeFileSync(join(lab, "world.wasm"), "");
-        assert.throws(
-            () => bakeApi("kimchi", folder),
-            (e: Error) =>
-                e.message.startsWith(`--bake kimchi=${folder}: its bake b1 has no `) &&
-                e.message.includes("api/lab/world-runtime.js, api/lab/world.bundle, api/lab/placement.tsv") &&
-                !e.message.includes("world.json"),
-        );
-        writeFileSync(join(lab, "world-runtime.js"), "");
-        writeFileSync(join(lab, "world.bundle"), "");
-        writeFileSync(join(lab, "placement.tsv"), "");
-        assert.equal(bakeApi("kimchi", folder), join(folder, "b1", "api"));
-    } finally {
-        rmSync(folder, {recursive: true, force: true});
-    }
-});
-
 /**
- * A bake folder of Radium's with the lab's world's files empty, and in its api/nav the walker file the lab's tests route
- * over (target/lab-nav), with `walk` done to it, and the hosted planner's files of it, each with its gzip beside it, as
- * a bake has both.
+ * A bot engine the launcher installed in `data`, as `fastrsc run` starts it: a program that records its arguments,
+ * records itself in `data`'s engine.properties and answers `GET /bots` to its secret, as the engine's port does.
  */
-const PARTS = ["cut", "edges", "lbl", "paid", "sitelist"];
-function radiumBake(root: string, walk: (file: Buffer) => Buffer = (f) => f): {folder: string; walk: Buffer} {
-    const folder = join(root, "bake");
-    mkdirSync(folder);
-    writeFileSync(join(folder, "bake.json"), JSON.stringify({hash: "b1"}));
-    const api = join(folder, "b1", "api");
-    mkdirSync(join(api, "lab"), {recursive: true});
-    mkdirSync(join(api, "nav"), {recursive: true});
-    for (const f of ["world.json", "world.wasm", "world-runtime.js", "world.bundle", "placement.tsv"])
-        writeFileSync(join(api, "lab", f), "");
-    const file = walk(readFileSync(join(FRONTEND, "target/lab-nav/radium/walk")));
-    writeFileSync(join(api, "nav", "radium.walk"), file);
-    writeFileSync(join(api, "nav", "radium.walk.gz"), gzipSync(file));
-    for (const part of PARTS) {
-        const bytes = readFileSync(join(FRONTEND, "target/lab-nav/radium", part));
-        writeFileSync(join(api, "nav", `radium.${part}`), bytes);
-        writeFileSync(join(api, "nav", `radium.${part}.gz`), gzipSync(bytes));
-    }
-    return {folder, walk: file};
+function installEngine(data: string): string {
+    const engine = join(data, "clients/bots/v1");
+    const walker = join(data, "clients/walker/v1");
+    mkdirSync(engine, {recursive: true});
+    mkdirSync(walker, {recursive: true});
+    writeFileSync(join(walker, "walker.zip"), "zip");
+    writeFileSync(join(walker, ".installed"), "ab12\n");
+    writeFileSync(join(engine, ".installed"), "cd34\n");
+    const program = join(engine, "fastrsc-bots");
+    writeFileSync(
+        program,
+        `#!${process.execPath}
+const {createServer} = require("node:http");
+const {writeFileSync} = require("node:fs");
+const {join} = require("node:path");
+const data = ${JSON.stringify(data)};
+writeFileSync(join(data, "args.json"), JSON.stringify(process.argv.slice(2)));
+const server = createServer((q, a) => {
+    a.writeHead(q.url === "/bots" && q.headers.authorization === "Bearer 0a1b2c3d4e5f60718293a4b5" ? 200 : 401).end("{}");
+});
+server.listen(0, "127.0.0.1", () => {
+    const port = server.address().port;
+    writeFileSync(join(data, "engine.properties"), "pid=" + process.pid + "\\nport=" + port + "\\nsecret=0a1b2c3d4e5f60718293a4b5\\n");
+});
+setTimeout(() => process.exit(0), 60000);
+`,
+    );
+    chmodSync(program, 0o755);
+    return program;
 }
 
-void worldTest("a bake whose walker file the page's walker does not read is refused, naming its header", async () => {
+void test("a new folder of bot scripts type-checks as built in, and fastrsc run starts the engine on it and opens its lab", async () => {
     const root = mkdtempSync(join(tmpdir(), "fastrsc-sdk-"));
-    try {
-        const {folder} = radiumBake(root, (f) => Buffer.concat([Buffer.from("RSCWALK0"), f.subarray(8)]));
-        await assert.rejects(
-            pack(join(root, "sdk"), {radium: folder}),
-            (e: Error) =>
-                e.message.startsWith(`--bake radium=${folder}: the walker does not read its files: `) &&
-                e.message.includes('headed "RSCWALK0"'),
-        );
-    } finally {
-        rmSync(root, {recursive: true, force: true});
-    }
-});
-
-void worldTest("the walker file fastrsc run serves reaches the page's walker as the bake holds it", async () => {
-    const root = mkdtempSync(join(tmpdir(), "fastrsc-sdk-"));
-    try {
-        const bake = radiumBake(root);
-        const out = join(root, "sdk");
-        await pack(out, {radium: bake.folder});
-        const page = join(out, "bot/page");
-        const scripts = join(root, "scripts");
-        mkdirSync(scripts);
-        const served = await serve({dir: scripts, page, open: null, port: 0});
-        try {
-            const get = async (path: string) => {
-                const r = await fetch(new URL(path, served.url));
-                assert.equal(r.status, 200, path);
-                assert.equal(r.headers.get("content-encoding"), null, `${path}, as it is`);
-                return new Uint8Array(await r.arrayBuffer());
-            };
-            const realms = JSON.parse(new TextDecoder().decode(await get("/realms.json"))) as unknown;
-            assert.deepEqual(realms, {radium: "/radium"});
-            const walk = await get("/radium/api/nav/radium.walk");
-            assert.ok(Buffer.from(walk).equals(bake.walk), "the walker file, byte for byte the bake's");
-            const wasm = readdirSync(join(page, "assets")).filter((f) => /^walk-.*\.wasm$/.test(f));
-            assert.equal(wasm.length, 1, `the page's walker: ${wasm.join(", ")}`);
-            const [cut, edges, labels, paid, sites] = await Promise.all(
-                PARTS.map((p) => get(`/radium/api/nav/radium.${p}`)),
-            );
-            const files: WalkFiles = {walk, cut, edges, labels, paid, sites};
-            checkWalkFiles(await WebAssembly.compile(await get(`/assets/${wasm[0] ?? ""}`)), files);
-        } finally {
-            await served.close();
-        }
-    } finally {
-        rmSync(root, {recursive: true, force: true});
-    }
-});
-
-void test("a new folder of bot scripts type-checks as built in, and fastrsc run serves it to the page, which edits it", async () => {
-    const root = mkdtempSync(join(tmpdir(), "fastrsc-sdk-"));
-    const reg = await registry(await pack(join(root, "sdk"), {}), 0);
-    let run: ChildProcess | null = null;
+    const reg = await registry(pack(join(root, "sdk")), 0);
+    let run: number | null = null;
     try {
         const env = {
             npm_config_registry: reg.url,
@@ -199,42 +103,46 @@ void test("a new folder of bot scripts type-checks as built in, and fastrsc run 
             dir,
         );
 
-        const bin = join(dir, "node_modules/@fastrsc/bot/bin/fastrsc.js");
-        assert.ok(existsSync(join(dir, "node_modules/@fastrsc/bot/page/index.html")), "the lab's page");
-        run = spawn(process.execPath, [bin, "run", "--no-open", "--port", "0"], {cwd: dir});
-        const [, url] = await printed(run, /The lab on .*: (http:\/\/\S+)/);
-        const get = async (path: string) => {
-            const r = await fetch(new URL(path, url));
-            assert.equal(r.status, 200, path);
-            return r;
-        };
-        assert.deepEqual(await (await get("/realms.json")).json(), {});
         const installed = readFileSync(join(dir, "node_modules/@fastrsc/library/index.ts"), "utf8");
         assert.equal(installed, LIBRARY_SOURCE, "the library installed is the compiler's");
-
-        // The page's files, as it reads and writes them.
-        const w = await Workspace.open(httpFolder(url, {elsewhere: "on disk"}), 10);
-        try {
-            assert.deepEqual([...w.all.keys()], ["miner.ts", "woodcutter.ts"], "the scripts, nothing installed");
-            for (const name of w.all.keys()) {
-                const r = compileModules(w.all, name);
-                assert.ok(r.ok, `${name}: ${r.ok ? "" : r.errors.map((e) => e.message).join("; ")}`);
-                assert.ok(r.program.config, `${name} says where its bot starts`);
-            }
-            const edited = `${w.all.get("miner.ts") ?? ""}\nconst edited = 1;\n`;
-            w.edit("miner.ts", edited);
-            await w.flush();
-            assert.equal(readFileSync(join(dir, "miner.ts"), "utf8"), edited, "the page's edit saved to disk");
-            writeFileSync(join(dir, "woodcutter.ts"), "// another editor's\n");
-            await eventually(
-                "the disk's change in the page",
-                () => w.all.get("woodcutter.ts") === "// another editor's\n",
-            );
-        } finally {
-            w.close();
+        const scripts = new Map(["miner.ts", "woodcutter.ts"].map((s) => [s, readFileSync(join(dir, s), "utf8")]));
+        for (const name of scripts.keys()) {
+            const r = compileModules(scripts, name);
+            assert.ok(r.ok, `${name}: ${r.ok ? "" : r.errors.map((e) => e.message).join("; ")}`);
+            assert.ok(r.program.config, `${name} says where its bot starts`);
         }
+
+        const bin = join(dir, "node_modules/@fastrsc/bot/bin/fastrsc.js");
+        assert.ok(!existsSync(join(dir, "node_modules/@fastrsc/bot/page")), "no page: the engine serves it");
+        const share = join(root, "share");
+        const data = join(share, "fastrsc");
+        const fastrsc = (args: string[]) =>
+            ran(process.execPath, [bin, "run", "--no-open", ...args], dir, {XDG_DATA_HOME: share});
+        await assert.rejects(fastrsc([]), /no bot engine is installed: open Bots in the FastRSC launcher/);
+        installEngine(data);
+        const started = await fastrsc(["miner.ts", "--site", "http://127.0.0.1:1"]);
+        const url = /The lab: (http:\/\/\S+)/.exec(started)?.[1] ?? "";
+        const {port, pid} = /pid=(?<pid>\d+)\nport=(?<port>\d+)/.exec(
+            readFileSync(join(data, "engine.properties"), "utf8"),
+        )?.groups as {port: string; pid: string};
+        run = Number(pid);
+        assert.equal(url, `http://127.0.0.1:${port}/lab/bots?script=miner.ts#0a1b2c3d4e5f60718293a4b5`);
+        assert.deepEqual(JSON.parse(readFileSync(join(data, "args.json"), "utf8")), [
+            "run",
+            "--site",
+            "http://127.0.0.1:1",
+            "--folder",
+            dir,
+            "--walker",
+            join(data, "clients/walker/v1/walker.zip"),
+            "--walker-sha256",
+            "ab12",
+        ]);
+        const again = await fastrsc([]);
+        assert.match(again, /runs on this machine already/);
+        assert.match(again, new RegExp(`The lab: http://127\\.0\\.0\\.1:${port}/lab/bots#0a1b2c3d4e5f60718293a4b5`));
     } finally {
-        run?.kill();
+        if (run !== null) process.kill(run);
         await reg.close();
         rmSync(root, {recursive: true, force: true});
     }

@@ -292,6 +292,22 @@ fn a_retention_drops_the_days_past_it_and_keeps_the_rest() {
     assert_eq!(t.lines(), Vec::<String>::new());
 }
 
+/// The retention a deployment keeps unset, a year: a day of game_log is dropped whole once its every line is that
+/// old, and the day after it is kept.
+#[test]
+fn the_default_retention_drops_a_day_once_it_is_a_year_old() {
+    let Some(t) = up() else { return };
+    let year = Some(deployment_config::RETENTION_DAYS);
+    assert!(t.pass(D, year).ran);
+    t.insert(D * DAY + NOON);
+    t.insert((D + 1) * DAY + NOON);
+    let later = D + i64::from(deployment_config::RETENTION_DAYS);
+    assert_eq!(t.pass(later, year).dropped, Vec::<String>::new(), "the day is not yet a year old to its end");
+    assert_eq!(t.pass(later + 1, year).dropped, strings(&["game_log_chunks_20261118"]));
+    assert_eq!(t.longs("SELECT at_ws FROM game_log ORDER BY at_ws"), vec![(D + 1) * DAY + NOON]);
+    assert_eq!(t.lines(), Vec::<String>::new());
+}
+
 /// The first day of `year`-`month`, as days since the epoch.
 fn first_day(year: i64, month: i64) -> i64 {
     let (y, m) = if month <= 2 { (year - 1, month + 9) } else { (year, month - 3) };
@@ -613,9 +629,9 @@ fn reads_by_actor_target_and_party_use_each_days_gins() {
     assert_eq!(t.lines(), Vec::<String>::new());
 }
 
-/// `game_log_retention_days`: unset keeps every day; a day at least.
+/// `game_log_retention_days` and `login_history_retention_days`: unset keep 365 days; a day at least.
 #[test]
-fn the_retention_is_unset_by_default_and_a_day_at_least() {
+fn the_retentions_keep_a_year_by_default_and_a_day_at_least() {
     let mut p = Properties::new();
     for (k, v) in [
         ("database.url", "jdbc:postgresql://localhost/x"),
@@ -630,18 +646,18 @@ fn the_retention_is_unset_by_default_and_a_day_at_least() {
     }
     let base = Path::new("/");
     let of = |p: &Properties| deployment_config::of(p, base);
-    assert_eq!(of(&p).expect("a config").game_log_retention_days, None);
+    assert_eq!(of(&p).expect("a config").game_log_retention_days, Some(365));
     p.put("game_log_retention_days".to_string(), " 90 ".to_string());
     assert_eq!(of(&p).expect("a config").game_log_retention_days, Some(90));
     p.put("game_log_retention_days".to_string(), "0".to_string());
     match of(&p) {
         Err(ConfigError::Invalid(message)) => {
-            assert_eq!(message, "game_log_retention_days is at least 1, not 0; unset keeps every day")
+            assert_eq!(message, "game_log_retention_days is at least 1, not 0; unset keeps 365 days")
         }
         other => panic!("refused as an IllegalArgumentException: {other:?}"),
     }
     p.put("game_log_retention_days".to_string(), "90".to_string());
-    assert_eq!(of(&p).expect("a config").login_history_retention_days, None);
-    p.put("login_history_retention_days".to_string(), "365".to_string());
     assert_eq!(of(&p).expect("a config").login_history_retention_days, Some(365));
+    p.put("login_history_retention_days".to_string(), "30".to_string());
+    assert_eq!(of(&p).expect("a config").login_history_retention_days, Some(30));
 }

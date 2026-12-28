@@ -7,3 +7,6 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../.." && pwd)
 
 "$root/tools/rustup-init" --check
+"$here/image-pins"
+"$root/tools/launcher/windows-installer" --check
+python3 -I "$root/tools/clients/discord_rpc_check.py" "$root"

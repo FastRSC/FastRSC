@@ -22,7 +22,8 @@ export interface ScriptList {
     userFiles: number;
 }
 
-export type BotState = "starting" | "running" | "faulted" | "stopped";
+/** `parked`: a bot on the user's own machine waiting to log in again. */
+export type BotState = "starting" | "running" | "parked" | "faulted" | "stopped";
 
 export interface HostedBot {
     realm: string;

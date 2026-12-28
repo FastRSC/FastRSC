@@ -171,6 +171,8 @@ public final class WorldNode implements AutoCloseable {
      */
     public List<Integer> heartbeat() {
         boolean live = every != null;
+        // Where this world's bus reader has read to, which holds back the prune's drops (PgBus.prune).
+        long read = endpoint.readThrough();
         boolean up = beatLine.tx(c -> {
             // A beat lost to a crash of the database is a second older, against an expiry of many (docs/schema.md §5,
             // decision 5): it commits without waiting for the flush.
@@ -178,9 +180,14 @@ public final class WorldNode implements AutoCloseable {
                 s.execute("SET LOCAL synchronous_commit = off");
             }
             try (PreparedStatement p = c.prepareStatement(
-                    "UPDATE worlds SET heartbeat = now() WHERE number = ? AND instance = ? AND up")) {
-                p.setInt(1, number);
-                p.setLong(2, instance);
+                    "UPDATE worlds SET heartbeat = now(), bus_read = ? WHERE number = ? AND instance = ? AND up")) {
+                if (read < 0) {
+                    p.setNull(1, java.sql.Types.BIGINT);
+                } else {
+                    p.setLong(1, read);
+                }
+                p.setInt(2, number);
+                p.setLong(3, instance);
                 return p.executeUpdate() == 1;
             }
         });

@@ -130,6 +130,12 @@ val pageFiles = configurations.resolvable("pageFiles") { extendsFrom(pages.get()
 dependencies {
     "pages"(project(":web:frontend", "pages"))
 }
+// The page the bot engine on a player's machine serves (:web:frontend's bundleLocal), for LocalPageBrowserTest.
+val localPage = configurations.dependencyScope("localPage")
+val localPageFiles = configurations.resolvable("localPageFiles") { extendsFrom(localPage.get()) }
+dependencies {
+    "localPage"(project(":web:frontend", "localPage"))
+}
 // With them the lab's examples as this build ships them, under fastrsc/web/examples/ (HostedUpdates.Examples): the
 // examples' paths the pages offer (web/frontend/src/home/bots/examples.ts), which hosted bots are compiled from.
 tasks.processResources {
@@ -729,6 +735,12 @@ val browserTest = tasks.register<Test>("browserTest") {
     inputs.files(labBakesFiles).withPropertyName("labBakes").withPathSensitivity(PathSensitivity.RELATIVE)
     jvmArgumentProviders.add(CommandLineArgumentProvider {
         listOf("-Dfastrsc.web.labBakes=" + labBakesFiles.singleFile.absolutePath)
+    })
+    // LocalPageBrowserTest: the bot engine's page.
+    val localPageDir: FileCollection = files(localPageFiles)
+    inputs.files(localPageDir).withPropertyName("localPage").withPathSensitivity(PathSensitivity.RELATIVE)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Dfastrsc.web.localPage=" + localPageDir.singleFile.absolutePath)
     })
     jvmArgs("--add-exports", "java.base/jdk.internal.vm=ALL-UNNAMED")
     maxHeapSize = "2g"

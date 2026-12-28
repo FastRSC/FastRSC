@@ -393,6 +393,92 @@ fn a_live_reader_reads_once_a_tick() {
     d.close();
 }
 
+/// Live: the process reads the bus once for all of its worlds. A ring wakes every world's reader, and one fetch serves
+/// them all: the process's fetches are a fraction of its worlds' reads, and each world reads what was sent to it, once,
+/// in order.
+#[test]
+fn one_fetch_serves_every_live_world() {
+    let Some(pg) = fixtures::server() else { return };
+    let _alone = fixtures::alone();
+    let fresh = fixtures::fresh(&pg);
+    let db = fresh.open("bus feed");
+    let bus = Arc::new(PgBus::new(db.clone(), Mode::Live, Duration::from_millis(200)));
+    let d = Deployment::new(db, bus.clone(), fixtures::EXPIRY, Duration::from_secs(600));
+    d.define_realm(RADIUM).expect("radium");
+    let worlds: Vec<_> = (1..=8).map(|n| d.register(n, &format!("W{n}"), RADIUM, false).expect("a world")).collect();
+    let mut got = vec![Vec::new(); worlds.len()];
+    let mut expected = vec![Vec::new(); worlds.len()];
+    for round in 0..10 {
+        let to = if round % 2 == 0 { EVERY_WORLD } else { 2 + round % 7 };
+        worlds[0].endpoint.post(text(to, &format!("m{round}")));
+        for (i, w) in worlds.iter().enumerate().skip(1) {
+            if to == EVERY_WORLD || to == w.number {
+                expected[i].push(format!("1:m{round}"));
+            }
+            await_arrived(&*w.endpoint, &mut got[i], expected[i].len());
+        }
+    }
+    std::thread::sleep(Duration::from_millis(500));
+    for (i, w) in worlds.iter().enumerate() {
+        got[i].extend(arrived(&*w.endpoint));
+        assert_eq!(got[i], expected[i], "world {}", w.number);
+    }
+    let reads: i64 = worlds.iter().map(|w| pg_bus::reads(&*w.endpoint)).sum();
+    let fetches = bus.fetches();
+    assert!(fetches > 0 && fetches * 3 <= reads, "{fetches} fetches for {reads} reads of 8 worlds");
+    for w in &worlds {
+        w.close();
+    }
+    d.close();
+}
+
+/// Live: worlds whose readers are all behind a partition the prune drops start over from the snapshot their fetch
+/// took, then read on: none skips a message without a resync.
+#[test]
+fn live_worlds_behind_a_dropped_partition_start_over() {
+    let Some(pg) = fixtures::server() else { return };
+    let _alone = fixtures::alone();
+    let fresh = fixtures::fresh(&pg);
+    let clock = Arc::new(Clock::new(1_000_000_000));
+    let db = fresh.open("bus feed drop");
+    let read_clock = clock.clone();
+    let bus = Arc::new(PgBus::with_clock(
+        db.clone(),
+        Mode::Live,
+        Duration::from_millis(200),
+        Arc::new(move || read_clock.now()),
+    ));
+    let d = Deployment::new(db.clone(), bus, fixtures::EXPIRY, Duration::from_secs(600));
+    d.define_realm(RADIUM).expect("radium");
+    let one = d.register(1, "One", RADIUM, false).expect("one");
+    let two = d.register(2, "Two", RADIUM, false).expect("two");
+    await_read(&*one.endpoint, clock.now());
+    await_read(&*two.endpoint, clock.now());
+    // Two boundaries each teach the readers a tick of 200 ms; on the stopped clock they then wait for their window.
+    assert_eq!(boundary(&clock, 0, &*one.endpoint), Vec::<String>::new());
+    assert_eq!(boundary(&clock, 0, &*two.endpoint), Vec::<String>::new());
+    assert_eq!(boundary(&clock, 200, &*one.endpoint), Vec::<String>::new());
+    assert_eq!(boundary(&clock, 0, &*two.endpoint), Vec::<String>::new());
+    one.endpoint.post(text(EVERY_WORLD, "dropped"));
+    one.endpoint.flush().join().expect("flushed");
+    fresh.exec("UPDATE bus_messages SET posted_at = now() - interval '1 hour'");
+    {
+        let mut c = db.connection().expect("a connection");
+        assert_eq!(pg_bus::prune(&mut c, Duration::from_secs(600)).expect("pruned"), 1);
+        c.commit().expect("committed");
+    }
+    one.endpoint.post(text(EVERY_WORLD, "after"));
+    one.endpoint.flush().join().expect("flushed");
+    let now = clock.advance(180_000_000);
+    await_read(&*two.endpoint, now);
+    await_read(&*one.endpoint, now);
+    assert_eq!(boundary(&clock, 20, &*two.endpoint), strings(&["resync", "1:after"]));
+    assert_eq!(boundary(&clock, 0, &*one.endpoint), strings(&["resync"]));
+    one.close();
+    two.close();
+    d.close();
+}
+
 /// Live: a batch the database refuses for any reason but an outage would be refused again. The writer drops it, logs
 /// what it held, and writes on.
 #[test]

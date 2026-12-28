@@ -135,6 +135,46 @@ jobs:
           path: clients/go/plutonium/build/image/
           if-no-files-found: error
 
+  # The page fastrsc-bots serves (:web:frontend:bundleLocal, docs/self-hosted-bots.md §5), the same bytes on every
+  # system, so built once: up as `bots-page`, which the macos and packages jobs put beside fastrsc-bots in its zips.
+  page:
+    name: The bot engine's page
+    needs: tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .tool-versions
+      # setup-java can end "successful" with no JDK set up (a download that never finished): stop here, not in Gradle.
+      - name: JDK 27 is set up
+        shell: bash
+        run: |
+          v=$("$JAVA_HOME/bin/java" -version 2>&1) || true
+          echo "$v"
+          [[ $v == *'version "27.'* ]] ||
+            { echo "setup-java set up no JDK 27 (JAVA_HOME=$JAVA_HOME): run the job again" >&2; exit 1; }
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      # Six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling (ci.yml).
+      - name: Gradle's retries
+        run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
+            systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
+      - name: Build
+        run: ./gradlew :web:frontend:bundleLocal
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bots-page
+          path: web/frontend/target/local-page/
+          if-no-files-found: error
+
   # The container images, for linux/amd64 and linux/arm64, each pushed as ghcr.io/<owner>/fastrsc-<name>:<version> with
   # this job's GITHUB_TOKEN and attested there: the launcher's (tools/launcher/docker/Dockerfile), the programs job's static
   # Linux builds of fastrsc-cli, their bytes, on distroless; Plutonium's (tools/launcher/docker/plutonium/Dockerfile), the java job's
@@ -221,7 +261,13 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        # QEMU for the arm64 build, by digest (tools/toolbox/pins BINFMT).
+        with:
+          image: tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        # BuildKit by digest, the toolbox's (tools/toolbox/pins BUILDKIT).
+        with:
+          driver-opts: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -383,7 +429,7 @@ jobs:
   # (tools/launcher/dmg-open), its app's program the zip's and run. The clients' macOS runtimes are the packages job's.
   macos:
     name: macOS
-    needs: tag
+    needs: [tag, page]
     runs-on: macos-latest
     timeout-minutes: 90
     permissions:
@@ -457,9 +503,14 @@ jobs:
           hdiutil detach "$RUNNER_TEMP/sdl2-dmg"
           ./gradlew "-Prsc-c.sdl2Framework=$RUNNER_TEMP/sdl2" :clients:rsc-c:dist
           cp clients/native/rsc-c/build/dist/rsc-c-*.zip dist/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bots-page
+          path: ${{ runner.temp }}/bots-page
       - name: Apps, disk images, and fastrsc-cli's and fastrsc-bots' archives
         env:
           OUT: ${{ runner.temp }}/launcher-out
+          BOTS_PAGE: ${{ runner.temp }}/bots-page
         run: |
           NATIVE_GUI=gui tools/launcher/package macos-arm64 macos-x64
           NATIVE_CLI=cli tools/launcher/package cli macos-arm64 macos-x64
@@ -487,7 +538,7 @@ jobs:
   # window.
   packages:
     name: Packages and runtimes
-    needs: [tag, programs]
+    needs: [tag, programs, page]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -529,6 +580,10 @@ jobs:
           pattern: gui-*
           merge-multiple: true
           path: ${{ runner.temp }}/gui
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bots-page
+          path: ${{ runner.temp }}/bots-page
       - name: rsc-c
         run: |
           sudo apt-get update -q
@@ -541,6 +596,7 @@ jobs:
           OUT: ${{ runner.temp }}/launcher-out
           NATIVE_CLI: ${{ runner.temp }}/cli
           NATIVE_GUI: ${{ runner.temp }}/gui
+          BOTS_PAGE: ${{ runner.temp }}/bots-page
         run: |
           tools/launcher/package fetch
           tools/launcher/package linux-x64 linux-arm64 windows-x64 windows-arm64

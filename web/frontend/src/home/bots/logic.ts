@@ -76,7 +76,14 @@ export interface BotFilter {
 }
 
 /** The states in the list's order: what needs a look first. */
-const STATE_ORDER: Record<BotState | "none", number> = {faulted: 0, running: 1, starting: 2, stopped: 3, none: 4};
+const STATE_ORDER: Record<BotState | "none", number> = {
+    faulted: 0,
+    running: 1,
+    starting: 2,
+    parked: 3,
+    stopped: 4,
+    none: 5,
+};
 
 export const stateOf = (r: BotRow): BotState | "none" => r.bot?.state ?? "none";
 
@@ -118,7 +125,7 @@ export function botWorlds(rows: readonly BotRow[], realm: string): number[] {
 
 /** How many rows are in each state. */
 export function stateCounts(rows: readonly BotRow[]): Record<BotState | "none", number> {
-    const n = {faulted: 0, running: 0, starting: 0, stopped: 0, none: 0};
+    const n = {faulted: 0, running: 0, starting: 0, parked: 0, stopped: 0, none: 0};
     for (const r of rows) n[stateOf(r)]++;
     return n;
 }
@@ -126,6 +133,7 @@ export function stateCounts(rows: readonly BotRow[]): Record<BotState | "none", 
 export const STATE_LABEL: Record<BotState | "none", string> = {
     running: "Running",
     starting: "Starting",
+    parked: "Parked",
     stopped: "Stopped",
     faulted: "Failed",
     none: "No script",
@@ -244,7 +252,7 @@ export interface BotCpu {
 export interface Watched {
     world: number | null;
     tick: number | null;
-    state: "running" | "faulted" | "stopped" | null;
+    state: BotState | null;
     why: string;
     cpu: BotCpu | null;
     lines: BotLine[];

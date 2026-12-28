@@ -140,7 +140,7 @@ impl Deployment {
             // staff_edits and staff_auction name this instance: a server that takes the website's staff edits
             // (StaffOrder::CharacterEdit) and its auction house requests (StaffOrder::AuctionDelete).
             c.update(
-                "INSERT INTO worlds (number, name, realm, instance, up, heartbeat, booted_at, staff_edits, staff_auction) VALUES (?, ?, ?, ?, true, now(), now(), ?, ?) ON CONFLICT (number) DO UPDATE SET name = EXCLUDED.name, realm = EXCLUDED.realm, instance = EXCLUDED.instance, up = true, heartbeat = now(), booted_at = now(), bus_batch = 0, clan_item = 0, link = NULL, staff_edits = EXCLUDED.staff_edits, staff_auction = EXCLUDED.staff_auction",
+                "INSERT INTO worlds (number, name, realm, instance, up, heartbeat, booted_at, staff_edits, staff_auction) VALUES (?, ?, ?, ?, true, now(), now(), ?, ?) ON CONFLICT (number) DO UPDATE SET name = EXCLUDED.name, realm = EXCLUDED.realm, instance = EXCLUDED.instance, up = true, heartbeat = now(), booted_at = now(), bus_batch = 0, bus_read = NULL, clan_item = 0, link = NULL, staff_edits = EXCLUDED.staff_edits, staff_auction = EXCLUDED.staff_auction",
                 &[P::Int(number), P::str(name), P::Short(realm_id), P::Long(next), P::Long(next), P::Long(next)],
             )?;
             Ok((realm_id, next))

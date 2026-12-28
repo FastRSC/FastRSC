@@ -16,7 +16,7 @@ interface ScriptConfig {
      */
     readonly realms?: readonly Realm[];
     /**
-     * Where the lab, and `fastrsc run`, start the bot, and what it has there.
+     * Where the website's lab starts the bot, and what it has there.
      */
     readonly lab?: LabStart;
 }

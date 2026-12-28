@@ -35,3 +35,6 @@ CHROME_SHA256=6cd5523dce2a8fe69e1578f36602afcee2ddda3d89ca8030abe25d60929353f7
 # BuildKit, which builds the image (Docker Hub's digest; the Dockerfile's syntax line pins its frontend the same way):
 # the same BuildKit makes the same layers from the same downloads.
 BUILDKIT=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+# QEMU's binfmt handlers for the arm64 container images (release.yml, checks.yml), by Docker Hub's digest; and the
+# workflows' docker/setup-buildx-action runs BUILDKIT above. tools/checks/pins checks both against the workflows.
+BINFMT=tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0

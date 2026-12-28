@@ -22,14 +22,15 @@
 //!   changes, every `SAVE_EVERY` and when the engine stops.
 
 use super::channels::{Ask, Gather, asks};
+use super::hub::Hub;
 use super::keep::{Keep, Wanted};
 use super::waits::{IDLE_MS, Next, Tries};
 use crate::Realm;
 use crate::channel::ChannelWorld;
 use crate::fleet::{Fleet, Grid, Life, Spec};
 use crate::link::{
-    CLOSED, CLOSED_CONNECTION_LOST, CLOSED_ERROR, CLOSED_SESSION_LOST, CLOSED_UNKNOWN, Control, OPENED, REFUSED,
-    ToServer,
+    ASK_VARS, CLOSED, CLOSED_CONNECTION_LOST, CLOSED_ERROR, CLOSED_SESSION_LOST, CLOSED_UNKNOWN, Control, Entry,
+    OPENED, REFUSED, ToServer, WATCH, WATCH_LIST, WATCH_PAGE,
 };
 use crate::sleepword::SleepWords;
 use crate::users::{UserMemory, Users};
@@ -40,14 +41,17 @@ use fastrsc_botlink::client::pool::{LinkPool, Listener, Managed};
 use fastrsc_engine_link::hosted_family::VERSION;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 /// How long a tick's first SEAT waits for the others before the tick goes as it stands.
 pub const GATHER_WAIT: Duration = Duration::from_millis(150);
+/// How long the engine's end waits for its bots to log out, should the world's ticks stop coming: the fleet's own wait
+/// for a logout ends sooner while they come.
+pub const QUIT_WAIT: Duration = Duration::from_secs(30);
 /// How often the memory changed is written.
 pub const SAVE_EVERY: Duration = Duration::from_secs(10);
 /// Why a bot stopped when a server refused the engine's protocol (ERROR 2): an engine of a later release is wanted.
@@ -82,6 +86,8 @@ pub struct Shown {
     /// `starting`, `running`, `waiting` or `stopped`.
     pub state: &'static str,
     pub why: String,
+    /// Stopped by its script's fault, `why`.
+    pub faulted: bool,
 }
 
 /// What the engine's threads share.
@@ -89,6 +95,8 @@ struct Shared {
     keep: Keep,
     user: String,
     users: Arc<Users>,
+    /// What the local page watches (`hub`).
+    hub: Hub,
     wanted: Mutex<Vec<Wanted>>,
     shown: Mutex<HashMap<String, Shown>>,
     /// The version of `bot.userMemory` last written.
@@ -109,8 +117,19 @@ impl Shared {
     }
 
     fn show(&self, character: &str, state: &'static str, why: impl Into<String>) {
-        let s = Shown { state, why: why.into() };
+        self.show_as(character, Shown { state, why: why.into(), faulted: false });
+    }
+
+    fn show_as(&self, character: &str, s: Shown) {
+        self.hub.state(character, super::local::page_state(&s), &s.why);
         self.shown.lock().unwrap_or_else(|e| e.into_inner()).insert(character.to_ascii_lowercase(), s);
+        self.hub.hosted();
+    }
+
+    /// Bot `character` stopped by its script's fault, `why`: not wanted running any more.
+    fn faulted(&self, character: &str, why: &str) {
+        self.stopped(character, why);
+        self.show_as(character, Shown { state: "stopped", why: why.into(), faulted: true });
     }
 
     /// Bot `character` stopped for good, why: not wanted running any more. One stopped because a server refused the
@@ -127,6 +146,8 @@ impl Shared {
         if let Err(e) = self.keep.save_bots(&w) {
             eprintln!("fastrsc-bots: {e}");
         }
+        drop(w);
+        self.hub.hosted();
     }
 
     fn save_user(&self) {
@@ -149,6 +170,8 @@ enum Event {
     Ended(u32, u64, End, Option<LinkErr>),
     Run(Wanted, Arc<Program>),
     Stop(String),
+    /// The bot of a character's variables asked for.
+    AskVars(String),
     /// The machine signed in again (`Engine::set_session`).
     SignedIn,
     Quit,
@@ -181,6 +204,7 @@ impl Engine {
             keep,
             user: cfg.user.clone(),
             users,
+            hub: Hub::default(),
             wanted: Mutex::new(wanted.clone()),
             shown: Mutex::new(HashMap::new()),
             user_saved: Mutex::new(1),
@@ -210,7 +234,7 @@ impl Engine {
             .into_iter()
             .map(|w| {
                 let s = shown.get(&w.character.to_ascii_lowercase()).cloned();
-                (w, s.unwrap_or(Shown { state: "stopped", why: String::new() }))
+                (w, s.unwrap_or(Shown { state: "stopped", why: String::new(), faulted: false }))
             })
             .collect()
     }
@@ -252,8 +276,66 @@ impl Engine {
         Ok(())
     }
 
-    /// Each world's bots let go of (their players held in the world as lost connections, which the next start's OPENs
-    /// take up), their memory written, and their threads ended.
+    /// Bot `w` assigned its realm, world and script, wanted running as it was: one running runs the script, compiled
+    /// afresh, from its next tick, or moves to the world given. `bots.json` written first.
+    pub fn assign(&self, w: Wanted) -> Result<(), String> {
+        let was = {
+            let all = self.shared.wanted.lock().unwrap_or_else(|e| e.into_inner());
+            all.iter().find(|b| b.character.eq_ignore_ascii_case(&w.character)).cloned()
+        };
+        match was {
+            Some(b) if b.running => {
+                if (&b.realm, b.world) != (&w.realm, w.world) {
+                    self.stop(&b.character)?;
+                }
+                self.run(Wanted { running: true, ..w })
+            }
+            _ => {
+                let mut all = self.shared.wanted.lock().unwrap_or_else(|e| e.into_inner());
+                let w = Wanted { running: false, ..w };
+                match all.iter_mut().find(|b| b.character.eq_ignore_ascii_case(&w.character)) {
+                    Some(b) => *b = w,
+                    None => all.push(w),
+                }
+                self.shared.keep.save_bots(&all)?;
+                drop(all);
+                self.shared.hub.hosted();
+                Ok(())
+            }
+        }
+    }
+
+    /// Bot `character` stopped and taken out of `bots.json`.
+    pub fn remove(&self, character: &str) -> Result<(), String> {
+        self.stop(character)?;
+        let mut all = self.shared.wanted.lock().unwrap_or_else(|e| e.into_inner());
+        all.retain(|b| !b.character.eq_ignore_ascii_case(character));
+        self.shared.keep.save_bots(&all)?;
+        drop(all);
+        self.shared.hub.hosted();
+        Ok(())
+    }
+
+    /// What the local page watches of the bots.
+    pub fn hub(&self) -> &Hub {
+        &self.shared.hub
+    }
+
+    /// Bot `character`'s variables asked for: its next tick's end renders them (`Hub::vars`).
+    pub fn ask_vars(&self, character: &str) {
+        let w = {
+            let all = self.shared.wanted.lock().unwrap_or_else(|e| e.into_inner());
+            all.iter().find(|b| b.character.eq_ignore_ascii_case(character)).cloned()
+        };
+        let Some(w) = w else { return };
+        if let Some((tx, _)) = self.worlds.lock().unwrap_or_else(|e| e.into_inner()).get(&(w.realm, w.world)) {
+            let _ = tx.send(Event::AskVars(w.character));
+        }
+    }
+
+    /// Each world's bots logged out (docs/self-hosted-bots.md §7), wanted running still, so the next start runs them
+    /// again: one the world does not let out in time held there as a lost connection, which the next start's OPEN takes
+    /// up. Their memory written, and the worlds' threads ended.
     pub fn quit(&self) {
         let worlds: Vec<_> = self.worlds.lock().unwrap_or_else(|e| e.into_inner()).drain().collect();
         for (_, (tx, _)) in &worlds {
@@ -384,6 +466,10 @@ struct World {
     pool: Arc<LinkPool>,
     rt: tokio::runtime::Handle,
     tx: Sender<Event>,
+    /// The tick last handed to the fleet.
+    tick: u32,
+    /// Ending: each bot logging out, until this.
+    quitting: Option<Instant>,
 }
 
 impl World {
@@ -401,6 +487,8 @@ impl World {
         fleet.unbudgeted = true;
         fleet.park = true;
         fleet.wait = true;
+        // Each bot's notes, turns, chat and variables for the local page (`hub`), as its watch asks them.
+        fleet.reports = true;
         fleet.users = shared.users.clone();
         let mut w = World {
             realm: name.into(),
@@ -416,6 +504,8 @@ impl World {
             pool,
             rt,
             tx,
+            tick: 0,
+            quitting: None,
         };
         match w.shared.keep.world_memory(name, world).map(|b| b.map(|b| Image::from_bytes(&b))) {
             Ok(Some(Some(img))) => {
@@ -442,15 +532,15 @@ impl World {
                     wake = wake.min(d);
                 }
             }
+            if let Some(end) = self.quitting {
+                wake = wake.min(end);
+            }
             match rx.recv_timeout(wake.saturating_duration_since(now)) {
-                Ok(Event::Quit) | Err(RecvTimeoutError::Disconnected) => break,
+                Err(RecvTimeoutError::Disconnected) => break,
                 Ok(e) => self.event(e),
                 Err(RecvTimeoutError::Timeout) => {}
             }
             while let Ok(e) = rx.try_recv() {
-                if matches!(e, Event::Quit) {
-                    return self.quit();
-                }
                 self.event(e);
             }
             let now = Instant::now();
@@ -471,7 +561,7 @@ impl World {
                     if self.fleet.bot(id).is_some_and(|b| matches!(b.life, Life::Parked(_))) {
                         self.fleet.resume(id);
                     } else if let Some(spec) = s.spec.clone() {
-                        self.fleet.run(id, spec);
+                        run_watched(&mut self.fleet, &self.shared.hub, self.world, id, spec);
                     }
                 }
             }
@@ -482,10 +572,38 @@ impl World {
                 self.save();
                 saved = now;
             }
+            if self.quitting.is_some_and(|end| now >= end || !self.in_world()) {
+                break;
+            }
         }
         self.quit();
     }
 
+    /// Whether a bot here is logged in, logging in or logging out.
+    fn in_world(&self) -> bool {
+        self.seats.keys().any(|&id| {
+            self.fleet.bot(id).is_some_and(|b| matches!(b.life, Life::New | Life::Running | Life::Leaving(_)))
+        })
+    }
+
+    /// The engine ending: each bot logs out, by the world's rules, wanted running still, so the next start runs it
+    /// again; none logs in again meanwhile.
+    fn begin_quitting(&mut self) {
+        if self.quitting.is_some() {
+            return;
+        }
+        self.quitting = Some(Instant::now() + QUIT_WAIT);
+        let ids: Vec<u32> = self.seats.keys().copied().collect();
+        for id in ids {
+            if let Some(s) = self.seats.get_mut(&id) {
+                s.due = None;
+            }
+            self.fleet.leave(id);
+        }
+    }
+
+    /// The bots still logged in let go of, their players held in the world as lost connections, which the next start's
+    /// OPENs take up; the memory written.
     fn quit(mut self) {
         if let Some(f) = self.fleet.detach_all() {
             self.route(f);
@@ -520,7 +638,7 @@ impl World {
                     Ok(m) => {
                         let code = m.current().map_or(0, |c| c.code() as u8);
                         s.channel = Some(m);
-                        self.gather.control(Control { kind: OPENED, seat: id, code });
+                        opened(&mut self.gather, id, code);
                     }
                     Err(e) => {
                         let code = match &e {
@@ -634,7 +752,7 @@ impl World {
                     mine: Vec::new(),
                 };
                 s.spec = Some(spec.clone());
-                self.fleet.run(id, spec);
+                run_watched(&mut self.fleet, &self.shared.hub, self.world, id, spec);
             }
             Event::Stop(character) => {
                 if let Some((&id, s)) =
@@ -645,6 +763,11 @@ impl World {
                     self.fleet.leave(id);
                 }
             }
+            Event::AskVars(character) => {
+                if let Some((&id, _)) = self.seats.iter().find(|(_, s)| s.character.eq_ignore_ascii_case(&character)) {
+                    self.gather.control(Control { kind: ASK_VARS, seat: id, code: 0 });
+                }
+            }
             Event::SignedIn => {
                 let now = Instant::now();
                 for s in self.seats.values_mut() {
@@ -653,7 +776,7 @@ impl World {
                     }
                 }
             }
-            Event::Quit => {}
+            Event::Quit => self.begin_quitting(),
         }
     }
 
@@ -679,6 +802,7 @@ impl World {
             self.end_channel(id);
             self.gather.control(Control { kind: CLOSED, seat: id, code: CLOSED_ERROR });
         }
+        self.tick = t.tick;
         let deadline = self.gather.arrived(t.tick).map(|at| self.grid.deadline(t.tick, at));
         let mut frames = Vec::new();
         let mut clock = crate::serve::now_ns;
@@ -690,6 +814,7 @@ impl World {
 
     /// A fleet's frame to its seats' channels.
     fn route(&mut self, f: ToServer) {
+        self.watched(&f);
         let mut out = Vec::new();
         asks(f, &mut |id, a| out.push((id, a)));
         for (id, a) in out {
@@ -698,7 +823,7 @@ impl World {
                 Ask::Open { username, interests } => {
                     if let Some(c) = s.channel.as_ref().and_then(|m| m.current()).filter(|c| !c.is_ended()) {
                         // Open still: its login stands.
-                        self.gather.control(Control { kind: OPENED, seat: id, code: c.code() as u8 });
+                        opened(&mut self.gather, id, c.code() as u8);
                         continue;
                     }
                     s.round += 1;
@@ -712,6 +837,24 @@ impl World {
                     }
                 }
                 Ask::Close => self.end_channel(id),
+            }
+        }
+    }
+
+    /// What a fleet's frame tells of its bots that the local page watches (`Hub`): their notes, turns, lines heard and
+    /// variables.
+    fn watched(&self, f: &ToServer) {
+        let ToServer::Commands { entries, .. } = f else { return };
+        let hub = &self.shared.hub;
+        for (seat, e) in entries {
+            let Some(s) = self.seats.get(seat) else { continue };
+            let name = &s.character;
+            match e {
+                Entry::Notes { status, whole, log } => hub.notes(name, self.tick, status.as_deref(), *whole, log),
+                Entry::Cpu { turn, taken, .. } => hub.cpu(name, self.tick, *turn, *taken),
+                Entry::Heard(lines) => hub.heard(name, self.tick, lines),
+                Entry::Vars(json) => hub.vars(name, self.tick, json),
+                _ => {}
             }
         }
     }
@@ -743,6 +886,13 @@ impl World {
         let mut leave = Vec::new();
         for (&id, s) in &mut self.seats {
             let Some(b) = self.fleet.bot(id) else { continue };
+            if self.quitting.is_some() {
+                if matches!(b.life, Life::Gone(_) | Life::Parked(_)) && !s.handled {
+                    s.handled = true;
+                    self.shared.show(&s.character, "stopped", "The bot engine stopped");
+                }
+                continue;
+            }
             match &b.life {
                 Life::Running if b.seat.in_world => {
                     if s.entered.is_none() {
@@ -786,7 +936,8 @@ impl World {
                                 self.shared.show(&s.character, "waiting", format!("{why}: again in {} s", d.as_secs()));
                             }
                         }
-                        why => self.shared.stopped(&s.character, &why.unwrap_or_else(|| g.to_string())),
+                        Some(why) => self.shared.faulted(&s.character, &why),
+                        None => self.shared.stopped(&s.character, &g.to_string()),
                     }
                 }
                 _ => {}
@@ -818,6 +969,20 @@ impl World {
         }
         self.shared.save_user();
     }
+}
+
+/// Seat `id` runs `spec` afresh: its notes begin anew on the page.
+fn run_watched(fleet: &mut Fleet<'static>, hub: &Hub, world: u16, id: u32, spec: Spec) {
+    hub.started(&spec.name, world, spec.program.templates());
+    fleet.run(id, spec);
+}
+
+/// Seat `id`'s login opened, `code` its channel's: its bot watched by its page and its list from then on, each login
+/// afresh (a login again forgets its watch, `Fleet::relog`), so its notes, turns, lines and variables come in the
+/// fleet's frames for the page (`World::watched`).
+fn opened(gather: &mut Gather, id: u32, code: u8) {
+    gather.control(Control { kind: OPENED, seat: id, code });
+    gather.control(Control { kind: WATCH, seat: id, code: WATCH_PAGE | WATCH_LIST });
 }
 
 /// A managed channel's news, to its world's thread.

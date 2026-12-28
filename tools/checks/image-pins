@@ -1,0 +1,38 @@
+#!/bin/bash
+# image-pins: the container images the workflows run by digest (tools/toolbox/pins BINFMT and BUILDKIT): every
+# workflow that names one names pins' value, and Docker Hub serves that digest (its manifest, read anonymously, has
+# that SHA-256). Exits 1 on any difference. Run by tools/checks/pins.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+root=$(cd "$here/../.." && pwd)
+# shellcheck source=../toolbox/pins
+. "$root/tools/toolbox/pins"
+
+die() { printf 'image-pins: %s\n' "$*" >&2; exit 1; }
+
+# served <repo:tag@sha256:digest>: Docker Hub's manifest of that digest hashes to it.
+served() {
+  local ref=$1 repo digest token got
+  repo=${ref%%:*}
+  digest=${ref#*@}
+  token=$(curl -fsS --retry 5 --retry-all-errors \
+    "https://auth.docker.io/token?service=registry.docker.io&scope=repository:$repo:pull" |
+    python3 -I -c 'import json, sys; print(json.load(sys.stdin)["token"])')
+  got=sha256:$(curl -fsSL --retry 5 --retry-all-errors -H "Authorization: Bearer $token" \
+    -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+    "https://registry-1.docker.io/v2/$repo/manifests/$digest" | sha256sum | cut -d' ' -f1)
+  [ "$got" = "$digest" ] || die "$ref: Docker Hub serves $got for it"
+  echo "image-pins: $ref: served by Docker Hub as pinned"
+}
+
+for pin in BINFMT BUILDKIT; do
+  ref=${!pin}
+  [[ $ref =~ ^[a-z0-9/._-]+:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$ ]] || die "pins' $pin is not <image>:<tag>@sha256:<digest>: $ref"
+  repo=${ref%%:*}
+  # Every reference a workflow makes to the image is pins' own.
+  while IFS= read -r line; do
+    other=$(grep -oE "$repo:[A-Za-z0-9._-]+(@sha256:[0-9a-f]{64})?" <<< "${line#*:}" || true)
+    [ "$other" = "$ref" ] || die "${line%%:*} names $repo as ${other:-?}, pins' $pin is $ref"
+  done < <(grep -rn "$repo" "$root/.github/workflows" | grep -v '^\s*#' | grep -vE ':[0-9]+:\s*#')
+  served "$ref"
+done

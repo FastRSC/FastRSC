@@ -74,7 +74,7 @@ void test("every character a row, its bot found by realm and name in any case", 
     assert.equal(rows.find((r) => r.name === "Wren" && r.realm === "kimchi")?.bot?.world, 1001);
     assert.equal(rows.find((r) => r.name === "Wren" && r.realm === "radium")?.bot, null);
     assert.equal(rows.find((r) => r.name === "Mossy")?.bot?.state, "faulted");
-    assert.deepEqual(stateCounts(rows), {faulted: 1, running: 1, starting: 0, stopped: 0, none: 1});
+    assert.deepEqual(stateCounts(rows), {faulted: 1, running: 1, starting: 0, parked: 0, stopped: 0, none: 1});
 });
 
 void test("the list filtered by search, realm, world and state, and sorted with faults first when asked", () => {

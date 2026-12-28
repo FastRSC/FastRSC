@@ -366,10 +366,6 @@ public final class BotFrame extends Frame {
 			stub.setActive(false);
 		}
 		client.stop();
-		final IJokerFOCR joker = clientInit.getJoker();
-		if (joker.isLibraryLoaded()) {
-			joker.close();
-		}
 		dispose();
 		System.exit(0);
 	}

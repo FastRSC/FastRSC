@@ -34,6 +34,7 @@ import {lineText, type NoteStatus, type Templates} from "./notes.ts";
 import {StatusFirst} from "./NoteViews";
 import {StatePill} from "./StatePill";
 import {liveKey, useHosted, useHostedLive} from "./useHosted";
+import {useBotsSource} from "./source";
 import "./bots.css";
 import {Empty} from "../../ui/Empty";
 import {Select} from "../../ui/Select";
@@ -41,6 +42,7 @@ import {PageHead} from "../../ui/PageHead";
 import {SearchField} from "../../ui/SearchField";
 
 const STATES: StateFilter[] = ["running", "faulted", "starting", "stopped", "none"];
+const LOCAL_STATES: StateFilter[] = ["running", "faulted", "starting", "parked", "stopped", "none"];
 
 /**
  * The user's characters of a realm with their hosted bots: the realm's switch as the hiscores', a search, filters by
@@ -58,6 +60,7 @@ export const Bots = memo(function Bots({
     realm: string | null;
 }) {
     const hosted = useHosted();
+    const {local} = useBotsSource();
     const readOnly = isViewAsTab();
     const [q, setQ] = useState("");
     const [world, setWorld] = useState<number | null>(null);
@@ -112,7 +115,7 @@ export const Bots = memo(function Bots({
                     )
                 }
             >
-                {realm && (
+                {realm && !local && (
                     <a className="btn" href={memoryHref(realm, null)} onClick={follow}>
                         <PageIcon name="layers" size={14} />
                         Memory
@@ -151,7 +154,7 @@ export const Bots = memo(function Bots({
                         onChange={(v) => setState(v as StateFilter)}
                     >
                         <option value="">All states</option>
-                        {STATES.map((s) => (
+                        {(local ? LOCAL_STATES : STATES).map((s) => (
                             <option key={s} value={s}>
                                 {STATE_LABEL[s === "" ? "none" : s]}
                                 {counts ? ` (${num(counts[s === "" ? "none" : s])})` : ""}

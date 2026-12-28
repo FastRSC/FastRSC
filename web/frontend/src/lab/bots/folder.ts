@@ -1,6 +1,5 @@
-// Where a person's bot files are kept: in the browser (the hosted lab's, until it saves on the website), or in the folder
-// `fastrsc run` was started in, over its HTTP API (serve.ts). The website's store, on the user's login, is to be another
-// HTTP folder of the same API.
+// Where a person's bot files are kept: in the browser (the hosted lab's, until it saves on the website), or in the
+// scripts folder of the engine on their own machine, over its HTTP API (the local page's lab).
 //
 // Every file has a revision, an opaque text that changes with its content. A write names the revision its text was
 // edited from, and is refused when the file is at another (or gone, or there when it is new): an edit never overwrites a
@@ -200,15 +199,14 @@ export function browserFolder(
 }
 
 /**
- * A folder over HTTP at `base` (serve.ts): its listing at `files`, a file's text at `files/<path>` with its revision in
- * the ETag, written with PUT (If-Match: the base revision, or If-None-Match: * for a new file; 412 with the file as it
- * is now, or 404 when gone, when refused), deleted with DELETE; `dirs/<path>` made with PUT; `rename` taking
- * {from, to}; and its changes at `events`, as server-sent events named "changed". Its writes carry the header
- * `x-fastrsc`, which a page of another origin cannot send without the server's leave.
+ * A folder over HTTP at `base`, the self-hosted engine's (bot-lang-rs/engine/src/selfhosted/folder.rs): its listing at
+ * `files`, a file's text at `files/<path>` with its revision in the ETag, written with PUT (If-Match: the base revision,
+ * or If-None-Match: * for a new file; 412 with the file as it is now, or 404 when gone, when refused), deleted with
+ * DELETE; `dirs/<path>` made with PUT; `rename` taking {from, to}; and its changes at `events`, as server-sent events
+ * named "changed". The page's calls carry the engine's secret (local/engine.ts).
  */
 export function httpFolder(base: string, opts: {elsewhere: string; opened?: (path: string) => void}): Folder {
     const url = (path: string) => new URL(path.split("/").map(encodeURIComponent).join("/"), base);
-    const HEADERS = {"x-fastrsc": "1"};
     const ok = async (r: Response) => {
         if (!r.ok) throw new Error(`${r.url}: ${String(r.status)} ${await r.text()}`);
         return r;
@@ -216,7 +214,7 @@ export function httpFolder(base: string, opts: {elsewhere: string; opened?: (pat
     const revIn = (r: Response) => (r.headers.get("etag") ?? "").replace(/^"|"$/g, "");
     return {
         elsewhere: opts.elsewhere,
-        key: `fastrsc.run:${base}:`,
+        key: `fastrsc.folder:${base}:`,
         list: async () => (await (await ok(await fetch(new URL("files", base)))).json()) as Listing,
         async read(path) {
             const r = await fetch(url(`files/${path}`));
@@ -227,7 +225,6 @@ export function httpFolder(base: string, opts: {elsewhere: string; opened?: (pat
             const r = await fetch(url(`files/${path}`), {
                 method: "PUT",
                 headers: {
-                    ...HEADERS,
                     "content-type": "text/plain; charset=utf-8",
                     ...(base === null ? {"if-none-match": "*"} : {"if-match": `"${base}"`}),
                 },
@@ -238,19 +235,19 @@ export function httpFolder(base: string, opts: {elsewhere: string; opened?: (pat
             return {ok: true, rev: revIn(await ok(r))};
         },
         async mkdir(path) {
-            await ok(await fetch(url(`dirs/${path}`), {method: "PUT", headers: HEADERS}));
+            await ok(await fetch(url(`dirs/${path}`), {method: "PUT"}));
         },
         async rename(from, to) {
             await ok(
                 await fetch(new URL("rename", base), {
                     method: "POST",
-                    headers: {...HEADERS, "content-type": "application/json"},
+                    headers: {"content-type": "application/json"},
                     body: JSON.stringify({from, to}),
                 }),
             );
         },
         async remove(path) {
-            await ok(await fetch(url(`files/${path}`), {method: "DELETE", headers: HEADERS}));
+            await ok(await fetch(url(`files/${path}`), {method: "DELETE"}));
         },
         watch(changed) {
             // fetch rather than EventSource, which node has not: the stream read as it comes, opened again when it ends.
@@ -287,9 +284,9 @@ export function httpFolder(base: string, opts: {elsewhere: string; opened?: (pat
     };
 }
 
-/** The folder `fastrsc run` serves this page: the one it was started in. */
-export function diskFolder(): Folder {
-    const folder = httpFolder(new URL("/", location.href).href, {
+/** The scripts folder the engine serving this page runs its bots from, at `base`, the file opened kept in the address. */
+export function diskFolder(base: string): Folder {
+    const folder = httpFolder(new URL(base, location.href).href, {
         elsewhere: "on disk",
         opened(path) {
             const url = new URL(location.href);

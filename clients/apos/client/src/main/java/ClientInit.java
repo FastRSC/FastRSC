@@ -55,9 +55,4 @@ public final class ClientInit implements IClientInit {
 	public IStaticAccess getStaticAccess() {
 		return StaticAccess.getInstance();
 	}
-
-	@Override
-	public IJokerFOCR getJoker() {
-		return Joker.getInstance();
-	}
 }

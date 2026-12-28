@@ -53,7 +53,7 @@
 # (tools/launcher/verify-update installer, program); on macOS the app (tools/launcher/package) updated to the later app
 # (verify-update app). On Linux, in jobs of their own beside those, which clone the tree themselves: the window alone
 # from its tar.gz, under Xvfb, and fastrsc-bots for linux-x64 and linux-arm64 as the macOS and Windows jobs build theirs,
-# the x64 one run. Each later release is signed by a key of the run's own and served on loopback
+# the x64 one run, each zipped with its page (:web:frontend:bundleLocal). Each later release is signed by a key of the run's own and served on loopback
 # (tools/launcher/local-release). The launcher's container image is built from the static fastrsc-cli for linux/amd64
 # and linux/arm64, pushed nowhere, and each one run (tools/launcher/docker/image-smoke); Plutonium's too, from the
 # tree's Plutonium builds, each run alone and in the sample compose file beside a stand-in launcher
@@ -896,6 +896,13 @@ jobs:
       # on a runner of its own processor), pushed nowhere, each run as a user runs it (the tree's
       # tools/launcher/docker/image-smoke; arm64 under QEMU, as release.yml's image job sets it up).
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        # QEMU for the arm64 build, by digest (tools/toolbox/pins BINFMT).
+        with:
+          image: tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        # BuildKit by digest, as release.yml's image job builds on it (tools/toolbox/pins BUILDKIT).
+        with:
+          driver-opts: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
       - name: The launcher's container image
         timeout-minutes: 30
         working-directory: ${{ env.TREE }}
@@ -911,8 +918,38 @@ jobs:
               --build-arg VERSION="$VERSION" -f tools/launcher/docker/Dockerfile "$RUNNER_TEMP/image" > /dev/null
             tools/launcher/docker/image-smoke "fastrsc-launcher:smoke-$arch" "linux/$arch" "$RUNNER_TEMP/image/linux-$arch/fastrsc-cli"
           done
+      # The page fastrsc-bots serves (:web:frontend:bundleLocal), as release.yml's page job builds it.
+      - name: JDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree "$TREE" jdk
+      - name: Dependencies (ci.yml's)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/*/generated-gradle-jars
+            ~/.gradle/caches/*/kotlin-dsl
+          key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: checks-deps-
+      - name: Gradle's distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/toolbox/toolbox get --tree "$TREE" --no-env gradle
+      - name: Gradle's retries
+        run: |
+          mkdir -p ~/.gradle
+          printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
+            systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
+      - name: The bot engine's page
+        timeout-minutes: 30
+        working-directory: ${{ env.TREE }}
+        run: |
+          ./gradlew --no-configuration-cache :web:frontend:bundleLocal > "$RUNNER_TEMP/gradle-page.log" 2>&1 ||
+            { tail -40 "$RUNNER_TEMP/gradle-page.log" >&2; echo "the bot engine's page did not build" >&2; exit 1; }
       # fastrsc-bots for both Linux platforms as release.yml builds them (static, by cargo-zigbuild), the x64 one run, both
-      # in their zips.
+      # in their zips with the page.
       - name: fastrsc-bots
         timeout-minutes: 40
         working-directory: ${{ env.TREE }}
@@ -920,7 +957,10 @@ jobs:
           tools/launcher/cli-build --bots "$RUNNER_TEMP/cli" linux-x64 linux-arm64 > "$RUNNER_TEMP/bots-build.log" 2>&1 ||
             { tail -20 "$RUNNER_TEMP/bots-build.log" >&2; exit 1; }
           tools/launcher/bots-smoke "$RUNNER_TEMP/cli/fastrsc-bots-linux-x64"
-          NATIVE_CLI="$RUNNER_TEMP/cli" OUT="$RUNNER_TEMP/bots-out" tools/launcher/package bots linux-x64 linux-arm64
+          NATIVE_CLI="$RUNNER_TEMP/cli" OUT="$RUNNER_TEMP/bots-out" BOTS_PAGE=web/frontend/target/local-page \
+            tools/launcher/package bots linux-x64 linux-arm64
+          unzip -l "$RUNNER_TEMP/bots-out/fastrsc-bots-linux-x64.zip" | grep -q ' page/index.html$' ||
+            { echo "fastrsc-bots' zip has no page/index.html" >&2; exit 1; }
 
   # release.yml's java job, with its toolchains: the clients' builds (OpenRSC's desktop and browser clients, APOS, IdleRSC
   # on the toolbox's Temurin 21, Plutonium), every dependency checked against the builds' verification metadata. Then
@@ -989,6 +1029,13 @@ jobs:
             > "$RUNNER_TEMP/gradle-clients.log" 2>&1 || { tail -60 "$RUNNER_TEMP/gradle-clients.log" >&2; exit 1; }
           ls -l clients/java/idlersc/build/dist/client-idlersc.zip clients/java/apos/build/apos/lib
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        # QEMU for the arm64 build, by digest (tools/toolbox/pins BINFMT).
+        with:
+          image: tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        # BuildKit by digest, as release.yml's image job builds on it (tools/toolbox/pins BUILDKIT).
+        with:
+          driver-opts: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
       - name: Plutonium's container image
         timeout-minutes: 30
         working-directory: ${{ env.TREE }}
@@ -1210,7 +1257,9 @@ jobs:
           tools/launcher/cli-smoke "b-$v/fastrsc-cli-macos-arm64"
           VERSION=$v tools/launcher/cli-build --bots "b-$v" macos-arm64 > "bots-build-$v.log" 2>&1 || { tail -20 "bots-build-$v.log" >&2; exit 1; }
           tools/launcher/bots-smoke "b-$v/fastrsc-bots-macos-arm64"
-          NATIVE_CLI="b-$v" OUT="p-$v" tools/launcher/package bots macos-arm64
+          # The page beside it a stand-in: its bytes are every system's, built and zipped in the Linux job.
+          mkdir -p page && printf '<!doctype html>\n' > page/index.html
+          NATIVE_CLI="b-$v" OUT="p-$v" BOTS_PAGE=page tools/launcher/package bots macos-arm64
           mkdir bin && ln -s "$PWD/b-$v/fastrsc-cli-macos-arm64" bin/fastrsc-cli-native
           tools/launcher/cli-smoke bin/fastrsc-cli-native
       # The app updated as a whole (tools/launcher/verify-update app): this tree's app, copied out of its disk image as a

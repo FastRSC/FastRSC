@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""issig-verify FILE SIGNATURE PUBLIC-KEY: FILE against its Inno Setup signature (an .issig of format issig-v2, as
+jrsoftware publishes beside each release's installer), by a public key in Inno Setup's .ispublickey format: the
+signature's key-id names the key, its file-name, file-size and file-hash are FILE's, and its ECDSA P-256 signature of
+them verifies under the key (openssl pkeyutl). The signed hash, as Inno Setup's ISSigFunc.pas (CalcHashToSign) makes
+it: SHA-256 over the UTF-8 file name and file tag, each after its length (32 bits, little-endian), the file size (64
+bits, little-endian), and the file's SHA-256. Exits 1, saying why, on any difference."""
+import hashlib
+import os
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+
+
+def fail(msg):
+    sys.exit(f'issig-verify: {msg}')
+
+
+def fields(path, names):
+    values = {}
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            m = re.match(r'^([a-z-]+) (.*)$', line.rstrip('\r\n'))
+            if m:
+                v = m.group(2)
+                values[m.group(1)] = v[1:-1] if v.startswith('"') and v.endswith('"') else v
+    missing = [n for n in names if n not in values]
+    if missing:
+        fail(f'{path}: no {", ".join(missing)}')
+    return values
+
+
+def der_int(b):
+    b = b.lstrip(b'\0') or b'\0'
+    if b[0] & 0x80:
+        b = b'\0' + b
+    return b'\x02' + bytes([len(b)]) + b
+
+
+def main():
+    if len(sys.argv) != 4:
+        fail('issig-verify FILE SIGNATURE PUBLIC-KEY')
+    path, sig_path, key_path = sys.argv[1:]
+    sig = fields(sig_path, ['format', 'file-name', 'file-size', 'file-hash', 'file-tag', 'key-id', 'sig-r', 'sig-s'])
+    key = fields(key_path, ['format', 'key-id', 'public-x', 'public-y'])
+    if sig['format'] != 'issig-v2' or key['format'] != 'issig-public-key':
+        fail(f'formats {sig["format"]}, {key["format"]}: issig-v2 and issig-public-key only')
+    x, y = bytes.fromhex(key['public-x']), bytes.fromhex(key['public-y'])
+    key_id = hashlib.sha256(x + y).hexdigest()
+    if key_id != key['key-id'].lower() or sig['key-id'].lower() != key_id:
+        fail(f'the signature is by key {sig["key-id"]}, the key file\'s is {key_id}')
+    with open(path, 'rb') as f:
+        data = f.read()
+    digest = hashlib.sha256(data).hexdigest()
+    if sig['file-name'] != os.path.basename(path) or int(sig['file-size']) != len(data) or \
+            sig['file-hash'].lower() != digest:
+        fail(f'{path} ({len(data)} bytes, {digest}) is not the signed {sig["file-name"]} '
+             f'({sig["file-size"]} bytes, {sig["file-hash"]})')
+
+    def counted(s):
+        u = s.encode('utf-8')
+        return struct.pack('<I', len(u)) + u
+
+    signed = hashlib.sha256(counted(sig['file-name']) + counted(sig['file-tag']) + struct.pack('<q', len(data)) +
+                            bytes.fromhex(sig['file-hash'])).digest()
+    spki = bytes.fromhex('3059301306072a8648ce3d020106082a8648ce3d030107034200') + b'\x04' + x + y
+    body = der_int(bytes.fromhex(sig['sig-r'])) + der_int(bytes.fromhex(sig['sig-s']))
+    der_sig = b'\x30' + bytes([len(body)]) + body
+    with tempfile.TemporaryDirectory() as tmp:
+        files = {'key.der': spki, 'hash.bin': signed, 'sig.der': der_sig}
+        for name, content in files.items():
+            with open(os.path.join(tmp, name), 'wb') as f:
+                f.write(content)
+        r = subprocess.run(['openssl', 'pkeyutl', '-verify', '-pubin', '-keyform', 'DER', '-inkey',
+                            os.path.join(tmp, 'key.der'), '-in', os.path.join(tmp, 'hash.bin'), '-sigfile',
+                            os.path.join(tmp, 'sig.der')], capture_output=True, text=True)
+    if r.returncode != 0:
+        fail(f'{path}: the signature does not verify under key {key_id} ({(r.stdout + r.stderr).strip()})')
+    print(f'issig-verify: {os.path.basename(path)}: signed by key {key_id}')
+
+
+if __name__ == '__main__':
+    main()

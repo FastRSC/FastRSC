@@ -13,19 +13,35 @@ type Step =
     | {k: "idle"}
     | {k: "asking"; row: BotRow}
     | {k: "busy"; row: BotRow}
-    | {k: "done"; bot: HostedBot}
+    | {k: "done"; bot: Pick<HostedBot, "realm" | "character">}
     | {k: "refused"; why: string};
+
+/** What the button does with the character picked: its bot assigned the script, as the website's lab does. */
+const assign: BotAct = {
+    label: "Use on a bot",
+    confirm: (name) => `Assign to ${name}`,
+    act: (realm, name, entry, world) => assignBot(realm, name, entry, world),
+};
+
+/** A character's bot given `entry` on `world`; the answer names the bot. */
+export interface BotAct {
+    label: string;
+    confirm: (name: string) => string;
+    act: (realm: string, name: string, entry: string, world: number) => Promise<Pick<HostedBot, "realm" | "character">>;
+}
 
 /**
  * The lab's "Use on a bot": the user's characters by realm, each with its bot's state, in a picker with a search; the one
  * picked asked once in a panel under the button, then assigned `entry` on the world its bot runs on (else the one it is online on, else
- * its realm's first), a link to the bot's page after. Signed out, a sign-in.
+ * its realm's first), a link to the bot's page after. Signed out, a sign-in. `does` in place of the assignment: what
+ * the local lab's "Run on my machine" does.
  */
 export function UseOnBot({
     entry,
     me,
     signIn,
     ready,
+    does = assign,
 }: {
     /** The script to assign, its path as the bots know it; null for none. */
     entry: string | null;
@@ -34,6 +50,7 @@ export function UseOnBot({
     signIn: string;
     /** Whether `entry` is on the account as the lab shows it. */
     ready: boolean;
+    does?: BotAct;
 }) {
     const [rows, setRows] = useState<BotRow[] | null>(null);
     const [realms, setRealms] = useState<readonly Realm[]>([]);
@@ -43,7 +60,7 @@ export function UseOnBot({
         return (
             <button type="button" className="btn bl-use" disabled>
                 <PageIcon name="bot" />
-                Use on a bot
+                {does.label}
             </button>
         );
     }
@@ -51,7 +68,7 @@ export function UseOnBot({
         return (
             <a className="btn bl-use" href={signIn}>
                 <PageIcon name="bot" />
-                Use on a bot
+                {does.label}
             </a>
         );
     }
@@ -73,7 +90,7 @@ export function UseOnBot({
         const world = row.bot?.world ?? row.online ?? realms.find((r) => r.key === row.realm)?.worlds.at(0);
         if (world == null) return;
         setStep({k: "busy", row});
-        assignBot(row.realm, row.name, entry, world).then(
+        does.act(row.realm, row.name, entry, world).then(
             (bot) => setStep({k: "done", bot}),
             (e: unknown) => {
                 const first = compileErrors(e).at(0);
@@ -89,7 +106,7 @@ export function UseOnBot({
                     if (!open && step.k !== "busy") setStep({k: "idle"});
                 }}
                 anchor={atRef}
-                label="Use on a bot"
+                label={does.label}
                 className="bl-use-pop"
             >
                 {(step.k === "asking" || step.k === "busy") && (
@@ -100,7 +117,7 @@ export function UseOnBot({
                         onClick={() => confirm(step.row)}
                     >
                         {step.k === "busy" ? <span className="spin" aria-hidden /> : null}
-                        Assign to {step.row.name}
+                        {does.confirm(step.row.name)}
                     </button>
                 )}
                 {step.k === "done" && (
@@ -143,10 +160,10 @@ export function UseOnBot({
                 trigger={
                     <>
                         <PageIcon name="bot" />
-                        Use on a bot
+                        {does.label}
                     </>
                 }
-                label="Use on a bot"
+                label={does.label}
                 search="Character"
                 className="bl-use"
                 disabled={entry == null || !ready}

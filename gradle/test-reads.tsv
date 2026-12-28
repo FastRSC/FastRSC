@@ -41,6 +41,7 @@
 :rust	server/src/test/java/fastrsc/server/protocol/RecordVectorsTest.java
 :rust	server/src/test/java/fastrsc/server/protocol/ViewVectorsTest.java
 :rust	server/src/test/java/fastrsc/server/protocol/ConfigVectorsTest.java
+:rust	bot-lang-rs/engine/tests/vectors/local-source-shapes.json
 # The design notes (docs/, -Pfastrsc.docs: buildSrc's TestInputs.within) a project's tests read, file by file.
 :backbone	docs/deviations.tsv
 :content	docs/content-port.md
@@ -48,3 +49,4 @@
 :deviations	docs/deviations.md
 :deviations	docs/content-port.md
 :deviations	docs/upstream-bugs.md
+:web	bot-lang-rs/engine/tests/vectors/local-source-shapes.json

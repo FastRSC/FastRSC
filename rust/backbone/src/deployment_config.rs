@@ -10,8 +10,8 @@
 //! expiry_seconds = 30                                       (at least three times heartbeat_seconds)
 //! heartbeat_seconds = 5
 //! bus_retention_minutes = 60
-//! game_log_retention_days = 90                              (optional; unset keeps every day of game_log)
-//! login_history_retention_days = 365                        (optional; unset keeps every month of the login history)
+//! game_log_retention_days = 90                              (optional; unset keeps 365 days of game_log)
+//! login_history_retention_days = 365                        (optional; unset keeps 365 days of the login history)
 //! realms = radium, kimchi
 //! realm.radium.data_root = /srv/fastrsc/server              (optional; each world of the realm's, unless it names one)
 //! realm.radium.conf = /etc/fastrsc/radium.conf              (optional; likewise: the realm's rules)
@@ -362,17 +362,20 @@ fn put(m: &mut Vec<(String, String)>, k: String, v: String) {
     }
 }
 
+/// How many days `game_log_retention_days` and `login_history_retention_days` keep when unset.
+pub const RETENTION_DAYS: i32 = 365;
+
 /// `game_log_retention_days`: how many days before today `game_log` keeps, a whole day dropped once its every line is
-/// older; unset keeps every day. Abuse reports, staff rows and hand-overs are kept whatever it says.
+/// older; unset keeps [`RETENTION_DAYS`]. Abuse reports, staff rows and hand-overs are kept whatever it says.
 /// `login_history_retention_days`: likewise for the login history (`game_session_log`, `login_refusals`), a whole
 /// month dropped once its every row is older.
 fn retention_days(key: &str, value: Option<&str>) -> Result<Option<i32>, ConfigError> {
     let Some(value) = value.filter(|v| !blank(v)) else {
-        return Ok(None);
+        return Ok(Some(RETENTION_DAYS));
     };
     let days = parse_int(trim(value))?;
     if days < 1 {
-        return Err(invalid(format!("{key} is at least 1, not {days}; unset keeps every day")));
+        return Err(invalid(format!("{key} is at least 1, not {days}; unset keeps {RETENTION_DAYS} days")));
     }
     Ok(Some(days))
 }

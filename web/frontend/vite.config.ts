@@ -42,7 +42,8 @@ export default defineConfig({
         target: "es2022",
         outDir: fileURLToPath(new URL(STATIC_OUT, new URL("./", import.meta.url))),
         emptyOutDir: true,
-        sourcemap: true,
+        // The local page goes in every fastrsc-bots download, where its maps would double it.
+        sourcemap: PAGE !== "local",
     },
     server: {
         port: 5175,

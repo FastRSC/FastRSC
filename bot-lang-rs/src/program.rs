@@ -354,6 +354,8 @@ pub struct Program {
     pub(crate) truthy: Vec<u64>,
     /// The Ticks compared by their methods as a test of facts (`t.isAfter(u)`, `Side::Lin`'s), a bit a node.
     pub(crate) ticked: Vec<u64>,
+    /// Its IR's `templates`, as JSON: each note template's fixed parts, which a page puts its notes' text together from.
+    pub(crate) templates: Box<str>,
 }
 
 #[inline]
@@ -393,7 +395,13 @@ impl Program {
         let mut p = Lower::new().run(&ir)?;
         p.str_hashes = p.strs.iter().map(|s| crate::coll::text_hash(s)).collect();
         p.str_units = p.strs.iter().map(|s| crate::text::utf16_len(s) as u32).collect();
+        p.templates = ir.get("templates").map_or_else(|| "[]".into(), |t| t.to_string().into());
         Ok(p)
+    }
+
+    /// Its notes' templates as JSON (`templates` of its IR), `[]` for none.
+    pub fn templates(&self) -> &str {
+        &self.templates
     }
 
     pub fn str(&self, id: u32) -> &str {
@@ -446,6 +454,7 @@ impl Program {
             + self.fns.capacity() * size_of::<Func>()
             + self.globals.capacity() * size_of::<Global>()
             + (self.truthy.capacity() + self.ticked.capacity()) * 8
+            + self.templates.len()
     }
 }
 
@@ -614,6 +623,7 @@ impl Lower {
                 typeofs: [0; TYPEOFS.len()],
                 truthy: Vec::new(),
                 ticked: Vec::new(),
+                templates: "[]".into(),
             },
             strs: HashMap::new(),
             nesting: 0,

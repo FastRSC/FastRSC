@@ -27,8 +27,8 @@ import java.util.TreeSet;
  * expiry_seconds = 30                                       (at least three times heartbeat_seconds)
  * heartbeat_seconds = 5
  * bus_retention_minutes = 60
- * game_log_retention_days = 90                              (optional; unset keeps every day of game_log)
- * login_history_retention_days = 365                        (optional; unset keeps every month of the login history)
+ * game_log_retention_days = 90                              (optional; unset keeps 365 days of game_log)
+ * login_history_retention_days = 365                        (optional; unset keeps 365 days of the login history)
  * realms = radium, kimchi
  * realm.radium.data_root = /srv/fastrsc/server              (optional; each world of the realm's, unless it names one)
  * realm.radium.conf = /etc/fastrsc/radium.conf              (optional; likewise: the realm's rules)
@@ -201,19 +201,22 @@ public record DeploymentConfig(Database.Config database, boolean memoryBus, Dura
                 metrics(p.getProperty("metrics.listen", fastrsc.server.ops.MetricsEndpoint.DEFAULT)));
     }
 
+    /** How many days {@code game_log_retention_days} and {@code login_history_retention_days} keep when unset. */
+    public static final int RETENTION_DAYS = 365;
+
     /**
      * {@code game_log_retention_days}: how many days before today {@code game_log} keeps, a whole day dropped once its
-     * every line is older; unset keeps every day. Abuse reports, staff rows and hand-overs are kept whatever it says.
-     * {@code login_history_retention_days}: likewise for the login history ({@code game_session_log}, {@code login_refusals}),
-     * a whole month dropped once its every row is older.
+     * every line is older; unset keeps {@link #RETENTION_DAYS}. Abuse reports, staff rows and hand-overs are kept whatever
+     * it says. {@code login_history_retention_days}: likewise for the login history ({@code game_session_log},
+     * {@code login_refusals}), a whole month dropped once its every row is older.
      */
     private static OptionalInt retentionDays(String key, String value) {
         if (value == null || value.isBlank()) {
-            return OptionalInt.empty();
+            return OptionalInt.of(RETENTION_DAYS);
         }
         int days = Integer.parseInt(value.trim());
         if (days < 1) {
-            throw new IllegalArgumentException(key + " is at least 1, not " + days + "; unset keeps every day");
+            throw new IllegalArgumentException(key + " is at least 1, not " + days + "; unset keeps " + RETENTION_DAYS + " days");
         }
         return OptionalInt.of(days);
     }

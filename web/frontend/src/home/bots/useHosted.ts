@@ -1,8 +1,8 @@
 import {useCallback, useEffect, useMemo, useState} from "react";
-import {watchHostedOnSite} from "../../live/mapLink";
 import {usePoll} from "../useData";
 import {fetchHosted, fetchScripts, type HostedBot, type HostedList, type ScriptList} from "./api";
 import type {NoteStatus, Templates} from "./notes.ts";
+import {useBotsSource} from "./source";
 
 const SCRIPTS_EVERY_MS = 20_000;
 /** How long after a failed read of the bots it is asked again. */
@@ -120,12 +120,13 @@ export function useHosted(): Hosted {
 /** Realm `realm`'s bots kept live in `hosted` while it is shown: its JVM sends them at each change. */
 export function useHostedLive(hosted: Hosted, realm: string | null): void {
     const {pushed, statusOf} = hosted;
+    const {watchHosted} = useBotsSource();
     useEffect(() => {
         if (realm == null) return;
-        return watchHostedOnSite(realm, (d, e) => {
+        return watchHosted(realm, (d, e) => {
             if (e === "botStatus") statusOf(realm, d);
             else if (d != null && typeof d === "object" && Array.isArray((d as HostedList).bots))
                 pushed(realm, d as HostedList);
         });
-    }, [realm, pushed, statusOf]);
+    }, [realm, pushed, statusOf, watchHosted]);
 }

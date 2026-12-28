@@ -39,6 +39,9 @@
 .bt-state.starting .bt-dot {
     animation: bt-pulse 1s ease-in-out infinite alternate;
 }
+.bt-state.parked {
+    color: var(--ov-warn);
+}
 .bt-state.faulted {
     color: var(--ov-danger);
 }

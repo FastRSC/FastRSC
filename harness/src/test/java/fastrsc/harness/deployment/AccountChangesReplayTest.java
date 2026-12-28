@@ -42,7 +42,7 @@ class AccountChangesReplayTest {
      * What only the Postgres bus fills: its own tables, and the worlds' rows, where it numbers each world's batches
      * ({@code worlds.bus_batch}).
      */
-    private static final List<String> BUS_TABLES = List.of("bus_head", "bus_messages", "bus_state", "worlds");
+    private static final List<String> BUS_TABLES = List.of("bus_head", "bus_messages", "bus_socials", "bus_state", "worlds");
 
     @Test
     void account_changes_across_worlds_and_realms_replay_the_same_and_alike_on_either_bus() throws Exception {

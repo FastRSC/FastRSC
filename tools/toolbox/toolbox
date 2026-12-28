@@ -3,7 +3,7 @@
 # fetched by its digest from the lock (toolbox.lock beside this script, or the tree's), checked against it, and unpacked
 # where the job's tools look for it. Before any layer, the image's manifest (the lock's digest) must carry the
 # attestation of the workflow that built it (.github/workflows/toolbox.yml on FastRSC/FastRSC's main, gh attestation
-# verify), and each layer must be one of that manifest's:
+# verify), and each layer must be one of that manifest's (oci.sh, beside this script):
 #
 #   age          RUNNER_TEMP/age (age, age-keygen), on the PATH
 #   jdk          the tool cache's Java_Temurin-Hotspot_jdk/<version>/x64, where setup-java put it; JAVA_HOME,
@@ -35,11 +35,11 @@
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPOSITORY=fastrsc/toolbox
-SOURCE=FastRSC/FastRSC
-WORKFLOW=$SOURCE/.github/workflows/toolbox.yml
 
 say() { printf 'toolbox: %s\n' "$*" >&2; }
 die() { say "$*"; exit 1; }
+# shellcheck source=oci.sh
+. "$here/oci.sh"
 
 # lock_of <tree or ''>: the lock to read.
 lock_of() {
@@ -47,12 +47,7 @@ lock_of() {
 }
 
 # field <lock> <component> <n>: the component's nth field (2 version, 3 layer, 4 bytes).
-field() {
-  local v
-  v=$(awk -F'\t' -v c="$2" -v n="$3" '$1 == c { print $n; exit }' "$1")
-  [ -n "$v" ] || die "$1 has no $2"
-  printf '%s\n' "$v"
-}
+field() { oci_field "$@"; }
 
 # pin <tree> <component>: the version the tree asks for, or nothing for a component it does not pin.
 pin() {
@@ -121,61 +116,16 @@ present() {
 # The directory under opt/toolbox/ that each component's layer holds.
 dir_of() { case $1 in rust-musl) echo rust ;; *) echo "$1" ;; esac; }
 
-token() {
-  curl -fsS --retry 5 --retry-all-errors "https://ghcr.io/token?service=ghcr.io&scope=repository:$REPOSITORY:pull" |
-    python3 -I -c 'import json, sys; print(json.load(sys.stdin)["token"])'
-}
-
-# attested <lock> <token>: the image's manifest, by the lock's digest, once its attestation is verified; its path. Once a
-# job: the verified manifest stays in RUNNER_TEMP.
-attested() {
-  local lock=$1 tok=$2 digest m tmp out
-  digest=$(field "$lock" image 3)
-  [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || die "the lock's image is not a digest: $digest"
-  m=$RUNNER_TEMP/toolbox-manifest-${digest#sha256:}.json
-  if [ -f "$m" ]; then echo "$m"; return 0; fi
-  tmp=$(mktemp -p "$RUNNER_TEMP")
-  curl -fsSL --retry 5 --retry-all-errors -H "Authorization: Bearer $tok" \
-    -H 'Accept: application/vnd.oci.image.manifest.v1+json' -o "$tmp" "https://ghcr.io/v2/$REPOSITORY/manifests/$digest"
-  [ "sha256:$(sha256sum < "$tmp" | cut -d' ' -f1)" = "$digest" ] || die "the image's manifest is not the lock's $digest"
-  local verify=(gh attestation verify "$tmp" --repo "$SOURCE" --signer-workflow "$WORKFLOW" --source-ref refs/heads/main)
-  if [ -z "${GH_TOKEN:-}" ] && ! gh auth status > /dev/null 2>&1; then
-    # No login: the attestations from the API, which serves a public repository's to anyone.
-    out=$(curl -fsS --retry 5 "https://api.github.com/repos/$SOURCE/attestations/$digest" 2>&1) ||
-      die "no attestation of $digest ($out)"
-    printf '%s' "$out" | python3 -I -c '
-import json, sys
-for a in json.load(sys.stdin)["attestations"]:
-    print(json.dumps(a["bundle"]))' > "$tmp.jsonl"
-    verify+=(--bundle "$tmp.jsonl")
-  fi
-  out=$("${verify[@]}" 2>&1) || { printf '%s\n' "$out" >&2; die "the image $digest is not attested by $WORKFLOW"; }
-  rm -f "$tmp.jsonl"
-  mv "$tmp" "$m"
-  say "image $digest: attested by $WORKFLOW"
-  echo "$m"
-}
-
 # fetch <lock> <component> <token> <manifest>: downloads the layer, one of the attested manifest's, checks its digest
 # and size, unpacks it.
 fetch() {
-  local lock=$1 c=$2 tok=$3 manifest=$4 layer bytes to file start
+  local lock=$1 c=$2 tok=$3 manifest=$4 bytes to file start
   start=$SECONDS
-  layer=$(field "$lock" "$c" 3)
   bytes=$(field "$lock" "$c" 4)
-  [[ $layer =~ ^sha256:[0-9a-f]{64}$ ]] || die "$c: the lock's layer is not a digest: $layer"
-  python3 -I -c '
-import json, sys
-m = json.load(open(sys.argv[1]))
-sys.exit(not any(l["digest"] == sys.argv[2] and str(l["size"]) == sys.argv[3] for l in m["layers"]))' \
-    "$manifest" "$layer" "$bytes" || die "$c: its layer is not one of the attested image's"
   to=$(dest "$lock" "$c")
   if present "$lock" "$c" "$to"; then say "$c $(field "$lock" "$c" 2): there already"; return 0; fi
   file=$RUNNER_TEMP/toolbox-$c.tar.zst
-  curl -fsSL --retry 5 --retry-all-errors -H "Authorization: Bearer $tok" -o "$file" \
-    "https://ghcr.io/v2/$REPOSITORY/blobs/$layer"
-  [ "$(stat -c %s "$file")" = "$bytes" ] || die "$c: $(stat -c %s "$file") bytes, the lock says $bytes"
-  [ "sha256:$(sha256sum "$file" | cut -d' ' -f1)" = "$layer" ] || die "$c: the layer's digest is not the lock's"
+  oci_blob "$REPOSITORY" "$tok" "$manifest" "$(field "$lock" "$c" 3)" "$bytes" "$file"
   mkdir -p "$to"
   zstd -dc "$file" | tar -x -C "$to" --strip-components=3 --no-same-owner "opt/toolbox/$(dir_of "$c")"
   rm -f "$file"
@@ -221,8 +171,8 @@ case $cmd in
       if [ -n "$tree" ] && line=$(differs "$tree" "$lock" "$c"); then die "${line#toolbox: }"; fi
     done
     if [ "$cmd" = get ]; then
-      tok=$(token)
-      manifest=$(attested "$lock" "$tok")
+      tok=$(oci_token "$REPOSITORY")
+      manifest=$(oci_attested "$REPOSITORY" toolbox.yml "$(field "$lock" image 3)" "$tok" "$RUNNER_TEMP")
       pids=()
       for c in "$@"; do
         [ "$c" != rust-musl ] || continue
