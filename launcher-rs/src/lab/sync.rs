@@ -19,7 +19,7 @@
 //! account's 256 files or 2 MiB stays in the folder alone, said once. The record is of one user: signed in as
 //! another, the folder and the account are merged afresh, and nothing is deleted on either side.
 
-use super::{Apis, ENGINE_DIR, write_atomic};
+use super::{Apis, ENGINE_DIR, SharedApis, write_atomic};
 use crate::json::{self, Map, Value};
 use crate::site::{ScriptFile, SiteApi, SiteError};
 use sha2::{Digest, Sha256};
@@ -255,7 +255,7 @@ pub struct FolderSync {
     api: u32,
     record: Record,
     changed: bool,
-    apis: Apis,
+    apis: SharedApis,
     /// The account's files that sync by their names, by path, as last listed and since written; and the count and
     /// bytes of its others.
     remote: Option<BTreeMap<String, Remote>>,
@@ -284,7 +284,7 @@ impl FolderSync {
             api,
             record,
             changed,
-            apis: Apis::load(folder),
+            apis: std::sync::Arc::new(std::sync::Mutex::new(Apis::load(folder))),
             remote: None,
             others: (0, 0),
             relist: false,
@@ -294,6 +294,15 @@ impl FolderSync {
             said_now: BTreeSet::new(),
             news: Vec::new(),
         }
+    }
+
+    /// Its scripts' bot API versions, for another writer of the folder's scripts.
+    pub fn apis(&self) -> SharedApis {
+        self.apis.clone()
+    }
+
+    fn apis_held(&self) -> std::sync::MutexGuard<'_, Apis> {
+        self.apis.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub fn record(&self) -> &Record {
@@ -370,8 +379,9 @@ impl FolderSync {
 
     /// The bot API version of each script recorded: a new one's as this engine's (`Apis::note`).
     fn note_apis(&mut self, local: &BTreeMap<String, Local>) {
-        if self.apis.note(local.keys(), self.api) {
-            let _ = self.apis.save(&self.folder);
+        let mut apis = self.apis_held();
+        if apis.note(local.keys(), self.api) {
+            let _ = apis.save(&self.folder);
         }
     }
 
@@ -533,9 +543,14 @@ impl FolderSync {
         let hash = sha256(t.text.as_bytes());
         self.seen_remote(p, t.version, t.text.len() as u64, t.api);
         if hash == l.hash {
+            let held = self.apis.clone();
+            let mut apis = held.lock().unwrap_or_else(|e| e.into_inner());
+            if self.now(p).map(|n| n.1) != Some(hash.clone()) {
+                return Ok(());
+            }
             self.set(p, t.version, hash);
-            self.apis.of.insert(p.to_string(), t.api);
-            let _ = self.apis.save(&self.folder);
+            apis.of.insert(p.to_string(), t.api);
+            let _ = apis.save(&self.folder);
             return Ok(());
         }
         let copy = copy_of(p);
@@ -576,11 +591,14 @@ impl FolderSync {
             self.say(p, PAST_CAPS);
             return Ok(());
         }
-        let Some((text, hash)) = self.now(p) else { return Ok(()) };
+        let (text, hash, api) = {
+            let apis = self.apis_held();
+            let Some((text, hash)) = self.now(p) else { return Ok(()) };
+            (text, hash, apis.of.get(p).copied().unwrap_or(self.api))
+        };
         if hash != l.hash {
             return Ok(());
         }
-        let api = self.apis.of.get(p).copied().unwrap_or(self.api);
         self.wrote.insert(p.to_string(), now_ms);
         match account.write(p, &text, base, api).await {
             Ok(r) => {
@@ -599,6 +617,8 @@ impl FolderSync {
             Ok(t) => t,
             Err(e) => return self.refused(p, e),
         };
+        let held = self.apis.clone();
+        let mut apis = held.lock().unwrap_or_else(|e| e.into_inner());
         if self.now(p).map(|n| n.1).as_deref() != expect {
             return Ok(());
         }
@@ -608,8 +628,8 @@ impl FolderSync {
         }
         self.set(p, t.version, sha256(t.text.as_bytes()));
         self.seen_remote(p, t.version, t.text.len() as u64, t.api);
-        self.apis.of.insert(p.to_string(), t.api);
-        let _ = self.apis.save(&self.folder);
+        apis.of.insert(p.to_string(), t.api);
+        let _ = apis.save(&self.folder);
         Ok(())
     }
 
@@ -650,21 +670,17 @@ impl FolderSync {
     }
 }
 
-/// The folder kept in step while `on`, every [`PASS_MS`], through `site` with the token `token` holds; while off, or
-/// signed out, its scripts' bot API versions alone recorded. `shown` is kept as the sync stands; each line of news
+/// `sync`'s folder kept in step while `on`, every [`PASS_MS`], through `site` with the token `token` holds; while off,
+/// or signed out, its scripts' bot API versions alone recorded. `shown` is kept as the sync stands; each line of news
 /// goes to `say`. Runs until the token's sender is dropped.
-#[allow(clippy::too_many_arguments)]
 pub async fn keep_in_step(
-    folder: PathBuf,
-    api: u32,
+    mut sync: FolderSync,
     on: bool,
-    user: String,
     site: std::sync::Arc<SiteApi>,
     mut token: tokio::sync::watch::Receiver<String>,
     shown: std::sync::Arc<std::sync::Mutex<Shown>>,
     say: impl Fn(&str) + Send,
 ) {
-    let mut sync = FolderSync::new(&folder, api, &user);
     let mut n: u64 = 0;
     let mut down: Option<String> = None;
     loop {

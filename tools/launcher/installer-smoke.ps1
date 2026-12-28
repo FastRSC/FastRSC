@@ -6,11 +6,11 @@
 # the latest published release is older and its installer is Inno Setup's, an upgrade from it while it runs, as the
 # update of a launcher started unseen runs it (/VERYSILENT: nothing shown), and an uninstall.
 # Each install exits 0 (no reboot asked for), ends the FastRSC that ran before it, has this build's FastRSC.exe (that of
-# -App) and the uninstaller alone in %LOCALAPPDATA%\fastrsc-launcher, and leaves exactly one FastRSC running from there,
-# as this user, its window on this desktop. Each install has one Start menu entry and one desktop shortcut, both to the
-# installed FastRSC.exe, and one entry in Installed apps, FastRSC at this version with its icon, naming the folder. An
-# uninstall ends FastRSC, starts nothing, removes the folder, the shortcuts and the entry, and turns Start at login off.
-# The reinstall and the upgrade keep Start at login. No install or uninstall touches the launcher's data folder,
+# -App), the tree's THIRD-PARTY.txt and the uninstaller alone in %LOCALAPPDATA%\fastrsc-launcher, and leaves exactly one
+# FastRSC running from there, as this user, its window on this desktop. Each install has one Start menu entry and one
+# desktop shortcut, both to the installed FastRSC.exe, and one entry in Installed apps, FastRSC at this version with its
+# icon, naming the folder. An uninstall ends FastRSC, starts nothing, removes the folder, the shortcuts and the entry,
+# and turns Start at login off. The reinstall and the upgrade keep Start at login. No install or uninstall touches the launcher's data folder,
 # %LOCALAPPDATA%\fastrsc, which holds files of the test's own from the start.
 # Each run's log goes into -Logs, the screenshots into -Logs\shots; a failure prints the logs' ends.
 # GH_TOKEN and REPO (owner/name) name the releases. release.yml runs it on each release's installer, checks.yml on a lab
@@ -171,8 +171,14 @@ function Assert-ThisBuild([string] $what) {
   if ((Get-FileHash $app).Hash -ne (Get-FileHash (Join-Path $build 'FastRSC.exe')).Hash) {
     throw "${what}: the installed FastRSC.exe is not this build's"
   }
+  $notices = Join-Path $PSScriptRoot '..\..\launcher-gui-rs\THIRD-PARTY.txt'
+  if ((Get-FileHash (Join-Path $dir 'THIRD-PARTY.txt')).Hash -ne (Get-FileHash $notices).Hash) {
+    throw "${what}: the installed THIRD-PARTY.txt is not the tree's launcher-gui-rs/THIRD-PARTY.txt"
+  }
   $files = (@(Get-ChildItem -LiteralPath $dir -Force | ForEach-Object { $_.Name }) | Sort-Object) -join ', '
-  if ($files -ne 'FastRSC.exe, unins000.dat, unins000.exe') { throw "${what}: $dir holds $files, not FastRSC.exe and its uninstaller" }
+  if ($files -ne 'FastRSC.exe, THIRD-PARTY.txt, unins000.dat, unins000.exe') {
+    throw "${what}: $dir holds $files, not FastRSC.exe, its notices and its uninstaller"
+  }
 }
 
 # The entries in Installed apps named FastRSC.

@@ -216,6 +216,10 @@ pub fn copy_example(folder: &Path, entry: &str) -> Result<String, String> {
     Ok(name.to_string())
 }
 
+/// A folder's [`Apis`] as its sync and the engine's page share them: whoever changes a script and its version holds
+/// the lock across both, so neither is seen without the other.
+pub type SharedApis = std::sync::Arc<std::sync::Mutex<Apis>>;
+
 /// The bot API version each script of a folder is written for, by its path there (`.fastrsc/api.json`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Apis {

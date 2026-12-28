@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""notices [--check] [PROGRAM...]: the third-party notices of each program a release ships, from the workspace's
+Cargo.lock: fastrsc-cli (launcher-rs/THIRD-PARTY.txt), the launcher's window (launcher-gui-rs/THIRD-PARTY.txt) and
+fastrsc-bots (bot-lang-rs/engine/THIRD-PARTY.txt). Each program embeds its own file and prints it (`--licenses`), and
+the formats that hold more than the program ship it beside it as well (docs/release-chain.md, flag 16).
+
+A program's file names every crate of its dependency graph (`cargo tree -e normal`, with the features its build takes:
+tools/launcher/cli-build and gui-build) on each target its release builds for, but the workspace's own, with its
+version, its licence expression and the targets it is built for where that is not all of them; then each licence text
+once, with the crates it is theirs: the crate's own licence, copying, copyright and notice files, as crates.io has them,
+or, for a crate that ships none, the licence's standard text (tools/launcher/licenses/, SPDX license-list-data v3.27.0)
+with the crate's authors as its Cargo.toml names them; then the
+bundled files that are no crate (a font, a word list), with their licences. Sorted, with no path of this machine: the
+same Cargo.lock gives the same bytes.
+
+With no PROGRAM, all three. Writes each file; with --check writes nothing and exits 1 when a file differs from what
+Cargo.lock gives (BUILDING.md: regenerate after changing Cargo.lock). Needs cargo, and the network once to fetch the
+crates.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import textwrap
+
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+LICENSES = os.path.join(ROOT, "tools", "launcher", "licenses")
+
+# Each release target: its asset name (release-assets.txt) and its Rust target for the window and for the static
+# programs (cli-build, gui-build).
+TARGETS = [
+    ("linux-x64", "x86_64-unknown-linux-gnu", "x86_64-unknown-linux-musl"),
+    ("linux-arm64", "aarch64-unknown-linux-gnu", "aarch64-unknown-linux-musl"),
+    ("macos-arm64", "aarch64-apple-darwin", "aarch64-apple-darwin"),
+    ("macos-x64", "x86_64-apple-darwin", "x86_64-apple-darwin"),
+    ("windows-x64", "x86_64-pc-windows-msvc", "x86_64-pc-windows-msvc"),
+    ("windows-arm64", "aarch64-pc-windows-msvc", "aarch64-pc-windows-msvc"),
+]
+
+PROGRAMS = {
+    "fastrsc-cli": {
+        "out": "launcher-rs/THIRD-PARTY.txt",
+        "title": "fastrsc-cli",
+        "cargo": ["-p", "fastrsc-cli"],
+        "window": False,
+        "files": [],
+    },
+    "fastrsc-launcher": {
+        "out": "launcher-gui-rs/THIRD-PARTY.txt",
+        "title": "the FastRSC launcher (FastRSC, FastRSC.exe, FastRSC.app)",
+        "cargo": ["-p", "fastrsc-gui"],
+        "window": True,
+        "files": [
+            ("Noto Sans (NotoSans-Regular, -Medium, -SemiBold, -Bold .ttf)", "OFL-1.1",
+             "launcher-gui-rs/ui/fonts/OFL.txt"),
+        ],
+    },
+    "fastrsc-bots": {
+        "out": "bot-lang-rs/engine/THIRD-PARTY.txt",
+        "title": "fastrsc-bots",
+        "cargo": ["-p", "fastrsc-bot-engine", "--features", "selfhosted"],
+        "window": False,
+        "files": [
+            ("Plutonium's sleep words (data/Words.json)", "MIT", "clients/plutonium/LICENSE"),
+        ],
+    },
+}
+
+# A crate's own licence files: at its top, or in a LICENSES folder (REUSE's layout).
+LICENSE_FILE = re.compile(r"^(licen[cs]e|copying|copyright|notice|unlicense|ofl)([-._].*)?$", re.I)
+# What the workspace's own crates are licensed under; a path crate under any other licence is a third party's vendored
+# copy, which this does not handle.
+OURS = "AGPL-3.0-only"
+
+
+def cargo(*args):
+    r = subprocess.run([os.environ.get("CARGO", "cargo"), *args], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit("cargo " + " ".join(args) + " failed:\n" + r.stderr)
+    return r.stdout
+
+
+def version_key(v):
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"[.+-]", v)]
+
+
+def normalized(text):
+    lines = [l.rstrip() for l in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    while lines and not lines[0]:
+        lines.pop(0)
+    while lines and not lines[-1]:
+        lines.pop()
+    return "\n".join(lines).replace("\t", "    ")
+
+
+def read_text(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    try:
+        return normalized(data.decode("utf-8").lstrip("\ufeff"))
+    except UnicodeDecodeError:
+        return normalized(data.decode("latin-1"))
+
+
+def own_files(package):
+    """The crate's licence files: (name as the crate has it, its text), sorted by name."""
+    top = os.path.dirname(package["manifest_path"])
+    found = {}
+    for name in os.listdir(top):
+        p = os.path.join(top, name)
+        if os.path.isfile(p) and LICENSE_FILE.match(name):
+            found[name] = p
+        elif os.path.isdir(p) and name.lower() == "licenses":
+            for n in os.listdir(p):
+                if os.path.isfile(os.path.join(p, n)):
+                    found[name + "/" + n] = os.path.join(p, n)
+    if package.get("license_file"):
+        p = os.path.normpath(os.path.join(top, package["license_file"]))
+        rel = os.path.relpath(p, top).replace(os.sep, "/")
+        if not rel.startswith("../") and os.path.isfile(p):
+            found.setdefault(rel, p)
+    texts = []
+    for name in sorted(found, key=str.lower):
+        t = read_text(found[name])
+        if t:
+            texts.append((name, t))
+    return texts
+
+
+def spdx_ids(expression):
+    return sorted(set(re.findall(r"[A-Za-z0-9][A-Za-z0-9.+-]*", expression)) - {"AND", "OR", "WITH"})
+
+
+def standard_text(spdx):
+    p = os.path.join(LICENSES, spdx + ".txt")
+    if not os.path.isfile(p):
+        sys.exit(f"no standard text for {spdx}: add the SPDX list's text as {os.path.relpath(p, ROOT)}")
+    return read_text(p)
+
+
+def graph(program, target):
+    """The packages (name, version) of the program's graph on a Rust target."""
+    out = cargo("tree", "--locked", *program["cargo"], "-e", "normal", "--target", target, "--prefix", "none",
+                "--format", "{p}")
+    found = set()
+    for line in out.splitlines():
+        m = re.match(r"^(\S+) v(\S+)", line)
+        if m:
+            found.add((m.group(1), m.group(2)))
+    return found
+
+
+def where(assets):
+    """The targets a crate is built for, as release-assets.txt names them, by system where it is all of a system's."""
+    systems = {}
+    for a in (t[0] for t in TARGETS):
+        systems.setdefault(a.split("-")[0], []).append(a)
+    said = []
+    for system, of in systems.items():
+        if all(a in assets for a in of):
+            said.append(system)
+        else:
+            said += [a for a in of if a in assets]
+    return ", ".join(said)
+
+
+def notices(name, program, packages):
+    assets = {}
+    for asset, window_target, static_target in TARGETS:
+        for p in graph(program, window_target if program["window"] else static_target):
+            assets.setdefault(p, set()).add(asset)
+    crates = []
+    for key in sorted(assets, key=lambda k: (k[0].lower(), version_key(k[1]))):
+        package = packages[key]
+        if package["source"] is None:
+            if package.get("license") != OURS:
+                sys.exit(f"{key[0]} {key[1]} is a path crate under {package.get('license')}: not the workspace's own")
+            continue
+        if not package["source"].startswith("registry+"):
+            sys.exit(f"{key[0]} {key[1]} comes from {package['source']}, not crates.io")
+        licence = package.get("license")
+        if not licence:
+            sys.exit(f"{key[0]} {key[1]} names no licence expression")
+        crates.append((key, licence, assets[key]))
+    every = {t[0] for t in TARGETS}
+
+    texts = {}
+    order = []
+
+    def applies(text, who):
+        if text not in texts:
+            texts[text] = []
+            order.append(text)
+        if who not in texts[text]:
+            texts[text].append(who)
+
+    for key, licence, _ in crates:
+        package = packages[key]
+        who = f"{key[0]} {key[1]}"
+        own = own_files(package)
+        if own:
+            for _, t in own:
+                applies(t, who)
+        else:
+            authors = [re.sub(r"\s*<[^>]*>", "", a).strip() for a in package.get("authors") or []]
+            by = ", ".join(a for a in authors if a)
+            if not by:
+                by = "the authors of " + package["repository"] if package.get("repository") else "its authors"
+            for spdx in spdx_ids(licence):
+                applies(standard_text(spdx), f"{who} (copyright {by}; the standard text, as the crate has none)")
+    for title, spdx, path in program["files"]:
+        applies(read_text(os.path.join(ROOT, path)), title)
+
+    w = max(len(f"{k[0]} {k[1]}") for k, _, _ in crates)
+    out = [
+        f"Third-party notices of {program['title']}",
+        "",
+        "FastRSC is free software under the GNU Affero General Public License, version 3 (AGPL-3.0-only); its source",
+        "is at https://github.com/FastRSC/FastRSC. This program is built with the crates and files below, each under",
+        "its own licence, whose notices follow. A crate built only for some of the release's targets names them.",
+        "",
+        f"Crates ({len(crates)}, from crates.io)",
+        "",
+    ]
+    for (crate, version), licence, on in crates:
+        line = f"{crate} {version}".ljust(w) + "  " + licence
+        if on != every:
+            line += f"  [{where(on)}]"
+        out.append(line)
+    if program["files"]:
+        out += ["", "Files", ""]
+        for title, spdx, _ in program["files"]:
+            out.append(f"{title}  {spdx}")
+    out += ["", "Licence texts", ""]
+    for i, text in enumerate(order, 1):
+        out += [
+            "=" * 118,
+            *textwrap.wrap(f"{i}. For {', '.join(texts[text])}", 118, break_on_hyphens=False, break_long_words=False),
+            "=" * 118,
+            "",
+            text,
+            "",
+        ]
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+def main(argv):
+    check = "--check" in argv
+    names = [a for a in argv if a != "--check"] or list(PROGRAMS)
+    for n in names:
+        if n not in PROGRAMS:
+            sys.exit(f"unknown program {n}: one of {', '.join(PROGRAMS)}")
+    meta = json.loads(cargo("metadata", "--locked", "--all-features", "--format-version", "1"))
+    packages = {(p["name"], p["version"]): p for p in meta["packages"]}
+    stale = []
+    for n in names:
+        program = PROGRAMS[n]
+        text = notices(n, program, packages)
+        path = os.path.join(ROOT, program["out"])
+        if check:
+            try:
+                with open(path, encoding="utf-8", newline="") as f:
+                    if f.read() == text:
+                        continue
+            except FileNotFoundError:
+                pass
+            stale.append(program["out"])
+        else:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            print(f"{program['out']}: {len(text.encode())} bytes", file=sys.stderr)
+    if stale:
+        print("stale against Cargo.lock: " + ", ".join(stale) + "\nrun tools/launcher/notices and commit them",
+              file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

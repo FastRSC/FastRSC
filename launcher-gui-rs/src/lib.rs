@@ -151,11 +151,18 @@ mod login_launch {
     }
 }
 
+/// The window's third-party notices (THIRD-PARTY.txt), deflated by build.rs.
+pub const NOTICES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/THIRD-PARTY.txt.deflate"));
+
 /// The window's program: the options read, a second start sent to the first, the splash shown and the start begun.
 pub fn run() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args == ["--version"] {
         fastrsc_cli::say(&format!("FastRSC {}", fastrsc_cli::VERSION));
+        return;
+    }
+    if args == ["--licenses"] {
+        fastrsc_cli::notices::print(NOTICES);
         return;
     }
     if args == ["--login-item-check"] {

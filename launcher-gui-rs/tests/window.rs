@@ -366,15 +366,17 @@ fn the_window() {
     a.borrow_mut().apply(signed_in(7, &["Wren", "Alice", "Bob the Bot"], 0));
     assert_eq!(status(&a), " ");
 
-    // The settings: the token, each realm's port, Start at login, the version; a port refused, then saved. Start at
-    // login on an autostart entry of the test's own, never the system's.
+    // The settings: the token, each realm's port, Start at login, the version and Licences; a port refused, then saved.
+    // Start at login on an autostart entry of the test's own, never the system's.
     let entry = fastrsc_cli::login_item::FileEntry::Autostart(home.join("autostart/io.github.fastrsc.Launcher.desktop"));
     a.borrow_mut().login = fastrsc_gui::login::Item::File(entry.clone());
     app::settings_window(&a);
     let sw = a.borrow().settings_window.as_ref().unwrap().clone_strong();
     assert_eq!(
         tab_order(sw.window(), || sw.global::<Focus>().get_label().to_string()),
-        names(&["Machine token", "Copy", "Regenerate", "Radium port", "Kimchi port", "Start at login", "Save"])
+        names(&[
+            "Machine token", "Copy", "Regenerate", "Radium port", "Kimchi port", "Start at login", "Licences", "Save",
+        ])
     );
     assert!(!sw.get_start_at_login());
     find(&sw, "Start at login").invoke_accessible_default_action();
@@ -405,7 +407,9 @@ fn the_window() {
     assert!(sw.get_login_buttons());
     assert_eq!(
         tab_order(sw.window(), || sw.global::<Focus>().get_label().to_string()),
-        names(&["Machine token", "Copy", "Regenerate", "Radium port", "Kimchi port", "Turn on", "Turn off", "Save"])
+        names(&[
+            "Machine token", "Copy", "Regenerate", "Radium port", "Kimchi port", "Turn on", "Turn off", "Licences", "Save",
+        ])
     );
     assert_eq!(sw.get_login_note(), "");
     find(&sw, "Turn on").invoke_accessible_default_action();

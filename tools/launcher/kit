@@ -14,8 +14,8 @@ tar -cf - --exclude=bot-lang-rs/engine/src/bin/fastrsc-hosted --exclude=bot-lang
   tools/launcher tools/lab-env.sh tools/lab_env.py tools/rustup-init tools/toolbox/pins rust-toolchain.toml \
   tools/clients/sdl2 tools/clients/keys clients/rsc-c/Makefile clients/rsc-c/src \
   .cargo/config.toml \
-  launcher-rs/Cargo.toml launcher-rs/src launcher-rs/resources \
-  launcher-gui-rs/Cargo.toml launcher-gui-rs/build.rs launcher-gui-rs/src launcher-gui-rs/ui launcher-gui-rs/windows \
+  launcher-rs/Cargo.toml launcher-rs/build.rs launcher-rs/THIRD-PARTY.txt launcher-rs/src launcher-rs/resources \
+  launcher-gui-rs/Cargo.toml launcher-gui-rs/build.rs launcher-gui-rs/THIRD-PARTY.txt launcher-gui-rs/src launcher-gui-rs/ui launcher-gui-rs/windows \
   launcher-gui-rs/icons rust/rustfmt.toml \
   rust/java/Cargo.toml rust/java/src rust/addresses/Cargo.toml rust/addresses/src \
   rust/prelogin/Cargo.toml rust/prelogin/src rust/net/Cargo.toml rust/net/src \
@@ -24,7 +24,8 @@ tar -cf - --exclude=bot-lang-rs/engine/src/bin/fastrsc-hosted --exclude=bot-lang
   bot-lang-rs/Cargo.toml bot-lang-rs/build.rs bot-lang-rs/src bot-lang-rs/compile/Cargo.toml \
   bot-lang-rs/compile/build.rs bot-lang-rs/compile/src \
   bot-lang-rs/tests/equivalence.rs bot-lang-rs/tests/memory.rs bot-lang-rs/tests/text.rs bot-lang-rs/benches/tick.rs \
-  bot-lang-rs/benches/skip.rs bot-lang-rs/benches/nodes.rs bot-lang-rs/compile/tests/fuzz_seeds.rs bot-lang-rs/engine/Cargo.toml bot-lang-rs/engine/src \
+  bot-lang-rs/benches/skip.rs bot-lang-rs/benches/nodes.rs bot-lang-rs/compile/tests/fuzz_seeds.rs bot-lang-rs/engine/Cargo.toml bot-lang-rs/engine/build.rs \
+  bot-lang-rs/engine/THIRD-PARTY.txt bot-lang-rs/engine/src \
   bot-lang-rs/inputs/Cargo.toml bot-lang-rs/inputs/src bot-lang-rs/view/Cargo.toml bot-lang-rs/view/src \
   bot-lang-rs/walker/Cargo.toml bot-lang-rs/walker/src \
   web/frontend/src/lab/bots/lang web/frontend/src/lab/bots/gamedata/defs.ts web/frontend/src/lab/bots/scripts \

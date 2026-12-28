@@ -4,8 +4,8 @@
 Each REALM is `<name>:nav=<dir>,placement=<file>[,kimchi]`, as fastrsc-bots' --realm: its walker files in <dir> as a
 bake's api/nav/ has them, less the realm's name (walk, cut, edges, sites, lbl, paid), and its placement. The zip holds
 the module as walk.wasm, each realm's files in a folder of its name as the hosted engine's nav folder names them, and
-walker.json naming the realms; the same bytes for the same files. tools/release makes it from the deployment's bakes,
-bot-lang-rs's walkerZipTest from the realms' bake on the test data root.
+walker.json naming the realms; the same bytes for the same files. tools/release-walker makes it from the deployment's
+bakes, bot-lang-rs's walkerZipTest from the realms' bake on the test data root.
 """
 import json
 import os

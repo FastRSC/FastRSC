@@ -4,7 +4,15 @@
 //! it is gone), deleted with DELETE; folders made at `dirs/<path>`; moves at `rename` (`{from, to}`); and its changes at
 //! `events`, as server-sent events named `changed`. A file's revision is the first 20 hex digits of its SHA-256. The
 //! folder's own files (`.fastrsc/`), every hidden one and `node_modules` are none of the page's.
+//!
+//! Its scripts' bot API versions (`fastrsc_cli::lab::Apis`, shared with the folder's sync) at `apis`: `{"api",
+//! "earlier": {path: version}}`, this engine's version and each file of an earlier one; and Update file at `update`
+//! (`{path}`, docs/self-hosted-bots.md §6.3): the file as it was kept at `.fastrsc/originals/<path>`, then rewritten by
+//! the migrations from its version to this engine's and recorded at it, all under the versions' lock; 422 with why
+//! where a migration cannot rewrite it.
 
+use bot_lang_compile::migrate::{API_VERSION, migrate};
+use fastrsc_cli::lab::SharedApis;
 use sha2::Digest;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -75,11 +83,19 @@ pub struct ScriptsFolder {
     changes: Mutex<()>,
     /// Bumped at each change seen in the folder.
     changed: watch::Sender<u64>,
+    /// Its scripts' bot API versions, where something keeps them.
+    apis: Option<SharedApis>,
 }
 
 impl ScriptsFolder {
     pub fn new(dir: &Path) -> ScriptsFolder {
-        ScriptsFolder { dir: dir.to_path_buf(), changes: Mutex::new(()), changed: watch::channel(0).0 }
+        ScriptsFolder { dir: dir.to_path_buf(), changes: Mutex::new(()), changed: watch::channel(0).0, apis: None }
+    }
+
+    /// With its scripts' bot API versions kept in `apis`.
+    pub fn with_apis(mut self, apis: SharedApis) -> ScriptsFolder {
+        self.apis = Some(apis);
+        self
     }
 
     pub fn dir(&self) -> &Path {
@@ -193,6 +209,10 @@ impl ScriptsFolder {
             "events" => text(405, "GET."),
             "rename" if method == "POST" => self.rename(body),
             "rename" => text(405, "POST."),
+            "apis" if method == "GET" => self.apis(),
+            "apis" => text(405, "GET."),
+            "update" if method == "POST" => self.update(body),
+            "update" => text(405, "POST."),
             _ => {
                 if let Some(path) = route.strip_prefix("files/") {
                     self.file(method, path, header("if-match"), header("if-none-match"), body)
@@ -297,6 +317,67 @@ impl ScriptsFolder {
         }
     }
 
+    fn apis(&self) -> Answer {
+        let earlier: serde_json::Map<String, serde_json::Value> = match &self.apis {
+            Some(a) => a
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .of
+                .iter()
+                .filter(|(p, v)| **v < API_VERSION && is_file(p))
+                .map(|(p, v)| (p.clone(), (*v).into()))
+                .collect(),
+            None => serde_json::Map::new(),
+        };
+        let json = serde_json::json!({"api": API_VERSION, "earlier": earlier}).to_string();
+        Answer {
+            status: 200,
+            headers: vec![
+                ("content-type".into(), "application/json".into()),
+                ("cache-control".into(), "no-store".into()),
+            ],
+            body: json.into_bytes(),
+        }
+    }
+
+    fn update(&self, body: &[u8]) -> Answer {
+        let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
+        let Some(path) = v["path"].as_str().filter(|p| is_file(p)) else {
+            return text(400, "A file's path.");
+        };
+        let Some(apis) = &self.apis else { return text(503, "No versions kept.") };
+        let mut apis = apis.lock().unwrap_or_else(|e| e.into_inner());
+        let _one = self.changes.lock().unwrap_or_else(|e| e.into_inner());
+        let from = apis.of.get(path).copied().unwrap_or(API_VERSION);
+        if from >= API_VERSION {
+            return text(409, &format!("{path} is of this bot API."));
+        }
+        let at = self.at(path);
+        let Ok(was) = std::fs::read_to_string(&at) else { return text(404, &format!("No file {path}.")) };
+        let m = match migrate(&was, from) {
+            Ok(m) => m,
+            Err(stuck) => return text(422, &stuck.message),
+        };
+        let kept =
+            path.split('/').fold(self.dir.join(fastrsc_cli::lab::ENGINE_DIR).join("originals"), |p, s| p.join(s));
+        let keep = kept.parent().map_or(Ok(()), std::fs::create_dir_all).map_err(|e| e.to_string());
+        if let Err(e) = keep.and_then(|()| fastrsc_cli::lab::write_atomic(&kept, was.as_bytes())) {
+            return text(500, &e);
+        }
+        if let Err(e) = fastrsc_cli::files::replace(&at, m.text.as_bytes(), ".fastrsc-", false) {
+            return text(500, &e.to_string());
+        }
+        apis.of.insert(path.to_string(), API_VERSION);
+        if let Err(e) = apis.save(&self.dir) {
+            return text(500, &e);
+        }
+        Answer {
+            status: 200,
+            headers: vec![("etag".into(), format!("\"{}\"", rev_of(m.text.as_bytes())))],
+            body: Vec::new(),
+        }
+    }
+
     fn rename(&self, body: &[u8]) -> Answer {
         let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
         let (Some(from), Some(to)) = (v["from"].as_str(), v["to"].as_str()) else {
@@ -362,6 +443,48 @@ mod tests {
         );
         assert_eq!(f.answer("GET", "files/.fastrsc/bots.json", &[], b"").unwrap().status, 404);
         assert_eq!(f.answer("GET", "files/../secret.ts", &[], b"").unwrap().status, 404);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn update_file_rewrites_a_script_of_an_earlier_bot_api_and_records_it_at_this_engines() {
+        let (f, dir) = folder("update");
+        let old = "export function onTick(): Action {\n    const w = bot.wallAt(1, 2);\n    return idle();\n}\n";
+        let stuck = "const f = bot.wallAt;\n";
+        std::fs::write(dir.join("old.ts"), old).unwrap();
+        std::fs::write(dir.join("stuck.ts"), stuck).unwrap();
+        let mut apis = fastrsc_cli::lab::Apis::default();
+        apis.of.insert("old.ts".into(), 0);
+        apis.of.insert("stuck.ts".into(), 0);
+        apis.of.insert("woodcutter.ts".into(), API_VERSION);
+        let apis = std::sync::Arc::new(std::sync::Mutex::new(apis));
+        let f = f.with_apis(apis.clone());
+        let listed = |f: &ScriptsFolder| -> serde_json::Value {
+            serde_json::from_slice(&f.answer("GET", "apis", &[], b"").unwrap().body).unwrap()
+        };
+        assert_eq!(listed(&f), serde_json::json!({"api": API_VERSION, "earlier": {"old.ts": 0, "stuck.ts": 0}}));
+
+        let done = f.answer("POST", "update", &[], br#"{"path":"old.ts"}"#).unwrap();
+        let now = std::fs::read_to_string(dir.join("old.ts")).unwrap();
+        assert_eq!((done.status, etag(&done)), (200, rev_of(now.as_bytes())));
+        assert_eq!(now, migrate(old, 0).unwrap().text);
+        assert!(now.contains("bot.wallsAt(1, 2)[0]"), "{now}");
+        assert_eq!(apis.lock().unwrap().of["old.ts"], API_VERSION);
+        assert_eq!(fastrsc_cli::lab::Apis::load(&dir).of["old.ts"], API_VERSION, "saved");
+        assert_eq!(
+            std::fs::read_to_string(dir.join(".fastrsc/originals/old.ts")).unwrap(),
+            old,
+            "the earlier text kept"
+        );
+        assert_eq!(listed(&f), serde_json::json!({"api": API_VERSION, "earlier": {"stuck.ts": 0}}));
+
+        let refused = f.answer("POST", "update", &[], br#"{"path":"stuck.ts"}"#).unwrap();
+        assert_eq!((refused.status, refused.body.as_slice()), (422, &b"bot.wallAt not called"[..]));
+        assert_eq!(std::fs::read_to_string(dir.join("stuck.ts")).unwrap(), stuck, "left as it is");
+        assert!(!dir.join(".fastrsc/originals/stuck.ts").exists());
+        assert_eq!(apis.lock().unwrap().of["stuck.ts"], 0);
+        assert_eq!(f.answer("POST", "update", &[], br#"{"path":"woodcutter.ts"}"#).unwrap().status, 409);
+        assert_eq!(f.answer("POST", "update", &[], br#"{"path":"../x.ts"}"#).unwrap().status, 400);
         let _ = std::fs::remove_dir_all(dir);
     }
 

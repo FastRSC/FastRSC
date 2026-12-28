@@ -67,6 +67,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 "$inno/ISCC.exe" -Q "-DVersion=$version" "-DApp=$(win "$(cd "$app" && pwd)")" \
   "-DIcon=$(win "$here/icons/FastRSC.ico")" "-DImages=$(win "$(cd "$here/../../launcher-gui-rs/icons" && pwd)")" \
+  "-DNotices=$(win "$(cd "$here/../../launcher-gui-rs" && pwd)/THIRD-PARTY.txt")" \
   "-O$(win "$work")" -FFastRSC "$(win "$here/windows-installer.iss")"
 cp "$work/FastRSC.exe" "$out"
 echo "windows-installer: $out, FastRSC $version"

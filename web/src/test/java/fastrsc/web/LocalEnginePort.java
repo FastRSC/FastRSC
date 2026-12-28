@@ -41,6 +41,8 @@ final class LocalEnginePort implements AutoCloseable {
     private final String secret;
     /** The answers by {@code "<method> <path>"}: their JSON. */
     final Map<String, String> answers = new ConcurrentHashMap<>();
+    /** The status of an answer of {@link #answers} other than 200, by its key. */
+    final Map<String, Integer> statuses = new ConcurrentHashMap<>();
     /** Each call: {@code "<method> <path> <body>"}. */
     final List<String> calls = new CopyOnWriteArrayList<>();
     /** Each call refused for want of the secret: {@code "<method> <path>"}. */
@@ -133,7 +135,8 @@ final class LocalEnginePort implements AutoCloseable {
                     out.write(json.getBytes(StandardCharsets.UTF_8));
                     out.flush();
                 } else {
-                    answer(out, 200, "application/json", json.getBytes(StandardCharsets.UTF_8));
+                    answer(out, statuses.getOrDefault(method + " " + path, 200), "application/json",
+                            json.getBytes(StandardCharsets.UTF_8));
                 }
             }
         } catch (IOException e) {

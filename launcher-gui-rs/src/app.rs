@@ -838,7 +838,8 @@ fn start_at_login_set(app: &Shared, w: &slint::Weak<SettingsWindow>, wanted: boo
     show_start_at_login(&a, &w, crate::login::outcome(wanted, &r, now));
 }
 
-/// The settings: the machine token with Copy and Regenerate, each realm's port, Start at login, the launcher's version.
+/// The settings: the machine token with Copy and Regenerate, each realm's port, Start at login, the launcher's version
+/// and Licences.
 pub fn settings_window(app: &Shared) {
     if let Some(w) = &app.borrow().settings_window {
         if w.window().is_visible() {
@@ -862,6 +863,11 @@ pub fn settings_window(app: &Shared) {
         show_start_at_login(&a, &w, (String::new(), false));
     }
     w.on_open_login_items(|| crate::login::mac::open_login_items());
+    let weak = Rc::downgrade(app);
+    w.on_licences(move || crate::guard(|| {
+        let Some(app) = weak.upgrade() else { return };
+        licences(&app.borrow().places.data);
+    }));
     let weak = Rc::downgrade(app);
     let ww = w.as_weak();
     w.on_start_at_login_toggled(move |on| crate::guard(|| {
@@ -945,6 +951,27 @@ pub fn settings_window(app: &Shared) {
     crate::window::centre_on(w.window(), app.borrow().main.window());
     crate::window::icons(w.window());
     app.borrow_mut().settings_window = Some(w);
+}
+
+/// The window's third-party notices written to the data folder's THIRD-PARTY.txt and opened there, off the window's
+/// thread; the status line says where when nothing opens it.
+fn licences(data: &std::path::Path) {
+    let file = data.join("THIRD-PARTY.txt");
+    crate::work(move || {
+        let text = fastrsc_cli::notices::text(crate::NOTICES);
+        let written = std::fs::create_dir_all(file.parent().expect("a folder"))
+            .and_then(|_| std::fs::write(&file, text))
+            .map_err(|e| fastrsc_cli::files::message(&e, &file));
+        match written {
+            Ok(()) => {
+                let said = format!("Open {} to read the licences.", file.display());
+                crate::open::open_later(file.to_string_lossy().into_owned(), move || {
+                    crate::ui(move |app| app.borrow_mut().say(&said))
+                });
+            }
+            Err(m) => crate::ui(move |app| app.borrow_mut().fail(&format!("The licences could not be written: {}", m))),
+        }
+    });
 }
 
 /// This launcher started again, its ports let go first so the new one binds them, and this one ended; its start

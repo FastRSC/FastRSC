@@ -130,7 +130,10 @@ struct Cursor {
 enum Entry {
     Message(Message),
     /// Messages after `through` were pruned before the feed read them: a reader behind starts over from the snapshot.
-    Resync { snapshot: Snapshot, through: i64 },
+    Resync {
+        snapshot: Snapshot,
+        through: i64,
+    },
 }
 
 /// What a read needs of a fetch.
@@ -144,7 +147,13 @@ enum Need {
 
 impl Feed {
     fn new(db: Database, doorbell: Arc<Doorbell>) -> Feed {
-        Feed { db, doorbell, state: Mutex::new(FeedState::default()), fetched: Condvar::new(), fetches: AtomicI64::new(0) }
+        Feed {
+            db,
+            doorbell,
+            state: Mutex::new(FeedState::default()),
+            fetched: Condvar::new(),
+            fetches: AtomicI64::new(0),
+        }
     }
 
     /// A new live reader's snapshot and number, taken with no fetch under way, so every fetch after it starts at or
@@ -683,7 +692,10 @@ pub fn prune(c: &mut Conn, keep: Duration) -> Result<u64, SqlError> {
             )?;
         }
     }
-    c.update("DELETE FROM bus_socials s USING accounts a WHERE a.id = s.account_id AND a.socials_version >= s.id", &[])?;
+    c.update(
+        "DELETE FROM bus_socials s USING accounts a WHERE a.id = s.account_id AND a.socials_version >= s.id",
+        &[],
+    )?;
     Ok(pruned)
 }
 

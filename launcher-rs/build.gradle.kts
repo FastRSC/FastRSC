@@ -64,13 +64,27 @@ val cargoTest by tasks.registering(Exec::class) {
     dependsOn(rustToolchain)
     workingDir = projectDir
     commandLine("cargo", "test", "--locked")
-    // The crate as a whole (its fuzz targets' sources and seeds among it, which tests/fuzz_seeds.rs reads), and the
-    // release catalog the release tool's tests read.
+    // The crate as a whole (its fuzz targets' sources and seeds among it, which tests/fuzz_seeds.rs reads), the
+    // release catalog the release tool's tests read, and tools/launcher/local-release with the asset list it reads
+    // (tests/local_release.rs).
     inputs.files(fileTree(".") { exclude("build/**", "target/**", "fuzz/target/**", "fuzz/corpus/**", "fuzz/artifacts/**") })
         .withPropertyName("crate").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootProject.file("tools/launcher/release-catalog.json")).withPropertyName("releaseCatalog")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(rootProject.file("tools/launcher/local-release"), rootProject.file(".github/release-assets.txt"))
+        .withPropertyName("localRelease").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(sharedSources).withPropertyName("sharedCrates").withPathSensitivity(PathSensitivity.RELATIVE)
+    // tests/notices.rs: every released program's third-party notices regenerated from the workspace's manifests and
+    // bundled files (tools/launcher/notices) and held to the committed ones.
+    inputs.files(
+        rootProject.files(
+            "tools/launcher/notices", "tools/launcher/licenses", "launcher-gui-rs/THIRD-PARTY.txt",
+            "bot-lang-rs/engine/THIRD-PARTY.txt", "launcher-gui-rs/ui/fonts/OFL.txt", "clients/plutonium/LICENSE",
+        ),
+        rootProject.fileTree("launcher-gui-rs") { include("Cargo.toml") },
+        rootProject.fileTree("bot-lang-rs") { include("Cargo.toml", "*/Cargo.toml") },
+        rootProject.fileTree("rust") { include("*/Cargo.toml", "vendor/*/Cargo.toml") },
+    ).withPropertyName("notices").withPathSensitivity(PathSensitivity.RELATIVE)
     fastrsc.gradle.Cargo.workspace(this)
     fastrsc.gradle.Cargo.cachedTest(this)
 }
@@ -85,7 +99,8 @@ val cargoBuild by tasks.registering(Exec::class) {
     dependsOn(rustToolchain)
     workingDir = projectDir
     commandLine("cargo", "build", "--locked")
-    inputs.files(fileTree("src"), "Cargo.toml").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree("src"), "Cargo.toml", "build.rs", "THIRD-PARTY.txt")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(sharedSources).withPropertyName("sharedCrates").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree("resources"))
         .withPathSensitivity(PathSensitivity.RELATIVE)

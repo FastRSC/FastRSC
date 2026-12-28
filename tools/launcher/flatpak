@@ -35,6 +35,8 @@ flatpak build-init "$build" "$APP" "$RUNTIME" "$RUNTIME" "$BRANCH"
 mkdir -p "$build/files/share/applications" "$build/files/share/metainfo"
 # The bundle's one command, the window.
 install -Dm755 "$window" "$build/files/bin/fastrsc-launcher"
+# Its third-party notices (tools/launcher/notices), where Flatpak keeps an app's licences.
+install -Dm644 "$ROOT/launcher-gui-rs/THIRD-PARTY.txt" "$build/files/share/licenses/$APP/THIRD-PARTY.txt"
 # StartupWMClass is the window's X11 class, and Wayland's app id the same name (launcher-gui-rs/src/window.rs), so a
 # desktop shows the window under this entry's icon.
 cat >"$build/files/share/applications/$APP.desktop" <<EOF

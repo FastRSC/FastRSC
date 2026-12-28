@@ -25,7 +25,9 @@ export function takeSecret(): string | null {
 
 /** Whether a path of the page's origin is a call, which carries the secret, rather than one of the page's files. */
 export const isCall = (path: string): boolean =>
-    path === "/api" || path.startsWith("/api/") || ["/bots", "/bots/run", "/bots/stop", "/engine/stop"].includes(path);
+    path === "/api" ||
+    path.startsWith("/api/") ||
+    ["/bots", "/bots/run", "/bots/stop", "/scripts/copy", "/engine/stop"].includes(path);
 
 /** `fetch` with `secret` as the bearer of each call of the page's own origin. */
 export function sendingSecret(plain: typeof fetch, secret: string, origin: string): typeof fetch {

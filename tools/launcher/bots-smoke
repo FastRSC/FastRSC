@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # bots-smoke <fastrsc-bots>: the bot engine (tools/launcher/cli-build --bots) runs on this system: with no command it
-# exits 1 with its usage on standard error. Linux, macOS, and Windows' Git Bash.
+# exits 1 with its usage on standard error, and `--licenses` prints the tree's bot-lang-rs/engine/THIRD-PARTY.txt. Linux,
+# macOS, and Windows' Git Bash.
 set -euo pipefail
-[[ $# == 1 ]] || { sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[[ $# == 1 ]] || { sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 bots=$1
 fail() { echo "bots-smoke: $bots: $*" >&2; exit 1; }
 
@@ -11,4 +12,6 @@ err=$("$bots" 2>&1 >/dev/null) || rc=$?
 [[ $rc == 1 ]] || fail "no command exited $rc, not 1"
 # Windows' programs end lines with CR LF.
 grep -q '^usage: fastrsc-bots run ' <<<"${err//$'\r'/}" || fail "no command printed '$err', not the usage"
-echo "bots-smoke: $bots: no command's usage with exit 1"
+"$bots" --licenses | cmp -s - "$(dirname "$0")/../../bot-lang-rs/engine/THIRD-PARTY.txt" ||
+  fail "--licenses printed other than bot-lang-rs/engine/THIRD-PARTY.txt"
+echo "bots-smoke: $bots: no command's usage with exit 1, and the notices"

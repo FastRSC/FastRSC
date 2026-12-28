@@ -21,7 +21,7 @@ val cargoTest by tasks.registering(Exec::class) {
     // The crate as a whole, launcher-rs's, whose library it builds on, and the headless fastrsc-cli its tests run.
     inputs.files(fileTree(".") { exclude("build/**", "target/**") }).withPropertyName("crate")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(rootProject.fileTree("launcher-rs") { include("src/**", "resources/**", "Cargo.toml") })
+    inputs.files(rootProject.fileTree("launcher-rs") { include("src/**", "resources/**", "Cargo.toml", "build.rs", "THIRD-PARTY.txt") })
         .withPropertyName("cliCrate").withPathSensitivity(PathSensitivity.RELATIVE)
     // And the game server's crates launcher-rs builds on (rust/).
     inputs.files(rootProject.fileTree("rust") {

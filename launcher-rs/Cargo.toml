@@ -34,7 +34,7 @@ zstd = { version = "0.13", default-features = false }
 ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
 sha2 = "0.10"
 base64 = "0.22"
-# fastrsc-release's alone: a jar's manifest inflated.
+# fastrsc-release's: a jar's manifest inflated; and the third-party notices built in (src/notices.rs).
 miniz_oxide = "0.8"
 # A release's program out of its archive (package::program_in_place); zips read by our own reader (src/zip.rs):
 # inflate and CRC-32 alone.
@@ -47,3 +47,7 @@ libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading", "Win32_UI_Shell", "Win32_System_Com", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_Time", "Win32_System_Console", "Win32_System_Diagnostics_ToolHelp"] }
+
+# THIRD-PARTY.txt deflated (build.rs).
+[build-dependencies]
+miniz_oxide = "0.8"

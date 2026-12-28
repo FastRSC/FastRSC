@@ -86,6 +86,8 @@ export const FileTree = memo(function FileTree(props: {
     sync?: SyncState | null;
     /** Where the files are kept, said in place of the sync's state: a folder on disk the page's server reads. */
     kept?: string;
+    /** Whose a conflict's copy is: the page's own, or the account's. */
+    copyIs?: string;
     /** A sync conflict's note put away, by its copy. */
     onDismiss?: (copy: string) => void;
     error: string | null;
@@ -471,19 +473,21 @@ export const FileTree = memo(function FileTree(props: {
             {props.sync?.conflicts.map((c) => (
                 <div key={c.copy} className="bl-tree-note" role="alert">
                     <span>
-                        {nameOf(c.path)} changed elsewhere: yours is{" "}
+                        {nameOf(c.path)} changed elsewhere: {props.copyIs ?? "yours"} is{" "}
                         <button type="button" className="bl-tree-link" onClick={() => props.onOpen(c.copy)}>
                             {nameOf(c.copy)}
                         </button>
                     </span>
-                    <button
-                        type="button"
-                        className="bl-tree-x"
-                        aria-label="Dismiss"
-                        onClick={() => props.onDismiss?.(c.copy)}
-                    >
-                        <Icon name="x" />
-                    </button>
+                    {props.onDismiss && (
+                        <button
+                            type="button"
+                            className="bl-tree-x"
+                            aria-label="Dismiss"
+                            onClick={() => props.onDismiss?.(c.copy)}
+                        >
+                            <Icon name="x" />
+                        </button>
+                    )}
                 </div>
             ))}
             {(failed ?? props.error) != null && (

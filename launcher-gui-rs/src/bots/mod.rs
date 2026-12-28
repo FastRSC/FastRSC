@@ -366,10 +366,11 @@ pub fn install(cx: &Context, release: &Release, events: Events) -> Result<Instal
     })
 }
 
-/// The command that runs the engine on `folder` for `site`.
-pub fn command(i: &Installed, site: &str, folder: &Path) -> Vec<String> {
+/// The command that runs the engine on `folder` for `site`; with the window's `--home`, the engine's too, so that it
+/// signs in and records itself where the window does.
+pub fn command(i: &Installed, site: &str, folder: &Path, home: Option<&Path>) -> Vec<String> {
     let p = |p: &Path| p.display().to_string();
-    vec![
+    let mut cmd = vec![
         p(&i.program),
         "run".into(),
         "--site".into(),
@@ -380,7 +381,11 @@ pub fn command(i: &Installed, site: &str, folder: &Path) -> Vec<String> {
         p(&i.walker),
         "--walker-sha256".into(),
         i.walker_sha256.clone(),
-    ]
+    ];
+    if let Some(h) = home {
+        cmd.extend(["--home".into(), p(h)]);
+    }
+    cmd
 }
 
 /// The engine's log in the launcher's.

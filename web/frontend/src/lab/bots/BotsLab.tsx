@@ -1,4 +1,14 @@
-import {memo, type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore} from "react";
+import {
+    type ComponentType,
+    memo,
+    type ReactNode,
+    useEffect,
+    useEffectEvent,
+    useMemo,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from "react";
 import {
     fetchFloorComponents,
     type SharedCamera,
@@ -234,6 +244,17 @@ function typeErrorsOf(check: TypeCheck | null, path: string | null): FileError[]
 }
 
 /**
+ * The engine's page's part in its lab: its top bar; its bot action; the folder's sync with the account, null while off;
+ * and what it says of the file shown (`path`), `before` saving the edits in hand and `after` reading the folder again.
+ */
+export interface LocalLab {
+    bar: ReactNode;
+    does: BotAct;
+    sync: SyncState | null;
+    Notice: ComponentType<{path: string | null; before: () => Promise<void>; after: () => Promise<void>}>;
+}
+
+/**
  * The lab: the files of `folder`, a tree of them beside the editor, a script of them running a bot in the real world of
  * a realm of `roots`, each the root its bake is at, in a worker of its own. A run is in the realm picked, the first the
  * lab has to start. `upgrade` is what the page rewrote of the folder for the current bot API as it loaded. `local` the
@@ -252,7 +273,7 @@ export function BotsLab({
     upgrade?: UpgradeNoticeOf | null;
     /** The signed-in user's files, which `folder` holds: their sync with the account. Null signed out. */
     account?: AccountFiles | null;
-    local?: {bar: ReactNode; does: BotAct} | null;
+    local?: LocalLab | null;
 }) {
     const realms = REALMS.filter((r) => roots[r] !== undefined);
     const alone = local !== null;
@@ -1219,8 +1240,9 @@ export function BotsLab({
                         builtIns={BUILT_INS}
                         library={LIBRARY_TAB}
                         conflicts={conflicts}
-                        sync={account ? sync : null}
-                        kept={alone ? "On disk" : undefined}
+                        sync={account ? sync : (local?.sync ?? null)}
+                        kept={local?.sync === null ? "On disk" : undefined}
+                        copyIs={local ? "the account's" : undefined}
                         onDismiss={account ? (copy) => account.dismiss(copy) : undefined}
                         error={ws?.error ?? null}
                         onOpen={stableOpenTab}
@@ -1266,6 +1288,13 @@ export function BotsLab({
                         {upgrade && (
                             <UpgradeNotice
                                 notice={upgrade}
+                                before={() => wsRef.current?.flush() ?? Promise.resolve()}
+                                after={() => wsRef.current?.refresh() ?? Promise.resolve()}
+                            />
+                        )}
+                        {local && (
+                            <local.Notice
+                                path={active}
                                 before={() => wsRef.current?.flush() ?? Promise.resolve()}
                                 after={() => wsRef.current?.refresh() ?? Promise.resolve()}
                             />

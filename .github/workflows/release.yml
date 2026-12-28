@@ -386,6 +386,8 @@ jobs:
           tools/launcher/bots-smoke "cli/fastrsc-bots-$SYSTEM$exe"
           out=$("gui/fastrsc-gui-$SYSTEM$exe" --version | tr -d '\r')
           [ "$out" = "FastRSC $VERSION" ] || { echo "gui/fastrsc-gui-$SYSTEM$exe --version printed '$out'" >&2; exit 1; }
+          "gui/fastrsc-gui-$SYSTEM$exe" --licenses | cmp -s - launcher-gui-rs/THIRD-PARTY.txt ||
+            { echo "gui/fastrsc-gui-$SYSTEM$exe --licenses printed other than launcher-gui-rs/THIRD-PARTY.txt" >&2; exit 1; }
       - name: Launcher installer
         if: matrix.system == 'windows-x64'
         env:
@@ -487,6 +489,8 @@ jobs:
             tools/launcher/bots-smoke "cli/fastrsc-bots-$t"
             out=$("gui/fastrsc-gui-$t" --version)
             [ "$out" = "FastRSC $VERSION" ] || { echo "gui/fastrsc-gui-$t --version printed '$out'" >&2; exit 1; }
+            "gui/fastrsc-gui-$t" --licenses | cmp -s - launcher-gui-rs/THIRD-PARTY.txt ||
+              { echo "gui/fastrsc-gui-$t --licenses printed other than launcher-gui-rs/THIRD-PARTY.txt" >&2; exit 1; }
           done
       # rsc-c (:clients:rsc-c:dist): both macOS clients, SDL2 linked in, built universal from its release's source
       # (tools/clients/sdl2, by its pinned SHA-256).

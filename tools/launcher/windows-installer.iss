@@ -4,7 +4,9 @@
 ; question, only a small window with the logo and the install's bar, then FastRSC started and the installer gone. A
 ; running FastRSC is ended before any file is replaced. Its AppId is the launcher's for good, so each release's installer
 ; upgrades the install before it. The uninstall turns Start at login off.
-; Defines: Version (x.y.z), App (the folder of FastRSC.exe), Icon (FastRSC.ico), Images (the window's icon PNGs).
+; Beside FastRSC.exe, its third-party notices, THIRD-PARTY.txt (tools/launcher/notices).
+; Defines: Version (x.y.z), App (the folder of FastRSC.exe), Icon (FastRSC.ico), Images (the window's icon PNGs),
+; Notices (launcher-gui-rs/THIRD-PARTY.txt).
 
 [Setup]
 AppId={{C97142F6-3224-488E-8A94-8D182E085B05}
@@ -40,6 +42,7 @@ SolidCompression=yes
 
 [Files]
 Source: "{#App}\FastRSC.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Notices}"; DestDir: "{app}"; DestName: "THIRD-PARTY.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\FastRSC\FastRSC"; Filename: "{app}\FastRSC.exe"; WorkingDir: "{app}"

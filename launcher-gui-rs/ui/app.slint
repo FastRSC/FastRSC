@@ -1183,7 +1183,8 @@ export component MainWindow inherits Window {
     }
 }
 
-// The settings: the machine token, each realm's port, Start at login, and the launcher's version, small, beside Save.
+// The settings: the machine token, each realm's port, Start at login, and the launcher's version and its third-party
+// licences, small, beside Save.
 // Rows, not a grid: Tab goes through a grid's repeated rows out of order. Start at login takes effect at once: a box
 // showing what the system has, or, where the system cannot say, Turn on and Turn off.
 export component SettingsWindow inherits Window {
@@ -1201,6 +1202,7 @@ export component SettingsWindow inherits Window {
     callback save([PortRow]);
     callback start-at-login-toggled(bool);
     callback open-login-items();
+    callback licences();
     title: "Settings";
     icon: @image-url("../icons/icon-256.png");
     background: Theme.surface;
@@ -1334,11 +1336,23 @@ export component SettingsWindow inherits Window {
                 }
             }
             HorizontalLayout {
+                spacing: 10px;
                 Text {
                     text: root.version;
                     color: Theme.text-3;
                     font-size: Theme.fs-body - 2px;
                     vertical-alignment: bottom;
+                }
+
+                VerticalLayout {
+                    alignment: end;
+                    Link {
+                        text: "Licences";
+                        font-size: Theme.fs-body - 2px;
+                        clicked => {
+                            root.licences();
+                        }
+                    }
                 }
 
                 Rectangle {

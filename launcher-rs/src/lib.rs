@@ -15,6 +15,7 @@ pub mod jstr;
 pub mod lab;
 pub mod label;
 pub mod login_item;
+pub mod notices;
 pub mod package;
 pub mod places;
 pub mod platform;

@@ -880,6 +880,8 @@ jobs:
           sudo apt-get install -y -q xvfb libxkbcommon-x11-0 > /dev/null
           for v in "$VERSION" "$NEXT"; do
             VERSION=$v tools/launcher/gui-build "b-$v" linux-x64 > "gui-build-$v.log" 2>&1 || { tail -20 "gui-build-$v.log" >&2; exit 1; }
+            "b-$v/fastrsc-gui-linux-x64" --licenses | cmp -s - launcher-gui-rs/THIRD-PARTY.txt ||
+              { echo "the window $v's --licenses is not launcher-gui-rs/THIRD-PARTY.txt" >&2; exit 1; }
             NO_RUNTIME=1 NATIVE_GUI="b-$v" VERSION=$v OUT="p-$v" tools/launcher/package linux-x64
           done
           mkdir old
@@ -961,6 +963,8 @@ jobs:
             tools/launcher/package bots linux-x64 linux-arm64
           unzip -l "$RUNNER_TEMP/bots-out/fastrsc-bots-linux-x64.zip" | grep -q ' page/index.html$' ||
             { echo "fastrsc-bots' zip has no page/index.html" >&2; exit 1; }
+          unzip -p "$RUNNER_TEMP/bots-out/fastrsc-bots-linux-x64.zip" THIRD-PARTY.txt | cmp -s - bot-lang-rs/engine/THIRD-PARTY.txt ||
+            { echo "fastrsc-bots' zip has no bot-lang-rs/engine/THIRD-PARTY.txt" >&2; exit 1; }
 
   # release.yml's java job, with its toolchains: the clients' builds (OpenRSC's desktop and browser clients, APOS, IdleRSC
   # on the toolbox's Temurin 21, Plutonium), every dependency checked against the builds' verification metadata. Then
@@ -1135,6 +1139,8 @@ jobs:
             VERSION=$v tools/launcher/gui-build "b-$v" windows-x64 > "gui-build-$v.log" 2>&1 || { tail -20 "gui-build-$v.log" >&2; exit 1; }
             out=$("b-$v/fastrsc-gui-windows-x64.exe" --version | tr -d '\r')
             [ "$out" = "FastRSC $v" ] || { echo "the window $v says '$out'" >&2; exit 1; }
+            "b-$v/fastrsc-gui-windows-x64.exe" --licenses | cmp -s - launcher-gui-rs/THIRD-PARTY.txt ||
+              { echo "the window $v's --licenses is not launcher-gui-rs/THIRD-PARTY.txt" >&2; exit 1; }
             mkdir -p "app-$v"
             cp "b-$v/fastrsc-gui-windows-x64.exe" "app-$v/FastRSC.exe"
           done
@@ -1282,6 +1288,10 @@ jobs:
             out=$("b-$v/fastrsc-gui-macos-arm64" --version)
             [ "$out" = "FastRSC $v" ] || { echo "the window $v says '$out'" >&2; exit 1; }
             NATIVE_GUI="b-$v" VERSION=$v OUT="p-$v" tools/launcher/package macos-arm64
+            "b-$v/fastrsc-gui-macos-arm64" --licenses | cmp -s - launcher-gui-rs/THIRD-PARTY.txt ||
+              { echo "the window $v's --licenses is not launcher-gui-rs/THIRD-PARTY.txt" >&2; exit 1; }
+            cmp -s "p-$v/macos-arm64/window/FastRSC.app/Contents/Resources/THIRD-PARTY.txt" launcher-gui-rs/THIRD-PARTY.txt ||
+              { echo "the app $v holds no launcher-gui-rs/THIRD-PARTY.txt in Contents/Resources" >&2; exit 1; }
           done
           v=$(cat version)
           VERSION=$v tools/launcher/cli-build "b-$v" macos-arm64 > "cli-build-$v.log" 2>&1 || { tail -20 "cli-build-$v.log" >&2; exit 1; }

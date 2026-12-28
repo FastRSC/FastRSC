@@ -325,20 +325,25 @@ fn the_engine_and_the_walker_are_installed_as_clients_and_the_engine_given_the_w
     );
     assert_eq!(std::fs::read(&i.walker).unwrap(), walker_zip, "kept as it was signed");
     let lab = dir.join("FastRSC/lab");
+    let plain = vec![
+        i.program.display().to_string(),
+        "run".into(),
+        "--site".into(),
+        "https://fastrsc.example".into(),
+        "--folder".into(),
+        lab.display().to_string(),
+        "--walker".into(),
+        i.walker.display().to_string(),
+        "--walker-sha256".into(),
+        sha,
+    ];
+    assert_eq!(command(&i, "https://fastrsc.example", &lab, None), plain);
+    let mut homed = plain.clone();
+    homed.extend(["--home".into(), dir.display().to_string()]);
     assert_eq!(
-        command(&i, "https://fastrsc.example", &lab),
-        vec![
-            i.program.display().to_string(),
-            "run".into(),
-            "--site".into(),
-            "https://fastrsc.example".into(),
-            "--folder".into(),
-            lab.display().to_string(),
-            "--walker".into(),
-            i.walker.display().to_string(),
-            "--walker-sha256".into(),
-            sha,
-        ]
+        command(&i, "https://fastrsc.example", &lab, Some(&dir)),
+        homed,
+        "the window's --home, the engine's too"
     );
     said.lock().unwrap().clear();
     install(&cx, &r, &events).unwrap();

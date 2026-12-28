@@ -11,6 +11,7 @@ use fastrsc_cli::release::Release;
 use fastrsc_cli::running::{self, Running};
 use fastrsc_cli::site::SiteApi;
 use slint::{ComponentHandle, ModelRc, VecModel};
+use std::path::PathBuf;
 
 /// The setting that keeps the script last picked.
 pub const SCRIPT: &str = "bots.script";
@@ -84,12 +85,19 @@ struct Job {
     site: String,
     rel: String,
     places: Places,
+    home: Option<PathBuf>,
     release: Option<Release>,
 }
 
 impl Job {
     fn of(a: &App) -> Job {
-        Job { site: a.o.site.clone(), rel: a.o.release.clone(), places: a.places.clone(), release: a.release.clone() }
+        Job {
+            site: a.o.site.clone(),
+            rel: a.o.release.clone(),
+            places: a.places.clone(),
+            home: a.o.home.clone(),
+            release: a.release.clone(),
+        }
     }
 
     /// The release's engine and walker installed.
@@ -107,7 +115,7 @@ impl Job {
         ui(|app| app.borrow_mut().engine_starting(true));
         let r = super::start(
             &self.places,
-            &super::command(installed, &self.site, &folder),
+            &super::command(installed, &self.site, &folder, self.home.as_deref()),
             &super::log(&self.places),
             super::START_WAIT,
         );

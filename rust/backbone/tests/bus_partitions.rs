@@ -195,7 +195,9 @@ fn a_change_to_the_socials_not_stored_outlives_its_partition() {
     assert_eq!(prune(&d), rows - 1, "every row dropped but Alice's change, which is kept");
     assert_eq!(partitions(&fresh), "bus_messages_1,bus_messages_2");
     assert_eq!(
-        fresh.text("SELECT string_agg(a.username, ',') FROM bus_socials s JOIN accounts a ON a.id = s.account_id").as_deref(),
+        fresh
+            .text("SELECT string_agg(a.username, ',') FROM bus_socials s JOIN accounts a ON a.id = s.account_id")
+            .as_deref(),
         Some("alice")
     );
     assert_eq!(ignores_at_login(&store, "alice"), vec![bob], "Alice's change made at her login");

@@ -118,7 +118,8 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
         val module = target.file("wasm32-unknown-unknown/wasm/walk.wasm")
         inputs.file(module).withPropertyName("walkerModule").withPathSensitivity(PathSensitivity.NONE)
         inputs.files(
-            fileTree("engine/src"), fileTree("engine/tests"), "engine/Cargo.toml", fileTree("src"), "build.rs",
+            fileTree("engine/src"), fileTree("engine/tests"), "engine/Cargo.toml", "engine/build.rs", fileTree("src"),
+            "build.rs",
             "Cargo.toml",
             // The engine's dependency graph by build (engine/tests/no_walker.rs).
             "../Cargo.toml", "../Cargo.lock",
@@ -140,7 +141,10 @@ if (file("walk/Cargo.toml").isFile || !fastrsc.gradle.TestInputs.publicMode(proj
             "../rust/engine-link/src",
             // The self-hosted mode's links and the launcher's sign-in and control port (engine/src/selfhosted).
             "../rust/botlink/src", "../rust/botlink/Cargo.toml",
-            fileTree("../launcher-rs/src"), "../launcher-rs/Cargo.toml",
+            fileTree("../launcher-rs/src"), "../launcher-rs/Cargo.toml", "../launcher-rs/build.rs",
+            "../launcher-rs/THIRD-PARTY.txt",
+            // fastrsc-bots' third-party notices, built in (engine/build.rs).
+            "engine/THIRD-PARTY.txt",
         )
             .withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
@@ -290,7 +294,7 @@ val engineWasm = if (hasEngine) {
         )
         remapPaths()
         inputs.files(
-            fileTree("src"), "build.rs", "Cargo.toml", fileTree("engine/src"), "engine/Cargo.toml",
+            fileTree("src"), "build.rs", "Cargo.toml", fileTree("engine/src"), "engine/Cargo.toml", "engine/build.rs",
             fileTree("engine/lab/src"), "engine/lab/Cargo.toml", fileTree("walk/src"), "walk/Cargo.toml",
             openWalkerData(),
             "../web/frontend/src/lab/bots/gamedata/defs.ts", "../web/frontend/src/lab/bots/scripts/bot.d.ts",
@@ -408,7 +412,7 @@ fun engineTask(name: String, what: String, cpu: String, dir: Provider<Directory>
             "socket,native-walker", "--bin", "fastrsc-hosted") + into + flags)
         inputs.property("cpu", cpu)
         inputs.files(
-            fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "build.rs", "Cargo.toml",
+            fileTree("engine/src"), "engine/Cargo.toml", "engine/build.rs", fileTree("src"), "build.rs", "Cargo.toml",
             fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
             "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
             "../web/frontend/src/lab/bots/scripts/library.ts", "../web/frontend/src/lab/bots/scripts/bot.d.ts",
@@ -770,11 +774,12 @@ if (hasWalker && !fastrsc.gradle.TestInputs.publicMode(project)) {
         inputs.file(walkerZipFile).withPropertyName("zip").withPathSensitivity(PathSensitivity.NONE)
         inputs.files(fleetNav).withPropertyName("nav").withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(
-            fileTree("engine/src"), "engine/Cargo.toml", fileTree("src"), "build.rs", "Cargo.toml", "../Cargo.toml",
-            "../Cargo.lock", fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
+            fileTree("engine/src"), "engine/Cargo.toml", "engine/build.rs", fileTree("src"), "build.rs", "Cargo.toml",
+            "../Cargo.toml", "../Cargo.lock", fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml",
             fileTree("walk") { exclude("target/**") }, openWalkerData(), "../web/frontend/src/lab/bots/gamedata/defs.ts",
             "../rust/engine-link/src", "../rust/botlink/src", "../rust/botlink/Cargo.toml", fileTree("../launcher-rs/src"),
-            "../launcher-rs/Cargo.toml",
+            "../launcher-rs/Cargo.toml", "../launcher-rs/build.rs", "../launcher-rs/THIRD-PARTY.txt",
+            "engine/THIRD-PARTY.txt",
         ).withPropertyName("engine").withPathSensitivity(PathSensitivity.RELATIVE)
         fastrsc.gradle.Cargo.workspace(this)
         fastrsc.gradle.Cargo.cachedTest(this)

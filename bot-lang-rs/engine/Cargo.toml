@@ -55,6 +55,10 @@ sha2 = { version = "0.10", optional = true }
 # `bot.heardAt`'s search of the lines heard (heard.rs).
 memchr = { version = "2", default-features = false, features = ["alloc"] }
 
+# fastrsc-bots' THIRD-PARTY.txt deflated (build.rs).
+[build-dependencies]
+miniz_oxide = "0.8"
+
 [dev-dependencies]
 # The fleet's tests compile the scripts their bots run.
 bot_lang_compile = { package = "fastrsc-bot-lang-compile", path = "../compile" }

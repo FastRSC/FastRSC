@@ -3,7 +3,10 @@
 //! ```text
 //! fastrsc-cli [<command>] [--site <url>] [--release <url>] [--trust-key <base64 Ed25519 public key>] [--home <dir>]
 //!     [--client-java <java>] [--bind <address>]
+//! fastrsc-cli --version | --licenses
 //! ```
+//!
+//! `--licenses` prints the third-party notices built in (THIRD-PARTY.txt).
 
 use fastrsc_cli::headless::{self, Headless};
 use fastrsc_cli::places::Places;
@@ -120,6 +123,10 @@ fn main() {
     // Before the machine token is read, which makes one where there is none.
     if args == ["--version"] || args == ["version"] {
         fastrsc_cli::say(&fastrsc_cli::version_line());
+        return;
+    }
+    if args == ["--licenses"] {
+        fastrsc_cli::notices::print(fastrsc_cli::notices::CLI);
         return;
     }
     // No command, or options alone, is `tunnel`.

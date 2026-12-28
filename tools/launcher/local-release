@@ -2,41 +2,192 @@
 """local-release: a release for a test, signed with a key of its own, to serve on this machine (docs/launcher.md §6.4).
 
   local-release <out> --version <x.y.z> [--tool <fastrsc-release>] [--native <os>-<arch>=<file>]...
-      [--package <kind>:<os>-<arch>=<file>]...
+      [--package <kind>:<os>-<arch>=<file>]... [--asset <name>=<file>]... [--catalog <release-catalog.json>]
+      [--base <url> [--base-key <key>]... [--base-system <os>-<arch>]...]
 
 Writes into <out> each file under its own name (the release's stable names: name them so), release.json (serial 1, tag
 v<version>, its launcher of no file of its own: its version, natives and packages) and its signature by a new key,
 <out>/../<out's name>.key; prints the key's public half, which a launcher takes with --trust-key for a --release on
 loopback. fastrsc-release (launcher-rs) makes the key and signs: --tool, else the one built in this tree's
-target/ (release before debug). Nothing else: no runtime, no client.
+target/ (release before debug).
+
+--asset is a runtime's or a client's file of the release catalog (--catalog, else tools/launcher/release-catalog.json),
+by its stable name, its system the asset list's (.github/release-assets.txt): each catalog runtime given is in the
+release, and each catalog client with a file given, with the files given, its version the release's tag. A file's
+provenance beside it (<file>.provenance.json, as tools/release-walker writes walker.zip's) goes into the manifest with
+it, as tools/release gives it.
+
+--base is a published release's folder (where its release.json, release.json.sig and files are, as
+https://github.com/<repo>/releases/download/<tag>/), whose runtimes and clients the release carries as that release
+has them: its signature checked against the launcher's trusted keys (launcher-rs/src/release.rs) or each --base-key
+instead, and each file of the systems --base-system names (default every; one of any system always) downloaded and
+checked against the size and SHA-256 its manifest names, its provenance kept. A runtime of the same id and system, or a
+client of the same id, given by --asset is the release's instead.
 """
 import argparse
+import base64
 import glob
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import urllib.request
+
+TREE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+# A client's fields a spec carries over (fastrsc-release publish's), besides its id, name, version and artifacts.
+CLIENT_FIELDS = ("runtime", "main", "realms", "folder", "byHand", "examples", "scripts", "accounts")
+
+
+def fail(message):
+    sys.exit("local-release: " + message)
 
 
 def system(text):
     os_, _, arch = text.partition("-")
     if os_ not in ("linux", "macos", "windows") or arch not in ("x64", "arm64"):
-        sys.exit("local-release: not <os>-<arch>: " + text)
+        fail("not <os>-<arch>: " + text)
     return os_, arch
 
 
 def built_tool():
-    target = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "target")
+    target = os.path.join(TREE, "target")
     exe = ".exe" if os.name == "nt" else ""
     for profile in ("release", "debug"):
         found = glob.glob(os.path.join(target, profile, "fastrsc-release" + exe))
         found += glob.glob(os.path.join(target, "*", profile, "fastrsc-release" + exe))
         if found:
             return os.path.abspath(found[0])
-    sys.exit("local-release: no fastrsc-release in " + os.path.normpath(target) + ": build it (cargo build --release --locked"
-             " --bin fastrsc-release in launcher-rs) or name one with --tool")
+    fail("no fastrsc-release in " + os.path.normpath(target) + ": build it (cargo build --release --locked"
+         " --bin fastrsc-release in launcher-rs) or name one with --tool")
+
+
+def listed_systems():
+    """Each asset's os and arch, by its stable name, from the asset list."""
+    out = {}
+    with open(os.path.join(TREE, ".github", "release-assets.txt")) as f:
+        for line in f:
+            fields = line.split()
+            if fields and not line.startswith("#") and len(fields) >= 3:
+                out[fields[0]] = (fields[1], fields[2])
+    return out
+
+
+def trusted_keys():
+    """The launcher's trusted release keys, as launcher-rs/src/release.rs compiles them in."""
+    with open(os.path.join(TREE, "launcher-rs", "src", "release.rs")) as f:
+        m = re.search(r"pub const TRUSTED: &\[&str\] = &\[([^\]]*)\]", f.read())
+    if not m:
+        fail("no TRUSTED keys in launcher-rs/src/release.rs")
+    return re.findall(r'"([A-Za-z0-9+/=]+)"', m.group(1))
+
+
+def fetch(url, limit):
+    """The bytes at url, refused past limit bytes."""
+    request = urllib.request.Request(url, headers={"User-Agent": "fastrsc-local-release"})
+    try:
+        with urllib.request.urlopen(request, timeout=120) as r:
+            data = r.read(limit + 1)
+    except OSError as e:
+        fail(f"{url}: {e}")
+    if len(data) > limit:
+        fail(f"{url}: longer than {limit} bytes")
+    return data
+
+
+def verified(manifest, signature, keys):
+    """Whether signature (release.json.sig's text) is one of keys' over manifest's bytes, by openssl."""
+    lines = signature.decode("ascii", "replace").splitlines()
+    if len(lines) != 3 or lines[0] != "fastrsc-release 1" or not lines[1].startswith("key "):
+        return False
+    for key in keys:
+        raw = base64.b64decode(key)
+        if hashlib.sha256(raw).hexdigest()[:16] != lines[1][4:]:
+            continue
+        with tempfile.TemporaryDirectory() as t:
+            paths = {n: os.path.join(t, n) for n in ("key.der", "release.json", "sig")}
+            with open(paths["key.der"], "wb") as f:
+                f.write(bytes.fromhex("302a300506032b6570032100") + raw)
+            with open(paths["release.json"], "wb") as f:
+                f.write(manifest)
+            with open(paths["sig"], "wb") as f:
+                f.write(base64.b64decode(lines[2]))
+            r = subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-keyform", "DER", "-inkey",
+                                paths["key.der"], "-rawin", "-in", paths["release.json"], "-sigfile", paths["sig"]],
+                               capture_output=True)
+            return r.returncode == 0
+    return False
+
+
+def base_release(url, keys, systems, files, runtimes_given, clients_given):
+    """The base release's runtimes and clients as spec entries, their files downloaded into files and checked, but the
+    runtimes (id, os, arch) and clients (id) given."""
+    url = url if url.endswith("/") else url + "/"
+    manifest = fetch(url + "release.json", 1 << 20)
+    if not verified(manifest, fetch(url + "release.json.sig", 4096), keys):
+        fail(f"{url}release.json: its signature is none of the keys trusted")
+    m = json.loads(manifest)
+
+    def wanted(a):
+        return a["os"] == "any" or not systems or (a["os"], a["arch"]) in systems
+
+    def file(a):
+        name = a["asset"]
+        if os.path.basename(name) != name or name.startswith("."):
+            fail(f"{url}: not an asset's name: {name}")
+        data = fetch(url + name, a["size"])
+        if len(data) != a["size"] or hashlib.sha256(data).hexdigest() != a["sha256"]:
+            fail(f"{url}{name}: not the size and SHA-256 its manifest names")
+        with open(os.path.join(files, name), "wb") as f:
+            f.write(data)
+        entry = {"os": a["os"], "arch": a["arch"], "file": ".files/" + name}
+        if "provenance" in a:
+            entry["provenance"] = a["provenance"]
+        return entry
+
+    runtimes = [dict(file(r), id=r["id"], java=r["java"]) for r in m.get("runtimes", [])
+                if wanted(r) and (r["id"], r["os"], r["arch"]) not in runtimes_given]
+    clients = []
+    for c in m.get("clients", []):
+        if c["id"] in clients_given:
+            continue
+        artifacts = [file(a) for a in c["artifacts"] if wanted(a)]
+        if artifacts:
+            entry = {k: c[k] for k in ("id", "name", "version") + CLIENT_FIELDS if k in c}
+            clients.append(dict(entry, artifacts=artifacts))
+    return runtimes, clients
+
+
+def catalog_release(catalog, given, tag, files):
+    """The catalog's runtimes and clients of the files given (asset name to path), as spec entries."""
+    systems = listed_systems()
+    known = {r["asset"] for r in catalog["runtimes"]} | {a for c in catalog["clients"] for a in c["assets"]}
+    for name in given:
+        if name not in known:
+            fail(f"--asset {name}: no runtime or client of the catalog has that asset")
+        if name not in systems:
+            fail(f"--asset {name}: not in the asset list")
+
+    def file(name):
+        shutil.copyfile(given[name], os.path.join(files, name))
+        os_, arch = systems[name]
+        entry = {"os": os_, "arch": arch, "file": ".files/" + name}
+        if os.path.isfile(given[name] + ".provenance.json"):
+            with open(given[name] + ".provenance.json") as f:
+                entry["provenance"] = json.load(f)
+        return entry
+
+    runtimes = [dict(file(r["asset"]), id=r["id"], java=r["java"]) for r in catalog["runtimes"] if r["asset"] in given]
+    clients = []
+    for c in catalog["clients"]:
+        artifacts = [file(a) for a in c["assets"] if a in given]
+        if artifacts:
+            entry = {k: c[k] for k in ("id", "name") + CLIENT_FIELDS if k in c}
+            clients.append(dict(entry, version=tag, artifacts=artifacts))
+    return runtimes, clients
 
 
 def main():
@@ -46,9 +197,23 @@ def main():
     ap.add_argument("--tool")
     ap.add_argument("--native", action="append", default=[])
     ap.add_argument("--package", action="append", default=[])
+    ap.add_argument("--asset", action="append", default=[])
+    ap.add_argument("--catalog", default=os.path.join(TREE, "tools", "launcher", "release-catalog.json"))
+    ap.add_argument("--base")
+    ap.add_argument("--base-key", action="append", default=[])
+    ap.add_argument("--base-system", action="append", default=[])
     a = ap.parse_args()
     if not re.fullmatch(r"[0-9]+(\.[0-9]+){0,3}", a.version):
-        sys.exit("local-release: not a dotted version: " + a.version)
+        fail("not a dotted version: " + a.version)
+    if (a.base_key or a.base_system) and not a.base:
+        fail("--base-key and --base-system are --base's")
+    given = {}
+    for g in a.asset:
+        name, eq, path = g.partition("=")
+        if not eq or not name or name in given:
+            fail(f"--asset {g}: not <name>=<file>, or a name given twice")
+        given[name] = path
+    tag = "v" + a.version
     tool = os.path.abspath(a.tool) if a.tool else built_tool()
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
@@ -75,9 +240,17 @@ def main():
         kind, _, sys_ = head.partition(":")
         os_, arch = system(sys_)
         launcher["packages"].append({"kind": kind, "os": os_, "arch": arch, "file": file(path)})
+    with open(a.catalog) as f:
+        runtimes, clients = catalog_release(json.load(f), given, tag, files)
+    if a.base:
+        base_runtimes, base_clients = base_release(
+            a.base, a.base_key or trusted_keys(), {system(s) for s in a.base_system}, files,
+            {(r["id"], r["os"], r["arch"]) for r in runtimes}, {c["id"] for c in clients})
+        runtimes = base_runtimes + runtimes
+        clients = base_clients + clients
     spec = os.path.join(out, ".spec.json")
     with open(spec, "w") as f:
-        json.dump({"tag": "v" + a.version, "launcher": launcher, "runtimes": [], "clients": []}, f)
+        json.dump({"tag": tag, "launcher": launcher, "runtimes": runtimes, "clients": clients}, f)
     subprocess.run([tool, "publish", key, spec, out, "--serial", "1"], check=True, stdout=subprocess.DEVNULL)
     shutil.rmtree(files)
     os.remove(spec)

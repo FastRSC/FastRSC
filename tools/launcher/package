@@ -29,7 +29,8 @@
 #   fastrsc-launcher-<target>.<tar.gz|zip>  the window alone: FastRSC in a tar.gz on Linux, FastRSC.exe in a zip on
 #                                         Windows, the app FastRSC.app in a zip on macOS (the app's update); the
 #                                         same, unpacked, in <target>/window/ (the Flatpak's and the Windows
-#                                         installer's)
+#                                         installer's); the app holds its third-party notices in
+#                                         Contents/Resources/THIRD-PARTY.txt
 #   fastrsc-launcher-<target>.dmg         on macOS, the app's disk image, what a player downloads: FastRSC.app
 #                                         beside a link to /Applications
 #   runtime-<target>.zip                  the runtime the release ships the Java clients, its java at bin/java
@@ -38,8 +39,9 @@
 #                                         on Windows
 # and with `bots`:
 #   fastrsc-bots-<target>.zip             fastrsc-bots (fastrsc-bots.exe on Windows) and beside it page/, the page it
-#                                         serves, in a zip on every system, which the launcher unpacks as it does a
-#                                         client's (docs/launcher.md §6.6)
+#                                         serves, and THIRD-PARTY.txt, its third-party notices, in a zip on every
+#                                         system, which the launcher unpacks as it does a client's (docs/launcher.md
+#                                         §6.6)
 #
 # The runtime is jlinked by a Linux JDK 27 from the target's own jmods, which jlink links for any system. Every macOS
 # Mach-O file and the app are signed ad hoc by rcodesign: Apple Silicon runs no unsigned code. There is no paid
@@ -282,6 +284,7 @@ package() {
       mkdir -p "$c/MacOS" "$c/Resources"
       native "$GUI" "$target" "${NATIVE_GUI:-}" "$c/MacOS/$NAME"
       cp "$ROOT/tools/launcher/icons/$NAME.icns" "$c/Resources/$NAME.icns"
+      cp "$ROOT/launcher-gui-rs/THIRD-PARTY.txt" "$c/Resources/THIRD-PARTY.txt"
       info_plist >"$c/Info.plist"
       printf 'APPL????' >"$c/PkgInfo"
       say "$target: signing ad hoc"
@@ -345,6 +348,7 @@ bots() {
   native "$BOTS" "$target" "${NATIVE_CLI:-}" "$work/$BOTS$exe"
   [[ -f ${BOTS_PAGE:-}/index.html ]] || { say "no page for fastrsc-bots: BOTS_PAGE=<:web:frontend:bundleLocal's target/local-page>"; exit 2; }
   cp -R "$BOTS_PAGE" "$work/page"
+  cp "$ROOT/bot-lang-rs/engine/THIRD-PARTY.txt" "$work/THIRD-PARTY.txt"
   normalize "$work"
   zip_tree "$OUT/$BOTS-$target.zip" "$work" .
 }

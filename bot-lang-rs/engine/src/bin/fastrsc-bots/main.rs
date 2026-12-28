@@ -5,6 +5,8 @@
 //! taken again whenever its file changes; with none, the launcher's window's sign-in while it runs, else a device code
 //! of the engine's own on standard output. Each bot is a hosted-family channel of its world's JVM's link, the links the
 //! world list's (`/api/launcher/me`). `signout --site <url>` ends the machine's session on the website and clears it.
+//! `--home <dir>` is the launcher's own (docs/launcher.md §14): its sign-in, its data folder and its `FastRSC` folder,
+//! the launcher's scripts folder in it, all in that one folder.
 //! `--walker` is the release's walker.zip (docs/self-hosted-bots.md §10), taken only at `--walker-sha256`: the walker's
 //! module, run in a sandbox (`engine::walker::wasm`), and each realm's files, which the realms its `walker.json` names
 //! walk with. For development, `--walker` may be a module alone (`.wasm`, the realms then each a `--realm`), a
@@ -18,6 +20,7 @@
 //! (`selfhosted::page`), the page's files from `--page`, by default the folder `page` beside the program, until
 //! SIGTERM, SIGINT or `POST /engine/stop`; then each of its bots logs out (`Engine::quit`), and the next start runs
 //! them again.
+//! `--licenses` prints the third-party notices built in (THIRD-PARTY.txt).
 
 use engine::selfhosted::control::{self, ENGINE, Lab};
 use engine::selfhosted::driver::{Config, Engine};
@@ -39,13 +42,16 @@ use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 
 const USAGE: &str = "usage: fastrsc-bots run --site <url> --folder <dir> [--sync] --walker <walker.zip | walk.wasm> \
-                     --walker-sha256 <hex> [--page <dir>] [--realm REALM]... [--defs <defs.ts>] [--sleepwords <file>] | \
-                     signout --site <url>\n  REALM: <name>:nav=<dir>,placement=<file>[,kimchi]";
+                     --walker-sha256 <hex> [--home <dir>] [--page <dir>] [--realm REALM]... [--defs <defs.ts>] \
+                     [--sleepwords <file>] | signout --site <url> [--home <dir>] | --licenses\n  \
+                     REALM: <name>:nav=<dir>,placement=<file>[,kimchi]";
 
 /// The defs and the sleep words of the tree the program is built from: the lab's, and Plutonium's dictionary (the
 /// public tree's; the bot's `sleep/words.json` has the same words).
 const DEFS: &str = include_str!("../../../../../web/frontend/src/lab/bots/gamedata/defs.ts");
 const SLEEP_WORDS: &str = include_str!("../../../../../clients/plutonium/data/Words.json");
+/// The third-party notices (THIRD-PARTY.txt), deflated by build.rs.
+const NOTICES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/THIRD-PARTY.txt.deflate"));
 
 struct Args {
     signout: bool,
@@ -54,6 +60,7 @@ struct Args {
     /// The folder kept in step with the account's scripts, whichever folder it is.
     sync: bool,
     page: Option<PathBuf>,
+    home: Option<PathBuf>,
     settings: Settings,
 }
 
@@ -64,7 +71,7 @@ fn args() -> Result<Args, String> {
         Some("signout") => true,
         _ => return Err("the command is run or signout".into()),
     };
-    let (mut site, mut folder, mut sync, mut page) = (None, None, false, None);
+    let (mut site, mut folder, mut sync, mut page, mut home) = (None, None, false, None, None);
     let mut s = Settings { command: "run".into(), ..Settings::default() };
     while let Some(k) = a.next() {
         let mut v = || a.next().ok_or(format!("{k} wants a value"));
@@ -73,6 +80,7 @@ fn args() -> Result<Args, String> {
             "--folder" => folder = Some(PathBuf::from(v()?)),
             "--sync" => sync = true,
             "--page" => page = Some(PathBuf::from(v()?)),
+            "--home" => home = Some(PathBuf::from(v()?)),
             "--realm" => {
                 let r = RealmSettings::parse(&v()?)?;
                 if r.socket.is_some() {
@@ -89,7 +97,7 @@ fn args() -> Result<Args, String> {
     }
     let site = site.ok_or("--site is wanted")?;
     if signout {
-        return Ok(Args { signout, site, folder: PathBuf::new(), sync, page, settings: s });
+        return Ok(Args { signout, site, folder: PathBuf::new(), sync, page, home, settings: s });
     }
     let (Some(walker), Some(sha)) = (s.walker.clone(), s.walker_sha256.clone()) else {
         return Err("--walker and --walker-sha256 are wanted".into());
@@ -105,10 +113,14 @@ fn args() -> Result<Args, String> {
         let beside = std::env::current_exe().ok()?.parent()?.join("page");
         beside.join("index.html").is_file().then_some(beside)
     });
-    Ok(Args { signout, site, folder: folder.ok_or("--folder is wanted")?, sync, page, settings: s })
+    Ok(Args { signout, site, folder: folder.ok_or("--folder is wanted")?, sync, page, home, settings: s })
 }
 
 fn main() -> ExitCode {
+    if std::env::args().skip(1).eq(["--licenses"]) {
+        fastrsc_cli::notices::print(NOTICES);
+        return ExitCode::SUCCESS;
+    }
     let r = args().and_then(|a| if a.signout { signout(a) } else { run(a) });
     match r {
         Ok(()) => ExitCode::SUCCESS,
@@ -138,7 +150,7 @@ fn news(api: &SiteApi) -> impl Fn(SignInNews) + Send + Sync + '_ {
 
 /// The machine's session ended on the website, the launcher's too (it is the one session), and the store cleared.
 fn signout(a: Args) -> Result<(), String> {
-    let store = MachineStore::new(&Places::current(None).machine_file());
+    let store = MachineStore::new(&Places::current(a.home.as_deref()).machine_file());
     let Some(m) = store.load(&a.site)? else { return Ok(()) };
     let api = SiteApi::new(&a.site, env!("CARGO_PKG_VERSION"), None);
     if let Err(e) = runtime()?.block_on(api.sign_out(&m.token)) {
@@ -148,7 +160,7 @@ fn signout(a: Args) -> Result<(), String> {
 }
 
 fn run(a: Args) -> Result<(), String> {
-    let places = Places::current(None);
+    let places = Places::current(a.home.as_deref());
     let store = Arc::new(MachineStore::new(&places.machine_file()));
     let rt = runtime()?;
     let api = Arc::new(SiteApi::new(&a.site, env!("CARGO_PKG_VERSION"), None));
@@ -165,7 +177,8 @@ fn run(a: Args) -> Result<(), String> {
     let links = signin::links(&me);
     let runs: Vec<String> = realms.keys().cloned().collect();
     let local = Me::of(&me, &runs);
-    let scripts = Arc::new(ScriptsFolder::new(&a.folder));
+    let lab_sync = sync::FolderSync::new(&a.folder, bot_lang_compile::migrate::API_VERSION, &me.user_label);
+    let scripts = Arc::new(ScriptsFolder::new(&a.folder).with_apis(lab_sync.apis()));
     let sleep_words = match &a.settings.sleepwords {
         Some(p) => {
             let text = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
@@ -180,7 +193,6 @@ fn run(a: Args) -> Result<(), String> {
     link.log = Arc::new(|l: &str| eprintln!("{l}"));
     let folder = a.folder.clone();
     let sync_on = a.sync || same_folder(&a.folder, &lab::folder(&places));
-    let user_label = me.user_label.clone();
     let cfg = Config {
         folder: a.folder,
         session: machine.token.clone(),
@@ -203,16 +215,9 @@ fn run(a: Args) -> Result<(), String> {
         let _claim = fastrsc_cli::running::claim(&places, ENGINE, port, &secret)?;
         let engine = Engine::start(cfg, tokio::runtime::Handle::current())?;
         eprintln!("fastrsc-bots: control port 127.0.0.1:{port}");
-        tokio::spawn(sync::keep_in_step(
-            folder.clone(),
-            bot_lang_compile::migrate::API_VERSION,
-            sync_on,
-            user_label,
-            api.clone(),
-            token_in,
-            shown.clone(),
-            |l: &str| eprintln!("fastrsc-bots: {l}"),
-        ));
+        tokio::spawn(sync::keep_in_step(lab_sync, sync_on, api.clone(), token_in, shown.clone(), |l: &str| {
+            eprintln!("fastrsc-bots: {l}")
+        }));
         control::keep_lab(Lab { folder, sync: shown });
         let page = Page { engine: engine.clone(), secret, port, dir: a.page, folder: scripts, me: local };
         tokio::spawn(page::serve(listener, Arc::new(page)));

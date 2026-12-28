@@ -55,3 +55,5 @@ rustix = { version = "1", default-features = false, features = ["std", "fs"] }
 [build-dependencies]
 slint-build = "=1.19.1"
 embed-resource = "3"
+# THIRD-PARTY.txt deflated (build.rs).
+miniz_oxide = "0.8"
