@@ -18,7 +18,7 @@ fn bot(character: &str, state: &str, why: &str, status: Option<&str>) -> Bot {
 }
 
 fn listing(version: &str, outdated: bool, bots: Vec<Bot>) -> Listing {
-    Listing { version: version.into(), outdated, bots }
+    Listing { version: version.into(), outdated, bots, sync: None }
 }
 
 #[test]
@@ -152,24 +152,52 @@ fn sign_out_asks_only_while_bots_run_here() {
 }
 
 #[test]
-fn the_scripts_folder_is_made_once_with_its_starter_and_its_scripts_listed() {
+fn the_scripts_folder_is_made_once_as_the_engine_lays_it_out_and_its_scripts_listed_after_the_examples() {
     let dir = temp("lab");
     let lab = dir.join("lab");
     assert_eq!(scripts(&lab), Vec::<String>::new(), "none yet");
     assert_eq!(make_lab(&lab), Ok(true));
-    assert_eq!(std::fs::read_to_string(lab.join("woodcutter.ts")).unwrap(), STARTER.1);
-    assert!(STARTER.1.contains("export function onTick()"));
+    for (name, text) in fastrsc_cli::lab::STARTERS {
+        assert_eq!(std::fs::read_to_string(lab.join(name)).unwrap(), *text);
+    }
+    assert!(lab.join(".fastrsc/types/bot.d.ts").is_file() && lab.join("tsconfig.json").is_file());
     std::fs::write(lab.join("woodcutter.ts"), "mine").unwrap();
     assert_eq!(make_lab(&lab), Ok(false));
     assert_eq!(std::fs::read_to_string(lab.join("woodcutter.ts")).unwrap(), "mine", "the user's, never written again");
+    std::fs::remove_file(lab.join("miner.ts")).unwrap();
     for f in ["lib/walk.ts", "a.ts", "types.d.ts", "notes.md", ".fastrsc/types/bot.ts", "node_modules/x/y.ts"] {
         let p = lab.join(f);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, "").unwrap();
     }
     assert_eq!(scripts(&lab), vec!["a.ts", "lib/walk.ts", "woodcutter.ts"]);
+    let c = choices(&lab);
+    assert_eq!(c[..2], ["examples/fighter.ts", "examples/fishcook.ts"], "the examples first");
+    assert_eq!(c[c.len() - 3..], ["a.ts", "lib/walk.ts", "woodcutter.ts"]);
+    assert!(is_example("examples/woodcutter.ts") && !is_example("woodcutter.ts"));
     assert_eq!(shown_script("lib/walk.ts"), "lib/walk");
+    assert_eq!(shown_script("examples/woodcutter.ts"), "examples/woodcutter");
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_sync_is_read_from_the_engine_and_said_in_a_line() {
+    let l = Listing::parse(
+        r#"{"version":"1","bots":[],"sync":{"state":"on","conflicts":[{"path":"a.ts","copy":"a (account).ts"},{"path":"b.ts","copy":"b (account).ts"}],"local":[{"path":"big.ts","why":"more than 128 KiB"}]}}"#,
+    )
+    .unwrap();
+    let s = l.sync.unwrap();
+    assert_eq!(s.conflicts[0], ("a.ts".into(), "a (account).ts".into()));
+    assert_eq!(
+        s.line(),
+        "On · a.ts paused until a (account).ts is deleted (and 1 more) · big.ts stays here: more than 128 KiB"
+    );
+    let line = |state: &str| ScriptSync { state: state.into(), ..ScriptSync::default() }.line();
+    assert_eq!(line("on"), "On");
+    assert_eq!(line("waiting"), "Waiting for the website");
+    assert_eq!(line("signed out"), "Signed out");
+    assert_eq!(line("off"), "", "no line while it is off");
+    assert_eq!(Listing::parse(r#"{"version":"1","bots":[]}"#).unwrap().sync, None, "an engine that does not say");
 }
 
 /// Each request's head and body, as the stand-in kept them.

@@ -1,5 +1,6 @@
-//! The Bots panel in the window: the engine's state, the selected character's bot with the script picker, Run or Stop,
-//! Restart bots, Open bots page, Edit scripts and Folder. Work that waits (an install, the engine's start, its control
+//! The Bots panel in the window: the engine's state, the selected character's bot with the script picker (the engine's
+//! examples, then the folder's scripts), Copy to my scripts for an example, Run or Stop, Restart bots, Open bots page,
+//! Edit scripts and Folder, and the scripts folder's sync as the engine says it. Work that waits (an install, the engine's start, its control
 //! port) runs on the worker; the window is changed on Slint's thread.
 
 use super::{Control, Engine, Listing};
@@ -22,7 +23,8 @@ impl App {
     }
 
     /// The Bots panel, with Bots the client: the engine's state, Restart bots where it is offered, the scripts with the
-    /// selected character's bot's own picked, and its line and button. The scripts folder is made on its first showing.
+    /// selected character's bot's own picked (else the one last picked, else the folder's first), Copy to my scripts
+    /// for an example, the bot's line and button, and the sync's line. The scripts folder is made on its first showing.
     pub fn show_bots(&mut self) {
         let on = self.client().is_some_and(|c| c.0 == super::ID);
         self.main.set_bots(on);
@@ -33,7 +35,7 @@ impl App {
         if let Err(m) = super::make_lab(&folder) {
             self.fail(&format!("The scripts folder could not be made: {}", m));
         }
-        let scripts = super::scripts(&folder);
+        let scripts = super::choices(&folder);
         let picked = self.scripts.get(self.main.get_script_current().max(0) as usize).cloned();
         if scripts != self.scripts {
             self.scripts = scripts;
@@ -52,13 +54,17 @@ impl App {
         } else {
             picked.or(kept)
         };
-        let at = want.and_then(|w| self.scripts.iter().position(|s| *s == w)).unwrap_or(0);
+        let first = self.scripts.iter().position(|s| !super::is_example(s)).unwrap_or(0);
+        let at = want.and_then(|w| self.scripts.iter().position(|s| *s == w)).unwrap_or(first);
         self.main.set_script_current(at as i32);
+        self.main.set_copy_shown(self.scripts.get(at).is_some_and(|s| super::is_example(s)));
         let e = Engine::of(listing, self.engine_starting, super::release_version(self.release.as_ref()).as_deref());
         self.main.set_engine_line(e.line().into());
         self.main.set_restart_shown(e.restart());
         self.main.set_bot_line(super::bot_line(bot.as_ref()).into());
         self.main.set_bot_running(super::stoppable(bot.as_ref()));
+        let sync = listing.and_then(|l| l.sync.as_ref()).map(super::ScriptSync::line).unwrap_or_default();
+        self.main.set_sync_line(sync.into());
     }
 
     /// The engine's bots as the watch, or a call, last heard them; None while no engine answers.
@@ -248,6 +254,25 @@ pub fn folder(app: &Shared) {
     });
 }
 
+/// Copy to my scripts: the picked example copied into the scripts folder where no file of its name is, and picked.
+pub fn copy_example(app: &Shared) {
+    let mut a = app.borrow_mut();
+    let Some(entry) = a.scripts.get(a.main.get_script_current().max(0) as usize).cloned() else { return };
+    let folder = super::lab(&a.places);
+    match fastrsc_cli::lab::copy_example(&folder, &entry) {
+        Ok(path) => {
+            a.keep(SCRIPT, &path);
+            a.show_bots();
+            if let Some(i) = a.scripts.iter().position(|s| *s == path) {
+                a.main.set_script_current(i as i32);
+                a.main.set_copy_shown(false);
+            }
+            a.say(&format!("Copied {} into your scripts.", path));
+        }
+        Err(m) => a.say(&m),
+    }
+}
+
 /// The panel's callbacks wired to the state.
 pub fn wire(app: &Shared) {
     let main = app.borrow().main.clone_strong();
@@ -266,10 +291,12 @@ pub fn wire(app: &Shared) {
     on!(on_restart_bots, |app| restart(&app));
     on!(on_open_bots_page, |app| open_page(&app, Control::page));
     on!(on_edit_scripts, |app| open_page(&app, Control::lab_page));
+    on!(on_copy_example, |app| copy_example(&app));
     on!(on_script_chosen, |app, i| {
         let mut a = app.borrow_mut();
         if let Some(s) = a.scripts.get(i as usize).cloned() {
             a.keep(SCRIPT, &s);
+            a.main.set_copy_shown(super::is_example(&s));
         }
     });
 }

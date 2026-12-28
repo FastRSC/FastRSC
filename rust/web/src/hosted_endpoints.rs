@@ -1,5 +1,8 @@
 //! `HostedEndpoints`: the signed-in user's bot script files and hosted bots (docs/hosted-engine.md §12): the files the
-//! lab syncs (`ScriptFiles`, each change naming the version it was made on), and their characters' bots
+//! lab syncs (`ScriptFiles`, each change naming the version it was made on), under `/api/me/scripts` with the website's
+//! session and under `/api/launcher/scripts` with a launcher's or runner's session token, which the self-hosted bot
+//! engine syncs its scripts folder through (docs/self-hosted-bots.md §6.2) while `site.launcher` is on; and their
+//! characters' bots
 //! (`HostedBots`), each assigned a script the website compiles from their files ([`BotCompiler`]) and started or
 //! stopped, and compiled again as the files change ([`HostedUpdates`]). A user's writes of files are held to
 //! [`FILE_WRITES`] a minute and their assigns' compiles to [`COMPILES`], past which 429 `rate_limited`; nothing changes
@@ -9,7 +12,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use fastrsc_admin::accounts::{MapPolicy, MapSession};
+use fastrsc_admin::accounts::{MapPolicy, MapSession, Refusal, Refused};
 use fastrsc_admin::hosted_bots::{self, Bot, Compiled};
 use fastrsc_admin::hosted_refused::{self, HostedRefused};
 use fastrsc_admin::script_files;
@@ -22,6 +25,7 @@ use crate::hosted_migrations::HostedMigrations;
 pub use crate::hosted_updates::EXAMPLES;
 use crate::hosted_updates::{Examples, HostedUpdates};
 use crate::http::{Entity, Failure, Reply, Request, Site, bind, date};
+use crate::launcher_endpoints;
 use crate::logger::Logger;
 use crate::map::map_settings::MapSettings;
 use crate::map::staff_auth::StaffAuth;
@@ -45,8 +49,17 @@ pub struct HostedEndpoints {
     updates: Arc<HostedUpdates>,
     writes: PerUser,
     compiles: PerUser,
+    /// `site.launcher`: the launcher's routes are served.
+    launcher: bool,
     /// `StaffErrors`' log.
     errors_log: Logger,
+}
+
+/// Who a script files' route is asked by: the website's session, or a launcher's or runner's session token.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum By {
+    Website,
+    Launcher,
 }
 
 impl HostedEndpoints {
@@ -93,6 +106,7 @@ impl HostedEndpoints {
             updates,
             writes: PerUser::new(FILE_WRITES),
             compiles: PerUser::new(COMPILES),
+            launcher: site.launcher.enabled,
             errors_log,
         }
     }
@@ -107,16 +121,18 @@ impl HostedEndpoints {
 
     /// The routes, in the class's order.
     pub fn routes(self: &Arc<Self>, site: &mut Site) -> Result<(), String> {
-        let me = Arc::clone(self);
-        site.route(&["GET"], &["/api/me/scripts"], move |req, _| me.files(req))?;
-        let me = Arc::clone(self);
-        site.route(&["GET"], &["/api/me/scripts/file"], move |req, _| me.file(req))?;
-        let me = Arc::clone(self);
-        site.route(&["PUT"], &["/api/me/scripts/file"], move |req, _| me.write(req))?;
-        let me = Arc::clone(self);
-        site.route(&["POST"], &["/api/me/scripts/rename"], move |req, _| me.rename(req))?;
-        let me = Arc::clone(self);
-        site.route(&["POST"], &["/api/me/scripts/delete"], move |req, _| me.delete(req))?;
+        for (root, by) in [("/api/me/scripts", By::Website), ("/api/launcher/scripts", By::Launcher)] {
+            let me = Arc::clone(self);
+            site.route(&["GET"], &[root], move |req, _| me.files(req, by))?;
+            let me = Arc::clone(self);
+            site.route(&["GET"], &[format!("{root}/file").as_str()], move |req, _| me.file(req, by))?;
+            let me = Arc::clone(self);
+            site.route(&["PUT"], &[format!("{root}/file").as_str()], move |req, _| me.write(req, by))?;
+            let me = Arc::clone(self);
+            site.route(&["POST"], &[format!("{root}/rename").as_str()], move |req, _| me.rename(req, by))?;
+            let me = Arc::clone(self);
+            site.route(&["POST"], &[format!("{root}/delete").as_str()], move |req, _| me.delete(req, by))?;
+        }
         let me = Arc::clone(self);
         site.route(&["GET"], &["/api/me/hosted"], move |req, _| me.bots(req))?;
         let me = Arc::clone(self);
@@ -138,10 +154,10 @@ impl HostedEndpoints {
     /// The user's files: `{"files": [{"path", "version", "bytes", "updatedMs", "api", "stuck"}], "bytes",
     /// "fileMost", "userMost", "userFiles"}`, the bytes theirs together and the caps; each file's bot API version, and
     /// why the last migration left it there.
-    fn files(&self, request: &mut Request) -> Result<Reply, Failure> {
+    fn files(&self, request: &mut Request, by: By) -> Result<Reply, Failure> {
         (|| {
-            let s = self.session(request)?;
-            let files = self.backend.call(|op| op.accounts().scripts().list(s.user_id))?;
+            let user = self.reader(request, by)?;
+            let files = self.backend.call(|op| op.accounts().scripts().list(user))?;
             let bytes: i64 = files.iter().map(|f| i64::from(f.bytes)).sum();
             Ok(ok(Value::object(vec![
                 ("files", Value::Array(files.iter().map(records::script_file).collect())),
@@ -156,11 +172,11 @@ impl HostedEndpoints {
 
     /// One of the user's files whole: `{"path", "version", "text", "api", "stuck", "original", "originalApi"}`, its
     /// version its ETag too, and its text before its last migration, if one changed it; 404 for none.
-    fn file(&self, request: &mut Request) -> Result<Reply, Failure> {
+    fn file(&self, request: &mut Request, by: By) -> Result<Reply, Failure> {
         let path = bind::required(request, "path")?;
         (|| {
-            let s = self.session(request)?;
-            let t = self.backend.call(|op| op.accounts().scripts().read(s.user_id, Some(&path)))?;
+            let user = self.reader(request, by)?;
+            let t = self.backend.call(|op| op.accounts().scripts().read(user, Some(&path)))?;
             Ok(Reply::Entity(
                 Entity::new(200)
                     .header("Cache-Control", "no-store")
@@ -176,19 +192,19 @@ impl HostedEndpoints {
     /// `/api/me/scripts` lists it, its new version. 409 `stale` with the `version` it has for a base it no longer has;
     /// 413 `too_big` past a cap. Each change of a file brings the user's bots compiled from it up to date after the
     /// answer ([`HostedUpdates::saved`]).
-    fn write(&self, request: &mut Request) -> Result<Reply, Failure> {
+    fn write(&self, request: &mut Request, by: By) -> Result<Reply, Failure> {
         let raw = bind::json_body(request)?;
         let p = bind::required_record(raw.as_ref())?;
         let (path, text, base, api) = (p.string("path")?, p.string("text")?, p.long("base")?, p.int("api")?);
         (|| {
-            let s = writer(self.session(request)?)?;
-            self.writes.take(s.user_id)?;
+            let user = self.writer_of(request, by)?;
+            self.writes.take(user)?;
             let api = api.unwrap_or(hosted_bots::API);
             let base = base_of(base)?;
             let f = self
                 .backend
-                .call(|op| op.accounts().scripts().write(s.user_id, path.as_deref(), text.as_deref(), base, api))?;
-            self.updates.saved(s.user_id);
+                .call(|op| op.accounts().scripts().write(user, path.as_deref(), text.as_deref(), base, api))?;
+            self.updates.saved(user);
             Ok(ok(records::script_file(&f)))
         })()
         .map_err(|e| self.fail(e))
@@ -196,34 +212,33 @@ impl HostedEndpoints {
 
     /// A file renamed: `{"from", "to", "base"}`; answers it at its new path, its new version. 409 `stale` as a
     /// write's.
-    fn rename(&self, request: &mut Request) -> Result<Reply, Failure> {
+    fn rename(&self, request: &mut Request, by: By) -> Result<Reply, Failure> {
         let raw = bind::json_body(request)?;
         let p = bind::required_record(raw.as_ref())?;
         let (from, to, base) = (p.string("from")?, p.string("to")?, p.long("base")?);
         (|| {
-            let s = writer(self.session(request)?)?;
-            self.writes.take(s.user_id)?;
+            let user = self.writer_of(request, by)?;
+            self.writes.take(user)?;
             let base = base_of(base)?;
-            let f = self
-                .backend
-                .call(|op| op.accounts().scripts().rename(s.user_id, from.as_deref(), to.as_deref(), base))?;
-            self.updates.saved(s.user_id);
+            let f =
+                self.backend.call(|op| op.accounts().scripts().rename(user, from.as_deref(), to.as_deref(), base))?;
+            self.updates.saved(user);
             Ok(ok(records::script_file(&f)))
         })()
         .map_err(|e| self.fail(e))
     }
 
     /// A file deleted: `{"path", "base"}`; 409 `stale` as a write's.
-    fn delete(&self, request: &mut Request) -> Result<Reply, Failure> {
+    fn delete(&self, request: &mut Request, by: By) -> Result<Reply, Failure> {
         let raw = bind::json_body(request)?;
         let p = bind::required_record(raw.as_ref())?;
         let (path, base) = (p.string("path")?, p.long("base")?);
         (|| {
-            let s = writer(self.session(request)?)?;
-            self.writes.take(s.user_id)?;
+            let user = self.writer_of(request, by)?;
+            self.writes.take(user)?;
             let base = base_of(base)?;
-            self.backend.call(|op| op.accounts().scripts().delete(s.user_id, path.as_deref(), base))?;
-            self.updates.saved(s.user_id);
+            self.backend.call(|op| op.accounts().scripts().delete(user, path.as_deref(), base))?;
+            self.updates.saved(user);
             Ok(ok(Value::Object(Vec::new())))
         })()
         .map_err(|e| self.fail(e))
@@ -370,6 +385,30 @@ impl HostedEndpoints {
 
     fn session(&self, request: &Request) -> Result<MapSession, Error> {
         site_endpoints::session(&self.backend, &self.auth, &self.policy, request)
+    }
+
+    /// The user a script files' read is of: the website session's, or the launcher's session token's.
+    fn reader(&self, request: &Request, by: By) -> Result<i64, Error> {
+        match by {
+            By::Website => Ok(self.session(request)?.user_id),
+            By::Launcher => self.launcher_user(request),
+        }
+    }
+
+    /// The user a script files' change is of: as a read's, but never under View as.
+    fn writer_of(&self, request: &Request, by: By) -> Result<i64, Error> {
+        match by {
+            By::Website => Ok(writer(self.session(request)?)?.user_id),
+            By::Launcher => self.launcher_user(request),
+        }
+    }
+
+    /// The user of the request's launcher or runner session token; 404 while `site.launcher` is off.
+    fn launcher_user(&self, request: &Request) -> Result<i64, Error> {
+        if !self.launcher {
+            return Err(Refused::new(Refusal::NotFound, "no launcher here").into());
+        }
+        Ok(launcher_endpoints::bearer(&self.backend, &self.map, request)?.user)
     }
 }
 

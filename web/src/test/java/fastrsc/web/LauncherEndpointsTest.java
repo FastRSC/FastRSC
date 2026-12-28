@@ -101,6 +101,7 @@ class LauncherEndpointsTest {
         assertEquals(404, f.send("POST", "/api/launcher/device", "{\"label\":\"box\"}").statusCode());
         assertEquals(404, f.send("POST", "/api/launcher/link", "{\"userCode\":\"BCDF-GHJK\"}", "Cookie", cookie).statusCode());
         assertEquals(404, me("A".repeat(20)).statusCode());
+        assertEquals(404, f.get("/api/launcher/scripts", "Authorization", "Bearer " + "A".repeat(20)).statusCode());
         assertEquals(404, f.send("POST", "/api/me/launchers/1/revoke", "{}", "Cookie", cookie).statusCode());
         assertEquals(404, f.get("/link", "Cookie", cookie).statusCode(), "no page");
     }
@@ -147,6 +148,67 @@ class LauncherEndpointsTest {
         assertEquals(401, f.get("/api/launcher/me").statusCode());
         assertEquals(400, f.send("POST", "/api/launcher/token", "{\"code\":\"" + "c".repeat(43) + "\",\"verifier\":\"" + "v".repeat(43)
                 + "\"}").statusCode(), "no other way in");
+    }
+
+    @Test
+    void a_session_token_opens_its_users_script_files_and_a_machine_token_or_none_does_not() throws Exception {
+        start();
+        String cookie = WebFixture.cookie(WebFixture.token(f.login("Wren")));
+        String token = launcher(cookie);
+        String bearer = "Bearer " + token;
+        HttpResponse<String> put = f.send("PUT", "/api/launcher/scripts/file", WebFixture.MAPPER.writeValueAsString(Map.of("path",
+                "woodcutter.ts", "text", "chop();\n", "base", 0)), "Authorization", bearer);
+        assertEquals(200, put.statusCode(), put.body());
+        assertEquals("no-store", put.headers().firstValue("Cache-Control").orElse(""));
+        long v1 = json(put).path("version").asLong();
+
+        JsonNode mine = json(f.get("/api/me/scripts", "Cookie", cookie));
+        assertEquals("woodcutter.ts", mine.path("files").path(0).path("path").asString(), "the same files as the website's");
+        assertEquals(v1, mine.path("files").path(0).path("version").asLong());
+        HttpResponse<String> list = f.get("/api/launcher/scripts", "Authorization", bearer);
+        assertEquals(200, list.statusCode(), list.body());
+        assertEquals(mine.path("files"), json(list).path("files"));
+        assertEquals(256, json(list).path("userFiles").asInt());
+        HttpResponse<String> read = f.get("/api/launcher/scripts/file?path=woodcutter.ts", "Authorization", bearer);
+        assertEquals(200, read.statusCode(), read.body());
+        assertEquals("chop();\n", json(read).path("text").asString());
+        assertEquals("\"" + v1 + "\"", read.headers().firstValue("ETag").orElse(""));
+
+        HttpResponse<String> stale = f.send("PUT", "/api/launcher/scripts/file", WebFixture.MAPPER.writeValueAsString(Map.of("path",
+                "woodcutter.ts", "text", "x", "base", 0)), "Authorization", bearer);
+        assertEquals(409, stale.statusCode(), stale.body());
+        HttpResponse<String> moved = f.send("POST", "/api/launcher/scripts/rename", WebFixture.MAPPER.writeValueAsString(Map.of("from",
+                "woodcutter.ts", "to", "lib/woodcutter.ts", "base", v1)), "Authorization", bearer);
+        assertEquals(200, moved.statusCode(), moved.body());
+        HttpResponse<String> gone = f.send("POST", "/api/launcher/scripts/delete", WebFixture.MAPPER.writeValueAsString(Map.of("path",
+                "lib/woodcutter.ts", "base", json(moved).path("version").asLong())), "Authorization", bearer);
+        assertEquals(200, gone.statusCode(), gone.body());
+        assertEquals(0, json(f.get("/api/me/scripts", "Cookie", cookie)).path("files").size());
+
+        String kestrel = WebFixture.cookie(WebFixture.token(f.login("Kestrel")));
+        assertEquals(200, f.send("PUT", "/api/me/scripts/file", "{\"path\":\"k.ts\",\"text\":\"k\",\"base\":0}", "Cookie", kestrel)
+                .statusCode());
+        assertEquals(0, json(f.get("/api/launcher/scripts", "Authorization", bearer)).path("files").size(), "the token's user's alone");
+
+        // The machine token (docs/launcher-tunnel.md §5): 20 lowercase letters and digits, which the clients hold.
+        String machine = "Bearer " + "k3n9q2x7w4m8p1z6r5t0";
+        String body = WebFixture.MAPPER.writeValueAsString(Map.of("path", "x.ts", "text", "x", "base", 0));
+        for (String[] auth : List.of(new String[] {"Authorization", machine}, new String[] {"Cookie", cookie},
+                new String[] {"Authorization", "Bearer"}, new String[] {"X-None", "1"})) {
+            String why = auth[0] + ": " + auth[1];
+            assertEquals(401, f.get("/api/launcher/scripts", auth).statusCode(), why);
+            assertEquals(401, f.get("/api/launcher/scripts/file?path=k.ts", auth).statusCode(), why);
+            assertEquals(401, f.send("PUT", "/api/launcher/scripts/file", body, auth).statusCode(), why);
+            assertEquals(401, f.send("POST", "/api/launcher/scripts/rename", "{\"from\":\"k.ts\",\"to\":\"j.ts\",\"base\":1}",
+                    auth).statusCode(), why);
+            assertEquals(401, f.send("POST", "/api/launcher/scripts/delete", "{\"path\":\"k.ts\",\"base\":1}", auth).statusCode(),
+                    why);
+        }
+        assertEquals(401, f.get("/api/me/scripts", "Authorization", bearer).statusCode(), "the website's own routes take no token");
+        assertEquals(401, f.send("PUT", "/api/me/scripts/file", body, "Authorization", bearer).statusCode());
+
+        assertEquals(200, f.send("POST", "/api/launcher/signout", "{}", "Authorization", bearer).statusCode());
+        assertEquals(401, f.get("/api/launcher/scripts", "Authorization", bearer).statusCode(), "a revoked session");
     }
 
     @Test

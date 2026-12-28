@@ -66,7 +66,9 @@ pub struct WorldLink {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Me {
+    /// The user's name as the website shows it, and their label.
     pub user: String,
+    pub user_label: String,
     pub session_label: String,
     pub characters: Vec<Character>,
     pub worlds: Vec<WorldLink>,
@@ -96,6 +98,46 @@ pub struct Realm {
     pub authentic: bool,
     /// Its worlds' tick, the conf's `game_tick`; None where the site does not say.
     pub tick_ms: Option<i64>,
+}
+
+/// One of the account's script files, as `/api/launcher/scripts` lists it (docs/hosted-engine.md §12.1).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScriptFile {
+    pub path: String,
+    pub version: i64,
+    pub bytes: i64,
+    /// The bot API version it is written for.
+    pub api: i64,
+}
+
+/// One of the account's script files read whole.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScriptText {
+    pub version: i64,
+    pub text: String,
+    pub api: i64,
+}
+
+fn script_file(f: &Map) -> Result<ScriptFile, String> {
+    Ok(ScriptFile {
+        path: f.string("path")?,
+        version: f.number("version")?,
+        bytes: f.number("bytes")?,
+        api: f.number("api")?,
+    })
+}
+
+/// `text` as a URL's query value: each byte but the unreserved ones as `%XX`.
+fn query_value(text: &str) -> String {
+    let mut out = String::new();
+    for b in text.bytes() {
+        if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 pub struct Device {
@@ -168,7 +210,14 @@ pub fn parse_me(o: &Map) -> Result<Me, String> {
         });
     }
     let session_label = o.map("session")?.string("label")?;
-    Ok(Me { user: o.map("user")?.string("name")?, session_label, characters, worlds })
+    let user = o.map("user")?;
+    Ok(Me {
+        user: user.string("name")?,
+        user_label: user.string_or("label", Some("")).unwrap_or_default(),
+        session_label,
+        characters,
+        worlds,
+    })
 }
 
 impl SiteApi {
@@ -223,6 +272,42 @@ impl SiteApi {
     /// The session ended on the website.
     pub async fn sign_out(&self, token: &str) -> R<()> {
         self.post("/api/launcher/signout", Some(token), Map::new(), true).await.map(|_| ())
+    }
+
+    /// The account's script files (`/api/launcher/scripts`).
+    pub async fn scripts(&self, token: &str) -> R<Vec<ScriptFile>> {
+        let o = self.get("/api/launcher/scripts", Some(token)).await?;
+        let f = || -> Result<Vec<ScriptFile>, String> { o.maps("files")?.into_iter().map(script_file).collect() };
+        f().map_err(bad)
+    }
+
+    /// The account's script file at `path`, whole.
+    pub async fn script(&self, token: &str, path: &str) -> R<ScriptText> {
+        let o = self.get(&format!("/api/launcher/scripts/file?path={}", query_value(path)), Some(token)).await?;
+        let f = || -> Result<ScriptText, String> {
+            Ok(ScriptText { version: o.number("version")?, text: o.string("text")?, api: o.number("api")? })
+        };
+        f().map_err(bad)
+    }
+
+    /// `text` written at `path` on version `base` (0 for a new file), for bot API `api`: the file as listed now. 409
+    /// `stale` where the account's is no longer of `base`.
+    pub async fn write_script(&self, token: &str, path: &str, text: &str, base: i64, api: u32) -> R<ScriptFile> {
+        let body = Map::new()
+            .with("path", path)
+            .with("text", text)
+            .with("base", Value::Long(base))
+            .with("api", Value::Long(i64::from(api)));
+        let b = json::write(&Value::Map(body)).into_bytes();
+        let r = self.send("PUT", &self.at("/api/launcher/scripts/file"), Some(token), Some(b), false).await?;
+        let o = json::object(&String::from_utf8_lossy(&r.body)).map_err(bad)?;
+        script_file(&o).map_err(bad)
+    }
+
+    /// The account's script file at `path` deleted, on version `base`.
+    pub async fn delete_script(&self, token: &str, path: &str, base: i64) -> R<()> {
+        let body = Map::new().with("path", path).with("base", Value::Long(base));
+        self.post("/api/launcher/scripts/delete", Some(token), body, false).await.map(|_| ())
     }
 
     pub async fn worlds(&self) -> R<Vec<World>> {

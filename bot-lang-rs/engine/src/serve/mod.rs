@@ -356,11 +356,26 @@ pub const FOLDER_FILES: usize = 256;
 pub const FOLDER_BYTES: usize = 2 << 20;
 
 /// Script `entry` of `folder` (its path there, `/` between folders) compiled with the files it imports, as the website
-/// compiles an account's (`bot_lang_compile::script`): every `.ts` file of the folder by its path, `node_modules` and
-/// dot folders left out, each of the current bot API. Declaration files (`.d.ts`, the library's `bot.d.ts` and
-/// `defs/` among them) are left out too: no import reaches one, and the compiler has the bot API's built in.
+/// compiles an account's (`bot_lang_compile::script`): every script of the folder ([`folder_files`]), each of the
+/// current bot API.
 #[cfg(feature = "socket")]
 pub fn compile_in(folder: &Path, entry: &str) -> Result<bot_lang::Program, String> {
+    let files = folder_files(folder)?;
+    let entry = entry.replace('\\', "/");
+    if !files.contains_key(&entry) {
+        return Err(format!("{entry}: no such script in {}", folder.display()));
+    }
+    let out = compile_answer(files, &entry, Vec::new())?;
+    let ir = bot_lang_compile::script::ir_of(&out, &entry)?;
+    bot_lang::Program::load(&ir).map_err(|e| format!("{entry}: {e}"))
+}
+
+/// The scripts of `folder` a script compiles among, by their paths there (`/` between folders): every `.ts` file,
+/// `node_modules` and dot folders left out, held to an account's [`FOLDER_FILES`] and [`FOLDER_BYTES`]. Declaration
+/// files (`.d.ts`, the library's `bot.d.ts` and `defs/` among them) are left out too: no import reaches one, and the
+/// compiler has the bot API's built in.
+#[cfg(feature = "socket")]
+pub fn folder_files(folder: &Path) -> Result<bot_lang_compile::Files, String> {
     let mut files = bot_lang_compile::Files::new();
     let mut bytes = 0;
     let mut todo = vec![(folder.to_path_buf(), String::new())];
@@ -389,19 +404,24 @@ pub fn compile_in(folder: &Path, entry: &str) -> Result<bot_lang::Program, Strin
             }
         }
     }
-    let entry = entry.replace('\\', "/");
-    if !files.contains_key(&entry) {
-        return Err(format!("{entry}: no such script in {}", folder.display()));
-    }
-    // On a stack as deep as the website's compile has: a script's nesting is its writer's.
-    let e = entry.clone();
-    let ir = std::thread::Builder::new()
+    Ok(files)
+}
+
+/// `entry` of `files` compiled, each file `api` names migrated from that version first, on a stack as deep as the
+/// website's compile has (a script's nesting is its writer's): `bot_lang_compile::script::answer`'s answer.
+#[cfg(feature = "socket")]
+pub fn compile_answer(
+    files: bot_lang_compile::Files,
+    entry: &str,
+    api: Vec<(String, u32)>,
+) -> Result<serde_json::Value, String> {
+    let e = entry.to_owned();
+    std::thread::Builder::new()
         .stack_size(COMPILE_STACK)
-        .spawn(move || bot_lang_compile::script::ir(files, &e, Vec::new()))
+        .spawn(move || bot_lang_compile::script::answer(files, Some(e), api))
         .map_err(|e| format!("the compile's thread: {e}"))?
         .join()
-        .map_err(|_| format!("{entry}: the compile failed"))??;
-    bot_lang::Program::load(&ir).map_err(|e| format!("{entry}: {e}"))
+        .map_err(|_| format!("{entry}: the compile failed"))
 }
 
 /// The stack a script compiles on: `bot-lang-compile`'s.

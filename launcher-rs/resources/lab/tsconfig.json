@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "noLib": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@fastrsc/library": ["./.fastrsc/types/library.ts"]
+    },
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": []
+  },
+  "files": ["./.fastrsc/types/bot.d.ts"],
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules"]
+}

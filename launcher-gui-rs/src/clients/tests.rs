@@ -399,6 +399,7 @@ fn each_realms_client_folder_holds_that_realms_characters_alone() {
         worlds: vec![],
         me: Some(Me {
             user: "user".into(),
+            user_label: "user".into(),
             session_label: "box".into(),
             characters: vec![ch("Wren", "kimchi"), ch("Robin", "kimchi"), ch("Wren", "radium"), ch("Ash", "radium")],
             worlds: vec![],
@@ -921,7 +922,7 @@ fn play_installs_readies_the_folder_and_starts_the_client_for_the_character() {
     let ch =
         Character { account: "Wren".into(), realm: "kimchi".into(), combat_level: 3, total_level: 32, online: None };
     let d = Directory {
-        me: Some(Me { user: "u".into(), session_label: "l".into(), characters: vec![ch], worlds: vec![] }),
+        me: Some(Me { user: "u".into(), user_label: "u".into(), session_label: "l".into(), characters: vec![ch], worlds: vec![] }),
         ..Default::default()
     };
     let token_file = dir.join("FastRSC/.token");

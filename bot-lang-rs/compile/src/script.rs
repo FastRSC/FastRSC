@@ -13,7 +13,11 @@ pub const FILE_MOST: usize = 128 << 10;
 /// `entry` of `files` compiled as [`answer`] compiles it: the program's IR, or why not, each error or file stuck at an
 /// earlier API as `file: message`.
 pub fn ir(files: Files, entry: &str, api: Vec<(String, u32)>) -> Result<String, String> {
-    let out = answer(files, Some(entry.to_owned()), api);
+    ir_of(&answer(files, Some(entry.to_owned()), api), entry)
+}
+
+/// [`answer`]'s `out` for `entry` as [`ir`] gives it: the program's IR, or why not.
+pub fn ir_of(out: &Value, entry: &str) -> Result<String, String> {
     if let Some(ir) = out.get("ir").and_then(Value::as_str) {
         return Ok(ir.to_owned());
     }

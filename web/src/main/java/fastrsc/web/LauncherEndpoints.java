@@ -25,7 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
  * ({@code /token}); the signed-in user types its user code and approves ({@code /link}) or refuses ({@code /deny}) with
  * the session cookie; once approved the poll gets the session's token, which signs in the launcher's links (docs/bot-
  * transport.md §12.2) and, sent as {@code Authorization: Bearer}, opens this API's reads of the user's characters and the
- * worlds, its own label and its own sign-out, and nothing else of the website. The user lists their sessions ({@code /api/me/sessions})
+ * worlds, its own label and its own sign-out, the user's script files under {@code /api/launcher/scripts} ({@link
+ * HostedEndpoints}'), and nothing else of the website. The user lists their sessions ({@code /api/me/sessions})
  * and revokes one with the cookie. Tokens travel in bodies and the header alone; every answer is {@code no-store}.
  */
 @RestController
@@ -250,6 +251,14 @@ class LauncherEndpoints {
 
     /** The session the request's bearer token names; {@link SiteEndpoints.Unauthorized} for none. */
     private Launchers.Resolved bearer(HttpServletRequest request) {
+        return bearer(backend, map, request);
+    }
+
+    /**
+     * The launcher's or runner's session the request's bearer token names, its use recorded from the request's address;
+     * {@link SiteEndpoints.Unauthorized} for none.
+     */
+    static Launchers.Resolved bearer(Backend backend, MapSettings map, HttpServletRequest request) {
         String h = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (h == null || !h.startsWith(BEARER)) {
             throw new SiteEndpoints.Unauthorized();

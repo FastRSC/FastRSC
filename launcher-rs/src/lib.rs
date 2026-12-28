@@ -12,6 +12,7 @@ pub mod headless;
 pub mod http;
 pub mod json;
 pub mod jstr;
+pub mod lab;
 pub mod label;
 pub mod login_item;
 pub mod package;

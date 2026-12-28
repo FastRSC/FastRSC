@@ -394,6 +394,7 @@ pub fn backend() -> &'static Backend {
             worlds: vec![world(1, "kimchi", false), world(2, "radium", true)],
             me: Some(Me {
                 user: "Wren".into(),
+                user_label: "wren".into(),
                 session_label: "pc".into(),
                 characters: vec![character("kimchi"), character("radium")],
                 worlds: vec![link(1, "kimchi"), link(2, "radium")],

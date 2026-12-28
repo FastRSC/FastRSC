@@ -26,7 +26,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The signed-in user's bot script files and hosted bots (docs/hosted-engine.md §12): the files the lab syncs ({@link
- * ScriptFiles}, each change naming the version it was made on), and their characters' bots ({@link HostedBots}), each
+ * ScriptFiles}, each change naming the version it was made on), under {@code /api/me/scripts} with the website's
+ * session and under {@code /api/launcher/scripts} with a launcher's or runner's session token, which the self-hosted bot
+ * engine syncs its scripts folder through (docs/self-hosted-bots.md §6.2) while {@code site.launcher} is on; and their
+ * characters' bots ({@link HostedBots}), each
  * assigned a script the website compiles from their files ({@link BotCompiler}) and started or stopped, and compiled
  * again as the files change ({@link HostedUpdates}). A user's writes of files are held to {@link #FILE_WRITES} a minute
  * and their assigns' compiles to {@link #COMPILES}, past which 429 {@code rate_limited}; nothing changes under View as.
@@ -49,8 +52,14 @@ class HostedEndpoints {
     private final HostedUpdates updates;
     private final PerUser writes = new PerUser(FILE_WRITES);
     private final PerUser compiles = new PerUser(COMPILES);
+    /** {@code site.launcher}: the launcher's routes are served. */
+    private final boolean launcher;
+
+    /** The script files' routes asked with a launcher's or runner's session token. */
+    private static final String LAUNCHER_SCRIPTS = "/api/launcher/scripts";
 
     HostedEndpoints(SiteSettings site, Backend backend, StaffAuth auth, Accounts.MapPolicy policy, fastrsc.web.map.MapSettings map) {
+        this.launcher = site.launcher().enabled();
         this.backend = backend;
         this.auth = auth;
         this.policy = policy;
@@ -80,10 +89,10 @@ class HostedEndpoints {
      * "fileMost", "userMost", "userFiles"}}, the bytes theirs together and the caps; each file's bot API version, and
      * why the last migration left it there.
      */
-    @GetMapping("/api/me/scripts")
+    @GetMapping({"/api/me/scripts", LAUNCHER_SCRIPTS})
     ResponseEntity<Map<String, Object>> files(HttpServletRequest request) {
-        Accounts.MapSession s = session(request);
-        List<ScriptFiles.File> files = backend.call(op -> op.accounts().scripts().list(s.userId()));
+        long user = reader(request);
+        List<ScriptFiles.File> files = backend.call(op -> op.accounts().scripts().list(user));
         Map<String, Object> o = new LinkedHashMap<>();
         o.put("files", files);
         o.put("bytes", files.stream().mapToLong(ScriptFiles.File::bytes).sum());
@@ -97,10 +106,10 @@ class HostedEndpoints {
      * One of the user's files whole: {@code {"path", "version", "text", "api", "stuck", "original", "originalApi"}}, its
      * version its ETag too, and its text before its last migration, if one changed it; 404 for none.
      */
-    @GetMapping("/api/me/scripts/file")
+    @GetMapping({"/api/me/scripts/file", LAUNCHER_SCRIPTS + "/file"})
     ResponseEntity<ScriptFiles.Text> file(@RequestParam String path, HttpServletRequest request) {
-        Accounts.MapSession s = session(request);
-        ScriptFiles.Text t = backend.call(op -> op.accounts().scripts().read(s.userId(), path));
+        long user = reader(request);
+        ScriptFiles.Text t = backend.call(op -> op.accounts().scripts().read(user, path));
         return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").eTag("\"" + t.version() + "\"").body(t);
     }
 
@@ -113,40 +122,42 @@ class HostedEndpoints {
      * no longer has; 413 {@code too_big} past a cap. Each change of a file brings the user's bots compiled from it up to
      * date after the answer ({@link HostedUpdates#saved}).
      */
-    @PutMapping("/api/me/scripts/file")
+    @PutMapping({"/api/me/scripts/file", LAUNCHER_SCRIPTS + "/file"})
     ResponseEntity<ScriptFiles.File> write(@RequestBody Write body, HttpServletRequest request) {
-        Accounts.MapSession s = writer(request);
-        writes.take(s.userId());
+        long user = filesWriter(request);
+        writes.take(user);
         int api = body.api() == null ? HostedBots.API : body.api();
-        ScriptFiles.File f = backend.call(op -> op.accounts().scripts().write(s.userId(), body.path(), body.text(), base(body.base()), api));
-        updates.saved(s.userId());
+        ScriptFiles.File f =
+                backend.call(op -> op.accounts().scripts().write(user, body.path(), body.text(), base(body.base()), api));
+        updates.saved(user);
         return ok(f);
     }
 
     public record Rename(@Nullable String from, @Nullable String to, @Nullable Long base) {}
 
     /** A file renamed: {@code {"from", "to", "base"}}; answers it at its new path, its new version. 409 {@code stale} as a write's. */
-    @PostMapping("/api/me/scripts/rename")
+    @PostMapping({"/api/me/scripts/rename", LAUNCHER_SCRIPTS + "/rename"})
     ResponseEntity<ScriptFiles.File> rename(@RequestBody Rename body, HttpServletRequest request) {
-        Accounts.MapSession s = writer(request);
-        writes.take(s.userId());
-        ScriptFiles.File f = backend.call(op -> op.accounts().scripts().rename(s.userId(), body.from(), body.to(), base(body.base())));
-        updates.saved(s.userId());
+        long user = filesWriter(request);
+        writes.take(user);
+        ScriptFiles.File f =
+                backend.call(op -> op.accounts().scripts().rename(user, body.from(), body.to(), base(body.base())));
+        updates.saved(user);
         return ok(f);
     }
 
     public record Delete(@Nullable String path, @Nullable Long base) {}
 
     /** A file deleted: {@code {"path", "base"}}; 409 {@code stale} as a write's. */
-    @PostMapping("/api/me/scripts/delete")
+    @PostMapping({"/api/me/scripts/delete", LAUNCHER_SCRIPTS + "/delete"})
     ResponseEntity<Map<String, Object>> delete(@RequestBody Delete body, HttpServletRequest request) {
-        Accounts.MapSession s = writer(request);
-        writes.take(s.userId());
+        long user = filesWriter(request);
+        writes.take(user);
         backend.call(op -> {
-            op.accounts().scripts().delete(s.userId(), body.path(), base(body.base()));
+            op.accounts().scripts().delete(user, body.path(), base(body.base()));
             return null;
         });
-        updates.saved(s.userId());
+        updates.saved(user);
         return ok(Map.of());
     }
 
@@ -322,6 +333,27 @@ class HostedEndpoints {
 
     private Accounts.MapSession writer(HttpServletRequest request) {
         return SiteEndpoints.notViewAs(session(request));
+    }
+
+    /**
+     * The user a script files' read is of: the website session's, or under {@link #LAUNCHER_SCRIPTS} the launcher's or
+     * runner's session token's.
+     */
+    private long reader(HttpServletRequest request) {
+        return request.getRequestURI().startsWith(LAUNCHER_SCRIPTS) ? launcherUser(request) : session(request).userId();
+    }
+
+    /** The user a script files' change is of: as a read's, but never under View as. */
+    private long filesWriter(HttpServletRequest request) {
+        return request.getRequestURI().startsWith(LAUNCHER_SCRIPTS) ? launcherUser(request) : writer(request).userId();
+    }
+
+    /** The user of the request's launcher or runner session token; 404 while {@code site.launcher} is off. */
+    private long launcherUser(HttpServletRequest request) {
+        if (!launcher) {
+            throw new Accounts.Refused(Accounts.Refusal.NOT_FOUND, "no launcher here");
+        }
+        return LauncherEndpoints.bearer(backend, map, request).user();
     }
 
     private Accounts.MapSession session(HttpServletRequest request) {

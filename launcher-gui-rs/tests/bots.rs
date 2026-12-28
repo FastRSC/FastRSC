@@ -180,9 +180,17 @@ fn the_bots_entry() {
     assert!(main.get_bots());
     assert_eq!(a.borrow().settings.get("client.kimchi"), Some("bots"));
 
-    // Chosen, the scripts folder is made with its starter, which the picker offers; no engine runs.
+    // Chosen, the scripts folder is made with its starters, which the picker offers after the examples, one of the
+    // user's picked; no engine runs.
     assert!(lab.join("woodcutter.ts").is_file());
-    assert_eq!(main.get_scripts().iter().map(|c| c.shown.to_string()).collect::<Vec<_>>(), vec!["woodcutter"]);
+    let scripts = || main.get_scripts().iter().map(|c| c.shown.to_string()).collect::<Vec<_>>();
+    let examples: Vec<String> =
+        fastrsc_cli::lab::examples().iter().map(|e| e.trim_end_matches(".ts").to_string()).collect();
+    let with_examples =
+        |mine: &[&str]| examples.iter().cloned().chain(mine.iter().map(|m| m.to_string())).collect::<Vec<_>>();
+    assert_eq!(scripts(), with_examples(&["miner", "woodcutter"]));
+    assert!(!picked(&a).starts_with("examples/"), "{}", picked(&a));
+    assert!(ElementHandle::find_by_accessible_label(&main, "Copy to my scripts").next().is_none());
     assert_eq!(shown(&a), ("Stopped".into(), false, "".into(), "Run".into()));
     for b in ["Open bots page", "Edit scripts", "Run", "Folder", "Script"] {
         assert!(ElementHandle::find_by_accessible_label(&main, b).next().is_some(), "{}", b);
@@ -197,13 +205,10 @@ fn the_bots_entry() {
     let wren = bot("Wren", "woodcutter.ts", "running", "", Some("Chopping willows"));
     let alice = bot("Alice", "lib/miner.ts", "waiting", "connection lost: again in 4 s", None);
     let at = |version: &str, outdated: bool, bots: Vec<Bot>| {
-        Some((running.clone(), Listing { version: version.into(), outdated, bots }))
+        Some((running.clone(), Listing { version: version.into(), outdated, bots, sync: None }))
     };
     a.borrow_mut().engine_heard(at("1.5.0", false, vec![wren.clone(), alice.clone()]));
-    assert_eq!(
-        main.get_scripts().iter().map(|c| c.shown.to_string()).collect::<Vec<_>>(),
-        vec!["lib/miner", "woodcutter"]
-    );
+    assert_eq!(scripts(), with_examples(&["lib/miner", "miner", "woodcutter"]));
     assert_eq!(a.borrow().names[a.borrow().lead as usize], "Wren");
     assert_eq!(
         shown(&a),
@@ -214,8 +219,9 @@ fn the_bots_entry() {
     assert_eq!(shown(&a).2, "Waiting · lib/miner · connection lost: again in 4 s");
     assert_eq!(picked(&a), "lib/miner.ts");
     // A script picked stays picked as the engine's bots change, and is kept.
-    main.set_script_current(1);
-    main.invoke_script_chosen(1);
+    let woodcutter = scripts().iter().position(|s| s == "woodcutter").unwrap() as i32;
+    main.set_script_current(woodcutter);
+    main.invoke_script_chosen(woodcutter);
     a.borrow_mut().engine_heard(at(
         "1.5.0",
         false,
@@ -272,8 +278,9 @@ fn the_bots_entry() {
     a.borrow_mut().characters.write("Alice", "kimchi", "2").unwrap();
     a.borrow_mut().show_directory();
     a.borrow_mut().press(1, false, false);
-    main.set_script_current(0);
-    main.invoke_script_chosen(0);
+    let miner = scripts().iter().position(|s| s == "lib/miner").unwrap() as i32;
+    main.set_script_current(miner);
+    main.invoke_script_chosen(miner);
     main.invoke_run_bot();
     assert!(!main.get_bots_enabled(), "off while the engine is asked");
     until(|a| a.borrow().main.get_bots_enabled());

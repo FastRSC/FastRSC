@@ -1,7 +1,8 @@
 //! The window's Bots entry (docs/self-hosted-bots.md §7): the bot engine on this machine, `fastrsc-bots`, found running
 //! in the data folder (`running::ENGINE`) or started from the release's install, and told what to run through its
-//! control port (§4.1); the selected character's bot; the scripts folder, `~/FastRSC/lab`, made on first use with a
-//! starter script. An update never restarts the engine: a newer one in the release shows `Update ready`, and Restart
+//! control port (§4.1); the selected character's bot; the scripts folder, `~/FastRSC/lab`, made on first use as
+//! `fastrsc_cli::lab` lays it out, the engine's examples offered beside its scripts and copied into it on asking, and its
+//! sync with the account as the engine says it (§6). An update never restarts the engine: a newer one in the release shows `Update ready`, and Restart
 //! bots stops the engine and starts the new one, which runs again each bot its `bots.json` wants running.
 
 use crate::clients::{self, Context, Events};
@@ -15,11 +16,6 @@ use std::time::{Duration, Instant};
 /// The release's clients the Bots entry runs: the engine and the walker it is given.
 pub const ID: &str = "bots";
 pub const WALKER: &str = "walker";
-/// The scripts folder in `~/FastRSC`.
-pub const LAB: &str = "lab";
-/// The script a scripts folder made here starts with.
-pub const STARTER: (&str, &str) =
-    ("woodcutter.ts", include_str!("../../../web/frontend/src/lab/bots/scripts/woodcutter.ts"));
 /// How often the engine is asked for its bots while it runs.
 pub const POLL: Duration = Duration::from_millis(500);
 /// How long a started engine is given to answer on its control port: its sign-in and its realms' walker loaded.
@@ -47,6 +43,49 @@ pub struct Bot {
     pub status: Option<String>,
 }
 
+/// The scripts folder's sync with the account, as `GET /bots` gives it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ScriptSync {
+    /// `on`, `off`, `waiting` (for the website) or `signed out`.
+    pub state: String,
+    /// The paths paused by a conflict, and their copies of the account's text.
+    pub conflicts: Vec<(String, String)>,
+    /// The files that stay in the folder alone, and why.
+    pub local: Vec<(String, String)>,
+}
+
+impl ScriptSync {
+    fn parse(o: &Map) -> Result<ScriptSync, String> {
+        let pairs = |k: &str, a: &str, b: &str| -> Result<Vec<(String, String)>, String> {
+            o.maps(k)?.into_iter().map(|m| Ok((m.string(a)?, m.string(b)?))).collect()
+        };
+        Ok(ScriptSync {
+            state: o.string("state")?,
+            conflicts: pairs("conflicts", "path", "copy")?,
+            local: pairs("local", "path", "why")?,
+        })
+    }
+
+    /// The panel's line: the sync's state, then its first conflict and its first file staying here, each with how
+    /// many more. Empty while it is off.
+    pub fn line(&self) -> String {
+        let mut parts: Vec<String> = vec![match self.state.as_str() {
+            "on" => "On".into(),
+            "waiting" => "Waiting for the website".into(),
+            "signed out" => "Signed out".into(),
+            _ => return String::new(),
+        }];
+        let more = |n: usize| if n > 1 { format!(" (and {} more)", n - 1) } else { String::new() };
+        if let Some((path, copy)) = self.conflicts.first() {
+            parts.push(format!("{path} paused until {copy} is deleted{}", more(self.conflicts.len())));
+        }
+        if let Some((path, why)) = self.local.first() {
+            parts.push(format!("{path} stays here: {why}{}", more(self.local.len())));
+        }
+        parts.join(" · ")
+    }
+}
+
 /// `GET /bots`'s answer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Listing {
@@ -55,6 +94,7 @@ pub struct Listing {
     /// A server refused its protocol (ERROR 2).
     pub outdated: bool,
     pub bots: Vec<Bot>,
+    pub sync: Option<ScriptSync>,
 }
 
 impl Listing {
@@ -77,6 +117,7 @@ impl Listing {
             version: o.string_or("version", Some("")).unwrap_or_default(),
             outdated: o.is_true("outdated"),
             bots,
+            sync: o.map("sync").ok().map(ScriptSync::parse).transpose()?,
         })
     }
 
@@ -194,18 +235,24 @@ pub fn sign_out_question(at_work: usize) -> Option<String> {
 
 /// The scripts folder: `~/FastRSC/lab`.
 pub fn lab(places: &Places) -> PathBuf {
-    places.folders.join(LAB)
+    fastrsc_cli::lab::folder(places)
 }
 
-/// `folder` made with the starter script where it does not exist: whether it was made.
+/// `folder` made as `fastrsc_cli::lab` lays it out where it does not exist: whether it was made.
 pub fn make_lab(folder: &Path) -> Result<bool, String> {
-    if folder.exists() {
-        return Ok(false);
-    }
-    std::fs::create_dir_all(folder).map_err(|e| fastrsc_cli::files::message(&e, folder))?;
-    let f = folder.join(STARTER.0);
-    std::fs::write(&f, STARTER.1).map_err(|e| fastrsc_cli::files::message(&e, &f))?;
-    Ok(true)
+    fastrsc_cli::lab::make(folder)
+}
+
+/// The picker's scripts: the engine's examples, `examples/<name>.ts`, then the folder's ([`scripts`]).
+pub fn choices(folder: &Path) -> Vec<String> {
+    let mut out = fastrsc_cli::lab::examples();
+    out.extend(scripts(folder));
+    out
+}
+
+/// Whether `entry` is one of the engine's examples, which Copy to my scripts copies into the folder.
+pub fn is_example(entry: &str) -> bool {
+    fastrsc_cli::lab::example(entry).is_some()
 }
 
 /// The scripts in `folder` the engine compiles a bot's from: its `.ts` files but declarations, by their paths there,

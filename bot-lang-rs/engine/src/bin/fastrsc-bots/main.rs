@@ -10,17 +10,21 @@
 //! walk with. For development, `--walker` may be a module alone (`.wasm`, the realms then each a `--realm`), a
 //! `--realm <name>:nav=<dir>,placement=<file>[,kimchi]` takes a realm's files from there, and `--defs` and
 //! `--sleepwords` stand in for the defs and sleep words built in.
+//! The scripts folder is laid out as the launcher makes it (`fastrsc_cli::lab`), its `.fastrsc/types/` written again
+//! as this build has them, and, while signed in, kept in step with the account's scripts (`fastrsc_cli::lab::sync`):
+//! the launcher's folder (`~/FastRSC/lab`) always, any other with `--sync`.
 //! The engine records itself in the launcher's data folder (`engine.properties`: its pid, its control port and that
 //! port's secret, the owner's alone) and serves its control port (`selfhosted::control`) until SIGTERM, SIGINT or
 //! `POST /engine/stop`; then its bots are let go of, their players held in the world as lost connections, which the
 //! next start takes up.
 
-use engine::selfhosted::control::{self, ENGINE};
+use engine::selfhosted::control::{self, ENGINE, Lab};
 use engine::selfhosted::driver::{Config, Engine};
 use engine::selfhosted::signin;
 use engine::selfhosted::walker_zip::walker_zip;
 use engine::serve::{RealmSettings, Settings, load};
 use fastrsc_botlink::client::link::Options;
+use fastrsc_cli::lab::{self, sync, sync::Shown};
 use fastrsc_cli::places::Places;
 use fastrsc_cli::signin::SignInNews;
 use fastrsc_cli::site::SiteApi;
@@ -28,9 +32,9 @@ use fastrsc_cli::store::MachineStore;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
-const USAGE: &str = "usage: fastrsc-bots run --site <url> --folder <dir> --walker <walker.zip | walk.wasm> \
+const USAGE: &str = "usage: fastrsc-bots run --site <url> --folder <dir> [--sync] --walker <walker.zip | walk.wasm> \
                      --walker-sha256 <hex> [--realm REALM]... [--defs <defs.ts>] [--sleepwords <file>] | \
                      signout --site <url>\n  REALM: <name>:nav=<dir>,placement=<file>[,kimchi]";
 
@@ -43,6 +47,8 @@ struct Args {
     signout: bool,
     site: String,
     folder: PathBuf,
+    /// The folder kept in step with the account's scripts, whichever folder it is.
+    sync: bool,
     settings: Settings,
 }
 
@@ -53,13 +59,14 @@ fn args() -> Result<Args, String> {
         Some("signout") => true,
         _ => return Err("the command is run or signout".into()),
     };
-    let (mut site, mut folder) = (None, None);
+    let (mut site, mut folder, mut sync) = (None, None, false);
     let mut s = Settings { command: "run".into(), ..Settings::default() };
     while let Some(k) = a.next() {
         let mut v = || a.next().ok_or(format!("{k} wants a value"));
         match k.as_str() {
             "--site" => site = Some(v()?),
             "--folder" => folder = Some(PathBuf::from(v()?)),
+            "--sync" => sync = true,
             "--realm" => {
                 let r = RealmSettings::parse(&v()?)?;
                 if r.socket.is_some() {
@@ -76,7 +83,7 @@ fn args() -> Result<Args, String> {
     }
     let site = site.ok_or("--site is wanted")?;
     if signout {
-        return Ok(Args { signout, site, folder: PathBuf::new(), settings: s });
+        return Ok(Args { signout, site, folder: PathBuf::new(), sync, settings: s });
     }
     let (Some(walker), Some(sha)) = (s.walker.clone(), s.walker_sha256.clone()) else {
         return Err("--walker and --walker-sha256 are wanted".into());
@@ -88,7 +95,7 @@ fn args() -> Result<Args, String> {
         return Err("a --realm is wanted".into());
     }
     s.defs_built_in = Some(DEFS);
-    Ok(Args { signout, site, folder: folder.ok_or("--folder is wanted")?, settings: s })
+    Ok(Args { signout, site, folder: folder.ok_or("--folder is wanted")?, sync, settings: s })
 }
 
 fn main() -> ExitCode {
@@ -138,6 +145,9 @@ fn run(a: Args) -> Result<(), String> {
     // Signals heard from here, a stop during the sign-in ending the program at once.
     let _guard = rt.enter();
     fastrsc_cli::signals::install();
+    if !lab::make(&a.folder)? {
+        lab::ensure(&a.folder)?;
+    }
     let (machine, me) = rt.block_on(signin::signed_in(&api, &store, &places, &news(&api)))?;
     let loaded = load(&a.settings)?;
     let realms: HashMap<String, &'static engine::Realm<'static>> =
@@ -155,6 +165,9 @@ fn run(a: Args) -> Result<(), String> {
     let sleep_words = Some(Arc::new(sleep_words));
     let mut link = Options::defaults("fastrsc-bots");
     link.log = Arc::new(|l: &str| eprintln!("{l}"));
+    let folder = a.folder.clone();
+    let sync_on = a.sync || same_folder(&a.folder, &lab::folder(&places));
+    let user_label = me.user_label.clone();
     let cfg = Config {
         folder: a.folder,
         session: machine.token.clone(),
@@ -163,8 +176,10 @@ fn run(a: Args) -> Result<(), String> {
         links,
         sleep_words,
         link,
-        compile: Arc::new(engine::serve::compile_in),
+        compile: Arc::new(engine::selfhosted::scripts::compile),
     };
+    let (token_out, token_in) = tokio::sync::watch::channel(machine.token.clone());
+    let shown = Arc::new(Mutex::new(Shown { state: if sync_on { "on" } else { "off" }, ..Shown::default() }));
     rt.block_on(async move {
         fastrsc_cli::signals::hook();
         let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
@@ -175,8 +190,19 @@ fn run(a: Args) -> Result<(), String> {
         let _claim = fastrsc_cli::running::claim(&places, ENGINE, port, &secret)?;
         let engine = Engine::start(cfg, tokio::runtime::Handle::current())?;
         eprintln!("fastrsc-bots: control port 127.0.0.1:{port}");
+        tokio::spawn(sync::keep_in_step(
+            folder.clone(),
+            bot_lang_compile::migrate::API_VERSION,
+            sync_on,
+            user_label,
+            api.clone(),
+            token_in,
+            shown.clone(),
+            |l: &str| eprintln!("fastrsc-bots: {l}"),
+        ));
+        control::keep_lab(Lab { folder, sync: shown });
         tokio::spawn(control::serve(listener, engine.clone(), secret));
-        tokio::spawn(follow(engine.clone(), api, store, places.clone(), machine.token));
+        tokio::spawn(follow(engine.clone(), api, store, places.clone(), machine.token, token_out));
         fastrsc_cli::signals::stopped().await;
         let e = engine.clone();
         tokio::task::spawn_blocking(move || e.quit()).await.map_err(|e| e.to_string())?;
@@ -186,7 +212,14 @@ fn run(a: Args) -> Result<(), String> {
 
 /// The machine's session followed (docs/self-hosted-bots.md §8.2): the store's token taken whenever its file changes,
 /// and one the website turns away replaced by a sign-in, the launcher's or the engine's own.
-async fn follow(engine: Arc<Engine>, api: Arc<SiteApi>, store: Arc<MachineStore>, places: Places, mut token: String) {
+async fn follow(
+    engine: Arc<Engine>,
+    api: Arc<SiteApi>,
+    store: Arc<MachineStore>,
+    places: Places,
+    mut token: String,
+    sync_token: tokio::sync::watch::Sender<String>,
+) {
     let mut stamp = store.stamp();
     loop {
         let next = tokio::select! {
@@ -208,7 +241,16 @@ async fn follow(engine: Arc<Engine>, api: Arc<SiteApi>, store: Arc<MachineStore>
         if next.token != token {
             token = next.token;
             engine.set_session(&token).await;
+            sync_token.send_replace(token.clone());
         }
+    }
+}
+
+/// Whether `a` and `b` are one folder.
+fn same_folder(a: &std::path::Path, b: &std::path::Path) -> bool {
+    match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => a == b,
     }
 }
 

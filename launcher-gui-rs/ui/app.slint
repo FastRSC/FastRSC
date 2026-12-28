@@ -657,7 +657,8 @@ component Details inherits Rectangle {
 }
 
 // The Bots panel, with Bots the client: the engine's state, Restart bots where an update or a server's refusal offers it,
-// Open bots page and Edit scripts; the script picker and the selected character's bot in a line.
+// Open bots page and Edit scripts; the script picker, Copy to my scripts for an example, and the selected character's
+// bot in a line; the scripts folder's sync in a line, while it is on.
 component BotsPanel inherits Rectangle {
     in property <string> engine-line;
     in property <bool> restart-shown;
@@ -665,7 +666,10 @@ component BotsPanel inherits Rectangle {
     in property <[Choice]> scripts;
     in-out property <int> script-current;
     in property <string> bot-line;
+    in property <bool> copy-shown;
+    in property <string> sync-line;
     callback script-chosen(int);
+    callback copy-example();
     callback restart();
     callback open-page();
     callback edit();
@@ -746,9 +750,34 @@ component BotsPanel inherits Rectangle {
                 }
             }
 
+            if root.copy-shown: Btn {
+                text: "Copy to my scripts";
+                clicked => {
+                    root.copy-example();
+                }
+            }
             Text {
                 horizontal-stretch: 1;
                 text: root.bot-line;
+                color: Theme.text;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: text;
+            }
+        }
+
+        if root.sync-line != "": HorizontalLayout {
+            spacing: 8px;
+            Text {
+                min-width: root.label-w;
+                text: "Sync";
+                color: Theme.text-2;
+                vertical-alignment: center;
+            }
+
+            Text {
+                horizontal-stretch: 1;
+                text: root.sync-line;
                 color: Theme.text;
                 vertical-alignment: center;
                 overflow: elide;
@@ -780,6 +809,8 @@ export component MainWindow inherits Window {
     in property <[Choice]> scripts;
     in-out property <int> script-current;
     in property <string> bot-line;
+    in property <bool> copy-shown;
+    in property <string> sync-line;
     in property <bool> bot-running;
     in property <bool> bots-enabled: true;
     in property <[Detail]> details;
@@ -813,6 +844,7 @@ export component MainWindow inherits Window {
     callback toggle-reveal();
     callback restart-to-update();
     callback script-chosen(int);
+    callback copy-example();
     callback restart-bots();
     callback open-bots-page();
     callback edit-scripts();
@@ -1050,8 +1082,13 @@ export component MainWindow inherits Window {
                             scripts: root.scripts;
                             script-current <=> root.script-current;
                             bot-line: root.bot-line;
+                            copy-shown: root.copy-shown;
+                            sync-line: root.sync-line;
                             script-chosen(i) => {
                                 root.script-chosen(i);
+                            }
+                            copy-example => {
+                                root.copy-example();
                             }
                             restart => {
                                 root.restart-bots();

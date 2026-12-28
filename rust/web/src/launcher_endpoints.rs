@@ -3,7 +3,8 @@
 //! with it (`/token`); the signed-in user types its user code and approves (`/link`) or refuses (`/deny`) with the
 //! session cookie; once approved the poll gets the session's token, which signs in the launcher's links
 //! (docs/bot-transport.md §12.2) and, sent as `Authorization: Bearer`, opens this API's reads of the user's characters
-//! and the worlds, its own label and its own sign-out, and nothing else of the website. The user lists their sessions
+//! and the worlds, its own label and its own sign-out, the user's script files under `/api/launcher/scripts`
+//! ([`HostedEndpoints`](crate::hosted_endpoints::HostedEndpoints)'s), and nothing else of the website. The user lists their sessions
 //! (`/api/me/sessions`) and revokes one with the cookie. Tokens travel in bodies and the header alone; every answer is
 //! `no-store`.
 //!
@@ -302,18 +303,24 @@ impl LauncherEndpoints {
 
     /// The session the request's bearer token names; [`Error::Unauthorized`] for none.
     fn bearer(&self, request: &Request) -> Result<Resolved, Error> {
-        let Some(token) = request.header("Authorization").and_then(|h| h.strip_prefix(BEARER)) else {
-            return Err(Error::Unauthorized);
-        };
-        let token = fastrsc_java::string::strip(token).to_string();
-        let peer = self.map.client_address.recorded_request(request);
-        self.backend.call(|op| op.accounts().launchers().resolve(Some(&token), Some(&peer)))?.ok_or(Error::Unauthorized)
+        bearer(&self.backend, &self.map, request)
     }
 
     /// The request's website session as the database answers for it now; [`Error::Unauthorized`] for none.
     fn session(&self, request: &Request) -> Result<MapSession, Error> {
         site_endpoints::session(&self.backend, &self.auth, &self.policy, request)
     }
+}
+
+/// The launcher's or runner's session the request's bearer token names, its use recorded from the request's address;
+/// [`Error::Unauthorized`] for none.
+pub fn bearer(backend: &Backend, map: &MapSettings, request: &Request) -> Result<Resolved, Error> {
+    let Some(token) = request.header("Authorization").and_then(|h| h.strip_prefix(BEARER)) else {
+        return Err(Error::Unauthorized);
+    };
+    let token = fastrsc_java::string::strip(token).to_string();
+    let peer = map.client_address.recorded_request(request);
+    backend.call(|op| op.accounts().launchers().resolve(Some(&token), Some(&peer)))?.ok_or(Error::Unauthorized)
 }
 
 fn signed_in(s: &SignedIn) -> Reply {

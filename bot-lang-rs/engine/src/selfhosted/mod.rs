@@ -6,6 +6,7 @@ pub mod channels;
 pub mod control;
 pub mod driver;
 pub mod keep;
+pub mod scripts;
 pub mod signin;
 pub mod waits;
 pub mod walker_zip;
