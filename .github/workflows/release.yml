@@ -589,6 +589,8 @@ jobs:
           cp clients/native/rsc-c/build/dist/rsc-c-*.zip dist/
       - name: Launcher packages
         env:
+          # For our OpenJDK builds' attestation (tools/launcher/package).
+          GH_TOKEN: ${{ github.token }}
           CACHE: ${{ runner.temp }}/launcher-jdks
           OUT: ${{ runner.temp }}/launcher-out
           NATIVE_CLI: ${{ runner.temp }}/cli

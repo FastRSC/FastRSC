@@ -1,0 +1,7 @@
+# The OpenJDK builds (tools/openjdk/image, built, pushed and attested by .github/workflows/openjdk.yml): each
+# build's layer, which tools/launcher/package fetches by its digest, and the java.base signature all three carry.
+# Written by the workflow and brought back by gh-check openjdk: never by hand.
+image	ghcr.io/fastrsc/openjdk:27.0.1.1_4-5a18acba177d	sha256:a6e51a150cc4aed688badbcc74fff1713d125e80a77865a566a805d7a7fc8129
+jdk-linux-x64	FastRSC-27.0.1.1+4-2026-11-17	sha256:f2fe05fd118bde2edaefc912594c45e481f0ac22a413a53fb356701132c20dad	119470091
+jmods-windows-arm64	FastRSC-27.0.1.1+4-2026-11-17	sha256:f05327013de6b63ac314a6a53ed1c00f10506eb686870ef9c4e2b7b40fcec58f	79748787
+jmods-macos-x64	FastRSC-27.0.1.1+4-2026-11-17	sha256:b59b239e1e9d4c94db5fb6f392747dda9211ee4fd014fcd0e7eff0b66d3d7925	81225782

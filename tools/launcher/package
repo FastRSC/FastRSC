@@ -3,7 +3,8 @@
 # x64 (docs/launcher.md §7): a GitHub runner (ubuntu-latest) or a workstation; the macOS apps, their disk images and
 # fastrsc-cli's macOS archives also on macOS, where the release makes them. It needs bash, curl, sha256sum, zip, unzip
 # and GNU tar (gtar on macOS), and no secret, and to sign the macOS runtimes on Linux, cargo. Nothing else is compiled
-# here: the programs are the native builds of each system's own runner.
+# here: the programs are the native builds of each system's own runner. The runtimes also need zstd, python3 and gh
+# (tools/toolbox/oci.sh).
 #
 #   tools/launcher/package fetch                    download and check the JDKs (once; cached)
 #   tools/launcher/package [<target>...]            build the targets: linux-x64 linux-arm64 windows-x64 windows-arm64
@@ -43,13 +44,16 @@
 #                                         system, which the launcher unpacks as it does a client's (docs/launcher.md
 #                                         §6.6)
 #
-# The runtime is jlinked by a Linux JDK 27 from the target's own jmods, which jlink links for any system. Every macOS
+# The runtime is jlinked by a Linux JDK 27 from the target's own jmods, which jlink links for any system, a JDK of the
+# jmods' own build (jlink links only a java.base of its own vendor, version and date): Temurin's for the targets Adoptium
+# builds, ours (tools/openjdk) for windows-arm64 and macos-x64, which it does not. Every macOS
 # Mach-O file and the app are signed ad hoc by rcodesign: Apple Silicon runs no unsigned code. There is no paid
 # certificate, so macOS asks the player to allow the app once (docs/launcher.md §7).
 #
-# Every download is checked against the SHA-256 pinned below (Adoptium's and Azul's published sums, the same as the
-# .sha256.txt beside each Temurin release asset). rcodesign is built from its crate (crates.io's checksums, its own
-# Cargo.lock), once, into $CACHE.
+# Every download is checked against the SHA-256 pinned below (Adoptium's published sums, the same as the .sha256.txt
+# beside each Temurin release asset); our OpenJDK builds' layers against the digests in tools/openjdk/openjdk.lock, once
+# their image's attestation by .github/workflows/openjdk.yml is verified. rcodesign is built from its crate (crates.io's
+# checksums, its own Cargo.lock), once, into $CACHE.
 set -euo pipefail
 export JAVA_TOOL_OPTIONS=
 
@@ -69,19 +73,19 @@ CLI=fastrsc-cli
 BOTS=fastrsc-bots
 
 TEMURIN=https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4
-# name, url, sha256: Temurin 27.0.1.1+4 (the host JDK that runs jlink, and each target's jmods); Zulu 27.0.1.1+4 for
-# Intel Macs and Windows on Arm, which Temurin does not build 27 for (its JDK carries its jmods, and jlink links only its own vendor's
-# build, so Zulu's Linux JDK links it).
+# name, url, sha256: Temurin 27.0.1.1+4 (the host JDK that runs jlink, and each target's jmods).
 DOWNLOADS=(
   "jdk-linux-x64.tar.gz $TEMURIN/OpenJDK27U-jdk_x64_linux_hotspot_27.0.1.1_4.tar.gz 005e57ee860978acfeeff1be2b30f770664fe2b941e9b803c61c76992086d107"
   "jmods-linux-x64.tar.gz $TEMURIN/OpenJDK27U-jmods_x64_linux_hotspot_27.0.1.1_4.tar.gz 1dca533664464a38d6a780107053ecc79035ff324f925bfba7efdf6c1f465126"
   "jmods-windows-x64.zip $TEMURIN/OpenJDK27U-jmods_x64_windows_hotspot_27.0.1.1_4.zip d8008540e0a2236d5d081489ec54ee3fc6a88ee5f1080b819fb42b0ee56768f8"
   "jmods-macos-arm64.tar.gz $TEMURIN/OpenJDK27U-jmods_aarch64_mac_hotspot_27.0.1.1_4.tar.gz 3da958818d16f0a319045c4f2d7d9a6c61dae3c8e5181b46f4ab4d77f510b575"
   "jmods-linux-arm64.tar.gz $TEMURIN/OpenJDK27U-jmods_aarch64_linux_hotspot_27.0.1.1_4.tar.gz e530aa0719bd63e07fc4a05879d4a10afcdd40dda01ec5fccf4abb7cba8b3000"
-  "jdk-windows-arm64.zip https://cdn.azul.com/zulu/bin/zulu27.30.201-ca-jdk27.0.1.1-win_aarch64.zip 699459a58243a296af0d6beb03e03a58e4a3706f27ac5abd96256f0858a704b2"
-  "jdk-macos-x64.tar.gz https://cdn.azul.com/zulu/bin/zulu27.30.201-ca-jdk27.0.1.1-macosx_x64.tar.gz 271f8d1bb2f692bdc981799e8f251133c854cc5c1edafa80298a461bb8909dec"
-  "zulu-linux-x64.tar.gz https://cdn.azul.com/zulu/bin/zulu27.30.201-ca-jdk27.0.1.1-linux_x64.tar.gz c4d7bf4c80a21e935187ecdcb111e4b2f14e1fdd18364974fe7f7da54b12bea0"
 )
+
+# Our OpenJDK builds (tools/openjdk/image): their image, its lock, and its layers.
+OPENJDK_REPOSITORY=fastrsc/openjdk
+OPENJDK_LOCK=$ROOT/tools/openjdk/openjdk.lock
+OPENJDK=(jdk-linux-x64 jmods-windows-arm64 jmods-macos-x64)
 
 # What the clients need: Swing and AWT, java.net.http, JNA's (discord-rpc's) unsafe, SQL and XML for
 # the bot clients, TLS's elliptic curves, the zip file system, every charset, and the compiler, with which APOS and
@@ -89,6 +93,9 @@ DOWNLOADS=(
 MODULES=java.se,jdk.unsupported,jdk.crypto.ec,jdk.zipfs,jdk.charsets,jdk.localedata,jdk.net,jdk.accessibility,jdk.compiler
 
 say() { printf '%s\n' "$*" >&2; }
+die() { say "$*"; exit 1; }
+# shellcheck source=../toolbox/oci.sh
+. "$ROOT/tools/toolbox/oci.sh"
 
 # Every archive is the same bytes for the same files: each file stamped with this time (UTC, touch -t), mode 755 or 644,
 # owned by no one, in byte order. A runtime unchanged from one release to the next keeps its SHA-256, so the launcher,
@@ -128,17 +135,53 @@ fetch() {
     echo "$sum  $CACHE/$name.part" | sha256sum -c --quiet - || { rm -f "$CACHE/$name.part"; say "$name: wrong SHA-256"; exit 1; }
     mv "$CACHE/$name.part" "$CACHE/$name"
   done
+  [[ -z ${NO_RUNTIME:-} ]] || return 0
+  local c tok='' manifest
+  for c in "${OPENJDK[@]}"; do
+    name=$(openjdk "$c")
+    [[ -f $CACHE/$name ]] && continue
+    if [[ -z $tok ]]; then
+      tok=$(oci_token "$OPENJDK_REPOSITORY")
+      manifest=$(oci_attested "$OPENJDK_REPOSITORY" openjdk.yml "$(oci_field "$OPENJDK_LOCK" image 3)" "$tok" "$CACHE")
+    fi
+    say "fetching $name"
+    oci_blob "$OPENJDK_REPOSITORY" "$tok" "$manifest" "$(oci_field "$OPENJDK_LOCK" "$c" 3)" \
+      "$(oci_field "$OPENJDK_LOCK" "$c" 4)" "$CACHE/$name.part"
+    mv "$CACHE/$name.part" "$CACHE/$name"
+  done
+}
+
+# The cache's name of our OpenJDK build's layer $1: openjdk-<layer>-<its digest's first 12 digits>.tar.zst.
+openjdk() {
+  local layer
+  layer=$(oci_field "$OPENJDK_LOCK" "$1" 3)
+  echo "openjdk-$1-${layer:7:12}.tar.zst"
+}
+
+# The SHA-256 the archive $1 of the cache must have: its DOWNLOADS row's, or its layer's digest in the lock.
+sum_of() {
+  local c
+  case $1 in
+    openjdk-*.tar.zst)
+      for c in "${OPENJDK[@]}"; do
+        [[ $1 == "$(openjdk "$c")" ]] && { oci_field "$OPENJDK_LOCK" "$c" 3 | sed 's/^sha256://'; return; }
+      done
+      ;;
+    *) printf '%s\n' "${DOWNLOADS[@]}" | awk -v n="$1" '$1 == n {print $3}' ;;
+  esac
 }
 
 # The archive $1 unpacked once into $CACHE/<name>.d, checked again first; prints the directory.
 unpacked() {
   local name=$1 d=$CACHE/$1.d sum
   if [[ ! -f $d/.ok ]]; then
-    sum=$(printf '%s\n' "${DOWNLOADS[@]}" | awk -v n="$name" '$1 == n {print $3}')
+    sum=$(sum_of "$name")
+    [[ -n $sum ]] || die "$name: no SHA-256 for it"
     echo "$sum  $CACHE/$name" | sha256sum -c --quiet - >&2
     rm -rf "$d" && mkdir -p "$d"
     case $name in
       *.zip) (cd "$d" && unzip -q "$CACHE/$name") ;;
+      *.tar.zst) zstd -dc "$CACHE/$name" | tar -x -C "$d" --strip-components=3 --no-same-owner ;;
       *) tar -xzf "$CACHE/$name" -C "$d" ;;
     esac
     touch "$d/.ok"
@@ -150,18 +193,17 @@ unpacked() {
 jmods() {
   local d
   case $1 in
-    macos-x64) d=$(unpacked jdk-macos-x64.tar.gz) ;;
-    windows-arm64) d=$(unpacked jdk-windows-arm64.zip) ;;
+    macos-x64|windows-arm64) d=$(unpacked "$(openjdk "jmods-$1")") ;;
     *) d=$(unpacked "jmods-$1.${2}") ;;
   esac
   dirname "$(find "$d" -name java.base.jmod -print -quit)"
 }
 
-# The Linux JDK whose jlink links target $1: the target's own vendor's build.
+# The Linux JDK whose jlink links target $1: the build of the target's jmods.
 host_jdk() {
   local d
   case $1 in
-    macos-x64|windows-arm64) d=$(unpacked zulu-linux-x64.tar.gz) ;;
+    macos-x64|windows-arm64) d=$(unpacked "$(openjdk jdk-linux-x64)") ;;
     *) d=$(unpacked jdk-linux-x64.tar.gz) ;;
   esac
   dirname "$(dirname "$(find "$d" -path '*/bin/jlink' -print -quit)")"
