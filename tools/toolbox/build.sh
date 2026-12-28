@@ -11,7 +11,7 @@
 # The versions, all from the tree: the JDK .tool-versions names (Temurin's, its tarball and checksum as Adoptium's API
 # publishes them, the checksum checked against the release's own .sha256.txt); the Rust of rust-toolchain.toml;
 # fuzz.yml's nightly; Gradle's wrapper's distribution and checksum; cli-build's zig and cargo-zigbuild; the rest from
-# tools/toolbox/pins (Chrome for Testing, BuildKit, Ubuntu, rustup, age, Go, JaCoCo, cargo-fuzz). The tag is the first
+# tools/toolbox/pins (Chrome for Testing, BuildKit, Ubuntu, rustup, age, Go, JaCoCo, cargo-fuzz, Temurin 21). The tag is the first
 # 12 digits of the SHA-256 of the Dockerfile, those build arguments and BuildKit's image.
 #
 # The scan's regular expression of the maintainers' names and paths: TOOLBOX_SCAN_NAMES, else the checkout's
@@ -52,6 +52,11 @@ if len(hits) == 1:
 [ "$(curl -fsSL --retry 5 --retry-all-errors "$JDK_URL.sha256.txt" | awk '{ print $1 }')" = "$JDK_SHA256" ] ||
   die "$java: the API's checksum is not the release's .sha256.txt"
 
+# Temurin 21 (IdleRSC's build): pins' release and checksum, the checksum checked against the release's own .sha256.txt.
+JDK21_URL=https://github.com/adoptium/temurin21-binaries/releases/download/jdk-${JDK21_VERSION/+/%2B}/OpenJDK21U-jdk_x64_linux_hotspot_${JDK21_VERSION/+/_}.tar.gz
+[ "$(curl -fsSL --retry 5 --retry-all-errors "$JDK21_URL.sha256.txt" | awk '{ print $1 }')" = "$JDK21_SHA256" ] ||
+  die "Temurin $JDK21_VERSION: pins' checksum is not the release's .sha256.txt"
+
 rust=$(sed -n 's/^ *channel *= *"\([^"]*\)".*/\1/p' "$root/rust-toolchain.toml")
 [[ $rust =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "rust-toolchain.toml: channel $rust is not a version"
 nightly=$(sed -n 's/^ *NIGHTLY: *\(nightly-[0-9-]*\) *$/\1/p' "$root/.github/workflows/fuzz.yml")
@@ -83,6 +88,8 @@ args=(
   "AGE_SHA256=$AGE_SHA256"
   "JDK_URL=$JDK_URL"
   "JDK_SHA256=$JDK_SHA256"
+  "JDK21_URL=$JDK21_URL"
+  "JDK21_SHA256=$JDK21_SHA256"
   "JACOCO_URL=https://repo1.maven.org/maven2/org/jacoco/org.jacoco.agent/$JACOCO_VERSION/org.jacoco.agent-$JACOCO_VERSION-runtime.jar"
   "JACOCO_SHA256=$JACOCO_SHA256"
   "GRADLE_URL=$GRADLE_URL"
@@ -104,7 +111,7 @@ args=(
 )
 # Each component's version, as the lock gives it and tools/toolbox/toolbox check compares it with the tree's pins.
 declare -A version=(
-  [age]=$AGE_VERSION [jdk]=$java [jacoco]=$JACOCO_VERSION [gradle]=$gradle [chrome]=$CHROME_VERSION [go]=$GO_VERSION
+  [age]=$AGE_VERSION [jdk]=$java [jdk21]=$JDK21_VERSION [jacoco]=$JACOCO_VERSION [gradle]=$gradle [chrome]=$CHROME_VERSION [go]=$GO_VERSION
   [cargo-fuzz]=$CARGO_FUZZ_VERSION [rust]=$rust [rust-musl]=$rust [nightly]=$nightly [zig]=$zig/$ZIGBUILD_VERSION
 )
 
@@ -195,7 +202,7 @@ digest=$(cat "$work/digest")
   echo "# component's version and layer, which tools/toolbox/toolbox fetches by its digest. Written by the workflow and"
   echo "# brought back by gh-check toolbox: never by hand."
   printf 'image\t%s:%s\t%s\n' "$IMAGE" "$tag" "$digest"
-  for c in age jdk jacoco gradle rust rust-musl nightly cargo-fuzz zig go chrome; do
+  for c in age jdk jdk21 jacoco gradle rust rust-musl nightly cargo-fuzz zig go chrome; do
     awk -F'\t' -v c="$c" -v v="${version[$c]}" '$1 == c { printf "%s\t%s\t%s\t%s\n", c, v, $2, $3 }' "$work/layers.tsv"
   done
 } > "$work/toolbox.lock"

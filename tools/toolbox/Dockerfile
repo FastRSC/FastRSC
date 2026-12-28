@@ -33,6 +33,11 @@ ARG JDK_URL JDK_SHA256
 RUN get jdk.tgz "$JDK_URL" "$JDK_SHA256" && mark jdk && mkdir -p /out/jdk/opt/toolbox/jdk && \
     tar -xzf jdk.tgz --strip-components=1 -C /out/jdk/opt/toolbox/jdk
 
+FROM fetch AS jdk21
+ARG JDK21_URL JDK21_SHA256
+RUN get jdk.tgz "$JDK21_URL" "$JDK21_SHA256" && mark jdk21 && mkdir -p /out/jdk21/opt/toolbox/jdk21 && \
+    tar -xzf jdk.tgz --strip-components=1 -C /out/jdk21/opt/toolbox/jdk21
+
 FROM fetch AS jacoco
 ARG JACOCO_URL JACOCO_SHA256
 RUN mark jacoco && mkdir -p /out/jacoco/opt/toolbox/jacoco && \
@@ -109,6 +114,7 @@ COPY --from=cargofuzz /out/cargo-fuzz/ /
 COPY --from=zig /out/zig/ /
 COPY --from=go /out/go/ /
 COPY --from=chrome /out/chrome/ /
+COPY --from=jdk21 /out/jdk21/ /
 ENV JAVA_HOME=/opt/toolbox/jdk PATH=/opt/toolbox/jdk/bin:/opt/toolbox/age:/opt/toolbox/go/bin:$PATH
 LABEL org.opencontainers.image.source=https://github.com/FastRSC/FastRSC \
       org.opencontainers.image.description="FastRSC's build toolchains for GitHub Actions"

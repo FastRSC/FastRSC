@@ -3,9 +3,19 @@
 # as its publisher gives it.
 # Ubuntu as GitHub's ubuntu-latest runners have it (24.04), by digest.
 UBUNTU=ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
-# rustup (its archive's rustup-init.sha256).
+# rustup (its archive's rustup-init.sha256): x86_64-unknown-linux-gnu's, the toolbox's; each other system's for
+# tools/rustup-init, which every job that installs rustup itself runs.
 RUSTUP_VERSION=1.29.4
 RUSTUP_SHA256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13
+RUSTUP_SHA256_AARCH64_UNKNOWN_LINUX_GNU=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125
+RUSTUP_SHA256_X86_64_PC_WINDOWS_MSVC=0dc87b5146cae6cc2f7dd73ba0c44d5937cdbb50b3937d6a5bb3b9a8f303876b
+RUSTUP_SHA256_AARCH64_PC_WINDOWS_MSVC=0d1c9c7694cc96d5d578fbc014b0dad3ee9672759a8647e2db36198ba9fa8297
+RUSTUP_SHA256_X86_64_APPLE_DARWIN=f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40
+RUSTUP_SHA256_AARCH64_APPLE_DARWIN=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8
+# Temurin 21, for IdleRSC's own Gradle build (clients/java/idlersc), whose Gradle does not run on .tool-versions' 27:
+# Adoptium's release name without its jdk- and the tarball's checksum, as the release's .sha256.txt gives it.
+JDK21_VERSION=21.0.13.1+2
+JDK21_SHA256=bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e
 # age: GitHub's digest of the release asset.
 AGE_VERSION=1.3.2
 AGE_SHA256=cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10

@@ -8,6 +8,7 @@
 #   age          RUNNER_TEMP/age (age, age-keygen), on the PATH
 #   jdk          the tool cache's Java_Temurin-Hotspot_jdk/<version>/x64, where setup-java put it; JAVA_HOME,
 #                JAVA_HOME_<major>_X64 and the PATH as it set them
+#   jdk21        Temurin 21 (IdleRSC's build), beside it in the tool cache: JAVA_HOME_21_X64 alone
 #   jacoco       RUNNER_TEMP/jacocoagent.jar
 #   gradle       ~/.gradle/wrapper/dists: the distribution gradle-wrapper.properties names, unless a cache restored it
 #   rust         ~/.rustup/toolchains/<rust-toolchain.toml's>-x86_64-unknown-linux-gnu, with wasm32-unknown-unknown
@@ -67,7 +68,7 @@ pin() {
       b=$(sed -n 's/^ZIGBUILD_VERSION=//p' "$t/tools/launcher/cli-build" 2>/dev/null)
       [ -z "$z$b" ] || echo "$z/$b"
       ;;
-    chrome | age | go | jacoco | cargo-fuzz)
+    chrome | age | go | jacoco | cargo-fuzz | jdk21)
       local key=${2^^}
       sed -n "s/^${key//-/_}_VERSION=//p" "$t/tools/toolbox/pins" 2>/dev/null
       ;;
@@ -90,7 +91,7 @@ dest() {
   v=$(field "$1" "$2" 2)
   case $2 in
     age) echo "$RUNNER_TEMP/age" ;;
-    jdk) v=${v#temurin-}; echo "$RUNNER_TOOL_CACHE/Java_Temurin-Hotspot_jdk/${v//+/-}/x64" ;;
+    jdk | jdk21) v=${v#temurin-}; echo "$RUNNER_TOOL_CACHE/Java_Temurin-Hotspot_jdk/${v//+/-}/x64" ;;
     jacoco) echo "$RUNNER_TEMP" ;;
     gradle) echo "$HOME/.gradle/wrapper/dists" ;;
     rust | rust-musl | nightly) echo "$HOME/.rustup/toolchains/$v-x86_64-unknown-linux-gnu" ;;
@@ -194,6 +195,7 @@ environment() {
       printf 'JAVA_HOME=%s\nJAVA_HOME_%s_X64=%s\n' "$to" "${v%%.*}" "$to" >> "$GITHUB_ENV"
       echo "$to/bin" >> "$GITHUB_PATH"
       ;;
+    jdk21) echo "JAVA_HOME_21_X64=$to" >> "$GITHUB_ENV" ;;
     go) echo "$to/bin" >> "$GITHUB_PATH" ;;
     chrome) echo "CHROMIUM=$to/chrome" >> "$GITHUB_ENV" ;;
   esac
@@ -241,7 +243,7 @@ case $cmd in
     lock=$(lock_of "$t")
     [ -f "$lock" ] || die "no $lock"
     n=0
-    for c in jdk rust nightly gradle zig chrome age go jacoco cargo-fuzz; do
+    for c in jdk jdk21 rust nightly gradle zig chrome age go jacoco cargo-fuzz; do
       if line=$(differs "$t" "$lock" "$c"); then echo "$line"; n=$((n + 1)); fi
     done
     [ $n = 0 ]
