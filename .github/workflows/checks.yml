@@ -859,11 +859,18 @@ jobs:
             ${{ runner.temp }}/tools
           key: ${{ steps.tree.outputs.cargo }}
           restore-keys: launcher-cargo-linux-
-      # The tree's Rust with the static Linux targets, and cli-build's zig and cargo-zigbuild unless the cache held them.
+      # The release's: rustup by its pinned SHA-256, the tree's Rust with the static Linux targets, and cli-build's zig
+      # and cargo-zigbuild unless the cache held them.
       - name: Toolbox
         env:
           GH_TOKEN: ${{ github.token }}
-        run: tools/toolbox/toolbox get --tree "$TREE" rust rust-musl zig
+        run: |
+          "$TREE/tools/rustup-init"
+          tools/toolbox/toolbox get --tree "$TREE" rust rust-musl zig
+      # Every file the release downloads by a pinned checksum, against its pin and what its publisher publishes.
+      - name: Pinned downloads
+        working-directory: ${{ env.TREE }}
+        run: tools/checks/pins
       # The window alone updated by itself from the next release's tar.gz (verify-update program), under Xvfb: the
       # window at the release's version and at the next, each packaged as release.yml packages it, the next one in a
       # release of the run's own key served on loopback.
@@ -915,15 +922,17 @@ jobs:
           tools/launcher/bots-smoke "$RUNNER_TEMP/cli/fastrsc-bots-linux-x64"
           NATIVE_CLI="$RUNNER_TEMP/cli" OUT="$RUNNER_TEMP/bots-out" tools/launcher/package bots linux-x64 linux-arm64
 
+  # release.yml's java job, with its toolchains: the clients' builds (OpenRSC's desktop and browser clients, APOS, IdleRSC
+  # on the toolbox's Temurin 21, Plutonium), every dependency checked against the builds' verification metadata. Then
   # Plutonium's container image as release.yml builds it, from `:clients:plutonium:image`'s context, for both platforms,
   # pushed nowhere, each run as a user runs it, alone and in the sample compose file; from the lab's tree, which this job
   # clones itself.
   plutonium-image:
-    name: Plutonium's image
+    name: Java clients and Plutonium's image
     needs: plan
     if: ${{ inputs.installer && needs.plan.outputs.linux == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     environment: replays
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -949,7 +958,7 @@ jobs:
       - name: JDK and Go
         env:
           GH_TOKEN: ${{ github.token }}
-        run: tools/toolbox/toolbox get --tree "$TREE" jdk go
+        run: tools/toolbox/toolbox get --tree "$TREE" jdk jdk21 go
       - name: Dependencies (ci.yml's)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -969,6 +978,16 @@ jobs:
           mkdir -p ~/.gradle
           printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
             systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
+      - name: The release's clients
+        timeout-minutes: 30
+        working-directory: ${{ env.TREE }}
+        run: |
+          tasks=(:clients:desktop:jar :clients:browser:assemble :clients:apos:assemble :clients:idlersc:dist
+            :clients:plutonium:dist)
+          ./gradlew --no-configuration-cache -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 \
+            -Porg.gradle.java.installations.auto-download=false "${tasks[@]}" :clients:idlersc:idlersc --rerun \
+            > "$RUNNER_TEMP/gradle-clients.log" 2>&1 || { tail -60 "$RUNNER_TEMP/gradle-clients.log" >&2; exit 1; }
+          ls -l clients/java/idlersc/build/dist/client-idlersc.zip clients/java/apos/build/apos/lib
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - name: Plutonium's container image
         timeout-minutes: 30
@@ -1029,6 +1048,10 @@ jobs:
           [ -f "$temp/kit/version" ] || { echo "the kit holds no version" >&2; exit 1; }
           echo "CARGO_TARGET_DIR=$RUNNER_TEMP/cargo" >> "$GITHUB_ENV"
           echo "cargo=launcher-cargo-windows-$("$temp/kit/tools/launcher/cargo-cache" key)" >> "$GITHUB_OUTPUT"
+      # rustup by its pinned SHA-256, as release.yml's programs job takes it.
+      - name: rustup
+        working-directory: ${{ runner.temp }}/kit
+        run: tools/rustup-init
       # Saved by launcher-cache.yml from main's public tree, the same paths each; never saved here.
       - name: Cargo's cache (launcher-cache.yml's)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1155,6 +1178,10 @@ jobs:
           [ -f "$RUNNER_TEMP/kit/version" ] || { echo "the kit holds no version" >&2; exit 1; }
           echo "CARGO_TARGET_DIR=$RUNNER_TEMP/cargo" >> "$GITHUB_ENV"
           echo "cargo=launcher-cargo-macos-$("$RUNNER_TEMP/kit/tools/launcher/cargo-cache" key)" >> "$GITHUB_OUTPUT"
+      # rustup by its pinned SHA-256, as release.yml's macOS job takes it.
+      - name: rustup
+        working-directory: ${{ runner.temp }}/kit
+        run: tools/rustup-init
       # Saved by launcher-cache.yml from main's public tree, the same paths each; never saved here.
       - name: Cargo's cache (launcher-cache.yml's)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -101,18 +101,9 @@ jobs:
           mkdir -p rel/cli
           case $ASSET in *.zip) unzip -q "rel/$ASSET" -d rel/cli ;; *) tar -xzf "rel/$ASSET" -C rel/cli ;; esac
           [[ $(ls rel/cli) == $(basename "$PROG") ]] || { echo "$ASSET holds $(ls rel/cli), not $(basename "$PROG") alone" >&2; exit 1; }
+      # rustup by its pinned SHA-256, for the runner's own processor (tools/rustup-init).
       - name: Rust
-        run: |
-          if command -v cargo >/dev/null; then cargo --version; exit 0; fi
-          if [[ $RUNNER_OS == Windows ]]; then
-            case $(uname -m) in aarch64|arm64) triple=aarch64-pc-windows-msvc ;; *) triple=x86_64-pc-windows-msvc ;; esac
-            curl -fsSL --retry 3 -o "$RUNNER_TEMP/rustup-init.exe" "https://static.rust-lang.org/rustup/dist/$triple/rustup-init.exe"
-            "$RUNNER_TEMP/rustup-init.exe" -y --profile minimal --default-toolchain none
-            echo "$USERPROFILE\\.cargo\\bin" >> "$GITHUB_PATH"
-          else
-            curl -fsSL --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          fi
+        run: tools/rustup-init
       - name: The older build
         env:
           CACHE: ${{ runner.temp }}
@@ -324,11 +315,9 @@ jobs:
               { cat attestation.log >&2; exit 1; }
           done
           { echo "PKG=$pkg"; echo "PROG=$prog"; echo "PY=$py"; } >> "$GITHUB_ENV"
+      # rustup by its pinned SHA-256, for the runner's own processor (tools/rustup-init).
       - name: Rust
-        run: |
-          if command -v cargo >/dev/null; then cargo --version; exit 0; fi
-          curl -fsSL --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+        run: tools/rustup-init
       # This commit's window, stamped older, as the release builds it.
       - name: The older window
         env:

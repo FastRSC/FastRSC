@@ -1,0 +1,9 @@
+#!/bin/bash
+# pins: every file the release chain downloads by a pinned checksum, downloaded now and checked against its pin, and
+# against the checksum or signature its publisher publishes where it publishes one (docs/release-chain.md). Exits 1 on
+# any difference. Run by checks.yml's installer check (gh-check full --installer), on Linux.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+root=$(cd "$here/../.." && pwd)
+
+"$root/tools/rustup-init" --check

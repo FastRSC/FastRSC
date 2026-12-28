@@ -10,7 +10,8 @@ out=$1
 cd "$(dirname "$0")/../.."
 mkdir -p "$out"
 tar -cf - --exclude=bot-lang-rs/engine/src/bin/fastrsc-hosted --exclude=bot-lang-rs/engine/src/walker/native.rs \
-  tools/launcher tools/lab-env.sh tools/lab_env.py rust-toolchain.toml .cargo/config.toml \
+  tools/launcher tools/lab-env.sh tools/lab_env.py tools/rustup-init tools/toolbox/pins rust-toolchain.toml \
+  .cargo/config.toml \
   launcher-rs/Cargo.toml launcher-rs/src launcher-rs/resources \
   launcher-gui-rs/Cargo.toml launcher-gui-rs/build.rs launcher-gui-rs/src launcher-gui-rs/ui launcher-gui-rs/windows \
   launcher-gui-rs/icons rust/rustfmt.toml \

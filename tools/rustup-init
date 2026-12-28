@@ -1,0 +1,81 @@
+#!/bin/bash
+# rustup-init: rustup for a GitHub Actions job that builds Rust outside the toolbox: the rustup-init of
+# tools/toolbox/pins' RUSTUP_VERSION for the runner's system and processor, from static.rust-lang.org's archive,
+# checked against pins' SHA-256 for it, then installed with no toolchain (rust-toolchain.toml names the one each build
+# takes; rustup checks its components against the channel's manifest). Over a rustup the runner's image has too, so
+# every job's rustup is the pinned one. Its bin goes to GITHUB_PATH.
+#
+#   tools/rustup-init            install, for this runner
+#   tools/rustup-init --check    every system's rustup-init downloaded and checked against pins' SHA-256 and against the
+#                                .sha256 static.rust-lang.org publishes beside it; exits 1 on a difference
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=toolbox/pins
+. "$here/toolbox/pins"
+
+say() { printf 'rustup-init: %s\n' "$*" >&2; }
+die() { say "$*"; exit 1; }
+
+TRIPLES=(x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+  x86_64-apple-darwin aarch64-apple-darwin)
+
+# pin <triple>: pins' SHA-256 of its rustup-init.
+pin() {
+  local var
+  if [ "$1" = x86_64-unknown-linux-gnu ]; then var=RUSTUP_SHA256; else var=RUSTUP_SHA256_$(echo "${1//-/_}" | tr a-z A-Z); fi
+  [ -n "${!var:-}" ] || die "tools/toolbox/pins has no $var"
+  echo "${!var}"
+}
+
+url() {
+  local exe=
+  [[ $1 != *windows* ]] || exe=.exe
+  echo "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/$1/rustup-init$exe"
+}
+
+sha256() { if command -v sha256sum > /dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+
+# fetch <triple> <file>: downloads it, checks it against the pin.
+fetch() {
+  curl -fsSL --retry 5 --retry-all-errors -o "$2" "$(url "$1")"
+  local got
+  got=$(sha256 "$2")
+  [ "$got" = "$(pin "$1")" ] || die "$1: rustup-init $RUSTUP_VERSION is $got, tools/toolbox/pins says $(pin "$1")"
+}
+
+if [ "${1:-}" = --check ]; then
+  dir=$(mktemp -d)
+  trap 'rm -rf "${dir:?}"' EXIT
+  for t in "${TRIPLES[@]}"; do
+    fetch "$t" "$dir/$t"
+    published=$(curl -fsSL --retry 5 --retry-all-errors "$(url "$t").sha256" | cut -d' ' -f1)
+    [ "$published" = "$(pin "$t")" ] || die "$t: static.rust-lang.org publishes $published, tools/toolbox/pins says $(pin "$t")"
+    echo "rustup-init $RUSTUP_VERSION $t: $published, as pinned and as published"
+  done
+  exit 0
+fi
+[ $# = 0 ] || die "tools/rustup-init [--check]"
+
+: "${RUNNER_OS:?}" "${RUNNER_ARCH:?}" "${RUNNER_TEMP:?}" "${GITHUB_PATH:?}"
+case $RUNNER_ARCH in X64) cpu=x86_64 ;; ARM64) cpu=aarch64 ;; *) die "no rustup for $RUNNER_ARCH" ;; esac
+case $RUNNER_OS in
+  Linux) triple=$cpu-unknown-linux-gnu exe= ;;
+  macOS) triple=$cpu-apple-darwin exe= ;;
+  Windows) triple=$cpu-pc-windows-msvc exe=.exe ;;
+  *) die "no rustup for $RUNNER_OS" ;;
+esac
+file=$RUNNER_TEMP/rustup-init$exe
+fetch "$triple" "$file"
+chmod +x "$file"
+# A runner's image may have Rust elsewhere on the PATH too: this rustup goes first.
+RUSTUP_INIT_SKIP_PATH_CHECK=yes "$file" -y -q --no-modify-path --profile minimal --default-toolchain none
+rm -f "$file"
+if [ "$RUNNER_OS" = Windows ]; then
+  bin="${CARGO_HOME:-$USERPROFILE\\.cargo}\\bin"
+  "$(cygpath -u "$bin")/rustup" --version
+else
+  bin=${CARGO_HOME:-$HOME/.cargo}/bin
+  "$bin/rustup" --version
+fi
+echo "$bin" >> "$GITHUB_PATH"
+say "rustup $RUSTUP_VERSION ($triple), as pinned"

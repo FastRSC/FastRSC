@@ -28,11 +28,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # rustup by its pinned SHA-256, for the runner's own processor (tools/rustup-init).
       - name: Rust
-        run: |
-          if command -v cargo >/dev/null; then cargo --version; exit 0; fi
-          curl -fsSL --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+        run: tools/rustup-init
       - name: Build
         run: |
           (cd launcher-rs && cargo build --release --locked && cargo build --locked)

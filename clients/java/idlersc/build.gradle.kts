@@ -25,7 +25,13 @@ val idlerscBuild = tasks.register<Exec>("idlersc") {
     description = "IdleRSC's own `gradlew assemble`, in clients/idlersc."
     group = "build"
     workingDir(idlersc)
-    commandLine("./gradlew", "--no-daemon", "--quiet", "assemble", "-x", "test", "-x", "spotlessApply", "-x", "spotlessCheck")
+    // Every dependency it resolves is checked against its gradle/verification-metadata.xml. With
+    // -Pidlersc.writeVerificationMetadata (and --rerun) that file is written afresh from what it resolves, after a change
+    // of its dependencies (Gradle's --write-verification-metadata sha256).
+    val write = if (providers.gradleProperty("idlersc.writeVerificationMetadata").isPresent)
+        listOf("--write-verification-metadata", "sha256") else emptyList()
+    commandLine(listOf("./gradlew", "--no-daemon", "--quiet") + write +
+        listOf("assemble", "-x", "test", "-x", "spotlessApply", "-x", "spotlessCheck"))
     // Looked up as the task runs, so a build without a Java 21 fails only when it builds IdleRSC.
     val javaHome = java21
     doFirst { environment("JAVA_HOME", javaHome.get()) }

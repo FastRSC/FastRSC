@@ -86,34 +86,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # IdleRSC's own Gradle build runs on Java 21 (clients/java/idlersc); the last Java set up is JAVA_HOME.
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
-      # setup-java can end "successful" with no JDK set up (a download that never finished): stop here, not in Gradle.
-      - name: JDK 27 is set up
-        shell: bash
+      # The toolchains from the toolbox (tools/toolbox/toolbox: its image's attestation verified, each layer by its
+      # digest): the JDK of .tool-versions, Temurin 21 for IdleRSC's own Gradle build (clients/java/idlersc, by
+      # JAVA_HOME_21_X64), Go, and Gradle's distribution.
+      - name: Toolbox
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          v=$("$JAVA_HOME/bin/java" -version 2>&1) || true
-          echo "$v"
-          [[ $v == *'version "27.'* ]] ||
-            { echo "setup-java set up no JDK 27 (JAVA_HOME=$JAVA_HOME): run the job again" >&2; exit 1; }
+          tools/toolbox/toolbox get --tree . jdk jdk21 go
+          tools/toolbox/toolbox get --tree . --no-env gradle
+      # No cache: a release resolves every dependency afresh, each checked against gradle/verification-metadata.xml.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
       # Six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling (ci.yml); IdleRSC's build too.
       - name: Gradle's retries
         run: |
           mkdir -p ~/.gradle
           printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
             systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: "1.23"
-          cache: false
       # The same bytes on every system, so built once: OpenRSC's desktop client, its browser build, APOS and IdleRSC;
       # and Plutonium for every system, as Go cross-builds it, with its container image's build context (the linux-x64
       # build the zip holds, and a linux-arm64 one).
@@ -121,7 +112,9 @@ jobs:
         run: |
           tasks=(:clients:desktop:jar :clients:browser:assemble :clients:apos:assemble :clients:idlersc:dist
             :clients:plutonium:dist :clients:plutonium:image)
-          ./gradlew -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 "${tasks[@]}"
+          # The toolbox's JDKs alone: Gradle downloads none (foojay's resolver stays unused).
+          ./gradlew -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 \
+            -Porg.gradle.java.installations.auto-download=false "${tasks[@]}"
       - name: Package
         run: |
           mkdir -p dist
@@ -315,19 +308,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Rust where the runner has none (Windows on Arm's image), by rustup for its own processor.
+      # rustup by its pinned SHA-256 (tools/rustup-init), for the runner's own processor, over any the image has. On
+      # Linux x64 the toolchain, its static targets and cli-build's zig and cargo-zigbuild come from the toolbox; elsewhere
+      # rustup installs rust-toolchain.toml's, checked against the channel's manifest, and cli-build fetches zig by its
+      # SHA-256 and builds cargo-zigbuild --locked.
       - name: Rust
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE: ${{ runner.temp }}
         run: |
-          if command -v cargo >/dev/null; then cargo --version; exit 0; fi
-          if [[ $RUNNER_OS == Windows ]]; then
-            case $(uname -m) in aarch64|arm64) triple=aarch64-pc-windows-msvc ;; *) triple=x86_64-pc-windows-msvc ;; esac
-            curl -fsSL --retry 3 -o "$RUNNER_TEMP/rustup-init.exe" "https://static.rust-lang.org/rustup/dist/$triple/rustup-init.exe"
-            "$RUNNER_TEMP/rustup-init.exe" -y --profile minimal --default-toolchain none
-            echo "$USERPROFILE\\.cargo\\bin" >> "$GITHUB_PATH"
-          else
-            curl -fsSL --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          fi
+          tools/rustup-init
+          [ "$SYSTEM" != linux-x64 ] || tools/toolbox/toolbox get --tree . rust rust-musl zig
       - name: fastrsc-cli
         env:
           CACHE: ${{ runner.temp }}
@@ -424,6 +415,8 @@ jobs:
           mkdir -p ~/.gradle
           printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=6 \
             systemProp.org.gradle.internal.repository.initial.backoff=5000 >> ~/.gradle/gradle.properties
+      - name: rustup
+        run: tools/rustup-init
       # Rosetta 2 runs the Intel builds here; the image may come without it.
       - name: Rosetta 2
         run: |
@@ -508,18 +501,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
-      # setup-java can end "successful" with no JDK set up (a download that never finished): stop here, not in Gradle.
-      - name: JDK 27 is set up
+      # The JDK of .tool-versions and Gradle's distribution, from the toolbox (as the java job).
+      - name: Toolbox
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          v=$("$JAVA_HOME/bin/java" -version 2>&1) || true
-          echo "$v"
-          [[ $v == *'version "27.'* ]] ||
-            { echo "setup-java set up no JDK 27 (JAVA_HOME=$JAVA_HOME): run the job again" >&2; exit 1; }
+          tools/toolbox/toolbox get --tree . jdk
+          tools/toolbox/toolbox get --tree . --no-env gradle
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
       # Six tries of a resource that answers 408, 429 or 5xx, 5 s apart and doubling (ci.yml).
       - name: Gradle's retries
         run: |
