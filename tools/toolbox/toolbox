@@ -24,9 +24,10 @@
 #       Only the environment, for components a background step fetched.
 #   toolbox check [DIR]
 #       The tree's pins (.tool-versions' java, rust-toolchain.toml, fuzz.yml's NIGHTLY, Gradle's wrapper, cli-build's
-#       zig) against its lock (DIR defaults to the current directory): a line for each that differs; exits 1 on any.
+#       zig, tools/toolbox/pins) against its lock (DIR defaults to the current directory): a line for each that differs;
+#       exits 1 on any.
 #
-# The registry's token is GH_TOKEN's (a job's github.token, with packages: read).
+# The image is public: the registry's token is an anonymous one.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPOSITORY=fastrsc/toolbox
@@ -61,6 +62,10 @@ pin() {
       b=$(sed -n 's/^ZIGBUILD_VERSION=//p' "$t/tools/launcher/cli-build" 2>/dev/null)
       [ -z "$z$b" ] || echo "$z/$b"
       ;;
+    chrome | age | go | jacoco | cargo-fuzz)
+      local key=${2^^}
+      sed -n "s/^${key//-/_}_VERSION=//p" "$t/tools/toolbox/pins" 2>/dev/null
+      ;;
   esac
 }
 
@@ -71,7 +76,7 @@ differs() {
   [ -n "$want" ] || return 1
   have=$(field "$2" "$3" 2)
   [ "$want" != "$have" ] || return 1
-  echo "toolbox: $3 is $have in the toolbox image, the tree pins $want: the image needs rebuilding (its lock, $2)"
+  echo "toolbox: $3 is $have in the toolbox image, the tree pins $want: its lock ($2) comes from a run of toolbox.yml"
 }
 
 # dest <lock> <component>: where it is unpacked.
@@ -111,9 +116,7 @@ present() {
 dir_of() { case $1 in rust-musl) echo rust ;; *) echo "$1" ;; esac; }
 
 token() {
-  [ -n "${GH_TOKEN:-}" ] || die "GH_TOKEN is not set (the job's github.token, with packages: read)"
-  curl -fsS --retry 5 --retry-all-errors -u "token:$GH_TOKEN" \
-    "https://ghcr.io/token?service=ghcr.io&scope=repository:$REPOSITORY:pull" |
+  curl -fsS --retry 5 --retry-all-errors "https://ghcr.io/token?service=ghcr.io&scope=repository:$REPOSITORY:pull" |
     python3 -I -c 'import json, sys; print(json.load(sys.stdin)["token"])'
 }
 
@@ -196,7 +199,7 @@ case $cmd in
     lock=$(lock_of "$t")
     [ -f "$lock" ] || die "no $lock"
     n=0
-    for c in jdk rust nightly gradle zig; do
+    for c in jdk rust nightly gradle zig chrome age go jacoco cargo-fuzz; do
       if line=$(differs "$t" "$lock" "$c"); then echo "$line"; n=$((n + 1)); fi
     done
     [ $n = 0 ]

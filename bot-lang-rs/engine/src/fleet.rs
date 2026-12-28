@@ -468,7 +468,7 @@ pub struct Fleet<'w> {
     commands: Commands,
     pub rates: Rates,
     /// No bucket (the self-hosted engine's, docs/self-hosted-bots.md §9): no bot sits out, and a tick runs to
-    /// `UNBUDGETED`, past which it is a runaway, not a tick stopped at its limit.
+    /// `unbudgeted`'s ceiling of the world's tick, past which it is a runaway, not a tick stopped at its limit.
     pub unbudgeted: bool,
     pub gate: Gate,
     pub slices: Option<Slices>,
@@ -1039,7 +1039,11 @@ impl<'w> Fleet<'w> {
         report.seats_ns = now0.saturating_sub(seats_at);
         let (mut slice_n, mut slice_at) = (0usize, now0);
         let mut fair = Fair::new(&self.orders, self.turns);
-        let ceiling = if self.unbudgeted { bot_lang::api::UNBUDGETED } else { bot_lang::api::BUDGET };
+        let ceiling = if self.unbudgeted {
+            bot_lang::api::unbudgeted(self.realm.place.rules.tick_ms)
+        } else {
+            bot_lang::api::BUDGET
+        };
         self.shard.machine.set_ceiling(ceiling);
         while let Some((u, i)) = fair.next_bot() {
             let b = &mut self.bots[i];
@@ -2022,7 +2026,7 @@ rules	640	1	0	{npc_blocking}	{}	120	648	500	1	0
     }
 
     /// With no bucket (the self-hosted engine's), a tick may take many ticks' earnings, and only one past
-    /// `UNBUDGETED` is a runaway: the bot faults, told so, never a tick stopped at its limit and sat out.
+    /// `unbudgeted`'s ceiling is a runaway: the bot faults, told so, never a tick stopped at its limit and sat out.
     #[test]
     fn an_unbudgeted_fleets_heavy_tick_runs_and_only_a_runaway_faults() {
         let heavy = program(
@@ -2050,6 +2054,48 @@ rules	640	1	0	{npc_blocking}	{}	120	648	500	1	0
             "{:?}",
             bob.fault
         );
+    }
+
+    /// A script that spends `cpu` units each tick, in a fleet with no bucket or the hosted one; the bot after its login
+    /// and `ticks` more of the world.
+    fn spending(unbudgeted: bool, cpu: u64, ticks: u32) -> (Option<String>, Life, u64) {
+        let spends = program(&format!(
+            "export function onTick(): Action {{\n    while (bot.cpu.used() < {cpu}) {{}}\n    return idle();\n}}\n"
+        ));
+        let mut f = link_fleet();
+        f.unbudgeted = unbudgeted;
+        f.run(1, spec(10, "u", "alice", &spends));
+        world_tick(&mut f, 1, Vec::new());
+        let opened = Control { kind: OPENED, seat: 1, code: LOGIN_OK };
+        mirrored_tick(&mut f, 2, mirrored(2, &[1]), vec![in_world(1, Vec::new())], vec![opened]);
+        for n in 3..3 + ticks {
+            mirrored_tick(&mut f, n, mirrored(n, &[1]), vec![in_world(1, Vec::new())], Vec::new());
+        }
+        let b = f.bot(1).expect("alice");
+        (b.fault.clone(), b.life.clone(), b.ran)
+    }
+
+    /// A tick of 100 ms of the reference machine's core runs on the player's machine, tick after tick, and is a runaway
+    /// hosted, past its bucket.
+    #[test]
+    fn a_tick_of_100_ms_runs_on_the_players_machine_and_is_stopped_hosted() {
+        let ms_100 = 100 * 1_000_000 * 1000 / 336;
+        let (fault, life, ran) = spending(true, ms_100, 3);
+        assert!(fault.is_none() && life == Life::Running, "{fault:?} {life:?}");
+        assert!(ran >= 3, "every tick ran: {ran}");
+        let (fault, _, _) = spending(false, ms_100, 12);
+        assert!(fault.as_deref().is_some_and(|f| f.ends_with(bot_lang::api::RUNAWAY)), "{fault:?}");
+    }
+
+    /// On the player's machine a tick may take one and a half of the world's ticks: 1.4 of them run, 1.6 are a runaway.
+    #[test]
+    fn a_tick_past_one_and_a_half_of_the_worlds_ticks_is_stopped_on_the_players_machine() {
+        let tick_ms = realm().place.rules.tick_ms as u64;
+        let of_ticks = |tenths: u64| tick_ms * tenths * 100_000 * 1000 / 336;
+        let (fault, life, ran) = spending(true, of_ticks(14), 1);
+        assert!(fault.is_none() && life == Life::Running && ran >= 1, "{fault:?} {life:?} {ran}");
+        let (fault, _, _) = spending(true, of_ticks(16), 1);
+        assert!(fault.as_deref().is_some_and(|f| f.ends_with(bot_lang::api::RUNAWAY_UNBUDGETED)), "{fault:?}");
     }
 
     #[test]

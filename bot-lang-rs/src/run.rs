@@ -595,7 +595,7 @@ type R<T> = Result<T, Stop>;
 /// What runs ticks: the scratch every tick reuses, for any bot of any program. One a thread.
 pub struct Machine<P> {
     /// The most work a tick may take, past which it is a runaway: `BUDGET`, or a bot's with no bucket
-    /// (`UNBUDGETED`).
+    /// (`unbudgeted`'s).
     ceiling: u32,
     heap: Heap<P>,
     vals: Vec<Value<P>>,
@@ -6036,7 +6036,7 @@ impl<P> Machine<P> {
         self.ceiling
     }
 
-    /// Ticks held to `ceiling` from now on, `BUDGET` at least: a bot with no bucket's (`UNBUDGETED`).
+    /// Ticks held to `ceiling` from now on, `BUDGET` at least: a bot with no bucket's (`unbudgeted`'s).
     pub fn set_ceiling(&mut self, ceiling: u32) {
         self.ceiling = ceiling.max(BUDGET);
     }

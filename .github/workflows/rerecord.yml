@@ -67,11 +67,11 @@ on:
         required: false
         default: ""
 
-# packages: read, for the toolbox image's toolchains (tools/toolbox/toolbox): the JDK, Rust, age and Gradle's
-# distribution, each a layer fetched by its digest.
+# attestations: read, for the toolbox image's attestation (tools/toolbox/toolbox): its toolchains the JDK, Rust, age and
+# Gradle's distribution, each a layer fetched by its digest.
 permissions:
   contents: read
-  packages: read
+  attestations: read
 
 jobs:
   build:

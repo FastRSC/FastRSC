@@ -17,7 +17,8 @@
 # environment, which holds the keys, deploys from main only.
 #
 # The toolchains (the JDK, Rust, Chrome, Gradle's distribution) come from the toolbox image, ghcr.io/fastrsc/toolbox,
-# each a layer fetched by its digest (tools/toolbox/toolbox), with the job's token (packages: read).
+# each a layer fetched by its digest (tools/toolbox/toolbox) once the image's attestation is verified with the job's
+# token (attestations: read).
 name: CI
 
 on:
@@ -27,7 +28,7 @@ on:
 
 permissions:
   contents: read
-  packages: read
+  attestations: read
 
 # On main a run in progress finishes and only the newest snapshot waits behind it (GitHub keeps one pending run a group,
 # cancelling an older pending one): snapshots land every few minutes, and cancelling the run in progress would leave main
@@ -46,7 +47,7 @@ jobs:
     permissions:
       contents: read
       actions: write
-      packages: read
+      attestations: read
     with:
       args: '{"gradle": ["--continue", "build", ":content-api:cabbageTest", ":server:differentialTest", ":world:differentialTest", ":web:browserTest"]}'
       shards: "16"
@@ -59,7 +60,7 @@ jobs:
     permissions:
       contents: read
       actions: write
-      packages: read
+      attestations: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

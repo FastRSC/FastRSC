@@ -1,0 +1,109 @@
+# Toolbox: the toolbox image, ghcr.io/fastrsc/toolbox, built from the tree's versions (tools/toolbox/build.sh and its
+# Dockerfile, pins and scan), scanned (no push on any finding), pushed with the job's own token and attested
+# (actions/attest-build-provenance, the attestation pushed beside the image). The jobs that fetch its layers verify that
+# attestation first (tools/toolbox/toolbox). The lock they fetch by comes back as the run's artifact `toolbox-lock`
+# (tools/checks/gh-check toolbox), and goes into the tree with the change that needed it.
+#
+# It runs on a change of the toolbox's inputs on main, unless the image of the tree's tag is there already, and on
+# dispatch, which builds it whatever is there.
+name: Toolbox
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/toolbox/Dockerfile
+      - tools/toolbox/build.sh
+      - tools/toolbox/pins
+      - tools/toolbox/scan.py
+      - .tool-versions
+      - rust-toolchain.toml
+      - .github/workflows/fuzz.yml
+      - gradle/wrapper/gradle-wrapper.properties
+      - tools/launcher/cli-build
+      - .github/workflows/toolbox.yml
+  workflow_dispatch:
+    inputs:
+      latest:
+        description: "Move latest to the new image too"
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: toolbox
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, scan, push and attest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag
+        id: tag
+        run: |
+          tag=$(tools/toolbox/build.sh --tag)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && skopeo inspect --raw "docker://ghcr.io/fastrsc/toolbox:$tag" > /dev/null 2>&1; then
+            echo "::notice::ghcr.io/fastrsc/toolbox:$tag is there already: nothing to build"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      # The build's cache, the OCI layout and the unpacked file system the scan reads need more room than the runner has.
+      - name: Room
+        if: steps.tag.outputs.build == 'true'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
+      - name: Registry login
+        if: steps.tag.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+      - name: Build, scan and push
+        id: build
+        if: steps.tag.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOLBOX_SCAN_NAMES: ${{ secrets.TOOLBOX_SCAN_NAMES }}
+          TOOLBOX_LATEST: ${{ (github.event_name == 'push' || inputs.latest) && '1' || '0' }}
+        run: |
+          tools/toolbox/build.sh --ci
+          echo "digest=$(cat "$RUNNER_TEMP/toolbox/digest")" >> "$GITHUB_OUTPUT"
+      - name: Attest
+        if: steps.tag.outputs.build == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/fastrsc/toolbox
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: Lock
+        if: steps.tag.outputs.build == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: toolbox-lock
+          path: ${{ runner.temp }}/toolbox/toolbox.lock
+          if-no-files-found: error
+      - name: Summary
+        if: steps.tag.outputs.build == 'true'
+        run: |
+          {
+            echo '```'
+            cat "$RUNNER_TEMP/toolbox/toolbox.lock"
+            echo '```'
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/toolbox/scan.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
