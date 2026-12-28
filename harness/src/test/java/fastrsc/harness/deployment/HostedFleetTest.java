@@ -5,17 +5,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fastrsc.harness.replay.ReplayDriver;
 import fastrsc.server.login.RsaKeys;
+import fastrsc.server.net.EngineFrames;
+import fastrsc.server.net.HostedWire;
 import fastrsc.testing.TestInputs;
-import java.io.DataInputStream;
-import java.io.EOFException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -458,18 +461,15 @@ class HostedFleetTest {
         private final Process p;
         private final Path log;
         private final Recorder.Conn link;
-        private final DataInputStream from;
-        private final OutputStream to;
+        private final Wire wire;
         private int answers = 1;
-        private int parsed;
 
         private Engine(Recorder rec, Process p, Path log) throws IOException {
             this.rec = rec;
             this.p = p;
             this.log = log;
             this.link = rec.engine(1);
-            this.from = new DataInputStream(p.getInputStream());
-            this.to = p.getOutputStream();
+            this.wire = new Wire(p, link);
         }
 
         static Engine start(Recorder rec, Path work, List<String> more) throws IOException {
@@ -490,29 +490,12 @@ class HostedFleetTest {
         /** {@link #step}; false, and no tick, once the engine ended. */
         private boolean advance() throws IOException {
             for (int k = 0; k < answers; k++) {
-                byte[] f = next(from);
-                if (f == null) {
+                if (!wire.answer()) {
                     return false;
                 }
-                link.write(f);
             }
             rec.step();
-            byte[] b = link.received();
-            answers = 0;
-            int at = parsed;
-            while (b.length - parsed >= 4) {
-                int len = (b[parsed] & 0xff) << 24 | (b[parsed + 1] & 0xff) << 16 | (b[parsed + 2] & 0xff) << 8 | b[parsed + 3] & 0xff;
-                if (b.length - parsed - 4 < len) {
-                    break;
-                }
-                int type = b[parsed + 4] & 0xff;
-                if (type == 1 || type == 2) {
-                    answers++;
-                }
-                parsed += 4 + len;
-            }
-            to.write(b, at, parsed - at);
-            to.flush();
+            answers = wire.toEngine();
             return true;
         }
 
@@ -539,9 +522,7 @@ class HostedFleetTest {
                 } catch (IOException e) {
                     // The engine ended as its frames were written to it.
                 }
-                for (byte[] f; (f = next(from)) != null; ) {
-                    link.write(f);
-                }
+                while (wire.answer()) {}
                 p.waitFor();
                 System.out.println(Files.readString(log, StandardCharsets.UTF_8));
                 link.close();
@@ -576,22 +557,15 @@ class HostedFleetTest {
         pb.redirectError(log.toFile());
         Process p = pb.start();
         Recorder.Conn link = rec.engine(1);
-        DataInputStream from = new DataInputStream(p.getInputStream());
-        OutputStream to = p.getOutputStream();
+        Wire wire = new Wire(p, link);
         int answers = 1;
-        int parsed = 0;
         int steps = 0;
         long[] stepNs = new long[ticks * 2 + bots + 400];
         try {
             while (true) {
                 boolean ended = false;
-                for (int k = 0; k < answers; k++) {
-                    byte[] f = next(from);
-                    if (f == null) {
-                        ended = true;
-                        break;
-                    }
-                    link.write(f);
+                for (int k = 0; k < answers && !ended; k++) {
+                    ended = !wire.answer();
                 }
                 if (ended) {
                     break;
@@ -604,32 +578,14 @@ class HostedFleetTest {
                 long t0 = System.nanoTime();
                 rec.step();
                 stepNs[steps++] = System.nanoTime() - t0;
-                byte[] b = link.received();
-                answers = 0;
-                int at = parsed;
-                while (b.length - parsed >= 4) {
-                    int len = (b[parsed] & 0xff) << 24 | (b[parsed + 1] & 0xff) << 16 | (b[parsed + 2] & 0xff) << 8
-                            | b[parsed + 3] & 0xff;
-                    if (b.length - parsed - 4 < len) {
-                        break;
-                    }
-                    int type = b[parsed + 4] & 0xff;
-                    if (type == 1 || type == 2) {
-                        answers++;
-                    }
-                    parsed += 4 + len;
-                }
                 try {
-                    to.write(b, at, parsed - at);
-                    to.flush();
+                    answers = wire.toEngine();
                 } catch (IOException e) {
                     if (termAt < 0 || steps <= termAt) {
                         throw e;
                     }
                     // The engine ended at the SIGTERM: what it wrote before it did goes to the world.
-                    for (byte[] f; (f = next(from)) != null; ) {
-                        link.write(f);
-                    }
+                    while (wire.answer()) {}
                     rec.step();
                     break;
                 }
@@ -657,19 +613,54 @@ class HostedFleetTest {
         }
     }
 
-    /** The engine's next frame, its length first; null once it ended. */
-    private static byte[] next(DataInputStream from) throws IOException {
-        try {
-            int len = from.readInt();
-            byte[] f = new byte[4 + len];
-            f[0] = (byte) (len >>> 24);
-            f[1] = (byte) (len >>> 16);
-            f[2] = (byte) (len >>> 8);
-            f[3] = (byte) len;
-            from.readFully(f, 4, len);
-            return f;
-        } catch (EOFException e) {
-            return null;
+    /**
+     * The world's link and the engine's standard input and output, the hosted link's wire (server's HostedWire) passed on
+     * each way as it came, and read into frames to step in turn: each WELCOME and TICK of the world's is answered by one
+     * frame of the engine's before the world's next step.
+     */
+    private static final class Wire {
+        private final InputStream from;
+        private final OutputStream to;
+        private final Recorder.Conn link;
+        private final HostedWire.EngineEnd worldSays = new HostedWire.EngineEnd();
+        private final HostedWire.ServerEnd engineSays = new HostedWire.ServerEnd(HostedWire.Trusted.grant());
+        private final Deque<EngineFrames.Frame> fromEngine = new ArrayDeque<>();
+        private final byte[] buf = new byte[1 << 16];
+        private int fed;
+
+        Wire(Process p, Recorder.Conn link) {
+            this.from = p.getInputStream();
+            this.to = p.getOutputStream();
+            this.link = link;
+        }
+
+        /** Passes the engine's bytes on to the world until one more of its frames is whole; false once it ended. */
+        boolean answer() throws IOException {
+            while (fromEngine.isEmpty()) {
+                int n = from.read(buf);
+                if (n < 0) {
+                    return false;
+                }
+                link.write(Arrays.copyOf(buf, n));
+                engineSays.feed(buf, 0, n, fromEngine::add);
+            }
+            fromEngine.poll();
+            return true;
+        }
+
+        /** Passes what the world wrote since the last call on to the engine: the answers it is owed for it. */
+        int toEngine() throws IOException {
+            byte[] b = link.received();
+            int[] owed = {0};
+            worldSays.feed(b, fed, b.length - fed, f -> {
+                if (f.type() == EngineFrames.WELCOME || f.type() == EngineFrames.TICK) {
+                    owed[0]++;
+                }
+            });
+            to.write(b, fed, b.length - fed);
+            to.flush();
+            fed = b.length;
+            return owed[0];
         }
     }
 

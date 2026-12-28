@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# openrsc-server <dir>: OpenRSC's server folder, upstream's, at the commit clients/openrsc follows (clients/UPSTREAM.tsv),
+# into <dir>/server: its conf tree (server/conf/server) and the worlds' confs beside it, the game data the tests read.
+# The lab's checkout has the bot's copy (hbj/openrsc), which a snapshot leaves out; GitHub's CI builds the snapshot
+# with this one (.github/workflows/ci.yml), named by OPENRSC_SERVER_CONF (game-data's ServerConf).
+set -euo pipefail
+
+[ $# -eq 1 ] || { echo "usage: $0 <dir>" >&2; exit 2; }
+dir=$1
+top=$(git rev-parse --show-toplevel)
+row=$(awk -F'\t' 'NR > 1 && $1 == "clients/openrsc"' "$top/clients/UPSTREAM.tsv")
+[ -n "$row" ] || { echo "clients/UPSTREAM.tsv has no row for clients/openrsc" >&2; exit 1; }
+IFS=$'\t' read -r _ url _ commit _ <<<"$row"
+project=${url#https://gitlab.com/}
+project=${project%.git}
+name=${project##*/}
+mkdir -p "$dir"
+curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 \
+  "https://gitlab.com/$project/-/archive/$commit/$name-$commit.tar.gz?path=server" |
+  tar -xz -C "$dir" --strip-components=1
+[ -f "$dir/server/conf/server/defs/ItemDefs.json" ] || { echo "$dir/server has no conf tree" >&2; exit 1; }
+echo "OpenRSC's server at $commit in $dir/server"

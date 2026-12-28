@@ -141,10 +141,11 @@ impl Differences {
     }
 }
 
-fn jag_words() -> JagWords {
-    let dir = common::upstream_server().expect("upstream's server directory").join("conf").join("server");
+/// Upstream's word lists; none in the public mode without upstream's server directory.
+fn jag_words() -> Option<JagWords> {
+    let dir = common::upstream_server()?.join("conf").join("server");
     let read = |name: &str| std::fs::read(dir.join(name)).ok().and_then(|b| String::from_utf8(b).ok());
-    JagWords::of(read("wordsJag.txt").as_deref(), read("badwordsJag.txt").as_deref())
+    Some(JagWords::of(read("wordsJag.txt").as_deref(), read("badwordsJag.txt").as_deref()))
 }
 
 struct Context {
@@ -190,7 +191,8 @@ impl ParseContext for Context {
 fn inbound(name: &str) {
     let f = family(name);
     let decoder = codecs::decoder(f);
-    let mut c = Context { flags: 0, keys: keys(), words: jag_words() };
+    let Some(words) = jag_words() else { return };
+    let mut c = Context { flags: 0, keys: keys(), words };
     let mut d = Differences::new(&format!("inbound {name}"));
     for (at, line) in vectors(&format!("inbound-{name}.tsv")).lines().enumerate() {
         let p: Vec<&str> = line.split('\t').collect();
@@ -341,7 +343,7 @@ families!(
 
 #[test]
 fn chat() {
-    let words = jag_words();
+    let Some(words) = jag_words() else { return };
     let mut d = Differences::new("chat");
     for (at, line) in vectors("chat.tsv").lines().enumerate() {
         let p: Vec<&str> = line.split('\t').collect();

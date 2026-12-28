@@ -11,8 +11,9 @@ use fastrsc_server::ops::process_figures::ProcessFigures;
 use std::rc::Rc;
 use support::Out;
 
-fn world(out: &Out) -> GameWorld {
-    support::world("uranium.conf", out).expect("the data root (fastrsc.dataRoot)")
+/// None in the public mode without the data root.
+fn world(out: &Out) -> Option<GameWorld> {
+    support::world("uranium.conf", out)
 }
 
 /// The events, each submitted under its name, then the stats in game or not.
@@ -40,7 +41,7 @@ fn figures() -> ProcessFigures {
 #[test]
 fn in_game_the_events_are_listed_the_most_first_and_the_process_stands_in_for_the_jvm() {
     let out = Out::default();
-    let mut w = world(&out);
+    let Some(mut w) = world(&out) else { return };
     w.last_tick_nanos = 12_900_000;
     w.process_figures = Some(figures);
     let text = stats(&mut w, &["a", "b", "c", "b"], true);
@@ -56,7 +57,7 @@ fn in_game_the_events_are_listed_the_most_first_and_the_process_stands_in_for_th
 #[test]
 fn for_discord_the_text_has_its_sections_and_is_logged() {
     let out = Out::default();
-    let mut w = world(&out);
+    let Some(mut w) = world(&out) else { return };
     let text = stats(&mut w, &["a"], false);
     let expected = "Tick: 640ms, Server: 0ms 0ms 0ms 0ms\r\nGame Updater: 0ms 0ms 0ms 0ms 0ms 0ms 0ms \r\nEvents: 1, \
                     NPCs: 0, Players: 0, Shops: 0\r\n========================\r\n===     Events       ===\r\n\
@@ -69,7 +70,7 @@ fn for_discord_the_text_has_its_sections_and_is_logged() {
 #[test]
 fn in_game_at_most_15_names_are_listed_and_the_text_stops_at_1999_units() {
     let out = Out::default();
-    let mut w = world(&out);
+    let Some(mut w) = world(&out) else { return };
     let names: Vec<String> = (0..80).map(|i| format!("{i:02}{}", "x".repeat(40))).collect();
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     let in_game = stats(&mut w, &names, true);

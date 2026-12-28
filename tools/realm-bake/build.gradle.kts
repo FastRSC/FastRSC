@@ -122,7 +122,11 @@ fun rulerWorld(realm: String, conf: String) =
         inputs.property("conf", conf)
         outputs.file(out).withPropertyName("world")
         outputs.cacheIf { true }
+        val publicMode = fastrsc.gradle.TestInputs.publicMode(project)
+        inputs.property("public", publicMode)
         doFirst {
+            // In the public mode, with no test data root, the tests that read a realm's placements skip, as labNav's do.
+            if (publicMode && root?.isDirectory != true) throw StopExecutionException("no test data root (-Pfastrsc.public)")
             check(root != null && root.isDirectory) { "no test data root: -Pfastrsc.dataRoot=<dir>" }
         }
         maxHeapSize = "2g"

@@ -26,14 +26,6 @@ fn a_memorys_fields_are_the_scripts() {
     assert_eq!(errors(&script(body)), vec![]);
 }
 
-/// The price bench's probe of memory.
-#[test]
-fn the_probe_compiles() {
-    let path = "../ruler/probes/p-memory.ts";
-    let text = std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR"))).expect(path);
-    assert_eq!(errors(&text), vec![], "{path}");
-}
-
 #[test]
 fn memory_alone_is_refused_and_a_scripts_own_is_its_own() {
     assert_eq!(

@@ -13,6 +13,28 @@ plugins {
 val rustToolchain = ":launcher-rs:rustToolchain"
 val target = rootProject.layout.projectDirectory.dir(providers.environmentVariable("CARGO_TARGET_DIR").getOrElse("target"))
 
+/**
+ * The folders whose paths rustc would write into a WebAssembly module the pages publish (panic locations, file!()), each
+ * as a fixed name, as tools/launcher/remap-paths gives the release's programs: the home directory as ~, then the
+ * checkout as /fastrsc, cargo's home as /cargo, rustup's as /rustup and cargo's target folder as /target (of several
+ * that match, rustc takes the last). Flags cargo joins to .cargo/config.toml's for the target; not an input, as the
+ * module is the same wherever it is built.
+ */
+fun Exec.remapPaths() {
+    val home = System.getProperty("user.home")
+    val remaps = listOf(
+        home to "~",
+        rootDir.path to "/fastrsc",
+        (System.getenv("CARGO_HOME") ?: "$home/.cargo") to "/cargo",
+        (System.getenv("RUSTUP_HOME") ?: "$home/.rustup") to "/rustup",
+        target.asFile.path to "/target",
+    )
+    environment(
+        "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS",
+        remaps.joinToString(" ") { (from, to) -> "--remap-path-prefix=$from=$to" },
+    )
+}
+
 /** The walker's open crates, which it and the engine build on: the view a host fills, a realm's inputs, and the trait
  * over the walker's calls with the data they carry. */
 fun openWalkerData() =
@@ -34,6 +56,8 @@ fun botLangTest(name: String, what: String, vararg args: String) = tasks.registe
         fileTree("fuzz/src"), fileTree("fuzz/seeds"), fileTree("harness/scripts"),
         "compile/build.rs", "compile/Cargo.toml", "build.rs", "Cargo.toml",
         fileTree("view/tests"), openWalkerData(),
+        // The script ruler's probes, which compile/tests/ruler_probes.rs compiles (the lab's: a snapshot has none).
+        fileTree("ruler/probes") { include("*.ts") },
         "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
         "../web/frontend/src/lab/bots/scripts",
         "../backbone/src/main/java/fastrsc/backbone/admin/HostedBots.java",
@@ -178,6 +202,7 @@ val compilerWasm = tasks.register<Exec>("compilerWasm") {
         "cargo", "build", "--locked", "--profile", "wasm", "--target", "wasm32-unknown-unknown",
         "-p", "fastrsc-bot-lang-compile",
     )
+    remapPaths()
     inputs.files(
         fileTree("src"), fileTree("compile/src"), "compile/build.rs", "compile/Cargo.toml", "build.rs", "Cargo.toml",
         "../web/frontend/src/lab/bots/lang/api.ts", "../web/frontend/src/lab/bots/gamedata/defs.ts",
@@ -218,6 +243,7 @@ val walkerWasm = if (hasWalker) {
             "cargo", "build", "--locked", "--profile", "wasm", "--target", "wasm32-unknown-unknown", "--features",
             "ffi,routes",
         )
+        remapPaths()
         inputs.files(
             fileTree("walk/src"), openWalkerData(), "walk/Cargo.toml",
         ).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -262,6 +288,7 @@ val engineWasm = if (hasEngine) {
             "cargo", "build", "--locked", "--profile", "wasm", "--target", "wasm32-unknown-unknown",
             "-p", "fastrsc-bot-lab",
         )
+        remapPaths()
         inputs.files(
             fileTree("src"), "build.rs", "Cargo.toml", fileTree("engine/src"), "engine/Cargo.toml",
             fileTree("engine/lab/src"), "engine/lab/Cargo.toml", fileTree("walk/src"), "walk/Cargo.toml",

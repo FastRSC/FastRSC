@@ -37,6 +37,7 @@ fn jar() -> PathBuf {
     jar
 }
 
+/// The test data root, which each test checks for first: in the public mode it returns without one.
 fn data_root() -> PathBuf {
     common::data_root().expect("the test data root")
 }
@@ -214,6 +215,9 @@ fn modulus() -> BigUint {
 
 #[test]
 fn the_examples_point_each_family_at_the_worlds_that_take_it() {
+    if common::data_root().is_none() {
+        return;
+    }
     let (dir, c) = compare_examples("examples", "");
     assert_eq!(c.files, 5 + 2 * 10 + 3);
     assert_eq!(c.rust.code, 0);
@@ -255,6 +259,9 @@ fn the_examples_point_each_family_at_the_worlds_that_take_it() {
 /// are set, so none has the web clients.
 #[test]
 fn a_world_of_upstream_websocket_off_has_no_web_client_with_its_tls_files() {
+    if common::data_root().is_none() {
+        return;
+    }
     let tls = "\nrealm.radium.overrides = ssl_server_cert_path=/etc/fastrsc/tls/fullchain.pem, \
                ssl_server_key_path=/etc/fastrsc/tls/privkey.pem\n";
     let (dir, c) = compare_examples("tls-off", tls);
@@ -266,6 +273,9 @@ fn a_world_of_upstream_websocket_off_has_no_web_client_with_its_tls_files() {
 
 #[test]
 fn a_world_with_its_tls_files_has_the_web_clients() {
+    if common::data_root().is_none() {
+        return;
+    }
     let tls = "\nrealm.radium.overrides = ssl_server_cert_path=/etc/fastrsc/tls/fullchain.pem, \
                ssl_server_key_path=/etc/fastrsc/tls/privkey.pem, upstream_websocket=true\n";
     let (dir, c) = compare_examples("tls", tls);
@@ -286,6 +296,9 @@ fn a_world_with_its_tls_files_has_the_web_clients() {
 
 #[test]
 fn a_world_served_on_a_path_of_its_own_is_that_path_on_the_pages_origin() {
+    if common::data_root().is_none() {
+        return;
+    }
     let tls = "\nrealm.radium.overrides = ssl_server_cert_path=/etc/fastrsc/tls/fullchain.pem, \
                ssl_server_key_path=/etc/fastrsc/tls/privkey.pem, ws_server_path=/ws/radium, upstream_websocket=true\n";
     let (dir, c) = compare_examples("ws-path", tls);
@@ -338,6 +351,9 @@ fn base64(bytes: &[u8]) -> String {
 /// A data root of the test data root's confs whose `client.pem` is OpenRSC's own live key.
 #[test]
 fn a_pair_a_live_world_refuses_is_refused() {
+    if common::data_root().is_none() {
+        return;
+    }
     let dir = case("known-key");
     let root = dir.join("root");
     std::fs::create_dir_all(&root).expect("the root");
@@ -373,6 +389,9 @@ fn a_pair_a_live_world_refuses_is_refused() {
 
 #[test]
 fn a_directory_with_files_or_a_world_twice_is_refused() {
+    if common::data_root().is_none() {
+        return;
+    }
     let dir = case("refused");
     let root = data_root();
     let props = examples(&dir, &root, "");
@@ -397,6 +416,9 @@ fn a_directory_with_files_or_a_world_twice_is_refused() {
 
 #[test]
 fn a_bad_host_a_missing_file_or_too_few_arguments_is_refused() {
+    if common::data_root().is_none() {
+        return;
+    }
     let dir = case("arguments");
     let root = data_root();
     let props = examples(&dir, &root, "");

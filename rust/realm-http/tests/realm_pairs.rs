@@ -21,8 +21,9 @@ mod realm_pairs;
 
 const VECTORS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/vectors/realm_pairs.pairs");
 
-fn served() -> std::net::SocketAddr {
-    let root = common::data_root().expect("the data root");
+/// None in the public mode without the data root.
+fn served() -> Option<std::net::SocketAddr> {
+    let root = common::data_root()?;
     let cache = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../clients/openrsc/Client_Base/Cache"));
     let realms = Arc::new(Realms {
         realms: vec![
@@ -58,12 +59,13 @@ fn served() -> std::net::SocketAddr {
     let server = Server::bind("127.0.0.1:0", site.site).expect("bind");
     let addr = server.local_addr().expect("address");
     std::thread::spawn(move || server.run());
-    addr
+    Some(addr)
 }
 
 #[test]
 fn the_routes_answer_as_the_website_did() {
-    let recorded = realm_pairs::masked(&realm_pairs::record(served()));
+    let Some(addr) = served() else { return };
+    let recorded = realm_pairs::masked(&realm_pairs::record(addr));
     if let Ok(out) = std::env::var("REALM_PAIRS_OUT") {
         std::fs::write(out, &recorded).expect("the recording");
     }

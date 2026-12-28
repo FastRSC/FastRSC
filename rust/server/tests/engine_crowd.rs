@@ -61,8 +61,9 @@ struct Crowd {
     last_moves: Vec<i64>,
 }
 
-fn crowd(checks: bool) -> Crowd {
-    let data_root = support::common::data_root().expect("the data root (FASTRSC_DATA_ROOT)");
+/// None in the public mode without the data root.
+fn crowd(checks: bool) -> Option<Crowd> {
+    let data_root = support::common::data_root()?;
     let loaded = fastrsc_server::boot::load(&data_root, "uranium.conf", &BTreeMap::new()).expect("the conf loads");
     let duration_tick = loaded.config.game.game_tick;
     let mut world = GameWorld::new(loaded.config, loaded.image, Streams::seeded(1), 0, duration_tick);
@@ -86,7 +87,7 @@ fn crowd(checks: bool) -> Crowd {
     }
     let mut updater = ViewUpdater::new(&world);
     updater.check_packed(checks);
-    Crowd { world, updater, players, npcs, last_moves: vec![0; 2 * CROWD + 1] }
+    Some(Crowd { world, updater, players, npcs, last_moves: vec![0; 2 * CROWD + 1] })
 }
 
 impl Crowd {
@@ -165,7 +166,7 @@ impl Crowd {
 
 fn run(checks: bool) {
     let text = vectors();
-    let mut c = crowd(checks);
+    let Some(mut c) = crowd(checks) else { return };
     let mut ps = Vec::new();
     let mut ns = Vec::new();
     let mut want: Vec<String> = Vec::new();

@@ -1,0 +1,40 @@
+# Sourced by the builds whose programs are published (tools/launcher/cli-build, gui-build; tools/release's walk.wasm).
+# remap_config [RUSTFLAG...] sets the array `remap`: cargo's arguments giving every target's rustc RUSTFLAG... and a
+# --remap-path-prefix for each folder rustc would otherwise write into a program (panic locations, file!()): the home
+# directory as ~, then the checkout as /fastrsc, cargo's home as /cargo, rustup's as /rustup and cargo's target folder as
+# /target (of several that match a path, rustc takes the last). It is a --config of every target's rustflags, which
+# cargo joins to .cargo/config.toml's own; RUSTFLAGS would replace those, the walker's WebAssembly SIMD among them.
+# tools/launcher/path-scan checks a built program has no such path left. A RUSTFLAGS (or CARGO_ENCODED_RUSTFLAGS) of the
+# environment would replace them all, the remap too: the flags it holds are taken in here and it is unset.
+
+remap_env_flags=()
+if [ -n "${CARGO_ENCODED_RUSTFLAGS:-}" ]; then
+  IFS=$'\x1f' read -ra remap_env_flags <<<"$CARGO_ENCODED_RUSTFLAGS"
+elif [ -n "${RUSTFLAGS:-}" ]; then
+  read -ra remap_env_flags <<<"$RUSTFLAGS"
+fi
+unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
+
+remap_config() {
+  local top cargo_home rustup_home target pair from flags=() toml=''
+  # The checkout built: the cargo workspace of the working directory, which may be another than this file's
+  # (tools/release's walker), and need not be a git checkout (the checks' trees).
+  top=$(cargo locate-project --workspace --message-format plain) || return 1
+  top=${top%[/\\]Cargo.toml}
+  cargo_home=${CARGO_HOME:-$HOME/.cargo}
+  rustup_home=${RUSTUP_HOME:-$HOME/.rustup}
+  target=${CARGO_TARGET_DIR:-$top/target}
+  [[ $target == /* || $target == [A-Za-z]:* ]] || target=$PWD/$target
+  flags=(${remap_env_flags[@]+"${remap_env_flags[@]}"} "$@")
+  for pair in "$HOME=~" "$top=/fastrsc" "$cargo_home=/cargo" "$rustup_home=/rustup" "$target=/target"; do
+    from=${pair%=*}
+    # On Windows (Git Bash) rustc sees C:\Users\..., where the shell says /c/Users/...
+    if command -v cygpath > /dev/null 2>&1; then from=$(cygpath -w "$from"); fi
+    flags+=("--remap-path-prefix=$from=${pair##*=}")
+  done
+  for pair in "${flags[@]}"; do
+    [[ $pair != *"'"* ]] || { echo "remap-paths: a quote in $pair" >&2; return 1; }
+    toml+="${toml:+, }'$pair'"
+  done
+  remap=(--config "target.'cfg(all())'.rustflags = [$toml]")
+}

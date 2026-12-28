@@ -91,13 +91,14 @@ fn shift(world: &mut GameWorld, players: &[PlayerId], ks: [usize; 3], dx: i32) {
     }
 }
 
-fn run() -> Vec<String> {
+/// None in the public mode without the data root.
+fn run() -> Option<Vec<String>> {
     let mut out = Vec::new();
     marks(&mut out);
     let hide: String = (0..1500).filter(|&id| may_hide(id)).map(|id| format!(" {id}")).collect();
     out.push(format!("mayhide{hide}"));
 
-    let data_root = support::common::data_root().expect("the data root (FASTRSC_DATA_ROOT)");
+    let data_root = support::common::data_root()?;
     let loaded = fastrsc_server::boot::load(&data_root, "uranium.conf", &BTreeMap::new()).expect("the conf loads");
     let duration_tick = loaded.config.game.game_tick;
     let mut world = GameWorld::new(
@@ -283,12 +284,12 @@ fn run() -> Vec<String> {
         world.advance_tick();
         world.sweep();
     }
-    out
+    Some(out)
 }
 
 #[test]
 fn the_hosted_views_are_the_java_servers() {
-    let got = run();
+    let Some(got) = run() else { return };
     let want: Vec<&str> = VECTORS.lines().collect();
     for (i, (w, g)) in want.iter().zip(&got).enumerate() {
         assert_eq!(g, w, "line {}", i + 1);

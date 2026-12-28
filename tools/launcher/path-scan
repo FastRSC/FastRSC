@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""path-scan [--quiet] [--allow FILE] FILE...: fails when a file holds a path of the machine that built it.
+
+Each file is read whole, and so is every member of a zip (a jar too) or a tar archive in it, at any depth: a home
+directory (/home/NAME/, /Users/NAME/, X:\\Users\\NAME\\), GitHub's runners' work and tool folders, a mounted volume
+(/mnt/NAME/), cargo's registry and git checkouts, rustup's toolchains. Rust's own standard library is built with its
+paths remapped (/rustc/<commit>/), which is no machine's. A disk image or an installer is read as it is: its compressed
+contents show nothing, and are the programs the release's zips and tars hold too.
+
+A member is named by the file's name and its path in each archive, joined by "!" (client-java.zip!a.jar!b/c.so).
+--allow FILE names members a finding is not counted against: a glob a line, "#" comments; tools/release passes
+path-scan.allow, a third party's prebuilt binaries inside the release's files.
+
+Prints each file and member that holds one, with the paths found (a few of each), and exits 1; 0 when none.
+--quiet prints only the findings.
+"""
+import fnmatch
+import io
+import os
+import re
+import sys
+import tarfile
+import zipfile
+
+PATTERNS = [
+    rb"/home/[A-Za-z0-9_.-]+/",
+    rb"/Users/[A-Za-z0-9_.-]+/",
+    rb"[A-Za-z]:\\+Users\\+[A-Za-z0-9_.-]+",
+    rb"[A-Za-z]:\\+a\\+[A-Za-z0-9_.-]+",
+    rb"/runner/work/",
+    rb"/opt/hostedtoolcache/",
+    rb"/mnt/[A-Za-z0-9_.-]+/",
+    rb"\.cargo[/\\]+(?:registry|git)[/\\]",
+    rb"\.rustup[/\\]+toolchains",
+]
+FOUND = re.compile(rb"(?:" + rb"|".join(PATTERNS) + rb")[^\x00-\x1f\"'<>|*?]{0,60}")
+
+SHOWN = 3
+
+
+def members(name, data):
+    """(name, bytes) of `data` and of each member of it, if it is an archive, at any depth."""
+    yield name, data
+    if zipfile.is_zipfile(io.BytesIO(data)):
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                for info in z.infolist():
+                    if not info.is_dir():
+                        yield from members(f"{name}!{info.filename}", z.read(info))
+        except (zipfile.BadZipFile, NotImplementedError, EOFError):
+            return
+        return
+    try:
+        with tarfile.open(fileobj=io.BytesIO(data)) as t:
+            for info in t:
+                if info.isfile():
+                    f = t.extractfile(info)
+                    if f is not None:
+                        yield from members(f"{name}!{info.name}", f.read())
+    except (tarfile.TarError, EOFError, OSError):
+        return
+
+
+def allowed(path):
+    """The globs of an --allow file."""
+    with open(path, encoding="utf-8") as f:
+        return [line.strip() for line in f if line.strip() and not line.lstrip().startswith("#")]
+
+
+def main(argv):
+    quiet, allow, files = False, [], []
+    args = iter(argv)
+    for a in args:
+        if a == "--quiet":
+            quiet = True
+        elif a == "--allow":
+            allow += allowed(next(args, None) or sys.exit("path-scan: --allow takes a file"))
+        else:
+            files.append(a)
+    if not files:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    bad = 0
+    for path in files:
+        with open(path, "rb") as f:
+            data = f.read()
+        for name, content in members(os.path.basename(path), data):
+            hits = sorted({m.group(0) for m in FOUND.finditer(content)})
+            if hits and any(fnmatch.fnmatchcase(name, g) for g in allow):
+                continue
+            if hits:
+                bad += 1
+                shown = ", ".join(h.decode("utf-8", "replace") for h in hits[:SHOWN])
+                more = f" and {len(hits) - SHOWN} more" if len(hits) > SHOWN else ""
+                print(f"{name}: {shown}{more}")
+        if not quiet:
+            print(f"{os.path.basename(path)}: scanned", file=sys.stderr)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

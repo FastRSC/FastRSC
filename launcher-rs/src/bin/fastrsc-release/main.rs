@@ -428,7 +428,8 @@ fn append(to: &mut Map, from: Map) {
 }
 
 /// An artifact of the spec copied into `dir` under its own name, which no other file of the release may hold (`names`:
-/// each name taken so far, by its SHA-256): its os, arch, asset, sha256 and size.
+/// each name taken so far, by its SHA-256): its os, arch, asset, sha256 and size, and the spec's `provenance` of it, an
+/// object, as it is (tools/release gives walker.zip's, the one file no workflow builds).
 fn object(a: &Map, base: &Path, dir: &Path, names: &mut HashMap<String, String>) -> R<Map> {
     let file = base.join(a.string("file").map_err(argument)?);
     let shown = file.display().to_string();
@@ -445,12 +446,16 @@ fn object(a: &Map, base: &Path, dir: &Path, names: &mut HashMap<String, String>)
         write(&tmp, &bytes)?;
         rename(&tmp, &to, &to.display().to_string())?;
     }
-    Ok(Map::new()
+    let mut o = Map::new()
         .with("os", a.string_or("os", Some("any")).expect("a default"))
         .with("arch", a.string_or("arch", Some("any")).expect("a default"))
         .with("asset", name)
         .with("sha256", sha)
-        .with("size", bytes.len() as i64))
+        .with("size", bytes.len() as i64);
+    if present(a, "provenance") {
+        o.put("provenance", Value::Map(a.map("provenance").map_err(argument)?.clone()));
+    }
+    Ok(o)
 }
 
 /// `Files.isSameFile`.

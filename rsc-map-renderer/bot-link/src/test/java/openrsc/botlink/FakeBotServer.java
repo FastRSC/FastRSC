@@ -111,11 +111,11 @@ final class FakeBotServer implements AutoCloseable {
         }
     }
 
-    @Override
     /**
      * Stops listening and drops every link. A virtual thread's accept can still take a connection the kernel queued
      * after the server socket's close returned: the accept loop ends first, dropping any such, so no link outlives it.
      */
+    @Override
     public void close() throws IOException {
         closing = true;
         server.close();

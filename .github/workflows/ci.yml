@@ -114,6 +114,16 @@ jobs:
             ~/.npm/_cacache
             ~/.local/share/pnpm/store
           key: checks-deps-${{ hashFiles('**/*.gradle.kts', 'gradle/**', '**/gradle.properties', '**/*.versions.toml', 'pnpm-lock.yaml', 'clients/idlersc/**/*.gradle', 'clients/idlersc/gradle/wrapper/gradle-wrapper.properties') }}
+      # OpenRSC's game data the Rust tests read, where game-data's ServerConf finds it: upstream's server conf tree and
+      # the worlds' confs at the commit clients/openrsc follows, and that client's cache, in the tree. A lab checkout
+      # has the bot's copy, which a snapshot leaves out.
+      - name: OpenRSC's game data
+        run: |
+          tools/clients/openrsc-server "$RUNNER_TEMP/openrsc"
+          {
+            echo "OPENRSC_SERVER_CONF=$RUNNER_TEMP/openrsc/server/conf/server"
+            echo "OPENRSC_CLIENT_CACHE=$GITHUB_WORKSPACE/clients/openrsc/Client_Base/Cache"
+          } >> "$GITHUB_ENV"
       # On main the check below runs the tests, strict: here only the build, for the caches.
       - name: Build
         env:

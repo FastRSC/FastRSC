@@ -432,7 +432,7 @@ fn player(world: &mut GameWorld, name: &str, k: usize, version: i32) -> PlayerId
 /// comes in, a deposit past them and a withdraw of one past them send nothing, and nothing is lost on the way.
 #[test]
 fn an_authentic_client_is_shown_its_banks_first_255_items() {
-    let data_root = support::common::data_root().expect("the data root (FASTRSC_DATA_ROOT)");
+    let Some(data_root) = support::common::data_root() else { return };
     let overrides = BTreeMap::from([("want_custom_banks".to_string(), "true".to_string())]);
     let loaded = fastrsc_server::boot::load(&data_root, "uranium.conf", &overrides).expect("the conf loads");
     let tick = loaded.config.game.game_tick;

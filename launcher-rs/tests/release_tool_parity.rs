@@ -264,3 +264,45 @@ fn a_launcher_of_no_jar_is_specified_published_and_verified() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn an_artifacts_provenance_is_published_as_the_spec_gives_it() {
+    use base64::Engine;
+    let v = vectors("release-tool");
+    let dir = temp("provenance");
+    std::fs::write(dir.join("key"), hex(&v, "key")).expect("key");
+    std::fs::create_dir_all(dir.join("files")).expect("files");
+    std::fs::write(dir.join("files/walker.zip"), "walker").expect("file");
+    let spec = r#"{"tag": "v1.2.3", "runtimes": [], "clients": [{"id": "walker", "name": "Walker", "version": "v1.2.3",
+        "runtime": null, "main": "walker.zip", "realms": ["self-hosted"], "artifacts": [{"os": "any", "arch": "any",
+        "file": "walker.zip", "provenance": {"commit": "0123456789abcdef0123456789abcdef01234567",
+        "rustc": "rustc 1.98.1", "bakes": {"radium": "r1", "kimchi": "k1"}}}]}]}"#;
+    std::fs::write(dir.join("files/spec.json"), spec).expect("spec");
+    let a = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let (exit, _, err) = run(&dir, &a(&["publish", "key", "files/spec.json", "out", "--serial", "1"]));
+    assert_eq!(exit, 0, "{}", err);
+    let bytes = std::fs::read(dir.join("out/release.json")).expect("manifest");
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(
+        text.contains(
+            r#""asset":"walker.zip","sha256":"#
+        ) && text.contains(
+            r#","provenance":{"commit":"0123456789abcdef0123456789abcdef01234567","rustc":"rustc 1.98.1","bakes":{"radium":"r1","kimchi":"k1"}}}"#
+        ),
+        "{}",
+        text
+    );
+    let public = run(&dir, &a(&["public", "key"])).1;
+    let trusted = vec![base64::engine::general_purpose::STANDARD.decode(public.trim()).expect("base64")];
+    let sig = std::fs::read_to_string(dir.join("out/release.json.sig")).expect("sig");
+    let r = release::verify(&bytes, &sig, &trusted, &Seen::none()).expect("verifies");
+    assert_eq!(r.clients[0].artifacts[0].asset, "walker.zip");
+    std::fs::write(
+        dir.join("files/spec.json"),
+        spec.replace(r#""provenance": {"commit""#, r#""provenance": "x", "p": {"commit""#),
+    )
+    .expect("spec");
+    let (exit, _, err) = run(&dir, &a(&["publish", "key", "files/spec.json", "out2", "--serial", "1"]));
+    assert_eq!(exit, 1, "a provenance that is no object is refused: {}", err);
+    let _ = std::fs::remove_dir_all(&dir);
+}

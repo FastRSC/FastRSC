@@ -501,7 +501,7 @@ vectors! {
 /// store answered, before it takes the work's events, which its worker hands over only once the work is done.
 #[test]
 fn live_the_work_waits_for_the_boundary_and_a_read_answered_comes_first() {
-    let mut world = support::world("default.conf", &Default::default()).expect("the test data root");
+    let Some(mut world) = support::world("default.conf", &Default::default()) else { return };
     let out: Lines = Arc::default();
     world.log_to(Box::new(WorldLog(out.clone())));
     world.sql =
@@ -610,7 +610,7 @@ impl CharacterStore for SlowStore {
 /// it ends at the boundary after its last answer (SqlLane.java:58-71, the worker's work handed over once it is done).
 #[test]
 fn live_a_works_read_the_store_has_yet_to_answer_holds_up_no_boundary() {
-    let mut world = support::world("default.conf", &Default::default()).expect("the test data root");
+    let Some(mut world) = support::world("default.conf", &Default::default()) else { return };
     let out: Lines = Arc::default();
     world.log_to(Box::new(WorldLog(out.clone())));
     let store = Arc::new(SlowStore::default());

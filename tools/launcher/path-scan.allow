@@ -1,0 +1,11 @@
+# The members of a release's files path-scan does not count a finding against (tools/release): third parties' prebuilt
+# binaries, whose build paths are their builders', and text naming example paths. Our own programs are never listed.
+# JNA's native dispatch libraries, inside the Java clients' jars.
+*.jar!com/sun/jna/*
+# Discord's rich presence library, inside the Java clients' jars.
+*.jar!linux/libdiscord-rpc.so
+# SDL2's macOS framework, from SDL's own release, beside rsc-c; its headers' comments name example home folders.
+rsc-c-macos-*.zip!SDL2.framework/*
+# Microsoft's C++ runtime, OpenJDK's redistributables in the Windows runtimes.
+runtime-windows-*.zip!bin/msvcp140*.dll
+runtime-windows-*.zip!bin/vcruntime140*.dll
